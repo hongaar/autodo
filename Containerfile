@@ -100,6 +100,12 @@ RUN uv sync --frozen --no-dev --no-editable
 
 # The production image (spec CTR-001). One container, one process tree under tini (ADR 0005).
 FROM base AS runtime
+# The release workflow passes the version from pyproject.toml (spec REL-001.c).
+ARG AUTODO_VERSION
+LABEL org.opencontainers.image.title="autodo" \
+      org.opencontainers.image.version="${AUTODO_VERSION}" \
+      org.opencontainers.image.source="https://github.com/hongaar/autodo" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tini ca-certificates \
  && rm -rf /var/lib/apt/lists/*
@@ -120,7 +126,7 @@ RUN groupadd --system --gid 10001 autodo \
  && install -d -m 0700 -o 10001 -g 10001 /state
 
 COPY --from=builder /opt/venv /opt/venv
-COPY LICENSE THIRD_PARTY_NOTICES /usr/share/doc/autodo/
+COPY LICENSE THIRD_PARTY_NOTICES CHANGELOG.md /usr/share/doc/autodo/
 ENV PATH=/opt/venv/bin:$PATH \
     AUTODO_DATA_DIR=/state \
     AUTODO_CONTAINER=1

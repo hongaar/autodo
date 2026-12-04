@@ -1,5 +1,6 @@
 """Self-checks: agent deny rules, pre-commit hooks, CI workflow, dev container and the dev
-compose stack, third-party notices and the history scan (GRD-006, GRD-008 to GRD-012, DEV-001)."""
+compose stack, third-party notices, the history scan and the release workflow (GRD-006, GRD-008 to
+GRD-012, DEV-001, REL-005)."""
 
 from __future__ import annotations
 
@@ -387,6 +388,161 @@ def check_dev_compose(root: Path) -> list[str]:
     return problems
 
 
+# ── REL-005 release workflow ────────────────────────────────────────────────
+
+RELEASE_JOBS = ("detect", "gate", "build", "sign", "publish")
+# permission -> the jobs that may hold it with write access (REL-005.b)
+WRITE_ALLOWED = {
+    "packages": {"build", "sign", "publish"},
+    "id-token": {"sign", "site"},
+    "pages": {"site"},
+    "contents": {"publish"},
+}
+VERSION_BUILD_ARG = "AUTODO_VERSION=${{ needs.detect.outputs.version }}"
+
+
+def _job_steps(job: dict[str, Any]) -> list[dict[str, Any]]:
+    return cast(list[dict[str, Any]], job.get("steps", []) or [])
+
+
+def _step_text(step: dict[str, Any]) -> str:
+    return json.dumps(step, sort_keys=False)
+
+
+def _first(steps: list[dict[str, Any]], needle: str) -> int | None:
+    return next((i for i, step in enumerate(steps) if needle in _step_text(step)), None)
+
+
+def _needs(job: dict[str, Any]) -> set[str]:
+    needs = job.get("needs", [])
+    return {needs} if isinstance(needs, str) else {str(n) for n in cast(list[Any], needs or [])}
+
+
+def _ancestors(jobs: dict[str, dict[str, Any]], name: str) -> set[str]:
+    seen: set[str] = set()
+    todo = list(_needs(jobs.get(name, {})))
+    while todo:
+        parent = todo.pop()
+        if parent not in seen:
+            seen.add(parent)
+            todo.extend(_needs(jobs.get(parent, {})))
+    return seen
+
+
+def _permission_problems(path: Path, workflow: dict[Any, Any]) -> list[str]:
+    problems: list[str] = []
+    top = workflow.get("permissions")
+    if top != {"contents": "read"}:
+        problems.append(
+            f"{path}: top-level permissions must be exactly 'contents: read', not {top!r}"
+        )
+    jobs = cast(dict[str, dict[str, Any]], workflow.get("jobs", {}) or {})
+    for name, job in jobs.items():
+        granted: object = job.get("permissions", {}) or {}
+        if isinstance(granted, str):
+            problems.append(
+                f"{path}: job {name} sets permissions to {granted!r}; list them per scope"
+            )
+            continue
+        for scope, level in cast(dict[str, str], granted).items():
+            allowed = WRITE_ALLOWED.get(scope)
+            if level == "write" and allowed is not None and name not in allowed:
+                problems.append(f"{path}: job {name} may not get '{scope}: write'")
+    return problems
+
+
+def check_release_workflow(path: Path) -> list[str]:
+    """REL-005.a/b/d, REL-001.c: the release workflow's shape, order and permissions."""
+    try:
+        text = path.read_text(encoding="utf-8")
+        workflow = cast(dict[Any, Any], yaml.safe_load(text) or {})
+    except (OSError, yaml.YAMLError) as exc:
+        return [f"{path}: cannot read workflow: {exc}"]
+    problems: list[str] = []
+
+    triggers = workflow.get("on", workflow.get(True, {}))
+    if _triggers(workflow) != {"push", "workflow_dispatch"}:
+        problems.append(f"{path}: must trigger on push to main and workflow_dispatch only")
+    elif cast(dict[str, Any], (cast(dict[str, Any], triggers).get("push") or {})).get(
+        "branches"
+    ) != ["main"]:
+        problems.append(f"{path}: push must be limited to the main branch")
+
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        if "secrets." in line.split("#", 1)[0]:
+            problems.append(f"{path}:{lineno}: workflow references repository secrets")
+        match = _USES.match(line)
+        if (
+            match
+            and not match["ref"].startswith(("./", "docker://"))
+            and not _SHA.match(match["ref"].partition("@")[2])
+        ):
+            problems.append(f"{path}:{lineno}: action {match['ref']} is not pinned to a commit SHA")
+    problems += _permission_problems(path, workflow)
+
+    jobs = cast(dict[str, dict[str, Any]], workflow.get("jobs", {}) or {})
+    missing = [name for name in RELEASE_JOBS if name not in jobs]
+    if missing:
+        return [*problems, f"{path}: missing jobs {', '.join(missing)}"]
+
+    # The detect job stops the run for 0.0.0 or an existing tag; everything else waits for it.
+    detect = _step_text({"steps": _job_steps(jobs["detect"])})
+    if "0.0.0" not in detect or "refs/tags/v" not in detect:
+        problems.append(f"{path}: job detect must stop on version 0.0.0 and on an existing tag")
+    for name, job in jobs.items():
+        if name == "detect":
+            continue
+        if "detect" not in _ancestors(jobs, name):
+            problems.append(f"{path}: job {name} does not wait for detect")
+        if _needs(job) == {"detect"} and "needs.detect.outputs.release" not in str(
+            job.get("if", "")
+        ):
+            problems.append(f"{path}: job {name} must run only when detect says to release")
+
+    order = {"build": "gate", "sign": "build", "publish": "sign"}
+    for name, before in order.items():
+        if before not in _ancestors(jobs, name):
+            problems.append(f"{path}: job {name} must come after {before}")
+
+    gate_steps = _job_steps(jobs["gate"])
+    if _first(gate_steps, f"{DEV_WRAPPER} gate") is None:
+        problems.append(f"{path}: job gate must run '{DEV_WRAPPER} gate'")
+
+    build = _job_steps(jobs["build"])
+    pushed = _first(build, "push=true")
+    for needle in ("scripts/smoke", "scripts/upgrade-test"):
+        at = _first(build, needle)
+        if at is None:
+            problems.append(f"{path}: job build must run {needle}")
+        elif pushed is not None and at > pushed:
+            problems.append(f"{path}: job build must run {needle} before the push")
+    if pushed is None:
+        problems.append(f"{path}: job build must push the image by digest")
+    image_builds = [s for s in build if "build-push-action" in str(s.get("uses", ""))]
+    if not image_builds or any(VERSION_BUILD_ARG not in _step_text(s) for s in image_builds):
+        problems.append(f"{path}: every image build must pass {VERSION_BUILD_ARG} (REL-001.c)")
+
+    sign = _step_text({"steps": _job_steps(jobs["sign"])})
+    if "needs.build.outputs.digest" not in _step_text(jobs["sign"]) or "cosign sign" not in sign:
+        problems.append(f"{path}: job sign must cosign the digest pushed by build")
+    for needle in ("cosign attest", "attest-build-provenance"):
+        if needle not in sign:
+            problems.append(f"{path}: job sign must run {needle}")
+
+    publish = _job_steps(jobs["publish"])
+    tagged = _first(publish, "git push origin")
+    released = _first(publish, "gh release create")
+    if released is None or released != len(publish) - 1:
+        problems.append(f"{path}: the GitHub Release must be the last step of job publish")
+    if tagged is None or (released is not None and tagged > released):
+        problems.append(f"{path}: job publish must push the tag before the GitHub Release")
+    if released is not None and "release.json" not in _step_text(publish[released]):
+        problems.append(f"{path}: the GitHub Release must upload release.json (REL-005.d)")
+    if _first(publish, "tools.release release-json") is None:
+        problems.append(f"{path}: job publish must write release.json with tools.release")
+    return problems
+
+
 def check_notices(root: Path) -> list[str]:
     """GRD-011: THIRD_PARTY_NOTICES matches the lock files and the bundled list."""
     from tools.notices import check
@@ -400,6 +556,7 @@ def selfcheck(root: Path) -> list[str]:
         *check_precommit(root / ".pre-commit-config.yaml"),
         *check_ci(root / ".github" / "workflows" / "ci.yml"),
         *check_workflow_triggers(root / ".github" / "workflows"),
+        *check_release_workflow(root / ".github" / "workflows" / "release.yml"),
         *check_history_scan(
             root / ".github" / "workflows" / "ci.yml", root / ".pre-commit-config.yaml"
         ),

@@ -56,6 +56,7 @@ def default_gates(root: Path) -> list[Gate]:
         ("tests", [py, "-m", "pytest", "-q", *PARALLEL, f"--junitxml={RESULTS}"]),
         ("trace", trace),
         ("spec-validate", ["npx", "--no-install", "openspec", "validate", "--all", "--strict"]),
+        ("changelog", [py, "-m", "tools.release", "check-changelog"]),
         ("pre-commit", [py, "-m", "pre_commit", "run", "--all-files"]),
     ]
 

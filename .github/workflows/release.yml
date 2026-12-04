@@ -1,0 +1,228 @@
+# Release (spec REL-005, ADR 0013): every new version merged to main is released exactly once.
+#
+#   detect   reads the version from pyproject.toml; stops when it is 0.0.0 or its tag already exists
+#   gate     every project gate, in the dev container
+#   build    the runtime image, its smoke test and the upgrade test from the previous release, then the push
+#   sign     keyless cosign signature, SBOM and build provenance on the pushed digest
+#   publish  channel tags, the git tag v<version>, and the GitHub Release with release.json
+#
+# It runs on push to main, not on a tag: a tag pushed with the workflow token starts no workflow, so the tag is
+# made here, last. No repository secrets: only github.token and the OIDC token for keyless signing. Every job
+# gets the narrowest permissions it needs (REL-005.b). Third-party actions are pinned to commit SHAs.
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/hongaar/autodo
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+      channel: ${{ steps.version.outputs.channel }}
+      previous: ${{ steps.version.outputs.previous }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - id: version
+        env:
+          PYTHONPATH: src
+        run: |
+          version=$(python3 -m tools.release version)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if [ "$version" = 0.0.0 ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::version 0.0.0 is not released"
+            exit 0
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v${version}" >/dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::v${version} is already released"
+            exit 0
+          fi
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "channel=$(python3 -m tools.release channel "$version")" >> "$GITHUB_OUTPUT"
+          echo "previous=$(python3 -m tools.release previous "$version")" >> "$GITHUB_OUTPUT"
+
+  gate:
+    needs: detect
+    if: needs.detect.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - id: runner
+        run: echo "uid=$(id -u)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          file: Containerfile
+          target: dev
+          build-args: UID=${{ steps.runner.outputs.uid }}
+          tags: autodo-dev
+          load: true
+          push: false
+          cache-from: type=gha,scope=dev-image
+
+      - run: scripts/dev gate
+
+  build:
+    needs: [detect, gate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          file: Containerfile
+          target: runtime
+          build-args: AUTODO_VERSION=${{ needs.detect.outputs.version }}
+          tags: autodo:candidate
+          load: true
+          push: false
+          cache-from: type=gha,scope=runtime-image
+
+      - run: scripts/smoke autodo:candidate
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # REL-006: the previous release's state must open in this image, and that release must refuse it after.
+      - env:
+          PREVIOUS: ${{ needs.detect.outputs.previous }}
+        run: |
+          if [ -z "$PREVIOUS" ]; then
+            echo "::notice::upgrade test skipped: no earlier release exists"
+            exit 0
+          fi
+          scripts/upgrade-test "${IMAGE}:${PREVIOUS}" autodo:candidate
+
+      # Pushed by digest only: the channel tags follow once the digest is signed.
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          file: Containerfile
+          target: runtime
+          build-args: AUTODO_VERSION=${{ needs.detect.outputs.version }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=runtime-image
+
+  sign:
+    needs: [detect, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      SUBJECT: ghcr.io/hongaar/autodo@${{ needs.build.outputs.digest }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+        with:
+          cosign-release: v3.1.6
+
+      - run: cosign sign --yes "$SUBJECT"
+
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
+        with:
+          image: ${{ env.SUBJECT }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - run: cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$SUBJECT"
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-name: ghcr.io/hongaar/autodo
+          subject-digest: ${{ needs.build.outputs.digest }}
+          push-to-registry: true
+
+  publish:
+    needs: [detect, build, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+      CHANNEL: ${{ needs.detect.outputs.channel }}
+      DIGEST: ${{ needs.build.outputs.digest }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - env:
+          PYTHONPATH: src
+        run: |
+          tags=()
+          for tag in $(python3 -m tools.release channel-tags "$VERSION"); do
+            tags+=(-t "${IMAGE}:${tag}")
+          done
+          docker buildx imagetools create "${tags[@]}" "${IMAGE}@${DIGEST}"
+
+      - env:
+          PYTHONPATH: src
+        run: |
+          python3 -m tools.release notes "$VERSION" > notes.md
+          python3 -m tools.release release-json "$VERSION" "$DIGEST" > release.json
+
+      - run: |
+          git tag "v${VERSION}" "$GITHUB_SHA"
+          git push origin "refs/tags/v${VERSION}"
+
+      - run: |
+          prerelease=()
+          [ "$CHANNEL" = next ] && prerelease=(--prerelease --latest=false)
+          gh release create "v${VERSION}" release.json --verify-tag --title "autodo ${VERSION}" \
+            --notes-file notes.md "${prerelease[@]}"

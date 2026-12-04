@@ -1,0 +1,322 @@
+"""Changelog fragments, the changelog gate and release preparation (REL-003, REL-004, REL-005.c).
+
+``uv run python -m tools.release <command>``:
+
+- ``check-changelog``: the ``changelog`` gate. A branch that changes a living spec adds a fragment.
+- ``prepare <version>``: fold the fragments into ``CHANGELOG.md``, bump the version and open the
+  release pull request.
+- ``notes <version>``: print that version's changelog section (the GitHub Release notes).
+- ``release-json <version> <digest>``: print the release's ``release.json`` asset.
+- ``version``: print the version in ``pyproject.toml``.
+- ``channel <version>``: print its channel (``stable`` or ``next``).
+- ``channel-tags <version>``: print the image tags a release gets, one per line.
+- ``previous <version>``: print the newest released version before it (empty when there is none).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import tomllib
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+from autodo.core.release import UNRELEASED, Version, parse_or_none, section_for, sections
+
+FRAGMENTS = "changelog.d"
+CHANGELOG = "CHANGELOG.md"
+PYPROJECT = "pyproject.toml"
+UV_LOCK = "uv.lock"
+SPECS = "openspec/specs/"
+README = "README.md"
+
+TYPES = ("new", "better", "fixed", "heads-up", "internal")
+HEADINGS = {"new": "New", "better": "Better", "fixed": "Fixed", "heads-up": "Heads-up"}
+MAX_CHARS = 400
+MAX_SENTENCES = 3
+
+_FRONT = re.compile(r"\A---\n(?P<meta>.*?)\n---\n(?P<body>.*)\Z", re.DOTALL)
+_SENTENCE_END = re.compile(r"[.!?](?=\s|$)")
+_SCENARIO_ID = re.compile(r"\b[A-Z]{2,4}-\d{3}(?:\.[a-z])?\b")
+_ISSUE_REF = re.compile(r"(?<![\w&])#\d+\b")
+
+
+class ReleaseError(Exception):
+    """A refusal, with the reason for the person running the tool."""
+
+
+# ── fragments (REL-003) ─────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class Fragment:
+    path: Path
+    type: str
+    body: str
+
+
+def parse_fragment(path: Path) -> tuple[Fragment | None, list[str]]:
+    """The fragment, or the rules it breaks, each naming the file."""
+    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    match = _FRONT.match(text)
+    if not match:
+        return None, [f"{path}: needs front matter with a type (---, type: new, ---)"]
+    meta = dict(
+        (key.strip(), value.strip())
+        for line in match["meta"].splitlines()
+        if ":" in line
+        for key, value in [line.split(":", 1)]
+    )
+    kind = meta.get("type", "")
+    body = " ".join(match["body"].split())
+    problems: list[str] = []
+    if kind not in TYPES:
+        problems.append(f"{path}: type {kind!r} is not one of {', '.join(TYPES)}")
+    if not body:
+        problems.append(f"{path}: the text is empty")
+    sentences = len(_SENTENCE_END.findall(body)) or (1 if body else 0)
+    if sentences > MAX_SENTENCES:
+        problems.append(f"{path}: {sentences} sentences; write at most {MAX_SENTENCES}")
+    if len(body) > MAX_CHARS:
+        problems.append(f"{path}: {len(body)} characters; write at most {MAX_CHARS}")
+    if _SCENARIO_ID.search(body):
+        problems.append(f"{path}: mentions a scenario ID; write for the user, not the spec")
+    if _ISSUE_REF.search(body):
+        problems.append(f"{path}: mentions an issue; write for the user, not the tracker")
+    if "`" in body:
+        problems.append(f"{path}: contains code; write plain text")
+    return (Fragment(path, kind, body) if not problems else None), problems
+
+
+def fragment_paths(root: Path) -> list[Path]:
+    folder = root / FRAGMENTS
+    if not folder.is_dir():
+        return []
+    return sorted(p for p in folder.glob("*.md") if p.name != README)
+
+
+def read_fragments(root: Path) -> tuple[list[Fragment], list[str]]:
+    fragments: list[Fragment] = []
+    problems: list[str] = []
+    for path in fragment_paths(root):
+        fragment, broken = parse_fragment(path)
+        problems.extend(broken)
+        if fragment:
+            fragments.append(fragment)
+    return fragments, problems
+
+
+type Git = Callable[..., list[str]]
+
+
+def _git_lines(root: Path) -> Git:
+    def git(*args: str) -> list[str]:
+        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+        if done.returncode != 0:
+            raise ReleaseError(f"git {' '.join(args)} failed: {done.stderr.strip()}")
+        return done.stdout.splitlines()
+
+    return git
+
+
+def branch_changes(root: Path, git: Git | None = None) -> list[str]:
+    """Files changed since the merge base with ``main``, uncommitted and untracked ones too."""
+    git = git or _git_lines(root)
+    base = None
+    for ref in ("origin/main", "main"):
+        try:
+            base = git("merge-base", "HEAD", ref)[0]
+            break
+        except (ReleaseError, IndexError):
+            continue
+    if base is None:
+        raise ReleaseError("can't find main to compare against (fetch the full history)")
+    names = set(git("diff", "--name-only", base))
+    names.update(git("ls-files", "--others", "--exclude-standard"))
+    return sorted(names)
+
+
+def check_changelog(root: Path, changed: Sequence[str]) -> list[str]:
+    """The ``changelog`` gate: fragments are well formed, and a spec change brings one (REL-003)."""
+    _, problems = read_fragments(root)
+    touches_specs = any(name.startswith(SPECS) for name in changed)
+    has_fragment = any(
+        name.startswith(f"{FRAGMENTS}/") and name.endswith(".md") and not name.endswith(README)
+        for name in changed
+    )
+    if touches_specs and not has_fragment:
+        problems.append(
+            f"this branch changes a living spec under {SPECS} but adds no changelog fragment: "
+            f"add {FRAGMENTS}/<change-id>.md (see {FRAGMENTS}/{README})"
+        )
+    return problems
+
+
+# ── versions and the changelog file (REL-004, REL-005.c) ────────────────────
+
+
+def current_version(root: Path) -> Version | None:
+    text = (root / PYPROJECT).read_text(encoding="utf-8")
+    raw = tomllib.loads(text)["project"]["version"]
+    return None if raw == UNRELEASED else Version.parse(raw)
+
+
+def set_version(root: Path, version: Version) -> None:
+    pyproject = root / PYPROJECT
+    text = pyproject.read_text(encoding="utf-8")
+    new, count = re.subn(r'(?m)^version = "[^"]*"$', f'version = "{version}"', text, count=1)
+    if count != 1:
+        raise ReleaseError(f"no version line in {PYPROJECT}")
+    pyproject.write_text(new, encoding="utf-8")
+    lock = root / UV_LOCK
+    if lock.is_file():
+        text = lock.read_text(encoding="utf-8")
+        new = re.sub(
+            r'(\[\[package\]\]\nname = "autodo"\nversion = )"[^"]*"', rf'\1"{version}"', text
+        )
+        lock.write_text(new, encoding="utf-8")
+
+
+def render_section(version: Version, fragments: Sequence[Fragment], day: date) -> str:
+    lines = [f"## {version} ({day.isoformat()})"]
+    for kind, heading in HEADINGS.items():
+        entries = [f for f in fragments if f.type == kind]
+        if entries:
+            lines += ["", f"### {heading}", *(f"- {f.body}" for f in entries)]
+    return "\n".join(lines) + "\n"
+
+
+def updated_changelog(text: str, version: Version, section: str) -> str:
+    """The changelog with ``section`` on top; a stable version replaces its release candidates."""
+    found = sections(text)
+    first = re.search(r"(?m)^## ", text)
+    intro = (text[: first.start()] if first else text).rstrip() + "\n\n"
+    kept = [
+        s.markdown()
+        for s in found
+        if not (version.is_stable and s.version.base == version and not s.version.is_stable)
+    ]
+    return intro + "\n".join([section, *kept]).rstrip() + "\n"
+
+
+def release_notes(root: Path, version: Version) -> str:
+    """The GitHub Release body: exactly this version's section, without its heading (REL-005.c)."""
+    section = section_for((root / CHANGELOG).read_text(encoding="utf-8"), version)
+    if section is None:
+        raise ReleaseError(f"{CHANGELOG} has no section for {version}")
+    return section.body.strip() + "\n"
+
+
+def channel_tags(version: Version) -> list[str]:
+    """A release's image tags: X.Y.Z, X.Y, X and stable; or X.Y.Z-rc.N and next."""
+    if not version.is_stable:
+        return [str(version), version.channel]
+    return [
+        str(version),
+        f"{version.major}.{version.minor}",
+        str(version.major),
+        version.channel,
+    ]
+
+
+def previous_release(version: Version, tags: Sequence[str]) -> Version | None:
+    """The newest release before ``version``, from the ``v<version>`` git tags (REL-006)."""
+    released = [parse_or_none(tag.removeprefix("v")) for tag in tags if tag.startswith("v")]
+    older = [v for v in released if v is not None and v < version]
+    return max(older, default=None)
+
+
+IMAGE = "ghcr.io/hongaar/autodo"
+_DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
+
+
+def release_json(version: Version, digest: str, published: date) -> str:
+    """The ``release.json`` asset of a GitHub Release (REL-005.d)."""
+    if not _DIGEST.match(digest):
+        raise ReleaseError(f"{digest!r} is not an image digest (sha256:<64 hex>)")
+    body = {
+        "version": str(version),
+        "channel": version.channel,
+        "image": IMAGE,
+        "digest": digest,
+        "launcher_sha256": None,
+        "published": published.isoformat(),
+    }
+    return json.dumps(body, indent=2) + "\n"
+
+
+# ── prepare (REL-004) ───────────────────────────────────────────────────────
+
+type Run = Callable[[Sequence[str]], str]
+
+
+def _runner(root: Path) -> Run:
+    def run(argv: Sequence[str]) -> str:
+        done = subprocess.run(list(argv), cwd=root, capture_output=True, text=True, check=False)
+        if done.returncode != 0:
+            raise ReleaseError(f"{' '.join(argv)} failed: {(done.stderr or done.stdout).strip()}")
+        return done.stdout
+
+    return run
+
+
+def prepare(root: Path, target: str, *, day: date | None = None, run: Run | None = None) -> str:
+    """Open the release pull request for ``target``. Returns its URL. Changes nothing on refusal."""
+    run = run or _runner(root)
+    version = Version.parse(target)
+    if run(["git", "status", "--porcelain"]).strip():
+        raise ReleaseError("the working tree has uncommitted changes")
+    branch = run(["git", "rev-parse", "--abbrev-ref", "HEAD"]).strip()
+    if branch != "main":
+        raise ReleaseError(f"run this on main, not on {branch}")
+    run(["git", "fetch", "origin", "main"])
+    if (
+        run(["git", "rev-parse", "HEAD"]).strip()
+        != run(["git", "rev-parse", "origin/main"]).strip()
+    ):
+        raise ReleaseError("main is not up to date with origin/main: pull first")
+    current = current_version(root)
+    if current is not None and not current < version:
+        raise ReleaseError(f"{version} is not newer than the current version {current}")
+    fragments, problems = read_fragments(root)
+    if problems:
+        raise ReleaseError("fix the changelog fragments first:\n" + "\n".join(problems))
+    visible = [f for f in fragments if f.type != "internal"]
+    if version.is_stable and not visible:
+        raise ReleaseError("nothing to tell: no user-visible fragment since the last release")
+
+    release_branch = f"release/v{version}"
+    run(["git", "switch", "-c", release_branch])
+    set_version(root, version)
+    changelog = root / CHANGELOG
+    text = changelog.read_text(encoding="utf-8") if changelog.is_file() else "# Changelog\n"
+    changelog.write_text(
+        updated_changelog(text, version, render_section(version, visible, day or date.today())),
+        encoding="utf-8",
+    )
+    if version.is_stable:
+        for fragment in fragments:
+            fragment.path.unlink()
+    run(["git", "add", "-A"])
+    run(["git", "commit", "-m", f"chore(release): v{version}"])
+    run(["git", "push", "-u", "origin", release_branch])
+    notes = release_notes(root, version)
+    url = run(
+        [
+            "gh",
+            "pr",
+            "create",
+            "--base",
+            "main",
+            "--head",
+            release_branch,
+            "--title",
+            f"chore(release): v{version}",
+            "--body",
+            f"Release v{version} ({version.channel}). Merging this publishes it.\n\n{notes}",
+        ]
+    )
+    return url.strip()

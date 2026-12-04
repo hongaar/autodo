@@ -43,6 +43,7 @@ app_user = Table(
     Column("theme", Text),
     Column("theme_at", Text),
     Column("theme_by", Text),
+    Column("last_seen_version", Text),
     sqlite_strict=True,
 )
 

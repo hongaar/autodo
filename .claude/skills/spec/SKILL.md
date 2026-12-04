@@ -81,7 +81,9 @@ the result again.
    gate is in `.gate/<gate>.log`. Fix the failures with narrow test runs, then run the full gate again.
 4. Archive with the **openspec-archive-change** skill workflow (it merges the deltas into `openspec/specs/`).
    Then regenerate `openspec/trace.lock` (`uv run python -m tools.spec_trace --update-lock`) and remove any stub
-   of a newly created capability from `docs/capabilities.md`. Don't run the full gate again: run
+   of a newly created capability from `docs/capabilities.md`. Write the changelog fragment
+   `changelog.d/<change-id>.md` (type and one to three plain sentences for users; see `changelog.d/README.md`)
+   if the change doesn't have one yet. Don't run the full gate again: run
    `uv run python -m tools.spec_trace` and `openspec validate --all --strict`, which are all that archiving can
    affect.
 5. Commit on the current branch (never on `main`; create `spec/<change-id>` if needed) with a Conventional Commit

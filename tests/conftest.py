@@ -22,7 +22,11 @@ os.environ["TZ"] = "UTC"
 time.tzset()
 
 # Slow tests (restic, a real browser) are left out of the fast gate (`tools.gate --fast`).
-SLOW_PATHS = ("tests/e2e/", "tests/integration/test_backup.py")
+SLOW_PATHS = (
+    "tests/e2e/",
+    "tests/integration/test_backup.py",
+    "tests/integration/test_upgrade_script.py",
+)
 
 LOOPBACK_NAMES = frozenset({"localhost", "testserver"})
 

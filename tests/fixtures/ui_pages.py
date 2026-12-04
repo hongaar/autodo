@@ -183,6 +183,7 @@ def existing(ids: Ids) -> list[str]:
         f"/actions/{ids.action}",
         "/egress",
         "/health",
+        "/whats-new",
         "/tls",
     ]
 

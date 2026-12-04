@@ -5,6 +5,7 @@
 !README.md
 !LICENSE
 !THIRD_PARTY_NOTICES
+!CHANGELOG.md
 !package.json
 !package-lock.json
 !.pre-commit-config.yaml

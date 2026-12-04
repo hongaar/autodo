@@ -2713,6 +2713,190 @@
       },
       "text": "050c586902dd5654"
     },
+    "REL-001.a": {
+      "tests": {
+        "tests/integration/web/test_release_pages.py::test_the_ui_shows_the_version": "d2685dd0a45529c3"
+      },
+      "text": "4c6d11441c14362a"
+    },
+    "REL-001.b": {
+      "tests": {
+        "tests/unit/test_release_versions.py::test_cli_prints_the_package_version": "b18bb1af24004971"
+      },
+      "text": "b78575bb3ebbf5d7"
+    },
+    "REL-001.c": {
+      "tests": {
+        "tests/devtools/test_release_workflow.py::test_the_image_label_comes_from_the_workflow_version": "7e69e256106e60a8"
+      },
+      "text": "b3920489e5a4df9e"
+    },
+    "REL-002.a": {
+      "tests": {
+        "tests/unit/test_release_versions.py::test_stable_version": "288a467aa90bebe1"
+      },
+      "text": "eda8db9d8a28d353"
+    },
+    "REL-002.b": {
+      "tests": {
+        "tests/unit/test_release_versions.py::test_release_candidate": "b04bb68a9a8fa6dc"
+      },
+      "text": "7b88e72781960aeb"
+    },
+    "REL-002.c": {
+      "tests": {
+        "tests/unit/test_release_versions.py::test_other_versions_are_refused": "d07049f40605b868"
+      },
+      "text": "b4b3fee0ed802f93"
+    },
+    "REL-003.a": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_spec_change_without_a_fragment_fails": "5462dfcf5e1e2271"
+      },
+      "text": "dbaf8bfc33b668d5"
+    },
+    "REL-003.b": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_spec_change_with_a_fragment_passes": "51cdb97d85c34585"
+      },
+      "text": "ed0c850027297b3c"
+    },
+    "REL-003.c": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_fragment_without_front_matter_fails": "e79737fc8d7714e7",
+        "tests/devtools/test_release_tool.py::test_malformed_fragments_fail": "ea602fcb752b9634"
+      },
+      "text": "24696804d0c5c95c"
+    },
+    "REL-003.d": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_branches_without_spec_changes_need_none": "7fb9957bfb199a1b"
+      },
+      "text": "d727600a48b60fa4"
+    },
+    "REL-004.a": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_a_stable_release_folds_the_fragments": "b666a762f8b620d7"
+      },
+      "text": "219ffcc848167f57"
+    },
+    "REL-004.b": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_a_release_candidate_keeps_the_fragments": "c27e16e5a6f9ee04"
+      },
+      "text": "e8fff9c9e13a121a"
+    },
+    "REL-004.c": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_bad_starting_points_are_refused": "f0f5e5ce4ea3978c"
+      },
+      "text": "c24480755ca99ca2"
+    },
+    "REL-004.d": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_a_stable_release_needs_something_to_tell": "96e264b78bd057cb"
+      },
+      "text": "df86a26ce8dc4550"
+    },
+    "REL-005.a": {
+      "tests": {
+        "tests/devtools/test_release_workflow.py::test_a_pull_request_trigger_fails": "b657a52bc1a1fa9a",
+        "tests/devtools/test_release_workflow.py::test_channel_tags_and_the_previous_release": "f2e69a9d261322b6",
+        "tests/devtools/test_release_workflow.py::test_detect_must_stop_unreleased_and_existing_versions": "3af58be9d48d16de",
+        "tests/devtools/test_release_workflow.py::test_signing_uses_the_pushed_digest": "7b51d297de9e4307",
+        "tests/devtools/test_release_workflow.py::test_tests_run_before_the_push": "dba918a1760058b1",
+        "tests/devtools/test_release_workflow.py::test_the_gate_runs_in_the_dev_container": "c24e67ec5a06c245",
+        "tests/devtools/test_release_workflow.py::test_the_release_comes_last": "dce105d1f863acaa",
+        "tests/devtools/test_release_workflow.py::test_the_release_workflow_passes": "1b580e9573e1e7fb"
+      },
+      "text": "d2a094fbeb9d6380"
+    },
+    "REL-005.b": {
+      "tests": {
+        "tests/devtools/test_release_workflow.py::test_repository_secrets_fail": "a1b9b904e120aaf1",
+        "tests/devtools/test_release_workflow.py::test_the_release_workflow_passes": "1b580e9573e1e7fb",
+        "tests/devtools/test_release_workflow.py::test_the_site_job_may_deploy_pages": "5e356766fd066fa5",
+        "tests/devtools/test_release_workflow.py::test_wider_top_level_permissions_fail": "ad542d4d68f2595c",
+        "tests/devtools/test_release_workflow.py::test_write_permissions_outside_their_job_fail": "5504430fa62ab31c"
+      },
+      "text": "6d350ea92d307adf"
+    },
+    "REL-005.c": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_release_notes_come_from_the_changelog": "171adceb229fedfd"
+      },
+      "text": "6495c9cf1b91688d"
+    },
+    "REL-005.d": {
+      "tests": {
+        "tests/devtools/test_release_workflow.py::test_release_json_describes_the_release": "65a49b7b43a145c7",
+        "tests/devtools/test_release_workflow.py::test_the_release_uploads_release_json": "b771b8f466f04e2b",
+        "tests/devtools/test_release_workflow.py::test_the_release_workflow_passes": "1b580e9573e1e7fb"
+      },
+      "text": "aa66cbd231b526e1"
+    },
+    "REL-006.a": {
+      "tests": {
+        "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "68134857f769b2c9"
+      },
+      "text": "0e05ebb6fb5c73b8"
+    },
+    "REL-006.b": {
+      "tests": {
+        "tests/integration/test_upgrade_script.py::test_an_old_image_that_serves_the_upgraded_state_fails": "c34f0ce7622210c6",
+        "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "68134857f769b2c9"
+      },
+      "text": "6ab0c308ceea0a0d"
+    },
+    "REL-006.c": {
+      "tests": {
+        "tests/integration/test_upgrade_script.py::test_a_failed_run_leaves_nothing_behind": "c96934e0b226f597",
+        "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "68134857f769b2c9"
+      },
+      "text": "11fb4256fa55053f"
+    },
+    "REL-007.a": {
+      "tests": {
+        "tests/integration/web/test_newer_state.py::test_start_on_newer_state_exits_3_and_changes_nothing": "305e2df914351954"
+      },
+      "text": "d0a9503013eeb0dd"
+    },
+    "REL-007.b": {
+      "tests": {
+        "tests/integration/web/test_newer_state.py::test_unknown_database_revision_keeps_the_instance_locked": "abc8cd3e875e91e2"
+      },
+      "text": "57b34db7b25c2d64"
+    },
+    "REL-007.c": {
+      "tests": {
+        "tests/integration/web/test_newer_state.py::test_same_or_older_state_starts_and_is_stamped": "e225523b4af10552"
+      },
+      "text": "6dcf32db5160fbe6"
+    },
+    "REL-008.a": {
+      "tests": {
+        "tests/integration/web/test_release_pages.py::test_whats_new_shows_the_releases_since_last_seen": "fe2ed1bc31d952af"
+      },
+      "text": "829d35aa99638970"
+    },
+    "REL-008.b": {
+      "tests": {
+        "tests/integration/web/test_release_pages.py::test_dismissed_stays_dismissed_for_that_user_only": "57b32e5c02dac4a9"
+      },
+      "text": "4d480cad41b3937f"
+    },
+    "REL-008.c": {
+      "tests": {
+        "tests/integration/web/test_release_pages.py::test_nothing_on_a_fresh_install": "1d238f3743ed5a42"
+      },
+      "text": "2d57087ffcabf3b4"
+    },
+    "REL-008.d": {
+      "tests": {
+        "tests/integration/web/test_release_pages.py::test_the_full_changelog_marks_it_seen": "3374bb582f8ad2a9"
+      },
+      "text": "4ab4c4a065d4b6c2"
+    },
     "SBJ-001.a": {
       "tests": {
         "tests/integration/assistant/test_subjects.py::test_a_user_creates_a_subject": "fc7c176276abdc16"
@@ -3091,7 +3275,7 @@
     "SPT-008.a": {
       "tests": {
         "tests/devtools/test_gate.py::test_all_gates_pass": "caa05b133ae99a11",
-        "tests/devtools/test_gate.py::test_default_gates_cover_every_required_gate": "30f83939380e8f50"
+        "tests/devtools/test_gate.py::test_default_gates_cover_every_required_gate": "97078c4832f47f23"
       },
       "text": "6a18350a65f0437e"
     },

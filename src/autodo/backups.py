@@ -12,13 +12,13 @@ import hashlib
 import secrets
 import shutil
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from cryptography.exceptions import InvalidTag
 
-from autodo import __version__
+from autodo import running_version
 from autodo.adapters.restic import ResticTarget
 from autodo.adapters.sqlite.backup_copy import copy_database, integrity, row_counts, sha256_file
 from autodo.adapters.state import (
@@ -230,7 +230,7 @@ class BackupService:
         manifest = Manifest(
             id=manifest_id(now),
             created_at=now,
-            app_version=__version__,
+            app_version=running_version(),
             instance_id=instance.instance_id,
             vault_id=keys.vault_id,
             state_dir=str(self.paths.root),
@@ -381,12 +381,7 @@ def restore(instance: Instance, folder_text: str, recovery_key: str) -> str:
         restored_state = _restored(scratch, layout.state_dir)
         restored_storage = _restored(scratch, layout.storage_dir)
         settings = InstanceSettings.from_bytes((restored_state / INSTANCE_FILE).read_bytes())
-        settings = InstanceSettings(
-            settings.instance_id,
-            StorageSettings(settings.storage.driver, storage),
-            settings.lan,
-            settings.hostnames,
-        )
+        settings = replace(settings, storage=StorageSettings(settings.storage.driver, storage))
         stored = LocalDir(restored_storage)
         if Header.from_bytes(stored.get(HEADER_NAME)).vault_id != keys.vault_id:
             raise RestoreFailed("the restored vault header belongs to another vault")

@@ -12,6 +12,7 @@ import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from autodo import running_version
 from autodo.adapters.sqlite.store import SqliteStore
 from autodo.adapters.state import InstanceSettings, StorageSettings, save_settings
 from autodo.adapters.storage.local_dir import DRIVER, FolderRejected, LocalDir, check_folder
@@ -56,11 +57,16 @@ def commit(instance: Instance, new: NewVault, name: str, user: str, folder: Path
             by = Attribution(SETUP_ACTOR, instance_id, instance.clock())
             with store.session() as session:
                 session.add_instance(instance_id, name, by)
-                session.add_user(user, by)
+                session.add_user(user, by, running_version())
                 session.add_event(by, "setup", f"set up {name} with the first user {user}", user)
         finally:
             store.close()
-        save_settings(paths, InstanceSettings(instance_id, StorageSettings(DRIVER, folder)))
+        save_settings(
+            paths,
+            InstanceSettings(
+                instance_id, StorageSettings(DRIVER, folder), written_by_version=running_version()
+            ),
+        )
     except BaseException:
         paths.instance_file.unlink(missing_ok=True)
         shutil.rmtree(paths.db.parent, ignore_errors=True)

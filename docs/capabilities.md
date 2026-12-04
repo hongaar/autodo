@@ -53,7 +53,7 @@ creates or changes the capability.
 | `sources/abn-amro` | SAB | planned | 1 (spec retired, parser removed), 8 (new requirements) |
 | `accounting/vat-reporting` | VAT | planned | 8 |
 | `finance/net-worth` | NW | planned | 8 |
-| `platform/releases` | REL | planned | 5b (ADR 0013) |
+| `platform/releases` | REL | living | 5b (ADR 0013) |
 | `platform/launcher` | LCH | planned | 5b (ADR 0013) |
 | `site/website` | WWW | planned | 5b (ADR 0013) |
 

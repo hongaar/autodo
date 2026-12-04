@@ -1,4 +1,10 @@
-## ADDED Requirements
+# platform/releases Specification
+
+## Purpose
+
+How autodo is versioned and released (ADR 0013): one SemVer version on two channels; a changelog built from per-change fragments; a release workflow that gates, tests, signs and publishes each version once; upgrades that never let an older image touch newer state; and a What's new panel after an upgrade.
+
+## Requirements
 
 ### Requirement: REL-001 One version, shown everywhere
 The `version` field in `pyproject.toml` SHALL be the only place the version is written. The web UI SHALL show it at the bottom of the sidebar, linked to the What's new page, and on the health page. `autodo --version` SHALL print it, and the runtime image SHALL carry it in the OCI label `org.opencontainers.image.version`.
@@ -83,7 +89,11 @@ Every change to a living spec SHALL come with a changelog fragment `changelog.d/
 
 #### Scenario: REL-005.b Permissions are scoped per job
 - **WHEN** the self-check inspects `release.yml`
-- **THEN** it SHALL fail when the top-level permissions grant more than `contents: read`, when a job other than build or sign gets `packages: write`, when a job other than sign gets `id-token: write`, when a job other than publish gets `contents: write`, or when the workflow references `secrets.`, naming the job
+- **THEN** it SHALL fail when the top-level permissions grant more than `contents: read`, when a job other than build, sign or publish gets `packages: write`, when a job other than sign or site gets `id-token: write`, when a job other than site gets `pages: write`, when a job other than publish gets `contents: write`, or when the workflow references `secrets.`, naming the job
+
+#### Scenario: REL-005.d Each release describes itself in release.json
+- **WHEN** the publish job creates the GitHub Release for `1.1.0`
+- **THEN** it SHALL upload a `release.json` asset with `version` `1.1.0`, `channel` `stable`, `image` `ghcr.io/hongaar/autodo`, the pushed `digest` (`sha256:…`), `launcher_sha256` (null until a launcher ships) and the `published` date
 
 #### Scenario: REL-005.c Release notes come from the changelog
 - **GIVEN** a `CHANGELOG.md` with sections `1.1.0` and `1.0.0`

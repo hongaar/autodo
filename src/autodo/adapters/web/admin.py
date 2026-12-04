@@ -10,6 +10,7 @@ from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from autodo import running_version
 from autodo.adapters.web import ui
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.adapters.web.wizard import sheet_for
@@ -22,6 +23,7 @@ from autodo.core.vault import Header, group_matches
 from autodo.instance import REMOVED_USER_NOTE, ActionRefused
 from autodo.ports.assistant import State
 from autodo.ports.jobs import JOBS, JobHistory
+from autodo.whats_new import bundled_changelog, releases, unseen
 
 AUDIT_PAGE = 50
 HOME_PROPOSALS = 5
@@ -106,6 +108,23 @@ def routes(app: FastAPI, web: Web) -> None:
             total_proposals=sum(n for _, n in briefing.proposals),
             scope_ids=scope_ids,
             notice=_decided(decided),
+            whats_new=unseen(
+                bundled_changelog(), instance.last_seen_version(who.user_name), running_version()
+            ),
+        )
+
+    @app.post("/whats-new/dismiss")
+    def dismiss_whats_new(who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
+        """REL-008.b: the panel stays away until the next upgrade."""
+        instance.mark_seen(who.user_name)
+        return RedirectResponse("/", status_code=303)
+
+    @app.get("/whats-new")
+    def whats_new(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
+        """REL-008.d: the whole bundled changelog, newest first; opening it marks it seen."""
+        instance.mark_seen(who.user_name)
+        return web.render(
+            request, "whats_new.html", viewer=who, releases=releases(bundled_changelog())
         )
 
     def _getting_started() -> list[tuple[str, str, bool, str, str]]:

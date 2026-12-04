@@ -16,6 +16,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from autodo import running_version
 from autodo.adapters.locks import job_lock
 from autodo.adapters.sqlite.store import SqliteStore
 from autodo.adapters.state import (
@@ -260,6 +261,17 @@ class Instance:
         with self.store.session() as session:
             session.set_theme(name, THEMES[theme], self.attribution(f"user:{name}"))
 
+    # ── What's new (REL-008) ────────────────────────────────────────────────
+    def last_seen_version(self, name: str) -> str | None:
+        with self.store.session() as session:
+            found = session.get_user(name)
+        return None if found is None else found.last_seen_version
+
+    def mark_seen(self, name: str) -> None:
+        """``name`` has seen What's new up to the running version. A preference, not an event."""
+        with self.store.session() as session:
+            session.set_last_seen_version(name, running_version())
+
     def add_user(self, by: str, name: str, password: str, password2: str) -> None:
         try:
             name = auth.check_user_name(name.strip())
@@ -272,7 +284,7 @@ class Instance:
             with self.store.session() as session:
                 if session.get_user(name) is not None:
                     raise ActionRefused(f"user {name!r} already exists")
-                session.add_user(name, self.attribution(f"user:{by}"))
+                session.add_user(name, self.attribution(f"user:{by}"), running_version())
                 session.add_event(
                     self.attribution(f"user:{by}"), "user-added", f"{by} added user {name}", name
                 )

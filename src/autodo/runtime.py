@@ -17,21 +17,22 @@ import ssl
 import sys
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI
 
-from autodo import __version__
+from autodo import running_version
 from autodo.adapters import processes
 from autodo.adapters.container.layout import ContainerLayout
 from autodo.adapters.container.storage import StorageError, check_storage
 from autodo.adapters.scheduler import Scheduler
 from autodo.adapters.setup_token import SetupToken
-from autodo.adapters.state import StatePaths, load_settings
+from autodo.adapters.state import StatePaths, load_settings, save_settings
 from autodo.adapters.tls import TlsFiles, TlsState, ensure_tls
 from autodo.core.clients import runtime_client_allowed
+from autodo.core.release import newer_state_refusal
 from autodo.instance import Clock, Instance, Options
 
 PORT = 8443
@@ -39,7 +40,7 @@ LISTEN = "0.0.0.0"  # noqa: S104 - inside the container; the -p publish and the 
 GRACEFUL_SHUTDOWN = 3
 SCHEDULER_STOP = 6.0
 HEALTHCHECK_TIMEOUT = 4.0
-EXIT_OK, EXIT_FAILED, EXIT_STORAGE = 0, 1, 2
+EXIT_OK, EXIT_FAILED, EXIT_STORAGE, EXIT_NEWER_STATE = 0, 1, 2, 3
 RELOAD_ENV = "AUTODO_DEV_RELOAD"
 PACKAGE_DIR = Path(__file__).parent
 
@@ -105,14 +106,22 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
 
 
 def _prepare(layout: ContainerLayout, port: int, clock: Clock) -> TlsState | int:
-    """Storage checks, TLS and the setup token; an exit code when the start must stop."""
+    """Version and storage checks, TLS and the setup token; an exit code when the start stops."""
+    paths = StatePaths(layout.state)
+    settings = load_settings(paths)
+    if settings is not None and (
+        refusal := newer_state_refusal(settings.written_by_version, running_version())
+    ):
+        print(f"autodo: error: {refusal}", file=sys.stderr, flush=True)
+        return EXIT_NEWER_STATE
     try:
         check_storage(layout)
     except StorageError as exc:
         print(f"autodo: error: {exc}", file=sys.stderr, flush=True)
         return EXIT_STORAGE
-    paths = StatePaths(layout.state)
-    settings = load_settings(paths)
+    if settings is not None and settings.written_by_version != running_version():
+        settings = replace(settings, written_by_version=running_version())
+        save_settings(paths, settings)
     hostnames = list(settings.hostnames) if settings is not None else []
     try:
         tls = ensure_tls(paths.tls, hostnames, clock)
@@ -124,7 +133,7 @@ def _prepare(layout: ContainerLayout, port: int, clock: Clock) -> TlsState | int
             flush=True,
         )
         return EXIT_FAILED
-    _say(f"autodo {__version__}: dashboard on https://localhost:{port}/")
+    _say(f"autodo {running_version()}: dashboard on https://localhost:{port}/")
     _say(f"instance CA fingerprint (SHA-256): {tls.fingerprint}")
     if tls.server_issued:
         _say("issued a new server certificate for: " + ", ".join(("localhost", *hostnames)))

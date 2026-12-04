@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_releases.html" import release_list %}
+{% block title %}What's new{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("Every autodo release, newest first. This instance runs autodo " ~ app_version ~ ".") }}
+{% if releases %}
+<section class="panel" data-section="changelog"><div class="panel-body vstack">
+{{ release_list(releases, 2) }}
+</div></section>
+{% else %}
+{{ ui.empty("sparkles", "No releases yet", "This build has no released versions in its changelog.") }}
+{% endif %}
+</div>
+{% endblock %}

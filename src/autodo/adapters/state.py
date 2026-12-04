@@ -85,14 +85,19 @@ class InstanceSettings:
     storage: StorageSettings
     lan: bool = False
     hostnames: tuple[str, ...] = field(default_factory=tuple[str, ...])
+    written_by_version: str | None = None
+    """The version of the last image that started on this state (REL-007). Readable while the
+    vault is locked, so a start can refuse state from a newer version before touching it."""
 
     def to_bytes(self) -> bytes:
-        body = {
+        body: dict[str, object] = {
             "instance_id": self.instance_id,
             "storage": {"driver": self.storage.driver, "path": str(self.storage.path)},
             "lan": self.lan,
             "hostnames": list(self.hostnames),
         }
+        if self.written_by_version is not None:
+            body["written_by_version"] = self.written_by_version
         return (json.dumps(body, indent=2, sort_keys=True) + "\n").encode()
 
     @classmethod
@@ -104,6 +109,9 @@ class InstanceSettings:
             storage=StorageSettings(str(storage["driver"]), Path(str(storage["path"]))),
             lan=bool(body.get("lan", False)),
             hostnames=tuple(str(h) for h in cast(list[object], body.get("hostnames", []))),
+            written_by_version=(
+                str(body["written_by_version"]) if body.get("written_by_version") else None
+            ),
         )
 
     def with_web(self, lan: bool, hostnames: tuple[str, ...]) -> InstanceSettings:
