@@ -1,0 +1,206 @@
+{
+  "workload": "mail.extract_actions",
+  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Only due dates are compared.",
+  "cases": [
+    {
+      "input": {
+        "mail": {
+          "from": "Example Roofing <office@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Quote for the new roof",
+          "date": "2027-02-01T09:00:00+00:00",
+          "attachments": [
+            {
+              "name": "quote.pdf",
+              "type": "application/pdf"
+            }
+          ],
+          "text": "Please sign and return the attached quote before 15 February 2027 so we can plan the work."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-02-15"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example School <office@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Permission slip for the museum trip",
+          "date": "2027-03-02T08:00:00+00:00",
+          "attachments": [],
+          "text": "Please return the signed permission slip by 10 March 2027."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-03-10"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Dentist <desk@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Please book a check-up",
+          "date": "2027-01-05T10:00:00+00:00",
+          "attachments": [],
+          "text": "It is time for your yearly check-up. Please call us to book an appointment."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": ""
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Insurance <service@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Documents needed for your claim",
+          "date": "2027-04-01T09:00:00+00:00",
+          "attachments": [],
+          "text": "To handle your claim we need a copy of the repair invoice and a photo of the damage, by 20 April 2027."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-04-20"
+          },
+          {
+            "due": "2027-04-20"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Client <finance@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Purchase order number needed",
+          "date": "2027-05-03T09:00:00+00:00",
+          "attachments": [],
+          "text": "Could you resend invoice 2027-014 with our purchase order number on it? Thanks."
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Small consultancy, quarterly VAT returns."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": ""
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Tax Office <noreply@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "VAT return due",
+          "date": "2027-04-02T07:00:00+00:00",
+          "attachments": [],
+          "text": "Your VAT return for the first quarter must be filed by 30 April 2027."
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Small consultancy, quarterly VAT returns."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-04-30"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Landlord <rent@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Meter reading",
+          "date": "2027-06-25T09:00:00+00:00",
+          "attachments": [],
+          "text": "Please send us the water meter reading before 1 July 2027."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-07-01"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Accountant <office@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Year-end: two things from you",
+          "date": "2027-01-10T09:00:00+00:00",
+          "attachments": [],
+          "text": "For the annual accounts we need the bank statements of December by 31 January 2027, and please confirm the stock count by 15 January 2027."
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Small consultancy, quarterly VAT returns."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-01-31"
+          },
+          {
+            "due": "2027-01-15"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Sports Club <club@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Membership renewal",
+          "date": "2027-08-15T09:00:00+00:00",
+          "attachments": [],
+          "text": "Renew your membership on the club website before 1 September 2027 to keep your spot."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-09-01"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Backups and recovery{% endblock %}
+{% block content %}
+<div class="vstack">
+<section id="backup" class="panel"><div class="panel-body">
+  <h2 class="section-title">Backups</h2>
+  {% if target %}<p class="m-0">{{ ui.status("ok", "On") }} Backups go to <code class="backup-target" data-testid="backup-target">{{ target }}</code>.</p>
+  {% else %}<p class="m-0 backup-target-missing">{{ ui.status("warn", "Off") }} No backup folder is set yet, so nothing is backed up.</p>{% endif %}
+  <form method="post" action="/settings/backup" class="vstack">
+    {% call ui.field("backup_target", "backup-target", errors.get("target")) %}
+    <input id="backup-target" name="target" class="input wide" value="{{ backup_input or target or suggested or '' }}" required>
+    {% if suggested %}<p class="hint m-0 suggested">Suggested: <code>{{ suggested }}</code>, the folder mounted at /backup. It is used only once you save it.</p>{% endif %}
+    {% endcall %}
+    <div><button type="submit" class="btn btn-primary">Save backup folder</button></div>
+  </form>
+</div></section>
+
+<section id="recovery" class="panel"><div class="panel-body">
+  <h2 class="section-title">Recovery key</h2>
+  <p class="m-0">{{ HELP.recovery_key.hint }}</p>
+  {{ ui.explain(HELP.recovery_key.explain) }}
+  <form method="post" action="/settings/recovery-key"><button type="submit" class="btn">{{ ui.icon("key-round") }}Make a new recovery key</button></form>
+</div></section>
+</div>
+{% endblock %}

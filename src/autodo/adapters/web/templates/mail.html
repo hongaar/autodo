@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Mail{% endblock %}
+{% block content %}
+<div class="vstack">
+{% if not any_connection %}
+{% call ui.empty("mail", "No mailbox is connected", "Connect a mailbox and new mail shows up here, sorted into noise, FYI, action and documents. Nothing changes in your mailbox unless you turn tidying on.") %}
+<a href="/mailboxes#add" class="btn btn-primary">{{ ui.icon("plus") }}Connect a mailbox</a>
+{% endcall %}
+{% else %}
+<section class="panel mail-handling" data-testid="mail-handling"><div class="panel-body gap-2">
+  <h2 class="section-title">How the assistant handles your mail</h2>
+  <ul class="rows">
+  {% for area_id, area_name, summary in handling %}
+    <li data-area="{{ area_name }}"><div class="row-main"><span class="row-title">In {{ area_name }}</span><span class="row-meta">{{ summary }}</span></div><a class="btn btn-sm" href="/scopes/{{ area_id }}/settings?open=mail#group-mail">What it may do with mail</a></li>
+  {% endfor %}
+  {% for c in connections %}
+    <li data-tidy="{{ c.name }}"><div class="row-main"><span class="row-title">{{ c.name }}</span><span class="row-meta">{% if c.tidy %}Tidying is on: it may mark, label and move mail in this mailbox.{% else %}Tidying is off for {{ c.name }}: nothing changes in this mailbox.{% endif %}</span></div><a class="btn btn-sm btn-ghost" href="/mailboxes/{{ c.id }}#tidy">Tidying</a></li>
+  {% endfor %}
+  </ul>
+</div></section>
+<div class="row items-start justify-between flex-wrap">
+{% set filtering = scope or mailbox or category %}
+<details class="advanced filter-box"{% if filtering %} open{% endif %} data-testid="filters"><summary>{{ ui.icon("funnel") }}Filter{% if filtering %} <span class="chip chip-accent">on</span>{% endif %}</summary>
+<form method="get" action="/mail" class="row items-end mail-filter advanced-body">
+  <label class="field-x"><span class="label-text">Area</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope, "All areas") }}</select></label>
+  <label class="field-x"><span class="label-text">Mailbox</span><select name="mailbox" class="select w-60"><option value="">All mailboxes</option>{% for c in connections %}<option value="{{ c.id }}"{% if mailbox == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label class="field-x"><span class="label-text">Category</span><select name="category" class="select w-48" data-category-filter><option value="">All categories</option>{% for c in categories %}<option value="{{ c }}"{% if category == c %} selected{% endif %}>{{ c }}</option>{% endfor %}<option value="review"{% if category == "review" %} selected{% endif %}>needs review</option></select></label>
+  <button type="submit" class="btn">{{ ui.icon("search") }}Show</button>
+</form>
+</details>
+<form method="post" action="/mail/check" data-check-mail><button type="submit" class="btn" title="Check every mailbox for new mail now">{{ ui.icon("refresh-cw") }}Check for new mail</button></form>
+</div>
+<section class="panel"><div class="panel-body py-2">
+{% if mails %}
+<ul class="rows mails">
+  {% for m in mails %}
+  {% set source = names.get(m.connection_id, ("?", False)) %}
+  <li class="mail-row" data-mail="{{ m.item_id }}">
+    <div class="row-main">
+      <a class="row-title text-base-content" href="/mail/{{ m.item_id }}" data-mail-title>{{ m.subject or "(no subject)" }}</a>
+      <span class="row-meta">{{ m.sender }} · {{ when(m.sent_at or m.internal_date) }} · {{ scopes.get(m.scope_id, "?") }} · {{ source[0] }}{% if source[1] %} <span class="chip">removed</span>{% endif %}{% if m.backfill %} · <span class="chip">backfill</span>{% endif %}{% set tr = triages.get(m.item_id) %}{% if tr and tr.category %} · <span class="chip" data-category="{{ tr.category }}">{{ tr.category }}</span>{% endif %}{% if tr and tr.review %} <span class="chip" data-review>needs review</span>{% endif %}</span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted m-0 py-2">No mail here yet. New mail shows up after the next check.</p>
+{% endif %}
+</div></section>
+{% if pages > 1 %}
+<nav class="row" aria-label="Pages">
+  {% if page > 0 %}<a class="btn btn-sm" href="/mail?scope={{ scope or '' }}&mailbox={{ mailbox or '' }}&category={{ category or '' }}&page={{ page - 1 }}">Newer</a>{% endif %}
+  <span class="hint">Page {{ page + 1 }} of {{ pages }} · {{ total }} mails</span>
+  {% if page + 1 < pages %}<a class="btn btn-sm" href="/mail?scope={{ scope or '' }}&mailbox={{ mailbox or '' }}&category={{ category or '' }}&page={{ page + 1 }}">Older</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

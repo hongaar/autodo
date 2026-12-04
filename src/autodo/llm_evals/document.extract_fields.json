@@ -1,0 +1,282 @@
+{
+  "workload": "document.extract_fields",
+  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Two cases per type.",
+  "cases": [
+    {
+      "input": {
+        "source": {
+          "from": "Example Plumbing <billing@example.com>",
+          "subject": "Invoice 2027-001",
+          "date": "2027-01-20T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-001.pdf",
+          "type": "application/pdf",
+          "text": "Example Plumbing\nInvoice 2027-001\nDate: 20 January 2027\nRepair of the kitchen tap\nTotal: EUR 123.45"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "123.45",
+        "currency": "EUR"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Hosting <billing@example.com>",
+          "subject": "Your invoice",
+          "date": "2027-02-01T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "INV-88.pdf",
+          "type": "application/pdf",
+          "text": "Example Hosting B.V.\nInvoice INV-88, 1 February 2027\nWeb hosting February\nAmount due: EUR 1,250.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Small consultancy, quarterly VAT returns."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "1250.00",
+        "currency": "EUR"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Hardware <shop@example.com>",
+          "subject": "Your receipt",
+          "date": "2027-03-05T14:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "receipt.pdf",
+          "type": "application/pdf",
+          "text": "Example Hardware\nReceipt 5 March 2027\nPaint 2x 19.99\nPaid by card: EUR 39.98"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "receipt",
+        "amount": "39.98",
+        "currency": "EUR"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Books <orders@example.com>",
+          "subject": "Order paid",
+          "date": "2027-03-09T10:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "payment-receipt.pdf",
+          "type": "application/pdf",
+          "text": "Example Books\nPayment received, thank you\nOrder 4411, 9 March 2027\nTotal paid USD 42.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Small consultancy, quarterly VAT returns."
+      },
+      "expect": {
+        "type": "receipt",
+        "amount": "42.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Energy <contracts@example.com>",
+          "subject": "Your energy contract",
+          "date": "2027-01-15T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "energy-contract.pdf",
+          "type": "application/pdf",
+          "text": "Energy contract\nSupplier: Example Energy\nStart: 1 March 2026\nEnd date: 1 March 2027\nFixed rate for 12 months."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "contract",
+        "end_date": "2027-03-01"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Leasing <lease@example.com>",
+          "subject": "Lease agreement",
+          "date": "2027-02-10T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "lease.pdf",
+          "type": "application/pdf",
+          "text": "Lease agreement for a company car\nTerm: 48 months from 1 June 2023\nThe lease ends on 31 May 2027."
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Small consultancy, quarterly VAT returns."
+      },
+      "expect": {
+        "type": "contract",
+        "end_date": "2027-05-31"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Bank <statements@example.com>",
+          "subject": "Your statement",
+          "date": "2027-02-01T06:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "statement-2027-01.pdf",
+          "type": "application/pdf",
+          "text": "Example Bank\nAccount statement January 2027\nOpening balance EUR 1,000.00\nClosing balance EUR 950.00"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "statement"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Card <statements@example.com>",
+          "subject": "Credit card statement",
+          "date": "2027-03-01T06:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "card-statement.pdf",
+          "type": "application/pdf",
+          "text": "Example Card\nMonthly statement February 2027\n12 transactions\nBalance due EUR 312.10"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Small consultancy, quarterly VAT returns."
+      },
+      "expect": {
+        "type": "statement"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Insurance <policies@example.com>",
+          "subject": "Your home insurance policy",
+          "date": "2027-01-02T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "policy.pdf",
+          "type": "application/pdf",
+          "text": "Home insurance policy\nPolicy number HI-0001\nInsured: Alex Example\nCover: contents and building\nPremium yearly."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "policy"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Insurance <policies@example.com>",
+          "subject": "Liability insurance",
+          "date": "2027-04-02T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "liability-policy.pdf",
+          "type": "application/pdf",
+          "text": "Professional liability insurance\nPolicy terms and conditions\nPolicyholder: Example Consultancy"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Small consultancy, quarterly VAT returns."
+      },
+      "expect": {
+        "type": "policy"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Municipality <post@example.com>",
+          "subject": "Letter about your street",
+          "date": "2027-05-02T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "letter.pdf",
+          "type": "application/pdf",
+          "text": "Dear resident,\nFrom June the street will be closed for two weeks for road works.\nKind regards, the municipality"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "letter"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Tax Office <noreply@example.com>",
+          "subject": "Letter",
+          "date": "2027-04-10T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "letter-tax.pdf",
+          "type": "application/pdf",
+          "text": "Dear Sir or Madam,\nWe have received your VAT return for the first quarter. No action is needed."
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Small consultancy, quarterly VAT returns."
+      },
+      "expect": {
+        "type": "letter"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example School <office@example.com>",
+          "subject": "Class photo",
+          "date": "2027-06-01T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "class-photo.pdf",
+          "type": "application/pdf",
+          "text": "Class photo 2027\nGroup 5\nPhotographer: Example Photo"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "other"
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Club <club@example.com>",
+          "subject": "Newsletter June",
+          "date": "2027-06-03T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "newsletter.pdf",
+          "type": "application/pdf",
+          "text": "Club newsletter, June 2027\nResults of the spring tournament and the summer schedule."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "other"
+      }
+    }
+  ]
+}

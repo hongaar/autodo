@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Areas{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("Areas are the parts of your life autodo keeps apart: a business, a household, a person, a project. Everything belongs to exactly one area, and an area inside another shares what the assistant knows about it.") }}
+{% if tree %}
+<div class="panel"><ul class="scope-tree m-0 list-none p-2">
+  {% for s, depth in tree %}
+  <li class="scope-node depth-{{ [depth, 5]|min }}" data-scope="{{ s.name }}" data-depth="{{ depth }}"><a class="list-row-x" href="/scopes/{{ s.id }}">{{ ui.icon("folder", "muted") }}<span class="grow">{{ s.name }}</span>{{ ui.icon("chevron-right", "muted") }}</a></li>
+  {% endfor %}
+</ul></div>
+{% else %}
+{% call ui.empty("layers", "No areas yet", "An area is a part of your life you want help with, for example your household or your business; the assistant keeps each area's things separate.") %}
+<a href="#new-scope" class="btn btn-primary">{{ ui.icon("plus") }}Create your first area</a>
+{% endcall %}
+{% endif %}
+<section class="panel" id="new-scope"><div class="panel-body">
+  <h2 class="section-title">New area</h2>
+  <form method="post" action="/scopes" class="new-scope vstack">
+    {% call ui.field("scope-name", "scope-name", label="Name", hint="For example Household or Bakery.") %}
+    <input id="scope-name" name="name" class="input wide" value="{{ form.name or '' }}" maxlength="80">
+    {% endcall %}
+    {% call ui.field("scope-parent", "scope-parent", label="Inside", hint="Put it inside another area to share what the assistant knows about that one.") %}
+    <select id="scope-parent" name="parent_id" class="select wide">{{ ui.scope_options(tree, form.parent_id, "Nowhere (top level)") }}</select>
+    {% endcall %}
+    <div><button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Create area</button></div>
+  </form>
+</div></section>
+</div>
+{% endblock %}

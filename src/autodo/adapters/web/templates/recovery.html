@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Recovery{% endblock %}
+{% block card_heading %}Use the recovery key{% endblock %}
+{% block content %}
+<section class="vstack login">
+  <p class="m-0">Enter the recovery key from the printed recovery sheet, and choose a new password for a user.</p>
+  <form method="post" action="/recovery" class="vstack">
+    <label class="field-x"><span class="label-text">Recovery key</span><input class="input wide" name="recovery_key" autocomplete="off" spellcheck="false" required autofocus></label>
+    <label class="field-x"><span class="label-text">User name</span><input class="input wide" name="username" autocomplete="username" required></label>
+    <label class="field-x"><span class="label-text">New password (at least 12 characters)</span><input class="input wide" name="password" type="password" autocomplete="new-password" required></label>
+    <label class="field-x"><span class="label-text">New password again</span><input class="input wide" name="password2" type="password" autocomplete="new-password" required></label>
+    <button type="submit" class="btn btn-primary">Set the new password</button>
+  </form>
+  <p class="muted m-0"><a href="/login">Back to the login page</a></p>
+</section>
+{% endblock %}

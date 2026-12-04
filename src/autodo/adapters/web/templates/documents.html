@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("Invoices, contracts, letters and other documents the assistant filed from mail, with the fields it found.") }}
+<form method="get" action="/documents" class="row items-end document-filter">
+  <label class="field-x"><span class="label-text">Area</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope, "All areas") }}</select></label>
+  <label class="field-x"><span class="label-text">Type</span><select name="type" class="select w-48" data-type-filter><option value="">All types</option>{% for t in types %}<option value="{{ t }}"{% if chosen == t %} selected{% endif %}>{{ t }}</option>{% endfor %}<option value="finance"{% if chosen == "finance" %} selected{% endif %}>finance candidate</option></select></label>
+  <button type="submit" class="btn">{{ ui.icon("search") }}Show</button>
+</form>
+<section class="panel"><div class="panel-body py-2">
+{% if documents %}
+<ul class="rows documents">
+  {% for d in documents %}
+  <li class="document-row" data-document="{{ d.item_id }}" data-type="{{ d.doc_type }}">
+    <div class="row-main">
+      <a class="row-title text-base-content" href="/documents/{{ d.item_id }}" data-document-title>{{ d.title }}</a>
+      <span class="row-meta"><span class="chip" data-type-chip>{{ d.doc_type }}</span>{% if d.date %} · {{ d.date.isoformat() }}{% endif %}{% if d.counterparty %} · {{ d.counterparty }}{% endif %}{% if d.amount_minor is not none %} · {{ d.currency }} {{ amount(d.amount_minor) }}{% endif %} · {{ names.get(d.scope_id, "?") }}{% if d.finance_candidate %} · <span class="chip" data-finance>finance candidate</span>{% endif %}{% if d.review %} <span class="chip" data-review>needs review</span>{% endif %}</span>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted m-0 py-2" data-testid="nothing">No documents here yet. Documents from mail are filed after the next mail check.</p>
+{% endif %}
+</div></section>
+</div>
+{% endblock %}

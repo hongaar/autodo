@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block card_heading %}Log in{% endblock %}
+{% block content %}
+<section class="vstack login">
+  <form method="post" action="/login" class="vstack">
+    <label class="field-x"><span class="label-text">User name</span><input class="input wide" name="username" autocomplete="username" required autofocus></label>
+    <label class="field-x"><span class="label-text">Password</span><input class="input wide" name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="btn btn-primary">Log in</button>
+  </form>
+  <p class="muted m-0">Forgot your password? <a href="/recovery">Use the recovery key</a>.</p>
+</section>
+{% endblock %}

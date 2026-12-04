@@ -1,0 +1,162 @@
+"""The ``memory.update`` workload and its proposals (MEM-005, MEM-007, design D6)."""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from autodo.core.llm.workloads import (
+    PER_MILLE,
+    Mode,
+    Policy,
+    Profile,
+    WithoutLocalRedaction,
+    Workload,
+    confidence_schema,
+)
+from autodo.core.memory.items import TEXT_MAX
+from autodo.core.scopes.tree import CHARTER_MAX
+from autodo.ports.scopes import Episode, Proposal
+
+EPISODES_PER_RUN = 50
+ADD_FACT, CHANGE_FACT, REMOVE_FACT = "add_fact", "change_fact", "remove_fact"
+ADD_RULE, CHANGE_RULE, REMOVE_RULE = "add_rule", "change_rule", "remove_rule"
+CHANGE_CHARTER = "change_charter"
+OPS = (ADD_FACT, CHANGE_FACT, REMOVE_FACT, ADD_RULE, CHANGE_RULE, REMOVE_RULE, CHANGE_CHARTER)
+FACT_OPS = (ADD_FACT, CHANGE_FACT, REMOVE_FACT)
+TARGETED = (CHANGE_FACT, REMOVE_FACT, CHANGE_RULE, REMOVE_RULE)
+WITH_TEXT = (ADD_FACT, CHANGE_FACT, ADD_RULE, CHANGE_RULE, CHANGE_CHARTER)
+
+MEMORY_UPDATE = Workload(
+    name="memory.update",
+    description=(
+        "Proposes changes to a scope's facts, rules and charter from what happened recently "
+        "(corrections, approvals, rejections)."
+    ),
+    instructions=(
+        "You keep a scope's memory current. Given its context, its facts and rules with their "
+        "ids, and recent episodes, propose only changes the episodes support: add, change or "
+        "remove a fact; add, change or remove a rule; or change the charter. Give each "
+        "proposal a reason and the ids of the episodes it rests on. Propose nothing when "
+        "nothing needs to change."
+    ),
+    input_schema={
+        "type": "object",
+        "properties": {
+            "context": {"type": "string"},
+            "charter": {"type": "string"},
+            "facts": {"type": "array"},
+            "rules": {"type": "array"},
+            "episodes": {"type": "array"},
+            "older_episodes": {"type": "integer"},
+        },
+        "required": ["context", "charter", "facts", "rules", "episodes", "older_episodes"],
+        "additionalProperties": False,
+    },
+    output_schema=confidence_schema(
+        {
+            "proposals": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "op": {"enum": list(OPS)},
+                        "target_id": {"type": ["integer", "null"]},
+                        "text": {"type": ["string", "null"]},
+                        "reason": {"type": "string"},
+                        "episode_ids": {"type": "array", "items": {"type": "integer"}},
+                        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                    },
+                    "required": ["op", "reason", "episode_ids"],
+                },
+            }
+        },
+        ["proposals"],
+    ),
+    profile=Profile.IDENTIFIERS_AND_ENTITIES,
+    default_policy=Policy(
+        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.WAIT
+    ),
+    context_tokens=6000,
+    min_quality_pm=700,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Proposed:
+    op: str
+    target_id: int | None
+    text: str
+    reason: str
+    episode_ids: tuple[int, ...]
+    confidence_pm: int
+
+
+def episode_input(episodes: list[Episode]) -> tuple[list[dict[str, Any]], int]:
+    """The newest :data:`EPISODES_PER_RUN` episodes as input, and how many older were left out."""
+    newest = episodes[-EPISODES_PER_RUN:]
+    rows = [{"id": e.id, "what": e.what, "why": e.why, "outcome": e.outcome.value} for e in newest]
+    return rows, len(episodes) - len(newest)
+
+
+def parse_proposals(
+    output: dict[str, Any],
+    facts: Collection[int],
+    rules: Collection[int],
+    episodes: Collection[int],
+) -> tuple[list[Proposed], int]:
+    """Valid proposals, and how many were dropped (design D6)."""
+    kept: list[Proposed] = []
+    dropped = 0
+    overall = output.get("confidence", 0)
+    for raw in output.get("proposals", []):
+        item: dict[str, Any] = raw
+        op = str(item.get("op"))
+        target = item.get("target_id")
+        text = " ".join(str(item.get("text") or "").split())
+        if op == CHANGE_CHARTER:
+            text = str(item.get("text") or "").strip()
+        ids = tuple(int(i) for i in item.get("episode_ids", []))
+        targets = facts if op in FACT_OPS else rules
+        valid = (
+            op in OPS
+            and bool(ids)
+            and all(i in episodes for i in ids)
+            and (op not in TARGETED or (isinstance(target, int) and target in targets))
+            and (op not in WITH_TEXT or bool(text))
+            and len(text) <= (CHARTER_MAX if op == CHANGE_CHARTER else TEXT_MAX)
+        )
+        if not valid:
+            dropped += 1
+            continue
+        confidence = item.get("confidence", overall)
+        kept.append(
+            Proposed(
+                op,
+                target if op in TARGETED else None,
+                text,
+                str(item.get("reason", "")).strip(),
+                ids,
+                round(float(confidence) * PER_MILLE),
+            )
+        )
+    return kept, dropped
+
+
+def stale(
+    proposal: Proposal,
+    changed_at: Mapping[int, datetime],
+    charter_version: int,
+) -> bool:
+    """Whether the target was deleted or changed since the proposal was made (MEM-007.c).
+
+    ``changed_at`` holds the last change of every live fact and rule of the scope.
+    """
+    if proposal.op == CHANGE_CHARTER:
+        return charter_version != proposal.base_charter_version
+    if proposal.target_item_id is None:
+        return False
+    at = changed_at.get(proposal.target_item_id)
+    return at is None or at > proposal.created_at

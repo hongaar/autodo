@@ -1,0 +1,3769 @@
+{
+  "scenarios": {
+    "ACT-001.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_an_applied_action_is_recorded_in_full": "6c8c8cdd68452ff6"
+      },
+      "text": "d42da6ad84a7781e"
+    },
+    "ACT-001.b": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_no_reason_no_action": "59fcbfefdbd19eec"
+      },
+      "text": "56fac36cf0dedac3"
+    },
+    "ACT-002.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_approving_twice": "f7f2942d249eea0b"
+      },
+      "text": "bcf4aba92ce82b55"
+    },
+    "ACT-002.b": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_a_failing_tool_leaves_nothing": "26f9857b148668a1"
+      },
+      "text": "3ea93f38313347e6"
+    },
+    "ACT-003.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_approving_applies": "c2fdf729cb32d5e2",
+        "tests/integration/web/test_assistant_pages.py::test_approving_from_the_queue": "7bea76bf7fad7e4b"
+      },
+      "text": "ae8bf453a641a3a6"
+    },
+    "ACT-003.b": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_editing_before_approving": "5e8f6c9097a01116",
+        "tests/integration/web/test_assistant_pages.py::test_editing_before_approving": "ac1f67891d6e5368"
+      },
+      "text": "d4b2b8b4e0862465"
+    },
+    "ACT-003.c": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_rejecting": "ac2d57a374332817",
+        "tests/integration/web/test_assistant_pages.py::test_rejecting_with_a_note": "5f52fa08fe69d459"
+      },
+      "text": "10ed495628064328"
+    },
+    "ACT-003.d": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_a_proposal_that_no_longer_applies": "07a07deaf6146557",
+        "tests/integration/web/test_assistant_pages.py::test_a_stale_proposal_offers_only_rejection": "d3d5cfe2bc2d6501"
+      },
+      "text": "0ed41f8934c6888f"
+    },
+    "ACT-004.a": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_why_an_action_was_taken": "08d1c6f9b2130f0d"
+      },
+      "text": "af67462cc22cfe71"
+    },
+    "ACT-005.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_undo_runs_the_inverse": "837fdd3bba0fdb0d"
+      },
+      "text": "a5fa194640a2e658"
+    },
+    "ACT-005.b": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_nothing_to_undo_for_irreversible_actions": "17127cdea9a5f3ce"
+      },
+      "text": "5ab479f812df304d"
+    },
+    "ACT-005.c": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_a_failing_inverse": "21144aad9bd89aa6"
+      },
+      "text": "d550e6010ee8098e"
+    },
+    "ACT-006.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_filtering_the_log": "6dedfcb01bc07bc6",
+        "tests/integration/web/test_assistant_pages.py::test_filtering_the_log": "e1e5cd130f648b03"
+      },
+      "text": "e387495fb50f254b"
+    },
+    "ACT-007.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_an_undo_becomes_an_episode_and_feedback": "677cd2490c23e1ce"
+      },
+      "text": "a4eeb5f09bf17d66"
+    },
+    "ARC-001.a": {
+      "tests": {
+        "tests/integration/test_archive.py::test_a_filed_invoice": "22169259d59a4247"
+      },
+      "text": "e57ee0d55b733f8a"
+    },
+    "ARC-002.a": {
+      "tests": {
+        "tests/integration/test_archive.py::test_filing_twice_files_once": "9c3f6efa1a388fbf"
+      },
+      "text": "ec44c641859f800b"
+    },
+    "ARC-002.b": {
+      "tests": {
+        "tests/integration/test_archive.py::test_undo_removes_the_document_not_the_file": "36d2bf14b8df0d0e"
+      },
+      "text": "e8a5c54a16b02ec8"
+    },
+    "ARC-003.a": {
+      "tests": {
+        "tests/integration/test_archive.py::test_fields_from_the_answer": "679a17f15afa47db"
+      },
+      "text": "7be88a2701f62d85"
+    },
+    "ARC-003.b": {
+      "tests": {
+        "tests/integration/test_archive.py::test_an_unsure_answer_files_without_fields": "b058d06b1c061db5"
+      },
+      "text": "9a625a3741c39439"
+    },
+    "ARC-003.c": {
+      "tests": {
+        "tests/integration/test_archive.py::test_the_eval_set_covers_every_type": "edd3adca0bfb4eae"
+      },
+      "text": "3907bebbdcd96375"
+    },
+    "ARC-004.a": {
+      "tests": {
+        "tests/integration/test_archive.py::test_a_contract_with_an_end_date": "c1a3485e57aac8b7"
+      },
+      "text": "7f3b6c5577e94d53"
+    },
+    "ARC-005.a": {
+      "tests": {
+        "tests/integration/test_archive.py::test_listing_and_filtering": "791ed3ed26b5bcb5"
+      },
+      "text": "6e74be9b48ff7d9f"
+    },
+    "ARC-005.b": {
+      "tests": {
+        "tests/integration/test_archive.py::test_correcting_a_field": "8043c9b0634062cb"
+      },
+      "text": "076abf2961047e6f"
+    },
+    "AUT-001.a": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_registered_tools_are_listed": "04e67ec3d78bfa10"
+      },
+      "text": "281a226d26193323"
+    },
+    "AUT-001.b": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_bad_declarations_are_refused": "af435107191292eb"
+      },
+      "text": "babe097a3f82fe70"
+    },
+    "AUT-001.c": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_input_must_match_the_schema": "7f22339e31c88a0f"
+      },
+      "text": "51b302e4004a827f"
+    },
+    "AUT-002.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_read_tools_leave_out_sensitive_facts": "c04aad9b8cfe4829"
+      },
+      "text": "38c0e3aba16f1f18"
+    },
+    "AUT-003.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_levels_are_inherited_and_overridden": "1069748012704e62",
+        "tests/integration/web/test_assistant_pages.py::test_a_child_inherits": "e2cdbe4a7f2c35a6"
+      },
+      "text": "0440add72bf80130"
+    },
+    "AUT-003.b": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_levels_are_inherited_and_overridden": "1069748012704e62",
+        "tests/integration/web/test_assistant_pages.py::test_a_child_overrides_and_clears": "f217702f152e7e45"
+      },
+      "text": "cf5851bcedfc288a"
+    },
+    "AUT-003.c": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_irreversible_tools_stay_at_suggest": "8554b5b2a1ad7ca7",
+        "tests/integration/web/test_assistant_pages.py::test_irreversible_tools_stay_at_suggest": "9ada4c5f93cf4fcd"
+      },
+      "text": "a4435b0f51f38694"
+    },
+    "AUT-004.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_off": "548541feab931937"
+      },
+      "text": "b9ec47d450b2dd3f"
+    },
+    "AUT-004.b": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_suggest": "f1a2e2115534227d"
+      },
+      "text": "a449222e405865b9"
+    },
+    "AUT-004.c": {
+      "tests": {
+        "tests/integration/assistant/test_briefing.py::test_new_actions_since_the_last_visit": "071354c75a7e17a4",
+        "tests/integration/assistant/test_executor.py::test_act_with_undo_and_act_apply": "721e1f5da3a1f94e"
+      },
+      "text": "9971854cf6168f5a"
+    },
+    "AUT-004.d": {
+      "tests": {
+        "tests/integration/assistant/test_briefing.py::test_new_actions_since_the_last_visit": "071354c75a7e17a4",
+        "tests/integration/assistant/test_executor.py::test_act_with_undo_and_act_apply": "721e1f5da3a1f94e"
+      },
+      "text": "90e3b8bd2bf42761"
+    },
+    "AUT-005.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_an_irreversible_action_always_waits": "8143e8be1c9cf864"
+      },
+      "text": "461c27a909187a9f"
+    },
+    "AUT-006.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_ten_approvals_propose_a_raise": "c092c7738a5fbb9e"
+      },
+      "text": "5128adc8f1cac7fe"
+    },
+    "AUT-006.b": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_an_edit_breaks_the_run": "70600177a8cd2ac1"
+      },
+      "text": "f77dd53f5c5fd4f4"
+    },
+    "AUT-006.c": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_declining_restarts_the_count": "096609a42e316fd1"
+      },
+      "text": "69d7825ad9fd0bf8"
+    },
+    "AUT-006.d": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_irreversible_tools_are_never_raised": "9b7a1cfaa0bceefe"
+      },
+      "text": "e61b712371ff842b"
+    },
+    "AUT-007.a": {
+      "tests": {
+        "tests/integration/assistant/test_briefing.py::test_the_briefing_says_when_a_level_was_lowered": "6b6535cbb3fda287",
+        "tests/integration/assistant/test_executor.py::test_three_undos_lower_the_level": "bdd602effcecbd68"
+      },
+      "text": "542cf8dc74e9819e"
+    },
+    "AUT-007.b": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_never_below_suggest": "de8c56c877a0b39a"
+      },
+      "text": "dbc9fd5ef53b3627"
+    },
+    "BAK-001.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_initialising_the_repository": "ed07057ad2d39c60",
+        "tests/integration/test_backup.py::test_reopened_instance_keeps_its_target": "689716d06d0078fd"
+      },
+      "text": "414fe8ac67323c91"
+    },
+    "BAK-001.b": {
+      "tests": {
+        "tests/integration/test_backup.py::test_no_target_set": "b146814207187e23"
+      },
+      "text": "eba2dbf6b373177c"
+    },
+    "BAK-001.c": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_mounted_backup_folder_is_suggested": "c5eadad9e6115c8f"
+      },
+      "text": "538e28e626d69e26"
+    },
+    "BAK-001.d": {
+      "tests": {
+        "tests/integration/test_backup.py::test_a_repository_of_another_vault": "97686afe71451919"
+      },
+      "text": "94b1e34d4d29c940"
+    },
+    "BAK-002.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_consistent_copy_while_the_instance_writes": "7b32a8bb1bea5a7f"
+      },
+      "text": "4695b627fa0cc1e1"
+    },
+    "BAK-002.b": {
+      "tests": {
+        "tests/integration/test_backup.py::test_manifest_contents": "6712dd3de00034bc"
+      },
+      "text": "41ccdef138d2ef0b"
+    },
+    "BAK-003.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_what_a_snapshot_contains": "4dc4f761ad1795dd"
+      },
+      "text": "3583da066a7ec08e"
+    },
+    "BAK-003.b": {
+      "tests": {
+        "tests/integration/test_backup.py::test_the_password_is_not_exposed": "936f600a1fa62408"
+      },
+      "text": "4d09cc839f4d2c2f"
+    },
+    "BAK-004.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_retention_policy_is_applied": "2e2276016c5060a5"
+      },
+      "text": "6bb1ddccce09ec08"
+    },
+    "BAK-005.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_a_complete_restore_verifies": "fe3e6430f0858825"
+      },
+      "text": "ded67350c9579dea"
+    },
+    "BAK-005.b": {
+      "tests": {
+        "tests/integration/test_backup.py::test_a_damaged_restore_fails": "f386ec40d1e638fc",
+        "tests/unit/test_backup_core.py::test_each_difference_is_reported": "bc746ed9bf9c71a5"
+      },
+      "text": "13f41b26a48f3aa6"
+    },
+    "BAK-006.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_a_successful_drill": "aa26bd83e819c223"
+      },
+      "text": "e5a257606a74f11a"
+    },
+    "BAK-006.b": {
+      "tests": {
+        "tests/integration/test_backup.py::test_a_damaged_repository_fails_the_drill": "23f6b16f94a6feae"
+      },
+      "text": "ba628b4e78f609db"
+    },
+    "BAK-007.a": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_backup_too_old_or_missing": "7ed7d7bc4b65c217",
+        "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
+        "tests/integration/web/test_warnings.py::test_warnings_only_on_home": "b2210c40ec562688",
+        "tests/unit/test_backup_core.py::test_backup_too_old_or_missing": "29006723ce29fbf7"
+      },
+      "text": "3007b622fdaaf819"
+    },
+    "BAK-007.b": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_drill_failed_or_overdue": "4dec13a53dcff98a",
+        "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
+        "tests/unit/test_backup_core.py::test_drill_failed_or_overdue": "272cdbb3f56fee71"
+      },
+      "text": "cb927f2ce2c1a3ba"
+    },
+    "BAK-007.c": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_everything_fresh": "88ba26baee62f9b2",
+        "tests/unit/test_backup_core.py::test_everything_fresh_means_no_warnings": "af8f8273def7334c"
+      },
+      "text": "95e2909c3edd590e"
+    },
+    "BAK-008.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_the_header_copy_follows_the_header": "63c2bbb0d3cd324e"
+      },
+      "text": "75c6601a6d28e439"
+    },
+    "BAK-009.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_restoring_on_a_new_machine": "042556737496f043"
+      },
+      "text": "3124bf47894991df"
+    },
+    "BAK-009.b": {
+      "tests": {
+        "tests/integration/test_backup.py::test_wrong_key_or_damaged_backup": "d92923bb19f1e15e"
+      },
+      "text": "9c895eccfcdbed39"
+    },
+    "BAK-009.c": {
+      "tests": {
+        "tests/integration/test_backup.py::test_storage_folder_must_be_free": "29020a3461fee5d1"
+      },
+      "text": "34f7eb7fe1641093"
+    },
+    "BRF-001.a": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_an_empty_briefing": "fb291c7da297cb07"
+      },
+      "text": "57459b095bc874a0"
+    },
+    "BRF-001.b": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_sections_with_something_come_first": "1a96264c249c899d"
+      },
+      "text": "6b4bfd5402828248"
+    },
+    "BRF-002.a": {
+      "tests": {
+        "tests/integration/assistant/test_briefing.py::test_new_actions_since_the_last_visit": "071354c75a7e17a4"
+      },
+      "text": "8b3f9ffe92b89218"
+    },
+    "BRF-002.b": {
+      "tests": {
+        "tests/integration/assistant/test_briefing.py::test_each_user_has_their_own_last_visit": "b9f3cd329739d03a"
+      },
+      "text": "627df55b694d7fb0"
+    },
+    "BRF-003.a": {
+      "tests": {
+        "tests/integration/assistant/test_briefing.py::test_waiting_work": "387e505963f7fa80"
+      },
+      "text": "2a7f6fa44eb949a5"
+    },
+    "BRF-004.a": {
+      "tests": {
+        "tests/integration/assistant/test_briefing.py::test_deadlines_within_and_outside_the_lead_time": "8dd262a1f1515c8a"
+      },
+      "text": "b984d81aa7fd4243"
+    },
+    "BRF-004.b": {
+      "tests": {
+        "tests/integration/test_todos.py::test_todos_that_are_due": "e0fffb52c467c016"
+      },
+      "text": "3429cf59759f3d70"
+    },
+    "BRF-005.a": {
+      "tests": {
+        "tests/integration/assistant/test_briefing.py::test_what_waits": "a56d7fff9f106e24",
+        "tests/integration/web/test_ui_rehaul.py::test_what_waits": "0dd502237d144a6e"
+      },
+      "text": "417461762a33f3e3"
+    },
+    "BRF-005.b": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_deciding_on_home": "ea9f6c63541e8ca3"
+      },
+      "text": "9ee73dbfd6523b52"
+    },
+    "CFG-001.a": {
+      "tests": {
+        "tests/e2e/test_setup_browser.py::test_a_fresh_instance_is_set_up_in_the_browser": "12a35024eb0153be",
+        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "cca78669a5bce098"
+      },
+      "text": "e733326183658ced"
+    },
+    "CFG-001.b": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_abandoned_wizard_writes_nothing": "f5eb0b385de1c0b0"
+      },
+      "text": "e2a3d607e9ba1b76"
+    },
+    "CFG-001.c": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_steps_cannot_be_skipped": "e6691a67efc57453"
+      },
+      "text": "e4522c109b9241d1"
+    },
+    "CFG-002.a": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_setup_or_restore_is_offered": "be368212aaaf6a80"
+      },
+      "text": "815d72423d9d469a"
+    },
+    "CFG-003.a": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_lan_access_from_the_ui": "a63f4c6987d7ee74"
+      },
+      "text": "2e5a0375876bf41e"
+    },
+    "CFG-003.b": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_host_names_from_the_ui": "b0374dac125b2bfd"
+      },
+      "text": "b56c085e592e6646"
+    },
+    "CFG-003.c": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_invalid_values_are_refused": "e67a58705fdcda69"
+      },
+      "text": "07be00a456c00302"
+    },
+    "CFG-004.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_initialising_the_repository": "ed07057ad2d39c60",
+        "tests/integration/web/test_users_settings.py::test_setting_the_target_on_the_page": "c2999bb400c1488d"
+      },
+      "text": "9d2794ba605492e3"
+    },
+    "CFG-004.b": {
+      "tests": {
+        "tests/integration/test_backup.py::test_unsafe_targets_are_refused": "358f9ed5ba8d66ca",
+        "tests/integration/web/test_users_settings.py::test_unsafe_target_on_the_page": "ae58a9306ba63e12"
+      },
+      "text": "503b3af3c16b8cf2"
+    },
+    "CFG-005.a": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_settings_show_their_state": "d3ad49b6a217a194"
+      },
+      "text": "0e403ead798a3c2b"
+    },
+    "CHT-001.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_the_conversation_follows_the_scope": "f538743b880cdbd1"
+      },
+      "text": "6041890bd83f737e"
+    },
+    "CHT-001.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_conversations_are_kept": "3f02da1b1cb83eaf"
+      },
+      "text": "6cb125e8c929fd80"
+    },
+    "CHT-002.a": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_chat_respond_is_declared": "6e0909b47c90a58c"
+      },
+      "text": "f5c5a63e335ae05e"
+    },
+    "CHT-002.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_tools_that_are_off_are_not_offered": "c129064882163033"
+      },
+      "text": "d9710cbb128e384d"
+    },
+    "CHT-003.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_a_read_tools_result_goes_back": "89a0f01c1b14b678"
+      },
+      "text": "09047f34bc972990"
+    },
+    "CHT-003.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_acting_tools_follow_autonomy": "b4d1e4697ffcc9b9"
+      },
+      "text": "a659ca7cd448cfc4"
+    },
+    "CHT-003.c": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_the_request_limit": "c06b34cc0d3a8526"
+      },
+      "text": "89f0fe5a2a16a989"
+    },
+    "CHT-004.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_a_read_tools_result_goes_back": "89a0f01c1b14b678",
+        "tests/integration/web/test_assistant_pages.py::test_events_in_order": "a9b2fff6af3ef352"
+      },
+      "text": "1b329b434625cf16"
+    },
+    "CHT-004.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_a_waiting_answer": "9d129aaf8adf49f7",
+        "tests/integration/web/test_assistant_pages.py::test_a_waiting_answer_in_the_stream": "b1c874b44f264492"
+      },
+      "text": "e625da50c11223fb"
+    },
+    "CHT-004.c": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_the_panel_in_a_browser": "e2c4fcbde038eedc"
+      },
+      "text": "f0d4a81a0f261bbd"
+    },
+    "CHT-005.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_onboarding_in_chat": "f3b2f55d4aa3d7ad"
+      },
+      "text": "0fa44e3d9bac7d4b"
+    },
+    "CHT-006.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_answering_a_question": "905cba4aeec5222e"
+      },
+      "text": "b59ab4a1fc30d465"
+    },
+    "CHT-006.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_dismissing_a_question": "0fedee8eb3e62bd9"
+      },
+      "text": "de924ed78c9e994f"
+    },
+    "CHT-007.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_a_thumbs_down": "8df599116279ad12"
+      },
+      "text": "77cd2c9e070e0dfa"
+    },
+    "CHT-008.a": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_the_panel_stays_open_across_pages": "9fd617fcfd5d128e"
+      },
+      "text": "88a0e9a112c5b8a6"
+    },
+    "CHT-008.b": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_the_panel_by_keyboard": "31e33c80c143d835"
+      },
+      "text": "15eff3897d176151"
+    },
+    "CHT-008.c": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_wide_and_narrow_screens": "6e774bac463d97d2"
+      },
+      "text": "8890f8caa1785240"
+    },
+    "CHT-008.d": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_without_javascript_the_chat_button_leads_to_a_form": "6c8cffcc3eb7a546"
+      },
+      "text": "62197e5f666e5599"
+    },
+    "CHT-009.a": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_the_panel_stays_open_across_pages": "9fd617fcfd5d128e"
+      },
+      "text": "1c4472708bc63660"
+    },
+    "CHT-009.b": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_history_and_search": "6c3ae1edbd9d0563"
+      },
+      "text": "6f42efa29fb857dc"
+    },
+    "CHT-009.c": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_new_chat_and_its_scope": "3897a92ab0e8a0fc"
+      },
+      "text": "2c505ea8a1cfb3fd"
+    },
+    "CHT-010.a": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_an_answer_outlives_its_stream": "357c0e6a60011a4d"
+      },
+      "text": "c320e7d17780da8d"
+    },
+    "CHT-010.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_stop_ends_the_answer_after_the_current_step": "4d88e1097581ab57"
+      },
+      "text": "562e325cf9ecb207"
+    },
+    "CHT-011.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_events_name_the_working_model": "1c271ee0bcacc75b"
+      },
+      "text": "c0d1e0757dcfc239"
+    },
+    "CHT-011.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_tool_events_carry_a_summary_not_the_result": "622a776499c52d6f"
+      },
+      "text": "9a78e39c3c7f4ce2"
+    },
+    "CHT-011.c": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_the_panel_in_a_browser": "e2c4fcbde038eedc"
+      },
+      "text": "77c1b0ee911a5ae9"
+    },
+    "CHT-011.d": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_events_say_names_are_being_hidden": "44e18d46f09726ba"
+      },
+      "text": "3e1d778938191b1a"
+    },
+    "CHT-012.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_only_allowed_models_are_offered": "efad1f8aa84a7f4c"
+      },
+      "text": "5ba8425f816c33ce"
+    },
+    "CHT-012.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_a_chosen_model_answers": "b6b6b4a0513f5c63"
+      },
+      "text": "07f4037cf4c73d6a"
+    },
+    "CHT-012.c": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_an_unreachable_chosen_model_waits_until_auto": "bbcc01ba2b0eeb24"
+      },
+      "text": "5b7c3fe254c85185"
+    },
+    "CHT-013.a": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_new_chat_and_its_scope": "3897a92ab0e8a0fc"
+      },
+      "text": "75932034c8e4eec4"
+    },
+    "CHT-013.b": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_a_started_conversation_keeps_its_scope": "ac3db359564c17be",
+        "tests/integration/assistant/test_chat.py::test_another_scope_starts_a_new_conversation": "bfb004887fd1506b"
+      },
+      "text": "2479bf12eabf3b1e"
+    },
+    "CHT-014.a": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_enter_and_shift_enter": "3cacc20b7589abbb"
+      },
+      "text": "9392ae7113d41462"
+    },
+    "CHT-014.b": {
+      "tests": {
+        "tests/unit/test_chat_markdown.py::test_safe_markdown": "abd490bcc2430895"
+      },
+      "text": "780aa806fc168354"
+    },
+    "CHT-014.c": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_suggestions_offer_the_interview": "fb0dfcd52a7893f6"
+      },
+      "text": "914fd26535dd49e6"
+    },
+    "CHT-014.d": {
+      "tests": {
+        "tests/e2e/test_assistant_browser.py::test_send_again_in_the_panel": "8a124bd2ca7b9662"
+      },
+      "text": "b0c3b7d5f8ebf7f3"
+    },
+    "CON-001.a": {
+      "tests": {
+        "tests/e2e/test_llm_browser.py::test_add_a_model_and_change_a_policy": "3ca491780a22d827",
+        "tests/integration/web/test_llm_pages.py::test_adding_a_cloud_model": "8f6e775e0ddb00c3"
+      },
+      "text": "7a2aaeb94dbaa053"
+    },
+    "CON-001.b": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_adding_a_local_model_on_the_host": "cd225ba6192c6fd1"
+      },
+      "text": "a5592ebdeffe38c8"
+    },
+    "CON-001.c": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_invalid_connections_are_refused": "eddf66890f9a5088"
+      },
+      "text": "00d6f16825cebff5"
+    },
+    "CON-002.a": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_another_host_is_refused_before_sending": "dc8520e1969549e3"
+      },
+      "text": "812ac4946d2a41b3"
+    },
+    "CON-002.b": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_redirects_to_another_host_are_not_followed": "f085b7077bfd20e0"
+      },
+      "text": "29940685a7eccab8"
+    },
+    "CON-002.c": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_declared_hosts_are_listed": "75f295568ec7754a"
+      },
+      "text": "1d1882c5b272e55e"
+    },
+    "CON-003.a": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_the_key_is_never_shown_again": "e2d302df8cfaf3a4"
+      },
+      "text": "ecfcdcb1b38e7d57"
+    },
+    "CON-003.b": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_an_empty_key_field_keeps_the_key": "f590c3a8e72560e3"
+      },
+      "text": "6db69cf7f5b8d763"
+    },
+    "CON-003.c": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_a_mail_password_is_never_shown_again": "2727e6c572f33432"
+      },
+      "text": "8d28ea75483ce842"
+    },
+    "CON-004.a": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_tied_connection_on_another_instance": "33a5cc8ab7d32e8f"
+      },
+      "text": "6626f9ef1ecf400f"
+    },
+    "CON-004.b": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_portable_connections_of_another_instance_are_used": "c164cd071abd5e1f"
+      },
+      "text": "85ed02339c356d03"
+    },
+    "CON-005.a": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_a_reachable_model": "ee7148861ea55329"
+      },
+      "text": "1a8e72898c2761ad"
+    },
+    "CON-005.b": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_an_unreachable_model": "c25bd30a8dbc6ae1"
+      },
+      "text": "1b1a14432588d10a"
+    },
+    "CON-005.c": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_a_wrong_address_that_answers": "0acbd4bb500d64e4"
+      },
+      "text": "91e56fc73b4ca26b"
+    },
+    "CON-005.d": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_an_answer_that_is_not_usable": "690250869f15ac24"
+      },
+      "text": "4b7f3fe07b0fce5c"
+    },
+    "CON-006.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_a_changed_class_is_used_by_the_next_call": "bceaee220354ac5a"
+      },
+      "text": "c97ee0365c8dc0d8"
+    },
+    "CON-006.b": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_removing_keeps_the_history": "3454b1c10fea1c48"
+      },
+      "text": "086ec1a2d0178fb0"
+    },
+    "CON-007.a": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_a_model_that_is_off_is_not_used": "e6993072be62b493"
+      },
+      "text": "fefa2127c099e337"
+    },
+    "CON-007.b": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_a_model_that_is_off_is_not_used": "e6993072be62b493"
+      },
+      "text": "87a6337dd7e827ea"
+    },
+    "CON-007.c": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_a_model_that_is_off_is_not_offered": "07ac997693cdf2c5"
+      },
+      "text": "b377f23fd9e120c5"
+    },
+    "CON-008.a": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_adding_a_mail_connection": "7486f708259aacc3"
+      },
+      "text": "ae018e4bad952747"
+    },
+    "CON-008.b": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_a_duplicate_name_is_refused": "55ff5dddd277bc54",
+        "tests/integration/web/test_mail_pages.py::test_invalid_mail_connections_are_refused": "e6c1cd9dc33493e9"
+      },
+      "text": "e8a7e5c2d4120985"
+    },
+    "CON-008.c": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_removing_keeps_the_mail": "13e90193cf34bac3",
+        "tests/integration/web/test_mail_pages.py::test_mail_of_a_removed_connection_is_marked": "d0f8ca0f2e45341d"
+      },
+      "text": "cb7f49d545a98582"
+    },
+    "CON-009.a": {
+      "tests": {
+        "tests/contract/test_imap_contract.py::test_a_self_signed_certificate_is_used_once_its_fingerprint_is_trusted": "f05b5c65810c161c",
+        "tests/integration/web/test_mail_pages.py::test_only_the_fingerprint_shown_can_be_trusted": "30fca618d09d9f74",
+        "tests/integration/web/test_mail_pages.py::test_trusting_a_self_signed_certificate": "1a3b9f01da6d67de"
+      },
+      "text": "5fddc3e8e0c54251"
+    },
+    "CON-009.b": {
+      "tests": {
+        "tests/contract/test_imap_contract.py::test_a_changed_certificate_is_refused_before_login": "4a06d2881cdb9e94",
+        "tests/integration/test_mail_sweep.py::test_a_changed_certificate_is_refused_until_trusted": "33740db0ff81de43"
+      },
+      "text": "6d4eb25ccf5bf7e4"
+    },
+    "CON-009.c": {
+      "tests": {
+        "tests/contract/test_imap_contract.py::test_no_plain_text_login": "ad4b61dcc0b9f5c9",
+        "tests/integration/web/test_mail_pages.py::test_no_plain_text_login": "61ed7faed73cc141"
+      },
+      "text": "9cb9e659ee8ff60c"
+    },
+    "CON-009.d": {
+      "tests": {
+        "tests/contract/test_imap_contract.py::test_a_certificate_that_validates_needs_no_trust_step": "7a2365140197e650",
+        "tests/integration/web/test_mail_pages.py::test_a_certificate_that_validates_needs_no_trust_step": "4e88e4441c3ebb22"
+      },
+      "text": "25a5fb2948cfaf57"
+    },
+    "CON-010.a": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_a_working_connection": "47bb3791ee63ba82"
+      },
+      "text": "534f9accf65a908f"
+    },
+    "CON-010.b": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_nothing_listening": "7a26aa4e6dc432d7"
+      },
+      "text": "92c5990d2ceb412a"
+    },
+    "CON-010.c": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_a_wrong_password": "86179a9d8ae72397"
+      },
+      "text": "a996a3423045338e"
+    },
+    "CON-011.a": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_the_proton_bridge_preset": "ca1a7833ff9a2da2"
+      },
+      "text": "4e78651f6c286b1f"
+    },
+    "CON-011.b": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_the_gmail_preset": "5dfd65c0763cc0f2"
+      },
+      "text": "47c0885d450f7a1b"
+    },
+    "CON-011.c": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_a_preset_only_fills_in_the_form": "755d6d3106813723"
+      },
+      "text": "bb053d704e5ed364"
+    },
+    "CON-011.d": {
+      "tests": {
+        "tests/integration/web/test_mail_triage_pages.py::test_presets_fill_in_the_tidy_settings": "0e8389d582e85f86"
+      },
+      "text": "d119c5c6302c05b7"
+    },
+    "CON-012.a": {
+      "tests": {
+        "tests/integration/web/test_mail_triage_pages.py::test_tidying_is_off_until_turned_on": "5b1d99215826f145"
+      },
+      "text": "6819565fe12a8c5a"
+    },
+    "CON-012.b": {
+      "tests": {
+        "tests/integration/web/test_mail_triage_pages.py::test_turning_tidying_on_checks_the_server": "728b6389e83e6db2"
+      },
+      "text": "6a7e11dad4d04508"
+    },
+    "CON-012.c": {
+      "tests": {
+        "tests/integration/web/test_mail_triage_pages.py::test_the_test_reports_what_the_server_can_do": "7b2c9a60414cd7ec"
+      },
+      "text": "6b661aee407d8b14"
+    },
+    "CTR-001.a": {
+      "tests": {
+        "tests/devtools/test_image_contract.py::test_each_broken_rule_is_named": "4b6cd5dd1274f784",
+        "tests/devtools/test_image_contract.py::test_good_stage_and_repository_containerfile_pass": "8f4e4b3dd63a33a0",
+        "tests/devtools/test_image_contract.py::test_missing_runtime_stage": "220b4d46a13acf41"
+      },
+      "text": "b8f12c78e0043f74"
+    },
+    "CTR-001.b": {
+      "tests": {
+        "tests/devtools/test_image_contract.py::test_restic_must_be_pinned_and_verified": "8f246649401d284d",
+        "tests/devtools/test_image_contract.py::test_restic_must_be_present": "2ff7048b0790ba6e"
+      },
+      "text": "84d8324ee0633331"
+    },
+    "CTR-001.c": {
+      "tests": {
+        "tests/devtools/test_image_contract.py::test_development_tools_and_secrets_are_refused": "e72eb7d2fa36c3b7"
+      },
+      "text": "26f7771fb9f26794"
+    },
+    "CTR-002.a": {
+      "tests": {
+        "tests/integration/test_run.py::test_start_up": "12f04502321945e1"
+      },
+      "text": "7e89d594ec525d29"
+    },
+    "CTR-002.b": {
+      "tests": {
+        "tests/integration/test_run.py::test_clean_shutdown": "f59b91acd4b28444"
+      },
+      "text": "d298490487a11d5f"
+    },
+    "CTR-003.a": {
+      "tests": {
+        "tests/integration/test_container_storage.py::test_state_must_be_a_mount": "2106dd35788b8121"
+      },
+      "text": "d2e3e8c6717728fa"
+    },
+    "CTR-003.b": {
+      "tests": {
+        "tests/integration/test_container_storage.py::test_state_must_be_writable": "ebc7883967d49d68"
+      },
+      "text": "0968340b0bfb0625"
+    },
+    "CTR-003.c": {
+      "tests": {
+        "tests/integration/test_container_storage.py::test_data_inside_a_worktree_is_refused": "77ba9c359fd80acf"
+      },
+      "text": "8f3749f00f22ff9a"
+    },
+    "CTR-003.d": {
+      "tests": {
+        "tests/integration/test_container_storage.py::test_unmounted_optional_folders_are_ignored": "4cb8c82d1ae9db0b",
+        "tests/integration/test_container_storage.py::test_valid_storage_passes": "aabf4ca97e723ccd"
+      },
+      "text": "d042b198c9acdc93"
+    },
+    "CTR-004.a": {
+      "tests": {
+        "tests/integration/test_run.py::test_restart_after_host_names_were_set": "1ae9ba3391a8f026",
+        "tests/unit/test_tls.py::test_first_start_creates_ca_and_certificate": "f9f7e70047495fee"
+      },
+      "text": "f11e60fadfe7e4e6"
+    },
+    "CTR-004.b": {
+      "tests": {
+        "tests/unit/test_tls.py::test_restart_keeps_the_ca_and_renews_when_needed": "15b1f4d8e9024a0e"
+      },
+      "text": "ecf7e9a5b2f0dd67"
+    },
+    "CTR-004.c": {
+      "tests": {
+        "tests/e2e/test_setup_browser.py::test_trust_page_in_the_browser": "ac5a0f462f8108bc",
+        "tests/integration/web/test_runtime_web.py::test_ca_download_without_a_session": "9f9b533f396d3090",
+        "tests/integration/web/test_runtime_web.py::test_private_keys_are_never_served": "aa9e4ac4e029a4e4"
+      },
+      "text": "c1ab3e5c5ff6f577"
+    },
+    "CTR-005.a": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_lan_off_serves_only_this_computer": "262d7a381b01febd"
+      },
+      "text": "0a2506ddde03f53e"
+    },
+    "CTR-005.b": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_lan_on_applies_web_002": "d52363f6b1367358"
+      },
+      "text": "8384c52122d5a167"
+    },
+    "CTR-006.a": {
+      "tests": {
+        "tests/integration/test_scheduler.py::test_intervals": "1ef233064bf04d5b",
+        "tests/integration/test_scheduler.py::test_jobs_run_on_schedule": "9d2fbcb7dd2ed4c4"
+      },
+      "text": "60ae51ff62c966a8"
+    },
+    "CTR-006.b": {
+      "tests": {
+        "tests/integration/test_scheduler.py::test_catch_up_after_a_stop_starts_after_the_login": "0817cf256eea9d96"
+      },
+      "text": "160482b990633d2f"
+    },
+    "CTR-006.c": {
+      "tests": {
+        "tests/integration/test_scheduler.py::test_shutdown_interrupts_a_running_job": "9b8dd7ea543b25a0"
+      },
+      "text": "325c7e6885c3f558"
+    },
+    "CTR-006.d": {
+      "tests": {
+        "tests/integration/test_backup.py::test_the_password_is_not_exposed": "936f600a1fa62408"
+      },
+      "text": "5d4cdb425fbca58a"
+    },
+    "CTR-006.e": {
+      "tests": {
+        "tests/integration/test_scheduler.py::test_nothing_runs_while_locked": "9af8b8f343a8dc66"
+      },
+      "text": "e97ddff0bab02eb7"
+    },
+    "CTR-006.f": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_the_sweep_runs_every_interval": "8d5509b305f7bbda"
+      },
+      "text": "a884c3554e0c4a1c"
+    },
+    "CTR-007.a": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_healthz_reports_only_ok": "17772dfd43285a93"
+      },
+      "text": "3dbee329582f4259"
+    },
+    "CTR-007.b": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_healthz_unhealthy_when_the_scheduler_stopped": "f519039e80fc1501"
+      },
+      "text": "4bf56d3a3817fc74"
+    },
+    "CTR-007.c": {
+      "tests": {
+        "tests/integration/test_run.py::test_healthcheck_cli_against_a_running_instance": "baf9cde932939038",
+        "tests/integration/test_run.py::test_healthcheck_command": "2c5843e3d282fb37",
+        "tests/integration/test_run.py::test_healthcheck_on_a_closed_port": "a59a31860e745c74"
+      },
+      "text": "56b8e0be849a0adc"
+    },
+    "CTR-008.a": {
+      "tests": {
+        "tests/integration/test_run.py::test_token_on_first_start": "ada86f1319fca8e6"
+      },
+      "text": "f5b914d08988c13e"
+    },
+    "CTR-008.b": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_unclaimed_instance_redirects_to_setup": "9c36e22b836da726"
+      },
+      "text": "e3c87920910a5926"
+    },
+    "CTR-008.c": {
+      "tests": {
+        "tests/e2e/test_setup_browser.py::test_a_fresh_instance_is_set_up_in_the_browser": "12a35024eb0153be",
+        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "cca78669a5bce098",
+        "tests/integration/web/test_runtime_web.py::test_setup_applies_the_user_rules": "7d788e839d1f2f91"
+      },
+      "text": "adf9150f4df1ef91"
+    },
+    "CTR-008.d": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_wrong_tokens_lock_setup": "ebb981aaf71bea10"
+      },
+      "text": "38c75939f432fc0e"
+    },
+    "CTR-008.e": {
+      "tests": {
+        "tests/integration/test_run.py::test_restart_before_claiming": "68ae0ecb2915d0cd",
+        "tests/integration/web/test_runtime_web.py::test_restart_replaces_the_token": "3a22c7da888428cd"
+      },
+      "text": "aa7d79c5512ba9ea"
+    },
+    "CTR-008.f": {
+      "tests": {
+        "tests/integration/test_run.py::test_existing_vault_means_no_token": "9c773139ac397661",
+        "tests/integration/web/test_runtime_web.py::test_existing_vault_means_no_setup": "29dc5f049a9c08d2"
+      },
+      "text": "8e43cf123870d1c7"
+    },
+    "DEV-001.a": {
+      "tests": {
+        "tests/devtools/test_dev_loop.py::test_each_broken_rule_is_named": "4c8ff538f06a0ab2",
+        "tests/devtools/test_dev_loop.py::test_repository_compose_file_passes": "c4ee4d899fcfd954"
+      },
+      "text": "66d05faac119188b"
+    },
+    "DEV-001.b": {
+      "tests": {
+        "tests/devtools/test_dev_loop.py::test_forbidden_references_are_named": "439a79cc5cec2e90"
+      },
+      "text": "34f68ed72908f561"
+    },
+    "DEV-002.a": {
+      "tests": {
+        "tests/devtools/test_dev_loop.py::test_reload_on": "9e9a360d01960f35",
+        "tests/devtools/test_dev_loop.py::test_reload_worker_builds_the_app": "ff866a232624622e"
+      },
+      "text": "6d51ea41e749e46f"
+    },
+    "DEV-002.b": {
+      "tests": {
+        "tests/devtools/test_dev_loop.py::test_reload_off_by_default": "68a22241f075a486"
+      },
+      "text": "62b5ee035cbb6b43"
+    },
+    "DEV-003.a": {
+      "tests": {
+        "tests/devtools/test_dev_loop.py::test_starting_the_stack": "4d58fd3d004a8d39"
+      },
+      "text": "118f20d93661d5c8"
+    },
+    "DEV-003.b": {
+      "tests": {
+        "tests/devtools/test_dev_loop.py::test_stopping_the_stack": "a3f72777dcf1e43b"
+      },
+      "text": "4e38b172ea617b24"
+    },
+    "DEV-004.a": {
+      "tests": {
+        "tests/devtools/test_ui_preview.py::test_synthetic_data_on_loopback": "39ef515a087b83c3"
+      },
+      "text": "ff96a7844b8b602d"
+    },
+    "DEV-004.b": {
+      "tests": {
+        "tests/devtools/test_ui_preview.py::test_watching_for_changes": "32872783fc52a795"
+      },
+      "text": "bee0a2ecfaddc103"
+    },
+    "DEV-005.a": {
+      "tests": {
+        "tests/devtools/test_ui_preview.py::test_narrowed_screenshots": "30fcb4f6f97fd5cb"
+      },
+      "text": "9c1b697b36b9a30f"
+    },
+    "GRD-001.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_valid_iban_outside_fixtures_is_rejected": "1d1e4f05c6f034fb"
+      },
+      "text": "7c134186982a61d1"
+    },
+    "GRD-001.b": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_allowlisted_example_iban_is_accepted": "597042191331e55a"
+      },
+      "text": "e5069188c56ae87a"
+    },
+    "GRD-001.c": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_checksum_invalid_iban_is_ignored": "18a3680a47f1462a",
+        "tests/devtools/test_guardrails.py::test_generated_ibans_pass_mod97": "35b94c256dcd65da"
+      },
+      "text": "7f96ae1f3a59b34f"
+    },
+    "GRD-001.d": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_fixtures_must_use_fictional_bank_code": "072987f508015e6d"
+      },
+      "text": "988369195bc6b4c3"
+    },
+    "GRD-002.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_bsn_near_keyword_is_rejected": "4d6a51f8e63c9234"
+      },
+      "text": "a38de06d90b3d3a2"
+    },
+    "GRD-002.b": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_number_without_keyword_is_ignored": "6b45403dcdc1d92b"
+      },
+      "text": "120f82396ea5384c"
+    },
+    "GRD-002.c": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_allowlisted_test_bsn_is_accepted": "4d4b8a71860a5a8c"
+      },
+      "text": "4fbdc36c7d6f4f94"
+    },
+    "GRD-003.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_address_at_public_provider_is_rejected": "ed903bc494f0503b"
+      },
+      "text": "7ae7079b9ed48c97"
+    },
+    "GRD-003.b": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_reserved_and_noreply_addresses_are_accepted": "36232d3bc48d165b"
+      },
+      "text": "fb3dca812f487c4c"
+    },
+    "GRD-004.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_blocked_extension_outside_fixtures_is_rejected": "f40aee401c932d67"
+      },
+      "text": "ca01b58c34adb051"
+    },
+    "GRD-004.b": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_blocked_extension_inside_fixtures_is_accepted": "6f42e6d43382f431"
+      },
+      "text": "2a135dec76656fa2"
+    },
+    "GRD-004.c": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_oversized_file_is_rejected": "6a0a2ce24ac032a1"
+      },
+      "text": "162713427497ebdf"
+    },
+    "GRD-005.a": {
+      "tests": {
+        "tests/unit/test_data_dir_guard.py::test_data_dir_inside_worktree_is_refused": "c2c947df38552f11"
+      },
+      "text": "8148ae5dff808caf"
+    },
+    "GRD-005.b": {
+      "tests": {
+        "tests/unit/test_data_dir_guard.py::test_symlink_into_worktree_is_refused": "c3ca097618a51d4c"
+      },
+      "text": "98ef0a4f537c6f3f"
+    },
+    "GRD-005.c": {
+      "tests": {
+        "tests/unit/test_data_dir_guard.py::test_data_dir_outside_worktree_is_accepted": "d7c8f448b400d341"
+      },
+      "text": "99e7e27aa8616e1d"
+    },
+    "GRD-005.d": {
+      "tests": {
+        "tests/unit/test_data_dir_guard.py::test_default_data_dir_when_unset": "0b8ce0becc77fc1f"
+      },
+      "text": "b34e27aef7514b3b"
+    },
+    "GRD-006.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_missing_deny_rule_fails_selfcheck": "0fd8d1ca9b195f2b"
+      },
+      "text": "9bb8ec2649c142b7"
+    },
+    "GRD-006.b": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_repository_settings_pass": "f2a0327d314c2d6c"
+      },
+      "text": "c998bcd0b66fdd05"
+    },
+    "GRD-007.a": {
+      "tests": {
+        "tests/unit/test_import_contract.py::test_forbidden_import_breaks_contract": "cb407b4d3b88f7b4"
+      },
+      "text": "45b6357c1d0cd943"
+    },
+    "GRD-007.b": {
+      "tests": {
+        "tests/unit/test_import_contract.py::test_repository_honours_contract": "05669ddb19cef271"
+      },
+      "text": "ee4553e736750bb0"
+    },
+    "GRD-008.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_missing_hook_fails_selfcheck": "27dd772cc588bda3"
+      },
+      "text": "161673e404ef264b"
+    },
+    "GRD-009.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_workflow_runs_gate_on_push_and_pr": "c783dbdc3df29960"
+      },
+      "text": "0d91b2d74289f591"
+    },
+    "GRD-009.b": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_secrets_and_unpinned_actions_fail": "d6d20af495b9a598"
+      },
+      "text": "19255cb9f604adc1"
+    },
+    "GRD-009.c": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_gate_outside_dev_container_fails": "7a571d78290ba501"
+      },
+      "text": "493a832a725fa735"
+    },
+    "GRD-009.d": {
+      "tests": {
+        "tests/devtools/test_publishing_guardrails.py::test_pull_request_target_fails_the_self_check": "9c7503243e9fdd71"
+      },
+      "text": "c43f4b04b2d5cf51"
+    },
+    "GRD-010.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_extra_mount_in_devcontainer_fails": "39e53f8a7c652d9e"
+      },
+      "text": "38dbd96b7bed2472"
+    },
+    "GRD-010.b": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_second_mount_in_wrapper_fails": "374c04a6307b3028",
+        "tests/devtools/test_guardrails.py::test_single_foreign_mount_in_wrapper_fails": "c4ce64ed800b81bc"
+      },
+      "text": "1211d61271a47942"
+    },
+    "GRD-010.c": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_forbidden_reference_fails": "8cee17f5c910b5f5"
+      },
+      "text": "b90dab2eba3b613b"
+    },
+    "GRD-010.d": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_missing_definition_is_reported": "6deceaa4c420b0f5",
+        "tests/devtools/test_guardrails.py::test_repository_dev_container_passes": "92f3d2562c77860c"
+      },
+      "text": "2cf52d39079d9dbf"
+    },
+    "GRD-010.e": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_data_dir_in_dev_lineage_still_fails": "adeaf41707789ea6",
+        "tests/devtools/test_guardrails.py::test_runtime_stage_may_name_the_data_dir": "47e1c05f32860fd7"
+      },
+      "text": "92793fb5a765a4a8"
+    },
+    "GRD-011.a": {
+      "tests": {
+        "tests/devtools/test_publishing_guardrails.py::test_current_notices_pass": "e4ccf3defea74f5c"
+      },
+      "text": "68da61d3ca6bef67"
+    },
+    "GRD-011.b": {
+      "tests": {
+        "tests/devtools/test_publishing_guardrails.py::test_bundled_version_bump_without_a_notice_fails": "ccfcbbfaaa151aed",
+        "tests/devtools/test_publishing_guardrails.py::test_new_dependency_without_a_notice_fails": "fe751ae92a2e2904"
+      },
+      "text": "4c67ab7f7f1d674b"
+    },
+    "GRD-012.a": {
+      "tests": {
+        "tests/devtools/test_publishing_guardrails.py::test_missing_or_shallow_history_scan_fails": "d0b925500d58771e"
+      },
+      "text": "245f95a0d0c435a9"
+    },
+    "HLT-004.a": {
+      "tests": {
+        "tests/unit/test_health_rules.py::test_backup_not_configured_or_stale_fails": "44fb28c37c3a059b"
+      },
+      "text": "ee79fa9b088b9dd3"
+    },
+    "HLT-004.b": {
+      "tests": {
+        "tests/unit/test_health_rules.py::test_drill_failed_fails_and_overdue_warns": "cfcb730c7130ad4e"
+      },
+      "text": "3eed1d0a9b15d6ed"
+    },
+    "HLT-004.c": {
+      "tests": {
+        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "dcd796b80d8a2b3d"
+      },
+      "text": "c7fd7e9fc3451dd0"
+    },
+    "HLT-004.d": {
+      "tests": {
+        "tests/unit/test_health_rules.py::test_all_fresh_is_ok": "60321daa2725dbf2"
+      },
+      "text": "87cb0b2bf358cf0f"
+    },
+    "HLT-006.a": {
+      "tests": {
+        "tests/integration/test_health_service.py::test_disk_space_measures_state_storage_and_target": "b09217a1607f96a8",
+        "tests/unit/test_health_rules.py::test_nearly_full_fails": "bbbc3df7e96c10ed"
+      },
+      "text": "fcc7bb511a19b576"
+    },
+    "HLT-006.b": {
+      "tests": {
+        "tests/unit/test_health_rules.py::test_running_low_warns": "8c9a0c6fb08db764"
+      },
+      "text": "e77a0f67935a1fcb"
+    },
+    "HLT-006.c": {
+      "tests": {
+        "tests/integration/test_health_service.py::test_disk_space_measures_state_storage_and_target": "b09217a1607f96a8",
+        "tests/unit/test_health_rules.py::test_enough_space_is_ok_and_lists_every_path": "e34e781252857408"
+      },
+      "text": "00283c72ca5a544a"
+    },
+    "HLT-007.a": {
+      "tests": {
+        "tests/integration/web/test_health_page.py::test_health_page_lists_every_check": "c089038df12fedae",
+        "tests/integration/web/test_health_page.py::test_real_checks_on_the_page": "9c0d45cedf284671"
+      },
+      "text": "5eab661848bda5dd"
+    },
+    "HLT-007.b": {
+      "tests": {
+        "tests/integration/web/test_health_page.py::test_indicator_and_alert_on_every_page": "73d62263af30c73f"
+      },
+      "text": "bfacd3e0eb20cd0e"
+    },
+    "HLT-007.c": {
+      "tests": {
+        "tests/integration/web/test_health_page.py::test_indicator_refreshes_after_five_minutes": "feb10c26472a304f"
+      },
+      "text": "f43793d9641a5a35"
+    },
+    "HLT-007.d": {
+      "tests": {
+        "tests/integration/web/test_health_page.py::test_nothing_before_login": "c54943e469acaef3"
+      },
+      "text": "c99f28a7fe4d6aa6"
+    },
+    "HLT-008.a": {
+      "tests": {
+        "tests/integration/test_health_service.py::test_healthy_backend": "f5ab7a2a7501ab5c",
+        "tests/unit/test_health_rules.py::test_healthy_storage_names_driver_folder_and_lease": "0f2fee6871d23f2a"
+      },
+      "text": "5d1377324783ed9f"
+    },
+    "HLT-008.b": {
+      "tests": {
+        "tests/integration/test_health_service.py::test_missing_or_foreign_header_fails": "88e1c39f5cb25ef0",
+        "tests/integration/test_health_service.py::test_read_only_backend_fails": "7ba3134a01f43faf",
+        "tests/unit/test_health_rules.py::test_broken_storage_fails_naming_the_cause": "91350669c9802da4"
+      },
+      "text": "f1ceafba09e129fb"
+    },
+    "HLT-009.a": {
+      "tests": {
+        "tests/integration/web/test_health_page.py::test_host_encryption_advice": "167129182bb8e1f9"
+      },
+      "text": "c1b66626c9e5229f"
+    },
+    "HLT-010.a": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_a_healthy_and_a_failing_connection": "e3f0e199d6ecc23d"
+      },
+      "text": "227a57dbd0e17ec2"
+    },
+    "HLT-010.b": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_a_connection_that_is_behind": "dc6297371fdcfdc4"
+      },
+      "text": "19ab0f2494e32ae2"
+    },
+    "ING-009.a": {
+      "tests": {
+        "tests/unit/test_objects.py::test_store_and_read_back": "cc489872d092cbdf"
+      },
+      "text": "f4abd0a301815672"
+    },
+    "ING-009.b": {
+      "tests": {
+        "tests/unit/test_objects.py::test_identical_content_is_stored_once": "8ae1066eafbac16c"
+      },
+      "text": "d5a6cd82a1ccc98e"
+    },
+    "ING-009.c": {
+      "tests": {
+        "tests/unit/test_objects.py::test_names_reveal_nothing": "8ce1452cb60d1e85"
+      },
+      "text": "9da144a64974ec75"
+    },
+    "ING-009.d": {
+      "tests": {
+        "tests/unit/test_objects.py::test_a_tampered_object_is_refused": "a7e4efea809c2261",
+        "tests/unit/test_objects.py::test_swapped_or_missing_objects_are_refused": "a4b8dead65056c13"
+      },
+      "text": "9f9a4ea8ecc89f1d"
+    },
+    "JOB-001.a": {
+      "tests": {
+        "tests/unit/test_job_runner.py::test_success_is_recorded": "6f8cd1292bde36b8"
+      },
+      "text": "157e89241fce58bb"
+    },
+    "JOB-001.b": {
+      "tests": {
+        "tests/unit/test_job_runner.py::test_failure_is_recorded": "782d3496458ac07b"
+      },
+      "text": "c9fb7f726b721d08"
+    },
+    "JOB-001.c": {
+      "tests": {
+        "tests/integration/test_scheduler.py::test_nothing_runs_while_locked": "9af8b8f343a8dc66"
+      },
+      "text": "f64755d74ce2407b"
+    },
+    "JOB-002.a": {
+      "tests": {
+        "tests/unit/test_job_runner.py::test_busy_lock_skips_the_run": "4099fc1c8e8aba87"
+      },
+      "text": "41d74d256d6a8eea"
+    },
+    "JOB-004.a": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_failed_job_warning": "82064d0e6cf20f09",
+        "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
+        "tests/integration/web/test_warnings.py::test_warnings_only_on_home": "b2210c40ec562688",
+        "tests/unit/test_backup_core.py::test_failed_jobs_are_named": "8b9b22501565dd9b"
+      },
+      "text": "b15473320c7d05ca"
+    },
+    "JOB-004.b": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_each_warning_links_to_its_fix": "2f544b3b051f1595"
+      },
+      "text": "f778883dea8e6b52"
+    },
+    "JOB-005.a": {
+      "tests": {
+        "tests/integration/web/test_health_page.py::test_back_up_now": "eecebad761b969a1"
+      },
+      "text": "5f7a8316107e39d3"
+    },
+    "LLM-001.a": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_declared_workloads_are_listed": "e32e8ca5a818a973"
+      },
+      "text": "0d09aac4965be138"
+    },
+    "LLM-001.b": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_undeclared_workloads_are_refused": "e58b5b83972c227f"
+      },
+      "text": "3ce17cefb7cb1a7b"
+    },
+    "LLM-001.c": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_invalid_input_is_refused": "3a9e06a714a417a2"
+      },
+      "text": "cc08d71313045b4e"
+    },
+    "LLM-002.a": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_locked_workloads_keep_their_declaration": "20e75b468f211ae3"
+      },
+      "text": "ff56092695cfdf2b"
+    },
+    "LLM-002.b": {
+      "tests": {
+        "tests/e2e/test_llm_browser.py::test_add_a_model_and_change_a_policy": "3ca491780a22d827",
+        "tests/integration/llm/test_router.py::test_a_changed_policy_applies_to_the_next_call": "13e46e15a2453d75",
+        "tests/integration/web/test_llm_pages.py::test_a_policy_change_is_audited": "0a40eb14b5aa515d"
+      },
+      "text": "b28e79a1c6345f9b"
+    },
+    "LLM-002.c": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_invalid_policies_are_refused": "9efb659ca9304d44"
+      },
+      "text": "68582a311174a46b"
+    },
+    "LLM-003.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_local_only_never_leaves_the_machine": "5e61cc113bc593e1"
+      },
+      "text": "7c1619446e58c75d"
+    },
+    "LLM-003.b": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_cloud_only_skips_local_models_except_for_entity_redaction": "12ad2090aa0f80ff"
+      },
+      "text": "542d811975f00d0c"
+    },
+    "LLM-003.c": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_better_scoring_models_come_first": "e4f2cb5d602b2303"
+      },
+      "text": "ecaa665ea4051983"
+    },
+    "LLM-004.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_low_confidence_escalates": "b278bd7a3cac37f3"
+      },
+      "text": "2ec9d1da05d6b719"
+    },
+    "LLM-004.b": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_invalid_output_escalates": "ef435bea096c040b"
+      },
+      "text": "1b1652de3c42c24c"
+    },
+    "LLM-004.c": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_top_of_the_cascade_returns_low_confidence": "7f7e61a6b231e687"
+      },
+      "text": "48701fa920439b6c"
+    },
+    "LLM-004.d": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_no_valid_answer_anywhere": "deffe14c07910d77"
+      },
+      "text": "7edf3b07c780db01"
+    },
+    "LLM-005.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_failover_within_a_class": "8fbe6a3b456c8f0b"
+      },
+      "text": "3d679e559bfbcabd"
+    },
+    "LLM-006.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_nothing_reachable_waits": "c651e138008f3289"
+      },
+      "text": "aeb410b507384380"
+    },
+    "LLM-006.b": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_waiting_is_visible": "d181b088288302ba"
+      },
+      "text": "746c5af3d384e8ed"
+    },
+    "LLM-007.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_send_goes_out_with_pattern_rules_only": "82ce13ef2f62da55"
+      },
+      "text": "295024580cd4fda1"
+    },
+    "LLM-007.b": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_wait_holds_the_call": "823031e2cc246da8"
+      },
+      "text": "83bb24c64c8bcb4e"
+    },
+    "LLM-007.c": {
+      "tests": {
+        "tests/e2e/test_llm_browser.py::test_add_a_model_and_change_a_policy": "3ca491780a22d827",
+        "tests/integration/web/test_llm_pages.py::test_the_setting_is_visible": "edea8818b80ee169"
+      },
+      "text": "90381e52c4972356"
+    },
+    "LLM-007.d": {
+      "tests": {
+        "tests/integration/assistant/test_chat.py::test_the_waiting_reason_explains_itself": "a7db4515a180aa5d"
+      },
+      "text": "5425eeba90349c44"
+    },
+    "LLM-008.a": {
+      "tests": {
+        "tests/unit/test_llm_costs.py::test_cost_arithmetic": "e3e80e5db076883b",
+        "tests/unit/test_llm_costs.py::test_costs_are_integers_rounded_up": "f2ac43582ab103db"
+      },
+      "text": "a68780c5c6237c4c"
+    },
+    "LLM-008.b": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_a_reached_budget_keeps_work_off_the_cloud": "b9992218a9c3ae94"
+      },
+      "text": "3d653fcdf186c2f2"
+    },
+    "LLM-009.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_a_cloud_call_is_logged": "ef74f23c805cf909",
+        "tests/integration/web/test_llm_pages.py::test_the_egress_page": "eabb331154d8cf7c"
+      },
+      "text": "74ec8d0edc435ede"
+    },
+    "LLM-009.b": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_no_payloads_are_kept": "62a7c60aa0727228",
+        "tests/integration/web/test_llm_pages.py::test_the_egress_page": "eabb331154d8cf7c"
+      },
+      "text": "ddad5599c4751e43"
+    },
+    "LLM-009.c": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_local_calls_are_not_egress": "356e74c74de9cf37"
+      },
+      "text": "31b59be186d78be7"
+    },
+    "LLM-010.a": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_an_answer_at_the_output_limit_is_marked": "5822622662aabbb8",
+        "tests/contract/test_llm_providers.py::test_openai_compatible_sends_the_schema_and_reads_tokens": "566595c761845f70"
+      },
+      "text": "c3f8a557e39a80de"
+    },
+    "LLM-010.b": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_anthropic_forces_a_tool_with_the_schema": "a0da371671bc310a"
+      },
+      "text": "c3813e77dcc20b7d"
+    },
+    "LLM-010.c": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_every_provider_passes_the_contract": "2d1b28d7a82cd69d"
+      },
+      "text": "171f64e8833640e8"
+    },
+    "LLM-010.d": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_an_error_in_a_successful_answer_suggests_v1": "8853e04be7858eda"
+      },
+      "text": "1bc9b844ee02741c"
+    },
+    "LLM-011.a": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_committed_cassettes_replay": "6c9d8a6e74a839af",
+        "tests/contract/test_llm_providers.py::test_replay_without_a_cassette_fails_closed": "f39ded750d5be6d3"
+      },
+      "text": "d8ebcc7bdd7cc77b"
+    },
+    "LLM-011.b": {
+      "tests": {
+        "tests/unit/test_no_network.py::test_loopback_connections_still_work": "721090f8099cbc5f",
+        "tests/unit/test_no_network.py::test_non_loopback_connections_are_refused": "7488c1b5ffa77a3e"
+      },
+      "text": "f08a0530980eff81"
+    },
+    "LLM-012.a": {
+      "tests": {
+        "tests/integration/llm/test_feedback.py::test_escalation_pauses": "f653276378003461",
+        "tests/integration/web/test_assistant_pages.py::test_the_pause_is_shown": "9b207c936e9bfde9"
+      },
+      "text": "8615057078c90be5"
+    },
+    "LLM-012.b": {
+      "tests": {
+        "tests/integration/llm/test_feedback.py::test_the_pause_ends_when_agreement_drops": "8ef3a19445eca4ff"
+      },
+      "text": "5738a52983b05d9e"
+    },
+    "LLM-012.c": {
+      "tests": {
+        "tests/integration/llm/test_feedback.py::test_invalid_output_still_escalates": "8754caa2c5a67a42"
+      },
+      "text": "738377af7a844e62"
+    },
+    "LLM-012.d": {
+      "tests": {
+        "tests/integration/llm/test_feedback.py::test_too_few_outcomes": "d3fa0634c106fc88"
+      },
+      "text": "a90f9f4bb7caed3d"
+    },
+    "LLM-013.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_a_named_model_does_not_escalate": "5e94aef306c2439f"
+      },
+      "text": "fbfa8232e2c83f3d"
+    },
+    "LLM-013.b": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_a_named_model_outside_the_mode_waits": "d0339e62dfe04c3d"
+      },
+      "text": "6f226d91c8a5226b"
+    },
+    "LLM-014.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_progress_names_each_model_as_it_is_tried": "b9523285c33c44ab"
+      },
+      "text": "9693f8e56b9f97f6"
+    },
+    "LLM-014.b": {
+      "tests": {
+        "tests/integration/llm/test_defaults.py::test_told_when_names_are_hidden": "7a2b20804c28cdb7"
+      },
+      "text": "1e7fd0b4dc19bad4"
+    },
+    "LLM-015.a": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_an_answer_cut_off_at_the_output_limit": "b4dfb9785f0028fb"
+      },
+      "text": "66f554d21f1a4354"
+    },
+    "LLM-015.b": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_a_wrong_shape_is_named_by_its_path": "e9db8ada4a5002a4"
+      },
+      "text": "7a57612f2b880c57"
+    },
+    "LLM-015.c": {
+      "tests": {
+        "tests/integration/llm/test_router.py::test_a_confidence_given_as_a_percentage": "24fc943011002aa9"
+      },
+      "text": "9685a358c298fd1e"
+    },
+    "LLM-016.a": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_the_defaults_apply_to_every_task": "f9f7e9763f192cb8"
+      },
+      "text": "85b9605ee847015a"
+    },
+    "LLM-016.b": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_the_defaults_apply_to_every_task": "f9f7e9763f192cb8"
+      },
+      "text": "d14e5971640aa903"
+    },
+    "LLM-016.c": {
+      "tests": {
+        "tests/integration/llm/test_defaults.py::test_recommended_defaults_before_the_first_save": "0986fc55286da41a"
+      },
+      "text": "8a15d3e306dcb764"
+    },
+    "LLM-016.d": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_invalid_policies_are_refused": "9efb659ca9304d44"
+      },
+      "text": "4219dc0b6d20049c"
+    },
+    "LLM-017.a": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_thinking_off_reaches_an_openai_compatible_server": "1b03789376f3d1df"
+      },
+      "text": "551648f3ef3c87ab"
+    },
+    "LLM-017.b": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_thinking_off_reaches_anthropic": "6a9965881b35fcab"
+      },
+      "text": "c9b6449a12d3c051"
+    },
+    "LLM-017.c": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_a_refused_thinking_setting_is_dropped": "970e5958ea728ee2"
+      },
+      "text": "35ba39a1680d7545"
+    },
+    "LLM-017.d": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_thinking_on_leaves_the_parameter_out": "06f70b34975df681"
+      },
+      "text": "5d678fec8625ecf2"
+    },
+    "LLM-017.e": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_thinking_in_the_defaults": "6dc337338a758122"
+      },
+      "text": "c2340b202f185691"
+    },
+    "LNK-001.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_link_types_are_checked": "8f58639dc4015f11"
+      },
+      "text": "cc7f8dd10b7f7e4c"
+    },
+    "LNK-002.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_links_cross_scopes_without_duplicates": "c2d19b7323da4e49"
+      },
+      "text": "fc047bf44560daa1"
+    },
+    "LNK-002.b": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_links_cross_scopes_without_duplicates": "c2d19b7323da4e49"
+      },
+      "text": "f48e8ebe0cd68c8c"
+    },
+    "LNK-002.c": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_undoing_a_link": "0e90b850b033d3ff"
+      },
+      "text": "c1400c75d501b672"
+    },
+    "LNK-003.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_a_user_confirms_a_proposed_link": "1f4f2d004ce52ba0"
+      },
+      "text": "362e9fdadaca96ef"
+    },
+    "LNK-003.b": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_a_matcher_confirms_a_link": "1fb428f457d0019d"
+      },
+      "text": "3bf260dc2b859bab"
+    },
+    "LNK-004.a": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_both_directions_are_shown": "dab7b1a34b120489"
+      },
+      "text": "4b9e3544faff5910"
+    },
+    "MBX-001.a": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_mailbox_actions_send_only_the_allowed_commands": "f19e228eb36d5960"
+      },
+      "text": "31a6ffb2cfbe2a37"
+    },
+    "MBX-001.b": {
+      "tests": {
+        "tests/contract/test_imap_write_contract.py::test_declared_writes_pass": "b4327568fd3acfcd",
+        "tests/contract/test_imap_write_contract.py::test_other_writes_are_refused": "c678916f14e8954d"
+      },
+      "text": "bb490ea7e0af18d4"
+    },
+    "MBX-001.c": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_reading_stays_read_only": "0b981ecc3238a4ac"
+      },
+      "text": "41870f43ae507bfe"
+    },
+    "MBX-002.a": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_the_tools_and_their_defaults": "879f43a6701b7e24",
+        "tests/integration/web/test_mail_triage_pages.py::test_the_mailbox_tools_are_listed": "74b88e7a11e17391"
+      },
+      "text": "3f5453ef6d3c2046"
+    },
+    "MBX-003.a": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_mark_read_and_undo": "ebafcfeafc85a7bf"
+      },
+      "text": "8ab7fbedf3820064"
+    },
+    "MBX-003.b": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_already_read_mail_is_not_marked": "424674dffc04270d"
+      },
+      "text": "249b85f4c71924d9"
+    },
+    "MBX-004.a": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_a_keyword_label_and_undo": "f828efa7e28049c3"
+      },
+      "text": "b76ef3a4eba6ed2f"
+    },
+    "MBX-004.b": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_a_label_mailbox_and_undo": "59cbc47060f30fa9"
+      },
+      "text": "2598501c8fa19047"
+    },
+    "MBX-004.c": {
+      "tests": {
+        "tests/integration/web/test_mail_triage_pages.py::test_the_test_reports_what_the_server_can_do": "7b2c9a60414cd7ec"
+      },
+      "text": "21ee171aaaa347aa"
+    },
+    "MBX-005.a": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_move_and_undo": "91aee3d1ac525e0c"
+      },
+      "text": "1e7b9b7d5ea1abea"
+    },
+    "MBX-005.b": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_no_move_no_moves": "2e4413af83610bc6"
+      },
+      "text": "a160d7f4609a7a75"
+    },
+    "MBX-006.a": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_a_missing_label_is_proposed_once": "79e7c28afeafb812"
+      },
+      "text": "3119a65d793dcb06"
+    },
+    "MBX-006.b": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_nothing_is_created_outside_the_prefix": "52858fc20c8766bd"
+      },
+      "text": "ae2be4e456bc441b"
+    },
+    "MBX-007.a": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_a_renumbered_mailbox": "c1ad2b638604b1b8"
+      },
+      "text": "916c2830b9e61f63"
+    },
+    "MBX-007.b": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_a_message_that_is_gone": "65dbab8a3f6b76fc"
+      },
+      "text": "71cf7a306d3029db"
+    },
+    "MBX-008.a": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_the_server_refuses_a_move": "00f2c621350deadc"
+      },
+      "text": "4477ea9d8e747d5c"
+    },
+    "MBX-009.a": {
+      "tests": {
+        "tests/integration/test_mailbox_actions.py::test_from_triage_to_undo_on_a_bridge_like_server": "74d04e65ae774acb"
+      },
+      "text": "4f33518ab7ba1d85"
+    },
+    "MEM-002.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_a_user_adds_a_rule": "76504610124131f4"
+      },
+      "text": "8f52cfa1e5c68a12"
+    },
+    "MEM-003.a": {
+      "tests": {
+        "tests/integration/scopes/test_scope_assign.py::test_episodes_are_listed": "53ac367cdf5bb42b",
+        "tests/integration/web/test_scope_pages.py::test_episodes_are_read_only_on_the_page": "03ca3427a92efad7"
+      },
+      "text": "14f6a439b9ec69bb"
+    },
+    "MEM-004.a": {
+      "tests": {
+        "tests/integration/scopes/test_scope_context.py::test_sensitive_facts_are_left_out": "edf9fb891b655b5f"
+      },
+      "text": "1f5c160b2e6d496b"
+    },
+    "MEM-004.b": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_identifiers_make_a_fact_sensitive": "abc25841b69be3c6"
+      },
+      "text": "25396cca37364c69"
+    },
+    "MEM-005.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_memory_change_waits_at_suggest": "57e327808ae97561",
+        "tests/integration/scopes/test_memory.py::test_proposals_wait_for_a_user": "df914b962fd6b987"
+      },
+      "text": "3db3efa8fcf534d9"
+    },
+    "MEM-005.b": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_no_new_episodes_no_call": "ae3e057458ff7fbd"
+      },
+      "text": "c2a1f351e802ff5d"
+    },
+    "MEM-006.a": {
+      "tests": {
+        "tests/integration/web/test_scope_pages.py::test_provenance_is_shown": "8d42ff9066cafb24"
+      },
+      "text": "ea8045191af431ca"
+    },
+    "MEM-006.b": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_correcting_the_assistants_memory": "a12883d803d92e60"
+      },
+      "text": "1aa878c08d70f5e9"
+    },
+    "MEM-006.c": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_pin_and_delete": "7c6e40068d499649"
+      },
+      "text": "eadf819805a7d33c"
+    },
+    "MEM-006.d": {
+      "tests": {
+        "tests/integration/web/test_scope_pages.py::test_a_subtree_view_names_its_scopes": "2f57215dd393e19e"
+      },
+      "text": "8da99a0c6b975368"
+    },
+    "MEM-006.e": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_facts_grouped_by_subject": "6195ee238ae19b25"
+      },
+      "text": "e32d55c48c90fc61"
+    },
+    "MEM-007.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_accepting_applies_the_proposal": "b0d54d0de3dab2d5"
+      },
+      "text": "ddcddff5b4c4b19f"
+    },
+    "MEM-007.b": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_rejecting_records_why": "943e0dc10b96d7b9"
+      },
+      "text": "02c38e24bc12870d"
+    },
+    "MEM-007.c": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_stale_proposals_cannot_be_accepted": "d7f8561dee176acf"
+      },
+      "text": "ccd0772076adc85c"
+    },
+    "MEM-007.d": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_under_act_proposals_are_applied_and_undoable": "c8a4a73653c7a0fd"
+      },
+      "text": "ffe8a55294f2a6b6"
+    },
+    "MEM-008.a": {
+      "tests": {
+        "tests/integration/scopes/test_memory.py::test_a_user_adds_a_fact": "65817ccfe96706d9"
+      },
+      "text": "ef36a94cf8cac93e"
+    },
+    "MEM-008.b": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_a_fact_anchored_to_a_subject": "6ba278fc4878365d"
+      },
+      "text": "35bec93797aaa2d3"
+    },
+    "MEM-008.c": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_merged_and_missing_subjects": "bd1b278980ee4bb6"
+      },
+      "text": "e01183e4d5b29bea"
+    },
+    "MIN-001.a": {
+      "tests": {
+        "tests/contract/test_imap_contract.py::test_reading_sends_only_allowed_commands_and_changes_no_flags": "d79dc3e9c76c4f5c",
+        "tests/integration/test_mail_sweep.py::test_a_sweep_only_examines_and_peeks": "82679150e7f8e836"
+      },
+      "text": "f4768edef0378900"
+    },
+    "MIN-001.b": {
+      "tests": {
+        "tests/contract/test_imap_contract.py::test_other_commands_are_refused_before_sending": "6ff3fdd4e364d868"
+      },
+      "text": "12f12aab6cc24dd6"
+    },
+    "MIN-001.c": {
+      "tests": {
+        "tests/contract/test_imap_contract.py::test_only_the_declared_host_and_port": "ef814861ccddb801"
+      },
+      "text": "997c56b50232539f"
+    },
+    "MIN-002.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_new_mail_is_imported_in_one_batch": "afd50f3e2d72a937"
+      },
+      "text": "6b5a1d0abb6da745"
+    },
+    "MIN-002.b": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_the_sweep_runs_every_interval": "8d5509b305f7bbda",
+        "tests/integration/web/test_mail_pages.py::test_the_interval_is_a_setting": "e59ca2c6647587f1",
+        "tests/integration/web/test_mail_pages.py::test_the_interval_is_checked": "0af3ba888f2f830e"
+      },
+      "text": "0d110a6949199a70"
+    },
+    "MIN-002.c": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_catching_up_after_a_stop": "88bb827b29e1115c"
+      },
+      "text": "ed58ae5df7d6cef0"
+    },
+    "MIN-003.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_the_raw_message_is_kept_exactly_in_the_default_scope": "91c4affdab3e7ba8"
+      },
+      "text": "4d83e5cbfa2104d4"
+    },
+    "MIN-003.b": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_the_source_is_recorded": "e4faeeaa637c3e85"
+      },
+      "text": "500bf34ee0ac6441"
+    },
+    "MIN-003.c": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_the_raw_message_is_kept_exactly_in_the_default_scope": "91c4affdab3e7ba8"
+      },
+      "text": "46b5ede17b37119b"
+    },
+    "MIN-004.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_a_second_sweep_imports_nothing_new": "16f1eeffe5457306"
+      },
+      "text": "52e8762e588943b7"
+    },
+    "MIN-004.b": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_the_same_mail_in_inbox_and_sent": "867a9ab15eeb9e0a"
+      },
+      "text": "c967c7c07ad8dbf6"
+    },
+    "MIN-004.c": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_a_uidvalidity_reset": "f8b0f6033836522b"
+      },
+      "text": "7a85b752d460c62a"
+    },
+    "MIN-005.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_existing_mail_is_not_imported": "8067569e02533650"
+      },
+      "text": "f45da62f83b812cc"
+    },
+    "MIN-005.b": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_enabling_sent_later": "8fe0b40ce1f8d423"
+      },
+      "text": "8eca84970c2eb97f"
+    },
+    "MIN-006.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_backfill_days_are_checked": "348b4f60a100df45",
+        "tests/integration/test_mail_sweep.py::test_the_estimate_imports_nothing": "738e4abe50ca1e72",
+        "tests/integration/web/test_mail_pages.py::test_the_estimate_on_the_page": "2ac32a85eb401e3f"
+      },
+      "text": "8bcbf702d21f7b4d"
+    },
+    "MIN-006.b": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_confirming_the_backfill_imports_them": "5fba9a501a92ab05"
+      },
+      "text": "77c11f7b8d724cbf"
+    },
+    "MIN-006.c": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_the_estimate_imports_nothing": "738e4abe50ca1e72"
+      },
+      "text": "8470403d879d43ab"
+    },
+    "MIN-007.a": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_listing_and_filtering": "5b5a8039384aa3da"
+      },
+      "text": "e28f151631c2ba69"
+    },
+    "MIN-007.b": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_no_connection_yet": "834f44058b3eb2df"
+      },
+      "text": "70041852f0668f61"
+    },
+    "MIN-008.a": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_text_and_attachments": "720429122a15cb9f"
+      },
+      "text": "17115f2790018eec"
+    },
+    "MIN-008.b": {
+      "tests": {
+        "tests/e2e/test_mail_browser.py::test_html_mail_is_text_and_fetches_nothing": "2a8aee9a73374d77",
+        "tests/integration/web/test_mail_pages.py::test_html_is_shown_as_text": "66afc25a9b8fc10a"
+      },
+      "text": "3c16eb4b62fe623e"
+    },
+    "MIN-008.c": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_header_text_is_escaped": "53e0e8ad9dd8aecc"
+      },
+      "text": "1a747da68237a3c0"
+    },
+    "MIN-009.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_one_unreachable_connection_and_back_again": "4bc0270730ef0684"
+      },
+      "text": "da3a97e957e0c354"
+    },
+    "MIN-009.b": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_a_wrong_password_fails_without_the_password": "5a2ad27ea8d8e83c"
+      },
+      "text": "f2239cc2b4be6e17"
+    },
+    "MIN-009.c": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_interrupted_mid_sweep": "16071660e420c2cd"
+      },
+      "text": "5bb1a2f454f88672"
+    },
+    "MIN-009.d": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_one_unreachable_connection_and_back_again": "4bc0270730ef0684"
+      },
+      "text": "830c1e45a0703d52"
+    },
+    "MIN-010.a": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_the_mail_module_is_listed": "525125e7a46a9478"
+      },
+      "text": "cfd64cdfb29b590b"
+    },
+    "MIN-010.b": {
+      "tests": {
+        "tests/integration/web/test_mail_triage_pages.py::test_the_mailbox_tools_are_listed": "74b88e7a11e17391"
+      },
+      "text": "1ab51e31cd302ef3"
+    },
+    "MIN-010.c": {
+      "tests": {
+        "tests/integration/test_archive.py::test_the_modules_workloads": "234a7a681c4c0cb2"
+      },
+      "text": "3624728b710a5f39"
+    },
+    "MIN-011.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_only_inbox_and_the_sent_mailbox_are_examined": "cc9c73778910d9db"
+      },
+      "text": "b86a9de55772e445"
+    },
+    "MIN-012.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_a_message_without_message_id": "3ec7091279d6cae0"
+      },
+      "text": "c28f8f7a33f14e0f"
+    },
+    "MIN-012.b": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_the_servers_own_id_wins": "f13e3efc5a9578c4"
+      },
+      "text": "c9ec72c2425e4f8a"
+    },
+    "MIN-013.a": {
+      "tests": {
+        "tests/integration/test_mail_sweep.py::test_a_bridge_like_server_from_start_to_resync": "30554b4aa00e1a8d"
+      },
+      "text": "7b4bedf1c908ea12"
+    },
+    "MSC-001.a": {
+      "tests": {
+        "tests/integration/llm/test_scoring.py::test_a_cascade_is_measured_per_attempt": "d3f480787050eb1b"
+      },
+      "text": "30a3bf7973dc3481"
+    },
+    "MSC-002.a": {
+      "tests": {
+        "tests/integration/llm/test_scoring.py::test_an_eval_run_records_accuracy": "44af716f1a16907b"
+      },
+      "text": "c3f64d77ddaafbf3"
+    },
+    "MSC-002.b": {
+      "tests": {
+        "tests/integration/llm/test_scoring.py::test_eval_runs_respect_the_mode": "96908899c743419e"
+      },
+      "text": "6df26bce399e7028"
+    },
+    "MSC-003.a": {
+      "tests": {
+        "tests/integration/llm/test_scoring.py::test_a_sampled_call_is_judged": "2676c237da8d3514"
+      },
+      "text": "46d2360155373ae8"
+    },
+    "MSC-003.b": {
+      "tests": {
+        "tests/integration/llm/test_scoring.py::test_local_only_workloads_are_never_judged": "9ea94785b0a5e626",
+        "tests/integration/web/test_llm_pages.py::test_the_setting_is_visible": "edea8818b80ee169"
+      },
+      "text": "e9428bce1424b9e6"
+    },
+    "MSC-003.c": {
+      "tests": {
+        "tests/integration/llm/test_scoring.py::test_no_judge_available": "e5156aeda0ce6117"
+      },
+      "text": "e2dc65576b0e1aeb"
+    },
+    "MSC-004.a": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_the_scoreboard_shows_the_measurements": "c9c89a5ce5fd3cf3"
+      },
+      "text": "cd517fb8e6a76707"
+    },
+    "MSC-004.b": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_agreement_is_shown": "0e5339620c3c5cfa"
+      },
+      "text": "64fe2e55bf1cf73d"
+    },
+    "MSC-005.a": {
+      "tests": {
+        "tests/devtools/test_llm_eval_harness.py::test_harness_against_a_test_server": "ba2500d3fa9e8bcc",
+        "tests/devtools/test_llm_eval_harness.py::test_harness_needs_an_endpoint": "ca4f4580e974df8f"
+      },
+      "text": "422fb9652b99a0cd"
+    },
+    "MSC-006.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_approvals_and_undos_score_the_model": "82369d3449323692"
+      },
+      "text": "10d1261ebaa74824"
+    },
+    "MSC-007.a": {
+      "tests": {
+        "tests/integration/llm/test_feedback.py::test_a_correction_becomes_a_case": "2874ca507bb9e494"
+      },
+      "text": "12a7462178e174f8"
+    },
+    "MSC-007.b": {
+      "tests": {
+        "tests/integration/llm/test_feedback.py::test_eval_runs_report_personal_accuracy": "b57bcfeeee73607a"
+      },
+      "text": "73b5f7af8a168477"
+    },
+    "MSC-007.c": {
+      "tests": {
+        "tests/integration/llm/test_feedback.py::test_at_most_200_cases": "718da40c8485a07a"
+      },
+      "text": "9ef33bdf12f13771"
+    },
+    "MSC-007.d": {
+      "tests": {
+        "tests/integration/llm/test_feedback.py::test_personal_cases_follow_the_policy": "c250f7f1382f2a32"
+      },
+      "text": "58815a57457af1cc"
+    },
+    "MTR-001.a": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_a_new_mail_is_placed_and_triaged": "a736492426952764"
+      },
+      "text": "588875129632a27f"
+    },
+    "MTR-001.b": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_a_mail_is_triaged_once": "4d2759c60227bc5e"
+      },
+      "text": "8b2223ed217c02a2"
+    },
+    "MTR-002.a": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_the_models_get_the_summary_only": "1db02f8df9d1e637"
+      },
+      "text": "36f4206c0ab7e57c"
+    },
+    "MTR-003.a": {
+      "tests": {
+        "tests/integration/web/test_mail_triage_pages.py::test_the_triage_workload_is_listed": "a947c18dcc9ad300"
+      },
+      "text": "4cac34e8040d133f"
+    },
+    "MTR-003.b": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_the_eval_set_covers_every_category": "913572ce3de556fd"
+      },
+      "text": "940619e6026249c3"
+    },
+    "MTR-004.a": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_low_confidence_changes_nothing": "a88dafa57d7b7797"
+      },
+      "text": "973d2611ccb8e628"
+    },
+    "MTR-004.b": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_waiting_for_a_model_then_triaged": "aac726e6a79653c5"
+      },
+      "text": "5941f17f89dc609c"
+    },
+    "MTR-005.a": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_sent_mail_is_only_placed": "8700419f73f5aa7c"
+      },
+      "text": "363bc06a1f1f8e7f"
+    },
+    "MTR-005.b": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_backfill_is_tidied_only_when_asked": "98b87801a1b160a6"
+      },
+      "text": "b8b18ff9947c425d"
+    },
+    "MTR-005.c": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_at_most_fifty_per_run": "cc3f85633e49d136"
+      },
+      "text": "5b68fd1773b7fa56"
+    },
+    "MTR-006.a": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_noise_is_read_and_moved": "a6bafe94222e86a3"
+      },
+      "text": "037ba4d1e6bafadd"
+    },
+    "MTR-006.b": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_fyi_and_document_are_proposed": "a3ebac9f5c5b7e40"
+      },
+      "text": "5ebb3c53d6fba02c"
+    },
+    "MTR-006.c": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_action_mail_stays_in_the_inbox": "0f760e42df54b9cf"
+      },
+      "text": "38607a3925b5ee54"
+    },
+    "MTR-006.d": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_mailbox_actions_off": "f21f76469d6b401c"
+      },
+      "text": "d5319a44c0fee0f2"
+    },
+    "MTR-007.a": {
+      "tests": {
+        "tests/integration/web/test_mail_triage_pages.py::test_filtering_by_category": "99e4564fdf5c530e"
+      },
+      "text": "0d52f342ebc36bc7"
+    },
+    "MTR-007.b": {
+      "tests": {
+        "tests/integration/web/test_mail_triage_pages.py::test_approve_all_on_the_mail_page": "44a9ed3965b42008",
+        "tests/integration/web/test_mail_triage_pages.py::test_reject_all_on_the_mail_page": "f68ffefca0b46311"
+      },
+      "text": "ee1a27b24dfabdc0"
+    },
+    "MTR-008.a": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_a_corrected_category_is_an_episode": "690f500c93770d20",
+        "tests/integration/test_mail_triage.py::test_correcting_the_category": "9784c93052b63eed",
+        "tests/integration/web/test_mail_triage_pages.py::test_setting_the_category_on_the_page": "fba2c5625b944878"
+      },
+      "text": "0378241384e6a60f"
+    },
+    "MTR-009.a": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_counts_in_the_run_message": "71e488dda8ee6a05"
+      },
+      "text": "d294a238edb1a2f3"
+    },
+    "MTR-010.a": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_an_action_mail_gets_a_todo": "577fd658998552ca"
+      },
+      "text": "e543fdfe560dff41"
+    },
+    "MTR-010.b": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_an_unsure_answer_only_proposes": "0cd3051fda27dd70"
+      },
+      "text": "927bcb58082c2ba4"
+    },
+    "MTR-010.c": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_a_waiting_call_is_tried_again": "5d010a3a08156b29"
+      },
+      "text": "f1a0589a67f6ce0d"
+    },
+    "MTR-011.a": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_a_document_mail_with_an_invoice": "72834c090ba5ecf3"
+      },
+      "text": "e32a2fd77bf684ec"
+    },
+    "MTR-011.b": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_noise_is_not_filed": "50000ca8d662726b"
+      },
+      "text": "f1205e457c72d926"
+    },
+    "MTR-012.a": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_the_last_todo_is_done": "e323f73ef3b14158"
+      },
+      "text": "baa8a8741cf97368"
+    },
+    "MTR-013.a": {
+      "tests": {
+        "tests/integration/test_mail_followups.py::test_moved_back_from_the_noise_folder": "3c6a92b33e074781"
+      },
+      "text": "43728a46e82746ff"
+    },
+    "RED-001.a": {
+      "tests": {
+        "tests/integration/llm/test_redaction_routing.py::test_identifiers_are_replaced_in_what_is_sent": "f5b39e4d7229459d"
+      },
+      "text": "4eba2385ec07d4ba"
+    },
+    "RED-001.b": {
+      "tests": {
+        "tests/unit/test_llm_redaction.py::test_numbers_that_fail_their_checks_stay": "600a7b2de3e35df3"
+      },
+      "text": "a64067d4bbb67753"
+    },
+    "RED-001.c": {
+      "tests": {
+        "tests/integration/llm/test_redaction_routing.py::test_local_models_get_the_original_text": "7937d5450417df63"
+      },
+      "text": "35ca38f6ea4c316b"
+    },
+    "RED-001.d": {
+      "tests": {
+        "tests/integration/llm/test_redaction_routing.py::test_every_string_field_is_covered": "5a62251b157a2590"
+      },
+      "text": "229d1b9b31bf18f9"
+    },
+    "RED-002.a": {
+      "tests": {
+        "tests/integration/llm/test_redaction_routing.py::test_same_value_same_placeholder_restored": "4796838550e5c7df"
+      },
+      "text": "13493a41b351e1d3"
+    },
+    "RED-002.b": {
+      "tests": {
+        "tests/unit/test_llm_redaction.py::test_unknown_placeholders_are_left_alone": "f112a739a48f6591"
+      },
+      "text": "35f99e2b9f5ef903"
+    },
+    "RED-003.a": {
+      "tests": {
+        "tests/integration/llm/test_redaction_routing.py::test_names_and_addresses_are_replaced": "e7b2d5c82e5659b0"
+      },
+      "text": "4666b29f2eacf8e8"
+    },
+    "RED-003.b": {
+      "tests": {
+        "tests/integration/web/test_llm_pages.py::test_the_entity_workloads_policy_is_fixed": "4b3acb0688603b3a"
+      },
+      "text": "da1626b339f19b69"
+    },
+    "RED-003.c": {
+      "tests": {
+        "tests/integration/llm/test_redaction_routing.py::test_a_failed_entity_pass_counts_as_none": "7bd38bc6eeb691fb"
+      },
+      "text": "fa219d462c0181c0"
+    },
+    "RED-003.d": {
+      "tests": {
+        "tests/integration/llm/test_redaction_routing.py::test_the_entity_pass_asks_for_no_thinking": "942de182d032452b"
+      },
+      "text": "7b142d3076191889"
+    },
+    "RED-004.a": {
+      "tests": {
+        "tests/integration/llm/test_redaction_routing.py::test_identifiers_only_workloads_skip_the_entity_pass": "7eb1e40bd2e5ce6f"
+      },
+      "text": "20e40cbb898e67a1"
+    },
+    "RED-004.b": {
+      "tests": {
+        "tests/integration/llm/test_defaults.py::test_hiding_names_turned_off_in_the_defaults": "ca07a479d97c09a3"
+      },
+      "text": "449f7be06bc00b9d"
+    },
+    "RED-004.c": {
+      "tests": {
+        "tests/integration/llm/test_defaults.py::test_hiding_names_is_on_before_the_defaults_are_saved": "9e56842372496003"
+      },
+      "text": "115901ae5367b2a4"
+    },
+    "RED-004.d": {
+      "tests": {
+        "tests/integration/scopes/test_scope_redaction.py::test_tightening_applies_to_descendants": "cb159f94ff72ba64"
+      },
+      "text": "30218df79b5cefcb"
+    },
+    "RED-005.a": {
+      "tests": {
+        "tests/integration/llm/test_known_values.py::test_known_values_are_replaced_without_a_local_model": "a8746d6447bea5cc"
+      },
+      "text": "0daa38790d55fbe3"
+    },
+    "RED-005.b": {
+      "tests": {
+        "tests/unit/test_llm_redaction.py::test_known_values_ignore_case_and_match_whole_words": "a54a2ce30b8a0245"
+      },
+      "text": "df56e5de8a7d56fe"
+    },
+    "RED-005.c": {
+      "tests": {
+        "tests/integration/llm/test_known_values.py::test_local_models_get_the_original_text": "c51b6e6a4598f68f"
+      },
+      "text": "5c5a5c29559d2590"
+    },
+    "RED-005.d": {
+      "tests": {
+        "tests/integration/llm/test_known_values.py::test_invalid_known_values_are_refused": "be2cd8805484c467"
+      },
+      "text": "41d9fe7eb51a5d6e"
+    },
+    "RED-006.a": {
+      "tests": {
+        "tests/integration/scopes/test_scope_redaction.py::test_tightening_applies_to_descendants": "cb159f94ff72ba64"
+      },
+      "text": "5df46bc38905916d"
+    },
+    "RED-006.b": {
+      "tests": {
+        "tests/integration/scopes/test_scope_redaction.py::test_loosening_and_the_nearest_setting": "21cdb3fb003f1db7",
+        "tests/integration/web/test_scope_pages.py::test_the_workloads_page_shows_overrides": "730b4db216618dc3"
+      },
+      "text": "9863c68f09177a01"
+    },
+    "RED-006.c": {
+      "tests": {
+        "tests/integration/scopes/test_scope_redaction.py::test_locked_workloads_cannot_be_overridden": "881d0560c219ba25"
+      },
+      "text": "050c586902dd5654"
+    },
+    "SBJ-001.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_a_user_creates_a_subject": "fc7c176276abdc16"
+      },
+      "text": "7e8436829b4533e3"
+    },
+    "SBJ-001.b": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_kind_names_carry_no_behaviour": "3b256b325f42b051"
+      },
+      "text": "84ef5d4aade4e7d3"
+    },
+    "SBJ-002.a": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_keys_are_listed": "9cb321e0f40a6570"
+      },
+      "text": "ab12fd27b5bed1c5"
+    },
+    "SBJ-002.b": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_values_must_parse": "a8e76553beb94935"
+      },
+      "text": "df031ae3294d1225"
+    },
+    "SBJ-002.c": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_identifiers_are_always_sensitive": "e36de8fa3c11ff79"
+      },
+      "text": "1b498865f0464bf4"
+    },
+    "SBJ-003.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_a_new_value_replaces_the_current_one": "fddae531e856fdf2"
+      },
+      "text": "3df2f75baa6a34aa"
+    },
+    "SBJ-004.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_sensitive_subject_facts_never_enter_a_prompt": "d431d597235f422c"
+      },
+      "text": "103b651511f741df"
+    },
+    "SBJ-005.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_an_identifying_fact_resolves": "646e6852d7ecea4b"
+      },
+      "text": "0449f794fb332a37"
+    },
+    "SBJ-005.b": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_a_name_match_is_only_flagged": "c9894dff462caaa7"
+      },
+      "text": "7fb014ca5b19dbdd"
+    },
+    "SBJ-006.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_merging": "936a7c7fe7c29efb"
+      },
+      "text": "b167fb4c8d976b2c"
+    },
+    "SBJ-006.b": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_undoing_a_merge": "847ff5af9718a422"
+      },
+      "text": "7f67320cd2f6971a"
+    },
+    "SBJ-006.c": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_moving_a_subject": "3a79827c00d7e4d5"
+      },
+      "text": "216d8fb4ca5b1c53"
+    },
+    "SBJ-007.a": {
+      "tests": {
+        "tests/integration/web/test_assistant_pages.py::test_a_subjects_page": "fc8ec229bf01c908"
+      },
+      "text": "2fd78be2b25ddf86"
+    },
+    "SBJ-008.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_subjects_in_context": "7721e02c910ad0cc"
+      },
+      "text": "169f49017d9e5595"
+    },
+    "SBJ-008.b": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_over_budget": "1d58cf2c29d7c258"
+      },
+      "text": "653bc8269f44b1e4"
+    },
+    "SBJ-009.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_names_are_replaced_with_placeholders": "48699f6827f35d23"
+      },
+      "text": "b2f9af6996c7c784"
+    },
+    "SBJ-009.b": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_kinds_that_give_no_valid_label": "8a1b09ff2e24ed97"
+      },
+      "text": "3b4e15c85d8966bb"
+    },
+    "SBJ-009.c": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_identifying_values_are_replaced": "3d80f6036b222350"
+      },
+      "text": "fcecda4b508d45c3"
+    },
+    "SCP-001.a": {
+      "tests": {
+        "tests/e2e/test_scopes_browser.py::test_create_a_scope_draft_its_charter_and_add_a_fact": "70deaeb2634b1ad7",
+        "tests/integration/web/test_scope_pages.py::test_creating_a_tree": "484b3a0e6ae6444a"
+      },
+      "text": "ae5a87bfcb2e28af"
+    },
+    "SCP-001.b": {
+      "tests": {
+        "tests/integration/scopes/test_scope_tree.py::test_cycles_are_refused": "d06e0fc41091903a"
+      },
+      "text": "ea4d3a6cdb617dc3"
+    },
+    "SCP-001.c": {
+      "tests": {
+        "tests/integration/scopes/test_scope_tree.py::test_invalid_names_are_refused": "c13298230fe0cfc6"
+      },
+      "text": "794eb164c19cc070"
+    },
+    "SCP-001.d": {
+      "tests": {
+        "tests/integration/scopes/test_scope_context.py::test_names_carry_no_behaviour": "4c7ad04326e7c0ad"
+      },
+      "text": "003b56b73bb7f085"
+    },
+    "SCP-002.a": {
+      "tests": {
+        "tests/integration/scopes/test_scope_tree.py::test_a_scope_in_use_is_not_removed": "4f9a22feeff92782",
+        "tests/integration/web/test_scope_pages.py::test_a_scope_in_use_is_not_removed_page": "a3269dbfe3a90de9"
+      },
+      "text": "52ed2b19ebb45708"
+    },
+    "SCP-002.b": {
+      "tests": {
+        "tests/integration/scopes/test_scope_tree.py::test_an_empty_scope_is_removed": "95e7f7919857ed05"
+      },
+      "text": "c3012f82da025ce0"
+    },
+    "SCP-003.a": {
+      "tests": {
+        "tests/integration/scopes/test_scope_tree.py::test_editing_the_charter": "41da4d542df2f13c"
+      },
+      "text": "f44f7fbb4f2d2bc1"
+    },
+    "SCP-003.b": {
+      "tests": {
+        "tests/integration/scopes/test_scope_tree.py::test_earlier_versions_are_kept": "95f15b84dde63733"
+      },
+      "text": "6d185735413fc8cd"
+    },
+    "SCP-004.a": {
+      "tests": {
+        "tests/integration/scopes/test_scope_tree.py::test_a_child_inherits_its_parents_modules": "6ab17b43e33766a7"
+      },
+      "text": "6ac2854353d6e67f"
+    },
+    "SCP-004.b": {
+      "tests": {
+        "tests/integration/scopes/test_scope_tree.py::test_a_child_overrides": "badf6522970cbf72"
+      },
+      "text": "d4f3a6ae06f326db"
+    },
+    "SCP-004.c": {
+      "tests": {
+        "tests/integration/web/test_scope_pages.py::test_no_modules_installed": "923850f5107fdd5a"
+      },
+      "text": "f9fea61973b490f2"
+    },
+    "SCP-005.a": {
+      "tests": {
+        "tests/integration/scopes/test_scope_context.py::test_ancestors_come_first": "efd6bc41fe424999"
+      },
+      "text": "ff40b7b2a1bde16c"
+    },
+    "SCP-005.b": {
+      "tests": {
+        "tests/integration/scopes/test_scope_context.py::test_over_budget_distant_ancestors_go_first": "7ea93d4af5945c9b"
+      },
+      "text": "234a122cb08551ca"
+    },
+    "SCP-005.c": {
+      "tests": {
+        "tests/integration/web/test_scope_pages.py::test_preview_with_what_was_left_out": "1b3170673a7139ab"
+      },
+      "text": "919c6390265808ba"
+    },
+    "SCP-006.a": {
+      "tests": {
+        "tests/integration/scopes/test_scope_tree.py::test_an_item_without_a_scope_is_refused": "21715a4f803cc068"
+      },
+      "text": "a1d8026019f417dd"
+    },
+    "SCP-006.b": {
+      "tests": {
+        "tests/integration/scopes/test_scope_assign.py::test_correcting_an_assistants_placement": "2c4059d65bc11e12"
+      },
+      "text": "1883665f9f061b55"
+    },
+    "SCP-007.a": {
+      "tests": {
+        "tests/integration/web/test_scope_pages.py::test_the_assign_workload_is_declared": "d84a602bcbfe4b38"
+      },
+      "text": "a7c0f983c1fc8fc9"
+    },
+    "SCP-007.b": {
+      "tests": {
+        "tests/integration/scopes/test_scope_assign.py::test_a_confident_answer_moves_the_item": "1dec09007d804f8a"
+      },
+      "text": "90f84ba693873a3a"
+    },
+    "SCP-007.c": {
+      "tests": {
+        "tests/integration/scopes/test_scope_assign.py::test_otherwise_the_item_stays_and_needs_review": "4255bda797b0508a"
+      },
+      "text": "34bf42be95c1ce36"
+    },
+    "SCP-008.a": {
+      "tests": {
+        "tests/e2e/test_scopes_browser.py::test_create_a_scope_draft_its_charter_and_add_a_fact": "70deaeb2634b1ad7",
+        "tests/integration/web/test_scope_pages.py::test_the_interview_drafts_a_charter": "2d8678408401289a"
+      },
+      "text": "e0d38507ddac1ca5"
+    },
+    "SCP-008.b": {
+      "tests": {
+        "tests/integration/web/test_scope_pages.py::test_a_waiting_draft_keeps_the_answers": "a0e123ec23a8b356"
+      },
+      "text": "0f3937653d372b22"
+    },
+    "SPT-001.a": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_scenario_with_valid_id_is_indexed": "ea765602509b3e2d"
+      },
+      "text": "b0ea7fccc5989a5b"
+    },
+    "SPT-001.b": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_header_without_id_is_rejected": "b74b7ce5d9a49a17"
+      },
+      "text": "1ccf40e8b344e147"
+    },
+    "SPT-001.c": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_duplicate_scenario_id_is_rejected": "1a710c9b15341079"
+      },
+      "text": "b19d720cda0075c8"
+    },
+    "SPT-001.d": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_scenario_id_must_belong_to_its_requirement": "de1d6b5a83113cb0"
+      },
+      "text": "52dd5313a445ed17"
+    },
+    "SPT-002.a": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_single_and_multiple_tags_are_collected": "c0efee4b6d996f0e"
+      },
+      "text": "45423f398d494474"
+    },
+    "SPT-002.b": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_malformed_tag_is_rejected": "f4f97f4697f32b91"
+      },
+      "text": "c7d59ace2453e5bc"
+    },
+    "SPT-003.a": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_uncovered_scenario_fails": "2fa0b52b600ee9f6"
+      },
+      "text": "904d3dd803ffece8"
+    },
+    "SPT-003.b": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_fully_covered_specs_pass": "a85858d2f81153ca"
+      },
+      "text": "98f66772629b9465"
+    },
+    "SPT-004.a": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_tag_for_unknown_id_fails": "f9e72d6045718879"
+      },
+      "text": "0457a2b58d54afe7"
+    },
+    "SPT-004.b": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_tag_for_pending_scenario_is_accepted": "8ca8b04b5439b2d0"
+      },
+      "text": "37c3cef8955cb0fe"
+    },
+    "SPT-004.c": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_change_mode_checks_pending_coverage": "19c33c5ee1b775e9"
+      },
+      "text": "55640e746bd9633a"
+    },
+    "SPT-005.a": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_failing_covering_test_fails_scenario": "7ac6df4028a376ff"
+      },
+      "text": "72745ad8bd2b1097"
+    },
+    "SPT-005.b": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_skipped_only_coverage_counts_as_uncovered": "a39e75aae40b82cc"
+      },
+      "text": "9cf885265a8c6cf0"
+    },
+    "SPT-005.c": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_static_mode_skips_pass_check": "218f5a1a6c2c75ba"
+      },
+      "text": "9c268e0b633fd765"
+    },
+    "SPT-006.a": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_changed_scenario_with_unchanged_tests_is_drift": "db7fc179611346e1"
+      },
+      "text": "cae6456c9a7691ea"
+    },
+    "SPT-006.b": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_changed_scenario_with_changed_test_is_not_drift": "95529b01ee37ea3f"
+      },
+      "text": "d7a7680671a06142"
+    },
+    "SPT-006.c": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_new_scenario_is_not_drift": "2bce8a24da1aede6"
+      },
+      "text": "231f90e5a9917580"
+    },
+    "SPT-006.d": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_lock_written_only_on_request_and_deterministically": "5d0a68f8d46d4c3b"
+      },
+      "text": "08ff094b138b6aaa"
+    },
+    "SPT-006.e": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_stale_lock_entries_fail": "0e35b27422c53b44"
+      },
+      "text": "a52a19c616fce670"
+    },
+    "SPT-006.f": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_whitespace_only_edits_are_not_text_changes": "b845859452d01fca"
+      },
+      "text": "95c68d09ea89c4f1"
+    },
+    "SPT-007.a": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_human_report_shows_counts": "2dd2f66301ecd0d4"
+      },
+      "text": "01a5a21873cf2cf9"
+    },
+    "SPT-007.b": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_json_report_is_machine_readable": "3ab1286ef05872e6"
+      },
+      "text": "9461b9a7f3bb0168"
+    },
+    "SPT-007.c": {
+      "tests": {
+        "tests/devtools/test_spec_trace.py::test_exit_codes_distinguish_findings_from_errors": "a9a7555b4d26c6b4"
+      },
+      "text": "fdf269629b384b00"
+    },
+    "SPT-008.a": {
+      "tests": {
+        "tests/devtools/test_gate.py::test_all_gates_pass": "caa05b133ae99a11",
+        "tests/devtools/test_gate.py::test_default_gates_cover_every_required_gate": "30f83939380e8f50"
+      },
+      "text": "6a18350a65f0437e"
+    },
+    "SPT-008.b": {
+      "tests": {
+        "tests/devtools/test_gate.py::test_failing_gate_is_reported_and_others_still_run": "8a38f8dc3a2495b9"
+      },
+      "text": "d7195fd30dfe9d80"
+    },
+    "SPT-009.a": {
+      "tests": {
+        "tests/devtools/test_gate.py::test_passing_output_stays_in_the_log": "d5f560a14feca228"
+      },
+      "text": "40b719d02ca7885f"
+    },
+    "SPT-009.b": {
+      "tests": {
+        "tests/devtools/test_gate.py::test_failing_output_is_shown_in_short": "7598889877a1a5c9"
+      },
+      "text": "c17029a4079a72f0"
+    },
+    "SPT-010.a": {
+      "tests": {
+        "tests/devtools/test_gate.py::test_fast_gates_only": "6bb40d0ad80dad75"
+      },
+      "text": "993d82767524b10f"
+    },
+    "SPT-010.b": {
+      "tests": {
+        "tests/devtools/test_gate.py::test_fast_gate_with_nothing_changed": "20a6030f40a28782"
+      },
+      "text": "5acded914acee6ce"
+    },
+    "SPT-011.a": {
+      "tests": {
+        "tests/devtools/test_gate.py::test_a_waiting_proposal_does_not_fail_the_gate": "18406b9804bc0353"
+      },
+      "text": "a8c651a9dc4e73f9"
+    },
+    "STO-001.a": {
+      "tests": {
+        "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "2987d79a7e398d0c"
+      },
+      "text": "e2de80a980376505"
+    },
+    "STO-001.b": {
+      "tests": {
+        "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "2987d79a7e398d0c"
+      },
+      "text": "91c29aef5195e8bf"
+    },
+    "STO-001.c": {
+      "tests": {
+        "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "2987d79a7e398d0c",
+        "tests/contract/test_storage_contract.py::test_unsafe_names_never_touch_the_folder": "cb623eb823199d83"
+      },
+      "text": "031b3b9e524098c8"
+    },
+    "STO-001.d": {
+      "tests": {
+        "tests/contract/test_storage_contract.py::test_the_suite_catches_a_broken_driver": "afbc4d6d5ce58dad"
+      },
+      "text": "d815eb4559f914ec"
+    },
+    "STO-002.a": {
+      "tests": {
+        "tests/integration/test_instance.py::test_default_storage_folder_is_private": "6746b89221de457a",
+        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "cca78669a5bce098"
+      },
+      "text": "72cc05345f3852fc"
+    },
+    "STO-002.b": {
+      "tests": {
+        "tests/integration/test_instance.py::test_unusable_folders_are_refused": "7ecfbeb7accd27c1",
+        "tests/integration/web/test_runtime_web.py::test_wizard_refuses_an_unusable_storage_folder": "4def71a4b1e16fa5"
+      },
+      "text": "b6c7a84b99ed7539"
+    },
+    "STO-002.c": {
+      "tests": {
+        "tests/integration/test_instance.py::test_interrupted_puts_leave_no_temporary_files": "21a63f98f82bd718"
+      },
+      "text": "dbd270e6806afab0"
+    },
+    "STO-003.a": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_settings_show_the_backend_and_the_lease": "8646d8456194a5f2"
+      },
+      "text": "88705680b7e1ce79"
+    },
+    "STO-004.a": {
+      "tests": {
+        "tests/integration/test_instance.py::test_locked_instance_finds_its_vault_in_a_chosen_folder": "fc32fa508b83a353"
+      },
+      "text": "3a0eaa3dc141c657"
+    },
+    "STO-004.b": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_settings_show_the_backend_and_the_lease": "8646d8456194a5f2"
+      },
+      "text": "607db4c1f4bf631e"
+    },
+    "TDO-001.a": {
+      "tests": {
+        "tests/integration/test_todos.py::test_a_user_adds_a_todo": "db34f3eac0cd8b1b"
+      },
+      "text": "d19d4614da6614ea"
+    },
+    "TDO-001.b": {
+      "tests": {
+        "tests/integration/test_todos.py::test_invalid_todos_are_refused": "1c5f8eb4f639a6cd"
+      },
+      "text": "0dd599283e42e5a5"
+    },
+    "TDO-002.a": {
+      "tests": {
+        "tests/integration/test_todos.py::test_open_todos_in_due_order": "f18c03661ed8eaa5"
+      },
+      "text": "2f0169ce43a00915"
+    },
+    "TDO-002.b": {
+      "tests": {
+        "tests/integration/test_todos.py::test_marking_done_and_reopening": "8489e7bfe2cf32c5"
+      },
+      "text": "7a60ea9f51f2f4ce"
+    },
+    "TDO-003.a": {
+      "tests": {
+        "tests/integration/test_todos.py::test_create_and_undo": "736751eb8038b5fd"
+      },
+      "text": "495d11b7c81ed72e"
+    },
+    "TDO-004.a": {
+      "tests": {
+        "tests/integration/test_todos.py::test_the_mail_is_shown_inline": "96cdfc80d38c091e"
+      },
+      "text": "58e8a8f28dff873e"
+    },
+    "TDO-005.a": {
+      "tests": {
+        "tests/integration/test_todos.py::test_dismissing_an_assistants_todo": "f3d8b72a05b1855a"
+      },
+      "text": "1dc2220dc1de699c"
+    },
+    "TDO-005.b": {
+      "tests": {
+        "tests/integration/test_todos.py::test_editing_an_assistants_todo": "beb24658b5407d24"
+      },
+      "text": "96ead323a0d266b8"
+    },
+    "UIX-001.a": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_the_shell_is_the_same_everywhere": "c234ed838c1c14f2"
+      },
+      "text": "3b484205cc5b84da"
+    },
+    "UIX-001.b": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_narrow_screens": "04992c836d6ed70b"
+      },
+      "text": "e895c6b8151f946a"
+    },
+    "UIX-001.c": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_keyboard_only": "3c10306240bc489f"
+      },
+      "text": "644dae79a5c534e8"
+    },
+    "UIX-002.a": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_every_page_within_two_clicks": "4f7484c719fb9d80"
+      },
+      "text": "14a92f13885a777d"
+    },
+    "UIX-002.b": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_settings_are_grouped": "579f4e8e94b5ded0"
+      },
+      "text": "61536d76b6f7f77d"
+    },
+    "UIX-002.c": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_scopes_in_the_sidebar": "4f286f3db4aa7056"
+      },
+      "text": "0578082d866bb0ee"
+    },
+    "UIX-003.a": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_no_internal_names_at_first_sight": "5615038292f3907c"
+      },
+      "text": "dcc8407db617c1fa"
+    },
+    "UIX-003.b": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_internal_values_stay_findable": "df7f3e6ecb54d98c"
+      },
+      "text": "16e2c12a013412c0"
+    },
+    "UIX-003.c": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_every_tool_and_task_has_a_plain_label": "703a5014547dd3ca"
+      },
+      "text": "79e210ef05d1d807"
+    },
+    "UIX-004.a": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_help_is_there_but_out_of_the_way": "3e8a3b89cc3fee68"
+      },
+      "text": "03c0b64be462f751"
+    },
+    "UIX-004.b": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_the_inventory_is_complete": "84d2b543390d93b8"
+      },
+      "text": "e6afdc9966674606"
+    },
+    "UIX-005.a": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_advanced_is_collapsed_by_default": "927aa373947968c9"
+      },
+      "text": "ad016c2aff932efa"
+    },
+    "UIX-005.b": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_changed_advanced_settings_are_announced": "e84a482f0fa32496"
+      },
+      "text": "f5f34538ff8d7841"
+    },
+    "UIX-005.c": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_errors_open_the_section": "d073008d6c38fcbc"
+      },
+      "text": "dbbca985e3db2081"
+    },
+    "UIX-006.a": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_choosing_dark": "45432607209a6b56",
+        "tests/integration/web/test_ui.py::test_the_theme_is_served_with_the_page": "b44a9594d94114fd"
+      },
+      "text": "ee127d82886bb1ea"
+    },
+    "UIX-006.b": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_matching_the_device": "bdbfb2b4cc621852"
+      },
+      "text": "16dbbfce187dab32"
+    },
+    "UIX-006.c": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_automated_check_on_every_page": "e720984c6b8b655b",
+        "tests/e2e/test_ui_browser.py::test_automated_check_with_the_chat_panel_open": "b62cfa624596da54"
+      },
+      "text": "319142568e2f0153"
+    },
+    "UIX-007.a": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_saving_is_confirmed": "f6dd14166e5c470c"
+      },
+      "text": "62293e26abd8cf8a"
+    },
+    "UIX-007.b": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_refusals_explain_what_to_do": "397c3d336427297c"
+      },
+      "text": "5109d8bd231c2593"
+    },
+    "UIX-007.c": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_removing_asks_first": "aed516a7ba563a06",
+        "tests/integration/web/test_ui.py::test_removing_asks_first_without_scripts": "43317bce932b1ae7"
+      },
+      "text": "967301fe05b333a5"
+    },
+    "UIX-008.a": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_no_ai_model_yet": "8bde8b2d965a7019"
+      },
+      "text": "dcb3cede81cb359e"
+    },
+    "UIX-008.b": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_no_scopes_yet": "da94f5e1f99afa02"
+      },
+      "text": "ea67044bf0fc4999"
+    },
+    "UIX-009.a": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_a_local_model_through_a_preset": "353d32153045a555"
+      },
+      "text": "4dc694a288ac6048"
+    },
+    "UIX-009.b": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_another_service": "e355c4bd68cd1639"
+      },
+      "text": "5032c7ea1664f629"
+    },
+    "UIX-010.a": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_automated_check_on_every_page": "e720984c6b8b655b",
+        "tests/e2e/test_ui_browser.py::test_automated_check_on_the_setup_pages": "7a0e24cc9a8e93b8",
+        "tests/e2e/test_ui_browser.py::test_automated_check_with_the_chat_panel_open": "b62cfa624596da54"
+      },
+      "text": "6e01b13cd01f6997"
+    },
+    "UIX-010.b": {
+      "tests": {
+        "tests/integration/web/test_ui.py::test_status_is_not_colour_alone": "349da36bbc533ae6"
+      },
+      "text": "83da10419f96588c"
+    },
+    "UIX-011.a": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_jumping_to_a_setting": "640aad5a1b1e6140"
+      },
+      "text": "33146f03ca60b51d"
+    },
+    "UIX-011.b": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_jumping_to_a_scope": "ee493bae2beb1c35"
+      },
+      "text": "94cdddbf9dbbed3e"
+    },
+    "UIX-012.a": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_every_asset_is_local": "9edc180d78318af7"
+      },
+      "text": "8ad0d4f88c0d4131"
+    },
+    "UIX-013.a": {
+      "tests": {
+        "tests/e2e/test_design_rules.py::test_design_rules_on_every_page": "d87adf6ac0d41022"
+      },
+      "text": "7d4c2aac1ff03e50"
+    },
+    "UIX-013.b": {
+      "tests": {
+        "tests/e2e/test_design_rules.py::test_design_rules_on_every_page": "d87adf6ac0d41022"
+      },
+      "text": "9b5603ec1b813ca5"
+    },
+    "UIX-013.c": {
+      "tests": {
+        "tests/e2e/test_design_rules.py::test_design_rules_on_every_page": "d87adf6ac0d41022"
+      },
+      "text": "2d58b35982b35601"
+    },
+    "UIX-013.d": {
+      "tests": {
+        "tests/e2e/test_design_rules.py::test_design_rules_on_every_page": "d87adf6ac0d41022"
+      },
+      "text": "c7786b27730573c8"
+    },
+    "UIX-013.e": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_records_are_rows": "a0fd1eddae45f7f1"
+      },
+      "text": "e4304e5a999f7d1b"
+    },
+    "UIX-014.a": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_getting_started_on_a_fresh_instance": "5b87a230af160a49"
+      },
+      "text": "123d2e519d1723be"
+    },
+    "UIX-014.b": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_getting_started_is_gone_once_set_up": "9f6dd72d46bcfcba"
+      },
+      "text": "a21efcc25926da54"
+    },
+    "UIX-015.a": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_the_assistant_page": "47f918c76b4a7751"
+      },
+      "text": "400a00bbdbc23a5a"
+    },
+    "UIX-016.a": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_an_area_at_its_defaults": "0f74d7f3051a6775"
+      },
+      "text": "5e7216d74408084b"
+    },
+    "UIX-016.b": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_a_changed_level_is_never_hidden": "aaf87eb81bc69b98"
+      },
+      "text": "94867507aef2a709"
+    },
+    "UIX-017.a": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_from_mail_to_the_mail_actions": "4c8e0edfad9356cb"
+      },
+      "text": "8bf6863fa6ab17eb"
+    },
+    "UIX-017.b": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_from_a_model_to_its_scores": "1e760d118f24efd2"
+      },
+      "text": "9844c2f033a3519e"
+    },
+    "UIX-018.a": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_the_logs_are_two_clicks_away": "7080219566d4de36"
+      },
+      "text": "9194ce0c3008f55a"
+    },
+    "UIX-018.b": {
+      "tests": {
+        "tests/integration/web/test_ui_rehaul.py::test_irreversible_proposals_say_so": "a3a40f592643b30d"
+      },
+      "text": "cf155dae608a2a48"
+    },
+    "USR-001.a": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_adding_a_user": "9168fb9081d53c62"
+      },
+      "text": "faf80e807d693279"
+    },
+    "USR-001.b": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_invalid_users_are_rejected": "d779fa097b2b0321"
+      },
+      "text": "9e3b87354aafdaca"
+    },
+    "USR-002.a": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_changing_a_password_ends_that_users_sessions": "a0c47c259faf1438"
+      },
+      "text": "d4cc8aa853d9f164"
+    },
+    "USR-002.b": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_changing_your_own_password": "a9efc041de64385b"
+      },
+      "text": "fe3ad916c4fb95b2"
+    },
+    "USR-003.a": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_removing_a_user": "13bfa563f6d15ae9"
+      },
+      "text": "b83139dc4f6eb5eb"
+    },
+    "USR-003.b": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_the_last_user_stays": "376e688d3a3c663d"
+      },
+      "text": "925647d033415efd"
+    },
+    "USR-004.a": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_successful_login": "b0ec05af7fce785e"
+      },
+      "text": "522670648656dd4e"
+    },
+    "USR-004.b": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_failed_login": "19ba08a136b1aa79"
+      },
+      "text": "5e71978cd06c3f31"
+    },
+    "USR-004.c": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_lockout_after_repeated_failures": "6f1085e56ccc159a"
+      },
+      "text": "4f954c7fd9f0fd17"
+    },
+    "USR-005.a": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_pages_require_a_session": "3730a826f6ef4620"
+      },
+      "text": "3318da94d0175442"
+    },
+    "USR-005.b": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_logout_ends_the_session": "44f7319114c0e3dd"
+      },
+      "text": "9bd77df087efaf5d"
+    },
+    "USR-005.c": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_expiry_and_restart": "202fb994226ecad2"
+      },
+      "text": "215fc5cd9e02148e"
+    },
+    "USR-006.a": {
+      "tests": {
+        "tests/integration/test_instance.py::test_a_users_write_is_attributed": "66edb1442cb21533"
+      },
+      "text": "acbcb699a0c1fced"
+    },
+    "USR-006.b": {
+      "tests": {
+        "tests/unit/test_job_runner.py::test_success_is_recorded": "6f8cd1292bde36b8"
+      },
+      "text": "a525b7095e59cd1f"
+    },
+    "USR-007.a": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_listing_events": "3f43d3e526512330"
+      },
+      "text": "d2d48756df1e0c6e"
+    },
+    "USR-007.b": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_pagination": "2d0ecdb37af70cd0"
+      },
+      "text": "dfe69c20dea0991b"
+    },
+    "USR-008.a": {
+      "tests": {
+        "tests/integration/test_instance.py::test_instance_identity_is_kept": "5d42bbc29fefb083"
+      },
+      "text": "51e03d477bbdd963"
+    },
+    "VLT-001.a": {
+      "tests": {
+        "tests/unit/test_vault.py::test_header_holds_only_wrapped_keys": "71b0f914026d3ea0"
+      },
+      "text": "00dbd85d74736d5d"
+    },
+    "VLT-001.b": {
+      "tests": {
+        "tests/unit/test_vault.py::test_each_slot_unwraps_the_same_data_key": "9f7b27de30593cc8"
+      },
+      "text": "aafded98041f219e"
+    },
+    "VLT-001.c": {
+      "tests": {
+        "tests/unit/test_vault.py::test_slots_cannot_be_moved": "ebed146fb3f435b5"
+      },
+      "text": "98338bed7b1674ed"
+    },
+    "VLT-002.a": {
+      "tests": {
+        "tests/integration/test_instance.py::test_correct_password_unlocks": "45479ce70f415863"
+      },
+      "text": "8a4780dffa3c7d15"
+    },
+    "VLT-002.b": {
+      "tests": {
+        "tests/integration/test_instance.py::test_wrong_password_or_unknown_user_changes_nothing": "f7a722ef8f05a51a"
+      },
+      "text": "80b081157b816449"
+    },
+    "VLT-002.c": {
+      "tests": {
+        "tests/integration/test_instance.py::test_locked_after_a_restart_and_no_key_on_disk": "e550838f9e25fe5c"
+      },
+      "text": "859e6cb8a09b7e94"
+    },
+    "VLT-003.a": {
+      "tests": {
+        "tests/integration/test_instance.py::test_database_file_is_encrypted": "861b7770f7688526"
+      },
+      "text": "4773fbfcfb4abb0b"
+    },
+    "VLT-003.b": {
+      "tests": {
+        "tests/unit/test_objects.py::test_objects_are_encrypted": "18aa902226bb3341"
+      },
+      "text": "fb7e3a812a64fa9e"
+    },
+    "VLT-003.c": {
+      "tests": {
+        "tests/unit/test_objects.py::test_a_tampered_object_is_refused": "a7e4efea809c2261"
+      },
+      "text": "034f1534832d09ba"
+    },
+    "VLT-004.a": {
+      "tests": {
+        "tests/integration/test_backup.py::test_the_password_is_not_exposed": "936f600a1fa62408"
+      },
+      "text": "37a8345c841d1b29"
+    },
+    "VLT-004.b": {
+      "tests": {
+        "tests/unit/test_vault.py::test_vault_material_is_redacted_in_logs": "9c1e7517ded7c011"
+      },
+      "text": "75f6ffea253b9bbe"
+    },
+    "VLT-005.a": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_recovering_access": "f6083ec46bab4778"
+      },
+      "text": "ec91ec64c8d03e00"
+    },
+    "VLT-005.b": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_wrong_recovery_keys_lock_recovery": "d33be2e54e4b1a3b"
+      },
+      "text": "33d6c678871ce20d"
+    },
+    "VLT-005.c": {
+      "tests": {
+        "tests/integration/web/test_users_settings.py::test_replacing_the_recovery_key": "c593e5f77d074ba0"
+      },
+      "text": "c7810f84950e1f78"
+    },
+    "VLT-006.a": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_sheet_contents": "581c2d15d86a14f8"
+      },
+      "text": "4f93ffce5d725424"
+    },
+    "VLT-006.b": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_confirmation_by_retyping": "65ddad9c20b418ce"
+      },
+      "text": "4ff377e42d43eaf4"
+    },
+    "VLT-006.c": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_the_sheet_is_not_kept": "3c6817dd819c2725"
+      },
+      "text": "39f9e8918739be0f"
+    },
+    "VLT-007.a": {
+      "tests": {
+        "tests/unit/test_vault_format.py::test_purpose_keys_from_a_known_data_key": "b22e74c111f5881f"
+      },
+      "text": "52ba4a3ece3808c5"
+    },
+    "VLT-007.b": {
+      "tests": {
+        "tests/unit/test_vault_format.py::test_a_recorded_slot_unwraps": "ca38a3267e913504"
+      },
+      "text": "024ece862acf7c52"
+    },
+    "WEB-001.a": {
+      "tests": {
+        "tests/integration/test_run.py::test_unusable_tls_files_stop_the_start": "266e1e05d2b7eaad"
+      },
+      "text": "29c84e6f0e7681c0"
+    },
+    "WEB-001.b": {
+      "tests": {
+        "tests/integration/test_run.py::test_only_tls_is_spoken": "be1a8bda03226e4d"
+      },
+      "text": "7ed792194d712713"
+    },
+    "WEB-002.a": {
+      "tests": {
+        "tests/integration/web/test_web_security.py::test_local_and_lan_clients_are_served": "def0cbcc8de693c2"
+      },
+      "text": "f86151970340a766"
+    },
+    "WEB-002.b": {
+      "tests": {
+        "tests/integration/web/test_web_security.py::test_other_clients_are_refused": "4509ee04a333e3b9",
+        "tests/integration/web/test_web_security.py::test_refused_clients_cannot_log_in": "51a03373aabc66ac"
+      },
+      "text": "558cc792b1776903"
+    },
+    "WEB-003.a": {
+      "tests": {
+        "tests/integration/web/test_web_security.py::test_security_headers": "4b637350bcd2282c"
+      },
+      "text": "91d39c14cd0156b5"
+    },
+    "WEB-003.b": {
+      "tests": {
+        "tests/e2e/test_setup_browser.py::test_nothing_is_loaded_from_elsewhere": "a8208a9a4c9615a4"
+      },
+      "text": "b525ea6cf72473c0"
+    },
+    "WEB-004.a": {
+      "tests": {
+        "tests/integration/web/test_web_security.py::test_cross_site_posts_are_refused": "b08e6eaeac540def"
+      },
+      "text": "b153c7eee68e757a"
+    }
+  },
+  "version": 1
+}

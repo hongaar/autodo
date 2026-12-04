@@ -1,0 +1,14 @@
+{
+  "name": "autodo dev",
+  "build": {
+    "dockerfile": "../Containerfile",
+    "context": "..",
+    "target": "dev",
+    "args": { "UID": "1000" }
+  },
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "runArgs": ["--init"],
+  "remoteUser": "dev",
+  "updateRemoteUserUID": true
+}

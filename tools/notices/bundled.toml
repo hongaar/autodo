@@ -1,0 +1,32 @@
+# Third-party code the lock files can't see (spec GRD-011), and licences missing from package metadata.
+# Each entry names the licence text under texts/.
+# `version_from` points at the line that pins the version, so a bump without updating this file fails the check.
+
+[[bundled]]
+name = "restic"
+version = "0.20.0"
+version_from = ["Containerfile", "ARG RESTIC_VERSION="]
+licence = "BSD-2-Clause"
+where = "the runtime image, /usr/local/bin/restic"
+url = "https://github.com/restic/restic"
+text = "restic-BSD-2-Clause.txt"
+
+[[bundled]]
+name = "SQLCipher (community edition)"
+version = "4.20.0"
+licence = "BSD-3-Clause"
+where = "statically linked into the sqlcipher3 wheel"
+url = "https://github.com/sqlcipher/sqlcipher"
+text = "sqlcipher-BSD-3-Clause.txt"
+
+[[bundled]]
+name = "OpenSSL"
+version = "3.6.0"
+licence = "Apache-2.0"
+where = "statically linked into the sqlcipher3 wheel"
+url = "https://github.com/openssl/openssl"
+text = "openssl-Apache-2.0.txt"
+
+# Packages whose metadata names no licence; checked against the licence file in the wheel.
+[licence_overrides]
+sqlcipher3 = "Zlib"

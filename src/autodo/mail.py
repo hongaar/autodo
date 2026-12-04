@@ -1,0 +1,1716 @@
+"""Mail on an instance: connections, the sweep, triage, mailbox actions, pages and health.
+
+The composition root for ``core/mail`` (mail-source design 1): it binds the sweep's rules to the
+instance's store, object store, clock and mail source, validates what users submit, and records
+it in the audit log. Nothing here is specific to one mail provider.
+
+After the imports, the same run places and triages new mail (mail-triage design 4) and requests
+the mailbox tools for each category through the assistant's executor, so autonomy, the action
+log and undo apply to every change in a mailbox (MTR-006, MBX).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import logging
+from collections.abc import Callable, Generator, Mapping
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+from autodo.core import redaction as secrets
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.jobs import JobFailed
+from autodo.core.llm.router import Answered, GatewayError
+from autodo.core.llm.workloads import PER_MILLE, Workload
+from autodo.core.mail import parse
+from autodo.core.mail import triage as tr
+from autodo.core.mail.rules import (
+    BEHIND_HOURS,
+    INBOX,
+    SPECIAL_USE,
+    SWEEP_DEFAULT,
+    SWEEP_SETTING,
+    ConnectionFields,
+    Rejected,
+    TidyFields,
+    check_connection,
+    check_days,
+    check_interval,
+    check_tidy,
+    completed_mailbox,
+    sent_mailbox,
+    size_text,
+    stable_id,
+    swept,
+)
+from autodo.core.objects import ObjectStore
+from autodo.core.scopes.modules import Module
+from autodo.core.todos.rules import CREATE as TODO_CREATE
+from autodo.core.todos.rules import TodoRejected, check_title, parse_due
+from autodo.ports.archive import Document
+from autodo.ports.assistant import Action, State
+from autodo.ports.mail import (
+    CertificateInfo,
+    CertificateNotTrusted,
+    Location,
+    Mailbox,
+    MailboxRecord,
+    MailConnection,
+    MailConnectionRecord,
+    MailError,
+    MailRecord,
+    MailSource,
+    MailWriter,
+    MessageMeta,
+    MessageNotFound,
+    NewMail,
+    Triage,
+    WaitingAction,
+    WriteAllowed,
+)
+from autodo.ports.scopes import Outcome, ScopeMissing
+from autodo.ports.todos import Todo
+
+if TYPE_CHECKING:
+    from autodo.adapters.sqlite.store import SqliteSession
+    from autodo.instance import Instance
+
+log = logging.getLogger(__name__)
+SWEEP_JOB = "mail-sweep"
+ACTOR = f"job:{SWEEP_JOB}"
+NOT_HERE = "not reachable here"
+PAGE = 50
+DESCRIPTION = (
+    "Mail from your mailboxes: imported, kept and shown here, sorted into noise, fyi, action "
+    "and document, and, where you turn it on, tidied in the mailbox."
+)
+WORKLOADS: tuple[Workload, ...] = (tr.MAIL_TRIAGE, tr.MAIL_EXTRACT_ACTIONS)
+ADAPTER_VERSION = "imap-1"
+PENDING, WAITING, DONE = "pending", "waiting", "done"
+SEEN = "\\Seen"
+DUE, LATER, FINISHED = "due", "waiting", "done"
+"""The states of a mail's follow-up steps (MTR-010, MTR-011)."""
+PDF = "application/pdf"
+MOVED_BACK = "mail app"
+"""Who disagreed when a mail is moved back in another mail app (MTR-013)."""
+_MAIL = {"mail": {"type": "integer"}}
+
+
+class ActionRefused(Exception):
+    """A user action that may not be done. The message is user-facing."""
+
+
+@dataclass(frozen=True, slots=True)
+class TestResult:
+    ok: bool
+    state: str
+    message: str
+    certificate: CertificateInfo | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Estimate:
+    days: int
+    since: datetime
+    count: int
+    size: int
+    mailboxes: list[tuple[str, int]]
+
+    @property
+    def text(self) -> str:
+        plural = "" if self.count == 1 else "s"
+        return f"{self.count} message{plural}, {size_text(self.size)}"
+
+
+@dataclass(frozen=True, slots=True)
+class MailView:
+    mail: MailRecord
+    connection: str
+    connection_removed: bool
+    scope: str
+    locations: list[Location]
+    batch: tuple[str, datetime] | None
+    body: str
+    attachments: list[parse.Attachment]
+    triage: Triage | None = None
+    actions: tuple[Action, ...] = ()
+    waiting: tuple[WaitingAction, ...] = ()
+    todos: tuple[Todo, ...] = ()
+    """The todos that follow it up (MTR-010)."""
+    documents: tuple[Document, ...] = ()
+    """The documents filed from it (MTR-011)."""
+
+    @property
+    def pending(self) -> list[Action]:
+        return [a for a in self.actions if a.state is State.PROPOSED]
+
+
+@dataclass(frozen=True, slots=True)
+class HealthRow:
+    connection: MailConnectionRecord
+    here: bool
+    state: str
+    behind: bool
+    count: int
+
+
+@dataclass
+class _Run:
+    """One connection's sweep: its batch, counts and notes."""
+
+    connection: MailConnectionRecord
+    batch_id: int | None = None
+    new: int = 0
+    notes: list[str] = dataclasses.field(default_factory=list[str])
+    caps: frozenset[str] = frozenset()
+    boxes: list[Mailbox] = dataclasses.field(default_factory=list[Mailbox])
+    triaged: int = 0
+    left: int = 0
+    applied: int = 0
+    proposed: int = 0
+    failed: int = 0
+
+    @property
+    def names(self) -> set[str]:
+        return {b.name for b in self.boxes if not b.has("\\Noselect")}
+
+    def counts(self) -> list[str]:
+        """The run message's counts for this connection; zero counts are left out (MTR-009)."""
+
+        def plural(n: int, word: str) -> str:
+            return f"{n} {word}{'' if n == 1 else 's'}"
+
+        parts = [f"{self.new} new"]
+        if self.triaged:
+            parts.append(f"{self.triaged} triaged")
+        if self.left:
+            parts.append(f"{self.left} waiting for triage")
+        if self.applied:
+            parts.append(plural(self.applied, "action") + " applied")
+        if self.proposed:
+            parts.append(f"{self.proposed} proposed")
+        return parts + self.notes
+
+
+class MailService:
+    def __init__(self, instance: Instance, source: MailSource) -> None:
+        self.instance = instance
+        self.source = source
+        self._writers: dict[int, MailWriter] | None = None
+        self._stack: ExitStack | None = None
+
+    # ── plumbing ────────────────────────────────────────────────────────────
+    @contextmanager
+    def _session(self) -> Generator[SqliteSession]:
+        with self.instance.store.session() as session:
+            yield session
+
+    def _now(self) -> datetime:
+        return self.instance.clock()
+
+    def _audit(self, by: str, kind: str, summary: str, subject: str | None = None) -> None:
+        self.instance.record(f"user:{by}", kind, summary, subject)
+
+    def register_secrets(self) -> None:
+        """Keep every stored mail password out of logs, pages and job messages (CON-003)."""
+        with self._session() as session:
+            for c in session.list_mail_connections(include_removed=True):
+                secrets.register(c.password)
+
+    # ── connections (CON-008 to CON-011) ────────────────────────────────────
+    def connections(self) -> list[MailConnectionRecord]:
+        with self._session() as session:
+            return session.list_mail_connections()
+
+    def all_connections(self) -> list[MailConnectionRecord]:
+        with self._session() as session:
+            return session.list_mail_connections(include_removed=True)
+
+    def here(self, connection: MailConnectionRecord) -> bool:
+        return connection.tied_instance_id == self.instance.instance_id
+
+    def connection(self, connection_id: int) -> MailConnectionRecord:
+        with self._session() as session:
+            found = session.get_mail_connection(connection_id)
+        if found is None or found.removed_at is not None:
+            raise ActionRefused("there is no such mailbox")
+        return found
+
+    def _editable(self, connection_id: int) -> MailConnectionRecord:
+        found = self.connection(connection_id)
+        if not self.here(found):
+            raise ActionRefused(f"{found.name} is tied to another computer and is {NOT_HERE}")
+        return found
+
+    def _check(
+        self,
+        name: str,
+        host: str,
+        port: str,
+        security: str,
+        user: str,
+        scope_id: str,
+        sweep_sent: bool,
+        except_id: int | None = None,
+    ) -> ConnectionFields:
+        try:
+            fields = check_connection(name, host, port, security, user, scope_id, sweep_sent)
+        except Rejected as exc:
+            raise ActionRefused(str(exc)) from None
+        scopes = {s.id for s in self.instance.scopes.scopes()}
+        if fields.scope_id not in scopes:
+            raise ActionRefused("choose the scope new mail goes to")
+        for other in self.connections():
+            if other.name == fields.name and other.id != except_id:
+                raise ActionRefused(f"a mailbox named {fields.name} already exists")
+        return fields
+
+    def add_connection(
+        self,
+        by: str,
+        name: str,
+        host: str,
+        port: str,
+        security: str,
+        user: str,
+        password: str,
+        scope_id: str,
+        sweep_sent: bool,
+        tidy: TidyFields | None = None,
+    ) -> MailConnectionRecord:
+        """Add a connection; a preset may fill in its mailbox action settings (CON-011.d)."""
+        fields = self._check(name, host, port, security, user, scope_id, sweep_sent)
+        if not password:
+            raise ActionRefused("enter the password for this mailbox")
+        if tidy is not None:
+            try:
+                tidy = check_tidy(
+                    tidy.label_mode,
+                    tidy.label_prefix,
+                    tidy.completed_folder,
+                    tidy.folder_prefix,
+                    tidy.noise_folder,
+                )
+            except Rejected as exc:
+                raise ActionRefused(str(exc)) from None
+        secrets.register(password)
+        at = self.instance.attribution(f"user:{by}")
+        with self._session() as session:
+            new_id = session.add_mail_connection(
+                fields, password, self.instance.instance_id, at, tidy
+            )
+            session.add_event(
+                at,
+                "mail-connection-added",
+                f"{by} added the mailbox {fields.name} ({fields.user} at {fields.host}:"
+                f"{fields.port}, {fields.security.value}, tied to this computer)",
+                fields.name,
+            )
+        return self.connection(new_id)
+
+    def update_connection(
+        self,
+        by: str,
+        connection_id: int,
+        name: str,
+        host: str,
+        port: str,
+        security: str,
+        user: str,
+        password: str,
+        scope_id: str,
+        sweep_sent: bool,
+    ) -> None:
+        old = self._editable(connection_id)
+        fields = self._check(name, host, port, security, user, scope_id, sweep_sent, connection_id)
+        if password:
+            secrets.register(password)
+        moved = (fields.host, fields.port) != (old.host, old.port)
+        changes = [
+            f"{label} {before} → {after}"
+            for label, before, after in (
+                ("name", old.name, fields.name),
+                ("server", f"{old.host}:{old.port}", f"{fields.host}:{fields.port}"),
+                ("security", old.security.value, fields.security.value),
+                ("user", old.user, fields.user),
+                ("Sent", old.sweep_sent, fields.sweep_sent),
+            )
+            if before != after
+        ]
+        if fields.scope_id != old.scope_id:
+            changes.append("default scope changed")
+        if password:
+            changes.append("a new password")
+        if moved and old.pinned:
+            changes.append("the trusted certificate was forgotten")
+        at = self.instance.attribution(f"user:{by}")
+        with self._session() as session:
+            session.update_mail_connection(connection_id, fields, password or None, moved, at)
+            session.add_event(
+                at,
+                "mail-connection-changed",
+                f"{by} changed the mailbox {old.name}: " + ("; ".join(changes) or "no changes"),
+                fields.name,
+            )
+
+    def remove_connection(self, by: str, connection_id: int) -> None:
+        old = self.connection(connection_id)
+        with self._session() as session:
+            session.remove_mail_connection(connection_id, self._now())
+            session.add_event(
+                self.instance.attribution(f"user:{by}"),
+                "mail-connection-removed",
+                f"{by} removed the mailbox {old.name}; its imported mail stays",
+                old.name,
+            )
+
+    # ── testing and trusting the certificate (CON-009, CON-010) ─────────────
+    def test_connection(self, by: str, connection_id: int) -> TestResult:
+        c = self._editable(connection_id)
+        started = self._now()
+        try:
+            with self.source.connect(c.settings()) as conn:
+                boxes = conn.mailboxes()
+                inbox = conn.status(INBOX)
+                sent = sent_mailbox(boxes)
+                caps = conn.capabilities()
+                moves = "MOVE" in caps
+            took = max(0.0, (self._now() - started).total_seconds())
+            completed = completed_mailbox(boxes, c.completed_folder)
+            parts = [
+                f"reachable in {took:.1f} s",
+                f"{inbox.messages} message{'s' if inbox.messages != 1 else ''} in INBOX",
+                f"sent mailbox {sent}" if sent else "no sent mailbox found",
+                "moves supported" if moves else "moves not supported",
+                f"completed folder: {completed}"
+                if completed
+                else f"completed folder {c.completed_folder} not found",
+                self._label_support(c, caps),
+            ]
+            result = TestResult(True, "reachable", ", ".join(parts))
+        except MailError as exc:
+            result = self._failure(c, exc)
+        message = secrets.redact(result.message)
+        with self._session() as session:
+            session.record_mail_test(c.id, self._now(), result.ok, message, result.state)
+        return dataclasses.replace(result, message=message)
+
+    def _failure(self, c: MailConnectionRecord, exc: MailError) -> TestResult:
+        if isinstance(exc, CertificateNotTrusted):
+            cert = exc.certificate
+            with self._session() as session:
+                session.set_mail_pending_certificate(c.id, cert)
+            if exc.first_time:
+                return TestResult(
+                    False,
+                    "certificate not trusted",
+                    f"certificate not trusted yet: fingerprint {cert.fingerprint}",
+                    cert,
+                )
+            return TestResult(
+                False,
+                "certificate changed",
+                f"certificate changed: new fingerprint {cert.fingerprint}",
+                cert,
+            )
+        if exc.state == "login failed":
+            return TestResult(False, "login failed", "login failed")
+        reason = str(exc) or "could not connect"
+        if "STARTTLS" in reason:
+            return TestResult(False, "not reachable", "server does not offer STARTTLS")
+        return TestResult(False, "not reachable", f"not reachable: {reason}")
+
+    def trust_certificate(self, by: str, connection_id: int, fingerprint: str) -> None:
+        c = self._editable(connection_id)
+        pending = c.pending_cert
+        if pending is None or pending.fingerprint != fingerprint:
+            raise ActionRefused(
+                "that certificate is no longer the one the server shows; test again"
+            )
+        with self._session() as session:
+            session.set_mail_certificate(c.id, fingerprint, None)
+            session.add_event(
+                self.instance.attribution(f"user:{by}"),
+                "mail-certificate-trusted",
+                f"{by} trusted the certificate {fingerprint} ({pending.subject}) for {c.name}",
+                c.name,
+            )
+
+    # ── settings (MIN-002.b) ────────────────────────────────────────────────
+    def interval(self) -> int:
+        with self._session() as session:
+            raw = session.get_setting(SWEEP_SETTING)
+        return int(raw) if raw else SWEEP_DEFAULT
+
+    def set_interval(self, by: str, text: str) -> int:
+        try:
+            minutes = check_interval(text)
+        except Rejected as exc:
+            raise ActionRefused(str(exc)) from None
+        old = self.interval()
+        if minutes == old:
+            return minutes
+        at = self.instance.attribution(f"user:{by}")
+        with self._session() as session:
+            session.set_setting(SWEEP_SETTING, str(minutes), at)
+            session.add_event(
+                at, "setting", f"{by} set the mail check interval from {old} to {minutes} minutes"
+            )
+        return minutes
+
+    def sweeps(self) -> bool:
+        """Whether this instance has a mailbox to sweep (the job is due only then)."""
+        return any(self.here(c) for c in self.connections())
+
+    # ── backfill (MIN-006) ──────────────────────────────────────────────────
+    def _since(self, days: int) -> datetime:
+        today = self._now().astimezone(UTC).date()
+        return datetime(today.year, today.month, today.day, tzinfo=UTC) - timedelta(days=days)
+
+    def estimate(self, connection_id: int, days_text: str) -> Estimate:
+        c = self._editable(connection_id)
+        try:
+            days = check_days(days_text)
+        except Rejected as exc:
+            raise ActionRefused(str(exc)) from None
+        since = self._since(days)
+        per: list[tuple[str, int]] = []
+        count = size = 0
+        try:
+            with self.source.connect(c.settings()) as conn:
+                for name in swept(conn.mailboxes(), c.sweep_sent):
+                    status = conn.examine(name)
+                    with self._session() as session:
+                        state = session.mailbox_state(c.id, name)
+                    limit = state.start_uid if state else status.uidnext
+                    uids = [u for u in conn.uids_since(since) if u < limit]
+                    metas = conn.metas(uids)
+                    per.append((name, len(metas)))
+                    count += len(metas)
+                    size += sum(m.size for m in metas)
+        except MailError as exc:
+            raise ActionRefused(f"{c.name}: {self._failure(c, exc).message}") from None
+        return Estimate(days, since, count, size, per)
+
+    def confirm_backfill(
+        self, by: str, connection_id: int, days_text: str, tidy: bool = False
+    ) -> Estimate:
+        c = self._editable(connection_id)
+        estimate = self.estimate(connection_id, days_text)
+        now = self._now()
+        with self.source.connect(c.settings()) as conn:
+            for name in swept(conn.mailboxes(), c.sweep_sent):
+                status = conn.examine(name)
+                with self._session() as session:
+                    state = session.mailbox_state(c.id, name) or self._first_state(
+                        c, name, status.uidvalidity, status.uidnext, now
+                    )
+                    session.save_mailbox(
+                        dataclasses.replace(
+                            state,
+                            from_at=min(state.from_at, estimate.since),
+                            backfill_days=estimate.days,
+                            backfill_since=estimate.since,
+                            backfill_by=by,
+                            backfill_at=now,
+                            backfill_done=False,
+                            backfill_tidy=tidy,
+                        )
+                    )
+        per = ", ".join(f"{n}: {k}" for n, k in estimate.mailboxes)
+        self._audit(
+            by,
+            "mail-backfill",
+            f"{by} asked to import mail of the last {estimate.days} days into {c.name} "
+            f"({estimate.text}; {per})" + (", and to tidy them" if tidy else ""),
+            c.name,
+        )
+        return estimate
+
+    @staticmethod
+    def _first_state(
+        c: MailConnectionRecord, name: str, uidvalidity: int, uidnext: int, now: datetime
+    ) -> MailboxRecord:
+        """A mailbox seen for the first time starts at its next UID (MIN-005)."""
+        return MailboxRecord(c.id, name, uidvalidity, max(uidnext - 1, 0), uidnext, now)
+
+    # ── the sweep (MIN-002 to MIN-005, MIN-009, MIN-011, MIN-012) ───────────
+    def sweep(self) -> str:
+        """The ``mail-sweep`` job: every mailbox of this instance; a failure fails the run."""
+        lines: list[str] = []
+        failed = False
+        connections = [c for c in self.connections() if self.here(c)]
+        if not connections:
+            return "no mailbox on this computer"
+        for c in connections:
+            run = _Run(c)
+            try:
+                self._sweep(run)
+                self._triage_run(run)
+            except MailError as exc:
+                failed = True
+                result = self._failure(c, exc)
+                note = f" ({run.new} new before that)" if run.new else ""
+                lines.append(f"{c.name}: {result.message}{note}")
+                with self._session() as session:
+                    session.record_mail_sweep(c.id, self._now(), result.state, result.message)
+                continue
+            except ScopeMissing:
+                failed = True
+                lines.append(f"{c.name}: its default scope no longer exists; choose another one")
+                with self._session() as session:
+                    session.record_mail_sweep(c.id, self._now(), "failed", "no default scope")
+                continue
+            with self._session() as session:
+                session.record_mail_sweep(c.id, self._now(), "reachable", None)
+            if run.failed:
+                failed = True
+                word = "action" if run.failed == 1 else "actions"
+                lines.append(f"{c.name}: {run.failed} {word} failed ({', '.join(run.counts())})")
+            else:
+                lines.append(f"{c.name}: " + ", ".join(run.counts()))
+        message = secrets.redact("; ".join(lines))
+        if failed:
+            raise JobFailed(message)
+        return message
+
+    def _sweep(self, run: _Run) -> None:
+        c = run.connection
+        with self.source.connect(c.settings()) as conn:
+            run.boxes = conn.mailboxes()
+            run.caps = conn.capabilities()
+            for name in swept(run.boxes, c.sweep_sent):
+                self._sweep_mailbox(run, conn, name)
+
+    def _sweep_mailbox(self, run: _Run, conn: MailConnection, name: str) -> None:
+        c = run.connection
+        status = conn.examine(name)
+        now = self._now()
+        with self._session() as session:
+            state = session.mailbox_state(c.id, name)
+            if state is None:
+                state = self._first_state(c, name, status.uidvalidity, status.uidnext, now)
+                session.save_mailbox(state)
+                return
+        if state.uidvalidity != status.uidvalidity:
+            run.notes.append(f"{name} was renumbered")
+            self._rescan(run, conn, name, state, status.uidvalidity)
+            state = dataclasses.replace(
+                state, uidvalidity=status.uidvalidity, last_uid=max(status.uidnext - 1, 0)
+            )
+            with self._session() as session:
+                session.drop_locations(c.id, name, status.uidvalidity)
+                session.save_mailbox(state)
+        else:
+            new = conn.uids_from(state.last_uid + 1)
+            self._import(run, conn, name, state.uidvalidity, new, backfill=False, advance=True)
+        if state.backfill_since is not None and not state.backfill_done:
+            with self._session() as session:
+                state = session.mailbox_state(c.id, name) or state
+            since = state.backfill_since
+            if since is None:
+                return
+            old = [u for u in conn.uids_since(since) if u <= state.last_uid]
+            self._import(
+                run,
+                conn,
+                name,
+                state.uidvalidity,
+                old,
+                backfill=True,
+                advance=False,
+                tidy=state.backfill_tidy,
+            )
+            with self._session() as session:
+                session.save_mailbox(dataclasses.replace(state, backfill_done=True))
+
+    def _rescan(
+        self, run: _Run, conn: MailConnection, name: str, state: MailboxRecord, uidvalidity: int
+    ) -> None:
+        """A renumbered mailbox: known mail gets its new location, nothing is duplicated."""
+        uids = conn.uids_from(1)
+        wanted = [
+            m.uid
+            for m in conn.metas(uids)
+            if m.internal_date is None or m.internal_date >= state.from_at or self._known(run, m)
+        ]
+        self._import(run, conn, name, uidvalidity, wanted, backfill=False, advance=False)
+
+    def _known(self, run: _Run, meta: MessageMeta) -> bool:
+        sid = stable_id(meta.email_id, meta.message_id, None)
+        if sid is None:
+            return False
+        with self._session() as session:
+            return session.mail_by_stable_id(run.connection.id, sid) is not None
+
+    def _objects(self) -> ObjectStore:
+        return ObjectStore(self.instance.backend, self.instance.keys)
+
+    def _batch(self, run: _Run) -> int:
+        if run.batch_id is None:
+            with self._session() as session:
+                run.batch_id = session.add_batch(
+                    f"mail:{run.connection.id}",
+                    ADAPTER_VERSION,
+                    self.instance.attribution(ACTOR),
+                )
+        return run.batch_id
+
+    def _import(
+        self,
+        run: _Run,
+        conn: MailConnection,
+        mailbox: str,
+        uidvalidity: int,
+        uids: list[int],
+        *,
+        backfill: bool,
+        advance: bool,
+        tidy: bool = False,
+    ) -> None:
+        """Import each message once, one transaction per message (MIN-003, MIN-004, MIN-009.c).
+
+        A new mail is queued for triage: categorised only from ``INBOX``, tidied only from
+        ``INBOX`` and, for backfill, only when asked (MTR-005).
+        """
+        c = run.connection
+        if not uids:
+            return
+        for meta in sorted(conn.metas(uids), key=lambda m: m.uid):
+            sid = stable_id(meta.email_id, meta.message_id, None)
+            if sid is not None:
+                with self._session() as session:
+                    found = session.mail_by_stable_id(c.id, sid)
+                    if found is not None:
+                        if mailbox.upper() == INBOX:
+                            self._moved_back(session, found)
+                        session.add_location(c.id, mailbox, uidvalidity, meta.uid, found)
+                        if advance:
+                            session.set_last_uid(c.id, mailbox, meta.uid)
+                        continue
+            fetched = conn.fetch(meta.uid)
+            if fetched is None:
+                if advance:
+                    with self._session() as session:
+                        session.set_last_uid(c.id, mailbox, meta.uid)
+                continue
+            sha = self._objects().put(fetched.raw)
+            sid = sid or stable_id(None, None, sha)
+            assert sid is not None  # noqa: S101 - a sha256 always gives one
+            head = parse.headers(fetched.raw)
+            batch = self._batch(run)
+            with self._session() as session:
+                item_id = session.mail_by_stable_id(c.id, sid)
+                if item_id is None:
+                    item_id = session.add_mail(
+                        NewMail(
+                            c.id,
+                            c.scope_id,
+                            sid,
+                            sha,
+                            head.message_id,
+                            ADAPTER_VERSION,
+                            batch,
+                            meta.internal_date,
+                            head.sender,
+                            head.recipients,
+                            head.cc,
+                            head.subject,
+                            head.date,
+                            meta.size or len(fetched.raw),
+                            backfill,
+                        ),
+                        head.subject or "(no subject)",
+                        f"mail:{c.name}",
+                        self.instance.attribution(ACTOR),
+                    )
+                    inbox = mailbox.upper() == INBOX
+                    session.add_triage(
+                        Triage(
+                            item_id,
+                            c.id,
+                            PENDING,
+                            placed=False,
+                            categorise=inbox,
+                            tidy=inbox and (tidy or not backfill),
+                            seen=SEEN in meta.flags,
+                        ),
+                        meta.internal_date or head.date or self._now(),
+                    )
+                    run.new += 1
+                session.add_location(c.id, mailbox, uidvalidity, meta.uid, item_id)
+                if advance:
+                    session.set_last_uid(c.id, mailbox, meta.uid)
+
+    # ── reading mail (MIN-007, MIN-008) ─────────────────────────────────────
+    def mails(
+        self,
+        scope_id: int | None,
+        connection_id: int | None,
+        page: int,
+        category: str | None = None,
+    ) -> tuple[list[MailRecord], int]:
+        scopes = None if scope_id is None else [scope_id]
+        with self._session() as session:
+            total = session.count_mails(scopes, connection_id, category)
+            rows = session.mails(scopes, connection_id, max(page, 0) * PAGE, PAGE, category)
+        return rows, total
+
+    def triages(self, item_ids: list[int]) -> dict[int, Triage]:
+        with self._session() as session:
+            found = {i: session.triage(i) for i in item_ids}
+        return {i: v for i, v in found.items() if v is not None}
+
+    def _record(self, item_id: int) -> MailRecord:
+        with self._session() as session:
+            found = session.get_mail(item_id)
+        if found is None:
+            raise ActionRefused("there is no such mail")
+        return found
+
+    def raw(self, item_id: int) -> bytes:
+        return self._objects().get(self._record(item_id).sha256)
+
+    def view(self, item_id: int) -> MailView:
+        mail = self._record(item_id)
+        raw = self._objects().get(mail.sha256)
+        with self._session() as session:
+            c = session.get_mail_connection(mail.connection_id)
+            locations = session.locations(item_id)
+            batch = session.batch(mail.batch_id)
+            scope = session.get_scope(mail.scope_id)
+            triage = session.triage(item_id)
+            action_ids = session.mail_action_ids(item_id)
+            waiting = session.waiting_actions(item_id=item_id)
+            actions = [a for a in (session.get_action(i) for i in action_ids) if a is not None]
+        return MailView(
+            mail,
+            c.name if c else "?",
+            c is None or c.removed_at is not None,
+            scope.name if scope else "?",
+            locations,
+            batch,
+            parse.text(raw),
+            parse.attachments(raw),
+            triage,
+            tuple(actions),
+            tuple(waiting),
+            tuple(self.instance.todos.following(item_id)),
+            tuple(self.instance.archive.documents_from(item_id)),
+        )
+
+    def attachment(self, item_id: int, index: int) -> tuple[parse.Attachment, bytes]:
+        found = parse.attachment(self.raw(item_id), index)
+        if found is None:
+            raise ActionRefused("there is no such attachment")
+        return found
+
+    # ── health (HLT-010, BRF-003) ───────────────────────────────────────────
+    def health_rows(self) -> list[HealthRow]:
+        now = self._now()
+        with self._session() as session:
+            counts = session.mail_counts()
+            connections = session.list_mail_connections()
+        rows: list[HealthRow] = []
+        for c in connections:
+            here = self.here(c)
+            state = (c.state or "not checked yet") if here else NOT_HERE
+            since = c.last_success_at or c.created_at
+            behind = here and now - since > timedelta(hours=BEHIND_HOURS)
+            rows.append(HealthRow(c, here, state, behind, counts.get(c.id, 0)))
+        return rows
+
+    def unreachable(self) -> list[MailConnectionRecord]:
+        return [
+            c
+            for c in self.connections()
+            if self.here(c) and c.state is not None and c.state != "reachable"
+        ]
+
+    # ── mailbox action settings (CON-012) ───────────────────────────────────
+    def _label_support(self, c: MailConnectionRecord, caps: frozenset[str]) -> str:
+        """What the connection test says about labels (CON-012.c, MBX-004.c)."""
+        if c.label_mode == tr.LABELS_OFF:
+            return "labels off"
+        if c.label_mode == tr.LABEL_MAILBOXES:
+            if {"MOVE", "UIDPLUS"} <= caps:
+                return "labels as mailboxes"
+            return "labels as mailboxes need MOVE and UIDPLUS"
+        # Checking keywords takes a writing session, so only once tidying is on (MBX-001.c).
+        ok = self._probe_keywords(c) if c.tidy else c.keywords_ok
+        if ok is None:
+            return "label support unknown"
+        return "labels as keywords" if ok else "this server can't keep labels as keywords"
+
+    def _probe_keywords(self, c: MailConnectionRecord) -> bool | None:
+        """Whether the server keeps new keywords, from ``PERMANENTFLAGS`` of ``INBOX``."""
+        try:
+            with self.source.write(c.settings(), self._allowed(c)) as writer:
+                ok: bool | None = writer.select(INBOX).keywords
+        except MailError:
+            ok = None
+        with self._session() as session:
+            session.set_mail_keywords_ok(c.id, ok)
+        return ok
+
+    def set_tidy(
+        self,
+        by: str,
+        connection_id: int,
+        on: bool,
+        label_mode: str,
+        label_prefix: str,
+        completed_folder: str,
+        folder_prefix: str,
+        noise_folder: str,
+    ) -> None:
+        """Save the mailbox action settings; turning tidying on checks the server first."""
+        c = self._editable(connection_id)
+        try:
+            fields = check_tidy(
+                label_mode, label_prefix, completed_folder, folder_prefix, noise_folder
+            )
+        except Rejected as exc:
+            raise ActionRefused(str(exc)) from None
+        changed = dataclasses.replace(
+            c,
+            label_mode=fields.label_mode,
+            label_prefix=fields.label_prefix,
+            completed_folder=fields.completed_folder,
+            folder_prefix=fields.folder_prefix,
+            noise_folder=fields.noise_folder,
+        )
+        if on:
+            try:
+                with self.source.connect(c.settings()) as conn:
+                    boxes = conn.mailboxes()
+            except MailError as exc:
+                raise ActionRefused(f"{c.name}: {self._failure(c, exc).message}") from None
+            if completed_mailbox(boxes, fields.completed_folder) is None:
+                raise ActionRefused(
+                    f"the completed folder {fields.completed_folder} was not found on {c.name}"
+                )
+            if fields.label_mode == tr.KEYWORDS:
+                self._probe_keywords(changed)
+        at = self.instance.attribution(f"user:{by}")
+        state = "on" if on else "off"
+        with self._session() as session:
+            session.set_mail_tidy(c.id, on, fields, at)
+            session.add_event(
+                at,
+                "mail-tidy",
+                f"{by} turned tidying {state} for {c.name} (labels: {fields.label_mode}"
+                f"{' under ' + fields.label_prefix if fields.label_prefix else ''}, completed "
+                f"folder {fields.completed_folder}, noise folder {changed.noise_path})",
+                c.name,
+            )
+
+    # ── triage (MTR-001 to MTR-006) ─────────────────────────────────────────
+    def _triage_run(self, run: _Run) -> None:
+        """Place and triage up to 50 mails, oldest first, then request their actions."""
+        c = run.connection
+        with self._session() as session:
+            due = session.triage_due(c.id, tr.BATCH)
+            waiting = session.waiting_actions(c.id)
+        if due or waiting:
+            with self._writing():
+                self._release_waiting(run, waiting)
+                for found in due:
+                    self._triage_one(run, found)
+            with self._session() as session:
+                run.left = len(session.triage_due(c.id, None))
+        with self._session() as session:
+            follow = session.followups_due(c.id, tr.BATCH)
+        for found in follow:
+            self._follow_up(found)
+
+    @contextmanager
+    def _writing(self) -> Generator[None]:
+        """Writing sessions opened during a run are shared by its actions, then closed."""
+        if self._writers is not None:
+            yield
+            return
+        self._writers, self._stack = {}, ExitStack()
+        try:
+            yield
+        finally:
+            stack = self._stack
+            self._writers, self._stack = None, None
+            stack.close()
+
+    def _summary(self, mail: MailRecord) -> dict[str, Any]:
+        raw = self._objects().get(mail.sha256)
+        found = [(a.filename, a.mime) for a in parse.attachments(raw)]
+        return tr.summary(
+            mail.sender,
+            mail.recipients,
+            mail.cc,
+            mail.subject,
+            mail.sent_at or mail.internal_date,
+            found,
+            parse.text(raw),
+        )
+
+    def _triage_one(self, run: _Run, found: Triage) -> None:
+        c = run.connection
+        with self._session() as session:
+            mail = session.get_mail(found.item_id)
+        if mail is None:
+            with self._session() as session:
+                session.save_triage(dataclasses.replace(found, state=DONE))
+            return
+        summary = self._summary(mail)
+        if not found.placed:
+            placed = self.instance.scopes.place(
+                ACTOR, mail.item_id, tr.item_text(summary), c.scope_id
+            )
+            if placed.waiting:
+                with self._session() as session:
+                    session.save_triage(
+                        dataclasses.replace(found, state=WAITING, review=placed.review)
+                    )
+                return
+            found = dataclasses.replace(found, placed=True, review=None)
+        if not found.categorise:
+            with self._session() as session:
+                session.save_triage(dataclasses.replace(found, state=DONE))
+            return
+        scope_id = self.instance.scopes.item(mail.item_id).scope_id
+        context = self.instance.scopes.context(scope_id, tr.MAIL_TRIAGE.context_tokens).text
+        data = {"mail": summary, "scope_context": context}
+        gateway = self.instance.llm.gateway
+        now = self._now()
+        try:
+            outcome = gateway.call(tr.MAIL_TRIAGE.name, data, ACTOR, scope=scope_id)
+        except GatewayError as exc:
+            with self._session() as session:
+                session.save_triage(
+                    dataclasses.replace(found, state=DONE, review=exc.kind, triaged_at=now)
+                )
+            run.triaged += 1
+            return
+        if not isinstance(outcome, Answered):
+            with self._session() as session:
+                session.save_triage(
+                    dataclasses.replace(found, state=WAITING, review=outcome.reason)
+                )
+            return
+        category = outcome.output.get("category")
+        confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
+        review: str | None = None
+        if category not in tr.CATEGORIES:
+            review = "invalid category"
+        elif confidence < gateway.policy(tr.MAIL_TRIAGE).threshold_pm:
+            review = "low confidence"
+        chosen = None if review else str(category)
+        found = dataclasses.replace(
+            found,
+            state=DONE,
+            category=chosen,
+            extract=DUE if chosen == tr.ACTION else None,
+            file=DUE if chosen in (tr.FYI, tr.ACTION, tr.DOCUMENT) else None,
+            confidence_pm=confidence,
+            reason=str(outcome.output.get("reason", "")).strip() or None,
+            review=review,
+            call_id=outcome.call_id,
+            model=outcome.connection,
+            triaged_at=now,
+        )
+        with self._session() as session:
+            session.save_triage(found)
+            session.keep_input(outcome.call_id, tr.MAIL_TRIAGE.name, data, now)
+        run.triaged += 1
+        if found.category and found.tidy and c.tidy:
+            self._tidy(run, mail.item_id, scope_id, found)
+
+    def _tidy(self, run: _Run, item_id: int, scope_id: int, found: Triage) -> None:
+        """Request the mailbox tools for a category under the scope's autonomy (MTR-006)."""
+        c = run.connection
+        assert found.category is not None  # noqa: S101 - only categorised mail is tidied
+        scope = self.instance.scopes.scope(scope_id)
+        why = f"triaged {found.category}: {found.reason or 'no reason given'}"
+        calls = (found.call_id,) if found.call_id else ()
+        for step in tr.plan(found.category, scope.name):
+            inputs = step.inputs(item_id)
+            needs: str | None = None
+            if step.tool == tr.LABEL:
+                if c.label_mode == tr.LABELS_OFF:
+                    continue
+                if c.label_mode == tr.KEYWORDS:
+                    ok = c.keywords_ok
+                    if ok is None:
+                        ok = self._probe_keywords(c)
+                    if ok is False:
+                        continue
+                else:
+                    if not {"MOVE", "UIDPLUS"} <= run.caps:
+                        continue
+                    box = c.label_prefix + str(step.label)
+                    needs = None if box in run.names else box
+            elif step.tool == tr.MARK_READ:
+                if found.seen:
+                    continue
+            elif step.tool == tr.MOVE:
+                if "MOVE" not in run.caps:
+                    continue
+                if step.to == tr.NOISE_FOLDER and c.noise_path not in run.names:
+                    needs = c.noise_path
+            if needs is not None:
+                self._wait(run, item_id, scope_id, step.tool, inputs, why, needs, calls)
+                continue
+            self._request(run, step.tool, scope_id, inputs, why, calls, item_id)
+
+    def _request(
+        self,
+        run: _Run,
+        tool: str,
+        scope_id: int,
+        inputs: dict[str, Any],
+        why: str,
+        calls: tuple[str, ...],
+        item_id: int,
+    ) -> None:
+        done = self.instance.assistant.request(
+            tool, scope_id, inputs, why, call_ids=calls, context_items=(item_id,)
+        )
+        if done.action_id is None:
+            return
+        with self._session() as session:
+            session.link_mail_action(done.action_id, item_id)
+        if done.state == State.APPLIED.value:
+            run.applied += 1
+        elif done.state == State.PROPOSED.value:
+            run.proposed += 1
+        elif done.state == State.FAILED.value:
+            run.failed += 1
+
+    def _wait(
+        self,
+        run: _Run,
+        item_id: int,
+        scope_id: int,
+        tool: str,
+        inputs: dict[str, Any],
+        why: str,
+        mailbox: str,
+        calls: tuple[str, ...],
+    ) -> None:
+        """An action waits for a missing mailbox, whose creation is proposed once (MBX-006)."""
+        c = run.connection
+        with self._session() as session:
+            same = [w for w in session.waiting_actions(c.id) if w.mailbox == mailbox]
+        if same:
+            create_id = same[0].create_action_id
+        else:
+            done = self.instance.assistant.request(
+                tr.CREATE,
+                scope_id,
+                {"connection": c.id, "mailbox": mailbox},
+                f"{mailbox} does not exist yet, and {tool} needs it ({why})",
+                call_ids=calls,
+                context_items=(item_id,),
+            )
+            if done.action_id is None:
+                return
+            create_id = done.action_id
+            with self._session() as session:
+                session.link_mail_action(create_id, item_id)
+            run.proposed += 1
+        with self._session() as session:
+            session.add_waiting(item_id, c.id, scope_id, tool, inputs, why, mailbox, create_id)
+
+    def _release_waiting(self, run: _Run, waiting: list[WaitingAction]) -> None:
+        """Waiting actions whose mailbox now exists are requested (MBX-006.a)."""
+        for w in waiting:
+            if w.mailbox not in run.names:
+                continue
+            with self._session() as session:
+                session.delete_waiting(w.id)
+            self._request(run, w.tool, w.scope_id, dict(w.inputs), w.reason, (), w.item_id)
+
+    # ── follow-ups: todos and filing (MTR-010, MTR-011) ─────────────────────
+    def _follow_up(self, found: Triage) -> None:
+        """A triaged mail's todos and files; each step is retried while it waits."""
+        with self._session() as session:
+            mail = session.get_mail(found.item_id)
+        if mail is None:
+            with self._session() as session:
+                session.save_triage(dataclasses.replace(found, extract=None, file=None))
+            return
+        scope_id = self.instance.scopes.item(mail.item_id).scope_id
+        summary = self._summary(mail)
+        if found.extract in (DUE, LATER):
+            found = dataclasses.replace(
+                found, extract=self._extract(mail, scope_id, summary, found)
+            )
+            with self._session() as session:
+                session.save_triage(found)
+        if found.file in (DUE, LATER):
+            found = dataclasses.replace(found, file=self._file(mail, scope_id, summary, found))
+            with self._session() as session:
+                session.save_triage(found)
+
+    def _extract(
+        self, mail: MailRecord, scope_id: int, summary: dict[str, Any], found: Triage
+    ) -> str:
+        """Todos from an action mail; an unsure answer only proposes them (MTR-010)."""
+        context = self.instance.scopes.context(
+            scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens
+        ).text
+        data = {"mail": summary, "scope_context": context}
+        gateway = self.instance.llm.gateway
+        try:
+            outcome = gateway.call(tr.MAIL_EXTRACT_ACTIONS.name, data, ACTOR, scope=scope_id)
+        except GatewayError:
+            return FINISHED
+        if not isinstance(outcome, Answered):
+            return LATER
+        with self._session() as session:
+            session.keep_input(outcome.call_id, tr.MAIL_EXTRACT_ACTIONS.name, data, self._now())
+        confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
+        unsure = confidence < gateway.policy(tr.MAIL_EXTRACT_ACTIONS).threshold_pm
+        why = str(outcome.output.get("reason", "")).strip() or f"the mail {mail.subject} needs it"
+        todos = outcome.output.get("todos")
+        listed: list[Any] = todos if isinstance(todos, list) else []  # pyright: ignore[reportUnknownVariableType]
+        for raw in listed[: tr.MAX_TODOS]:
+            if not isinstance(raw, dict):
+                continue
+            entry: dict[str, Any] = raw  # pyright: ignore[reportUnknownVariableType]
+            try:
+                title = check_title(str(entry.get("title") or ""))
+            except TodoRejected:
+                continue
+            inputs: dict[str, Any] = {
+                "title": title,
+                "follows_up": mail.item_id,
+                "source": tr.MAIL_EXTRACT_ACTIONS.name,
+                "call_id": outcome.call_id,
+            }
+            try:
+                due = parse_due(str(entry.get("due") or ""))
+            except TodoRejected:
+                due = None
+            if due is not None:
+                inputs["due"] = due.isoformat()
+            self.instance.assistant.request(
+                TODO_CREATE,
+                scope_id,
+                inputs,
+                why,
+                call_ids=(outcome.call_id,),
+                context_items=(mail.item_id,),
+                propose=unsure,
+            )
+        return FINISHED
+
+    def _file(self, mail: MailRecord, scope_id: int, summary: dict[str, Any], found: Triage) -> str:
+        """PDFs of fyi, action and document mail; other files and the text of a document
+        mail (MTR-011)."""
+        from autodo.archive import Filed, FileSource
+
+        raw = self._objects().get(mail.sha256)
+        source = {
+            "from": summary["from"],
+            "subject": summary["subject"],
+            "date": summary["date"],
+            "text": summary["text"][:1000],
+        }
+        document = found.category == tr.DOCUMENT
+        why = f"triaged {found.category}: {found.reason or 'no reason given'}"
+        calls = (found.call_id,) if found.call_id else ()
+        files: list[FileSource] = []
+        pdfs = 0
+        for a in parse.attachments(raw):
+            is_pdf = a.mime == PDF or a.filename.lower().endswith(".pdf")
+            pdfs += is_pdf
+            if not (is_pdf or document):
+                continue
+            got = parse.attachment(raw, a.index)
+            if got is None:
+                continue
+            data = got[1]
+            key = f"{a.index}:{hashlib.sha256(data).hexdigest()}"
+            files.append(FileSource(mail.item_id, key, a.filename, a.mime, data, source))
+        if document and not pdfs:
+            body = summary["text"]
+            name = f"{mail.subject or 'mail'}.txt"
+            files.append(
+                FileSource(
+                    mail.item_id, "body", name, "text/plain", body.encode(), source, text=body
+                )
+            )
+        archive = self.instance.archive
+        for f in files:
+            state, _ = archive.file(ACTOR, scope_id, f, why, calls)
+            if state is Filed.WAITING:
+                return LATER
+        return FINISHED
+
+    # ── follow-up done: the mail is completed (MTR-012) ─────────────────────
+    def todo_changed(self, todo_id: int, closed: bool) -> None:
+        """When the last todo of an action mail is closed, its mail is completed."""
+        if not closed:
+            return
+        todos = self.instance.todos
+        for item_id in todos.followed_items(todo_id):
+            if all(t.closed for t in todos.following(item_id)):
+                self._complete(item_id)
+
+    def _complete(self, item_id: int) -> None:
+        with self._session() as session:
+            found = session.triage(item_id)
+            mail = session.get_mail(item_id)
+            c = None if mail is None else session.get_mail_connection(mail.connection_id)
+        if found is None or mail is None or c is None:
+            return
+        if found.category != tr.ACTION or found.completed or found.corrected:
+            return
+        if not (found.tidy and c.tidy and self.here(c)):
+            return
+        with self._session() as session:
+            session.save_triage(dataclasses.replace(found, completed=True))
+        run = _Run(c)
+        try:
+            with self.source.connect(c.settings()) as conn:
+                run.boxes = conn.mailboxes()
+                run.caps = conn.capabilities()
+        except MailError:
+            log.info("completing a mail of %s waits: the server can't be reached", c.name)
+            with self._session() as session:
+                session.save_triage(dataclasses.replace(found, completed=False))
+            return
+        scope_id = self.instance.scopes.item(item_id).scope_id
+        why = "its todos are done"
+        calls = (found.call_id,) if found.call_id else ()
+        with self._writing():
+            if not found.seen:
+                self._request(run, tr.MARK_READ, scope_id, {"mail": item_id}, why, calls, item_id)
+            if "MOVE" in run.caps:
+                inputs = {"mail": item_id, "to": tr.COMPLETED}
+                self._request(run, tr.MOVE, scope_id, inputs, why, calls, item_id)
+
+    # ── moved back in another mail app (MTR-013) ────────────────────────────
+    def _moved_back(self, session: SqliteSession, item_id: int) -> None:
+        """A mail found in ``INBOX`` again after an applied move out of it is a correction."""
+        found = session.triage(item_id)
+        if found is None or found.corrected:
+            return
+        if any(loc.mailbox.upper() == INBOX for loc in session.locations(item_id)):
+            return
+        moves = [
+            a
+            for a in (session.get_action(i) for i in session.mail_action_ids(item_id))
+            if a is not None and a.tool == tr.MOVE and a.state is State.APPLIED
+        ]
+        if not moves:
+            return
+        move = moves[-1]
+        at = self.instance.attribution(ACTOR)
+        item = session.get_item(item_id)
+        title = item.title if item else f"mail {item_id}"
+        session.add_episode(
+            move.scope_id,
+            item_id,
+            f"mail “{title}” moved back to INBOX after action {move.id}",
+            f"a user moved it back in another mail app; it had been {found.category or 'moved'}",
+            Outcome.CORRECTED,
+            at,
+        )
+        if found.call_id is not None:
+            session.set_feedback(found.call_id, MOVED_BACK, "disagree", at.at)
+        session.save_triage(dataclasses.replace(found, corrected=True))
+        session.delete_waiting_for_item(item_id)
+
+    # ── correcting the category (MTR-007, MTR-008) ──────────────────────────
+    def set_category(self, by: str, item_id: int, category: str) -> None:
+        """A user sets a mail's category: feedback, an eval case, and new proposals (MTR-008)."""
+        if category not in tr.CATEGORIES:
+            raise ActionRefused("choose noise, fyi, action or document")
+        mail = self._record(item_id)
+        with self._session() as session:
+            found = session.triage(item_id)
+            c = session.get_mail_connection(mail.connection_id)
+        if found is None or c is None:
+            raise ActionRefused("this mail is not triaged")
+        if found.category == category:
+            return
+        at = self.instance.attribution(f"user:{by}")
+        old = found.category or tr.REVIEW
+        found = dataclasses.replace(
+            found,
+            state=DONE,
+            placed=True,
+            category=category,
+            review=None,
+            reason=f"set by {by}",
+            triaged_at=at.at,
+            extract=found.extract or (DUE if category == tr.ACTION else None),
+            file=found.file or (DUE if category in (tr.FYI, tr.ACTION, tr.DOCUMENT) else None),
+        )
+        with self._session() as session:
+            session.add_episode(
+                self.instance.scopes.item(item_id).scope_id,
+                item_id,
+                f"mail “{mail.subject or '(no subject)'}” triaged {old}",
+                f"{by} set the category to {category}",
+                Outcome.CORRECTED,
+                at,
+            )
+            if found.call_id is not None:
+                session.set_feedback(found.call_id, by, "disagree", at.at)
+                self.instance.llm.keep_case(session, found.call_id, {"category": category}, at.at)
+            session.save_triage(found)
+            session.add_event(
+                at,
+                "mail-category",
+                f"{by} set the category of mail {item_id} from {old} to {category}",
+                str(item_id),
+            )
+            action_ids = session.mail_action_ids(item_id)
+            others = {w.create_action_id for w in session.waiting_actions() if w.item_id != item_id}
+            session.delete_waiting_for_item(item_id)
+        assistant = self.instance.assistant
+        for action_id in action_ids:
+            action = assistant.action(action_id)
+            if action.state is State.PROPOSED and action_id not in others:
+                assistant.reject(by, action_id, "the category was corrected")
+        if not (found.tidy and c.tidy and self.here(c)):
+            return
+        run = _Run(c)
+        try:
+            with self.source.connect(c.settings()) as conn:
+                run.boxes = conn.mailboxes()
+                run.caps = conn.capabilities()
+        except MailError as exc:
+            raise ActionRefused(f"{c.name}: {self._failure(c, exc).message}") from None
+        self._tidy(run, item_id, self.instance.scopes.item(item_id).scope_id, found)
+
+    def decide_all(self, by: str, item_id: int, approve: bool) -> int:
+        """Approve or reject every pending proposal of a mail (MTR-007.b)."""
+        with self._session() as session:
+            action_ids = session.mail_action_ids(item_id)
+        assistant = self.instance.assistant
+        count = 0
+        for action_id in action_ids:
+            if assistant.action(action_id).state is not State.PROPOSED:
+                continue
+            if approve:
+                assistant.approve(by, action_id)
+            else:
+                assistant.reject(by, action_id)
+            count += 1
+        return count
+
+    # ── the mailbox tools (MBX-002 to MBX-007) ──────────────────────────────
+    def module(self) -> Module:
+        return Module("mail", DESCRIPTION, tools=tuple(self._tools()), workloads=WORKLOADS)
+
+    def _labels(self, session: SqliteSession) -> list[str]:
+        names = [s.name for s in session.list_scopes()]
+        return [*names, tr.ACTION_LABEL, tr.DOCUMENT_LABEL]
+
+    def _allowed(
+        self, c: MailConnectionRecord, session: SqliteSession | None = None
+    ) -> WriteAllowed:
+        """What a writing session of ``c`` may touch (MBX-001): declared names only."""
+        if session is None:
+            with self._session() as own:
+                return self._allowed(c, own)
+        labels = self._labels(session)
+        swept_boxes = {b.name for b in session.mailboxes_of(c.id)} | {INBOX}
+        targets = {INBOX, c.noise_path}
+        attributes: set[str] = set()
+        if c.completed_folder in SPECIAL_USE:
+            attributes.add(c.completed_folder)
+        else:
+            targets.add(c.completed_folder)
+        keywords: set[str] = set()
+        create = {c.noise_path}
+        if c.label_mode == tr.LABEL_MAILBOXES:
+            boxes = {c.label_prefix + label for label in labels}
+            targets |= boxes
+            create |= boxes
+        elif c.label_mode == tr.KEYWORDS:
+            keywords = {tr.keyword(label) for label in labels}
+        return WriteAllowed(
+            frozenset(swept_boxes),
+            frozenset(targets),
+            frozenset(attributes),
+            frozenset(keywords),
+            frozenset(create),
+        )
+
+    @contextmanager
+    def _writer(self, c: MailConnectionRecord, session: SqliteSession) -> Generator[MailWriter]:
+        if self._writers is not None and self._stack is not None:
+            found = self._writers.get(c.id)
+            if found is None:
+                found = self._stack.enter_context(
+                    self.source.write(c.settings(), self._allowed(c, session))
+                )
+                self._writers[c.id] = found
+            yield found
+            return
+        with self.source.write(c.settings(), self._allowed(c, session)) as found:
+            yield found
+
+    def _target(self, call: Call) -> tuple[SqliteSession, MailRecord, MailConnectionRecord]:
+        session: SqliteSession = call.session
+        mail = session.get_mail(int(call.inputs["mail"]))
+        if mail is None:
+            raise MailError("there is no such mail")
+        c = session.get_mail_connection(mail.connection_id)
+        if c is None or c.removed_at is not None:
+            raise MailError("its mailbox was removed")
+        if not self.here(c):
+            raise MailError(f"{c.name} is {NOT_HERE}")
+        return session, mail, c
+
+    def _primary(
+        self, session: SqliteSession, mail: MailRecord, c: MailConnectionRecord
+    ) -> Location:
+        """Where the message is now: ``INBOX``, else a folder that is not a label mailbox."""
+        labels = (
+            {c.label_prefix + label for label in self._labels(session)}
+            if c.label_mode == tr.LABEL_MAILBOXES
+            else set[str]()
+        )
+        found = [loc for loc in session.locations(mail.item_id) if loc.mailbox not in labels]
+        for loc in found:
+            if loc.mailbox.upper() == INBOX:
+                return loc
+        if not found:
+            raise MessageNotFound
+        return found[0]
+
+    def _find(
+        self, writer: MailWriter, session: SqliteSession, mail: MailRecord, loc: Location
+    ) -> int:
+        """Select the location's mailbox and find the mail's message there (MBX-007)."""
+        selected = writer.select(loc.mailbox)
+        known = loc.uid if selected.uidvalidity == loc.uidvalidity else None
+        uid = writer.locate(known, mail.stable_id)
+        if uid != loc.uid or selected.uidvalidity != loc.uidvalidity:
+            session.remove_location(mail.connection_id, loc.mailbox, mail.item_id)
+            session.add_location(
+                mail.connection_id, loc.mailbox, selected.uidvalidity, uid, mail.item_id
+            )
+        return uid
+
+    @staticmethod
+    def _landed(session: SqliteSession, mail: MailRecord, copied: Any) -> None:
+        if copied.uid is not None and copied.uidvalidity is not None:
+            session.add_location(
+                mail.connection_id, copied.mailbox, copied.uidvalidity, copied.uid, mail.item_id
+            )
+
+    def _guarded(self, run: Callable[[Call], dict[str, Any]]) -> Callable[[Call], dict[str, Any]]:
+        """Mail errors fail the action with the server's words, secrets redacted (MBX-008)."""
+
+        def wrapped(call: Call) -> dict[str, Any]:
+            try:
+                return run(call)
+            except MailError as exc:
+                raise MailError(secrets.redact(str(exc) or type(exc).__name__)) from None
+
+        return wrapped
+
+    def _guarded_inverse(
+        self, undo: Callable[[Call, Mapping[str, Any]], None]
+    ) -> Callable[[Call, Mapping[str, Any]], None]:
+        def wrapped(call: Call, result: Mapping[str, Any]) -> None:
+            try:
+                undo(call, result)
+            except MailError as exc:
+                raise MailError(secrets.redact(str(exc) or type(exc).__name__)) from None
+
+        return wrapped
+
+    def _seen(self, call: Call, add: bool) -> dict[str, Any]:
+        session, mail, c = self._target(call)
+        loc = self._primary(session, mail, c)
+        with self._writer(c, session) as writer:
+            uid = self._find(writer, session, mail, loc)
+            writer.store(uid, SEEN, add)
+        return {"item_id": mail.item_id, "mailbox": loc.mailbox}
+
+    def _mark_read(self, call: Call) -> dict[str, Any]:
+        return self._seen(call, True)
+
+    def _mark_unread(self, call: Call, result: Mapping[str, Any]) -> None:
+        self._seen(call, False)
+
+    def _label(self, call: Call) -> dict[str, Any]:
+        session, mail, c = self._target(call)
+        label = str(call.inputs["label"])
+        loc = self._primary(session, mail, c)
+        with self._writer(c, session) as writer:
+            uid = self._find(writer, session, mail, loc)
+            if c.label_mode == tr.KEYWORDS:
+                word = tr.keyword(label)
+                writer.store(uid, word, True)
+                return {"item_id": mail.item_id, "mode": tr.KEYWORDS, "keyword": word}
+            if c.label_mode != tr.LABEL_MAILBOXES:
+                raise MailError("labels are off for this mailbox")
+            copied = writer.copy(uid, c.label_prefix + label)
+            self._landed(session, mail, copied)
+        return {
+            "item_id": mail.item_id,
+            "mode": tr.LABEL_MAILBOXES,
+            "mailbox": copied.mailbox,
+            "uidvalidity": copied.uidvalidity,
+            "uid": copied.uid,
+        }
+
+    def _unlabel(self, call: Call, result: Mapping[str, Any]) -> None:
+        session, mail, c = self._target(call)
+        with self._writer(c, session) as writer:
+            if result.get("mode") == tr.KEYWORDS:
+                loc = self._primary(session, mail, c)
+                uid = self._find(writer, session, mail, loc)
+                writer.store(uid, str(result["keyword"]), False)
+                return
+            box = str(result["mailbox"])
+            home = self._primary(session, mail, c).mailbox
+            selected = writer.select(box)
+            known = result.get("uid") if selected.uidvalidity == result.get("uidvalidity") else None
+            uid = writer.locate(known if isinstance(known, int) else None, mail.stable_id)
+            writer.move(uid, home)
+            session.remove_location(c.id, box, mail.item_id)
+
+    def _folder(self, writer: MailWriter, c: MailConnectionRecord, to: str) -> str:
+        if to == tr.NOISE_FOLDER:
+            return c.noise_path
+        found = completed_mailbox(writer.mailboxes(), c.completed_folder)
+        if found is None:
+            raise MailError(f"the completed folder {c.completed_folder} was not found")
+        return found
+
+    def _move(self, call: Call) -> dict[str, Any]:
+        session, mail, c = self._target(call)
+        loc = self._primary(session, mail, c)
+        with self._writer(c, session) as writer:
+            target = self._folder(writer, c, str(call.inputs["to"]))
+            uid = self._find(writer, session, mail, loc)
+            copied = writer.move(uid, target)
+        session.remove_location(c.id, loc.mailbox, mail.item_id)
+        self._landed(session, mail, copied)
+        return {
+            "item_id": mail.item_id,
+            "from": loc.mailbox,
+            "to": target,
+            "uidvalidity": copied.uidvalidity,
+            "uid": copied.uid,
+        }
+
+    def _move_back(self, call: Call, result: Mapping[str, Any]) -> None:
+        session, mail, c = self._target(call)
+        box, home = str(result["to"]), str(result["from"])
+        with self._writer(c, session) as writer:
+            selected = writer.select(box)
+            known = result.get("uid") if selected.uidvalidity == result.get("uidvalidity") else None
+            uid = writer.locate(known if isinstance(known, int) else None, mail.stable_id)
+            copied = writer.move(uid, home)
+        session.remove_location(c.id, box, mail.item_id)
+        self._landed(session, mail, copied)
+
+    def _create(self, call: Call) -> dict[str, Any]:
+        session: SqliteSession = call.session
+        c = session.get_mail_connection(int(call.inputs["connection"]))
+        if c is None or c.removed_at is not None or not self.here(c):
+            raise MailError("this mailbox can't be reached here")
+        box = str(call.inputs["mailbox"])
+        with self._writer(c, session) as writer:
+            writer.create(box)
+        return {"mailbox": box}
+
+    @staticmethod
+    def _create_rejected(call: Call) -> None:
+        """A rejected creation drops the actions waiting for it (MBX-006)."""
+        session: SqliteSession = call.session
+        session.delete_waiting_for_mailbox(
+            int(call.inputs["connection"]), str(call.inputs["mailbox"])
+        )
+
+    def _describe(self, call: Call) -> str:
+        with self._session() as session:
+            mail = session.get_mail(int(call.inputs.get("mail", 0) or 0))
+            c = session.get_mail_connection(int(call.inputs.get("connection", 0) or 0))
+        subject = f"“{mail.subject or '(no subject)'}”" if mail else "a mail"
+        if call.tool == tr.MARK_READ:
+            return f"mark {subject} as read"
+        if call.tool == tr.LABEL:
+            return f"label {subject} {call.inputs.get('label')}"
+        if call.tool == tr.MOVE:
+            where = "the noise folder" if call.inputs.get("to") == tr.NOISE_FOLDER else "done"
+            return f"move {subject} to {where}"
+        return f"create the mailbox {call.inputs.get('mailbox')}" + (f" in {c.name}" if c else "")
+
+    def _tools(self) -> list[Tool]:
+        def schema(extra: dict[str, Any], required: list[str]) -> dict[str, Any]:
+            return {
+                "type": "object",
+                "properties": {**_MAIL, **extra},
+                "required": ["mail", *required],
+                "additionalProperties": False,
+            }
+
+        common: dict[str, Any] = {
+            "kind": Kind.ACT,
+            "default_level": Level.SUGGEST,
+            "describe": self._describe,
+        }
+        return [
+            Tool(
+                tr.MARK_READ,
+                "Mark a mail as read in its mailbox. Undo marks it unread.",
+                schema({}, []),
+                run=self._guarded(self._mark_read),
+                effect=Effect.EXTERNAL_REVERSIBLE,
+                inverse=self._guarded_inverse(self._mark_unread),
+                **common,
+            ),
+            Tool(
+                tr.LABEL,
+                "Label a mail in its mailbox, as a keyword or a copy in a label mailbox. "
+                "Undo removes the label.",
+                schema({"label": {"type": "string", "minLength": 1}}, ["label"]),
+                run=self._guarded(self._label),
+                effect=Effect.EXTERNAL_REVERSIBLE,
+                inverse=self._guarded_inverse(self._unlabel),
+                **common,
+            ),
+            Tool(
+                tr.MOVE,
+                "Move a mail from the inbox to the completed folder or the noise folder. "
+                "Undo moves it back to the inbox.",
+                schema({"to": {"enum": [tr.COMPLETED, tr.NOISE_FOLDER]}}, ["to"]),
+                run=self._guarded(self._move),
+                effect=Effect.EXTERNAL_REVERSIBLE,
+                inverse=self._guarded_inverse(self._move_back),
+                **common,
+            ),
+            Tool(
+                tr.CREATE,
+                "Create a label mailbox or the noise folder in a mailbox. It can't be undone, so "
+                "each one needs an approval.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "connection": {"type": "integer"},
+                        "mailbox": {"type": "string", "minLength": 1},
+                    },
+                    "required": ["connection", "mailbox"],
+                    "additionalProperties": False,
+                },
+                run=self._guarded(self._create),
+                effect=Effect.EXTERNAL_IRREVERSIBLE,
+                rejected=self._create_rejected,
+                kind=Kind.ACT,
+                default_level=Level.SUGGEST,
+                describe=self._describe,
+            ),
+        ]

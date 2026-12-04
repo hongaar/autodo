@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Set up{% endblock %}
+{% block card_heading %}Set up autodo{% endblock %}
+{% block content %}
+<section class="vstack login setup" data-step="token">
+  <p class="m-0">Enter the setup token from the container log (<code>docker logs autodo</code>).</p>
+  <form method="post" action="/setup" class="vstack">
+    <label class="field-x"><span class="label-text">Setup token</span><input class="input wide" name="token" autocomplete="off" spellcheck="false" required autofocus></label>
+    <button type="submit" class="btn btn-primary">Continue</button>
+  </form>
+  <p class="muted m-0">Your browser warns about the certificate until you trust this instance's
+    certificate authority: see <a href="/tls">Trust this instance</a>.</p>
+</section>
+{% endblock %}

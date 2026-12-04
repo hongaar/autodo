@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Privacy and cost{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("Where the AI may run, what is hidden before anything goes to cloud AI, and how much it may cost. These defaults hold for every AI task.") }}
+<p class="m-0"><a href="/egress" class="btn btn-sm" data-testid="to-egress">{{ ui.icon("send") }}See what was sent to AI services</a></p>
+{% set d = defaults %}{% set derr = errors.get("*", {}) %}
+<section class="workload panel" data-workload="*" id="defaults"><div class="panel-body">
+  <div class="row justify-between"><h2 class="section-title">Defaults</h2><span class="policy chip">{{ mode_label(d.mode) }}</span></div>
+  <dl class="facts-list"><dt>Spent this month</dt><dd class="cost">{{ total_spent }} {{ currency }}{% if d.budget %} of {{ d.budget }}{% endif %}, all tasks together</dd></dl>
+  <form method="post" action="/workloads/defaults" class="policy-form vstack" data-testid="defaults-form">
+    {% call ui.field("mode", "mode-defaults", derr.get("mode")) %}
+    <fieldset class="choices" id="mode-defaults">
+      <legend class="sr-only">{{ HELP.mode.label }}</legend>
+      {% for value, (title, desc) in MODES.items() %}{{ ui.choice("mode", value, d.mode == value, title, desc) }}{% endfor %}
+    </fieldset>
+    {% endcall %}
+    {% call ui.field("profile", "profile-defaults", derr.get("profile"), cls="hide-names") %}
+    <fieldset class="choices" id="profile-defaults">
+      <legend class="sr-only">{{ HELP.profile.label }}</legend>
+      {% for value, (title, desc) in HIDE_NAMES.items() %}{{ ui.choice("profile", value, d.profile == value, title, desc) }}{% endfor %}
+    </fieldset>
+    {% endcall %}
+    <div data-show-if="profile"{% if d.profile != "on" %} hidden{% endif %}>
+    {% call ui.field("without_local_redaction", "wlr-defaults", derr.get("without_local_redaction"), cls="without-local-redaction") %}
+    <fieldset class="choices" id="wlr-defaults">
+      <legend class="sr-only">{{ HELP.without_local_redaction.label }}</legend>
+      {% for value, (title, desc) in WITHOUT_REDACTION.items() %}{{ ui.choice("without_local_redaction", value, d.without_local_redaction == value, title, desc) }}{% endfor %}
+    </fieldset>
+    {% endcall %}
+    </div>
+    {% call ui.field("budget", "budget-defaults", derr.get("budget"), label="Monthly spending limit (" ~ currency ~ ")") %}
+    <input id="budget-defaults" name="budget" value="{{ d.budget }}" inputmode="decimal" class="input w-40"{% if derr.get('budget') %} aria-invalid="true"{% endif %}>
+    {% endcall %}
+    {% set changed = [d.threshold != recommended.threshold, d.cloud_start != recommended.cloud_start, d.judge_rate != recommended.judge_rate, d.thinking != recommended.thinking]|select|list|length %}
+    {% call ui.advanced(changed, open=("threshold" in derr or "cloud_start" in derr or "judge_rate" in derr or "thinking" in derr)) %}
+      {% call ui.field("thinking", "thinking-defaults", derr.get("thinking"), cls="thinking") %}
+      <fieldset class="choices" id="thinking-defaults">
+        <legend class="sr-only">{{ HELP.thinking.label }}</legend>
+        {% for value, (title, desc) in THINKING.items() %}{{ ui.choice("thinking", value, d.thinking == value, title, desc) }}{% endfor %}
+      </fieldset>
+      {% endcall %}
+      {% call ui.field("threshold", "threshold-defaults", derr.get("threshold")) %}
+      <input id="threshold-defaults" name="threshold" value="{{ d.threshold }}" inputmode="decimal" class="input w-28"{% if derr.get('threshold') %} aria-invalid="true" aria-describedby="threshold-defaults-error"{% endif %}>
+      {% endcall %}
+      {% call ui.field("cloud_start", "cloud-start-defaults", derr.get("cloud_start")) %}
+      <select id="cloud-start-defaults" name="cloud_start" class="select w-60"><option value="">Choose for me</option>{% for c in cloud_classes %}<option value="{{ c }}"{% if d.cloud_start == c %} selected{% endif %}>{{ class_label(c) }}</option>{% endfor %}</select>
+      {% endcall %}
+      {% call ui.field("judge_rate", "judge-defaults", derr.get("judge_rate"), cls="judge-rate") %}
+      <input id="judge-defaults" name="judge_rate" value="{{ d.judge_rate }}" inputmode="decimal" class="input w-28"{% if derr.get('judge_rate') %} aria-invalid="true"{% endif %}>
+      {% endcall %}
+    {% endcall %}
+    <div><button type="submit" class="btn btn-primary">Save defaults</button></div>
+  </form>
+  {% call ui.advanced(0 if currency == default_currency else 1, summary="Currency", note=currency) %}
+  <form method="post" action="/workloads/currency" class="vstack" id="currency">
+    {% call ui.field("currency", "currency-input") %}
+    <input id="currency-input" name="currency" value="{{ currency }}" class="input w-28" maxlength="3">
+    {% endcall %}
+    <div><button type="submit" class="btn">Save</button></div>
+  </form>
+  {% endcall %}
+</div></section>
+
+<h2 class="section-title mt-2">Fine-tune per AI task</h2>
+<p class="muted m-0 -mt-3">Each job the assistant asks an AI to do is an AI task. A task can choose its own place to run; the rest follows the defaults.</p>
+
+{% macro task(row) %}
+{% set w = row.workload %}{% set own = own_mode[w.name] %}{% set e = effective[w.name] %}{% set err = errors.get(w.name, {}) %}
+<section class="workload panel" data-workload="{{ w.name }}">
+<details class="task"{% if err or open_task == w.name or rows|length == 1 %} open{% endif %}>
+  <summary class="task-head">
+    <span class="row-main">
+      <span class="row justify-between">
+        <h3 class="section-title" id="{{ w.name }}">{{ workload_label(w.name) }}</h3>
+        <span class="policy chip">{{ mode_label(e.mode) }}{% if not own and not w.locked %} <span class="policy-default" data-testid="uses-defaults">· default</span>{% endif %}</span>
+      </span>
+      <span class="muted">{{ workload_description(w.name) }}</span>
+    </span>
+    {{ ui.icon("chevron-down", "chev") }}
+  </summary>
+  <div class="task-body">
+  <dl class="facts-list">
+    <dt>Spent this month</dt><dd class="cost">{{ row.cost_month }} {{ currency }}</dd>
+    <dt>Waited</dt><dd class="waiting">{% if row.waiting %}{{ row.waiting.count }} time{{ "s" if row.waiting.count != 1 }} in the last 7 days, last because {{ row.waiting.last_reason }}{% else %}never in the last 7 days{% endif %}</dd>
+    {% if row.graduation %}{% set g = row.graduation %}
+    <dt>Cloud double-checks</dt><dd class="graduation" data-paused="{{ g.paused|lower }}">{% if not g.enabled %}always{% elif g.paused %}paused: the local AI agreed with you {{ percent(g.share_pm) }} of the last {{ g.window }} times{% else %}on{% if g.share_pm %}; the local AI agrees with you {{ percent(g.share_pm) }} of the time{% endif %}, pauses at {{ percent(g.rate_pm) }}{% endif %}</dd>
+    {% endif %}
+  </dl>
+  {% if w.locked %}
+  <p class="muted locked m-0">{{ ui.icon("lock") }} This task always runs {{ mode_label(e.mode)|lower }}. That can't be changed.</p>
+  {% if err.get("mode") %}<p class="field-error m-0" role="alert">{{ ui.icon("circle-alert") }} {{ err.mode }}</p>{% endif %}
+  {% else %}
+  <form method="post" action="/workloads/{{ w.name }}" class="policy-form vstack">
+    {% call ui.field("mode", "mode-" ~ w.name, err.get("mode")) %}
+    <label class="use-defaults"><input type="checkbox" class="checkbox checkbox-sm" name="use_defaults" value="1"{% if not own %} checked{% endif %} data-use-defaults>Use defaults <span class="muted">· {{ mode_label(d.mode) }}</span></label>
+    <fieldset class="choices own-setting" id="mode-{{ w.name }}" data-own{% if not own %} hidden{% endif %}>
+      <legend class="sr-only">{{ HELP.mode.label }}</legend>
+      {% for value, (title, desc) in MODES.items() %}{{ ui.choice("mode", value, (own or d.mode) == value, title, desc) }}{% endfor %}
+    </fieldset>
+    {% endcall %}
+    <div><button type="submit" class="btn btn-primary">Save</button></div>
+  </form>
+  {% if row.graduation %}{% set g = row.graduation %}
+  <details class="advanced" data-testid="graduation"><summary>{{ ui.icon("chevron-down", "chev") }}{{ HELP.graduation.label }}</summary>
+  <form method="post" action="/workloads/{{ w.name }}/graduation" class="graduation-form advanced-body">
+    <p class="hint m-0">{{ HELP.graduation.hint }}</p>
+    {{ ui.explain(HELP.graduation.explain) }}
+    <label class="row"><input type="checkbox" class="toggle toggle-primary" name="enabled" value="1"{% if g.enabled %} checked{% endif %}> Pause cloud double-checks while the local AI agrees with me</label>
+    <div class="row flex-wrap">
+    <label class="field-x"><span class="label-text">Look at the last … answers</span><input name="window" value="{{ g.window }}" class="input input-sm w-28"></label>
+    <label class="field-x"><span class="label-text">Agreement needed (0 to 1)</span><input name="rate" value="{{ ratio(g.rate_pm) }}" class="input input-sm w-28"></label>
+    </div>
+    <div><button type="submit" class="btn btn-sm">Save</button></div>
+  </form></details>
+  {% endif %}
+  {% endif %}
+  {% set tech_pairs = [("Task", w.name), ("Description", w.description), ("Mode", e.mode), ("Redaction profile", "identifiers_and_entities" if e.profile == "on" else "identifiers"), ("Context size", w.context_tokens ~ " tokens"), ("Minimum quality", ratio(w.min_quality_pm)), ("Uses tools", "yes" if w.tools else "no")] %}
+  {% if overrides.get(w.name) %}{% set tech_pairs = tech_pairs + [("Areas that change the filter", overrides[w.name]|map("join", ": ")|join(", "))] %}{% endif %}
+  <div class="profile">{{ ui.tech(tech_pairs) }}</div>
+  </div>
+</details>
+</section>
+{% endmacro %}
+{% set own_rows = rows | selectattr("workload.name", "in", own_names) | list %}
+{% for row in own_rows %}{{ task(row) }}{% endfor %}
+{% set wanted = open_task and open_task != "defaults" and open_task not in (own_rows | map(attribute="workload.name") | list) %}
+{% set failing = errors | reject("equalto", "*") | list %}
+{% call ui.advanced(0, open=(wanted or failing or rows|length == 1), summary="All AI tasks", note=(rows|length ~ " tasks, " ~ (own_rows|length) ~ " with their own setting")) %}
+<div class="vstack gap-3">{% for row in rows if row not in own_rows %}{{ task(row) }}{% endfor %}</div>
+{% endcall %}
+
+</div>
+{% endblock %}

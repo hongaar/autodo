@@ -1,0 +1,483 @@
+"""Guardrail lint and self-checks (capability platform/repo-guardrails).
+
+Sensitive-looking values (valid IBANs, BSNs, real-world mail domains) are generated at
+runtime so this file never trips the lint it tests.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from tools.guardrails.lint import (
+    ALLOWED_BSNS,
+    MAX_FILE_BYTES,
+    Violation,
+    bsn_is_valid,
+    check_file,
+    check_text,
+    iban_is_valid,
+)
+from tools.guardrails.selfcheck import (
+    DEVCONTAINER_FILES,
+    FORBIDDEN_REFERENCES,
+    REQUIRED_DENY_RULES,
+    check_ci,
+    check_devcontainer,
+    check_precommit,
+    check_settings,
+    dev_stage_lines,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def make_iban(country: str, bban: str) -> str:
+    """Build a mod-97-valid IBAN for the given BBAN."""
+    numeric = "".join(str(int(ch, 36)) for ch in bban + country + "00")
+    check = 98 - int(numeric) % 97
+    return f"{country}{check:02d}{bban}"
+
+
+def make_bsn(prefix: str) -> str:
+    """Complete an 8-digit prefix into an 11-proef-valid BSN, or raise if impossible."""
+    weighted = sum(int(d) * w for d, w in zip(prefix, range(9, 1, -1), strict=True))
+    last = weighted % 11
+    if last > 9:
+        raise ValueError("no valid check digit")
+    return prefix + str(last)
+
+
+def a_real_looking_bsn() -> str:
+    for start in range(23456780, 23456880):
+        try:
+            candidate = make_bsn(str(start))
+        except ValueError:
+            continue
+        if candidate not in ALLOWED_BSNS:
+            return candidate
+    raise AssertionError("unreachable")
+
+
+REAL_BANK_IBAN = make_iban("NL", "INGB" + "0001234567")
+FAKE_BANK_IBAN = make_iban("NL", "FAKE" + "0001234567")
+
+
+def rules(violations: list[Violation]) -> list[str]:
+    return [v.rule for v in violations]
+
+
+# ── GRD-001 IBAN ─────────────────────────────────────────────────────────
+
+
+@pytest.mark.spec("GRD-001.a")
+@pytest.mark.parametrize("spaced", [False, True], ids=["compact", "grouped"])
+def test_valid_iban_outside_fixtures_is_rejected(spaced: bool) -> None:
+    iban = (
+        " ".join(REAL_BANK_IBAN[i : i + 4] for i in range(0, 18, 4)) if spaced else REAL_BANK_IBAN
+    )
+
+    violations = check_text("docs/notes.md", f"line one\nPay to {iban} please\n")
+
+    assert rules(violations) == ["iban"]
+    assert str(violations[0]).startswith("docs/notes.md:2: iban:")
+    assert REAL_BANK_IBAN not in str(violations[0]), "the full IBAN must not be echoed"
+
+
+@pytest.mark.spec("GRD-001.b")
+def test_allowlisted_example_iban_is_accepted() -> None:
+    assert check_text("docs/notes.md", "Example: NL91ABNA0417164300\n") == []
+
+
+@pytest.mark.spec("GRD-001.c")
+def test_checksum_invalid_iban_is_ignored() -> None:
+    broken = REAL_BANK_IBAN[:-1] + str((int(REAL_BANK_IBAN[-1]) + 1) % 10)
+    assert not iban_is_valid(broken)
+
+    assert check_text("docs/notes.md", f"{broken}\n") == []
+
+
+@pytest.mark.spec("GRD-001.c")
+@given(st.text(alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", min_size=10, max_size=10))
+def test_generated_ibans_pass_mod97(bban: str) -> None:
+    assert iban_is_valid(make_iban("NL", "ABCD" + bban))
+
+
+@pytest.mark.spec("GRD-001.d")
+def test_fixtures_must_use_fictional_bank_code() -> None:
+    fixture = "tests/fixtures/synthetic/abn/camt053-basic.xml"
+
+    assert rules(check_text(fixture, f"<IBAN>{REAL_BANK_IBAN}</IBAN>\n")) == ["iban"]
+    assert check_text(fixture, f"<IBAN>{FAKE_BANK_IBAN}</IBAN>\n") == []
+    assert check_text(fixture, "<IBAN>NL91ABNA0417164300</IBAN>\n") == []
+
+
+# ── GRD-002 BSN ──────────────────────────────────────────────────────────
+
+
+@pytest.mark.spec("GRD-002.a")
+@pytest.mark.parametrize("keyword", ["BSN:", "burgerservicenummer", "Sofinummer"])
+def test_bsn_near_keyword_is_rejected(keyword: str) -> None:
+    bsn = a_real_looking_bsn()
+    assert bsn_is_valid(bsn)
+
+    assert rules(check_text("docs/x.md", f"{keyword} {bsn}\n")) == ["bsn"]
+
+
+@pytest.mark.spec("GRD-002.b")
+def test_number_without_keyword_is_ignored() -> None:
+    bsn = a_real_looking_bsn()
+    padding = "x" * 50
+
+    assert check_text("docs/x.md", f"order {bsn}\n") == []
+    assert check_text("docs/x.md", f"bsn {padding} {bsn}\n") == []
+
+
+@pytest.mark.spec("GRD-002.c")
+def test_allowlisted_test_bsn_is_accepted() -> None:
+    assert bsn_is_valid("111222333")
+    assert check_text("docs/x.md", "bsn 111222333\n") == []
+
+
+# ── GRD-003 email ────────────────────────────────────────────────────────
+
+
+@pytest.mark.spec("GRD-003.a")
+def test_address_at_public_provider_is_rejected() -> None:
+    address = "someone" + "@" + "gm" + "ail.com"
+
+    violations = check_text("docs/x.md", f"contact {address}\n")
+
+    assert rules(violations) == ["email"]
+
+
+@pytest.mark.spec("GRD-003.b")
+def test_reserved_and_noreply_addresses_are_accepted() -> None:
+    text = (
+        "jan@example.com a@shop.test noreply@anthropic.com "
+        "12345+bot@users.noreply.github.com x@host.invalid pkg@1.2.3 `@pytest.mark.spec`\n"
+    )
+
+    assert check_text("docs/x.md", text) == []
+
+
+# ── GRD-004 data files ───────────────────────────────────────────────────
+
+
+@pytest.mark.spec("GRD-004.a")
+def test_blocked_extension_outside_fixtures_is_rejected(tmp_path: Path) -> None:
+    (tmp_path / "statements").mkdir()
+    (tmp_path / "statements" / "jan.csv").write_text("date,amount\n")
+
+    assert rules(check_file(tmp_path, "statements/jan.csv")) == ["data-file"]
+
+
+@pytest.mark.spec("GRD-004.b")
+def test_blocked_extension_inside_fixtures_is_accepted(tmp_path: Path) -> None:
+    rel = "tests/fixtures/synthetic/abn/camt053-basic.xml"
+    (tmp_path / rel).parent.mkdir(parents=True)
+    (tmp_path / rel).write_text(f"<Document><IBAN>{FAKE_BANK_IBAN}</IBAN></Document>\n")
+
+    assert check_file(tmp_path, rel) == []
+
+
+@pytest.mark.spec("GRD-004.c")
+def test_oversized_file_is_rejected(tmp_path: Path) -> None:
+    (tmp_path / "big.md").write_text("a" * (MAX_FILE_BYTES + 1))
+
+    violations = check_file(tmp_path, "big.md")
+
+    assert rules(violations) == ["file-size"]
+    assert str(MAX_FILE_BYTES + 1) in str(violations[0])
+
+
+# ── GRD-006 agent deny rules ─────────────────────────────────────────────
+
+
+@pytest.mark.spec("GRD-006.a")
+def test_missing_deny_rule_fails_selfcheck(tmp_path: Path) -> None:
+    settings = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text())
+    removed = REQUIRED_DENY_RULES[0]
+    settings["permissions"]["deny"].remove(removed)
+    broken = tmp_path / "settings.json"
+    broken.write_text(json.dumps(settings))
+
+    problems = check_settings(broken)
+
+    assert len(problems) == 1
+    assert removed in problems[0]
+
+
+@pytest.mark.spec("GRD-006.b")
+def test_repository_settings_pass() -> None:
+    assert check_settings(REPO_ROOT / ".claude" / "settings.json") == []
+
+
+# ── GRD-008 pre-commit hooks ─────────────────────────────────────────────
+
+
+@pytest.mark.spec("GRD-008.a")
+@pytest.mark.parametrize(
+    "hook_id", ["gitleaks", "guardrails", "openspec-validate", "spec-trace-static"]
+)
+def test_missing_hook_fails_selfcheck(tmp_path: Path, hook_id: str) -> None:
+    original = (REPO_ROOT / ".pre-commit-config.yaml").read_text()
+    assert check_precommit(REPO_ROOT / ".pre-commit-config.yaml") == []
+    broken = tmp_path / ".pre-commit-config.yaml"
+    broken.write_text(original.replace(f"id: {hook_id}\n", "id: something-else\n"))
+
+    problems = check_precommit(broken)
+
+    assert problems
+    assert hook_id in problems[0]
+
+
+# ── GRD-009 CI workflow ──────────────────────────────────────────────────
+
+GOOD_WORKFLOW = """\
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@{sha}  # v5
+      - run: scripts/dev build
+      - run: scripts/dev gate
+""".replace("{sha}", "a" * 40)
+
+
+@pytest.mark.spec("GRD-009.a")
+def test_workflow_runs_gate_on_push_and_pr(tmp_path: Path) -> None:
+    workflow = tmp_path / "ci.yml"
+    workflow.write_text(GOOD_WORKFLOW)
+    assert check_ci(workflow) == []
+    assert check_ci(REPO_ROOT / ".github" / "workflows" / "ci.yml") == []
+
+    workflow.write_text(GOOD_WORKFLOW.replace("  pull_request:\n", ""))
+    assert any("pull_request" in p for p in check_ci(workflow))
+
+    workflow.write_text(GOOD_WORKFLOW.replace("scripts/dev gate", "echo hi"))
+    assert any("gate command" in p for p in check_ci(workflow))
+
+
+@pytest.mark.spec("GRD-009.b")
+@pytest.mark.parametrize(
+    ("needle", "replacement", "expected"),
+    [
+        ("echo hi", "echo ${{ secrets.TOKEN }}", "secrets"),
+        ("actions/checkout@" + "a" * 40, "actions/checkout@v5", "not pinned"),
+        ("actions/checkout@" + "a" * 40, "actions/checkout@main", "not pinned"),
+    ],
+)
+def test_secrets_and_unpinned_actions_fail(
+    tmp_path: Path, needle: str, replacement: str, expected: str
+) -> None:
+    text = GOOD_WORKFLOW.replace(
+        "- run: scripts/dev gate",
+        "- run: echo hi\n      - run: scripts/dev gate",
+    )
+    workflow = tmp_path / "ci.yml"
+    workflow.write_text(text.replace(needle, replacement))
+
+    problems = check_ci(workflow)
+
+    assert any(expected in p for p in problems), problems
+    assert any(":" in p.split("ci.yml", 1)[1] for p in problems), "must name the offending line"
+
+
+@pytest.mark.spec("GRD-009.c")
+@pytest.mark.parametrize(
+    "step",
+    ["uv run python -m tools.gate", "python -m tools.gate --fast", "cd x && scripts/dev gate"],
+)
+def test_gate_outside_dev_container_fails(tmp_path: Path, step: str) -> None:
+    workflow = tmp_path / "ci.yml"
+    workflow.write_text(GOOD_WORKFLOW.replace("scripts/dev gate", step))
+
+    problems = check_ci(workflow)
+
+    assert any("dev container" in p for p in problems), problems
+
+    wrapped = "scripts/dev run uv run python -m tools.gate"
+    workflow.write_text(GOOD_WORKFLOW.replace("scripts/dev gate", wrapped))
+    assert check_ci(workflow) == []
+
+
+# ── GRD-010 dev container mounts the repository only ─────────────────────
+
+
+@pytest.fixture
+def dev_root(tmp_path: Path) -> Path:
+    """A copy of the repository's dev container definitions."""
+    for rel in DEVCONTAINER_FILES:
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(REPO_ROOT / rel, target)
+    return tmp_path
+
+
+def _devcontainer(root: Path) -> dict[str, object]:
+    from tools.guardrails.selfcheck import load_jsonc
+
+    return load_jsonc((root / ".devcontainer" / "devcontainer.json").read_text())
+
+
+def _write_devcontainer(root: Path, config: dict[str, object]) -> None:
+    (root / ".devcontainer" / "devcontainer.json").write_text(json.dumps(config, indent=2))
+
+
+@pytest.mark.spec("GRD-010.a")
+@pytest.mark.parametrize(
+    ("key", "value", "expected"),
+    [
+        ("mounts", ["source=/home,target=/home,type=bind"], "mounts"),
+        ("runArgs", ["--init", "-v", "/home:/home"], "-v"),
+        ("runArgs", ["--volume=/home:/home"], "--volume"),
+        ("runArgs", ["--mount", "type=bind,source=/home,target=/home"], "--mount"),
+        ("workspaceMount", "source=/home,target=/workspace,type=bind", "workspaceMount"),
+    ],
+)
+def test_extra_mount_in_devcontainer_fails(
+    dev_root: Path, key: str, value: object, expected: str
+) -> None:
+    config = _devcontainer(dev_root)
+    config[key] = value
+    _write_devcontainer(dev_root, config)
+
+    problems = check_devcontainer(dev_root)
+
+    assert any("devcontainer.json" in p and expected in p for p in problems), problems
+
+
+@pytest.mark.spec("GRD-010.b")
+@pytest.mark.parametrize(
+    "extra",
+    [
+        '  -v "$HOME:/host" \\',
+        '  --volume "$HOME:/host" \\',
+        "  --mount type=bind,source=/srv,target=/srv \\",
+    ],
+)
+def test_second_mount_in_wrapper_fails(dev_root: Path, extra: str) -> None:
+    wrapper = dev_root / "scripts" / "dev"
+    lines = wrapper.read_text().splitlines()
+    index = next(i for i, line in enumerate(lines) if ":/workspace" in line and "REPO_ROOT" in line)
+    lines.insert(index + 1, extra)
+    wrapper.write_text("\n".join(lines) + "\n")
+
+    problems = check_devcontainer(dev_root)
+
+    assert any(f"scripts/dev:{index + 2}" in p for p in problems), problems
+
+
+@pytest.mark.spec("GRD-010.b")
+def test_single_foreign_mount_in_wrapper_fails(dev_root: Path) -> None:
+    wrapper = dev_root / "scripts" / "dev"
+    text = wrapper.read_text()
+    assert '"$REPO_ROOT:/workspace"' in text
+    wrapper.write_text(text.replace('"$REPO_ROOT:/workspace"', '"$HOME:/workspace"'))
+
+    problems = check_devcontainer(dev_root)
+
+    assert any("scripts/dev:" in p and "repository" in p for p in problems), problems
+
+
+@pytest.mark.spec("GRD-010.c")
+@pytest.mark.parametrize("rel", ["Containerfile", ".devcontainer/devcontainer.json", "scripts/dev"])
+@pytest.mark.parametrize("reference", FORBIDDEN_REFERENCES)
+def test_forbidden_reference_fails(dev_root: Path, rel: str, reference: str) -> None:
+    path = dev_root / rel
+    if rel.endswith(".json"):
+        config = _devcontainer(dev_root)
+        config["containerEnv"] = {"X": f"/somewhere/{reference}/x"}
+        _write_devcontainer(dev_root, config)
+    elif rel == "Containerfile":
+        text = path.read_text()
+        marker = "\nFROM base AS dev\n"
+        assert marker in text
+        path.write_text(text.replace(marker, marker + f"# see /somewhere/{reference}/x\n"))
+    else:
+        path.write_text(path.read_text() + f"# see /somewhere/{reference}/x\n")
+
+    problems = check_devcontainer(dev_root)
+
+    assert any(rel in p and reference in p and f"{rel}:" in p for p in problems), problems
+
+
+DEV_LINEAGE = """\
+ARG GLOBAL=1
+FROM docker.io/library/python@sha256:{digest} AS base
+ENV A=1
+FROM docker.io/library/node@sha256:{digest} AS node
+FROM base AS dev
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+RUN true
+FROM base AS runtime
+ENV AUTODO_DATA_DIR=/state
+"""
+
+
+@pytest.mark.spec("GRD-010.e")
+def test_runtime_stage_may_name_the_data_dir(dev_root: Path) -> None:
+    text = DEV_LINEAGE.format(digest="ab" * 32)
+    (dev_root / "Containerfile").write_text(text)
+
+    assert check_devcontainer(dev_root) == []
+    assert dev_stage_lines(text) == {1, 2, 3, 4, 5, 6, 7}
+
+
+@pytest.mark.spec("GRD-010.e")
+@pytest.mark.parametrize(
+    ("after", "stage"),
+    [("RUN true\n", "dev"), ("ENV A=1\n", "base it builds on"), (" AS node\n", "copied")],
+)
+def test_data_dir_in_dev_lineage_still_fails(dev_root: Path, after: str, stage: str) -> None:
+    text = DEV_LINEAGE.format(digest="ab" * 32)
+    assert after in text, stage
+    text = text.replace(after, after + "ENV AUTODO_DATA_DIR=/state\n", 1)
+    (dev_root / "Containerfile").write_text(text)
+
+    problems = check_devcontainer(dev_root)
+
+    assert len(problems) == 1, problems
+    assert "Containerfile:" in problems[0]
+    assert "AUTODO_DATA_DIR" in problems[0]
+
+
+def test_containerfile_without_dev_stage_is_scanned_whole() -> None:
+    text = "FROM a AS one\nRUN x\nFROM b AS two\nRUN y\n"
+    assert dev_stage_lines(text) == {1, 2, 3, 4}
+
+
+@pytest.mark.spec("GRD-010.d")
+def test_repository_dev_container_passes() -> None:
+    assert check_devcontainer(REPO_ROOT) == []
+
+
+@pytest.mark.spec("GRD-010.d")
+@pytest.mark.parametrize("rel", ["Containerfile", ".devcontainer/devcontainer.json", "scripts/dev"])
+def test_missing_definition_is_reported(dev_root: Path, rel: str) -> None:
+    (dev_root / rel).unlink()
+
+    problems = check_devcontainer(dev_root)
+
+    assert any(rel in p and "missing" in p for p in problems), problems
+
+
+def test_lint_runs_clean_on_repository() -> None:
+    """Not a spec scenario: guards against the repo itself regressing."""
+    from tools.guardrails.lint import check_paths
+
+    if shutil.which("git") is None:
+        pytest.skip("git not available")
+    assert [str(v) for v in check_paths(REPO_ROOT)] == []

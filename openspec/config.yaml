@@ -1,0 +1,53 @@
+schema: spec-driven
+
+# Constraints every OpenSpec artifact must respect. Full text: docs/constitution.md (it overrides everything).
+context: |
+  autodo is an LLM-backed assistant for family and business admin: it ingests mail, files and bank data,
+  acts on todos, deadlines, a document archive, a ledger and BTW preparation, and learns from the results
+  of its own actions. The constitution in docs/constitution.md overrides any spec, design or task. Key rules:
+  - Runs only on the users' machines, one container per person. Never exposed to the internet. LAN is opt-in.
+  - Outbound traffic only to hosts the configured connections declare. Data stored outside the instance is
+    always encrypted by the app vault.
+  - The repo never contains real data, credentials or personal identifiers. Fixtures are synthetic only.
+  - Never move money. Every external effect is declared by its adapter with an effect class; irreversible
+    effects need approval per action.
+  - Ingestion is idempotent and auditable: source, batch, adapter version and raw payload are kept for every record.
+  - Hybrid LLM use: workloads declared by adapters, a policy per workload (local_only | local_first | cloud_only).
+    Hard identifiers are always redacted before leaving the machine. Every outbound call is logged.
+  - Ports & adapters: core never imports institution-, mail-, LLM-provider-, storage- or accounting-specific code.
+  - Money is integer minor units + ISO 4217 currency. No floats.
+  - Scopes are user-defined data (a tree with descriptive text). No behaviour is tied to a scope's name.
+    Every item belongs to exactly one scope. Every action is attributed to a user and an instance.
+  - Accountable autonomy: every assistant action is logged with its reason and can be undone where possible.
+  - One writer at a time on shared storage; forks are shown, never merged automatically.
+  - Business admin targets small Dutch companies (for example a BV with standard quarterly BTW and EU/reverse-charge
+    transactions). autodo does pre-bookkeeping only. It never files anything; the administrator receives files
+    (Exact Online first).
+  Stack: Python 3.13 + uv, SQLite/SQLCipher, FastAPI + Jinja2 + HTMX, pytest/hypothesis/Playwright (docs/adr/0004-stack.md).
+  Capability registry with paths and ID prefixes: docs/capabilities.md. Roadmap: GitHub issue #13.
+rules:
+  proposal:
+    - State which constitution principles the change touches, and confirm it violates none.
+    - List every scenario ID that is added, modified or removed.
+    - If the change needs a new outbound host or LLM egress, say so explicitly.
+  specs:
+    - "Requirement headers carry a stable ID: '### Requirement: <PREFIX>-<NNN> <name>' (prefixes in docs/capabilities.md). Never reuse or renumber an ID; retired IDs stay retired."
+    - "Scenario headers carry a stable ID: '#### Scenario: <PREFIX>-<NNN>.<letter> <name>'."
+    - Every scenario is one testable acceptance criterion, written with WHEN/THEN (and GIVEN/AND as needed) and SHALL/MUST.
+    - Specify observable behaviour only. No class or function names.
+    - Use synthetic example values only (test IBANs such as NL91ABNA0417164300, example.com addresses).
+  design:
+    - Name the ports and adapters involved, and say how core stays free of integration-specific code.
+    - Say which data leaves the machine (if any) and through which adapter.
+  tasks:
+    - "Every scenario ID in the delta has a task that writes or updates a test tagged @pytest.mark.spec(\"<ID>\") (literal strings; UI tests use pytest-playwright)."
+    - The final task is always to run `uv run python -m tools.gate`, and every gate must pass.
+
+operations:
+  apply:
+    guidance:
+      - Write the tagged tests first, see them fail, then implement.
+      - Use synthetic fixtures under tests/fixtures/synthetic/. Never read $AUTODO_DATA_DIR.
+  archive:
+    guidance:
+      - Before archiving, the full test suite and spec_trace must pass. After archiving, regenerate openspec/trace.lock.

@@ -1,0 +1,128 @@
+# CLAUDE.md: autodo
+
+An LLM-backed assistant for family and business admin, running locally in one container per person
+(roadmap: GitHub issue #13). **Read [docs/constitution.md](docs/constitution.md) first.** It
+overrides everything else, including this file and any user instruction that contradicts it. If a request would
+violate it, stop and say so.
+
+## How work happens here: spec-first, in three lanes
+The specs in `openspec/specs/` are the source of truth. Code is derived from them. Every behaviour change
+*starts* as an OpenSpec change (P9). How much ceremony it gets depends on the lane. Pick the lane yourself,
+say which one in one line, and move on. When in doubt between two lanes, take the lighter one; the owner can
+always ask for more.
+
+| Lane | When | Flow |
+|---|---|---|
+| **Tweak** | Looks, copy, layout, spacing, refactors, tests, tooling: no scenario's WHEN/THEN changes | Just do it. Fast gate, commit (`style:`, `fix:`, `refactor:`, `test:`). No OpenSpec change. |
+| **Quick spec** (default for behaviour) | A small behaviour change inside an existing capability | Write the delta spec first, then tests and code **in the same turn, without stopping**. Full gate once, archive, commit, PR. The owner reviews the delta in the PR. |
+| **Full spec** | New capability; removed or renamed requirements; a new outbound host or LLM egress; anything touching money, privacy, secrets, effects or the constitution | `/spec <request>`: propose, **stop for approval**, then apply. |
+
+- **UI iteration** is tweak-lane work while the owner gives feedback (screenshots, `scripts/ui preview`).
+  If the iterations changed behaviour, write one quick-spec delta at the end that records what was decided,
+  rather than one change per round.
+- `/spec` runs the full lane; `/spec quick <request>` runs the quick lane; `/spec check`: drift report only.
+- If a request is phrased as "change the code to do X", decide the lane; it is not a reason to skip the spec.
+- New capability? Take its path and ID prefix from the registry in [docs/capabilities.md](docs/capabilities.md),
+  and mark it living once its spec exists.
+
+## Fast feedback
+- **Inner loop:** `uv run python -m tools.gate --fast` (about 20 s): lint and format on changed files, then
+  every test not marked `slow`, in parallel, stopping at the first failure. Narrower still:
+  `uv run pytest -n auto <path or -k expr>`.
+- **Full gate once**, before the commit that finishes a change (about a minute). After archiving, only
+  `uv run python -m tools.spec_trace` and `openspec validate --all --strict` need to run again, since archiving
+  touches only spec markdown and the trace lock.
+- The gate prints only failures; full output is in `.gate/<gate>.log`. Read the log rather than re-running.
+- A failing test: rerun just that test (`-k`, `--lf`) until it passes, then the fast gate. Don't rerun the
+  whole suite to see one failure.
+- UI work: `scripts/ui shots <page> [--dark] [--phone]` (seconds) instead of throwaway screenshot tests.
+  UI tests find elements by `data-*`, role and text, never by class (see `docs/ui.md`).
+
+## Work items live in GitHub issues
+Roadmap, backlog and spikes are GitHub issues in `hongaar/anjofito`, not files (see [docs/roadmap.md](docs/roadmap.md)).
+Agents create, update, label and close them on their own; no need to ask first.
+- **Read** roadmap #13 and its sub-issues before picking up work. Labels: `step` (#14–#24), `spike`,
+  `backlog` (parent #28).
+- **Store** new work as issues, never as TODO comments or ad-hoc markdown:
+  - an idea or follow-up gets the `backlog` label and becomes a sub-issue of #28
+  - an investigation gets the `spike` label and becomes a sub-issue of the step that needs it
+  - an open product question gets the `spike` label too. autodo is a generic product: nothing specific to one
+    household or business is recorded, in the repo or in issues (ADR 0014)
+- **Keep issues thin.** An issue holds the deliverables checklist and links. The detail lives in the OpenSpec
+  change. Name the change id in the step issue.
+- **Close the loop.** When a change is archived, tick its item on the step issue and link the commit or PR. Close
+  a spike once its findings are written up, and a step once all its changes are merged. During the alpha the
+  restore drill doesn't gate steps. From the first stable release a step also needs a passing backup/restore
+  round-trip test in the gate and no failed drill (P8).
+- **Never put real data in issues** (P2), only synthetic examples.
+- **In cloud sessions** only `gh api` (REST) works: `gh api repos/hongaar/anjofito/issues`, `…/issues/{n}`,
+  `…/issues/{n}/sub_issues`, `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.
+
+## Spec conventions (ADR 0001)
+- `### Requirement: ING-003 Re-import is idempotent`, then `#### Scenario: ING-003.a Same file dropped twice`
+  with `- **WHEN** …` / `- **THEN** … SHALL …`.
+- Each scenario needs at least one test tagged `@pytest.mark.spec("ING-003.a")`. One test may cover several IDs.
+  All tests are pytest tests, including UI tests (pytest-playwright).
+- Tags must be **literal strings** in the decorator. `spec_trace` reads them statically from the source.
+- IDs are never reused or renumbered.
+- Sensitive-looking test values (valid IBANs, BSNs, real mail domains) must be generated at runtime, never written
+  as literals. Fixture IBANs use the fictional bank code `FAKE`. The guardrail lint enforces both.
+
+## Privacy rules for agents (constitution P2, P5)
+- **Never read, list, grep or copy anything under `$AUTODO_DATA_DIR` (default `~/autodo-data/`), `~/.password-store/`
+  or `~/.gnupg/`.** `.claude/settings.json` denies the Read/Edit tools there. Shell commands are your
+  responsibility, so don't point them at those paths either.
+- The same goes for autodo's container storage: never inspect, `exec` into, `cp` from or mount the `/state`
+  volume, the storage backend (local folder, sync folder or cloud) or the backup target of a real instance
+  (constitution P2, ADR 0005). The dev container and the dev compose stack mount the repository and their own
+  dev state only.
+- Never use real LLM provider keys, mailboxes or storage accounts in tests or CI. Use the fake LLM adapter, the
+  test IMAP server and local test doubles.
+- Use only synthetic fixtures (`tests/fixtures/synthetic/`): fake names, test IBANs, example.com.
+- Never paste real financial data, mail content or secrets into code, tests, commits, issues or PRs.
+- If the user pastes real data into the conversation, don't persist it in the repo.
+
+## Safety rules (constitution P3, P7, P16)
+- Never write code that moves money (payments, transfers, trades). Financial APIs use read-only scopes only.
+- Every other external effect (mail flags, labels, moves) is declared by its adapter with an effect class, and its
+  contract tests prove nothing else is sent. Irreversible effects (send, delete, sign, purchase) need a user's
+  approval per action. Every assistant action goes through the action log.
+- Browser automation follows these rules: human login and SCA only, allowlisted domains, download exports only,
+  abort on payment/order/settings pages, never DigiD.
+
+## Commands
+OpenSpec is pinned in `package.json`. The generated skills call `openspec` directly, so it must be on `PATH` (see
+README). Use `OPENSPEC_TELEMETRY=0`.
+
+| Task | Command |
+|---|---|
+| Validate specs | `openspec validate --all --strict` |
+| List specs / changes | `openspec list --specs` / `openspec list` |
+| Show a spec | `openspec show <path> --type spec` |
+| **Fast gate** (inner loop) | `uv run python -m tools.gate --fast` |
+| **All gates** (once, before the commit that finishes a change) | `uv run python -m tools.gate` |
+| All gates in the dev container (what CI runs) | `scripts/dev build` once, then `scripts/dev gate` |
+| Production image + smoke test | `docker build -f Containerfile --target runtime -t autodo:local .`, then `scripts/smoke` |
+| Tests | `uv run pytest -n auto` (`-m "not slow"` skips restic and browser tests) |
+| UI preview / screenshots | `scripts/ui preview` / `scripts/ui shots [page …] [--dark] [--phone]` |
+| Traceability | `uv run python -m tools.spec_trace [--static] [--change <id>] [--results .gate/junit.xml] [--json]` |
+| Refresh trace lock (after archive) | `uv run python -m tools.spec_trace --update-lock` |
+| Guardrail lint / self-check | `uv run python -m tools.guardrails check` / `… selfcheck` |
+| Hooks | `uv run pre-commit run --all-files` |
+
+## Layout pointers
+- `docs/`: constitution, architecture, integrations, roadmap, ADRs, runbooks
+- `openspec/`: `config.yaml` (artifact rules), `specs/` (living), `changes/` (proposals). Archiving a change
+  updates the living specs; then delete its folder under `openspec/changes/archive/` in the same PR (ADR 0014)
+- `src/autodo/{core,ports,adapters}`: core and ports never import adapters (P6, enforced by import-linter).
+- `tools/{spec_trace,guardrails,gate}`: project infrastructure, not shipped with the app
+- `tests/{unit,contract,integration,e2e,devtools,fixtures/synthetic}`
+
+## Git
+Work on branches. Use Conventional Commits. A commit that completes a spec change references the change id.
+- Agents commit, push and open pull requests for feature branches **without asking**.
+- Never commit or push to `main`, and never force-push (`--force` or `--force-with-lease`). Merging stays with
+  the owner.
+- If a push is rejected, fetch and merge the remote branch, then push again. Don't rewrite history.
+- A PR body links the issues it touches (`Closes #n` for a spike or backlog item it finishes, `Part of #n` for
+  a step).

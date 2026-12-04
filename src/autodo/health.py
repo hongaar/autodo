@@ -1,0 +1,114 @@
+"""Gathers health observations and applies the rules (spec platform/system-health).
+
+Runs only while the instance is unlocked: the health page needs a login. Every check runs on its
+own, so one check crashing shows as that check failing instead of hiding the rest.
+"""
+
+from __future__ import annotations
+
+import os
+import secrets
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from autodo.core import health
+from autodo.core.health import CheckResult, HealthReport, SpaceReading, StorageObservation
+from autodo.core.redaction import redact
+from autodo.core.vault import VaultError
+
+if TYPE_CHECKING:
+    from autodo.instance import Instance
+
+Statvfs = Callable[[Path], os.statvfs_result]
+PROBE = "health/probe-"
+
+
+def free_space(path: Path, statvfs: Statvfs = os.statvfs) -> SpaceReading:
+    info = statvfs(path)
+    return SpaceReading(path, info.f_bavail * info.f_frsize, info.f_blocks * info.f_frsize)
+
+
+def distinct_filesystems(paths: Sequence[Path]) -> list[Path]:
+    """One path per filesystem among ``paths`` that exist (HLT-006)."""
+    seen: set[int] = set()
+    result: list[Path] = []
+    for path in paths:
+        existing = path
+        while not existing.exists() and existing != existing.parent:
+            existing = existing.parent
+        try:
+            device = existing.stat().st_dev
+        except OSError:
+            continue
+        if device not in seen:
+            seen.add(device)
+            result.append(path)
+    return result
+
+
+class HealthService:
+    def __init__(
+        self,
+        instance: Instance,
+        statvfs: Statvfs = os.statvfs,
+        filesystems: Callable[[Sequence[Path]], list[Path]] = distinct_filesystems,
+    ) -> None:
+        self.instance = instance
+        self.statvfs = statvfs
+        self.filesystems = filesystems
+
+    def run(self) -> HealthReport:
+        instance = self.instance
+        checks: list[tuple[str, Callable[[], CheckResult]]] = [
+            ("storage", self._storage),
+            ("backups", self._backups),
+            ("jobs", lambda: health.jobs(instance.histories())),
+            ("disk-space", self._disk_space),
+        ]
+        results: list[CheckResult] = []
+        for name, check in checks:
+            try:
+                results.append(check())
+            except Exception as exc:
+                results.append(health.crashed(name, redact(f"{type(exc).__name__}: {exc}")))
+        return HealthReport(tuple(results), instance.clock())
+
+    def _backups(self) -> CheckResult:
+        instance = self.instance
+        configured = instance.backups.target() is not None
+        return health.backups(configured, instance.histories(), instance.clock())
+
+    def _storage(self) -> CheckResult:
+        """Put, read back and delete a probe object, and compare the vault header (HLT-008)."""
+        instance = self.instance
+        backend = instance.backend
+        obs = StorageObservation(backend.driver, backend.describe(), instance.lease.describe())
+        problem: str | None = None
+        name = PROBE + secrets.token_hex(6)
+        data = secrets.token_bytes(16)
+        try:
+            backend.put(name, data)
+            if backend.get(name) != data:
+                problem = "an object read back differently than it was written"
+            backend.delete(name)
+        except Exception as exc:
+            problem = f"it cannot be written: {type(exc).__name__}: {exc}"
+        if problem is None:
+            try:
+                header = instance.vault.header()
+                if header.vault_id != instance.keys.vault_id:
+                    problem = "its vault header belongs to another vault"
+            except VaultError as exc:
+                problem = str(exc)
+        return health.storage(
+            StorageObservation(obs.driver, obs.location, obs.lease, problem and redact(problem))
+        )
+
+    def _disk_space(self) -> CheckResult:
+        instance = self.instance
+        paths = [instance.paths.root, instance.settings.storage.path]
+        target = instance.backups.target()
+        if target is not None:
+            paths.append(target)
+        return health.disk_space([free_space(p, self.statvfs) for p in self.filesystems(paths)])

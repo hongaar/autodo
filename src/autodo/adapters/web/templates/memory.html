@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}What it knows about {{ scope.name }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Areas", "/scopes")]) }}{% endblock %}
+{% block heading %}{{ scope.name }}{% endblock %}
+{% block content %}
+{% set tab = "memory" %}{% include "_scope_tabs.html" %}
+<div class="vstack">
+<p class="includes m-0">Showing: {% for s in view.scopes %}<span class="included chip" data-scope="{{ s.name }}">{{ s.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}
+{% if descendants %}<a href="/scopes/{{ scope.id }}/memory">Show {{ scope.name }} only</a>{% else %}<a href="/scopes/{{ scope.id }}/memory?descendants=1">Also show the areas inside it</a>{% endif %}</p>
+
+{% macro source(item_source, proposal_id) -%}
+<span class="source muted text-sm" data-source="{{ item_source }}">{{ source_label(item_source) }}{% if proposal_id %} (<a href="#proposal-{{ proposal_id }}" class="proposal-link" data-testid="proposal-link">suggestion {{ proposal_id }}</a>){% endif %}</span>
+{%- endmacro %}
+
+{% macro actions(i, back_scope) %}
+<details class="actions dropdown dropdown-end"><summary class="btn btn-ghost btn-sm">{{ ui.icon("pencil") }}Change</summary>
+  <div class="dropdown-content z-20 mt-2 flex w-80 flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-3 shadow-lg">
+  <form method="post" action="/memory/{{ i.item_id }}/edit" class="row"><input type="hidden" name="back_to" value="{{ back_scope }}"><input name="text" class="input input-sm grow" value="{{ i.text }}" maxlength="1000" aria-label="Text"><button type="submit" class="btn btn-sm">Save</button></form>
+  <form method="post" action="/memory/{{ i.item_id }}/pin"><input type="hidden" name="back_to" value="{{ back_scope }}"><input type="hidden" name="value" value="{{ '0' if i.pinned else '1' }}"><button type="submit" class="btn btn-sm btn-ghost">{{ ui.icon("pin") }}{{ "Unpin" if i.pinned else "Pin" }}</button></form>
+  {% if i.sensitive is defined %}<form method="post" action="/memory/{{ i.item_id }}/sensitive"><input type="hidden" name="back_to" value="{{ back_scope }}"><input type="hidden" name="value" value="{{ '0' if i.sensitive else '1' }}"><button type="submit" class="btn btn-sm btn-ghost">{{ ui.icon("lock") }}{{ "Not private" if i.sensitive else "Mark private" }}</button></form>{% endif %}
+  <form method="post" action="/memory/{{ i.item_id }}/move" class="row"><input type="hidden" name="back_to" value="{{ back_scope }}"><select name="scope_id" class="select select-sm grow" aria-label="Move to area">{{ ui.scope_options(tree, i.scope_id) }}</select><button type="submit" class="btn btn-sm">Move</button></form>
+  {{ ui.confirm_form("/memory/" ~ i.item_id ~ "/delete", "Delete", "Delete this from memory?", "The assistant forgets it. The activity list keeps a record that it was deleted.", "Delete", {"back_to": back_scope}) }}
+  </div>
+</details>
+{% endmacro %}
+
+<section class="facts panel" data-testid="scope-facts"><div class="panel-body">
+  <h2 class="section-title">Facts</h2>
+  <p class="muted m-0">Things the assistant knows about {{ scope.name }}. {{ HELP.pinned.hint }}</p>
+  <ul class="rows">
+    {% for f in view.facts %}
+    <li class="fact" data-kind="fact" data-item="{{ f.item_id }}" data-pinned="{{ f.pinned|lower }}" data-sensitive="{{ f.sensitive|lower }}">
+      <div class="row-main"><span class="row-title text" data-testid="item-text">{{ f.text }}{% if f.pinned %} <span class="tag chip chip-accent">{{ ui.icon("pin") }}pinned</span>{% endif %}{% if f.sensitive %} <span class="tag sensitive chip">{{ ui.icon("lock") }}private, never sent to any AI</span>{% endif %}</span>
+        <span class="row-meta"><span class="scope" data-testid="item-scope">{{ names[f.scope_id] }}</span> · {{ source(f.source, f.proposal_id) }}{% if f.source != "user" %} · {{ ratio(f.confidence_pm) }} sure{% endif %}</span></div>
+      {{ actions(f, scope.id) }}
+    </li>
+    {% else %}
+    <li class="muted">No facts yet. Add one below, or let the assistant learn them as you go.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="/scopes/{{ scope.id }}/memory/facts" class="add-fact row flex-wrap items-end">
+    <label class="field-x grow"><span class="label-text">New fact</span><input name="text" class="input wide" maxlength="1000" placeholder="For example: the bins go out on Tuesday"></label>
+    <label class="row"><input type="checkbox" class="checkbox checkbox-sm" name="sensitive" value="1"> Private</label>
+    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Add fact</button>
+  </form>
+  <p class="hint m-0">{{ HELP.sensitive.hint }}</p>
+  <p class="m-0"><a href="/scopes/{{ scope.id }}/context">Preview what the assistant is told</a></p>
+</div></section>
+
+<section class="subject-facts panel"><div class="panel-body">
+  <h2 class="section-title">Facts about people and things</h2>
+  {% for group in view.subjects %}
+  <div class="subject-group" data-subject="{{ group.subject.name }}">
+    <h3 class="m-0 text-sm font-semibold"><a href="/subjects/{{ group.subject.item_id }}">{{ group.subject.name }}</a> <span class="muted font-normal">{{ group.subject.kind }}, {{ names.get(group.subject.scope_id, "?") }}</span></h3>
+    <ul class="m-0 list-disc space-y-1 pl-5">{% for f in group.facts %}<li class="fact" data-item="{{ f.item_id }}" data-sensitive="{{ f.sensitive|lower }}">{{ f.text }}{% if f.fact_key %} <span class="muted">{{ f.fact_key }} {{ f.value }}</span>{% endif %}{% if f.sensitive %} <span class="tag sensitive chip">private</span>{% endif %}</li>{% endfor %}</ul>
+  </div>
+  {% else %}
+  <p class="muted m-0">No people or things with facts here yet.</p>
+  {% endfor %}
+</div></section>
+
+<section class="rules panel"><div class="panel-body">
+  <h2 class="section-title">Rules and preferences</h2>
+  <p class="muted m-0">How you like things done, for example “Always pay the energy bill by direct debit”.</p>
+  <ul class="rows">
+    {% for r in view.rules %}
+    <li class="rule" data-kind="rule" data-item="{{ r.item_id }}" data-pinned="{{ r.pinned|lower }}">
+      <div class="row-main"><span class="row-title text" data-testid="item-text">{{ r.text }}{% if r.pinned %} <span class="tag chip chip-accent">{{ ui.icon("pin") }}pinned</span>{% endif %}</span>
+        <span class="row-meta"><span class="scope" data-testid="item-scope">{{ names[r.scope_id] }}</span> · {{ source(r.source, r.proposal_id) }}</span></div>
+      {{ actions(r, scope.id) }}
+    </li>
+    {% else %}
+    <li class="muted">No rules yet.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="/scopes/{{ scope.id }}/memory/rules" class="add-rule row items-end">
+    <label class="field-x grow"><span class="label-text">New rule</span><input name="text" class="input wide" maxlength="1000"></label>
+    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Add rule</button>
+  </form>
+</div></section>
+
+<section class="proposals panel"><div class="panel-body">
+  <h2 class="section-title">Suggested changes</h2>
+  <p class="muted m-0">The assistant suggests changes from what happened recently. Nothing changes until you accept.</p>
+  {% for row in view.proposals %}{% set p = row.proposal %}
+  <div class="proposal list-row-x" id="proposal-{{ p.id }}" data-proposal="{{ p.id }}" data-stale="{{ row.stale|lower }}">
+    <div class="grow">
+    <p class="m-0"><strong>{{ p.op.replace("_", " ")|capitalize }}</strong>{% if row.target_text %} “{{ row.target_text }}”{% endif %}{% if p.text %} → “{{ p.text }}”{% endif %} <span class="muted text-sm">in {{ names[p.scope_id] }}, {{ ratio(p.confidence_pm) }} sure</span></p>
+    <p class="reason m-0 text-sm">{{ p.reason }} <span class="muted">Based on: {% for e in p.episode_ids %}<a href="#episode-{{ e }}" class="episode-link">{{ e }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span></p>
+    {% if row.stale %}<p class="stale m-0">{{ ui.status("warn", "Out of date") }} What it refers to has changed since.</p>{% endif %}
+    </div>
+    {% if not row.stale %}
+    <form method="post" action="/proposals/{{ p.id }}/accept"><input type="hidden" name="back_to" value="{{ scope.id }}"><button type="submit" class="btn btn-primary btn-sm">Accept</button></form>
+    {% endif %}
+    <form method="post" action="/proposals/{{ p.id }}/reject"><input type="hidden" name="back_to" value="{{ scope.id }}"><button type="submit" class="btn btn-sm">Reject</button></form>
+  </div>
+  {% else %}
+  <p class="muted none-pending m-0">No suggestions are waiting.</p>
+  {% endfor %}
+</div></section>
+
+{% call ui.advanced(summary="History", note="what the assistant learned from") %}
+<section class="episodes" data-testid="episodes">
+  <ul class="rows">
+    {% for e in view.episodes %}
+    <li class="episode" id="episode-{{ e.id }}" data-outcome="{{ e.outcome.value }}">
+      <div class="row-main"><span class="row-title">{{ e.what }}{% if e.item_id %} <span class="muted">(item {{ e.item_id }})</span>{% endif %}</span>
+        <span class="row-meta">#{{ e.id }} · {{ when(e.at) }} · {{ names.get(e.scope_id, "?") }} · {{ actor_label(e.actor) }}{% if e.why %} · {{ e.why }}{% endif %}</span></div>
+      <span class="chip outcome">{{ outcome_label(e.outcome) }}</span>
+    </li>
+    {% else %}
+    <li class="muted">Nothing yet.</li>
+    {% endfor %}
+  </ul>
+  {% if more %}<a href="?page={{ page + 1 }}{% if descendants %}&descendants=1{% endif %}" class="older btn btn-sm">Older</a>{% endif %}
+</section>
+{% endcall %}
+</div>
+{% endblock %}

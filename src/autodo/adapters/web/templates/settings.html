@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Name and home network{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.errors_summary(errors) }}
+<section id="instance" class="panel"><div class="panel-body">
+  <h2 class="section-title">This computer</h2>
+  <form method="post" action="/settings/instance" class="vstack">
+    {% call ui.field("instance_name", "instance-name", errors.get("name")) %}
+    <input id="instance-name" name="name" class="input wide" value="{{ name_input or viewer.instance_name }}" maxlength="64" required aria-describedby="instance-name-hint">
+    {% endcall %}
+    {% call ui.field("lan", "lan") %}
+    <label class="row"><input id="lan" type="checkbox" class="toggle toggle-primary" name="lan"{% if settings.lan %} checked{% endif %}><span>Allow phones and laptops on my home network</span></label>
+    {% endcall %}
+    {% call ui.advanced(1 if hostnames else 0, open=("hostnames" in errors)) %}
+      {% call ui.field("hostnames", "hostnames", errors.get("hostnames")) %}
+      <textarea id="hostnames" name="hostnames" rows="3" class="textarea wide">{{ hostnames }}</textarea>
+      {% endcall %}
+    {% endcall %}
+    <div><button type="submit" class="btn btn-primary">Save</button></div>
+  </form>
+  {{ ui.tech([("Instance id", settings.instance_id)]) }}
+</div></section>
+
+<section id="storage" class="panel"><div class="panel-body">
+  <h2 class="section-title">Where your data is kept</h2>
+  <p class="muted m-0">Everything is stored encrypted in a folder on this computer, and only this computer writes to it. Changing it is done with the setup tool.</p>
+  <details class="tech" data-testid="tech"><summary>Technical details</summary>
+  <dl class="tech-body">
+    <dt>Driver</dt><dd class="storage-driver" data-testid="storage-driver">{{ storage.driver }}</dd>
+    <dt>Folder</dt><dd class="storage-folder"><code>{{ storage.describe() }}</code></dd>
+    <dt>Write lease</dt><dd class="lease">{{ lease }}</dd>
+  </dl></details>
+</div></section>
+<section id="about" class="panel"><div class="panel-body">
+  <h2 class="section-title">About</h2>
+  <p class="muted m-0">autodo's screens use daisyUI, Tailwind CSS, Lucide icons and the Inter font. <a href="/static/third-party-licences.txt">Their licences</a>.</p>
+</div></section>
+<p class="muted m-0">Looking for backups? They are under <a href="/settings/backups">Backups and recovery</a>. Everything else is on <a href="/settings">Settings</a>.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+# platform/dev-loop Specification
+
+## Purpose
+
+Lets a developer run the production image locally with the source mounted and hot reload, so day-to-day work happens on the same entrypoint, user, paths, CA and setup flow as a real instance, on synthetic dev state only.
+
+## Requirements
+
+### Requirement: DEV-001 Dev compose stack
+`compose.dev.yaml` SHALL run the image's `runtime` target with the repository's `src/` mounted read-only over the installed package, `AUTODO_DEV_RELOAD=1`, a named dev volume at `/state`, and the port published on `127.0.0.1` only. It SHALL mount nothing else from the host and SHALL never refer to the data dir, a secret store, a runtime socket or an SSH agent.
+
+#### Scenario: DEV-001.a Compose file contract
+- **WHEN** the guardrail self-check inspects `compose.dev.yaml`
+- **THEN** it SHALL pass only if the app service builds the `runtime` target, mounts `./src` read-only as its only host path, uses a named volume for `/state`, sets `AUTODO_DEV_RELOAD=1` and publishes only on `127.0.0.1`, and it SHALL name each rule that is broken
+
+#### Scenario: DEV-001.b Forbidden references
+- **WHEN** `compose.dev.yaml` mentions `autodo-data`, `.password-store`, `.gnupg`, `docker.sock`, `podman.sock` or `SSH_AUTH_SOCK`
+- **THEN** the self-check SHALL fail and name the line
+
+### Requirement: DEV-002 Hot reload
+When `AUTODO_DEV_RELOAD` is `1`, `autodo run` SHALL serve with automatic reload on changes under the mounted source and SHALL log that reload is on. Otherwise it SHALL serve without reload. The `runtime` stage SHALL not set `AUTODO_DEV_RELOAD`.
+
+#### Scenario: DEV-002.a Reload on
+- **WHEN** `autodo run` starts with `AUTODO_DEV_RELOAD=1`
+- **THEN** the server SHALL watch the package source for changes, and the log SHALL say `dev reload on`
+
+#### Scenario: DEV-002.b Reload off by default
+- **WHEN** `autodo run` starts without `AUTODO_DEV_RELOAD`, or the image contract check inspects the `runtime` stage
+- **THEN** the server SHALL not reload, and the check SHALL fail if the stage sets `AUTODO_DEV_RELOAD`
+
+### Requirement: DEV-003 `scripts/dev up`
+`scripts/dev up` SHALL start the dev compose stack in the background with the chosen container runtime, wait until the instance is healthy, and print the dashboard URL and, while the instance is unclaimed, the setup token. `scripts/dev down` SHALL stop the stack and keep the dev volume, and `scripts/dev down --wipe` SHALL also remove it. `scripts/dev logs` SHALL follow the instance log.
+
+#### Scenario: DEV-003.a Starting the stack
+- **GIVEN** a fake container runtime that records its commands
+- **WHEN** `scripts/dev up` runs
+- **THEN** it SHALL start `compose.dev.yaml` detached with the chosen runtime, and print the URL and the setup token line it reads from the log
+
+#### Scenario: DEV-003.b Stopping the stack
+- **WHEN** `scripts/dev down` runs, and then `scripts/dev down --wipe`
+- **THEN** the first SHALL stop the stack without removing volumes, and the second SHALL also remove the dev volume
+
+### Requirement: DEV-004 UI preview
+`scripts/ui preview` SHALL serve the web UI with the synthetic page inventory (users, scopes and records of the UI test fixtures) from a temporary state folder, on `127.0.0.1` only, print the URL and the synthetic login, restart the server when Python or template files change, and rebuild the stylesheet when templates or styles change. It SHALL never read the data dir or a secret store.
+
+#### Scenario: DEV-004.a Synthetic data on loopback
+- **WHEN** the preview starts
+- **THEN** it SHALL listen on `127.0.0.1` only, use a fresh temporary state folder, print the URL and the synthetic user name, and Home SHALL greet that user after logging in
+
+#### Scenario: DEV-004.b Watching for changes
+- **WHEN** the preview starts its watchers
+- **THEN** the server SHALL restart on changes under `src/`, and the stylesheet build SHALL run in watch mode on the templates and styles
+
+### Requirement: DEV-005 Screenshots by page
+`scripts/ui shots` SHALL take full-page screenshots of the page inventory into a folder, by default every page in both colour schemes and both sizes. Page names, `--light`/`--dark` and `--desktop`/`--phone` SHALL narrow the set, and it SHALL print the path of each file it writes.
+
+#### Scenario: DEV-005.a Narrowed screenshots
+- **WHEN** `scripts/ui shots home --dark --phone` runs
+- **THEN** it SHALL write only the Home screenshot in the dark scheme at phone size, and print its path

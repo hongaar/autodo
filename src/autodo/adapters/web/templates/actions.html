@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}What the assistant did{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("Everything the assistant did or suggested, newest first. " ~ total ~ " in this view.") }}
+{% set action_path = "/actions" %}{% set show_state = true %}
+{% include "_filters.html" %}
+<div class="panel"><div class="panel-body">
+{% for day, rows in views | groupby_day %}
+  <h2 class="section-title day" data-day="{{ day }}">{{ day }}</h2>
+  <ul class="rows actions-log">
+  {% for v in rows %}{% set a = v.action %}
+    <li class="action-row" data-action="{{ a.id }}" data-state="{{ a.state.value }}" data-scope="{{ v.scope }}">
+      <div class="row-main"><a class="row-title" href="/actions/{{ a.id }}">{{ v.description[:1]|upper ~ v.description[1:] }}</a>
+        <span class="row-meta"><span class="chip scope">{{ v.scope }}</span> <span class="state">{{ state_label(a.state) }}</span> · {{ tool_label(a.tool) }} · {{ actor_label(a.actor) }} · {{ when(a.created_at) }}</span>
+        {% if a.error %}<span class="error field-error">{{ a.error }}</span>{% endif %}</div>
+      {% if v.undoable %}<form method="post" action="/actions/{{ a.id }}/undo"><input type="hidden" name="back_to" value="/actions"><button type="submit" class="btn btn-sm">{{ ui.icon("undo-2") }}Undo</button></form>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted m-0">Nothing here yet. What the assistant does will be listed here, so you can always check and undo.</p>
+{% endfor %}
+</div></div>
+{% if more %}<a class="older btn btn-sm" href="?page={{ page + 1 }}&scope={{ filters.scope }}&descendants={{ filters.descendants }}&tool={{ filters.tool }}&state={{ filters.state }}">Older</a>{% endif %}
+</div>
+{% endblock %}

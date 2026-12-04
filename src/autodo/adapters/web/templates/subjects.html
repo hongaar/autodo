@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}People and things{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("The people, organisations, cars, houses and other things your areas are about.") }}
+<div class="row"><a href="#new-subject" class="btn btn-sm btn-primary">{{ ui.icon("plus") }}Add a person or thing</a></div>
+<div class="panel"><div class="panel-body">
+<ul class="rows subjects">
+  {% for r in rows %}{% set s = r.subject %}
+  <li class="subject-row" data-subject="{{ s.name }}" data-merged="{{ (s.merged_into is not none)|lower }}">
+    <div class="row-main"><span><a href="/subjects/{{ s.item_id }}" class="row-title">{{ s.name }}</a>{% if s.aliases %} <span class="muted text-sm">also {{ s.aliases|join(", ") }}</span>{% endif %}</span>
+      <span class="row-meta"><span class="kind">{{ s.kind }}</span> · <span class="scope">{{ r.scope }}</span> · {{ actor_label(s.created_by) }}, {{ when(s.created_at) }}</span></div>
+    <div class="row-side">{% if r.recent %}<span class="tag new chip chip-accent">new from the assistant</span>{% endif %}{% if r.duplicate_of %} <span class="tag duplicate chip chip-warn">possibly the same as {{ r.duplicate_of }}</span>{% endif %}{% if s.merged_into %} <span class="tag chip">merged</span>{% endif %}</div>
+  </li>
+  {% else %}
+  <li class="muted">No people or things yet. Add one below, or the assistant adds them as it learns.</li>
+  {% endfor %}
+</ul>
+</div></div>
+<section class="panel" id="new-subject"><div class="panel-body">
+<h2 class="section-title">Add a person or thing</h2>
+<form method="post" action="/subjects" class="add-subject row flex-wrap items-end">
+  <label class="field-x"><span class="label-text">Name</span><input name="name" class="input" value="{{ form.name }}" maxlength="200"></label>
+  <label class="field-x"><span class="label-text">What is it?</span><input name="kind" class="input" value="{{ form.kind }}" maxlength="60" placeholder="person, car, house"></label>
+  <label class="field-x"><span class="label-text">Area</span><select name="scope_id" class="select">{{ ui.scope_options(tree, form.scope_id or none) }}</select></label>
+  <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Add</button>
+</form>
+</div></section>
+</div>
+{% endblock %}

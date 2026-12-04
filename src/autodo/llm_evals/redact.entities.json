@@ -1,0 +1,327 @@
+{
+  "workload": "redact.entities",
+  "note": "Synthetic only: fictional names, example.com addresses.",
+  "cases": [
+    {
+      "input": {
+        "texts": [
+          "Beste Jan Jansen, uw factuur van EUR 120,50 staat klaar."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "name",
+            "text": "Jan Jansen"
+          },
+          {
+            "kind": "amount",
+            "text": "EUR 120,50"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Stuur de stukken naar Voorbeeldstraat 1, 1234 AB Voorbeeld."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "address",
+            "text": "Voorbeeldstraat 1, 1234 AB Voorbeeld"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Vragen? Mail naar info@example.com."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "email",
+            "text": "info@example.com"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Piet de Vries en Anna Bakker komen dinsdag langs."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "name",
+            "text": "Piet de Vries"
+          },
+          {
+            "kind": "name",
+            "text": "Anna Bakker"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Het bedrag van € 49,99 wordt op 1 maart afgeschreven."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "amount",
+            "text": "€ 49,99"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Voorbeeld B.V. stuurde een herinnering voor 250 euro."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "name",
+            "text": "Voorbeeld B.V."
+          },
+          {
+            "kind": "amount",
+            "text": "250 euro"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Antwoord aan sam.devries@example.org over de huur."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "email",
+            "text": "sam.devries@example.org"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Verhuisd naar Testlaan 22b, 9876 ZZ Proefdorp."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "address",
+            "text": "Testlaan 22b, 9876 ZZ Proefdorp"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Geen persoonsgegevens in deze zin."
+        ]
+      },
+      "expect": {
+        "entities": []
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "De vergadering begint om tien uur."
+        ]
+      },
+      "expect": {
+        "entities": []
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Mevrouw K. Jansen-de Boer betaalde $ 15.00 te veel."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "name",
+            "text": "K. Jansen-de Boer"
+          },
+          {
+            "kind": "amount",
+            "text": "$ 15.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Contactpersoon: Lotte Smit, lotte@example.net."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "name",
+            "text": "Lotte Smit"
+          },
+          {
+            "kind": "email",
+            "text": "lotte@example.net"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Pakket bezorgd op Proefweg 7, 4321 CD Teststad door Bram Visser."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "address",
+            "text": "Proefweg 7, 4321 CD Teststad"
+          },
+          {
+            "kind": "name",
+            "text": "Bram Visser"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Totaal te betalen: EUR 1.234,56."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "amount",
+            "text": "EUR 1.234,56"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Ref [IBAN_1] is al vervangen."
+        ]
+      },
+      "expect": {
+        "entities": []
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Fictief Bedrijf Holding B.V. factureert 3.000 euro per kwartaal."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "name",
+            "text": "Fictief Bedrijf Holding B.V."
+          },
+          {
+            "kind": "amount",
+            "text": "3.000 euro"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Groet, Daan"
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "name",
+            "text": "Daan"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Bezorgadres Voorbeeldplein 3, 5555 EE Ergens; mail naar bezorging@example.com."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "address",
+            "text": "Voorbeeldplein 3, 5555 EE Ergens"
+          },
+          {
+            "kind": "email",
+            "text": "bezorging@example.com"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Het abonnement kost 9,95 per maand."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "amount",
+            "text": "9,95"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "texts": [
+          "Afspraak met dokter Eva Mulder op Testkade 10, 1111 AA Proefstad."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "name",
+            "text": "Eva Mulder"
+          },
+          {
+            "kind": "address",
+            "text": "Testkade 10, 1111 AA Proefstad"
+          }
+        ]
+      }
+    }
+  ]
+}

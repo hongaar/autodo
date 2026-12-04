@@ -1,0 +1,81 @@
+"""Consistent, still-encrypted database copies and their facts (spec BAK-002, BAK-005)."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+from typing import Any
+
+from autodo.adapters.sqlite.store import connect
+
+PLAIN_SQLITE_HEADER = b"SQLite format 3\x00"
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def is_plain_sqlite(path: Path) -> bool:
+    """True for an unencrypted SQLite file, which a vault never writes."""
+    try:
+        with path.open("rb") as handle:
+            return handle.read(len(PLAIN_SQLITE_HEADER)) == PLAIN_SQLITE_HEADER
+    except OSError:
+        return False
+
+
+def copy_database(live: Path, target: Path, key: bytes) -> None:
+    """Copy ``live`` to ``target`` with the online backup API, keyed with the same key.
+
+    The copy is a consistent snapshot of committed data, even while other connections write.
+    """
+    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    target.unlink(missing_ok=True)
+    source: Any = connect(live, key)
+    try:
+        destination: Any = connect(target, key)
+        try:
+            destination.execute("PRAGMA journal_mode=DELETE")
+            source.backup(destination)
+        finally:
+            destination.close()
+    finally:
+        source.close()
+    target.chmod(0o600)
+
+
+def integrity(database: Path, key: bytes) -> str:
+    """``ok`` for a healthy database that opens with ``key``; otherwise the problem."""
+    try:
+        connection: Any = connect(database, key, read_only=True)
+    except Exception as exc:
+        return f"cannot open: {type(exc).__name__}"
+    try:
+        rows = connection.execute("PRAGMA integrity_check").fetchall()
+    except Exception as exc:
+        return f"cannot be read with this key: {type(exc).__name__}"
+    finally:
+        connection.close()
+    return "; ".join(str(r[0]) for r in rows)
+
+
+def row_counts(database: Path, key: bytes) -> dict[str, int]:
+    connection: Any = connect(database, key, read_only=True)
+    try:
+        tables = [
+            str(r[0])
+            for r in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+                " ORDER BY name"
+            )
+        ]
+        return {
+            table: int(connection.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0])  # noqa: S608 - names from sqlite_master
+            for table in tables
+        }
+    finally:
+        connection.close()

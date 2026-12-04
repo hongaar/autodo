@@ -1,0 +1,478 @@
+"""Connections, workloads, egress log and scoreboard pages (CON, LLM-001/002/006-009, MSC-004)."""
+
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, Form, Request
+from fastapi.responses import RedirectResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from autodo.adapters.web import ui
+from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.presets import BY_KEY, OTHER, PRESETS
+from autodo.core.llm.costs import DEFAULT_CURRENCY, money_text
+from autodo.core.llm.workloads import ALL_TASKS, RECOMMENDED, ratio_text
+from autodo.llm import NOT_HERE, ActionRefused, policy_fields, settings_fields
+from autodo.ports.llm import CLASS_ORDER, CLOUD_CLASSES, Connection, ProviderKind
+
+EGRESS_PAGE = 50
+
+
+def when(at: datetime | None) -> str:
+    return "never" if at is None else at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def percent(value_pm: int | None) -> str:
+    return "-" if value_pm is None else f"{round(value_pm / 10)}%"
+
+
+def ratio(value_pm: int | None) -> str:
+    return "-" if value_pm is None else ratio_text(value_pm)
+
+
+def price(value: int | None) -> str:
+    return "" if value is None else money_text(value)
+
+
+def policy_error(text: str) -> tuple[str, str]:
+    """A refused policy as (field, sentence for people), so the problem shows next to its field."""
+    if "threshold" in text:
+        return "threshold", "Enter a number from 0 to 1, for example 0.8."
+    if "judge" in text:
+        return "judge_rate", "Enter a number from 0 to 1, for example 0.05."
+    if "budget" in text:
+        return "budget", "Enter an amount of 0 or more, or leave it empty for no limit."
+    if "cloud start" in text:
+        return "cloud_start", "Choose which cloud AI to start with."
+    if "hide names first" in text:
+        return "profile", "Choose whether names are hidden first."
+    if "thinking" in text:
+        return "thinking", "Choose whether the AI may think first."
+    if "without local redaction" in text:
+        return "without_local_redaction", "Choose Wait or Send anyway."
+    if "choose local_only" in text:
+        return "mode", "Choose where it may run."
+    return "mode", sentence(text)
+
+
+def routes(app: FastAPI, web: Web) -> None:
+    instance = web.instance
+    env = web.templates.env
+    env.globals.update(  # pyright: ignore[reportUnknownMemberType]
+        when=when, percent=percent, ratio=ratio, price=price, money=money_text
+    )
+
+    def back(path: str) -> Response:
+        return RedirectResponse(path, status_code=303)
+
+    def connection_id(raw: str) -> int:
+        try:
+            return int(raw)
+        except ValueError:
+            raise StarletteHTTPException(404) from None
+
+    # ── connections (CON) ───────────────────────────────────────────────────
+    def connections_page(
+        request: Request, who: Viewer, code: int = 200, **values: object
+    ) -> Response:
+        llm = instance.llm
+        connections = llm.connections()
+        here = {c.id: llm.here(c) for c in connections}
+        hosts: dict[str, list[str]] = {}
+        for c in connections:
+            hosts.setdefault(c.host, []).append(c.name)
+        return web.render(
+            request,
+            "connections.html",
+            code,
+            viewer=who,
+            connections=connections,
+            here=here,
+            hosts=sorted(hosts.items()),
+            kinds=[k.value for k in ProviderKind],
+            classes=[c.value for c in CLASS_ORDER],
+            presets=PRESETS,
+            currency=llm.currency(),
+            not_here=NOT_HERE,
+            mail_connections=instance.mail.connections(),
+            instance_id=instance.instance_id,
+            errors=values.pop("errors", {}),
+            form=values.pop("form", {}),
+            **values,
+        )
+
+    @app.get("/connections")
+    def connections(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
+        return connections_page(request, who)
+
+    @app.post("/connections")
+    def add_connection(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        name: Annotated[str, Form()] = "",
+        kind: Annotated[str, Form()] = "",
+        base_url: Annotated[str, Form()] = "",
+        model: Annotated[str, Form()] = "",
+        model_class: Annotated[str, Form()] = "",
+        api_key: Annotated[str, Form()] = "",
+        price_in: Annotated[str, Form()] = "",
+        price_out: Annotated[str, Form()] = "",
+        preset: Annotated[str, Form()] = "",
+        other_url: Annotated[str, Form()] = "",
+    ) -> Response:
+        chosen = BY_KEY.get(preset)
+        if preset == OTHER:
+            base_url = other_url
+        elif chosen is not None:
+            kind = chosen.kind
+            base_url = base_url.strip() or chosen.base_url
+            model_class = chosen.model_class or model_class
+        form = {
+            "preset": preset,
+            "name": name,
+            "kind": kind,
+            "base_url": base_url,
+            "model": model,
+            "model_class": model_class,
+            "price_in": price_in,
+            "price_out": price_out,
+        }
+        if preset == OTHER and not base_url.strip():
+            errors = {
+                "base_url": "Enter the service's address, for example https://llm.example.com/v1."
+            }
+            return connections_page(request, who, 400, errors=errors, form=form)
+        try:
+            added = instance.llm.add_connection(
+                who.user_name,
+                name,
+                kind,
+                base_url,
+                model,
+                model_class,
+                api_key,
+                price_in,
+                price_out,
+            )
+        except ActionRefused as exc:
+            return connections_page(request, who, 400, message=sentence(str(exc)), form=form)
+        return connections_page(
+            request, who, notice=f"Added {added.name}. Use Test to check that it answers."
+        )
+
+    def edit_page(
+        request: Request, who: Viewer, found: Connection, code: int = 200, **values: object
+    ) -> Response:
+        return web.render(
+            request,
+            "connection_edit.html",
+            code,
+            viewer=who,
+            c=found,
+            kinds=[k.value for k in ProviderKind],
+            classes=[
+                c.value
+                for c in (CLOUD_CLASSES if found.tied_instance_id is None else CLASS_ORDER[:1])
+            ],
+            currency=instance.llm.currency(),
+            **values,
+        )
+
+    def editable(raw: str) -> Connection:
+        llm = instance.llm
+        try:
+            found = llm.connection(connection_id(raw))
+        except ActionRefused:
+            raise StarletteHTTPException(404) from None
+        if not llm.here(found):
+            raise StarletteHTTPException(404)
+        return found
+
+    @app.get("/connections/{raw}")
+    def edit_connection(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
+    ) -> Response:
+        return edit_page(request, who, editable(raw))
+
+    @app.post("/connections/{raw}")
+    def save_connection(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        raw: str,
+        name: Annotated[str, Form()] = "",
+        kind: Annotated[str, Form()] = "",
+        base_url: Annotated[str, Form()] = "",
+        model: Annotated[str, Form()] = "",
+        model_class: Annotated[str, Form()] = "",
+        api_key: Annotated[str, Form()] = "",
+        price_in: Annotated[str, Form()] = "",
+        price_out: Annotated[str, Form()] = "",
+    ) -> Response:
+        found = editable(raw)
+        try:
+            instance.llm.update_connection(
+                who.user_name,
+                found.id,
+                name,
+                kind,
+                base_url,
+                model,
+                model_class,
+                api_key,
+                price_in,
+                price_out,
+            )
+        except ActionRefused as exc:
+            return edit_page(request, who, found, 400, message=sentence(str(exc)))
+        return back("/connections")
+
+    @app.post("/connections/{raw}/test")
+    def test_connection(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
+    ) -> Response:
+        found = editable(raw)
+        ok, message = instance.llm.test_connection(who.user_name, found.id)
+        state = "reachable" if ok else "not reachable"
+        if not ok and message.startswith("answered"):
+            state = "answer not usable"
+        return connections_page(request, who, notice=f"{found.name}: {state}.")
+
+    @app.post("/connections/{raw}/enabled")
+    def switch_connection(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        raw: str,
+        enabled: Annotated[str, Form()] = "",
+    ) -> Response:
+        """Switch a model on or off (CON-007)."""
+        found = editable(raw)
+        on = enabled == "on"
+        instance.llm.set_connection_enabled(who.user_name, found.id, on)
+        state = "on" if on else "off: the assistant won't use it until you switch it on"
+        return connections_page(request, who, notice=f"{found.name} is {state}.")
+
+    @app.post("/connections/{raw}/remove")
+    def remove_connection(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        raw: str,
+        confirm: Annotated[str, Form()] = "",
+    ) -> Response:
+        llm = instance.llm
+        try:
+            found = llm.connection(connection_id(raw))
+        except ActionRefused:
+            raise StarletteHTTPException(404) from None
+        if confirm != "yes":
+            return web.confirm(
+                request,
+                who,
+                f"Remove {found.name}?",
+                "AI tasks that use this model fall back to another one, or wait until you add "
+                "one. Its usage history stays.",
+                "Remove AI model",
+                "/connections",
+            )
+        llm.remove_connection(who.user_name, found.id)
+        return connections_page(request, who, notice=f"Removed {found.name}.")
+
+    # ── workloads (LLM-001, LLM-002, LLM-006 to LLM-008, MSC-003) ───────────
+    def workloads_page(
+        request: Request, who: Viewer, code: int = 200, **values: object
+    ) -> Response:
+        llm = instance.llm
+        rows = llm.workload_rows()
+        entered: dict[str, dict[str, str]] = values.pop("entered", {})  # pyright: ignore[reportAssignmentType]
+        return web.render(
+            request,
+            "workloads.html",
+            code,
+            viewer=who,
+            rows=rows,
+            own_names=[
+                r.workload.name for r in rows if r.own is not None and r.own.mode is not None
+            ],
+            own_mode={
+                r.workload.name: entered.get(r.workload.name, {}).get(
+                    "mode", "" if r.own is None or r.own.mode is None else r.own.mode.value
+                )
+                for r in rows
+            },
+            effective={r.workload.name: policy_fields(r.policy, r.workload) for r in rows},
+            defaults=settings_fields(llm.all_tasks()) | entered.get(ALL_TASKS, {}),
+            recommended=settings_fields(RECOMMENDED),
+            total_spent=llm.shared_spent(),
+            currency=llm.currency(),
+            default_currency=DEFAULT_CURRENCY,
+            cloud_classes=[c.value for c in CLOUD_CLASSES],
+            overrides=instance.scopes.redaction_overrides(),
+            errors=values.pop("errors", {}),
+            **values,
+        )
+
+    @app.get("/workloads")
+    def workloads(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
+        return workloads_page(request, who, open_task=request.query_params.get("open", ""))
+
+    @app.post("/workloads/currency")
+    def set_currency(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        currency: Annotated[str, Form()] = "",
+    ) -> Response:
+        try:
+            instance.llm.set_currency(who.user_name, currency)
+        except ActionRefused as exc:
+            return workloads_page(request, who, 400, message=sentence(str(exc)))
+        return workloads_page(request, who, notice="Saved the currency.")
+
+    @app.post("/workloads/{name}/graduation")
+    def set_graduation(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        name: str,
+        enabled: Annotated[str, Form()] = "",
+        window: Annotated[str, Form()] = "",
+        rate: Annotated[str, Form()] = "",
+    ) -> Response:
+        """The escalation pause of a workload (LLM-012)."""
+        try:
+            instance.llm.set_graduation(who.user_name, name, enabled == "1", window, rate)
+        except ActionRefused as exc:
+            return workloads_page(request, who, 400, message=sentence(str(exc)))
+        return RedirectResponse(f"/workloads?open={name}#{name}", status_code=303)
+
+    def save_policy(request: Request, who: Viewer, name: str, form: dict[str, str]) -> Response:
+        """Save the defaults, or a task's own "Where may it run?" (LLM-002, LLM-016)."""
+        try:
+            instance.llm.set_policy(
+                who.user_name,
+                name,
+                form["mode"],
+                form.get("cloud_start", ""),
+                form.get("threshold", ""),
+                form.get("without_local_redaction", ""),
+                form.get("budget", ""),
+                form.get("judge_rate", ""),
+                form.get("profile", ""),
+                form.get("thinking", ""),
+            )
+        except ActionRefused as exc:
+            field, text = policy_error(str(exc))
+            return workloads_page(
+                request, who, 400, errors={name: {field: text}}, entered={name: form}
+            )
+        if name == ALL_TASKS:
+            return workloads_page(request, who, notice="Saved the defaults.")
+        label = ui.workload_label(name)
+        return workloads_page(
+            request, who, notice=f"Saved where “{label}” may run.", open_task=name
+        )
+
+    @app.post("/workloads/defaults")
+    def set_defaults(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        mode: Annotated[str, Form()] = "",
+        cloud_start: Annotated[str, Form()] = "",
+        threshold: Annotated[str, Form()] = "",
+        without_local_redaction: Annotated[str, Form()] = "",
+        budget: Annotated[str, Form()] = "",
+        judge_rate: Annotated[str, Form()] = "",
+        profile: Annotated[str, Form()] = "",
+        thinking: Annotated[str, Form()] = "",
+    ) -> Response:
+        form = {
+            "mode": mode,
+            "cloud_start": cloud_start,
+            "threshold": threshold,
+            "without_local_redaction": without_local_redaction,
+            "budget": budget,
+            "judge_rate": judge_rate,
+            "profile": profile,
+            "thinking": thinking,
+        }
+        return save_policy(request, who, ALL_TASKS, form)
+
+    @app.post("/workloads/{name}")
+    def set_policy(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        name: str,
+        mode: Annotated[str, Form()] = "",
+        use_defaults: Annotated[str, Form()] = "",
+    ) -> Response:
+        """A task's own "Where may it run?"; ticked "Use defaults" clears it (LLM-016)."""
+        if name == ALL_TASKS:
+            raise StarletteHTTPException(404)
+        return save_policy(request, who, name, {"mode": "" if use_defaults else mode})
+
+    # ── egress log (LLM-009) ────────────────────────────────────────────────
+    @app.get("/egress")
+    def egress(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        workload: str = "",
+        connection: str = "",
+        page: int = 1,
+    ) -> Response:
+        llm = instance.llm
+        page = max(page, 1)
+        chosen = int(connection) if connection.isdigit() else None
+        rows, total = llm.egress(workload, chosen, (page - 1) * EGRESS_PAGE, EGRESS_PAGE)
+        everything = llm.all_connections()
+        removed = {c.id for c in everything if c.removed_at is not None}
+        return web.render(
+            request,
+            "egress.html",
+            viewer=who,
+            rows=rows,
+            removed=removed,
+            connections=everything,
+            workloads=sorted({w.name for w in llm.registry.all()} | {"judge", "connection.test"}),
+            workload=workload,
+            connection=chosen,
+            older=page + 1 if page * EGRESS_PAGE < total else None,
+            newer=page - 1 if page > 1 else None,
+            currency=llm.currency(),
+        )
+
+    # ── scoreboard (MSC-002, MSC-004) ───────────────────────────────────────
+    def scores_page(request: Request, who: Viewer, notice: str | None = None) -> Response:
+        llm = instance.llm
+        return web.render(
+            request,
+            "scores.html",
+            viewer=who,
+            rows=llm.score_rows(),
+            cases=llm.personal_cases(),
+            connections=[c for c in llm.connections() if llm.here(c)],
+            runs=llm.eval_runs(),
+            currency=llm.currency(),
+            notice=notice,
+        )
+
+    @app.get("/scores")
+    def scores(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
+        return scores_page(request, who)
+
+    @app.post("/scores/cases/{raw}/delete")
+    def delete_case(  # pyright: ignore[reportUnusedFunction]
+        who: Annotated[Viewer, Depends(web.viewer)], raw: str
+    ) -> Response:
+        """Delete one personal eval case (MSC-007)."""
+        try:
+            case_id = int(raw)
+        except ValueError:
+            raise StarletteHTTPException(404) from None
+        instance.llm.delete_personal_case(who.user_name, case_id)
+        return RedirectResponse("/scores#personal-cases", status_code=303)
+
+    @app.post("/scores/{raw}/evals")
+    def start_evals(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
+    ) -> Response:
+        found = editable(raw)
+        user = who.user_name
+        web.context.start_job(lambda: instance.llm.run_evals(user, found.id))
+        return scores_page(request, who, notice=f"Started the evals for {found.name}.")

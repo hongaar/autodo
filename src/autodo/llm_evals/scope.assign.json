@@ -1,0 +1,144 @@
+{
+  "workload": "scope.assign",
+  "note": "Synthetic only: fictional scopes, example.com senders. Scope names are deliberately neutral (P11).",
+  "cases": [
+    {
+      "input": {
+        "item": "Invoice 2026-042 from supplier.example.com for consultancy, EUR 1.210,00 incl. BTW.",
+        "default_scope": 1,
+        "scopes": [
+          {
+            "id": 1,
+            "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+          },
+          {
+            "id": 2,
+            "context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nRules:\n- Invoices from supplier.example.com belong here\nFacts:\n- The accountant is Example Accountants"
+          },
+          {
+            "id": 3,
+            "context": "## Scope 3: Scope C\nCharter: Allotment garden plot 12 in the Voorbeeld garden association."
+          }
+        ]
+      },
+      "expect": {
+        "scope_id": 2
+      }
+    },
+    {
+      "input": {
+        "item": "Your energy bill for the house at Voorbeeldstraat 1 is ready.",
+        "default_scope": 1,
+        "scopes": [
+          {
+            "id": 1,
+            "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+          },
+          {
+            "id": 2,
+            "context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nRules:\n- Invoices from supplier.example.com belong here\nFacts:\n- The accountant is Example Accountants"
+          },
+          {
+            "id": 3,
+            "context": "## Scope 3: Scope C\nCharter: Allotment garden plot 12 in the Voorbeeld garden association."
+          }
+        ]
+      },
+      "expect": {
+        "scope_id": 1
+      }
+    },
+    {
+      "input": {
+        "item": "The garden association reminds members that the plot rent is due in March.",
+        "default_scope": 1,
+        "scopes": [
+          {
+            "id": 1,
+            "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+          },
+          {
+            "id": 2,
+            "context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nRules:\n- Invoices from supplier.example.com belong here\nFacts:\n- The accountant is Example Accountants"
+          },
+          {
+            "id": 3,
+            "context": "## Scope 3: Scope C\nCharter: Allotment garden plot 12 in the Voorbeeld garden association."
+          }
+        ]
+      },
+      "expect": {
+        "scope_id": 3
+      }
+    },
+    {
+      "input": {
+        "item": "Example Accountants: please send the Q3 BTW documents for Example Trading.",
+        "default_scope": 1,
+        "scopes": [
+          {
+            "id": 1,
+            "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+          },
+          {
+            "id": 2,
+            "context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nRules:\n- Invoices from supplier.example.com belong here\nFacts:\n- The accountant is Example Accountants"
+          },
+          {
+            "id": 3,
+            "context": "## Scope 3: Scope C\nCharter: Allotment garden plot 12 in the Voorbeeld garden association."
+          }
+        ]
+      },
+      "expect": {
+        "scope_id": 2
+      }
+    },
+    {
+      "input": {
+        "item": "The school sends the schedule for the parent evenings.",
+        "default_scope": 1,
+        "scopes": [
+          {
+            "id": 1,
+            "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+          },
+          {
+            "id": 2,
+            "context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nRules:\n- Invoices from supplier.example.com belong here\nFacts:\n- The accountant is Example Accountants"
+          },
+          {
+            "id": 3,
+            "context": "## Scope 3: Scope C\nCharter: Allotment garden plot 12 in the Voorbeeld garden association."
+          }
+        ]
+      },
+      "expect": {
+        "scope_id": 1
+      }
+    },
+    {
+      "input": {
+        "item": "Weekly deals from shop.example.com!",
+        "default_scope": 1,
+        "scopes": [
+          {
+            "id": 1,
+            "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+          },
+          {
+            "id": 2,
+            "context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nRules:\n- Invoices from supplier.example.com belong here\nFacts:\n- The accountant is Example Accountants"
+          },
+          {
+            "id": 3,
+            "context": "## Scope 3: Scope C\nCharter: Allotment garden plot 12 in the Voorbeeld garden association."
+          }
+        ]
+      },
+      "expect": {
+        "scope_id": 1
+      }
+    }
+  ]
+}

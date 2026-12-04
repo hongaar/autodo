@@ -1,0 +1,409 @@
+"""Self-checks: agent deny rules, pre-commit hooks, CI workflow, dev container and the dev
+compose stack, third-party notices and the history scan (GRD-006, GRD-008 to GRD-012, DEV-001)."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any, cast
+
+import yaml
+
+DENY_TOOLS = ("Read", "Edit", "Write")
+DENY_PATHS = ("~/autodo-data/**", "~/.password-store/**", "~/.gnupg/**")
+REQUIRED_DENY_RULES = tuple(f"{tool}({path})" for path in DENY_PATHS for tool in DENY_TOOLS)
+
+# hook id -> text its entry must contain (None: any entry, e.g. a remote hook)
+REQUIRED_HOOKS: dict[str, str | None] = {
+    "gitleaks": None,
+    "guardrails": "tools.guardrails check",
+    "openspec-validate": "openspec validate --all --strict",
+    "spec-trace-static": "tools.spec_trace --static",
+}
+
+GATE_COMMAND = "tools.gate"
+DEV_WRAPPER = "scripts/dev"
+_USES = re.compile(r"^\s*-?\s*uses:\s*['\"]?(?P<ref>[^'\"\s#]+)")
+_SHA = re.compile(r"^[0-9a-f]{40}$")
+
+
+def check_settings(path: Path) -> list[str]:
+    try:
+        settings = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"{path}: cannot read settings: {exc}"]
+    deny = set(cast(list[str], settings.get("permissions", {}).get("deny", [])))
+    return [f"{path}: missing deny rule {rule}" for rule in REQUIRED_DENY_RULES if rule not in deny]
+
+
+def check_precommit(path: Path) -> list[str]:
+    try:
+        config = cast(dict[str, Any], yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    except (OSError, yaml.YAMLError) as exc:
+        return [f"{path}: cannot read pre-commit config: {exc}"]
+    hooks: dict[str, str] = {}
+    for repo in cast(list[dict[str, Any]], config.get("repos", [])):
+        for hook in cast(list[dict[str, Any]], repo.get("hooks", [])):
+            hooks[str(hook.get("id"))] = str(hook.get("entry", ""))
+    problems: list[str] = []
+    for hook_id, needle in REQUIRED_HOOKS.items():
+        if hook_id not in hooks:
+            problems.append(f"{path}: missing pre-commit hook {hook_id}")
+        elif needle is not None and needle not in hooks[hook_id]:
+            problems.append(f"{path}: hook {hook_id} must run '{needle}'")
+    return problems
+
+
+def check_ci(path: Path) -> list[str]:
+    try:
+        text = path.read_text(encoding="utf-8")
+        workflow = cast(dict[Any, Any], yaml.safe_load(text) or {})
+    except (OSError, yaml.YAMLError) as exc:
+        return [f"{path}: cannot read workflow: {exc}"]
+    problems: list[str] = []
+
+    trigger_names = _triggers(workflow)
+    for required in ("push", "pull_request"):
+        if required not in trigger_names:
+            problems.append(f"{path}: workflow does not trigger on {required}")
+
+    runs_gate = False
+    for job in cast(dict[str, Any], workflow.get("jobs", {}) or {}).values():
+        for step in cast(list[dict[str, Any]], cast(dict[str, Any], job).get("steps", []) or []):
+            command = str(step.get("run", "")).strip()
+            if not _is_gate_step(command):
+                continue
+            runs_gate = True
+            if not command.startswith(f"{DEV_WRAPPER} "):
+                problems.append(
+                    f"{path}: gate step '{command}' does not run in the dev container "
+                    f"(run it through {DEV_WRAPPER})"
+                )
+    if not runs_gate:
+        problems.append(f"{path}: no step runs the gate command ({GATE_COMMAND})")
+
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        if "secrets." in line.split("#", 1)[0]:
+            problems.append(f"{path}:{lineno}: workflow references repository secrets")
+        if match := _USES.match(line):
+            ref = match["ref"]
+            if ref.startswith(("./", "docker://")):
+                continue
+            _, _, version = ref.partition("@")
+            if not _SHA.match(version):
+                problems.append(f"{path}:{lineno}: action {ref} is not pinned to a commit SHA")
+    return problems
+
+
+def _is_gate_step(command: str) -> bool:
+    return GATE_COMMAND in command or f"{DEV_WRAPPER} gate" in command
+
+
+def _triggers(workflow: dict[Any, Any]) -> set[str]:
+    # PyYAML (YAML 1.1) parses the bare key `on` as boolean True.
+    triggers = workflow.get("on", workflow.get(True, {}))
+    if isinstance(triggers, str):
+        return {triggers}
+    if isinstance(triggers, list):
+        return {str(t) for t in cast(list[Any], triggers)}
+    return {str(t) for t in cast(dict[Any, Any], triggers or {})}
+
+
+def check_workflow_triggers(workflows: Path) -> list[str]:
+    """GRD-009.d: no workflow runs on pull_request_target (it gets a write token on fork PRs)."""
+    problems: list[str] = []
+    for path in sorted([*workflows.glob("*.yml"), *workflows.glob("*.yaml")]):
+        try:
+            workflow = cast(dict[Any, Any], yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        except (OSError, yaml.YAMLError) as exc:
+            problems.append(f"{path}: cannot read workflow: {exc}")
+            continue
+        if "pull_request_target" in _triggers(workflow):
+            problems.append(f"{path}: workflow triggers on pull_request_target")
+    return problems
+
+
+# ── GRD-012 history secret scan ────────────────────────────────────────────
+
+HISTORY_SCAN = "gitleaks git"
+
+
+def _precommit_rev(path: Path, hook_id: str) -> str | None:
+    config = cast(dict[str, Any], yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    for repo in cast(list[dict[str, Any]], config.get("repos", [])):
+        if any(h.get("id") == hook_id for h in cast(list[dict[str, Any]], repo.get("hooks", []))):
+            return str(repo.get("rev", "")).removeprefix("v") or None
+    return None
+
+
+def check_history_scan(ci: Path, precommit: Path) -> list[str]:
+    try:
+        workflow = cast(dict[Any, Any], yaml.safe_load(ci.read_text(encoding="utf-8")) or {})
+        pinned = _precommit_rev(precommit, "gitleaks")
+    except (OSError, yaml.YAMLError) as exc:
+        return [f"{ci}: cannot read workflow: {exc}"]
+    for name, job in cast(dict[str, Any], workflow.get("jobs", {}) or {}).items():
+        steps = cast(list[dict[str, Any]], cast(dict[str, Any], job).get("steps", []) or [])
+        if not any(HISTORY_SCAN in str(step.get("run", "")) for step in steps):
+            continue
+        problems: list[str] = []
+        checkouts = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")]
+        if not checkouts or any(
+            cast(dict[str, Any], s.get("with") or {}).get("fetch-depth") != 0 for s in checkouts
+        ):
+            problems.append(f"{ci}: job {name} scans a shallow checkout (set fetch-depth: 0)")
+        env = {
+            str(k): str(v)
+            for k, v in cast(dict[Any, Any], cast(dict[str, Any], job).get("env") or {}).items()
+        }
+        if env.get("GITLEAKS_VERSION") != pinned:
+            problems.append(
+                f"{ci}: job {name} runs gitleaks {env.get('GITLEAKS_VERSION')},"
+                f" pre-commit pins {pinned}"
+            )
+        return problems
+    return [f"{ci}: no job runs '{HISTORY_SCAN}' over the full history"]
+
+
+# ── GRD-010 dev container ──────────────────────────────────────────────────
+
+DEVCONTAINER_JSON = ".devcontainer/devcontainer.json"
+DEVCONTAINER_FILES = ("Containerfile", DEVCONTAINER_JSON, DEV_WRAPPER)
+FORBIDDEN_REFERENCES = (
+    "autodo-data",
+    "anjofito-data",
+    "AUTODO_DATA_DIR",
+    "ANJOFITO_DATA_DIR",
+    ".password-store",
+    ".gnupg",
+    "docker.sock",
+    "podman.sock",
+    "SSH_AUTH_SOCK",
+)
+MOUNT_FLAGS = ("-v", "--volume", "--mount")
+WORKSPACE_SOURCE = "source=${localWorkspaceFolder}"
+_MOUNT_FLAG = re.compile(r"(?:^|\s)(-v|--volume|--mount)(?:[\s=]|$)")
+_JSONC_COMMENT = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', re.DOTALL)
+
+
+def load_jsonc(text: str) -> dict[str, Any]:
+    """Parse JSON with comments (devcontainer files allow ``//`` and ``/* */``)."""
+    stripped = _JSONC_COMMENT.sub(lambda m: m[0] if m[0].startswith('"') else "", text)
+    return cast(dict[str, Any], json.loads(stripped))
+
+
+DEV_STAGE = "dev"
+_FROM = re.compile(r"^\s*FROM\s+(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE)
+_COPY_FROM = re.compile(r"--from=(\S+)")
+
+
+def dev_stage_lines(text: str) -> set[int]:
+    """Line numbers of the Containerfile parts the dev image is built from (GRD-010.e).
+
+    That is the lines before the first ``FROM`` (global ``ARG``s), the ``dev`` stage, and every
+    stage it builds on or copies from, transitively. Other stages (``runtime``) don't count.
+    """
+    lines = text.splitlines()
+    stages: dict[str, tuple[int, int, str]] = {}  # name -> (first line, last line, base)
+    order: list[tuple[str, int, str]] = []
+    for number, line in enumerate(lines, start=1):
+        match = _FROM.match(line)
+        if match:
+            order.append((match.group(2) or f"#{len(order)}", number, match.group(1)))
+    first_from = order[0][1] if order else len(lines) + 1
+    for index, (name, start, base) in enumerate(order):
+        end = order[index + 1][1] - 1 if index + 1 < len(order) else len(lines)
+        stages[name] = (start, end, base)
+    wanted: set[str] = set()
+    pending = [DEV_STAGE] if DEV_STAGE in stages else [name for name, _, _ in order]
+    while pending:
+        name = pending.pop()
+        if name in wanted or name not in stages:
+            continue
+        wanted.add(name)
+        start, end, base = stages[name]
+        pending.append(base)
+        pending.extend(_COPY_FROM.findall("\n".join(lines[start - 1 : end])))
+    numbers = set(range(1, first_from))
+    for name in wanted:
+        start, end, _ = stages[name]
+        numbers.update(range(start, end + 1))
+    return numbers
+
+
+def _forbidden(rel: str, text: str) -> list[str]:
+    counted = dev_stage_lines(text) if rel == "Containerfile" else None
+    return [
+        f"{rel}:{lineno}: refers to {reference}, which the dev container must never see"
+        for lineno, line in enumerate(text.splitlines(), start=1)
+        for reference in FORBIDDEN_REFERENCES
+        if reference in line and (counted is None or lineno in counted)
+    ]
+
+
+def _check_devcontainer_json(rel: str, text: str) -> list[str]:
+    try:
+        config = load_jsonc(text)
+    except json.JSONDecodeError as exc:
+        return [f"{rel}: cannot parse: {exc}"]
+    problems: list[str] = []
+    if config.get("mounts"):
+        problems.append(f"{rel}: declares mounts; only the workspace may be mounted")
+    for arg in cast(list[Any], config.get("runArgs", []) or []):
+        flag = str(arg).split("=", 1)[0]
+        if flag in MOUNT_FLAGS:
+            problems.append(f"{rel}: runArgs passes {flag}; only the workspace may be mounted")
+    workspace_mount = config.get("workspaceMount")
+    if workspace_mount is not None and WORKSPACE_SOURCE not in str(workspace_mount):
+        problems.append(f"{rel}: workspaceMount must have {WORKSPACE_SOURCE} as its source")
+    return problems
+
+
+def _check_wrapper(rel: str, text: str) -> list[str]:
+    mounts: list[tuple[int, str]] = []
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        code = line.split("#", 1)[0]
+        if _MOUNT_FLAG.search(code):
+            mounts.append((lineno, code))
+    if not mounts:
+        return [f"{rel}: mounts nothing; it must mount the repository at /workspace"]
+    problems = [
+        f"{rel}:{lineno}: extra mount; the repository must be the only mount"
+        for lineno, _ in mounts[1:]
+    ]
+    lineno, code = mounts[0]
+    if "REPO_ROOT" not in code or ":/workspace" not in code:
+        problems.append(
+            f"{rel}:{lineno}: the mount must bind the repository ($REPO_ROOT:/workspace)"
+        )
+    return problems
+
+
+def check_devcontainer(root: Path) -> list[str]:
+    problems: list[str] = []
+    for rel in DEVCONTAINER_FILES:
+        path = root / rel
+        try:
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            problems.append(f"{rel}: missing dev container definition")
+            continue
+        problems.extend(_forbidden(rel, text))
+        if rel == DEVCONTAINER_JSON:
+            problems.extend(_check_devcontainer_json(rel, text))
+        elif rel == DEV_WRAPPER:
+            problems.extend(_check_wrapper(rel, text))
+    return problems
+
+
+# ── DEV-001 dev compose stack ───────────────────────────────────────────────
+
+DEV_COMPOSE = "compose.dev.yaml"
+DEV_SERVICE = "app"
+COMPOSE_FORBIDDEN = (
+    "autodo-data",
+    "anjofito-data",
+    ".password-store",
+    ".gnupg",
+    "docker.sock",
+    "podman.sock",
+    "SSH_AUTH_SOCK",
+)
+
+
+def _compose_forbidden(rel: str, text: str) -> list[str]:
+    return [
+        f"{rel}:{lineno}: refers to {reference}, which the dev stack must never see"
+        for lineno, line in enumerate(text.splitlines(), start=1)
+        for reference in COMPOSE_FORBIDDEN
+        if reference in line.split("#", 1)[0]
+    ]
+
+
+def _volume_parts(entry: object) -> tuple[str, str, str]:
+    """``(source, target, mode)`` of a short or long compose volume entry."""
+    if isinstance(entry, dict):
+        spec = cast(dict[str, Any], entry)
+        mode = "ro" if spec.get("read_only") else "rw"
+        return str(spec.get("source", "")), str(spec.get("target", "")), mode
+    parts = str(entry).split(":")
+    mode = parts[2] if len(parts) > 2 else "rw"
+    return parts[0], parts[1] if len(parts) > 1 else "", mode
+
+
+def _is_host_path(source: str) -> bool:
+    return source.startswith((".", "/", "~", "$"))
+
+
+def check_dev_compose(root: Path) -> list[str]:
+    """DEV-001.a, DEV-001.b: the dev stack runs the runtime image on the source only."""
+    rel = DEV_COMPOSE
+    try:
+        text = (root / rel).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return [f"{rel}: missing dev compose stack"]
+    problems = _compose_forbidden(rel, text)
+    try:
+        config = cast(dict[str, Any], yaml.safe_load(text) or {})
+    except yaml.YAMLError as exc:
+        return [*problems, f"{rel}: cannot parse: {exc}"]
+    services = cast(dict[str, Any], config.get("services") or {})
+    service = cast(dict[str, Any] | None, services.get(DEV_SERVICE))
+    if service is None:
+        return [*problems, f"{rel}: has no `{DEV_SERVICE}` service"]
+    build = service.get("build")
+    target = cast(dict[str, Any], build).get("target") if isinstance(build, dict) else None
+    if target != "runtime":
+        problems.append(f"{rel}: the {DEV_SERVICE} service must build the `runtime` target")
+    host_mounts: list[tuple[str, str, str]] = []
+    state_volume = False
+    for entry in cast(list[object], service.get("volumes") or []):
+        source, dest, mode = _volume_parts(entry)
+        if _is_host_path(source):
+            host_mounts.append((source, dest, mode))
+        elif dest == "/state":
+            state_volume = True
+    sources = [s for s, _, _ in host_mounts]
+    if len(host_mounts) != 1 or not sources[0].rstrip("/").startswith("./src"):
+        problems.append(f"{rel}: the only host path mounted must be ./src (found {sources})")
+    for source, _, mode in host_mounts:
+        if "ro" not in mode.split(","):
+            problems.append(f"{rel}: the mount of {source} must be read-only (:ro)")
+    if not state_volume:
+        problems.append(f"{rel}: /state must be a named volume")
+    raw_environment: object = service.get("environment") or {}
+    environment: dict[str, object]
+    if isinstance(raw_environment, list):
+        pairs = (str(e).split("=", 1) for e in cast(list[object], raw_environment))
+        environment = {p[0]: p[1] if len(p) > 1 else "" for p in pairs}
+    else:
+        environment = cast(dict[str, object], raw_environment)
+    if str(environment.get("AUTODO_DEV_RELOAD")) != "1":
+        problems.append(f"{rel}: the {DEV_SERVICE} service must set AUTODO_DEV_RELOAD=1")
+    for port in cast(list[object], service.get("ports") or []):
+        if not str(port).startswith("127.0.0.1:"):
+            problems.append(f"{rel}: port {port} must be published on 127.0.0.1 only")
+    return problems
+
+
+def check_notices(root: Path) -> list[str]:
+    """GRD-011: THIRD_PARTY_NOTICES matches the lock files and the bundled list."""
+    from tools.notices import check
+
+    return check(root)
+
+
+def selfcheck(root: Path) -> list[str]:
+    return [
+        *check_settings(root / ".claude" / "settings.json"),
+        *check_precommit(root / ".pre-commit-config.yaml"),
+        *check_ci(root / ".github" / "workflows" / "ci.yml"),
+        *check_workflow_triggers(root / ".github" / "workflows"),
+        *check_history_scan(
+            root / ".github" / "workflows" / "ci.yml", root / ".pre-commit-config.yaml"
+        ),
+        *check_notices(root),
+        *check_devcontainer(root),
+        *check_dev_compose(root),
+    ]

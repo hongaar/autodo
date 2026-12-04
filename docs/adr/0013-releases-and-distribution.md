@@ -1,0 +1,120 @@
+# ADR 0013: Releases, distribution and the autodo name
+
+- Status: proposed (step 5b, issue #64; needs owner approval through the step's OpenSpec changes)
+- Date: 2026-12-03
+- Amends: ADR 0005 ("Distribution" bullet)
+
+## Context
+After step 5 (mail slice) the owner wants to run a **stable build** with real data on their own laptop, next to
+the dev stack they keep developing in. Until now the image is built locally from the repo (ADR 0005), there is
+no version number (`0.0.0`), no changelog and no way to install, upgrade or remove the app without a checkout.
+
+The owner bought the domain **autodo.now**. The product is called **autodo**, and the project becomes open
+source in the same step (ADR 0014).
+
+Constraints from the constitution:
+- P1: no hosted autodo backend, and the app's own egress goes only to hosts that configured connections declare.
+- P8: the first stable release starts the quarterly manual drill and the per-step backup round-trip gate.
+- P14: the host provides only the container runtime. Starting the container and reading the setup token are the
+  only steps outside the UI.
+
+## Decision
+
+### 1. Name
+- Product, Python package, CLI, image and repo: `autodo`. Environment variables `AUTODO_*`, default data dir
+  `~/autodo-data`, database file `autodo.db`, mail labels under `autodo/`.
+- The vault's key-derivation and AAD strings (`autodo/…` in `core/vault.py`) are frozen wire constants from
+  1.0.0, whatever the product is called later (VLT-007).
+- autodo starts from a clean slate: there is no earlier state to detect or migrate (change `name-autodo`).
+
+### 2. Versions and channels
+- SemVer, tags `vX.Y.Z`. One source of truth: `version` in `pyproject.toml`. The app shows it in the UI footer
+  and in `/health`. The image carries it in the OCI labels.
+- Channels: `stable` (`vX.Y.Z`) and `next` (`vX.Y.Z-rc.N`). The dev stack runs from the working tree and is not
+  a channel.
+- **1.0.0 is the owner's declaration of the first stable release (P8).** It is preceded by `1.0.0-rc.N` builds
+  that the owner runs with real data.
+- Compatibility promise from 1.0.0: any 1.x image starts on state written by any earlier 1.x and migrates it
+  forward (Alembic). Starting an older image on newer state is refused. Breaking that promise needs a major
+  version.
+
+### 3. Changelog for humans
+- Each user-visible change adds one fragment `changelog.d/<change-id>.md` with a type (`new`, `better`, `fixed`,
+  `heads-up`) and one to three sentences written for the user ("You can now…"), not for developers. Fragments
+  avoid merge conflicts between parallel branches.
+- `/spec` writes the fragment when it archives a quick- or full-lane change. The gate fails when a branch
+  archives an OpenSpec change without a fragment. Tweak-lane work needs none.
+- At release, `tools.release` folds the fragments into `CHANGELOG.md` under the new version and deletes them.
+  The same text becomes the GitHub Release notes, the website's changelog page and the app's "What's new" panel
+  after an upgrade (read from the image, so no egress).
+
+### 4. Release pipeline
+- `uv run python -m tools.release prepare <version>` opens a release PR: version bump plus the compiled
+  changelog. The owner merges it, which keeps the release decision with the owner.
+- Merging a release PR tags `vX.Y.Z` from CI. The tag workflow runs, in order: the full gate in the dev
+  container, the runtime image build, `scripts/smoke`, the **upgrade test** (state written by the previous
+  release's image opens in the new image and passes the backup round-trip check), push to
+  `ghcr.io/hongaar/autodo` (`X.Y.Z`, `X.Y`, `X`, `stable` or `next`), keyless cosign signature with SBOM and
+  provenance attestations, the GitHub Release, and the website deploy.
+- `releases.json` on the website lists per channel the version, the image digest, the changelog anchor and the
+  launcher checksum. The launcher trusts digests from this file, not tags.
+- The first stable release builds `linux/amd64` only. `arm64` is backlog.
+
+### 5. The host launcher
+A single POSIX `sh` script, `autodo`, installed to `~/.local/bin`. It only drives the container runtime with
+the shared flag set from ADR 0005, so it adds nothing to what runs on the host (P14 amended to name it). It
+supports docker and podman on Linux and WSL2. Native Windows (`wslc`) and macOS come later.
+
+| Command | What it does |
+|---|---|
+| `curl -fsSL https://autodo.now/install.sh \| sh` | Checks the runtime, installs the launcher, then runs `autodo install` |
+| `autodo install [--channel stable\|next] [--port 8443] [--lan]` | Pulls the image by digest, creates the `autodo-state` volume, runs container `autodo` with `--restart unless-stopped`, waits for health, prints the URL and the setup token |
+| `autodo status` / `logs` / `start` / `stop` / `open` | What they say |
+| `autodo upgrade [--check] [--to X.Y.Z]` | Shows the changelog between versions. Then: stop, copy `autodo-state` to `autodo-state-pre-<old version>` (last two kept), run the new digest with the same flags, wait for health, and on failure restore the copy and the old digest automatically |
+| `autodo rollback` | Restores the last pre-upgrade copy and its image |
+| `autodo uninstall [--purge]` | Removes the container, images and launcher. Keeps the volume unless `--purge`, which asks the user to type the instance name and reminds them that only a backup and the recovery key bring the data back |
+| `autodo self-update` | Replaces the launcher with the checksummed one from `releases.json` |
+
+- The launcher keeps its settings (channel, port, LAN, extra mounts, runtime) in `~/.config/autodo/launcher.env`,
+  so an upgrade recreates the container with the same flags.
+- The update check is the launcher's, on the host, when the user runs it. **The app itself makes no update
+  calls** (P1). It only shows its own version and the bundled changelog.
+- Tests are pytest, like everything else. A fake `docker` on `PATH` records each invocation, and contract tests
+  prove the launcher calls only the declared runtime subcommands and never touches a volume it did not create.
+  One slow e2e test runs install, upgrade, failed-upgrade rollback and uninstall against real docker in CI.
+
+### 6. Stable and dev side by side
+- Stable: container `autodo`, volume `autodo-state`, port 8443.
+- Dev: `compose.dev.yaml` moves to port 8444 and `autodo-dev-*` names, so both run at once.
+- Once real data exists, the `autodo-state` volume falls under the agent privacy rules: deny rules for its
+  location in `.claude/settings.json`, and agents never run the launcher against the `autodo` instance. Tests
+  use a throwaway instance name.
+
+### 7. The website
+- `site/` in the repo, rendered to static HTML by `tools.site` (Jinja2, already in the stack, plus a Markdown
+  renderer for the changelog). Pages: `/` (pitch, features, install snippet, three-step "how it works"),
+  `/install` (per-OS commands, upgrade, uninstall, verifying signatures), `/changelog`. Files: `install.sh`,
+  `releases.json`, `SHA256SUMS`.
+- No trackers, cookies, third-party fonts or scripts. Same strict CSP spirit as the app. The feature list names
+  only what the current stable release ships; planned work goes under a short "coming next" heading.
+- Hosted on GitHub Pages with the `autodo.now` apex domain, deployed by the release workflow and by a manual
+  dispatch for copy-only edits. Copy edits after launch are tweak-lane work.
+
+## Options considered
+- **release-please / semantic-release changelogs from commits.** Rejected: Conventional Commit subjects are
+  written for developers. The owner wants a changelog people enjoy reading.
+- **In-app self-upgrade through the runtime socket.** Rejected: mounting the docker socket gives the app root on
+  the host, and the update check would be app egress (P1).
+- **Native packages (deb/rpm, MSI, Homebrew).** Postponed: a script that only drives the container runtime
+  covers Linux and WSL2 today. Native packaging can wrap it later.
+- **A Python launcher.** Rejected: the host is not guaranteed to have Python (P14).
+- **Vercel or Cloudflare Pages for the site.** Not needed while GitHub Pages is free for a public repo
+  (ADR 0014). Either remains a fallback.
+
+## Consequences
+- A constitution change (`constitution: autodo, releases and the host launcher`, v1.4; change `constitution-autodo`): the name throughout, P14
+  names the launcher as the one host-side helper, P1 says that the website and the image registry are
+  distribution and not a hosted backend, and P8 ties "first stable release" to tag `v1.0.0`.
+- New capabilities: `platform/releases` (REL), `platform/launcher` (LCH), `site/website` (WWW).
+- From 1.0.0 every roadmap step also needs the backup round-trip test for its data, and the quarterly manual
+  drill starts. The first drill uses the launcher: clean machine, `install.sh`, restore from the wizard.

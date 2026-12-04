@@ -1,0 +1,177 @@
+# Integrations
+
+Status: researched 2026-11-29, updated for constitution v1.0 on 2026-12-02. **Treat every claim as "verify
+before relying on it".** When an adapter's spec is
+written, re-check its row against the vendor docs and update this table.
+
+Order of preference per source: (1) official API or PSD2 aggregator, (2) a structured export dropped into the
+inbox, (3) the browser-fetch harness (read-only, opt-in, see constitution P7).
+
+| Institution | 1. API / aggregator | Auth & renewal | 2. Export fallback | 3. Computer use? | Recommendation |
+|---|---|---|---|---|---|
+| **ABN AMRO** (current/savings) | Enable Banking covers ABN AMRO. Credit cards are **not** in PSD2 scope ([EB NL][eb-nl]) | Redirect + SCA. Consent is valid for at most 180 days: the EBA RTS change, which Dutch banks applied in Jul 2023 ([ASN AIS doc][asn-ais]). Warn 14 days ahead. | PDF, TXT, MT940, XLS, **CAMT.053**, up to 18 months back ([ABN download][abn-dl]) | No | Phase 1: CAMT.053 drop. Phase 2: Enable Banking for daily sync, keeping CAMT for backfill. |
+| **Triodos** (current/savings) | Enable Banking covers it, using a redirect flow with SCA in the Triodos app ([EB NL][eb-nl]) | Same as above, ≤180 days | MT940, **CAMT.053** ([Yuki][yuki-tri], [Informer][inf-tri]) | No | Enable Banking + CAMT backfill. |
+| **Wise Business** | Own API. A personal token created on the business profile works for balances. The statement endpoint accepts a personal token in JSON/CSV/PDF, but UK/EEA profiles need **SCA every 90 days**, and viewing statements in the app or web counts toward that ([statement API][wise-stmt]). Older docs say personal-token statement access is blocked in the EU/UK ([personal tokens][wise-pt], [SCA][wise-sca]), so **verify** this. We don't use Enable Banking's free mode for business profiles. | Token doesn't expire (verify). The 90-day SCA window is a connection-health warning. | Statement export from the web app (CSV/PDF/CAMT.053: **verify**) | No | Token for balances. Try API statements, and fall back to a monthly statement drop with an "SCA needed" warning. |
+| **Revolut Business** | **Own Business API** with READ scope. OAuth with a private-key JWT client assertion. Access token lasts 40–60 min, plus a refresh token (the docs conflict on whether it expires) ([Revolut][rev]) | Refresh automatically. Re-auth if the refresh token expires. Revolut recommends migrating to API keys (verify). | CSV/PDF statement (verify) | No | Revolut Business API. Avoid Enable Banking here: its restricted mode is for the **personal use of private individuals**, and business use counts as "evaluation only" ([EB terms][eb-terms]). |
+| **Trading 212** | Official Public API (beta): read-only key permissions, optional IP allowlist, cash, positions and history, plus **CSV report export**. Invest/ISA accounts only. Some endpoints allow about 1 request per 2 s ([docs][t212], [key help][t212-key]) | Static key. Rotate yearly (our policy). | CSV export from the app | No | API with a read-only key. Confirm that CSV report export works with read-only permissions. |
+| **Peaks** (personal and business investment accounts) | No public API found. Peaks offers a *Zakelijke Beleggingsrekening*, opened from a personal account ([Peaks BV][peaks-bv], [bank.nl][peaks-zak]) | — | Unclear: in-app overviews or PDF (**verify in the app**) | Maybe later (Peaks is app-first) | Monthly manual valuation snapshot, plus PDF parsing if a PDF is available. A 31 Dec snapshot is required for the year-end package. Deposits are linked to bank transactions. |
+| **ABP** | No API found | DigiD (human only) | Yearly UPO PDF via MijnABP ([ABP][abp]) | **No**: DigiD is never automated | Use mijnpensioenoverzicht instead. Use the ABP PDF only for detail. |
+| **mijnpensioenoverzicht.nl** | No API. **Download as PDF and/or XML** ([MPO][mpo]) | DigiD (human) | XML (preferred), PDF | No | Yearly XML drop per person. It covers ABP and the other funds in one file. |
+| **Property / mortgage / loans** | — | — | Lender's annual statement PDF, WOZ notice | No | Manual-assets capability: valuations and liabilities, with mortgage repayments linked from bank transactions. |
+| **Proton Mail** | No public mail API. **Proton Mail Bridge** (paid plan) provides local IMAP/SMTP. It officially supports Ubuntu LTS and needs a secret-service or `pass` keyring ([Bridge for Linux][bridge]). A headless `--cli` mode is reported (verify) ([Mailpilot][mailpilot]) | Log in to Bridge once, then the session persists | Proton's export tool (.eml) for a one-off backfill | No | Bridge in WSL with `pass`. Rejected: hydroxide (unofficial, IMAP still work in progress). |
+
+## Enable Banking caveats (verify before Phase 2)
+- Restricted mode only fetches accounts linked to the application, and the number of linked accounts may be
+  capped ([linked accounts][eb-linked]).
+- Setting up a second application replaces the first, so use one app per household ([Actual Budget
+  notes][actual-eb]). Whether a second person's personal accounts may be linked to the same app needs
+  checking against EB's terms.
+- EB's restricted mode is for personal use, so business accounts use their own API or an export (Revolut
+  Business, Wise Business, Peaks) unless the user has a paid EB contract. Personal and shared accounts (for
+  example ABN AMRO and Triodos) fit EB's personal-use terms.
+
+## Backup transport (Proton Drive)
+- **Official Proton Drive Windows client**, syncing the folder that holds the restic repo. It mirrors deletes,
+  so `restic prune` stays consistent. This is the primary transport.
+- **Official Proton Drive CLI** (v0.9.0, Oct 2026). It runs one-shot uploads and downloads and keeps its
+  credentials in `pass` ([download][pd-cli], [offsite guide][pd-guide]). We use it for restores and drills.
+- **Rejected:** rclone's `protondrive` backend, which is still beta and has reliability complaints ([forum][rclone-pd]).
+
+## Mailbox actions (constitution v1.0, P3 and P16)
+Mail is no longer read-only. The assistant may change the mailbox in the ways its adapter declares as
+`external_reversible` (ADR 0010). For IMAP (Proton Bridge first, roadmap step 5) the contract suite allows only:
+- **Fetching without side effects:** `BODY.PEEK[]`, so fetching never sets `\Seen` by itself.
+- **`SELECT`** of a swept mailbox or a declared target, only in a writing session (reading keeps `EXAMINE`).
+- **`STORE`** of the declared flags (`\Seen` and declared keywords), as `±FLAGS.SILENT`.
+- **`COPY` / `MOVE`** to declared targets. Proton labels appear as IMAP folders under `Labels/`, and copying a
+  message there applies the label. Folders appear under `Folders/`, and `Archive` is a system folder (see
+  "Proton Bridge over IMAP" below).
+- **`CREATE`** of labels and folders under the declared prefixes.
+
+Never `EXPUNGE`, `DELETE`, `RENAME`, `APPEND` or SMTP. If the server doesn't advertise `MOVE`, moves are turned
+off rather than emulated with `EXPUNGE`. Implemented by change `mail-triage` (specs `mail/mailbox-actions`,
+`mail/triage`); the guard is `WriteGuard` in `adapters/mail/imap.py`.
+
+## Proton Bridge over IMAP (spike #25, 2026-12-04)
+Read from the source of `ProtonMail/proton-bridge` and `ProtonMail/gluon` (main branch). Claims marked
+*reported* still need a live check against a running Bridge (issue #77).
+- **Listen address:** fixed at `127.0.0.1`. Only the port and SSL/STARTTLS can be changed (`change imap-port`,
+  `imap-security` in `--cli`). Defaults: IMAP `1143` with STARTTLS.
+- **Reaching it from the container:**
+  - Podman with pasta (Linux default): `host.containers.internal` maps to the host's own address, not its
+    loopback. `--network pasta:-T,1143` forwards the container's `127.0.0.1:1143` to the host's loopback.
+    This is the recommended setup.
+  - Docker Engine on Linux: `host-gateway` is the docker0 address, so use `--network host` or a `socat` relay.
+  - Docker Desktop and Podman Desktop (Windows, macOS): `host.docker.internal` / `host.containers.internal`
+    reach the host's localhost (*reported*).
+- **Certificate:** self-signed, valid 20 years, issued for `127.0.0.1` only. Pin its fingerprint rather than
+  checking the host name. `cert export` in `--cli` exports it. LOGIN is not refused before STARTTLS, so the
+  client must insist on TLS itself.
+- **Credentials:** the IMAP password is a per-account password that Bridge generates (`info` in `--cli`), not the
+  Proton password. Combined mode has one login, split mode one per address.
+- **Capabilities:** `IMAP4rev1 UNSELECT UIDPLUS MOVE ID IDLE STARTTLS AUTH=PLAIN`. No CONDSTORE/QRESYNC and no
+  SPECIAL-USE capability, but `LIST` still returns `\Archive`, `\Sent`, `\Trash`, `\Junk`, `\Drafts`,
+  `\All` and `\Flagged`. Find mailboxes by attribute: names come from the API and may be localised.
+- **Mailboxes:** INBOX, Drafts, Sent, Starred, Archive, Spam, Trash, All Mail (visible by default) and
+  Scheduled; `Folders` and `Labels` are `\Noselect`. All Mail holds every message again, so it is never swept.
+- **Labels:** `COPY` to `Labels/X` adds the label and leaves the message where it was. `MOVE` from INBOX to a
+  label behaves like COPY; `MOVE` out of a label removes the label; `MOVE` to a folder or system mailbox is
+  exclusive. Prefer COPY for labels.
+- **CREATE:** `Labels/X` creates a label (no nesting); `Folders/A/B` creates a folder whose parent must exist;
+  top-level names are refused.
+- **Never:** `\Deleted` + EXPUNGE removes a label in a label mailbox but **deletes permanently** in Trash or
+  Drafts. Our contract never sends EXPUNGE anyway.
+- **Flags:** `\Seen` syncs as read/unread; `\Flagged` is the Starred label.
+- **UIDs:** gluon assigns them locally, and UIDVALIDITY is time-based, so a resync, repair, re-login or reinstall
+  renumbers everything. Every message carries `X-Pm-Internal-Id`, Proton's own id, but autodo stays general
+  IMAP (decided 2026-12-04) and keys on Message-ID instead, since Bridge offers no `OBJECTID`.
+- **Headless:** `--cli` and `--noninteractive` exist; on Linux Bridge still needs `pass` or secret-service.
+
+## Other mail providers (roadmap step 10, verify each before its adapter spec)
+Proton through Bridge stays the default. Other providers are adapters behind `MailSource`, with the same declared
+actions where the provider supports them:
+- **Generic IMAP** (Fastmail, a hosting provider's mailbox, and so on): the same adapter and contract as Proton
+  Bridge.
+- **Gmail:** the `Gmail` preset (change `mail-source`) uses plain IMAP on `imap.gmail.com:993` with an app
+  password, which needs 2-Step Verification; some Workspace domains turn app passwords off (verify). IMAP with
+  OAuth needs the full-access `https://mail.google.com/` scope. The Gmail API's
+  `gmail.modify` scope covers labels and read state without allowing permanent deletion, and `gmail.readonly`
+  covers reading only. Prefer the API with the narrowest scope the declared actions need.
+- **Microsoft 365 / Outlook.com:** IMAP OAuth (`IMAP.AccessAsUser.All`) is full access. Microsoft Graph has
+  `Mail.Read` and `Mail.ReadWrite`, so prefer Graph with the narrowest scope.
+- Each adapter declares its hosts, and keeps its tokens in the vault (ADR 0006).
+
+## Other backup targets (constitution P8 v1.0, ADR 0003 amendment)
+restic encrypts before anything leaves the machine, so the provider only ever stores ciphertext.
+- **Any sync folder:** OneDrive, Google Drive, Dropbox and the like work exactly like the Proton Drive folder
+  today, as long as the client mirrors deletes and keeps files on the device. The drill download step is per
+  provider.
+- **restic-native backends:** SFTP to a NAS, S3-compatible storage, Backblaze B2 or a `rest-server`. restic talks to
+  them itself, so the backup connection declares their hosts and the credentials go in the vault.
+
+## OCR (Phase 3, picked by ADR)
+Everything runs locally. Candidate: **OCRmyPDF** with **Tesseract** and the `nld` and `eng` language packs, from
+the distro packages in WSL. It adds a text layer to scanned PDFs (PDF/A output), deskews and rotates pages, and
+leaves born-digital PDFs alone. Photos (JPEG/PNG/HEIC) are converted to PDF first. The ADR should compare it with
+a local-model OCR path on Ollama, judged on a synthetic set of Dutch letters.
+
+Scanning hardware is up to the user. Anything that can write PDFs into `inbox/scans/` works: a scanner's
+scan-to-folder (SMB share on the Windows host), or a phone-scan app that saves into a folder the Windows host
+syncs. Avoid scan apps that upload to their own cloud first (P1).
+
+## Calendars (Phase 6)
+| Calendar | Subscribe by URL | Import `.ics` | Write API | Fit |
+|---|---|---|---|---|
+| **Proton Calendar** | Yes, but fetched by Proton's servers, which can't reach a LAN-only feed | Yes | No public API or CalDAV (verify) | `.ics` file import |
+| **Google Calendar** | Yes, fetched by Google's servers: same problem | Yes | Calendar API (verify scopes) | `.ics` import. API push only if P1 is changed to allow it. |
+| **Apple Calendar, Thunderbird, DAVx⁵ on Android** | Yes, fetched by the device itself, so the LAN feed works while at home | Yes | CalDAV (needs a CalDAV server) | LAN feed |
+
+## Accounting (file delivery to the administrator)
+autodo never files anything. It hands the administrator a package of files. The first target is **Exact
+Online**, which imports files. The package contains UBL invoices, CAMT.053 bank statements, and CSV/XLSX
+registers with PDFs. Import formats (UBL version, CAMT or MT940, how ICP data is delivered) differ per
+administrator, so they are settings, not constants. Twinfield is kept as a possible future
+adapter ([Twinfield bank link][tw-bank], [Twinfield UBL][tw-ubl]).
+
+## Local LLM runtime (laptops without a discrete GPU)
+Local models are optional connections, tied to their machine and routed per workload (ADR 0008). The baseline is
+a laptop without a discrete GPU, for example an Intel Core Ultra with an integrated Arc GPU that shares system
+RAM.
+- **Plan:** run Ollama or LM Studio on the host, reached from the container through the host gateway. Use the
+  Vulkan GPU path, or CPU if that is unstable. Start with small models (3–8B, Q4). The spike in issue #26 measures
+  quality and speed for mail triage.
+- **Alternatives:** llama.cpp with Vulkan, SYCL or OpenVINO. There is a Panther Lake comparison of those backends
+  in [llama.cpp #23313][lcpp-ptl].
+- **Known risk:** garbage output from 3B+ models on an Arrow Lake iGPU has been reported ([llama.cpp
+  #19327][lcpp-bug]). The eval harness must catch this before any model is enabled.
+- **Throughput:** batch jobs (hourly mail triage, categorisation on import) don't need interactive speed.
+
+[wise-stmt]: https://docs.wise.com/api-reference/balance-statement/balancestatementget
+[peaks-bv]: https://www.peaks.com/nl/en/blog/zakelijk-beleggen-bv/
+[peaks-zak]: https://www.bank.nl/beleggingsrekening/brokers/peaks/peaks-zakelijke-beleggingsrekening/
+[lcpp-ptl]: https://github.com/ggml-org/llama.cpp/discussions/23313
+[lcpp-bug]: https://github.com/ggml-org/llama.cpp/issues/19327
+
+[eb-nl]: https://enablebanking.com/docs/markets/nl/
+[eb-terms]: https://enablebanking.com/terms
+[eb-linked]: https://enablebanking.com/docs/api/linked-accounts/
+[eb-cl]: https://enablebanking.com/blog/2025/07/10/changelog-june-2025
+[actual-eb]: https://actualbudget.org/docs/advanced/bank-sync/enable-banking
+[asn-ais]: https://openbanking.asnbank.nl/build/image/pdf/api_psd2_ais_v1.25.pdf
+[abn-dl]: https://www.abnamro.nl/en/personal/payments/credit-and-debit-transactions/download.html
+[yuki-tri]: https://support.yuki.nl/en/support/solutions/articles/80000786202-triodos-bank-export-files
+[inf-tri]: https://www.informer.nl/koppelingen/banken/triodos
+[wise-pt]: https://docs.wise.com/api-docs/features/authentication-access/personal-tokens
+[wise-sca]: https://docs.wise.com/api-docs/guides/strong-customer-authentication-2fa/personal-token-sca
+[rev]: https://developer.revolut.com/docs/guides/manage-accounts/get-started/make-your-first-api-request
+[t212]: https://docs.trading212.com/api.md
+[t212-key]: https://helpcentre.trading212.com/hc/en-us/articles/14584770928157-Trading-212-API-key
+[abp]: https://abp.nl/content/dam/abp/documenten/handleidingen-magazines/reading-guide-mijnabp.pdf
+[mpo]: https://www.mijnpensioenoverzicht.nl/downloads-pensioenoverzicht
+[bridge]: https://proton.me/support/bridge-for-linux
+[mailpilot]: https://metal0.github.io/mailpilot/docs/email-providers/protonmail
+[pd-cli]: https://proton.me/download/drive/cli/index.html
+[pd-guide]: https://proton.me/blog/offsite-backup
+[rclone-pd]: https://forum.rclone.org/t/proton-drive-unable-sync-copy-anything/52556
+[tw-bank]: https://www.wolterskluwer.com/nl-nl/expert-insights/efficienter-boekhouden-met-een-bankkoppeling
+[tw-ubl]: https://www.wolterskluwer.com/nl-nl/solutions/tax-accounting-software/content-suite/productblog/verstuur-facturen-in-ubl

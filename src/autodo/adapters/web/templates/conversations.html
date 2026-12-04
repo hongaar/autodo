@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{# The conversation list beside one conversation (CHT-009). The chat body is the side panel's;
+   chat.js runs it here too, and without JavaScript its form still posts on its own. #}
+{% block title %}{{ view.conversation.title if view else "New chat" }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Assistant", "/assistant"), ("Conversations", "/conversations")]) }}{% endblock %}
+{% block heading %}<span data-chat-heading>{{ view.conversation.title if view else "New chat" }}</span>{% endblock %}
+{% block content %}
+<div class="chat-workspace" data-chat-workspace data-conversation="{{ current if current is not none else '' }}">
+  <nav class="chat-list" aria-label="Your conversations">
+    <a href="/conversations" class="btn btn-sm chat-list-new" data-chat-new>{{ ui.icon("square-pen") }}New chat</a>
+    <label class="w-full"><span class="sr-only">Search conversations</span><input type="search" name="q" class="input input-sm w-full" data-chat-search placeholder="Search conversations"></label>
+    <div class="chat-list-items" data-chat-history-list>{% with on_page = true %}{% include "_chat_history.html" %}{% endwith %}</div>
+  </nav>
+  <section class="chat-page-main" aria-label="Conversation" data-chat-main>{% include "_chat_panel.html" %}</section>
+  {% if not view %}<noscript>{# Without JavaScript the scope menu can't open: a plain form instead (CHT-008.d). #}
+  <form method="post" action="/chat/messages" class="vstack panel panel-body" data-testid="new-chat-form">
+    <label class="field-x"><span class="label-text">Area</span><select name="scope_id" class="select">{% if scope_id is none %}<option value="">Choose an area</option>{% endif %}{% for id, name in scopes %}<option value="{{ id }}"{% if id == scope_id %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    <label class="field-x"><span class="label-text">Message</span><textarea name="text" rows="2" maxlength="4000" class="textarea wide"></textarea></label>
+    <div><button type="submit" class="btn btn-primary btn-sm">{{ ui.icon("send") }}Send</button></div>
+  </form></noscript>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}AI models{% endblock %}
+{% block content %}
+<div class="vstack">
+{% if connections %}
+{{ ui.page_intro("The AI models the assistant may use. Each one only ever talks to its own address.") }}
+<section class="panel"><div class="panel-body py-2">
+<ul class="rows connections">
+  {% for c in connections %}
+  <li class="connection-row items-start" data-connection="{{ c.name }}" data-enabled="{{ 'true' if c.enabled else 'false' }}">
+    <div class="row-main">
+      <a class="row-title text-base-content" href="/connections/{{ c.id }}">{{ c.name }}</a>
+      <span class="row-meta">{{ class_label(c.model_class) }} · model {{ c.model }}{% if c.api_key %} · key saved{% endif %} · <span class="binding">{% if c.tied_instance_id is none %}every computer{% elif here[c.id] %}this computer{% else %}{{ not_here }}{% endif %}</span></span>
+      {% if c.last_test_at %}<span class="row-meta">{{ c.last_test_message }}, tested {{ when(c.last_test_at) }}</span>{% endif %}
+      {{ ui.tech([("Address", c.host), ("Protocol", c.kind), ("Class", c.model_class.value), ("Price in per million tokens", price(c.price_in_micro) or "–"), ("Price out per million tokens", price(c.price_out_micro) or "–"), ("Binding", "portable" if c.tied_instance_id is none else ("tied to this instance" if here[c.id] else not_here))]) }}
+    </div>
+    <span class="last-test">{% if not c.enabled %}{{ ui.status("none", "Off") }}{% elif c.last_test_at %}{% if c.last_test_ok %}{{ ui.status("ok", "Reachable") }}{% elif c.last_test_message.startswith("answered") %}{{ ui.status("fail", "Answer not usable") }}{% else %}{{ ui.status("fail", "Not reachable") }}{% endif %}{% else %}{{ ui.status("warn", "Not tested yet") }}{% endif %}</span>
+    <div class="row-side">
+      {% if here[c.id] %}
+      <form method="post" action="/connections/{{ c.id }}/enabled" class="inline" data-testid="switch"><input type="hidden" name="enabled" value="{{ '' if c.enabled else 'on' }}"><button type="submit" class="btn btn-sm" aria-pressed="{{ 'true' if c.enabled else 'false' }}" title="{{ 'The assistant may use this model. Switch it off to keep it without using it.' if c.enabled else 'Switched off: the assistant does not use this model.' }}">{{ ui.icon("power") }}{{ "Switch off" if c.enabled else "Switch on" }}</button></form>
+      <form method="post" action="/connections/{{ c.id }}/test" class="inline"><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}Test</button></form>
+      <a class="btn btn-sm" href="/connections/{{ c.id }}">{{ ui.icon("pencil") }}Edit</a>
+      {% endif %}
+      <a class="btn btn-sm btn-ghost" href="/scores#model-{{ slug(c.name) }}" data-scores-link>{{ ui.icon("activity") }}How well it does</a>
+      {{ ui.confirm_form("/connections/" ~ c.id ~ "/remove", "Remove", "Remove " ~ c.name ~ "?", "AI tasks that use this model switch to another one, or wait until you add one. Its usage history stays.", "Remove AI model") }}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+</div></section>
+<details class="tech" data-testid="tech"><summary>Addresses in use</summary>
+<ul class="hosts tech-body m-0 list-none p-0">
+{% for host, names in hosts %}<li data-host="{{ host }}">{{ host }}: {{ names | join(", ") }}</li>{% endfor %}
+</ul></details>
+{% else %}
+{% call ui.empty("bot", "No AI model yet", "The assistant needs an AI model before it can do anything. Add one that runs on this computer for the most privacy, or an online one for the best answers.") %}
+<a href="#add" class="btn btn-primary">{{ ui.icon("plus") }}Add your first AI model</a>
+{% endcall %}
+{% endif %}
+
+{% if mail_connections %}
+<section class="panel mail-connections"><div class="panel-body">
+  <h2 class="section-title">Mail connections</h2>
+  <ul class="rows">
+  {% for m in mail_connections %}<li class="mail-connection-row" data-mail-connection="{{ m.name }}"><div class="row-main"><a class="row-title text-base-content" href="/mailboxes">{{ m.name }}</a><span class="row-meta">Mail · {{ m.host }}:{{ m.port }} · {% if m.tied_instance_id == instance_id %}this computer{% else %}{{ not_here }}{% endif %}</span></div></li>{% endfor %}
+  </ul>
+</div></section>
+{% endif %}
+
+<section class="panel" id="add"><div class="panel-body">
+  <h2 class="section-title">Add an AI model</h2>
+  {{ ui.errors_summary(errors) }}
+  {% set chosen = form.preset or "ollama" %}
+  <form method="post" action="/connections" class="add-connection vstack">
+    {% call ui.field("connection_kind", "preset") %}
+    <fieldset class="choices presets" id="preset">
+      <legend class="sr-only">{{ HELP.connection_kind.label }}</legend>
+      {% for p in presets %}{{ ui.choice("preset", p.key, chosen == p.key, p.title, p.description, "preset-" ~ p.key) }}{% endfor %}
+    </fieldset>
+    {% endcall %}
+    <div class="other-only vstack">
+      {% call ui.field("other-url", "other-url", errors.get("base_url"), label="Address of the service", hint="For example https://llm.example.com/v1, as the service's documentation gives it.") %}
+      <input id="other-url" name="other_url" class="input" value="{{ form.base_url if chosen == 'other' else '' }}" data-required-for="other"{% if errors.get('base_url') %} aria-invalid="true"{% endif %}>
+      {% endcall %}
+      <label class="field-x"><span class="label-text">Protocol</span><select name="kind" class="select w-60">{% for k in kinds %}<option value="{{ k }}"{% if form.kind == k %} selected{% endif %}>{{ {"openai_compatible": "OpenAI-compatible", "anthropic": "Anthropic"}.get(k, k) }}</option>{% endfor %}</select></label>
+    </div>
+    {% call ui.field("connection-name", "connection-name", label="Name", hint="Any name that tells you which one this is, for example laptop-ollama.") %}
+    <input id="connection-name" name="name" class="input" value="{{ form.name or '' }}" required>
+    {% endcall %}
+    {% call ui.field("model", "connection-model") %}
+    <input id="connection-model" name="model" class="input" value="{{ form.model or '' }}" required>
+    {% endcall %}
+    <div class="cloud-only">
+    {% call ui.field("model_class", "connection-class") %}
+    <select id="connection-class" name="model_class" class="select w-72">{% for c in classes %}<option value="{{ c }}"{% if (form.model_class or "cloud_small") == c %} selected{% endif %}>{{ class_label(c) }}</option>{% endfor %}</select>
+    {% endcall %}
+    {% call ui.field("api_key", "connection-key") %}
+    <input id="connection-key" name="api_key" type="password" autocomplete="off" class="input">
+    {% endcall %}
+    </div>
+    {% call ui.advanced(note="address and prices") %}
+      <div class="preset-only">
+      {% call ui.field("base_url", "connection-url") %}
+      <input id="connection-url" name="base_url" class="input" value="{{ form.base_url if chosen != 'other' else '' }}" placeholder="Filled in from the service you picked">
+      {% endcall %}
+      </div>
+      {% call ui.field("prices", "price-in", label="Price per million tokens sent (" ~ currency ~ ")") %}
+      <input id="price-in" name="price_in" value="{{ form.price_in or '' }}" inputmode="decimal" class="input w-40">
+      {% endcall %}
+      <label class="field-x"><span class="label-text">Price per million tokens received ({{ currency }})</span><input name="price_out" value="{{ form.price_out or '' }}" inputmode="decimal" class="input w-40"></label>
+    {% endcall %}
+    <div><button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Add AI model</button></div>
+  </form>
+</div></section>
+</div>
+{% endblock %}

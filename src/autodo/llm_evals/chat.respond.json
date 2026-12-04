@@ -1,0 +1,1122 @@
+{
+  "workload": "chat.respond",
+  "note": "Synthetic only: fictional people, example.com senders, neutral scope names (P11). Only the tools chosen count, not their inputs.",
+  "cases": [
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "When is bin day?"
+          }
+        ],
+        "tools": [
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of the scope and its ancestors for a text.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": []
+      }
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Thanks, that is all for now."
+          }
+        ],
+        "tools": [
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of the scope and its ancestors for a text.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": []
+      }
+    },
+    {
+      "input": {
+        "context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW.\nFacts:\n- The accountant is Example Accountants",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Who is our accountant?"
+          }
+        ],
+        "tools": [
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of the scope and its ancestors for a text.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": []
+      }
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Did we get any letters from school.example.com about the trip?"
+          }
+        ],
+        "tools": [
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of the scope and its ancestors for a text.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [
+          {
+            "tool": "memory.search"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW.\nFacts:\n- The accountant is Example Accountants",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Find the invoices from supplier.example.com."
+          }
+        ],
+        "tools": [
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of the scope and its ancestors for a text.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [
+          {
+            "tool": "memory.search"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Add our car to the household: a blue estate we call the Family car."
+          }
+        ],
+        "tools": [
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of the scope and its ancestors for a text.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [
+          {
+            "tool": "subject.create"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Jan Jansen is our neighbour; please keep track of him as a person."
+          }
+        ],
+        "tools": [
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of the scope and its ancestors for a text.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [
+          {
+            "tool": "subject.create"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "What do you know about subject 7?"
+          }
+        ],
+        "tools": [
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of the scope and its ancestors for a text.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [
+          {
+            "tool": "subject.read"
+          }
+        ]
+      }
+    }
+  ]
+}

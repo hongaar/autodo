@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Your account{% endblock %}
+{% block content %}
+<div class="vstack">
+<section id="theme" class="panel"><div class="panel-body">
+  <h2 class="section-title">{{ HELP.theme.label }}</h2>
+  <p class="muted m-0">{{ HELP.theme.hint }}</p>
+  <form method="post" action="/account/theme" class="vstack theme-form">
+    <fieldset class="choices">
+      <legend class="sr-only">{{ HELP.theme.label }}</legend>
+      {{ ui.choice("theme", "device", not viewer.theme, "Match my device", "Light by day, dark by night, as your device is set.", "theme-device") }}
+      {{ ui.choice("theme", "light", viewer.theme == "light", "Light", "Always light.", "theme-light") }}
+      {{ ui.choice("theme", "dark", viewer.theme == "dark", "Dark", "Always dark. Easier on the eyes at night.", "theme-dark") }}
+    </fieldset>
+    {{ ui.explain(HELP.theme.explain) }}
+    <div><button type="submit" class="btn btn-primary">Save appearance</button></div>
+  </form>
+</div></section>
+
+<section id="password" class="panel"><div class="panel-body">
+  <h2 class="section-title">Your password</h2>
+  <form method="post" action="/account/password" class="vstack">
+    {% call ui.field("own-password", "own-password", errors.get("password"), label="New password", hint="At least 12 characters. A short sentence is easy to remember.") %}
+    <input id="own-password" name="password" type="password" autocomplete="new-password" class="input wide" required>
+    {% endcall %}
+    {% call ui.field("own-password2", "own-password2", label="New password again", hint="") %}
+    <input id="own-password2" name="password2" type="password" autocomplete="new-password" class="input wide" required>
+    {% endcall %}
+    <div><button type="submit" class="btn btn-primary">Change password</button></div>
+  </form>
+</div></section>
+</div>
+{% endblock %}

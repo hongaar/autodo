@@ -1,0 +1,171 @@
+# mail/triage Specification
+
+## Purpose
+
+Sorting each new inbox mail into a scope and one of `noise`, `fyi`, `action` or `document` with the
+`mail.triage` workload, what an unsure or waiting answer does, and which mailbox tool requests each category
+leads to when tidying is on. Shown and corrected on the Mail pages.
+
+## Requirements
+
+### Requirement: MTR-001 New mail is placed and triaged
+After a sweep imports a message, the same `mail-sweep` run SHALL place it with `scope.assign` (SCP-007), starting from the connection's default scope, and then triage it with `mail.triage` into one of `noise`, `fyi`, `action` or `document`, with a confidence and a one-line reason. The triage request SHALL carry the scope's effective context. A mail SHALL be triaged once.
+
+#### Scenario: MTR-001.a A new mail is placed and triaged
+- **GIVEN** the scopes `Household` and `Example BV`, a connection with default scope `Household`, and a fake model that places the next mail in `Example BV` with confidence `0.9` and triages it `action` with confidence `0.9` and the reason `asks for a signed quote`
+- **WHEN** `mail-sweep` imports the mail
+- **THEN** the mail SHALL belong to `Example BV` with the category `action` and that reason, and its triage request SHALL have carried the effective context of `Example BV`
+
+#### Scenario: MTR-001.b Triaged once
+- **GIVEN** a triaged mail
+- **WHEN** `mail-sweep` runs again, and the same message arrives in `Sent`
+- **THEN** no further `scope.assign` or `mail.triage` call SHALL be made for it
+
+### Requirement: MTR-002 What the models are sent
+The `scope.assign` and `mail.triage` requests for a mail SHALL carry only its sender, recipients, cc, subject, date, attachment names and types, and the first 2000 characters of its text as shown on its page (HTML as text, MIN-008). They SHALL NOT carry the raw message, HTML or attachment contents. Redaction (RED) and the egress log (LLM-009) SHALL apply as for every call.
+
+#### Scenario: MTR-002.a The request is the summary only
+- **GIVEN** a mail with an HTML part holding the link `https://tracker.example.com/p.gif`, a text of 5000 characters and the attachment `invoice-2027-001.pdf`
+- **WHEN** it is triaged
+- **THEN** the request SHALL hold the first 2000 characters of the text and the attachment's name and type, and SHALL NOT hold any HTML markup, the rest of the text or the attachment's bytes
+
+### Requirement: MTR-003 The mail.triage workload
+The `mail.triage` workload SHALL be declared by the `mail` module (LLM-001) with profile `identifiers_and_entities`, its policy from the defaults (LLM-016) and a default threshold of `0.7`. It SHALL ship a synthetic eval set covering every category (MSC-002).
+
+#### Scenario: MTR-003.a The workload is declared
+- **WHEN** a user opens the AI tasks page
+- **THEN** it SHALL list `mail.triage` with the mode of the defaults and the threshold `0.7`
+
+#### Scenario: MTR-003.b The eval set covers every category
+- **WHEN** the evals of a model are run
+- **THEN** the `mail.triage` eval set SHALL be run, and it SHALL hold at least 3 synthetic cases of each of `noise`, `fyi`, `action` and `document`
+
+### Requirement: MTR-004 Unsure or waiting triage changes nothing
+An answer below the threshold, an invalid category or a waiting call SHALL leave the mail without a category, marked `needs review` with the reason, and SHALL NOT lead to any mailbox action. A waiting call SHALL be tried again on a later run. A user MAY set the category by hand.
+
+#### Scenario: MTR-004.a Low confidence
+- **GIVEN** a fake model that triages a mail `noise` with confidence `0.5`
+- **WHEN** the mail is imported
+- **THEN** the mail SHALL have no category, be marked `needs review` with `low confidence`, and no mailbox action SHALL be proposed or applied for it
+
+#### Scenario: MTR-004.b No model reachable yet
+- **GIVEN** no reachable model that the policy allows
+- **WHEN** a mail is imported, and a model becomes reachable before the next run
+- **THEN** the first run SHALL leave the mail `needs review` with the waiting reason, and the next run SHALL triage it
+
+### Requirement: MTR-005 Which mail is triaged
+Only mail imported from `INBOX` SHALL be categorised; mail only in the sent mailbox SHALL be placed but not categorised. Backfilled mail SHALL be placed and categorised, and SHALL get mailbox actions only when the backfill was confirmed with `Also tidy these`. One run SHALL triage at most 50 mails per connection, oldest first; the rest SHALL wait for the next run.
+
+#### Scenario: MTR-005.a Sent mail is only placed
+- **GIVEN** a connection that sweeps `Sent`
+- **WHEN** a message arrives only in `Sent`
+- **THEN** it SHALL be placed by `scope.assign`, and no `mail.triage` call SHALL be made for it
+
+#### Scenario: MTR-005.b Backfill is tidied only when asked
+- **GIVEN** a connection with mailbox actions on
+- **WHEN** a backfill of 12 messages is confirmed without `Also tidy these`, and later another backfill of 3 messages is confirmed with it
+- **THEN** all 15 SHALL be triaged, no mailbox action SHALL be proposed for the 12, and mailbox actions SHALL be proposed for the 3
+
+#### Scenario: MTR-005.c At most 50 per run
+- **GIVEN** 70 new messages in `INBOX`
+- **WHEN** `mail-sweep` runs twice
+- **THEN** the first run SHALL triage the 50 oldest and its message SHALL say `20 waiting for triage`, and the second run SHALL triage the other 20
+
+### Requirement: MTR-006 The end state of each category
+When mailbox actions are on (CON-012), a categorised `INBOX` mail SHALL lead to requests of the mailbox tools (MBX) for its scope, under that scope's autonomy (AUT-003): `noise`: mark read, move to the noise folder; `fyi`: scope label, mark read, move to the completed folder; `action`: scope label and `Action` label, left unread in `INBOX`; `document`: scope label and `Document` label, mark read, move to the completed folder.
+
+#### Scenario: MTR-006.a Noise
+- **GIVEN** mailbox actions on, `mail.mark_read` and `mail.move` at `act_with_undo` in `Household`
+- **WHEN** a mail in `Household` is triaged `noise`
+- **THEN** it SHALL be marked read and moved to the noise folder, and both actions SHALL be in the action log with the triage reason
+
+#### Scenario: MTR-006.b FYI and document
+- **GIVEN** mailbox actions on and every mailbox tool at `suggest` in `Household`
+- **WHEN** a mail in `Household` is triaged `fyi`, and another `document`
+- **THEN** the first SHALL have proposals for the label `Household`, mark read and the move to the completed folder, and the second the same plus the label `Document`
+
+#### Scenario: MTR-006.c Action stays in the inbox
+- **GIVEN** mailbox actions on and every mailbox tool at `act_with_undo` in `Example BV`
+- **WHEN** a mail in `Example BV` is triaged `action`
+- **THEN** it SHALL get the labels `Example BV` and `Action`, stay unread and stay in `INBOX`
+
+#### Scenario: MTR-006.d Mailbox actions off
+- **GIVEN** a connection with mailbox actions off
+- **WHEN** a mail is triaged
+- **THEN** it SHALL get a category, and no mailbox action SHALL be proposed or applied
+
+### Requirement: MTR-007 Category on the mail pages
+The Mail page SHALL show each mail's category, filter by category and by `needs review`, and the mail's page SHALL show the category, the reason, the model that answered, and the mail's pending proposals with `Approve all` and `Reject all`.
+
+#### Scenario: MTR-007.a Filtering by category
+- **GIVEN** a mail triaged `action`, one `noise` and one marked `needs review`
+- **WHEN** a user filters the Mail page on `action`, then on `needs review`
+- **THEN** only the matching mail SHALL be listed each time
+
+#### Scenario: MTR-007.b Approving a mail's proposals at once
+- **GIVEN** a mail with 3 pending proposals
+- **WHEN** a user presses `Approve all` on its page
+- **THEN** all 3 SHALL be approved and applied, each recorded as approved by that user
+
+### Requirement: MTR-008 Correcting the category
+A user SHALL be able to change a mail's category. The change SHALL be recorded as an episode `corrected` in the mail's scope (MEM-003), as feedback on the call and as a personal eval case (MSC-006, MSC-007), and the mail's pending mailbox proposals SHALL be replaced by those of the new category. Applied actions SHALL stay; a user undoes them from the action log.
+
+#### Scenario: MTR-008.a A corrected category
+- **GIVEN** a mail triaged `noise` by a local model, with pending proposals to mark it read and move it to the noise folder
+- **WHEN** `alex` sets its category to `action`
+- **THEN** the mail's scope SHALL get an episode `corrected` naming the mail, the call SHALL record `disagree` by `alex`, a personal eval case SHALL hold `action`, the two proposals SHALL be `rejected`, and the proposals of `action` SHALL be pending
+
+### Requirement: MTR-009 The run message
+The `mail-sweep` run message SHALL add, per connection, how many mails were triaged, how many wait for triage, and how many mailbox actions were applied, proposed and failed, leaving out counts of zero.
+
+#### Scenario: MTR-009.a Counts in the run message
+- **GIVEN** a connection `imap-test` with mailbox actions on, `mail.mark_read` at `act_with_undo` and `mail.move` at `suggest`
+- **WHEN** a run imports and triages 2 `noise` mails
+- **THEN** the run message SHALL be `imap-test: 2 new, 2 triaged, 2 actions applied, 2 proposed`
+
+### Requirement: MTR-010 Todos from action mail
+After a mail is categorised `action`, the `mail-sweep` run SHALL call the `mail.extract_actions` workload (declared by the `mail` module, profile `identifiers_and_entities`, policy from the defaults) with the mail's summary (MTR-002) and the scope's context. Each of the 1 to 3 todos it returns, with a title and an optional due date, SHALL be requested as `todo.create` following up the mail (TDO-003), with the answer's reason. It SHALL ship a synthetic eval set of at least 8 cases.
+
+#### Scenario: MTR-010.a An action mail gets a todo
+- **GIVEN** a fake model that triages `Quote for the new roof` as `action` and extracts the todo `Sign and return the quote` due `2027-02-15` with confidence `0.9`, and `todo.create` at `act_with_undo`
+- **WHEN** `mail-sweep` runs
+- **THEN** the todo SHALL be open in the mail's scope, follow up the mail, and the action SHALL carry the answer's reason
+
+#### Scenario: MTR-010.b An unsure answer only proposes
+- **GIVEN** the same mail and a fake model that extracts a todo with confidence `0.4`
+- **WHEN** `mail-sweep` runs
+- **THEN** the todo SHALL be a pending proposal, whatever the level of `todo.create`
+
+#### Scenario: MTR-010.c A waiting call is tried again
+- **GIVEN** no reachable model for `mail.extract_actions`
+- **WHEN** `mail-sweep` runs, a model becomes reachable, and it runs again
+- **THEN** no todo SHALL exist after the first run, and one SHALL after the second
+
+### Requirement: MTR-011 Filing mail
+After a mail is categorised `fyi`, `action` or `document`, each PDF attachment of it SHALL be requested as `archive.file` (ARC-002), and a `document` mail without one SHALL have its text filed instead. Other attachments of a `document` mail SHALL be filed without text until OCR exists. `noise` mail and mail only placed (MTR-005) SHALL not be filed. A waiting extraction SHALL be tried again on a later run.
+
+#### Scenario: MTR-011.a A document mail with an invoice
+- **GIVEN** a mail `Your invoice` with a PDF attachment, triaged `document`, and `archive.file` at `act_with_undo`
+- **WHEN** `mail-sweep` runs
+- **THEN** one document SHALL be filed from the attachment, with a `filed_from` link to the mail
+
+#### Scenario: MTR-011.b Noise is not filed
+- **GIVEN** a mail with a PDF attachment, triaged `noise`
+- **WHEN** `mail-sweep` runs
+- **THEN** no document SHALL be filed
+
+### Requirement: MTR-012 Followed-up action mail is completed
+When tidying is on (CON-012) and every todo that follows up an `action` mail is done or dismissed, the assistant SHALL request `mail.mark_read` and `mail.move` to the completed folder for it, under its scope's autonomy. Reopening a todo SHALL not move the mail back.
+
+#### Scenario: MTR-012.a The last todo is done
+- **GIVEN** an action mail in `INBOX` with two open todos, tidying on, and `mail.mark_read` and `mail.move` at `act_with_undo`
+- **WHEN** `alex` marks the first todo done, and then the second
+- **THEN** the mail SHALL stay unread in `INBOX` after the first, and be read in the completed folder after the second
+
+### Requirement: MTR-013 A mail moved back is a correction
+When a sweep finds in `INBOX` a mail that an applied `mail.move` had moved out of it, an episode `corrected` SHALL be recorded in its scope naming the mail and the move (MEM-003), `disagree` SHALL be recorded on its triage call (MSC-006), and no mailbox action SHALL be requested for that mail again.
+
+#### Scenario: MTR-013.a Moved back from the noise folder
+- **GIVEN** a mail triaged `noise` and moved to the noise folder by an applied `mail.move`
+- **WHEN** a user moves it back to `INBOX` in another mail app, and `mail-sweep` runs
+- **THEN** its scope SHALL get an episode `corrected` naming the mail, the triage call SHALL record `disagree`, the mail SHALL be imported once only, and no new action SHALL be requested for it

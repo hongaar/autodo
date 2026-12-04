@@ -1,0 +1,258 @@
+"""Synthetic data and the inventory of pages behind the login, for the web UI tests.
+
+``inventory`` lists every page a logged-in user can open. ``tests/integration/web/test_ui.py``
+checks
+it against the app's routes, so a new page that isn't listed here fails the suite instead of
+escaping the shell, glossary and accessibility checks.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from dataclasses import dataclass
+from pathlib import Path
+
+from autodo.adapters.llm.fake import FakeFactory
+from autodo.core.mail.parse import headers
+from autodo.core.objects import ObjectStore
+from autodo.health import HealthService
+from autodo.instance import Instance
+from autodo.mail import ADAPTER_VERSION
+from autodo.ports.mail import NewMail
+from tests.fixtures.instance import PASSWORD, claim
+from tests.fixtures.llm import LOCAL_URL, SUMMARY
+from tests.fixtures.synthetic.assistant import EXAMPLE
+from tests.fixtures.synthetic.mail import message
+from tests.integration.web.conftest import Site, _site  # pyright: ignore[reportPrivateUsage]
+
+SUMMARISE = dataclasses.replace(
+    SUMMARY,
+    name="example.summarise",
+    description="Summarises a synthetic message (tests only).",
+)
+
+
+@dataclass(frozen=True)
+class Ids:
+    household: int
+    garden: int
+    example_bv: int
+    letter: int
+    subject: int
+    action: int
+    conversation: int
+    connection: int
+    mailbox: int
+    mail: int
+    todo: int
+    document: int
+
+
+def populate(instance: Instance) -> Ids:
+    """Two top-level scopes and a child, an item, a subject, a proposal, a chat and a model."""
+    scopes = instance.scopes
+    household = scopes.add_scope("alex", "Household", None).id
+    garden = scopes.add_scope("alex", "Garden", household).id
+    example_bv = scopes.add_scope("alex", "Example BV", None).id
+    scopes.set_charter("alex", household, "A synthetic family of four.")
+    scopes.add_fact("alex", household, "Bin day is Tuesday")
+    letter = scopes.add_item("user:alex", household, "document", "A synthetic letter", "user")
+    car = instance.subjects.create("user:alex", household, "Family car", "car")
+    assert car is not None
+    instance.subjects.link("user:alex", letter, car, "about")
+    assistant = instance.assistant
+    assistant.set_level("alex", household, "example.tag", "suggest")
+    done = assistant.request(
+        "example.tag",
+        household,
+        {"item_id": letter, "tag": "urgent"},
+        "A synthetic reason.",
+        context_items=(letter,),
+    )
+    assert done.action_id is not None
+    conversation = instance.chat.start("alex", household, "A synthetic question")
+    llm = instance.llm
+    if llm.registry.get(SUMMARISE.name) is None:
+        llm.registry.register(SUMMARISE)
+    connection = llm.add_connection(
+        "alex", "laptop-ollama", "openai_compatible", LOCAL_URL, "m", "local", "", "", ""
+    )
+    mailbox, mail = _mail(instance, household)
+    todo, document = _followups(instance, household, mail)
+    return Ids(
+        household,
+        garden,
+        example_bv,
+        letter,
+        car,
+        done.action_id,
+        conversation,
+        connection.id,
+        mailbox,
+        mail,
+        todo,
+        document,
+    )
+
+
+def _followups(instance: Instance, household: int, mail: int) -> tuple[int, int]:
+    """A todo that follows up the mail and its PDF filed as an invoice, both by ``alex``."""
+    assistant = instance.assistant
+    todo = assistant.request(
+        "todo.create",
+        household,
+        {"title": "Collect the parcel", "due": "2026-12-03", "follows_up": mail},
+        actor="user:alex",
+    )
+    content = b"%PDF-1.4 synthetic"
+    fields = {"type": "invoice", "title": "Delivery note", "amount": "12.50", "currency": "EUR"}
+    filed = assistant.request(
+        "archive.file",
+        household,
+        {
+            "source_item": mail,
+            "file_key": "1:synthetic",
+            "filename": "delivery-note.pdf",
+            "mime": "application/pdf",
+            "object_sha": ObjectStore(instance.backend, instance.keys).put(content),
+            "size": len(content),
+            "fields": fields,
+        },
+        actor="user:alex",
+    )
+    assert todo.result is not None and filed.result is not None
+    return int(todo.result["todo_id"]), int(filed.result["document_id"])
+
+
+def _mail(instance: Instance, household: int) -> tuple[int, int]:
+    """A mailbox that is never swept, and one synthetic mail stored as a sweep would."""
+    mailbox = instance.mail.add_connection(
+        "alex", "home-mail", "127.0.0.1", "1143", "starttls", "alex@example.com",
+        "mail-test-pass-0123", str(household), True,
+    )  # fmt: skip
+    raw = message(
+        "Your parcel is on its way",
+        text="Hello Alex,\n\nYour synthetic parcel arrives on Tuesday.\n",
+        attachments=(("delivery-note.pdf", "application/pdf", b"%PDF-1.4 synthetic"),),
+    )
+    head = headers(raw)
+    sha = ObjectStore(instance.backend, instance.keys).put(raw)
+    by = instance.attribution("job:mail-sweep")
+    with instance.store.session() as session:
+        batch = session.add_batch(f"mail:{mailbox.id}", ADAPTER_VERSION, by)
+        item = session.add_mail(
+            NewMail(
+                mailbox.id, household, f"message-id:{head.message_id}", sha, head.message_id,
+                ADAPTER_VERSION, batch, head.date, head.sender, head.recipients, head.cc,
+                head.subject, head.date, len(raw), False,
+            ),
+            head.subject,
+            "mail:home-mail",
+            by,
+        )  # fmt: skip
+        session.add_location(mailbox.id, "INBOX", 1, 7, item)
+    return mailbox.id, item
+
+
+# Pages that existed before friendly-ui (UIX-002.a: same URL, at most two clicks from Home).
+def existing(ids: Ids) -> list[str]:
+    return [
+        "/",
+        "/proposals",
+        "/conversations",
+        f"/conversations/{ids.conversation}",
+        "/subjects",
+        f"/subjects/{ids.subject}",
+        f"/items/{ids.letter}",
+        "/scopes",
+        f"/scopes/{ids.household}",
+        f"/scopes/{ids.garden}",
+        f"/scopes/{ids.household}/memory",
+        f"/scopes/{ids.household}/context",
+        f"/scopes/{ids.household}/interview",
+        "/settings",
+        "/users",
+        "/connections",
+        f"/connections/{ids.connection}",
+        "/workloads",
+        "/tools",
+        "/scores",
+        "/keys",
+        "/audit",
+        "/actions",
+        f"/actions/{ids.action}",
+        "/egress",
+        "/health",
+        "/tls",
+    ]
+
+
+NEW = ["/account", "/settings/backups", "/settings/assistant", "/jump"]
+
+
+def rehaul_pages(ids: Ids) -> list[str]:
+    """Pages added by ui-rehaul: the Assistant, This computer and an area's settings."""
+    return ["/assistant", "/settings/computer", f"/scopes/{ids.household}/settings"]
+
+
+def mail_pages(ids: Ids) -> list[str]:
+    return ["/mail", f"/mail/{ids.mail}", "/mailboxes", f"/mailboxes/{ids.mailbox}"]
+
+
+def followup_pages(ids: Ids) -> list[str]:
+    return ["/todos", f"/todos/{ids.todo}", "/documents", f"/documents/{ids.document}"]
+
+
+def inventory(ids: Ids) -> list[str]:
+    return existing(ids) + NEW + mail_pages(ids) + followup_pages(ids) + rehaul_pages(ids)
+
+
+# GET routes that are not pages of the shell: login and setup flows, files and streams.
+NOT_PAGES = {
+    "/login",
+    "/recovery",
+    "/setup",
+    "/healthz",
+    "/jump.json",
+    "/settings/recovery-key",  # only while a new key waits for confirmation
+    "/tls/autodo-ca.pem",
+    "/tls/autodo-ca.crt",
+    "/chat/stream/{raw}",
+    "/chat/panel",  # the chat panel's body, loaded into every page (CHT-008)
+    "/chat/history",  # the chat panel's history (CHT-009)
+    "/mail/{raw}/attachments/{index}",  # a file download (MIN-008.a)
+    "/documents/{raw}/file",  # a file download (ARC-005)
+}
+
+# Templated routes and the inventory entry that stands for each.
+TEMPLATES = {
+    "/scopes/{raw}": "/scopes/",
+    "/scopes/{raw}/context": "/context",
+    "/scopes/{raw}/interview": "/interview",
+    "/scopes/{raw}/memory": "/memory",
+    "/scopes/{raw}/settings": "/scopes/",
+    "/connections/{raw}": "/connections/",
+    "/actions/{raw}": "/actions/",
+    "/items/{raw}": "/items/",
+    "/subjects/{raw}": "/subjects/",
+    "/conversations/{raw}": "/conversations/",
+    "/mail/{raw}": "/mail/",
+    "/mailboxes/{raw}": "/mailboxes/",
+    "/todos/{raw}": "/todos/",
+    "/documents/{raw}": "/documents/",
+}
+
+
+def seeded_site(root: Path) -> tuple[Site, Ids]:
+    """A claimed instance under ``root`` with ``alex``, ``sam`` and the page inventory's data.
+
+    The caller closes ``site.instance``. Used by the UI browser tests and the UI preview.
+    """
+    claimed = claim(root / "state", llm_factory=FakeFactory(), modules=(EXAMPLE,))
+    claimed.instance.add_user("alex", "sam", PASSWORD, PASSWORD)
+    claimed.instance.close()
+    instance = Instance(claimed.state, claimed.clock, claimed.instance.options)
+    site = _site(instance, claimed.clock, claimed.recovery_key)
+    site.logged_in()  # unlocks the vault
+    site.health = HealthService(instance).run
+    return site, populate(instance)

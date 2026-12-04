@@ -1,0 +1,41 @@
+# Install with `uv run pre-commit install`. Run with `uv run pre-commit run --all-files`.
+# The required hooks are enforced by `python -m tools.guardrails selfcheck` (spec GRD-008).
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-json
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: ["--markdown-linebreak-ext=md"]
+        exclude: '^src/autodo/adapters/web/styles/vendor/'  # vendored daisyUI, kept byte for byte
+
+  - repo: local
+    hooks:
+      - id: guardrails
+        name: guardrails (IBAN/BSN/email, data files) - constitution P2
+        language: system
+        entry: uv run python -m tools.guardrails check
+        exclude: '^(package-lock\.json|uv\.lock)$'
+      - id: openspec-validate
+        name: openspec validate --strict
+        language: system
+        entry: env OPENSPEC_TELEMETRY=0 npx --no-install openspec validate --all --strict
+        pass_filenames: false
+        files: '^openspec/'
+      - id: spec-trace-static
+        name: spec_trace (static)
+        language: system
+        entry: uv run python -m tools.spec_trace --static
+        pass_filenames: false
+        files: '^(openspec/|tests/)'

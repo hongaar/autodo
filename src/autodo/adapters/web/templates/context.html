@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}What the assistant sees{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Areas", "/scopes"), (scope.name, "/scopes/" ~ scope.id)]) }}{% endblock %}
+{% block heading %}{{ scope.name }}{% endblock %}
+{% block content %}
+
+<div class="vstack">
+{{ ui.page_intro("This is exactly what the assistant is told about " ~ scope.name ~ " before it answers. Private facts are never part of it.") }}
+<form method="get" action="/scopes/{{ scope.id }}/context" class="row items-end">
+  <label class="field-x"><span class="label-text">For the AI task</span><select name="workload" class="select select-sm">{% for w in workloads %}<option value="{{ w }}"{% if w == workload %} selected{% endif %}>{{ workload_label(w) }}</option>{% endfor %}</select></label>
+  <button type="submit" class="btn btn-sm">Show</button>
+</form>
+<p class="budget m-0">Uses {{ built.tokens }} of {{ built.budget }} tokens (a token is about four letters).{% if built.over_budget %} <strong class="over-budget">The descriptions and pinned items alone are more than fits; they are sent anyway.</strong>{% endif %}</p>
+<div class="panel"><pre class="effective-context panel-body m-0 whitespace-pre-wrap text-sm">{{ built.text }}</pre></div>
+<section class="panel"><div class="panel-body">
+<h2 class="section-title">Left out because it didn't fit</h2>
+{% if built.left_out %}
+<ul data-testid="left-out" class="left-out m-0 list-disc space-y-1 pl-5">{% for e in built.left_out %}<li data-item="{{ e.item_id }}">{{ e.text }}</li>{% endfor %}</ul>
+{% else %}
+<p class="muted none-left-out m-0">Nothing was left out.</p>
+{% endif %}
+</div></section>
+</div>
+{% endblock %}

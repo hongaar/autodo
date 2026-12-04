@@ -1,0 +1,220 @@
+"""Facts, rules, sensitivity, ``memory.update`` and its proposals.
+
+MEM-008.a, MEM-002.a, MEM-004.b, MEM-005.a/b, MEM-006.b/c, MEM-007.a/b/c.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from autodo.ports.scopes import Outcome, Source
+from autodo.scopes import ActionRefused
+from tests.fixtures.llm import Rig
+from tests.fixtures.scopes import episode, events, svc
+from tests.unit.test_llm_redaction import make_iban
+
+RULE = "Invoices from example.com belong to Example BV"
+
+
+def proposals(*items: dict[str, Any], confidence: float = 0.9) -> dict[str, Any]:
+    return {"proposals": list(items), "confidence": confidence}
+
+
+@pytest.mark.spec("MEM-008.a")
+def test_a_user_adds_a_fact(rig: Rig) -> None:
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV", None)
+    item_id = s.add_fact("alex", bv.id, "Accountant is Example Accountants")
+    [fact] = s.memory(bv.id).facts
+    assert fact.item_id == item_id
+    assert (fact.scope_id, fact.anchor_kind, fact.anchor_id) == (bv.id, "scope", bv.id)
+    assert fact.source == Source.USER
+    assert fact.confidence_pm == 1000
+    assert not fact.sensitive and not fact.pinned
+    latest = events(rig)[0]
+    assert latest.actor == "user:alex"
+    assert latest.summary == "alex added the fact “Accountant is Example Accountants” to Example BV"
+
+
+@pytest.mark.spec("MEM-002.a")
+def test_a_user_adds_a_rule(rig: Rig) -> None:
+    s = svc(rig)
+    household = s.add_scope("alex", "Household", None)
+    s.add_rule("alex", household.id, RULE)
+    [rule] = s.memory(household.id).rules
+    assert (rule.text, rule.scope_id, rule.source) == (RULE, household.id, Source.USER)
+    assert f"- {RULE}" in s.context(household.id).text
+
+
+@pytest.mark.spec("MEM-004.b")
+def test_identifiers_make_a_fact_sensitive(rig: Rig) -> None:
+    s = svc(rig)
+    household = s.add_scope("alex", "Household", None)
+    item_id = s.add_fact(
+        "alex", household.id, f"The savings account is {make_iban('FAKE', '0123456789')}"
+    )
+    fact = s.memory(household.id).facts[0]
+    assert fact.item_id == item_id and fact.sensitive
+    with pytest.raises(ActionRefused, match="contains an identifier"):
+        s.set_sensitive("alex", item_id, False)
+    assert s.memory(household.id).facts[0].sensitive
+    assert "savings account" not in s.context(household.id).text
+    assert "alex added a sensitive fact to Household" in events(rig)[0].summary
+
+
+def _with_proposal(rig: Rig) -> tuple[int, Any]:
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV", None)
+    first = episode(rig, bv.id)
+    local = rig.model(
+        "local-a",
+        proposals(
+            {
+                "op": "add_rule",
+                "text": RULE,
+                "reason": "alex moved invoices here",
+                "episode_ids": [first],
+            }
+        ),
+    )
+    rig.add("local-a", "local")
+    return bv.id, local
+
+
+@pytest.mark.spec("MEM-005.a")
+def test_proposals_wait_for_a_user(rig: Rig) -> None:
+    bv, local = _with_proposal(rig)
+    outcome = rig.instance.run_job("memory-update")
+    assert outcome.message == "1 proposal from 1 scope"
+    view = svc(rig).memory(bv)
+    [row] = view.proposals
+    assert (row.proposal.op, row.proposal.text) == ("add_rule", RULE)
+    assert row.proposal.reason == "alex moved invoices here"
+    assert row.proposal.episode_ids == (1,)
+    assert view.rules == []
+    sent = json.loads(local.received[0].input_json)
+    assert [e["id"] for e in sent["episodes"]] == [1]
+
+
+@pytest.mark.spec("MEM-005.b")
+def test_no_new_episodes_no_call(rig: Rig) -> None:
+    bv, local = _with_proposal(rig)
+    rig.instance.run_job("memory-update")
+    local.received.clear()
+    outcome = rig.instance.run_job("memory-update")
+    assert outcome.message == "nothing to do: no scope has new episodes"
+    assert local.received == []
+    assert bv
+
+
+def test_a_waiting_call_is_retried(rig: Rig) -> None:
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV", None)
+    episode(rig, bv.id)
+    assert "1 waiting" in rig.instance.run_job("memory-update").message
+    rig.model("local-a", proposals())
+    rig.add("local-a", "local")
+    assert rig.instance.run_job("memory-update").message == "0 proposals from 1 scope"
+
+
+@pytest.mark.spec("MEM-007.a")
+def test_accepting_applies_the_proposal(rig: Rig) -> None:
+    bv, _ = _with_proposal(rig)
+    rig.instance.run_job("memory-update")
+    s = svc(rig)
+    proposal = s.memory(bv).proposals[0].proposal
+    s.accept("alex", proposal.id)
+    view = s.memory(bv)
+    [rule] = view.rules
+    assert (rule.text, rule.source, rule.proposal_id) == (RULE, Source.MEMORY_UPDATE, proposal.id)
+    assert view.proposals == []
+    assert view.episodes[0].outcome is Outcome.APPROVED
+    latest = events(rig)[0]
+    assert (latest.actor, latest.summary) == ("user:alex", f"alex accepted proposal {proposal.id}")
+
+
+@pytest.mark.spec("MEM-007.b")
+def test_rejecting_records_why(rig: Rig) -> None:
+    bv, _ = _with_proposal(rig)
+    rig.instance.run_job("memory-update")
+    s = svc(rig)
+    proposal = s.memory(bv).proposals[0].proposal
+    s.reject("alex", proposal.id)
+    view = s.memory(bv)
+    assert view.rules == [] and view.facts == [] and view.proposals == []
+    assert view.episodes[0].outcome is Outcome.REJECTED
+    assert str(proposal.id) in view.episodes[0].what
+
+
+@pytest.mark.spec("MEM-007.c")
+def test_stale_proposals_cannot_be_accepted(rig: Rig) -> None:
+    s = svc(rig)
+    bv = s.add_scope("alex", "Example BV", None)
+    fact = s.add_fact("alex", bv.id, "The accountant is Example Accountants")
+    first = episode(rig, bv.id)
+    rig.model(
+        "local-a",
+        proposals(
+            {
+                "op": "change_fact",
+                "target_id": fact,
+                "text": "The accountant is Other Accountants",
+                "reason": "A new accountant",
+                "episode_ids": [first],
+            }
+        ),
+    )
+    rig.add("local-a", "local")
+    rig.instance.run_job("memory-update")
+    s.delete("alex", fact)
+    [row] = s.memory(bv.id).proposals
+    assert row.stale
+    with pytest.raises(ActionRefused, match="stale"):
+        s.accept("alex", row.proposal.id)
+    s.reject("alex", row.proposal.id)
+    assert s.memory(bv.id).proposals == []
+
+
+@pytest.mark.spec("MEM-006.b")
+def test_correcting_the_assistants_memory(rig: Rig) -> None:
+    bv, local = _with_proposal(rig)
+    local.answers[:] = [
+        proposals(
+            {
+                "op": "add_fact",
+                "text": "The accountant is Example Accountants",
+                "reason": "Seen",
+                "episode_ids": [1],
+            }
+        )
+    ]
+    rig.instance.run_job("memory-update")
+    s = svc(rig)
+    s.accept("alex", s.memory(bv).proposals[0].proposal.id)
+    fact = s.memory(bv).facts[0]
+    assert fact.source == Source.MEMORY_UPDATE
+    s.edit_text("alex", fact.item_id, "The accountant is Other Accountants")
+    assert s.memory(bv).facts[0].text == "The accountant is Other Accountants"
+    assert (
+        "alex changed the fact “The accountant is Example Accountants” to "
+        "“The accountant is Other Accountants”"
+    ) in [e.summary for e in events(rig)]
+    assert s.memory(bv).episodes[0].outcome is Outcome.CORRECTED
+
+
+@pytest.mark.spec("MEM-006.c")
+def test_pin_and_delete(rig: Rig) -> None:
+    s = svc(rig)
+    household = s.add_scope("alex", "Household", None)
+    s.set_charter("alex", household.id, "Family of four")
+    keep = s.add_fact("alex", household.id, "The house number is 4")
+    gone = s.add_fact("alex", household.id, "Bin day is Tuesday")
+    s.set_pinned("alex", keep, True)
+    s.delete("alex", gone)
+    built = s.context(household.id, budget=1)
+    assert "The house number is 4" in built.text
+    assert [f.item_id for f in s.memory(household.id).facts] == [keep]
+    assert "Bin day is Tuesday" not in s.context(household.id).text

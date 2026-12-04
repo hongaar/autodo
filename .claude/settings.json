@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "OPENSPEC_TELEMETRY": "0"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(openspec list:*)",
+      "Bash(openspec show:*)",
+      "Bash(openspec validate:*)",
+      "Bash(openspec status:*)",
+      "Bash(openspec context:*)",
+      "Bash(openspec instructions:*)",
+      "Bash(npx openspec list:*)",
+      "Bash(npx openspec show:*)",
+      "Bash(npx openspec validate:*)"
+    ],
+    "deny": [
+      "Read(~/autodo-data/**)",
+      "Read(~/anjofito-data/**)",
+      "Edit(~/autodo-data/**)",
+      "Edit(~/anjofito-data/**)",
+      "Write(~/autodo-data/**)",
+      "Write(~/anjofito-data/**)",
+      "Read(~/.password-store/**)",
+      "Edit(~/.password-store/**)",
+      "Write(~/.password-store/**)",
+      "Read(~/.gnupg/**)",
+      "Edit(~/.gnupg/**)",
+      "Write(~/.gnupg/**)",
+      "Read(~/.config/autodo/**)",
+      "Bash(pass:*)",
+      "Bash(pass show:*)",
+      "Bash(gpg --export-secret-keys:*)",
+      "Bash(restic:*)",
+      "Bash(cat ~/autodo-data:*)",
+      "Bash(sqlite3 ~/autodo-data:*)",
+      "Bash(cat ~/anjofito-data:*)",
+      "Bash(sqlite3 ~/anjofito-data:*)"
+    ]
+  }
+}

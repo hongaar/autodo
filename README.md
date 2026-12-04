@@ -1,0 +1,119 @@
+# autodo
+
+An LLM-backed assistant for family and business admin. It takes in mail, files and bank data, keeps todos,
+deadlines and a document archive up to date, prepares the ledger and the Dutch BTW return, and learns from the
+results of its own actions. Each person runs it in one container on their own laptop. It's set up and used
+entirely in the browser, and never exposed to the internet.
+- **Scopes:** user-defined (business, household, personal, …) and described in plain text, and the assistant
+  keeps context per scope.
+- **LLMs:** hosted and local, routed per task with redaction (ADR 0008).
+- **Data:** encrypted, in a storage backend of your choice.
+
+> **Code lives on GitHub. Data never does.** Real data lives only in an instance's `/state` volume and its storage
+> backend, both encrypted by the app vault and outside this repo (constitution P2).
+
+## Status
+autodo is in alpha, working towards its first stable release (1.0). The roadmap is tracked in GitHub issues
+(see [docs/roadmap.md](docs/roadmap.md)). Until 1.0 there are no published images or installer: build the image
+from source as shown below. Don't put real data in an alpha instance; its state format may still change.
+
+## Container
+The production image runs everything in one container: the dashboard, the scheduled jobs, the app vault and its
+own certificate authority. It is set up from the browser with a one-time setup token.
+```bash
+docker build -f Containerfile --target runtime -t autodo:local .
+docker run -d --name autodo --restart unless-stopped -p 127.0.0.1:8443:8443 \
+  -v autodo-state:/state -v <backup folder>:/backup autodo:local
+docker logs autodo                  # the setup token and the CA fingerprint
+```
+Then open https://localhost:8443/, follow the setup wizard, and keep the printed recovery sheet. See
+[docs/runbooks/container.md](docs/runbooks/container.md).
+
+## Read first
+- [docs/constitution.md](docs/constitution.md): the non-negotiable principles
+- [docs/architecture.md](docs/architecture.md): components, data flow, trust boundaries
+- [docs/integrations.md](docs/integrations.md): per-institution strategy, with sources
+- [docs/capabilities.md](docs/capabilities.md): capability registry (paths and ID prefixes)
+- [docs/roadmap.md](docs/roadmap.md): where the roadmap lives
+- [docs/adr/](docs/adr/): decisions
+- [docs/runbooks/container.md](docs/runbooks/container.md): running, setting up and trusting the container
+- [docs/runbooks/backup.md](docs/runbooks/backup.md): the backup folder and the scheduled jobs
+- [docs/runbooks/restore.md](docs/runbooks/restore.md): disaster recovery and the quarterly drill
+- [docs/runbooks/health.md](docs/runbooks/health.md): the health checks
+- [docs/runbooks/models.md](docs/runbooks/models.md): adding local and cloud models, workload policies, the egress log and scores
+
+## Contributing
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: every behaviour change starts as a
+spec, and the repository only ever holds synthetic data. Report security issues privately, as described in
+[SECURITY.md](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## How development works
+This project is spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSpec). In Claude Code:
+
+| You type | What happens |
+|---|---|
+| `/spec <new or changed behaviour>` | Claude proposes an OpenSpec change (spec deltas, design, tasks) and stops |
+| `approved` / `/spec apply` | Claude implements, writes tagged tests, verifies, traces, archives the change into `openspec/specs/` and commits |
+| `/spec check` | Drift report: validation, uncovered scenarios, orphan tests, pending changes |
+
+## Dev container (reference environment)
+CI runs every gate inside the dev container. It holds Python, uv, Node with the pinned OpenSpec, restic and
+Playwright's Chromium, and the repository is the only thing mounted into it. It never sees the data, a secret
+store or a container runtime socket (ADR 0005, spec GRD-010). It needs docker or podman, and choosing
+between them is up to `AUTODO_CONTAINER_RUNTIME`.
+```bash
+scripts/dev build                          # build the image (once, and after dependency changes)
+scripts/dev gate                           # every gate, the same way CI does, with networking turned off
+scripts/dev run uv run pytest tests/unit   # any command
+scripts/dev shell                          # interactive shell
+scripts/smoke                              # smoke-test a built runtime image (autodo:local)
+```
+VS Code and other devcontainer clients can use `.devcontainer/devcontainer.json`, which builds the same image.
+
+## Dev loop: the real image with hot reload
+`compose.dev.yaml` runs the production `runtime` image with `src/` mounted read-only and uvicorn's reload on
+(spec `platform/dev-loop`). It has its own dev `/state` volume, so set it up once with the printed token.
+```bash
+scripts/dev up                             # build, start, wait until healthy, print the URL and the setup token
+scripts/dev logs                           # follow the log
+scripts/dev down                           # stop (keeps the dev volume); --wipe also removes it
+```
+Every reload restarts the server, which locks the vault again: log in again after a code change.
+
+## Developer setup on the host (Linux or WSL2)
+For quick local loops and for running Claude Code. The dev container is the reference environment.
+```bash
+sudo apt-get install -y restic                      # backups (also needed by the tests)
+pipx install uv                                     # Python toolchain manager (installs Python 3.13 itself)
+uv sync                                             # app + dev dependencies into .venv
+npm ci                                              # installs the pinned OpenSpec
+npm install -g @fission-ai/openspec@2.2.0           # the skills call `openspec` directly, so it must be on PATH
+openspec config set telemetry.enabled false         # optional: opt out of OpenSpec usage stats
+uv run playwright install chromium                  # browser for the UI tests (add --with-deps if libraries are missing)
+# or point the UI tests at another Chromium: export AUTODO_PLAYWRIGHT_CHROMIUM=/path/to/chrome
+uv run pre-commit install                           # git hooks (gitleaks, guardrails, spec validation, spec_trace)
+```
+
+Run every gate (lint, format, types, import contract, tests, traceability, spec validation, hooks) on the
+host:
+```bash
+uv run python -m tools.gate
+```
+
+OpenSpec's workflow profile is a global setting (`~/.config/openspec/config.json`). This repo expects the
+**custom** profile with these workflows: `propose, explore, apply, update, sync, verify, archive`.
+```bash
+openspec config set profile custom
+openspec config set workflows '["propose","explore","apply","update","sync","verify","archive"]'
+openspec update
+```
+
+## Disaster recovery
+See [docs/runbooks/restore.md](docs/runbooks/restore.md). In short: build the image, start it with an empty
+`/state` and the backup folder mounted, choose *Restore from a backup* in the setup wizard and enter the recovery
+key from the recovery sheet.
+
+## Licence
+autodo is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a
+modified version as a service for others, you must offer them its source. Third-party code it ships is listed in
+[THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).

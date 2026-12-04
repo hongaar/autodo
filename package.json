@@ -1,0 +1,13 @@
+{
+  "name": "autodo-tooling",
+  "private": true,
+  "description": "Dev tooling only (OpenSpec). The application itself is Python.",
+  "scripts": {
+    "spec:validate": "openspec validate --all --strict",
+    "spec:list": "openspec list --specs"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "2.2.0",
+    "@tailwindcss/cli": "4.3.5"
+  }
+}

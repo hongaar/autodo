@@ -1,0 +1,74 @@
+"""Every registered storage driver passes the contract; a broken one does not (STO-001)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from autodo.adapters.storage.local_dir import LocalDir
+from autodo.ports.storage import Capabilities, ObjectInfo, StorageBackend
+from tests.contract.storage_contract import (
+    check_atomic_puts,
+    check_basic_operations,
+    check_unsafe_names,
+    run_contract,
+)
+
+DRIVERS: dict[str, Callable[[Path], StorageBackend]] = {"local_dir": lambda p: LocalDir(p / "s")}
+
+
+@pytest.mark.spec("STO-001.a", "STO-001.b", "STO-001.c")
+@pytest.mark.parametrize("driver", sorted(DRIVERS))
+def test_registered_drivers_pass(driver: str, tmp_path: Path) -> None:
+    run_contract(DRIVERS[driver](tmp_path))
+
+
+@pytest.mark.spec("STO-001.c")
+def test_unsafe_names_never_touch_the_folder(tmp_path: Path) -> None:
+    backend = LocalDir(tmp_path / "s")
+    check_unsafe_names(backend)
+    assert list((tmp_path / "s").iterdir()) == []
+    assert not (tmp_path / "x").exists()
+
+
+class TornWrites:
+    """A test driver whose put leaves a partly written object visible (STO-001.d)."""
+
+    driver = "torn"
+    capabilities = Capabilities()
+
+    def __init__(self, inner: LocalDir) -> None:
+        self.inner = inner
+
+    def describe(self) -> str:
+        return "torn"
+
+    def get(self, name: str) -> bytes:
+        return self.inner.get(name)
+
+    def put(self, name: str, data: bytes) -> None:
+        path = self.inner.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("wb") as handle:  # in place: readers can see half a file
+            for start in range(0, len(data), 4096):
+                handle.write(data[start : start + 4096])
+                handle.flush()
+
+    def list(self, prefix: str = "") -> list[str]:
+        return self.inner.list(prefix)
+
+    def delete(self, name: str) -> None:
+        self.inner.delete(name)
+
+    def stat(self, name: str) -> ObjectInfo | None:
+        return self.inner.stat(name)
+
+
+@pytest.mark.spec("STO-001.d")
+def test_the_suite_catches_a_broken_driver(tmp_path: Path) -> None:
+    broken = TornWrites(LocalDir(tmp_path / "s"))
+    check_basic_operations(broken)  # the simple checks alone don't notice
+    with pytest.raises(AssertionError):
+        check_atomic_puts(broken, rounds=400)

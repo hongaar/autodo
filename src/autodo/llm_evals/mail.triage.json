@@ -1,0 +1,230 @@
+{
+  "workload": "mail.triage",
+  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11).",
+  "cases": [
+    {
+      "input": {
+        "mail": {
+          "from": "Example Shop <news.shop@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Black Friday: 40% off everything",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "Our biggest sale of the year starts now. Unsubscribe at any time."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "noise"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Cloud <no-reply.cloud@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your weekly usage digest",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "You used 3% of your storage this week. No action is needed."
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nFacts:\n- The accountant is Example Accountants"
+      },
+      "expect": {
+        "category": "noise"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Social <notify.social@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Sam liked your photo",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "Sam Example and 4 others liked your photo."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "noise"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example School <office.school@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "School closed on Friday",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "The school is closed on Friday 27 November for a study day. Classes resume on Monday."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "fyi"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Accountants <info.accountants@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Our office hours over the holidays",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "Our office is closed from 24 December to 1 January. We are reachable by mail."
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nFacts:\n- The accountant is Example Accountants"
+      },
+      "expect": {
+        "category": "fyi"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Parcel <track.parcel@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your parcel has been delivered",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "Your parcel was delivered at 14:02 and left with a neighbour at number 3."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "fyi"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Sam Example <sam.client@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Please sign the quote by Friday",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [
+            {
+              "name": "quote-2026-17.pdf",
+              "type": "application/pdf"
+            }
+          ],
+          "text": "Hi Alex, could you sign the attached quote and send it back before Friday?"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nFacts:\n- The accountant is Example Accountants"
+      },
+      "expect": {
+        "category": "action"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Insurance <service.insurance@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Action needed: confirm your new address",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "We could not confirm your address. Please reply with your current address within 14 days."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "action"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Accountants <info.accountants@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Questions about Q3 bookkeeping",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "We have three questions about the Q3 transactions. Could you answer them this week?"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nFacts:\n- The accountant is Example Accountants"
+      },
+      "expect": {
+        "category": "action"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Supplier <billing.supplier@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Invoice 2026-042",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [
+            {
+              "name": "invoice-2026-042.pdf",
+              "type": "application/pdf"
+            }
+          ],
+          "text": "Please find attached invoice 2026-042. It will be collected by direct debit."
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\nFacts:\n- The accountant is Example Accountants"
+      },
+      "expect": {
+        "category": "document"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Energy <billing.energy@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your annual energy statement",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [
+            {
+              "name": "statement-2026.pdf",
+              "type": "application/pdf"
+            }
+          ],
+          "text": "Your annual statement for 2026 is attached for your records."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "document"
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Insurance <service.insurance@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your renewed home insurance policy",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [
+            {
+              "name": "policy-2027.pdf",
+              "type": "application/pdf"
+            }
+          ],
+          "text": "Attached is your renewed policy, valid from 1 January 2027."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "document"
+      }
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+# platform/container-runtime Specification
+
+## Purpose
+
+Runs a whole autodo instance as one container (ADR 0005): the production image contract, `autodo run` with its storage checks, the instance's own certificate authority, opt-in LAN access, the in-process scheduler, the health probe, and claiming a fresh instance from the browser with a one-time setup token.
+
+## Requirements
+
+### Requirement: CTR-001 Production image contract
+The `runtime` stage of the `Containerfile` SHALL build on the digest-pinned base, run `tini` as PID 1 and the non-root uid 10001, expose only port 8443, set `AUTODO_DATA_DIR=/state`, run `autodo run`, declare a `HEALTHCHECK` with `autodo healthcheck` and no `VOLUME`. It SHALL include restic at a pinned, checksum-verified version, and SHALL contain no development tools, no secret store and no secret in its environment or build arguments.
+
+#### Scenario: CTR-001.a Runtime stage contract
+- **WHEN** the image contract check inspects the `runtime` stage
+- **THEN** it SHALL pass only if the base is pinned by digest, the entrypoint is `tini`, the user is uid 10001, the only exposed port is 8443, `AUTODO_DATA_DIR` is `/state`, the command is `autodo run`, a `HEALTHCHECK` runs `autodo healthcheck`, and no `VOLUME` is declared, and it SHALL name each rule that is broken
+
+#### Scenario: CTR-001.b restic is pinned and verified
+- **WHEN** the `runtime` stage installs restic
+- **THEN** the download SHALL name an exact version, and the build SHALL fail when the file's SHA-256 does not match the checksum written in the `Containerfile`
+
+#### Scenario: CTR-001.c No development tools or secrets
+- **WHEN** the image contract check inspects the `runtime` stage
+- **THEN** it SHALL fail when the stage installs or copies in uv, Node, git, a compiler, `pass` or GnuPG, or sets an `ENV` or `ARG` whose name contains `PASSWORD`, `SECRET`, `TOKEN` or `KEY`, naming the line
+
+### Requirement: CTR-002 `autodo run` starts the instance
+`autodo run` SHALL check the storage (CTR-003), prepare TLS (CTR-004) and the setup token (CTR-008), and then, in one process, serve the dashboard over HTTPS on port 8443 on every container interface and run the scheduler (CTR-006). It SHALL log to standard output, including the URL `https://localhost:8443/` and the SHA-256 fingerprint of the instance CA. On `SIGTERM` it SHALL stop within 10 seconds and exit 0.
+
+#### Scenario: CTR-002.a Start-up
+- **GIVEN** a valid `/state` mount
+- **WHEN** `autodo run` starts
+- **THEN** the log SHALL show the dashboard URL and the CA fingerprint, an HTTPS client SHALL get the login or setup page on port 8443, and the scheduler SHALL be running
+
+#### Scenario: CTR-002.b Clean shutdown
+- **WHEN** the running instance receives `SIGTERM`
+- **THEN** it SHALL stop accepting connections, stop the scheduler as in CTR-006.c, and exit 0 within 10 seconds
+
+### Requirement: CTR-003 Storage checks at start
+Before doing anything else, `autodo run` SHALL refuse to start, exit non-zero and write nothing when `/state` is not a separate mount, when the app user cannot create and remove a file in it, or when `/state`, or `/backup` or `/shared` if either is mounted, lies inside a git worktree (a `.git` entry in it or in any parent directory visible to the container). The error SHALL name the path, the reason and how to fix the run command.
+
+#### Scenario: CTR-003.a `/state` is not a mount
+- **WHEN** `autodo run` starts and `/state` is part of the container's own filesystem rather than a mount
+- **THEN** it SHALL exit non-zero, say that `/state` must be a named volume, show the `-v` option to add, and create nothing
+
+#### Scenario: CTR-003.b `/state` is not writable
+- **WHEN** `/state` is mounted but the app user cannot write to it
+- **THEN** it SHALL exit non-zero, naming the uid it runs as and the owner of `/state`
+
+#### Scenario: CTR-003.c Data inside a git worktree
+- **WHEN** `/state`, a mounted `/backup` or a mounted `/shared` contains a `.git` entry, or a parent directory visible in the container does
+- **THEN** it SHALL exit non-zero, naming the path and the worktree, and create nothing
+
+#### Scenario: CTR-003.d Valid storage
+- **WHEN** `/state` is a writable mount outside any worktree, and `/backup` and `/shared` are each either absent or mounted outside any worktree
+- **THEN** the start-up SHALL continue
+
+### Requirement: CTR-004 The instance's own certificate authority
+On start, `autodo run` SHALL make sure `/state/tls` holds a CA, created once and then kept, and a server certificate signed by it for `localhost`, `127.0.0.1`, `::1` and every host name set on the settings page (CFG-003), valid for at most 397 days and reissued when under 30 days remain or the names change. Private keys SHALL be owner-readable only and never served. A `/tls` page without login SHALL show the CA fingerprint, trust instructions per OS, and the CA as PEM and DER.
+
+#### Scenario: CTR-004.a First start creates the CA and certificate
+- **GIVEN** an empty `/state`
+- **WHEN** `autodo run` starts, and later restarts after the host names `autodo.example.com` and `192.168.1.20` were set on the settings page
+- **THEN** `/state/tls` SHALL hold a CA certificate and key and a server certificate and key, the first server certificate SHALL name the three defaults, the one after the restart SHALL be signed by the same CA and also name both host names, both key files SHALL be readable by the owner only, and the dashboard SHALL serve the current certificate
+
+#### Scenario: CTR-004.b Restart keeps the CA and renews when needed
+- **GIVEN** an existing CA and server certificate
+- **WHEN** the instance restarts with unchanged names and more than 30 days left, and again after the names change, and again with fewer than 30 days left
+- **THEN** the first restart SHALL keep both certificates, and each later restart SHALL issue a new server certificate signed by the same, unchanged CA
+
+#### Scenario: CTR-004.c CA download and keys stay private
+- **WHEN** a client without a session opens `/tls` and downloads the CA in both formats, and requests any path that would name a private key
+- **THEN** the page SHALL show the same fingerprint as the log, both downloads SHALL be the CA certificate, and no response SHALL contain private key material
+
+### Requirement: CTR-005 LAN access is opt-in
+LAN access SHALL be off by default and SHALL be switched on the settings page (CFG-003). While it is off, the instance SHALL serve only clients whose address is loopback or the container's default gateway (where the host's port publish delivers local connections), and every other client SHALL get `403 Forbidden` before any page logic runs. While it is on, the client rules of WEB-002 SHALL apply.
+
+#### Scenario: CTR-005.a LAN off
+- **GIVEN** LAN access was never switched on and the container's default gateway is `172.17.0.1`
+- **WHEN** requests arrive from `127.0.0.1`, `172.17.0.1` and `192.168.1.20`
+- **THEN** the first two SHALL be handled normally, and the request from `192.168.1.20` SHALL get `403 Forbidden` with no dashboard content
+
+#### Scenario: CTR-005.b LAN on
+- **GIVEN** LAN access is on
+- **WHEN** requests arrive from `192.168.1.20` and from `203.0.113.7`
+- **THEN** the first SHALL be handled normally and the second SHALL get `403 Forbidden`, as in WEB-002
+
+### Requirement: CTR-006 In-process scheduler
+While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `backup` 24 hours, `backup-check` 7 days, `drill` 30 days, `mail-sweep` per MIN-002. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.
+
+#### Scenario: CTR-006.a Jobs run on schedule
+- **GIVEN** an unlocked instance whose clock is advanced in steps
+- **WHEN** 24 hours pass after the latest `backup` run started, and 7 days pass after the latest `backup-check` run started
+- **THEN** each job SHALL start once, and its run SHALL be recorded with actor `job:<name>` as in JOB-001
+
+#### Scenario: CTR-006.b Catch-up after a stop
+- **GIVEN** the latest `backup` run started 3 days ago, the latest `drill` run 10 days ago, and `backup-check` has never run
+- **WHEN** the instance starts and a user logs in
+- **THEN** `backup` and `backup-check` SHALL each start once within 2 minutes of the login, and `drill` SHALL NOT start until 30 days after its latest run
+
+#### Scenario: CTR-006.c Shutdown interrupts a running job
+- **GIVEN** a `backup` run is in progress
+- **WHEN** the instance receives `SIGTERM`
+- **THEN** no other job SHALL start, the backup SHALL be stopped, its run SHALL be recorded as `failed` with `interrupted by shutdown`, and the process SHALL exit within 10 seconds
+
+#### Scenario: CTR-006.d No secret store in the container
+- **WHEN** the scheduler starts `backup`, `backup-check` or `drill` on an unlocked instance
+- **THEN** restic SHALL get its password from the vault (VLT-004), and no other secret store SHALL be consulted
+
+#### Scenario: CTR-006.e Nothing runs while locked
+- **GIVEN** an instance that has restarted and where nobody has logged in, with `backup` overdue
+- **WHEN** 26 hours pass
+- **THEN** no job SHALL start, no restic command SHALL run, and nothing SHALL be written to the database or the storage backend
+
+#### Scenario: CTR-006.f The mail sweep runs every 15 minutes
+- **GIVEN** an unlocked instance with a mail connection and the default sweep interval, whose clock is advanced in steps
+- **WHEN** 15 minutes pass after the latest `mail-sweep` run started
+- **THEN** `mail-sweep` SHALL start once, and SHALL NOT start again before another 15 minutes have passed
+
+### Requirement: CTR-007 Health probe
+`GET /healthz` SHALL need no session and SHALL return only a status: `200` with `{"status": "ok"}` while the server answers and the scheduler is alive, and `503` with `{"status": "unhealthy"}` otherwise. `autodo healthcheck` SHALL request it on `https://127.0.0.1:8443/`, trusting only the instance CA, and SHALL exit 0 on `200` and 1 on anything else or after 5 seconds.
+
+#### Scenario: CTR-007.a Healthy
+- **WHEN** a client without a session requests `/healthz` on a running instance
+- **THEN** the response SHALL be `200` with exactly `{"status": "ok"}`, and SHALL carry the security headers of WEB-003
+
+#### Scenario: CTR-007.b Scheduler stopped
+- **WHEN** the scheduler has stopped while the server still runs
+- **THEN** `/healthz` SHALL return `503` with exactly `{"status": "unhealthy"}`
+
+#### Scenario: CTR-007.c Healthcheck command
+- **WHEN** `autodo healthcheck` runs against a healthy instance, an unhealthy one, an unreachable port, and a server whose certificate is not from the instance CA
+- **THEN** it SHALL exit 0 for the first and 1 for the other three, each within 5 seconds
+
+### Requirement: CTR-008 First-run setup token
+While the instance has no vault, each start of `autodo run` SHALL print a new random setup token of at least 128 bits to the log, keep only its hash, and redirect every page except the session-free ones (USR-005) to `/setup`. A valid token SHALL open the setup wizard (CFG-001). Once the vault exists, no token SHALL be printed and `/setup` SHALL answer `404`. Repeated wrong tokens SHALL lock `/setup` for a while.
+
+#### Scenario: CTR-008.a Token on first start
+- **GIVEN** a `/state` with no vault
+- **WHEN** `autodo run` starts
+- **THEN** the log SHALL contain one line with the setup token, and no file in `/state` SHALL contain the token itself
+
+#### Scenario: CTR-008.b Unclaimed instance redirects to setup
+- **GIVEN** an unclaimed instance
+- **WHEN** a client requests `/`, the login page or the settings page
+- **THEN** it SHALL be redirected to `/setup`, while `/tls`, the CA downloads, `/healthz` and static assets SHALL be served
+
+#### Scenario: CTR-008.c Claiming the instance
+- **WHEN** a client submits the current token and completes the setup wizard
+- **THEN** the vault SHALL exist, a session SHALL be started for the new user, `/setup` SHALL answer `404` from then on, and later starts SHALL print no token
+
+#### Scenario: CTR-008.d Wrong token and lockout
+- **WHEN** a client submits a wrong token, and then four more wrong tokens within 15 minutes
+- **THEN** each attempt SHALL show the same generic error and create nothing, and after the fifth `/setup` SHALL refuse every attempt for 15 minutes, including one with the right token, also across a restart
+
+#### Scenario: CTR-008.e Restart before claiming
+- **GIVEN** an unclaimed instance whose log showed a token
+- **WHEN** the instance restarts and a client submits the old token
+- **THEN** the old token SHALL be refused, and the new token in the log SHALL work
+
+#### Scenario: CTR-008.f Users already exist
+- **GIVEN** a `/state` whose storage backend already holds a vault
+- **WHEN** `autodo run` starts
+- **THEN** no setup token SHALL be printed, `/setup` SHALL answer `404`, and pages SHALL redirect to the login page as in USR-005

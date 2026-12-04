@@ -1,0 +1,96 @@
+"""The migrations create exactly the tables, columns and indexes of ``tables.py`` (design D4)."""
+
+from __future__ import annotations
+
+import secrets
+from pathlib import Path
+
+from autodo.adapters.sqlite import tables as t
+from autodo.adapters.sqlite.store import SqliteStore
+
+
+def test_migrations_match_the_table_definitions(tmp_path: Path) -> None:
+    store = SqliteStore.open(tmp_path / "db" / "autodo.db", secrets.token_bytes(32))
+    try:
+        with store.engine.connect() as c:
+            names = {
+                r[0]
+                for r in c.exec_driver_sql(
+                    "SELECT name FROM sqlite_master"
+                    " WHERE type='table' AND name != 'alembic_version'"
+                )
+            }
+            assert names == set(t.metadata.tables)
+            for name, table in t.metadata.tables.items():
+                columns = {
+                    row[1]: (row[2], bool(row[3]), bool(row[5]))
+                    for row in c.exec_driver_sql(f'PRAGMA table_info("{name}")')
+                }
+                expected = {
+                    col.name: (
+                        "INTEGER" if col.type.__class__.__name__ == "Integer" else "TEXT",
+                        not col.nullable and not col.primary_key,
+                        bool(col.primary_key),
+                    )
+                    for col in table.columns
+                }
+                actual = {k: (v[0], v[1] and not v[2], v[2]) for k, v in columns.items()}
+                assert actual == expected, name
+                strict = c.exec_driver_sql(
+                    "SELECT sql FROM sqlite_master WHERE name = ?", (name,)
+                ).scalar_one()
+                assert str(strict).rstrip().endswith("STRICT"), name
+                indexes = {
+                    row[1]
+                    for row in c.exec_driver_sql(f'PRAGMA index_list("{name}")')
+                    if not str(row[1]).startswith("sqlite_autoindex")
+                }
+                assert indexes == {ix.name for ix in table.indexes}, name
+    finally:
+        store.close()
+
+
+def test_pending_proposals_become_actions(tmp_path: Path) -> None:
+    """Migration 0004 gives each pending memory proposal a proposed action (design D11)."""
+    from datetime import UTC, datetime
+
+    from alembic import command
+    from alembic.config import Config
+
+    from autodo.adapters.sqlite.store import MIGRATIONS, SqliteSession, create_cipher_engine
+    from autodo.ports.assistant import State
+    from autodo.ports.store import Attribution
+
+    path = tmp_path / "db" / "autodo.db"
+    path.parent.mkdir()
+    key = secrets.token_bytes(32)
+    engine = create_cipher_engine(path, key)
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    by = Attribution("job:memory-update", "inst-1", datetime(2026, 12, 1, tzinfo=UTC))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0003")
+        session = SqliteSession(connection)
+        session.add_instance("inst-1", "test", by)
+        scope_id = session.add_scope("Example BV", None, by)
+        proposal = session.add_proposal(
+            scope_id, "add_rule", None, "Invoices go here", "Seen twice", (), 900, "c1", 0, by
+        )
+    engine.dispose()
+    store = SqliteStore.open(path, key)
+    try:
+        with store.session() as session:
+            found = session.get_proposal(proposal)
+            assert found is not None and found.action_id is not None
+            action = session.get_action(found.action_id)
+            assert action is not None
+            assert (action.tool, action.state, action.scope_id) == (
+                "memory.change",
+                State.PROPOSED,
+                scope_id,
+            )
+            assert action.inputs == {"proposal_id": proposal}
+            assert action.call_ids == ("c1",)
+    finally:
+        store.close()

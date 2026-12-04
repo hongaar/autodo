@@ -1,0 +1,101 @@
+# Capability registry
+
+This file assigns each capability its spec path and requirement ID prefix (ADR 0001). The content of each
+capability is described in the roadmap issues (GitHub issue #13). Its requirements live in `openspec/specs/<path>/spec.md` once the first
+change for it is archived.
+
+ID conventions: `### Requirement: <PREFIX>-<NNN> <name>`, then `#### Scenario: <PREFIX>-<NNN>.<a…> <name>`. To
+find the next free number for a prefix, run `grep -rho "<PREFIX>-[0-9]\{3\}" openspec/`. IDs are never reused or
+renumbered.
+
+## Registry
+
+"Living" means a spec already exists in `openspec/specs/`. "Step" is the roadmap step (sub-issue of #13) that
+creates or changes the capability.
+
+| Path | Prefix | Status | Step |
+|---|---|---|---|
+| `platform/spec-tooling` | SPT | living | — |
+| `platform/repo-guardrails` | GRD | living | — |
+| `platform/container-runtime` | CTR | living | 1 (modified) |
+| `platform/web-access` | WEB | living | 1 (modified) |
+| `platform/scheduler-jobs` | JOB | living | 1 (modified), 3 (`memory-update` job) |
+| `platform/system-health` | HLT | living | 1 (modified) |
+| `platform/vault` | VLT | living | 1 |
+| `platform/users-and-audit` | USR | living | 1 |
+| `platform/settings-ui` | CFG | living | 1 |
+| `platform/storage-backends` | STO | living | 1 (port, `local_dir`), 6 (`sync_folder`), 9 (native drivers) |
+| `platform/dev-loop` | DEV | living | 1 |
+| `platform/connections` | CON | living | 2 (model connections, bindings), 5 (mail connections, health page) |
+| `platform/shared-data` | SHR | planned | 6 |
+| `platform/web-ui` | UIX | living | 4b |
+| `platform/backup-restore` | BAK | living | 1 (modified), 6 (modified) |
+| `llm/gateway` | LLM | living | 2, 4 (escalation pause) |
+| `llm/redaction` | RED | living | 2, 3 (scope overrides) |
+| `llm/scoring` | MSC | living | 2, 4 (feedback, agreement, personal eval cases) |
+| `assistant/scopes` | SCP | living | 3 |
+| `assistant/memory` | MEM | living | 3, 4 (subject anchors, `memory.change` under autonomy) |
+| `assistant/tools-and-autonomy` | AUT | living | 4 |
+| `assistant/action-log` | ACT | living | 4 |
+| `assistant/links` | LNK | living | 4 |
+| `assistant/subjects` | SBJ | living | 4 |
+| `assistant/chat` | CHT | living | 4 |
+| `assistant/briefing` | BRF | living | 4 |
+| `mail/imap-source` | MIN | living | 5 |
+| `mail/triage` | MTR | living | 5 |
+| `mail/mailbox-actions` | MBX | living | 5 |
+| `tasks/todos` | TDO | living | 5 (from mail), 7 |
+| `tasks/deadlines` | TSK | planned | 7 |
+| `tasks/calendar-export` | CAL | planned | 7 |
+| `documents/archive` | ARC | living | 5 (minimal), 7 |
+| `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
+| `ledger/accounts-ledger` | LED | planned | 1 (spec retired), 8 (new requirements) |
+| `sources/abn-amro` | SAB | planned | 1 (spec retired, parser removed), 8 (new requirements) |
+| `accounting/vat-reporting` | VAT | planned | 8 |
+| `finance/net-worth` | NW | planned | 8 |
+| `platform/releases` | REL | planned | 5b (ADR 0013) |
+| `platform/launcher` | LCH | planned | 5b (ADR 0013) |
+| `site/website` | WWW | planned | 5b (ADR 0013) |
+
+## Reserved for later
+
+These capabilities and prefixes come from the earlier backlog. Their path and prefix are reserved so the domain
+notes stay findable. The full stub text is in git history (`git show cfd224d:docs/capabilities.md`). A change
+that picks one up confirms its path, prefix and roadmap step here.
+
+| Path | Prefix |
+|---|---|
+| `sources/enable-banking` | SEB |
+| `sources/triodos` | STR |
+| `sources/wise` | SWI |
+| `sources/revolut-business` | SRB |
+| `sources/trading212` | ST2 |
+| `sources/peaks` | SPK |
+| `sources/pensions` | SPE |
+| `sources/manual-assets` | SMA |
+| `finance/categorisation` | CAT |
+| `finance/budgeting` | BUD |
+| `documents/personal-records` | PRC |
+| `documents/letters` | LTR |
+| `accounting/documents` | DOC |
+| `accounting/reconciliation` | REC |
+| `accounting/sales-invoicing` | INV |
+| `accounting/dga-current-account` | RCA |
+| `accounting/year-end` | YE |
+| `accounting/accountant-export` | ACX |
+| `platform/browser-fetch-harness` | BRW |
+
+New sources and storage drivers follow the `sources/<name>` and `storage/<name>` patterns. Each change that adds
+one also adds its prefix to this file.
+
+## Retired
+
+Retired prefixes are never reused:
+- **SCO** (`platform/scopes-and-users`): hard-coded scope kinds and CLI users. Replaced by `platform/users-and-audit`
+  [USR] and `assistant/scopes` [SCP] (ADR 0009). The spec was removed in step 1 (`platform-reset`).
+- **SEC** (`platform/secrets`): the `pass`-backed secret store. Replaced by `platform/vault` [VLT] (ADR 0006). The
+  spec was removed in step 1 (`platform-reset`).
+
+Retired IDs: every requirement and scenario ID that a change removes stays retired, including IDs under prefixes
+that remain in use. Step 1 retired LED-001 to LED-007, SAB-001 to SAB-003, ING-001 to ING-008, JOB-003 and
+HLT-001, HLT-002, HLT-003 and HLT-005, with all their scenarios. Step 7 continues at LED-008 and SAB-004.

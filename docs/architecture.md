@@ -1,0 +1,163 @@
+# Architecture overview
+
+Status: v1.0 (2026-12-02, change `constitution-assistant-platform`). This page gives the big picture. The
+normative details live in the capability specs under `openspec/specs/`, the decisions live in the ADRs. See also
+[constitution.md](constitution.md).
+
+> **Where the code is.** Roadmap step 1 (`platform-reset`) is in: the container, the app vault, users and the
+> audit log, the `local_dir` storage backend with the permanent lease, encrypted backups with restore from the
+> setup wizard, and the dev loop. Step 2 (`llm-gateway`) adds model connections, workload policies, the router
+> with redaction, the egress log and model scores ([runbooks/models.md](runbooks/models.md)). Scopes, the
+> assistant and the modules follow in the next steps ([roadmap.md](roadmap.md)).
+
+## Runtime and deployment
+
+```
+ laptop (Linux, Windows or macOS; docker, podman, wslc, …)
+ ┌─────────────────────── autodo container (one image, non-root, tini) ───────────────────────┐
+ │ FastAPI + HTMX UI :8443 (own CA) · in-process scheduler · vault (keys in memory after login) │
+ │ core: scopes, memory, tools/autonomy, action log, links · modules · adapters · LLM router    │
+ └──────┬───────────────────┬─────────────────────────────┬────────────────────────┬────────────┘
+        │ /state (volume)   │ storage backend (encrypted) │ host gateway           │ outbound HTTPS
+        ▼                   ▼                             ▼                        ▼
+   working DB (SQLCipher), local_dir | sync_folder |    Proton Bridge (IMAP),    hosts declared by
+   instance settings, TLS, Google Drive | S3 | WebDAV   Ollama / LM Studio       connections: LLM
+   tied-connection secrets | Proton Drive (spike)       (tied to this machine)   providers, APIs
+```
+
+- **Model B** (owner decision): each person runs one container on their own laptop.
+  - The UI listens on `127.0.0.1:8443`, with LAN as an opt-in per instance.
+  - It is never exposed to the internet (P1).
+- **Setup:** `docker run …` plus the one-time setup token from the log. The setup wizard does the rest: first
+  user, recovery sheet, storage backend (P14, [ADR 0005](adr/0005-container-runtime.md)).
+- **Shared data:** instances share data through the storage backend. One holds the write lease, and the others
+  are read-only (P15, [ADR 0007](adr/0007-shared-data-lease.md)).
+- **Jobs** (sweeps, scoring, backups) run only on the lease holder while the vault is unlocked. On start and on
+  taking the lease, the scheduler catches up, and the briefing says how far behind each source was.
+- **Dev loop:** `compose.dev.yaml` runs the same runtime image with the source mounted and hot reload, plus a
+  test IMAP server and a scripted fake LLM (ADR 0005 amendment).
+
+## Connections
+
+A connection is a configured instance of an adapter: a mailbox, an LLM endpoint, a storage backend, an inbox
+folder, a bank API.
+- **Portable** connections work on every instance. Their credentials are in the vault. Examples: a cloud LLM key,
+  Google Drive.
+- **Tied** connections (`instance:<id>`) work only on the instance that created it. Examples: Proton Bridge, a
+  local folder, a local LLM. Their machine-specific details live in that instance's `/state`, encrypted.
+- **On other instances,** a tied connection shows its history and is marked "not reachable here". Jobs that need
+  it wait until its instance holds the lease.
+
+## Components and data flow
+
+```
+ SOURCES (adapters)            CORE                                        TARGETS (modules)
+ ─────────────────             ────                                        ─────────────────
+ Proton Bridge (IMAP) ─┐       ingest: raw object (encrypted, dedup) ──┐   todos, deadlines (+ .ics feed)
+ file inbox / upload ──┼──►    scope.assign ─► item (one scope) ───────┼─► document archive
+ bank files / APIs ────┘       extraction workloads ─► links ──────────┤   ledger, BTW preparation
+                               memory (facts, rules, episodes) ◄───────┤   mailbox actions (labels, moves)
+                               tools + autonomy ─► action log (why, undo)
+                                        │
+                                        ▼
+                               LLM router (ADR 0008): redact ─► policy ─► local │ cloud small │ cloud large
+                                                              scores ◄─ evals, judge, user feedback
+```
+
+- **Ingest (P4):**
+  - Raw input is stored once as an encrypted, content-addressed object.
+  - Each item records its source, adapter version and batch.
+  - Re-import never duplicates.
+- **Items and links:**
+  - Mail, documents, todos, deadlines, contracts, transactions and memory facts are items.
+  - Each item belongs to exactly one scope (P11).
+  - Typed links connect them (mail → document → contract → deadline → todo).
+- **Subjects ([ADR 0011](adr/0011-subjects.md)):** people, houses, cars and other things are items too, each in
+  one scope. Items link to the subjects they are about, and facts on a subject (with optional well-known keys)
+  give workloads targeted context, drive deadlines and feed redaction.
+- **Scopes ([ADR 0009](adr/0009-scopes-as-data.md)):** a user-defined tree. Charters and memory are inherited
+  down the tree, and no code branches on a scope's name.
+- **Assistant core ([ADR 0010](adr/0010-autonomy-and-action-log.md)):**
+  - Modules and adapters register tools with effect classes.
+  - Autonomy is set per scope and tool.
+  - Every action is in the action log with its reason and an undo.
+  - Approvals, edits and undos feed memory and model scores.
+  - One executor (`AssistantService.request`, `src/autodo/assistant.py`) runs every acting tool. It reads the
+    effective level, records the action, and either stops (`off`), records a proposal (`suggest`) or runs the
+    tool inside a savepoint of the same transaction (`act_with_undo`, `act`). A failing tool rolls back to the
+    savepoint and leaves a `failed` action. State changes are compare-and-set, so a proposal is decided once.
+  - Actions a user starts are applied directly with the user as actor. Irreversible tools stay at `suggest`
+    or `off`.
+  - Kept actions lead to an `autonomy.raise` proposal; repeated undos lower the level, audited as the
+    assistant. Local answers the user keeps agreeing with pause the cloud escalation of a workload (LLM-012).
+  - Chat (`chat.respond`) sends the offered tools as data in its request; the model answers with a reply and
+    tool calls, and the app runs them through the executor (at most 4 requests per message).
+- **UI:**
+  - the briefing ("since you were last here")
+  - a chat panel (SSE) on every page
+  - the proposal queue, the action log, the memory page, item pages with links, connections and health, and
+    model scores
+
+## Ports and adapters (P6)
+
+Ports live in `src/autodo/ports/` and adapters in `src/autodo/adapters/`. Each port has a shared contract
+suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports` from importing `adapters`.
+
+| Port | Adapters (planned) |
+|---|---|
+| `StorageBackend` | `local_dir` (step 1), `sync_folder` (step 8), `google_drive`, `s3`, `webdav`, `proton_drive` (step 9, after a spike) |
+| `LlmProvider` | `openai_compatible` (OpenAI, Ollama, LM Studio, OpenRouter, Mistral, vLLM), `anthropic`, `fake`, `record_replay` (step 2); each behind a host-guarded HTTP client |
+| `MailSource` / mailbox actions | `imap` (Proton Bridge first), later `gmail_api`, `msgraph` |
+| `SourceAdapter` (files, APIs) | file inbox, `abn_amro_camt053` (returns in step 7), bank APIs later |
+| `CalendarSink` | `ics_feed` (LAN) |
+| `OcrEngine` | `ocrmypdf` |
+| `BackupTarget` | `restic` (any restic backend, or a folder in a sync folder) |
+| `SecretStore` | `vault` (ADR 0006) |
+| `Scheduler` | `in_process` |
+| `PlatformProbe` | `container` |
+| `ScopeSession` (scopes, items, memory) | `sqlite` (step 3, inside the working database's session) |
+| `AssistantSession` (actions, autonomy, links, subjects, chat, feedback, personal eval cases) | `sqlite` (step 4, inside the working database's session) |
+
+## Trust boundaries
+
+| Zone | Contents | Network | LLM |
+|---|---|---|---|
+| **Z0 Instance** | Container: DB, vault (keys in memory), core, UI, scheduler, local OCR | LAN for the UI only, opt-in | — |
+| **Z1 Host services** | Proton Bridge, Ollama / LM Studio, sync client folders, reached through the host gateway | local only | local models (tied connections) |
+| **Z2 Storage and backup targets** | The storage backend and the backup target. They only ever hold vault- or restic-encrypted data (P1) | outbound to the hosts the connection declares | — |
+| **Z3 LLM providers** | Hosted models as configured | outbound HTTPS to the provider host the connection declares | after redaction (P5): hard identifiers always removed; the rest per workload policy |
+| **Z4 Mail and API sources** | Mail through Bridge; later Gmail/Graph, bank APIs (read-only, P3) | outbound to declared hosts, with method and path guards for financial APIs | — |
+| **Dev** | Claude Code and the dev container: code and synthetic fixtures only (P2, P5) | — | — |
+
+### Egress
+- No fixed allowlist any more. Each connection declares the hosts it talks to, and its HTTP client refuses every
+  other host.
+- The connections page lists every declared host.
+- The egress log records every LLM call that leaves the machine: provider, model, workload, field names, payload
+  hash, tokens, cost and time.
+
+## Storage
+
+- **`/state`** (local volume, one instance):
+  - the SQLCipher working database (`db/autodo.db`)
+  - `instance.json` (instance id, LAN access, certificate host names, storage backend), written by the UI
+  - `tls/`
+  - `lockout.json` (setup, login and recovery counters) and `setup.json` (the setup token's HMAC)
+  - tied-connection details, encrypted with the vault key (from step 2)
+  - `locks/` and `backup-staging/`
+- **Storage backend** (shared or local; `local_dir` at `/state/storage` by default):
+  - `vault/header.json` (key slots)
+  - `objects/<hh>/<hmac>` (encrypted raw input, documents, mail)
+  - `instances/<id>/…` (instance info, lease claim, handover requests, database generations)
+
+  Each file has one writer ([ADR 0007](adr/0007-shared-data-lease.md)).
+- **Backup target:** a folder set in the UI with the restic repository (`restic/`) and a copy of the vault header
+  (`vault-header.json`), separate from the storage backend. restic's password is derived from the vault and passed
+  on standard input ([ADR 0003](adr/0003-backup-restic-proton.md), [ADR 0006](adr/0006-vault-encryption.md)).
+- **Neither `/state` nor a `local_dir` backend may resolve inside a git worktree** (P2).
+
+## LAN access
+The instance serves `127.0.0.1:8443`. LAN access is turned on in the UI, which then shows the `run` flag that
+publishes the port on the LAN interface, and offers the instance CA certificate for download (see
+[runbooks/container.md](runbooks/container.md)). Each user logs in with their own password, which also unlocks the
+vault (ADR 0006).

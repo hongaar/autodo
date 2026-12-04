@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Waiting for you{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("What the assistant would like to do. Nothing happens until you approve. You can change the details first.") }}
+{% set action_path = "/proposals" %}{% set show_state = false %}
+{% include "_filters.html" %}
+{% for v in views %}{% set a = v.action %}
+<div class="proposal panel" data-action="{{ a.id }}" data-tool="{{ a.tool }}" data-stale="{{ (stale[a.id] is not none)|lower }}"><div class="panel-body gap-2">
+  <h2 class="section-title"><a class="text-base-content hover:underline" href="/actions/{{ a.id }}">{{ v.description[:1]|upper ~ v.description[1:] }}</a></h2>
+  <p class="row-meta m-0 flex flex-wrap items-center gap-2"><span class="chip scope">{{ v.scope }}</span> {{ when(a.created_at) }}, by {{ actor_label(a.actor) }}</p>
+  <p class="reason m-0">{{ a.reason }}</p>
+  {% if about[a.id] %}<p class="m-0 row-meta">Looked at: {% for id, title in about[a.id] %}<a href="/items/{{ id }}">{{ title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if stale[a.id] is not none %}
+  <p class="stale m-0">{{ ui.status("warn", "Out of date") }} {{ stale[a.id] }}. It can only be rejected.</p>
+  {% endif %}
+  {{ ui.decide(a, "/proposals", stale[a.id] is none) }}
+  {{ ui.tech([("Tool", a.tool), ("Action", a.id)]) }}
+</div></div>
+{% else %}
+{% call ui.empty("inbox", "Nothing is waiting for you", "When the assistant wants to do something it may not do on its own, it asks here first.") %}{% endcall %}
+{% endfor %}
+{% if more %}<a class="older btn" href="?page={{ page + 1 }}&scope={{ filters.scope }}&descendants={{ filters.descendants }}&tool={{ filters.tool }}">More</a>{% endif %}
+</div>
+{% endblock %}

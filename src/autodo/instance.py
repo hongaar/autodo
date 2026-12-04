@@ -1,0 +1,505 @@
+"""The composition root of one instance: vault, storage, database, sessions and jobs.
+
+An instance is *unclaimed* until the setup wizard has written ``instance.json`` and the vault
+header (CTR-008). After every start it is *locked* until a user logs in or the recovery key is
+used (VLT-002). Only then can the database be opened, so nothing reads or writes it before.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from functools import cached_property
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from autodo.adapters.locks import job_lock
+from autodo.adapters.sqlite.store import SqliteStore
+from autodo.adapters.state import (
+    InstanceSettings,
+    Lockout,
+    StatePaths,
+    load_settings,
+    save_settings,
+)
+from autodo.adapters.storage.local_dir import DRIVER as LOCAL_DIR
+from autodo.adapters.storage.local_dir import LocalDir
+from autodo.core import auth
+from autodo.core.jobs import INTERRUPTED, JobFailed, JobOutcome, JobRunner
+from autodo.core.scheduler import INTERVALS, SWEEP_JOB
+from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
+from autodo.ports.jobs import JobHistory
+from autodo.ports.lease import PermanentLease
+from autodo.ports.storage import StorageBackend
+from autodo.ports.store import Attribution, UserRecord
+from autodo.sessions import Sessions
+
+if TYPE_CHECKING:
+    from autodo.archive import ArchiveService
+    from autodo.assistant import AssistantService
+    from autodo.backups import BackupService
+    from autodo.briefing import BriefingService
+    from autodo.chat import ChatService
+    from autodo.core.llm.evals import EvalSets
+    from autodo.core.scopes.modules import Module
+    from autodo.llm import LlmService
+    from autodo.mail import MailService
+    from autodo.ports.llm import ProviderFactory
+    from autodo.ports.mail import MailSource
+    from autodo.ports.text import TextExtractor
+    from autodo.scopes import ScopeService
+    from autodo.subjects import SubjectService
+    from autodo.todos import TodoService
+
+log = logging.getLogger(__name__)
+
+Clock = Callable[[], datetime]
+LOGIN_KEY = "login:"
+THEMES: dict[str, str | None] = {"light": "light", "dark": "dark", "device": None}
+"""Theme choices (UIX-006): the stored value, ``None`` meaning match the device."""
+RECOVERY_KEY = "recovery"
+REMOVED_USER_NOTE = (
+    "The data key is not rotated: a removed user who kept a copy of the data could still read it."
+)
+
+
+class Locked(Exception):
+    """The vault is locked; log in first."""
+
+
+class Unclaimed(Exception):
+    """The instance has not been set up yet."""
+
+
+class LoginFailed(Exception):
+    pass
+
+
+class LoginLocked(Exception):
+    pass
+
+
+class ActionRefused(Exception):
+    """A user action that may not be done. The message is user-facing."""
+
+
+@dataclass(frozen=True)
+class Options:
+    """Things tests and the runtime may change; production uses the defaults."""
+
+    kdf: KdfParams = DEFAULT_KDF
+    restic: str = "restic"
+    backup_mount: Path | None = None
+    """The container's ``/backup`` mount, offered as the suggested target (BAK-001.c)."""
+    llm_factory: ProviderFactory | None = None
+    """Turns model connections into providers; ``None`` means the real SDKs (LLM-010)."""
+    llm_eval_sets: EvalSets | None = None
+    """The eval sets to run; ``None`` means the ones shipped in the image (MSC-002)."""
+    llm_rng: Callable[[], float] | None = None
+    """Draws judge samples (MSC-003); tests make it deterministic."""
+    modules: tuple[Module, ...] = ()
+    """Modules to declare at start besides the built-in ones; tests add synthetic ones."""
+    builtin_modules: bool = True
+    """Declare the built-in modules (``mail``); SCP-004.c turns them off to see none."""
+    mail_source: MailSource | None = None
+    """Reads mail servers; ``None`` means IMAP with the system's CAs (mail-source)."""
+    text_extractor: TextExtractor | None = None
+    """Reads the text of filed files; ``None`` means PDFs with ``pypdf`` (documents/archive)."""
+
+
+class Instance:
+    def __init__(self, state: Path, clock: Clock, options: Options | None = None) -> None:
+        self.paths = StatePaths(state)
+        self.clock = clock
+        self.options = options or Options()
+        self.lockout = Lockout(self.paths.lockout_file, clock)
+        self.sessions = Sessions(clock)
+        self.lease = PermanentLease()
+        self._lock = threading.RLock()
+        self._settings: InstanceSettings | None = load_settings(self.paths)
+        self._backend: StorageBackend | None = None
+        self._vault: Vault | None = None
+        self._keys: Keys | None = None
+        self._store: SqliteStore | None = None
+        self._unlock_listeners: list[Callable[[], None]] = [
+            lambda: self.llm.register_keys(),
+            lambda: self.mail.register_secrets(),
+        ]
+
+    # ── state ───────────────────────────────────────────────────────────────
+    @property
+    def settings(self) -> InstanceSettings:
+        if self._settings is None:
+            raise Unclaimed
+        return self._settings
+
+    @property
+    def instance_id(self) -> str:
+        return self.settings.instance_id
+
+    def claimed(self) -> bool:
+        return self._settings is not None and self.vault.exists()
+
+    def reload(self) -> None:
+        """Forget cached state after the setup wizard or a restore wrote ``/state``."""
+        with self._lock:
+            self._settings = load_settings(self.paths)
+            self._backend = None
+            self._vault = None
+
+    @property
+    def backend(self) -> StorageBackend:
+        if self._backend is None:
+            storage = self.settings.storage
+            if storage.driver != LOCAL_DIR:
+                raise RuntimeError(f"unknown storage driver {storage.driver!r}")
+            self._backend = LocalDir(storage.path)
+        return self._backend
+
+    @property
+    def vault(self) -> Vault:
+        if self._vault is None:
+            self._vault = Vault(self.backend, self.options.kdf)
+            self._vault.on_change(self._header_changed)
+        return self._vault
+
+    def on_unlock(self, listener: Callable[[], None]) -> None:
+        self._unlock_listeners.append(listener)
+
+    @property
+    def unlocked(self) -> bool:
+        return self._keys is not None
+
+    @property
+    def keys(self) -> Keys:
+        if self._keys is None:
+            raise Locked
+        return self._keys
+
+    @property
+    def store(self) -> SqliteStore:
+        if self._store is None:
+            raise Locked
+        return self._store
+
+    def ready(self) -> bool:
+        """Jobs may run: unlocked and holding the write lease (CTR-006, STO-003)."""
+        return self.unlocked and self.lease.holds_lease()
+
+    def attach(self, keys: Keys) -> None:
+        """Open the database with ``keys``; the first unlock after a start (VLT-002.a)."""
+        with self._lock:
+            if self._keys is not None:
+                return
+            store = SqliteStore.open(self.paths.db, keys.db)
+            with store.session() as session:
+                session.abandon_running_runs(INTERRUPTED, self.clock())
+            self._store = store
+            self._keys = keys
+        for listener in self._unlock_listeners:
+            try:
+                listener()
+            except Exception:
+                log.exception("an unlock listener failed")
+
+    def close(self) -> None:
+        with self._lock:
+            if self._store is not None:
+                self._store.close()
+            self._store = None
+            self._keys = None
+
+    def attribution(self, actor: str) -> Attribution:
+        return Attribution(actor, self.instance_id, self.clock())
+
+    def record(self, actor: str, kind: str, summary: str, subject: str | None = None) -> None:
+        with self.store.session() as session:
+            session.add_event(self.attribution(actor), kind, summary, subject)
+
+    def instance_name(self) -> str:
+        with self.store.session() as session:
+            return session.instance_name(self.instance_id) or self.instance_id
+
+    # ── login (USR-004, VLT-002) ────────────────────────────────────────────
+    def login(self, name: str, password: str) -> str:
+        """Unlock with ``name``'s password and start a session; return its token."""
+        key = LOGIN_KEY + name
+        if self.lockout.locked(key):
+            raise LoginLocked
+        try:
+            keys = self.vault.unlock_user(name, password)
+        except WrongSecret:
+            self.lockout.fail(key)
+            raise LoginFailed from None
+        self.attach(keys)
+        self.record(f"user:{name}", "login", f"{name} logged in", name)
+        return self.sessions.start(name)
+
+    def logout(self, token: str, user: str) -> None:
+        self.sessions.end(token)
+        self.record(f"user:{user}", "logout", f"{user} logged out", user)
+
+    # ── users (USR-001 to USR-003) ──────────────────────────────────────────
+    def users(self) -> list[UserRecord]:
+        with self.store.session() as session:
+            return session.list_users()
+
+    def theme(self, name: str) -> str | None:
+        """``name``'s theme: ``light``, ``dark`` or ``None`` to match the device (UIX-006)."""
+        with self.store.session() as session:
+            found = session.get_user(name)
+        return None if found is None else found.theme
+
+    def set_theme(self, name: str, theme: str) -> None:
+        """Store ``name``'s own theme; ``device`` clears it. A preference, not an audit event."""
+        if theme not in THEMES:
+            raise ActionRefused("choose Light, Dark or Match my device")
+        with self.store.session() as session:
+            session.set_theme(name, THEMES[theme], self.attribution(f"user:{name}"))
+
+    def add_user(self, by: str, name: str, password: str, password2: str) -> None:
+        try:
+            name = auth.check_user_name(name.strip())
+            auth.check_new_password(password, password2)
+        except auth.Rejected as exc:
+            raise ActionRefused(str(exc)) from None
+        with self._lock:
+            if name in self.vault.header().users:
+                raise ActionRefused(f"user {name!r} already exists")
+            with self.store.session() as session:
+                if session.get_user(name) is not None:
+                    raise ActionRefused(f"user {name!r} already exists")
+                session.add_user(name, self.attribution(f"user:{by}"))
+                session.add_event(
+                    self.attribution(f"user:{by}"), "user-added", f"{by} added user {name}", name
+                )
+            self.vault.set_user_password(self.keys, name, password)
+
+    def set_password(
+        self, by: str, name: str, password: str, password2: str, keep: str | None = None
+    ) -> None:
+        try:
+            auth.check_new_password(password, password2)
+        except auth.Rejected as exc:
+            raise ActionRefused(str(exc)) from None
+        with self._lock:
+            if name not in self.vault.header().users:
+                raise ActionRefused(f"there is no user {name!r}")
+            self.vault.set_user_password(self.keys, name, password)
+        self.sessions.end_user(name, keep=keep)
+        self.record(f"user:{by}", "password-set", f"{by} set a new password for {name}", name)
+
+    def remove_user(self, by: str, name: str, keep: str | None = None) -> None:
+        with self._lock:
+            users = self.vault.header().users
+            if name not in users:
+                raise ActionRefused(f"there is no user {name!r}")
+            if len(users) <= 1:
+                raise ActionRefused("an instance needs at least one user, so the last one stays")
+            self.vault.remove_user(name)
+            with self.store.session() as session:
+                session.remove_user(name)
+                session.add_event(
+                    self.attribution(f"user:{by}"),
+                    "user-removed",
+                    f"{by} removed user {name}",
+                    name,
+                )
+        self.sessions.end_user(name, keep=keep if name == by else None)
+
+    # ── recovery (VLT-005) ──────────────────────────────────────────────────
+    def recovery_locked(self) -> bool:
+        return self.lockout.locked(RECOVERY_KEY)
+
+    def unlock_with_recovery_key(self, recovery_key: str) -> Keys:
+        if self.lockout.locked(RECOVERY_KEY):
+            raise LoginLocked
+        try:
+            return self.vault.unlock_recovery(recovery_key)
+        except WrongSecret:
+            self.lockout.fail(RECOVERY_KEY)
+            raise LoginFailed from None
+
+    def recover(self, recovery_key: str, name: str, password: str, password2: str) -> None:
+        """Set a new password for ``name`` with the recovery key (VLT-005.a)."""
+        try:
+            auth.check_new_password(password, password2)
+        except auth.Rejected as exc:
+            raise ActionRefused(str(exc)) from None
+        keys = self.unlock_with_recovery_key(recovery_key)
+        if name not in self.vault.header().users:
+            raise ActionRefused(f"there is no user {name!r}")
+        self.attach(keys)
+        self.vault.set_user_password(keys, name, password)
+        self.sessions.end_user(name)
+        self.record("recovery", "recovery", f"the recovery key set a new password for {name}", name)
+
+    def replace_recovery_key(self, by: str, header: Header) -> None:
+        self.vault.commit_recovery(self.keys, header)
+        self.record(f"user:{by}", "recovery-key-replaced", f"{by} replaced the recovery key")
+
+    # ── instance settings (CFG-003, USR-008) ────────────────────────────────
+    def rename(self, by: str, name: str) -> None:
+        try:
+            name = auth.check_instance_name(name)
+        except auth.Rejected as exc:
+            raise ActionRefused(str(exc)) from None
+        with self.store.session() as session:
+            old = session.instance_name(self.instance_id)
+            if old == name:
+                return
+            by_at = self.attribution(f"user:{by}")
+            session.rename_instance(self.instance_id, name, by_at)
+            session.add_event(by_at, "setting", f"{by} renamed the instance from {old} to {name}")
+
+    def set_web(self, by: str, lan: bool, hostnames_text: str) -> bool:
+        """Set LAN access and host names; return whether a restart is needed (CFG-003)."""
+        try:
+            names = tuple(
+                dict.fromkeys(
+                    auth.check_hostname(h) for h in hostnames_text.replace(",", "\n").split()
+                )
+            )
+        except auth.Rejected as exc:
+            raise ActionRefused(str(exc)) from None
+        with self._lock:
+            old = self.settings
+            new = old.with_web(lan, names)
+            if new == old:
+                return False
+            save_settings(self.paths, new)
+            self._settings = new
+        if old.lan != lan:
+            state = "on" if lan else "off"
+            self.record(f"user:{by}", "setting", f"{by} turned LAN access {state}")
+        if old.hostnames != names:
+            shown = ", ".join(names) or "none"
+            self.record(f"user:{by}", "setting", f"{by} set the certificate host names: {shown}")
+            return True
+        return False
+
+    # ── jobs (JOB-001, JOB-005) ─────────────────────────────────────────────
+    @cached_property
+    def backups(self) -> BackupService:
+        from autodo.backups import BackupService
+
+        return BackupService(self)
+
+    @cached_property
+    def llm(self) -> LlmService:
+        from autodo.adapters.llm.factory import SdkFactory
+        from autodo.core.llm.evals import packaged_eval_set
+        from autodo.llm import LlmService
+
+        o = self.options
+        return LlmService(
+            self,
+            o.llm_factory or SdkFactory(),
+            o.llm_eval_sets or packaged_eval_set,
+            o.llm_rng,
+        )
+
+    @cached_property
+    def mail(self) -> MailService:
+        from autodo.adapters.mail.imap import ImapSource
+        from autodo.mail import MailService
+
+        return MailService(self, self.options.mail_source or ImapSource())
+
+    @cached_property
+    def todos(self) -> TodoService:
+        from autodo.todos import TodoService
+
+        return TodoService(self)
+
+    @cached_property
+    def archive(self) -> ArchiveService:
+        from autodo.adapters.text.pdf import PdfText
+        from autodo.archive import ArchiveService
+
+        return ArchiveService(self, self.options.text_extractor or PdfText())
+
+    @cached_property
+    def scopes(self) -> ScopeService:
+        from autodo.scopes import ScopeService
+
+        return ScopeService(self)
+
+    @cached_property
+    def subjects(self) -> SubjectService:
+        from autodo.subjects import SubjectService
+
+        return SubjectService(self)
+
+    @cached_property
+    def assistant(self) -> AssistantService:
+        from autodo.assistant import AssistantService
+
+        return AssistantService(self)
+
+    @cached_property
+    def chat(self) -> ChatService:
+        from autodo.chat import ChatService
+
+        return ChatService(self)
+
+    @cached_property
+    def briefing(self) -> BriefingService:
+        from autodo.briefing import BriefingService
+
+        return BriefingService(self)
+
+    def histories(self) -> dict[str, JobHistory]:
+        with self.store.session() as session:
+            return session.job_histories()
+
+    def latest_starts(self) -> dict[str, datetime | None]:
+        return {job: h.latest_start for job, h in self.histories().items()}
+
+    def job_intervals(self) -> dict[str, timedelta]:
+        """Each job's interval; ``mail-sweep`` only while this instance has a mailbox (MIN-002)."""
+        intervals = dict(INTERVALS)
+        if self.unlocked and self.mail.sweeps():
+            intervals[SWEEP_JOB] = timedelta(minutes=self.mail.interval())
+        return intervals
+
+    def run_job(
+        self,
+        job: str,
+        interrupted: Callable[[], bool] = lambda: False,
+        started_by: str | None = None,
+    ) -> JobOutcome:
+        """Run one job under its lock and record it (JOB-001, JOB-002, CTR-006.c)."""
+        if job == "memory-update":
+            work = self.scopes.run_memory_update
+        elif job == SWEEP_JOB:
+            work = self.mail.sweep
+        else:
+            work = self.backups.work(job)
+
+        def guarded() -> str:
+            try:
+                return work()
+            except Exception:
+                if interrupted():
+                    raise JobFailed(INTERRUPTED) from None
+                raise
+
+        runner = JobRunner(
+            self.store,
+            self.instance_id,
+            lambda name: job_lock(self.paths.locks, name),
+            self.clock,
+        )
+        return runner.run(job, guarded, started_by)
+
+    def _header_changed(self, header: Header) -> None:
+        if self._keys is None:
+            return
+        try:
+            self.backups.write_header_copy(header.to_bytes())
+        except Exception:
+            log.exception("the vault header copy at the backup target could not be updated")

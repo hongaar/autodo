@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Set up: first user{% endblock %}
+{% block card_heading %}The first user{% endblock %}
+{% block content %}
+<section class="vstack login setup" data-step="user">
+  <form method="post" action="/setup/user" class="vstack">
+    <label class="field-x"><span class="label-text">User name</span><input class="input wide" name="username" value="{{ wizard.user }}" autocomplete="username" required autofocus></label>
+    <label class="field-x"><span class="label-text">Password (at least 12 characters)</span><input class="input wide" name="password" type="password" autocomplete="new-password" required></label>
+    <label class="field-x"><span class="label-text">Password again</span><input class="input wide" name="password2" type="password" autocomplete="new-password" required></label>
+    <button type="submit" class="btn btn-primary">Continue</button>
+  </form>
+  {% include "_setup_back.html" %}
+</section>
+{% endblock %}

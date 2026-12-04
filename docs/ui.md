@@ -1,0 +1,198 @@
+# Web UI guide
+
+How autodo's screens look, talk and are built. The requirements are in
+[`openspec/specs/platform/web-ui/spec.md`](../openspec/specs/platform/web-ui/spec.md) (UIX), the library choice in
+[ADR 0012](adr/0012-web-ui-components.md).
+
+## Who we write for
+Someone who runs a household or a small business and is not technical. They should be able to use every page
+without knowing what a model, a workload or a redaction profile is.
+
+## Tone
+- Plain words, short sentences, second person ("your data", "you can undo this").
+- Say what happens, not how: "Runs on this computer", not `local`.
+- Messages name what changed: "Saved. This computer is called Laptop." Errors say what to do next, next to the
+  field they are about.
+- Every message is a full sentence with a capital and a full stop (`sentence()` in `app.py`).
+- No exclamation marks, no jokes, no blame.
+
+## Three layers on every page
+1. **At first sight:** the label, the current value and one line of help.
+2. **Explain more** (`explain()` macro): a paragraph for the curious, closed by default.
+3. **Advanced** (`advanced()` macro): settings most people never change, closed by default, showing how many
+   differ from the default. **Technical details** (`tech()` macro) hold internal names and raw values.
+
+Internal names never appear outside Technical details, except where another capability's spec requires the
+literal value (for example `portable` on an AI model, or an audit actor like `user:alex`).
+
+## Glossary
+`ui.py` maps internal values to plain labels. `plain()` replaces them inside free text.
+
+| Internal | On screen |
+|---|---|
+| scope | Area |
+| scope charter | Description ("Help me write it" opens the interview) |
+| subjects | People and things |
+| users | Who can log in |
+| modules | Features (Mail, Todos, Documents) |
+| model class | Speed and cost |
+| memory | What it knows |
+| fact keys | Kinds of facts and links |
+| workload | AI task |
+| workloads page | Privacy and cost |
+| tools page | Every kind of action |
+| assistant behaviour | How it earns trust |
+| connection | AI model |
+| `local` / `cloud_small` / `cloud_large` | Runs on this computer / Fast and cheap / Most capable |
+| `local_only` / `local_first` / `cloud_only` | modes, as radio cards with a sentence each |
+| `identifiers` / `identifiers_and_entities` | Hide account and ID numbers / Hide numbers, names, addresses and amounts |
+| `off` / `suggest` / `act_with_undo` / `act` | Never / Ask me first / Do it, I can undo / Just do it |
+| `proposed` / `applied` / `stale` | Waiting for you / Done / Out of date |
+| `local_dir` | a folder on this computer |
+| egress | Sent to AI services |
+| audit | Activity |
+| health | System status |
+| tools | What the assistant may do |
+| actions | What the assistant did |
+| TLS | Security certificate |
+
+New internal values get an entry before they reach a template. The UIX-003 tests fail on unknown jargon.
+
+## Navigation
+- Sidebar: Home and Waiting for you; "Your things" (Mail, Todos, Documents, People and things); "Areas" (the
+  top areas and New area); then Assistant and Settings at the bottom. Conversations open from the chat panel
+  and the Assistant page, not the sidebar. The header holds Search, the System status button ("All good",
+  "Needs attention", "Problem") and your menu.
+- Home shows, in order: Getting started (until the model, first area and backup are set up), Needs attention,
+  Waiting for you (the first few proposals with Approve and Reject, "Can't be undone" on irreversible ones, and
+  a count per area), then deadlines, recent activity and what is behind. Empty sections collapse into one quiet
+  line.
+- Warnings (backups, the restore drill, failed jobs, a failing check) appear once, in "Needs attention" at the top
+  of Home, each with a button to the page that fixes it. Other pages show only the System status button.
+- **Assistant** (`/assistant`) answers five questions, each with its own section: What it did (the action log),
+  Sent to AI services (egress), What it may do (per area, Every kind of action, How it earns trust), What it
+  knows (per area, Kinds of facts and links) and Which AI it uses (Privacy and cost, AI models, scores). These
+  pages show an Assistant sub-menu.
+- **Settings** (`/settings`) is a home page of five groups with a state line per page: You (Your account),
+  People (Who can log in), Connections (AI models, Mailboxes), Safety (Backups and recovery, Activity) and This
+  computer (Name and home network, Security certificate, System status). Its pages show a Settings sub-menu.
+- **An area** has three tabs (`_scope_tabs.html`): Overview (what is waiting, its mail, todos and documents,
+  what it knows, what the assistant did there), What it knows, and Settings (description, features, what the
+  assistant may do grouped by feature, then Advanced). The interview and the context preview open from those
+  tabs. Mail links to the mail group of each area's settings (`?open=mail#group-mail`).
+- On a phone, the sub-menu shrinks to its back link.
+
+## Display principles
+- Lead with what needs a decision; collapse what is fine. A section with nothing to show is one quiet line.
+- Group settings by the feature they are about, and show only what differs from the default at first sight.
+- Irreversible effects are never folded away: "Can't be undone, so it always asks first" stays on the row.
+- Filters sit behind a "Filter" disclosure that opens when one is set.
+- Lists are rows, grouped by day where time matters. One record's page is one click from its list.
+- The five "kind" words: a **feature** (Mail, Todos, Documents), an **area** (Household, Business), an
+  **action** (one thing the assistant can do), a **fact** (one thing it knows), an **AI task** (one job it gives
+  to an AI model).
+- Every page is at most two clicks from Home. The page of one record is one click from its list.
+- Quick jump (`/` or Ctrl+K, or `/jump` without JS) finds pages and settings by name or synonym.
+
+## Design rules
+These hold on every page. `tests/e2e/test_design_rules.py` measures rules 1 to 4 in a browser on every page of
+the inventory, in both themes; the rest are for review.
+
+**Type.** Four sizes, set as CSS variables in `styles/app.css`. Use them by role, never by look:
+
+| Variable | Size | For |
+|---|---|---|
+| `--text-body` | 1rem (15px) | Everything people read: list rows, table cells, status, errors, alerts, banners |
+| `--text-control` | 0.9375rem (14px) | Buttons, inputs, selects, chips' parents, sub-navigation, radio-card titles |
+| `--text-meta` | 0.875rem (13px) | Hints, help, timestamps, the second line of a row, Technical details |
+| `--text-eyebrow` | 0.8125rem (12px) | Uppercase group labels and table heads only |
+
+1. Nothing people read is smaller than 12px, and content (cells, row titles, alerts, errors, controls) is at
+   least 14px. Don't use `text-xs`; use `.hint` or `.row-meta` for secondary text.
+2. A neutral button is outlined (`base-300` border on `base-100`), so it never melts into the page or a card.
+   Ghost buttons are for low-weight actions next to a primary one only.
+3. Controls have one of two heights: `--control-h` (44px) in forms, `--control-h-sm` (36px) in rows,
+   filters and the header. `btn-sm`, `input-sm` and `select-sm` give the small one; don't use `-xs`.
+4. No spec IDs (`AUT-006`) or code names on screen outside Technical details.
+5. **Lists of records are rows, not tables** (`.rows` > `li`): a `.row-title` in body size, a `.row-meta` line
+   below, a status badge, and the row's buttons on the right (`.row-side`). Use a table only for data people
+   compare across columns (activity, model scores, sent to AI services).
+6. **Long text is split into lines.** Core summaries joined with "; " are shown with `lines()`: one sentence
+   per line, how-to-fix steps as a bulleted list.
+7. **One primary button per form**, last, left-aligned. Destructive actions ask first (`confirm_form`).
+   Approve and reject use `decide()`, so every page that asks looks the same.
+8. **Records with many settings collapse** (`details.task`): the summary shows the name, what it does and how it
+   is set; errors and a link to its anchor open it.
+9. **Lists have markers or no indent.** A bulleted list uses `list-disc pl-5`; anything else uses `.rows`.
+10. One-line fields stay 28rem wide at most; only long text (a description, JSON) spans the card.
+11. Status always says itself in a word and an icon as well as colour (`status()` macro), in green, amber or red.
+
+**Brand.** The look follows the autodo brand system (Figma "Autodo brand & guidelines", direction 01):
+
+| Token | Light | Use |
+|---|---|---|
+| Pine `#183D35` | `primary`, `neutral` | Primary actions, the sidebar, trust |
+| Paper `#F7F7F0` | `base-200` | The page canvas |
+| White | `base-100` | Raised surfaces: panels, the header, fields |
+| Sage `#E9EEDC` | `secondary` | The selected item, tags, helpful boxes |
+| Citron `#D5ED87` | `accent` | The mark and counts on pine only; never text on white, never a success or warning state |
+| Slate `#63726A` | (`base-content/70`) | Secondary text |
+
+Roughly paper 70%, pine 20%, citron 10%. In the dark theme citron becomes the primary colour on a pine-black
+canvas. Headings use Manrope, everything else Inter (both served by the instance). Corners are 8px on
+controls, 12px on cards and 16px on panels; icons are 1.5px strokes. The mark (`ui.brand()`) is one loop with
+a tail: a quiet signature, not an AI sparkle. Warnings and "Can't be undone" are red or amber tags with a word;
+"Can be undone" and other neutral states are sage.
+
+**Working on the UI.** `scripts/ui preview` serves every page with synthetic data at
+`https://127.0.0.1:8765/` and reloads on changes, so you can watch a change in your own browser. For an agent,
+`scripts/ui shots home settings --dark --phone` takes just the screenshots it needs in a few seconds.
+
+**Reviewing a change.** Take screenshots of every page, desktop and phone, light and dark:
+
+```bash
+scripts/ui shots
+```
+
+They land in `.ui-shots/`. Look through them against these rules before opening a pull request that touches templates or styles. A new
+page goes into the inventory in `tests/fixtures/ui_pages.py`; the suite fails until it does, and from then on
+the design rules, axe and the screenshots cover it.
+
+**Testing the UI.** Tests find elements by meaning: `data-*` attributes, `id`, role, `aria-*`, headings,
+links, buttons and form fields, never by class names or layout tags (`tests/fixtures/html.py`; a devtools test
+rejects class lookups). When nothing fits, add a `data-testid` to the template. Restyling a page then needs no
+test changes.
+
+## Components
+Built on daisyUI 5 classes. The macros live in `templates/ui.html`:
+
+| Macro | Use |
+|---|---|
+| `field(key, for_id, error=…)` | A labelled setting with help from `ui.HELP[key]` and an inline error |
+| `explain(text)` | The "Explain more" disclosure |
+| `advanced(count, open)` | The Advanced section, with "N changed" |
+| `tech(pairs)` | Technical details |
+| `choice(...)` | A radio card |
+| `empty(icon, title, text)` | Empty state with a first action |
+| `status(kind, word)` | A status badge: colour plus a word, never colour alone |
+| `confirm_form(...)` | A removal that asks first: a dialog with JS, `confirm.html` without |
+| `crumbs(pairs)` | Breadcrumbs on pages below a list |
+| `decide(action, back_to)` | Approve (with "Change the details first") and Reject with an optional note |
+| `icon(name)` | A Lucide icon from `static/icons.svg` |
+
+Adding an icon: copy the SVG from `lucide-static` into `styles/icons/`, then run
+`uv run python -m tools.ui_build`. The same command rebuilds the CSS after any template or style change; the
+`ui-assets` gate fails when you forget.
+
+## Help texts
+Every setting has an entry in `ui.HELP`: a title, a one-line hint, an "Explain more" paragraph, the page and
+anchor that hold it, and quick-jump keywords. A setting without one fails UIX-004.
+
+## Accessibility
+- axe runs on every page in both themes; serious and critical findings fail the build (UIX-010).
+- Everything works with the keyboard, focus is always visible, and links inside text are underlined.
+- Status uses a word and an icon as well as colour. Tables scroll inside a focusable wrapper on small screens.
+- No page scrolls sideways at 390px wide (UIX-001).
+
+## Not yet
+- Dutch translation (backlog).

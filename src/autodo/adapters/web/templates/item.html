@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ p.item.title }}{% endblock %}
+{% block content %}
+<div class="vstack">
+<section class="panel"><div class="panel-body">
+<dl class="item facts-list" data-item="{{ p.item.id }}">
+  <dt>Kind</dt><dd class="kind">{{ p.item.kind }}</dd>
+  <dt>Area</dt><dd class="scope">{{ p.scope }}</dd>
+  <dt>Where from</dt><dd>{{ source_label(p.item.source) }}</dd>
+  <dt>Added</dt><dd>{{ actor_label(p.item.created_by) }}, {{ when(p.item.created_at) }}</dd>
+</dl>
+</div></section>
+{% set here = "/items/" ~ p.item.id %}
+{% include "_links.html" %}
+</div>
+{% endblock %}

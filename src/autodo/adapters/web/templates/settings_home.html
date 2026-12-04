@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% macro page(link) -%}
+<li class="settings-page" data-settings-page="{{ link.key }}"><div class="row-main"><a class="row-title" href="{{ link.href }}">{{ link.label }}</a><span class="row-meta" data-state>{{ caller() }}</span></div></li>
+{%- endmacro %}
+{% macro model_state(c) -%}
+{% if not c.enabled %}off{% elif c.last_test_at %}{% if c.last_test_ok %}reachable{% elif c.last_test_message.startswith("answered") %}answer not usable{% else %}not reachable{% endif %}{% else %}not tested yet{% endif %}
+{%- endmacro %}
+{% block content %}
+<div class="vstack" data-testid="settings-home">
+{{ ui.page_intro("Things you set up once and rarely change. What the assistant may do, and what was sent to AI services, are on the Assistant page.") }}
+<p class="m-0"><a href="/assistant" class="btn btn-sm" data-testid="to-assistant">{{ ui.icon("bot") }}Go to the Assistant</a></p>
+{% for group, links in SETTINGS_GROUPS %}
+<section class="panel" data-settings-group="{{ group }}"><div class="panel-body">
+  <h2 class="section-title">{{ group }}</h2>
+  <ul class="rows">
+  {% for link in links %}
+    {% if link.key == "account" %}{% call page(link) %}Appearance: {{ {"light": "light", "dark": "dark"}.get(viewer.theme or "", "matches your device") }}{% endcall %}
+    {% elif link.key == "users" %}{% call page(link) %}{{ users | map(attribute="name") | join(", ") }}{% endcall %}
+    {% elif link.key == "connections" %}{% call page(link) %}{% for c in connections %}{{ c.name }} {{ model_state(c) }}{% if not loop.last %} · {% endif %}{% else %}None yet. The assistant needs one before it can do anything.{% endfor %}{% endcall %}
+    {% elif link.key == "mailboxes" %}{% call page(link) %}{% for r in mailboxes %}{{ r.connection.name }} {{ r.state }}{% if not loop.last %} · {% endif %}{% else %}None yet{% endfor %}{% endcall %}
+    {% elif link.key == "backups" %}{% call page(link) %}{% if not target %}No backup yet: no backup folder is set{% elif last_backup %}Last backup {{ last_backup }}{% else %}No backup yet{% endif %}{% endcall %}
+    {% elif link.key == "audit" %}{% call page(link) %}Who changed what, and when{% endcall %}
+    {% elif link.key == "computer" %}{% call page(link) %}{{ viewer.instance_name }} · {% if settings.lan %}phones and laptops at home can open autodo{% else %}only this computer can open autodo{% endif %}{% endcall %}
+    {% elif link.key == "tls" %}{% call page(link) %}For phones and laptops at home{% endcall %}
+    {% elif link.key == "health" %}{% call page(link) %}{% if viewer.health %}{% set st = viewer.health.status.value %}{{ ui.status(st, {"ok": "All good", "warn": "Needs attention", "fail": "Problem"}.get(st, st)) }}{% endif %}{% endcall %}
+    {% endif %}
+  {% endfor %}
+  </ul>
+</div></section>
+{% endfor %}
+</div>
+{% endblock %}

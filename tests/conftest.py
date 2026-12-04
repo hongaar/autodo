@@ -1,0 +1,87 @@
+"""Test-wide safety: no test can reach a real secret store, GPG home, backup or network (P2).
+
+Every test gets ``GNUPGHOME`` and ``PASSWORD_STORE_DIR`` pointing at empty temporary folders,
+and no restic credentials or repository from the environment. Sockets may only connect to
+loopback addresses, so no test can reach a real LLM provider or any other host (LLM-011.b).
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import os
+import socket
+import time
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+# Tests read and write local times (restic keeps snapshots by local day), so they run in UTC on
+# every machine and in every xdist worker, whatever the host's timezone is.
+os.environ["TZ"] = "UTC"
+time.tzset()
+
+# Slow tests (restic, a real browser) are left out of the fast gate (`tools.gate --fast`).
+SLOW_PATHS = ("tests/e2e/", "tests/integration/test_backup.py")
+
+LOOPBACK_NAMES = frozenset({"localhost", "testserver"})
+
+
+class NetworkBlocked(ConnectionRefusedError):
+    """A test tried to open a connection to a non-loopback address."""
+
+
+def _loopback(host: object) -> bool:
+    if not isinstance(host, str):
+        return False
+    if host in LOOPBACK_NAMES:
+        return True
+    try:
+        ip = ipaddress.ip_address(host.split("%", 1)[0])
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return ip.is_loopback
+
+
+def _guard(original: Any) -> Any:
+    def guarded(self: socket.socket, address: Any, *args: Any) -> Any:
+        if self.family in (socket.AF_INET, socket.AF_INET6) and not _loopback(address[0]):
+            raise NetworkBlocked(f"tests may not connect to {address[0]}:{address[1]}")
+        return original(self, address, *args)
+
+    return guarded
+
+
+@pytest.fixture(autouse=True)
+def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(socket.socket, "connect", _guard(socket.socket.connect))
+    monkeypatch.setattr(socket.socket, "connect_ex", _guard(socket.socket.connect_ex))
+
+
+@pytest.fixture(autouse=True)
+def _isolate_secrets(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    isolated = tmp_path_factory.mktemp("secrets-isolation")
+    monkeypatch.setenv("GNUPGHOME", str(isolated / "gnupg"))
+    monkeypatch.setenv("PASSWORD_STORE_DIR", str(isolated / "password-store"))
+    for var in (
+        "RESTIC_PASSWORD",
+        "RESTIC_PASSWORD_FILE",
+        "RESTIC_PASSWORD_COMMAND",
+        "RESTIC_REPOSITORY",
+        "RESTIC_REPOSITORY_FILE",
+        "PASSWORD_STORE_GPG_OPTS",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    assert not Path(str(isolated)).is_relative_to(Path.home() / ".gnupg")
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    root = Path(str(config.rootpath))
+    for item in items:
+        where = Path(str(item.path)).relative_to(root).as_posix()
+        if where.startswith(SLOW_PATHS):
+            item.add_marker(pytest.mark.slow)

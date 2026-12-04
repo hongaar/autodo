@@ -1,0 +1,48 @@
+{% import "ui.html" as ui %}{# The chat panel's body, loaded by chat.js (CHT-008 to CHT-014). #}
+<div class="chat-fragment" data-chat-fragment data-conversation="{{ view.conversation.item_id if view else '' }}" data-title="{{ view.conversation.title if view else 'New chat' }}" data-scope="{{ scope_id if scope_id is not none else '' }}"{% if answering or pending %} data-answering{% endif %}>
+  <div class="chat-log" data-chat-log>
+    {% if view %}
+    {% include "_messages.html" %}
+    {% else %}
+    <div class="chat-empty" data-chat-empty>
+      <span class="empty-mark">{{ ui.icon("sparkles") }}</span>
+      <p class="m-0 font-medium">{% if scope_name %}Ask about {{ scope_name }}{% else %}Choose an area to start{% endif %}</p>
+      <div class="chat-suggestions">
+        {% for s in suggestions %}<button type="button" class="btn btn-sm chat-suggestion" data-chat-suggest="{{ s }}">{{ s }}</button>{% endfor %}
+        {% if interview %}<form method="post" action="/scopes/{{ scope_id }}/onboarding" data-chat-open-form><button type="submit" class="btn btn-sm chat-suggestion">{{ ui.icon("sparkles") }}Start the onboarding interview</button></form>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+    <div class="chat-live" data-chat-live aria-live="polite"></div>
+  </div>
+  <form method="post" action="/chat/messages" class="chat-composer" data-chat-form>
+    {% if view %}<input type="hidden" name="conversation_id" value="{{ view.conversation.item_id }}">{% endif %}
+    <input type="hidden" name="scope_id" value="{{ scope_id if scope_id is not none else '' }}" data-chat-scope-value>
+    <input type="hidden" name="model_id" value="{{ model_id if model_id is not none else '' }}" data-chat-model-value>
+    <textarea name="text" rows="1" maxlength="4000" class="chat-text" data-chat-text aria-label="Message" placeholder="{% if scope_name %}Ask anything about {{ scope_name }}…{% else %}Ask anything…{% endif %}"></textarea>
+    <div class="chat-tools">
+      <div class="chat-chip" data-chat-scope>
+        <button type="button" class="chat-chip-button" data-chat-menu-button aria-expanded="false" aria-controls="chat-scope-menu" aria-label="Area: {{ scope_name or 'none' }}" title="Area">{{ ui.icon("folder") }}<span>{{ scope_name or "Choose an area" }}</span></button>
+        <div class="chat-menu" id="chat-scope-menu" role="group" aria-label="{{ 'New chat in' if view else 'Area' }}" hidden>
+          {% if view %}<p class="chat-menu-head">New chat in…</p>{% endif %}
+          {% for id, name in scopes %}<button type="button" class="chat-menu-item" data-scope-id="{{ id }}" aria-pressed="{{ 'true' if id == scope_id else 'false' }}">{{ name }}</button>{% endfor %}
+        </div>
+      </div>
+      <div class="chat-chip" data-chat-model>
+        <button type="button" class="chat-chip-button" data-chat-menu-button aria-expanded="false" aria-controls="chat-model-menu" aria-label="Model: {{ model_name or 'Auto' }}" title="Model">{{ ui.icon("cpu") }}<span>{{ model_name or "Auto" }}</span></button>
+        <div class="chat-menu" id="chat-model-menu" role="group" aria-label="Model" hidden>
+          <button type="button" class="chat-menu-item" data-model-id="" aria-pressed="{{ 'true' if model_id is none else 'false' }}">Auto <span class="muted">· follows your settings</span></button>
+          {% set local = models | selectattr("model_class.value", "equalto", "local") | list %}
+          {% set cloud = models | rejectattr("model_class.value", "equalto", "local") | list %}
+          {% if local %}<p class="chat-menu-head">On this computer</p>{% endif %}
+          {% for c in local %}<button type="button" class="chat-menu-item" data-model-id="{{ c.id }}" aria-pressed="{{ 'true' if c.id == model_id else 'false' }}">{{ c.name }}</button>{% endfor %}
+          {% if cloud %}<p class="chat-menu-head">Cloud · personal details hidden, every call logged</p>{% endif %}
+          {% for c in cloud %}<button type="button" class="chat-menu-item" data-model-id="{{ c.id }}" aria-pressed="{{ 'true' if c.id == model_id else 'false' }}">{{ c.name }}</button>{% endfor %}
+        </div>
+      </div>
+      <span class="grow"></span>
+      <button type="button" class="btn btn-sm btn-square" data-chat-stop aria-label="Stop" title="Stop" hidden>{{ ui.icon("square") }}</button>
+      <button type="submit" class="btn btn-primary btn-sm btn-square" data-chat-send aria-label="Send" title="Send (Enter)">{{ ui.icon("arrow-up") }}</button>
+    </div>
+  </form>
+</div>

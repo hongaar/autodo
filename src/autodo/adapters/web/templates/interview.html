@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Set up {{ scope.name }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Areas", "/scopes"), (scope.name, "/scopes/" ~ scope.id)]) }}{% endblock %}
+{% block heading %}{{ scope.name }}{% endblock %}
+{% block content %}
+
+<div class="panel max-w-3xl"><div class="panel-body">
+<p class="muted m-0">Answer what you like. The assistant drafts a description from your answers; nothing is saved until you save it. <a href="/scopes/{{ scope.id }}">Skip this</a>.</p>
+<form method="post" action="/scopes/{{ scope.id }}/interview" class="interview vstack">
+  {% for key, question in questions %}
+  <label class="field-x"><span class="label-text">{{ question }}</span><textarea name="{{ key }}" rows="3" class="textarea wide">{{ answers.get(key, "") }}</textarea></label>
+  {% endfor %}
+  <div><button type="submit" class="btn btn-primary">{{ ui.icon("sparkles") }}Draft the description</button></div>
+</form>
+</div></div>
+{% endblock %}

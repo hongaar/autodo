@@ -1,0 +1,793 @@
+"""Table definitions of the platform baseline (design D4). Every table is STRICT.
+
+Only TEXT and INTEGER column types are used; timestamps are ISO 8601 UTC text. Every row records
+who wrote it, on which instance, and when (USR-006). The baseline migration creates exactly this
+schema; a test compares the two.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import (
+    Column,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    PrimaryKeyConstraint,
+    Table,
+    Text,
+    text,
+)
+
+metadata = MetaData()
+
+instance = Table(
+    "instance",
+    metadata,
+    Column("id", Text, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+app_user = Table(
+    "app_user",
+    metadata,
+    Column("name", Text, primary_key=True),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("theme", Text),
+    Column("theme_at", Text),
+    Column("theme_by", Text),
+    sqlite_strict=True,
+)
+
+audit_event = Table(
+    "audit_event",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("at", Text, nullable=False),
+    Column("actor", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("summary", Text, nullable=False),
+    Column("subject", Text),
+    sqlite_strict=True,
+)
+
+job_run = Table(
+    "job_run",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("job", Text, nullable=False),
+    Column("actor", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("started_by", Text),
+    Column("started_at", Text, nullable=False),
+    Column("finished_at", Text),
+    Column("status", Text, nullable=False),
+    Column("message", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_job_run_job_started", job_run.c.job, job_run.c.started_at)
+
+setting = Table(
+    "setting",
+    metadata,
+    Column("key", Text, primary_key=True),
+    Column("value", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+# ── LLM gateway (llm-gateway, design D4). Ratios in per-mille, money in micro-units. ──
+llm_connection = Table(
+    "llm_connection",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("base_url", Text, nullable=False),
+    Column("host", Text, nullable=False),
+    Column("model", Text, nullable=False),
+    Column("model_class", Text, nullable=False),
+    Column("api_key", Text),
+    Column("price_in_micro", Integer),
+    Column("price_out_micro", Integer),
+    Column("tied_instance_id", Text),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    Column("last_test_at", Text),
+    Column("last_test_ok", Integer),
+    Column("last_test_message", Text, nullable=False),
+    Column("removed_at", Text),
+    Column("enabled", Integer, nullable=False, server_default="1"),
+    sqlite_strict=True,
+)
+Index(
+    "ux_llm_connection_name",
+    llm_connection.c.name,
+    unique=True,
+    sqlite_where=llm_connection.c.removed_at.is_(None),
+)
+
+workload_policy = Table(
+    "workload_policy",
+    metadata,
+    Column("workload", Text, primary_key=True),
+    Column("mode", Text),
+    Column("cloud_start", Text),
+    Column("threshold_pm", Integer),
+    Column("without_local_redaction", Text),
+    Column("budget_micro", Integer),
+    Column("judge_rate_pm", Integer),
+    Column("profile", Text),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("thinking", Text),
+    sqlite_strict=True,
+)
+
+llm_attempt = Table(
+    "llm_attempt",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("call_id", Text, nullable=False),
+    Column("number", Integer, nullable=False),
+    Column("workload", Text, nullable=False),
+    Column("billed_workload", Text, nullable=False),
+    Column("connection_id", Integer, nullable=False),
+    Column("connection_name", Text, nullable=False),
+    Column("host", Text, nullable=False),
+    Column("model", Text, nullable=False),
+    Column("model_class", Text, nullable=False),
+    Column("outcome", Text, nullable=False),
+    Column("schema_valid", Integer, nullable=False),
+    Column("confidence_pm", Integer),
+    Column("latency_ms", Integer, nullable=False),
+    Column("tokens_in", Integer, nullable=False),
+    Column("tokens_out", Integer, nullable=False),
+    Column("cost_micro", Integer, nullable=False),
+    Column("escalated", Integer, nullable=False),
+    Column("egress", Integer, nullable=False),
+    Column("fields", Text, nullable=False),
+    Column("body_sha256", Text, nullable=False),
+    Column("entities_redacted", Integer),
+    Column("actor", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("at", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_llm_attempt_at", llm_attempt.c.at)
+Index("ix_llm_attempt_billed_at", llm_attempt.c.billed_workload, llm_attempt.c.at)
+
+llm_wait = Table(
+    "llm_wait",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("call_id", Text, nullable=False),
+    Column("workload", Text, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("actor", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("at", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_llm_wait_at", llm_wait.c.at)
+
+llm_eval_result = Table(
+    "llm_eval_result",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("connection_id", Integer, nullable=False),
+    Column("workload", Text, nullable=False),
+    Column("cases", Integer, nullable=False),
+    Column("accuracy_pm", Integer, nullable=False),
+    Column("schema_valid_pm", Integer, nullable=False),
+    Column("median_latency_ms", Integer, nullable=False),
+    Column("job_run_id", Integer),
+    Column("at", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+llm_judgement = Table(
+    "llm_judgement",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("call_id", Text, nullable=False),
+    Column("connection_id", Integer, nullable=False),
+    Column("workload", Text, nullable=False),
+    Column("rating_pm", Integer),
+    Column("skip_reason", Text),
+    Column("at", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+# ── Scopes and memory (scopes-and-memory, design D2). Confidence in per-mille. ──
+scope = Table(
+    "scope",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("name_key", Text, nullable=False),
+    Column("parent_id", Integer, ForeignKey("scope.id")),
+    Column("own_modules", Integer, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ux_scope_name_key", scope.c.name_key, unique=True)
+
+scope_charter = Table(
+    "scope_charter",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("version", Integer, nullable=False),
+    Column("text", Text, nullable=False),
+    Column("saved_at", Text, nullable=False),
+    Column("saved_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ux_scope_charter_version", scope_charter.c.scope_id, scope_charter.c.version, unique=True)
+
+scope_module = Table(
+    "scope_module",
+    metadata,
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("module", Text, nullable=False),
+    PrimaryKeyConstraint("scope_id", "module"),
+    sqlite_strict=True,
+)
+
+scope_redaction = Table(
+    "scope_redaction",
+    metadata,
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("workload", Text, nullable=False),
+    Column("profile", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    PrimaryKeyConstraint("scope_id", "workload"),
+    sqlite_strict=True,
+)
+
+item = Table(
+    "item",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("title", Text, nullable=False),
+    Column("source", Text, nullable=False),
+    Column("placed_by", Text, nullable=False),
+    Column("needs_review", Text),
+    Column("call_id", Text),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("deleted_at", Text),
+    sqlite_strict=True,
+)
+Index("ix_item_scope", item.c.scope_id)
+
+memory_fact = Table(
+    "memory_fact",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("text", Text, nullable=False),
+    Column("anchor_kind", Text, nullable=False),
+    Column("anchor_id", Integer, nullable=False),
+    Column("confidence_pm", Integer, nullable=False),
+    Column("sensitive", Integer, nullable=False),
+    Column("pinned", Integer, nullable=False),
+    Column("fact_key", Text),
+    Column("value", Text),
+    Column("replaced_by", Integer),
+    Column("proposal_id", Integer),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+memory_rule = Table(
+    "memory_rule",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("text", Text, nullable=False),
+    Column("pinned", Integer, nullable=False),
+    Column("proposal_id", Integer),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+episode = Table(
+    "episode",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("item_id", Integer),
+    Column("actor", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("what", Text, nullable=False),
+    Column("why", Text, nullable=False),
+    Column("outcome", Text, nullable=False),
+    Column("at", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_episode_scope", episode.c.scope_id, episode.c.id)
+
+memory_proposal = Table(
+    "memory_proposal",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("op", Text, nullable=False),
+    Column("target_item_id", Integer),
+    Column("text", Text, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("episode_ids", Text, nullable=False),
+    Column("confidence_pm", Integer, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("call_id", Text, nullable=False),
+    Column("base_charter_version", Integer, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("decided_by", Text),
+    Column("decided_at", Text),
+    Column("action_id", Integer),
+    sqlite_strict=True,
+)
+Index("ix_memory_proposal_scope", memory_proposal.c.scope_id, memory_proposal.c.status)
+
+scope_memory_run = Table(
+    "scope_memory_run",
+    metadata,
+    Column("scope_id", Integer, ForeignKey("scope.id"), primary_key=True),
+    Column("last_episode_id", Integer, nullable=False),
+    sqlite_strict=True,
+)
+
+# ── assistant core (assistant-core, design D2 to D10) ──────────────────────
+autonomy = Table(
+    "autonomy",
+    metadata,
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("tool", Text, nullable=False),
+    Column("level", Text),
+    Column("set_by", Text, nullable=False),
+    Column("set_at", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    PrimaryKeyConstraint("scope_id", "tool"),
+    sqlite_strict=True,
+)
+
+action = Table(
+    "action",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("tool", Text, nullable=False),
+    Column("effect", Text, nullable=False),
+    Column("level", Text, nullable=False),
+    Column("actor", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("inputs", Text, nullable=False),
+    Column("proposed_inputs", Text),
+    Column("reason", Text, nullable=False),
+    Column("call_ids", Text, nullable=False),
+    Column("context_items", Text, nullable=False),
+    Column("state", Text, nullable=False),
+    Column("result", Text),
+    Column("error", Text),
+    Column("item_id", Integer),
+    Column("created_at", Text, nullable=False),
+    Column("decided_by", Text),
+    Column("decided_at", Text),
+    Column("undone_by", Text),
+    Column("undone_at", Text),
+    Column("note", Text),
+    sqlite_strict=True,
+)
+Index("ix_action_scope_tool", action.c.scope_id, action.c.tool, action.c.id)
+Index("ix_action_state", action.c.state)
+
+link = Table(
+    "link",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("from_item", Integer, ForeignKey("item.id"), nullable=False),
+    Column("to_item", Integer, ForeignKey("item.id"), nullable=False),
+    Column("type", Text, nullable=False),
+    Column("confidence_pm", Integer, nullable=False),
+    Column("state", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("matcher", Text),
+    Column("created_at", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ux_link_ends", link.c.from_item, link.c.to_item, link.c.type, unique=True)
+Index("ix_link_to", link.c.to_item)
+
+subject_kind = Table(
+    "subject_kind",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("name_key", Text, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ux_subject_kind_name", subject_kind.c.name_key, unique=True)
+
+subject = Table(
+    "subject",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("kind_id", Integer, ForeignKey("subject_kind.id"), nullable=False),
+    Column("merged_into", Integer),
+    Column("possible_duplicate_of", Integer),
+    sqlite_strict=True,
+)
+
+subject_alias = Table(
+    "subject_alias",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("subject_id", Integer, ForeignKey("item.id"), nullable=False),
+    Column("alias", Text, nullable=False),
+    Column("from_subject_id", Integer),
+    sqlite_strict=True,
+)
+Index("ix_subject_alias_subject", subject_alias.c.subject_id)
+
+conversation = Table(
+    "conversation",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("user_name", Text, nullable=False),
+    Column("mode", Text, nullable=False),
+    Column("step", Integer, nullable=False),
+    Column("answers", Text, nullable=False),
+    Column("model_id", Integer),
+    sqlite_strict=True,
+)
+
+chat_message = Table(
+    "chat_message",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("conversation_id", Integer, ForeignKey("item.id"), nullable=False),
+    Column("role", Text, nullable=False),
+    Column("text", Text, nullable=False),
+    Column("call_id", Text),
+    Column("tool_events", Text, nullable=False),
+    Column("vote", Text),
+    Column("state", Text, nullable=False),
+    Column("waiting_reason", Text),
+    Column("at", Text, nullable=False),
+    Column("actor", Text, nullable=False),
+    Column("model_name", Text),
+    Column("model_class", Text),
+    sqlite_strict=True,
+)
+Index("ix_chat_message_conversation", chat_message.c.conversation_id, chat_message.c.id)
+
+question = Table(
+    "question",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("item_id", Integer),
+    Column("text", Text, nullable=False),
+    Column("raised_by", Text, nullable=False),
+    Column("state", Text, nullable=False),
+    Column("conversation_id", Integer),
+    Column("at", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+briefing_visit = Table(
+    "briefing_visit",
+    metadata,
+    Column("user_name", Text, primary_key=True),
+    Column("previous_at", Text),
+    Column("last_at", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+model_feedback = Table(
+    "model_feedback",
+    metadata,
+    Column("call_id", Text, nullable=False),
+    Column("user_name", Text, nullable=False),
+    Column("outcome", Text, nullable=False),
+    Column("at", Text, nullable=False),
+    PrimaryKeyConstraint("call_id", "user_name"),
+    sqlite_strict=True,
+)
+
+call_input = Table(
+    "call_input",
+    metadata,
+    Column("call_id", Text, primary_key=True),
+    Column("workload", Text, nullable=False),
+    Column("input", Text, nullable=False),
+    Column("at", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+personal_eval_case = Table(
+    "personal_eval_case",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("workload", Text, nullable=False),
+    Column("input", Text, nullable=False),
+    Column("expect", Text, nullable=False),
+    Column("at", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_personal_eval_case_workload", personal_eval_case.c.workload, personal_eval_case.c.id)
+
+personal_eval_result = Table(
+    "personal_eval_result",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("connection_id", Integer, nullable=False),
+    Column("workload", Text, nullable=False),
+    Column("cases", Integer, nullable=False),
+    Column("accuracy_pm", Integer, nullable=False),
+    Column("at", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+workload_graduation = Table(
+    "workload_graduation",
+    metadata,
+    Column("workload", Text, primary_key=True),
+    Column("enabled", Integer, nullable=False),
+    Column("window", Integer, nullable=False),
+    Column("rate_pm", Integer, nullable=False),
+    Column("paused", Integer, nullable=False),
+    Column("share_pm", Integer, nullable=False),
+    Column("changed_at", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+# ── mail (mail-source, MIN, CON-008 to CON-011) ─────────────────────────────
+mail_connection = Table(
+    "mail_connection",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("host", Text, nullable=False),
+    Column("port", Integer, nullable=False),
+    Column("security", Text, nullable=False),
+    Column("user_name", Text, nullable=False),
+    Column("password", Text, nullable=False),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("sweep_sent", Integer, nullable=False),
+    Column("pinned", Text),
+    Column("pending_cert", Text),
+    Column("tied_instance_id", Text, nullable=False),
+    Column("state", Text),
+    Column("last_error", Text),
+    Column("last_attempt_at", Text),
+    Column("last_success_at", Text),
+    Column("last_test_at", Text),
+    Column("last_test_ok", Integer),
+    Column("last_test_message", Text, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    Column("removed_at", Text),
+    Column("tidy", Integer, nullable=False, server_default=text("0")),
+    Column("label_mode", Text, nullable=False, server_default=text("'keywords'")),
+    Column("label_prefix", Text, nullable=False, server_default=text("''")),
+    Column("completed_folder", Text, nullable=False, server_default=text("'\\Archive'")),
+    Column("folder_prefix", Text, nullable=False, server_default=text("''")),
+    Column("noise_folder", Text, nullable=False, server_default=text("'Noise'")),
+    Column("keywords_ok", Integer),
+    sqlite_strict=True,
+)
+Index(
+    "ux_mail_connection_name",
+    mail_connection.c.name,
+    unique=True,
+    sqlite_where=mail_connection.c.removed_at.is_(None),
+)
+
+mail_mailbox = Table(
+    "mail_mailbox",
+    metadata,
+    Column("connection_id", Integer, ForeignKey("mail_connection.id"), nullable=False),
+    Column("name", Text, nullable=False),
+    Column("uidvalidity", Integer, nullable=False),
+    Column("last_uid", Integer, nullable=False),
+    Column("start_uid", Integer, nullable=False),
+    Column("from_at", Text, nullable=False),
+    Column("backfill_days", Integer),
+    Column("backfill_since", Text),
+    Column("backfill_by", Text),
+    Column("backfill_at", Text),
+    Column("backfill_done", Integer, nullable=False),
+    Column("backfill_tidy", Integer, nullable=False, server_default=text("0")),
+    PrimaryKeyConstraint("connection_id", "name"),
+    sqlite_strict=True,
+)
+
+import_batch = Table(
+    "import_batch",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("source", Text, nullable=False),
+    Column("adapter_version", Text, nullable=False),
+    Column("started_at", Text, nullable=False),
+    Column("actor", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+mail_message = Table(
+    "mail_message",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("connection_id", Integer, ForeignKey("mail_connection.id"), nullable=False),
+    Column("stable_id", Text, nullable=False),
+    Column("sha256", Text, nullable=False),
+    Column("message_id", Text),
+    Column("adapter_version", Text, nullable=False),
+    Column("batch_id", Integer, ForeignKey("import_batch.id"), nullable=False),
+    Column("internal_date", Text),
+    Column("sender", Text, nullable=False),
+    Column("recipients", Text, nullable=False),
+    Column("cc", Text, nullable=False),
+    Column("subject", Text, nullable=False),
+    Column("sent_at", Text),
+    Column("size", Integer, nullable=False),
+    Column("backfill", Integer, nullable=False),
+    Column("imported_at", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index(
+    "ux_mail_message_stable",
+    mail_message.c.connection_id,
+    mail_message.c.stable_id,
+    unique=True,
+)
+Index("ix_mail_message_date", mail_message.c.sent_at)
+
+mail_location = Table(
+    "mail_location",
+    metadata,
+    Column("connection_id", Integer, nullable=False),
+    Column("mailbox", Text, nullable=False),
+    Column("uidvalidity", Integer, nullable=False),
+    Column("uid", Integer, nullable=False),
+    Column("item_id", Integer, ForeignKey("item.id"), nullable=False),
+    PrimaryKeyConstraint("connection_id", "mailbox", "uidvalidity", "uid"),
+    sqlite_strict=True,
+)
+Index("ix_mail_location_item", mail_location.c.item_id)
+
+# ── mail triage (mail-triage, MTR, MBX) ─────────────────────────────────────
+mail_triage = Table(
+    "mail_triage",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("connection_id", Integer, ForeignKey("mail_connection.id"), nullable=False),
+    Column("state", Text, nullable=False),
+    Column("placed", Integer, nullable=False),
+    Column("categorise", Integer, nullable=False),
+    Column("tidy", Integer, nullable=False),
+    Column("seen", Integer, nullable=False),
+    Column("category", Text),
+    Column("confidence_pm", Integer),
+    Column("reason", Text),
+    Column("review", Text),
+    Column("call_id", Text),
+    Column("model", Text),
+    Column("triaged_at", Text),
+    Column("sort_at", Text, nullable=False),
+    Column("extract", Text),
+    Column("file", Text),
+    Column("corrected", Integer, nullable=False, server_default=text("0")),
+    Column("completed", Integer, nullable=False, server_default=text("0")),
+    sqlite_strict=True,
+)
+Index(
+    "ix_mail_triage_state",
+    mail_triage.c.connection_id,
+    mail_triage.c.state,
+    mail_triage.c.sort_at,
+)
+
+mail_action = Table(
+    "mail_action",
+    metadata,
+    Column("action_id", Integer, ForeignKey("action.id"), primary_key=True),
+    Column("item_id", Integer, ForeignKey("item.id"), nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_mail_action_item", mail_action.c.item_id)
+
+mail_waiting = Table(
+    "mail_waiting",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("item_id", Integer, ForeignKey("item.id"), nullable=False),
+    Column("connection_id", Integer, ForeignKey("mail_connection.id"), nullable=False),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("tool", Text, nullable=False),
+    Column("inputs", Text, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("mailbox", Text, nullable=False),
+    Column("create_action_id", Integer, ForeignKey("action.id"), nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_mail_waiting_mailbox", mail_waiting.c.connection_id, mail_waiting.c.mailbox)
+
+# ── follow-ups: todos, documents (mail-followups) ───────────────────────────
+todo = Table(
+    "todo",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("title", Text, nullable=False),
+    Column("notes", Text),
+    Column("due", Text),
+    Column("state", Text, nullable=False),
+    Column("source", Text, nullable=False),
+    Column("call_id", Text),
+    Column("closed_at", Text),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_todo_state_due", todo.c.state, todo.c.due)
+
+document = Table(
+    "document",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("title", Text, nullable=False),
+    Column("doc_type", Text, nullable=False),
+    Column("doc_date", Text),
+    Column("counterparty", Text),
+    Column("amount_minor", Integer),
+    Column("currency", Text),
+    Column("end_date", Text),
+    Column("source_item", Integer, ForeignKey("item.id"), nullable=False),
+    Column("file_key", Text, nullable=False),
+    Column("filename", Text, nullable=False),
+    Column("mime", Text, nullable=False),
+    Column("object_sha", Text, nullable=False),
+    Column("size", Integer, nullable=False),
+    Column("review", Text),
+    Column("call_id", Text),
+    Column("model", Text),
+    Column("fact_item", Integer, ForeignKey("item.id")),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ux_document_file", document.c.source_item, document.c.file_key, unique=True)

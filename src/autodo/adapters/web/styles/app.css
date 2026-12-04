@@ -1,0 +1,499 @@
+/* autodo web UI (change friendly-ui, ADR 0012). Built with `uv run python -m tools.ui_build`.
+   daisyUI 5 components on Tailwind CSS 4; every asset is served by the instance itself (P1). */
+@import "tailwindcss" source(none);
+@source "../templates";
+@source "../static/app.js";
+
+@plugin "./vendor/daisyui.mjs" {
+  themes: false;
+  logs: false;
+}
+
+/* The autodo brand (Figma "Autodo brand & guidelines", Direction 01): paper canvas, pine for trust and primary
+   actions, citron only as a brand accent, sage for selection. Roughly paper 70% / pine 20% / citron 10%. */
+@plugin "./vendor/daisyui-theme.mjs" {
+  name: "autodo-light";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f7f7f0;
+  --color-base-300: #e1e5d9;
+  --color-base-content: #17302a;
+  --color-primary: #183d35;
+  --color-primary-content: #ffffff;
+  --color-secondary: #e9eedc;
+  --color-secondary-content: #183d35;
+  --color-accent: #d5ed87;
+  --color-accent-content: #183d35;
+  --color-neutral: #183d35;
+  --color-neutral-content: #f7f7f0;
+  --color-info: #2b5f86;
+  --color-info-content: #ffffff;
+  --color-success: #2e6b4a;
+  --color-success-content: #ffffff;
+  --color-warning: #f2bd5a;
+  --color-warning-content: #6b4300;
+  --color-error: #b2402f;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.375rem;
+  --radius-field: 8px;
+  --radius-box: 12px;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "./vendor/daisyui-theme.mjs" {
+  name: "autodo-dark";
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #1b2622;
+  --color-base-200: #131c19;
+  --color-base-300: #2f3d37;
+  --color-base-content: #e8ece4;
+  --color-primary: #d5ed87;
+  --color-primary-content: #183d35;
+  --color-secondary: #263a31;
+  --color-secondary-content: #dbe8c4;
+  --color-accent: #d5ed87;
+  --color-accent-content: #183d35;
+  --color-neutral: #0f1a16;
+  --color-neutral-content: #e8ece4;
+  --color-info: #8cbde3;
+  --color-info-content: #0b1d2b;
+  --color-success: #9fd3a8;
+  --color-success-content: #0e2a17;
+  --color-warning: #f2bd5a;
+  --color-warning-content: #2e1d00;
+  --color-error: #ff9a8a;
+  --color-error-content: #2c0b08;
+  --radius-selector: 0.375rem;
+  --radius-field: 8px;
+  --radius-box: 12px;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/static/fonts/manrope-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-wght-italic.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  /* Type scale: see "Design rules" in docs/ui.md. Nothing people read is smaller than --text-meta. */
+  :root {
+    --text-body: 1rem;          /* 15px: everything people read: rows, cells, status, errors, alerts */
+    --text-control: 0.9375rem;  /* 14px: buttons, inputs, selects, chips, sub-navigation */
+    --text-meta: 0.875rem;      /* 13px: hints, help, timestamps, secondary lines */
+    --text-eyebrow: 0.8125rem;  /* 12px: uppercase group labels and table heads only */
+    --control-h: 2.9333rem;     /* 44px: every control on a page has the same height (brand: 44px targets) */
+    --control-h-sm: 2.4rem;     /* 36px: compact controls inside table rows and the header */
+    --topbar-h: 5.0667rem;       /* the page header and the chat panel head, so their borders line up */
+    --radius-panel: 16px;       /* panels; controls are 8px, cards 12px (brand system rules) */
+    --warn-soft: color-mix(in oklab, var(--color-warning) 24%, var(--color-base-100));
+    /* Text on --warn-soft that reads in both themes, also when the theme follows the device */
+    --warn-ink: color-mix(in oklab, var(--color-warning) 30%, var(--color-base-content));
+    --bad-soft: color-mix(in oklab, var(--color-error) 13%, var(--color-base-100));
+  }
+  html { font-size: 15px; -webkit-font-smoothing: antialiased; }
+  body { @apply bg-base-200 text-base-content font-sans leading-normal; font-size: var(--text-body); }
+  h1, h2, h3 { @apply text-base-content; font-family: var(--font-heading); letter-spacing: -0.01em; }
+  ::selection { background: var(--color-secondary); color: var(--color-secondary-content); }
+  a { @apply text-primary underline-offset-2 hover:underline; }
+  code { @apply font-mono bg-base-200 rounded px-1 py-0.5; font-size: max(0.85em, 12px); }
+  pre { @apply font-mono text-sm; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  .icon { @apply inline-block size-[1.15em] shrink-0 align-[-0.2em]; fill: none; stroke: currentColor;
+    stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .muted { @apply text-base-content/70; }
+  .hint { @apply text-base-content/70; font-size: var(--text-meta); }
+  .page-title { @apply text-xl font-semibold tracking-tight m-0; }
+  .section-title { @apply text-[1.2rem] font-semibold m-0 leading-snug; }
+  .panel { @apply card bg-base-100 border border-base-300; border-radius: var(--radius-panel); }
+  .panel-body { @apply card-body gap-4 p-6; }
+  .vstack { @apply flex flex-col gap-5; }
+  .row { @apply flex flex-wrap items-center gap-3; }
+  .list-row-x { @apply flex flex-wrap items-center gap-3 py-3 border-t border-base-300 first:border-t-0; }
+  .field-x { @apply flex flex-col gap-1.5; }
+  .field-x > .label-text { @apply text-sm font-semibold; }
+  .field-x .input, .field-x .select, .field-x .textarea { @apply w-full max-w-md; }
+  .field-x .textarea.wide, .field-x .input.wide { @apply max-w-none; }
+  .field-error { @apply text-sm text-error font-medium; }
+  /* State is a sentence, not just a colour: small square-cornered tags, always with a word (brand components) */
+  .chip { @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 whitespace-nowrap font-medium
+    bg-secondary text-secondary-content leading-normal; font-size: var(--text-meta); }
+  .chip .icon { @apply size-4; }
+  .chip-ok { @apply bg-secondary text-secondary-content; }
+  .chip-warn { background: var(--warn-soft); color: var(--warn-ink); }
+  .chip-bad { background: var(--bad-soft); @apply text-error; }
+  .chip-accent { @apply bg-secondary text-secondary-content; }
+
+  /* Explain more (UIX-004) */
+  details.explain > summary { @apply inline-flex items-center gap-1.5 font-medium text-primary cursor-pointer
+    list-none select-none; font-size: var(--text-meta); }
+  details.explain > summary::-webkit-details-marker { display: none; }
+  details.explain[open] > summary { @apply mb-2; }
+  .explain-body { @apply rounded-field bg-secondary text-secondary-content px-3 py-2.5 max-w-prose;
+    font-size: var(--text-control); }
+
+  /* Advanced (UIX-005) */
+  details.advanced { @apply border border-base-300 rounded-box; }
+  details.advanced > summary { @apply flex items-center gap-2 px-4 py-2.5 font-semibold cursor-pointer
+    list-none select-none; font-size: var(--text-control); }
+  details.advanced > summary::-webkit-details-marker { display: none; }
+  details.advanced > summary .chev { @apply transition-transform; }
+  details.advanced[open] > summary .chev { @apply rotate-180; }
+  details.advanced[open] > summary { @apply border-b border-base-300; }
+  .advanced-body { @apply flex flex-col gap-4 p-4; }
+
+  /* Technical details (UIX-003) */
+  details.tech > summary { @apply text-base-content/70 cursor-pointer list-none select-none hover:text-base-content;
+    font-size: var(--text-meta); }
+  details.tech > summary::-webkit-details-marker { display: none; }
+  .tech-body { @apply mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 rounded-field bg-base-200 px-3 py-2
+    font-mono break-all; font-size: var(--text-meta); }
+
+  /* Radio cards */
+  .choices { @apply flex flex-wrap gap-3; }
+  .choice { @apply relative flex flex-1 basis-52 min-w-0 cursor-pointer flex-col gap-0.5 rounded-box border
+    border-base-300 bg-base-100 px-4 py-3 hover:border-base-content/40; }
+  .choice:has(input:checked) .choice-title { @apply text-secondary-content; }
+  .choice:has(input:checked) { @apply border-primary bg-secondary; box-shadow: 0 0 0 1px var(--color-primary); }
+  .choice:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .choice-title { @apply flex items-center gap-2 font-semibold; font-size: var(--text-control); }
+  .choice-desc { @apply text-base-content/70; font-size: var(--text-meta); }
+  .choice input[type="radio"] { @apply radio radio-primary radio-sm; }
+
+  /* Shell (UIX-001) */
+  .skip-link { @apply absolute -left-[9999px] top-3 z-50 rounded-field bg-base-100 px-3 py-2 shadow; }
+  .skip-link:focus { @apply left-3; }
+  .drawer-side { @apply lg:sticky lg:top-0 lg:h-screen; }
+  /* The pine sidebar runs the full height of the page, also below the sticky part */
+  @media (min-width: 64rem) { .drawer.lg\:drawer-open { background: linear-gradient(to right, var(--color-neutral) 15.5rem,
+    var(--color-base-200) 15.5rem); } }
+  .facts-list { @apply m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1; }
+  .facts-list dt { @apply text-base-content/70; }
+  .facts-list dd { @apply m-0; }
+  /* The sidebar is the brand's pine surface; the selected item is sage, counts are citron (brand screens) */
+  .sidebar { @apply flex min-h-full w-[15.5rem] flex-col gap-1 bg-neutral px-4 pt-7 pb-5 text-neutral-content; }
+  .sidebar :focus-visible { outline-color: var(--color-accent); }
+  .brand { @apply mb-6 flex items-center gap-2.5 px-2.5 text-[1.85rem] font-medium leading-none text-base-content
+    no-underline hover:no-underline; font-family: var(--font-heading); letter-spacing: -0.035em; }
+  .brand-mark { @apply h-[0.82em] w-auto shrink-0 text-primary; fill: none; stroke: currentColor; stroke-width: 18;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .sidebar .brand { @apply text-neutral-content; }
+  .sidebar .brand-mark { @apply text-accent; }
+  .nav-link { @apply flex min-h-11 items-center gap-3 rounded-field px-3 py-2 font-medium text-inherit
+    no-underline hover:bg-base-content/8 hover:no-underline; }
+  .sidebar .nav-link { @apply text-neutral-content/90 hover:bg-neutral-content/10 hover:text-neutral-content; }
+  .nav-link[aria-current="page"], .sidebar .nav-link[aria-current="page"] { @apply bg-secondary font-semibold
+    text-secondary-content hover:bg-secondary; }
+  .nav-heading { @apply m-0 px-3 pt-5 pb-1 font-semibold uppercase tracking-wide text-neutral-content/70;
+    font-size: var(--text-eyebrow); }
+  .nav-heading a { @apply -mx-1 rounded-field px-1 text-inherit no-underline hover:underline; }
+  .nav-heading a[aria-current="page"] { @apply bg-secondary text-secondary-content; }
+  .nav-quiet { @apply font-normal; }
+  .nav-count { @apply ml-auto font-semibold text-accent; }
+  .nav-link[aria-current="page"] .nav-count { @apply text-secondary-content; }
+  .sidebar .instance { @apply text-neutral-content/70; }
+  /* One fixed height, whether the title has breadcrumbs above it or not; the chat panel's head matches it */
+  .topbar { @apply sticky top-0 z-20 flex h-[var(--topbar-h)] shrink-0 flex-nowrap items-center gap-2 sm:gap-3 border-b
+    border-base-300 bg-base-100 px-4 py-0 lg:px-9; }
+  .topbar .page-title { @apply text-[1.35rem] font-semibold leading-tight; }
+  /* Breadcrumbs and the title share one line: "Scopes / household" */
+  .page-head { @apply flex min-w-0 grow items-baseline gap-1; }
+  .topbar .breadcrumbs-x { @apply hidden shrink-0 flex-nowrap whitespace-nowrap leading-tight sm:flex;
+    font-size: var(--text-body); }
+  .topbar .breadcrumbs-x::after { @apply text-base-content/50; content: "/"; }
+  .topbar .breadcrumbs-x > span { @apply text-base-content/50; }
+  .topbar .breadcrumbs-x + .page-title { @apply min-w-0; }
+  .content { @apply flex w-full max-w-[74rem] flex-col gap-5 px-4 py-7 lg:px-9; }
+  .banner { @apply flex flex-nowrap items-center gap-3 rounded-box px-3 py-2.5 font-medium; }
+  .banner > .grow { @apply min-w-0; }
+  .banner > svg, .banner > .btn { @apply shrink-0; }
+  .banner-warn { background: var(--warn-soft); }
+  .banner-bad { background: var(--bad-soft); }
+  /* Needs attention on Home is one warm panel; the warnings inside are its lines (brand Home screen) */
+  .panel.warnings { @apply border-transparent; background: var(--warn-soft); }
+  .panel.warnings .banner { @apply bg-transparent px-0 py-1; }
+  .panel.warnings .banner-bad > svg { @apply text-error; }
+  .home-pair { @apply grid gap-5 md:grid-cols-2; }
+  .attention-list { @apply m-0 flex list-none flex-col gap-2 p-0; }
+  .breadcrumbs-x { @apply flex flex-wrap items-center gap-1 text-base-content/70; font-size: var(--text-meta); }
+  .topbar-actions { @apply flex items-center gap-2; }
+  .topbar > .btn, .topbar > details { @apply shrink-0; }
+  @media (max-width: 30rem) { .topbar .user, .topbar .jump-button .kbd { display: none; } }
+
+  .breadcrumbs-x a { @apply text-primary; }
+
+  /* Settings layout */
+  .settings-layout { @apply flex flex-wrap items-start gap-6; }
+  /* On a phone the page comes first and the Settings menu follows it */
+  .settings-nav { @apply order-last flex w-full flex-col gap-0.5 border-t border-base-300 pt-2 md:order-none md:w-56
+    md:shrink-0 md:border-t-0 md:pt-0; }
+  .settings-nav h2 { @apply px-2.5 pt-3 pb-1 font-semibold uppercase tracking-wide text-base-content/70;
+    font-size: var(--text-eyebrow); }
+  .settings-nav a { @apply rounded-field px-3 py-2 text-base-content no-underline hover:bg-base-content/5
+    hover:no-underline; font-size: var(--text-control); }
+  .settings-nav a[aria-current="page"] { @apply bg-secondary font-semibold text-secondary-content; }
+  .settings-main { @apply flex min-w-0 flex-[999_1_28rem] flex-col gap-5; }
+  /* On a phone a section page shows only its way back, not the whole menu (design D4) */
+  .settings-nav-home { @apply flex items-center gap-1 font-medium; }
+  @media (max-width: 47.99rem) {
+    .settings-nav { @apply order-none border-t-0 pt-0; }
+    .settings-nav > :not(.settings-nav-home) { display: none; }
+  }
+
+  /* Tables */
+  .table-wrap { @apply overflow-x-auto; }
+  .table-x { @apply table; font-size: var(--text-control); }
+  .table-x th { @apply font-semibold uppercase tracking-wide text-base-content/70 px-3 py-2.5;
+    font-size: var(--text-eyebrow); }
+  .table-x td { @apply px-3 py-3 align-top; }
+  .table-x td.actions { @apply text-right whitespace-nowrap; }
+
+  /* Lists of records: one row per record, the main line in body size, details below (design rules) */
+  .rows { @apply m-0 flex list-none flex-col p-0; }
+  .rows > li, .rows > .row-item { @apply flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-base-300 py-3
+    first:border-t-0; }
+  .row-main { @apply flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5; overflow-wrap: anywhere; }
+  .row-title { @apply font-medium; }
+  .row-meta { @apply text-base-content/70; font-size: var(--text-meta); }
+  .row-side { @apply flex flex-wrap items-center gap-2; }
+
+  /* A collapsible record card (AI tasks): the summary says what it is and how it is set */
+  details.task > summary { @apply flex cursor-pointer list-none items-start gap-3 p-5 select-none; }
+  details.task > summary::-webkit-details-marker { display: none; }
+  details.task > summary .chev { @apply mt-1 size-5 text-base-content/60 transition-transform; }
+  details.task[open] > summary .chev { @apply rotate-180; }
+  details.task > summary:hover .chev { @apply text-base-content; }
+  .task-body { @apply flex flex-col gap-4 px-5 pb-5; }
+
+  /* Tabs that are links to pages (scope pages): they stay on every page they lead to */
+  .tabs-x { @apply flex flex-nowrap gap-1 overflow-x-auto border-b border-base-300; scrollbar-width: none; }
+  .tabs-x a { @apply -mb-px inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3.5 py-2.5 font-medium
+    text-base-content/70 no-underline hover:text-base-content hover:no-underline; font-size: var(--text-control); }
+  .tabs-x a[aria-current="page"] { @apply border-primary font-semibold text-base-content; }
+
+  /* Toast (UIX-007) */
+  .toast-x { @apply toast toast-end toast-bottom z-50; }
+  .toast-x .alert { @apply shadow-lg; }
+
+  /* Empty states (UIX-008) */
+  .empty { @apply flex flex-col items-center gap-3 px-5 py-10 text-center; }
+  .empty-mark { @apply flex size-11 items-center justify-center rounded-xl bg-secondary text-secondary-content; }
+  .empty .section-title { @apply text-[1.15rem]; }
+
+  /* AI task settings (LLM-016): "Use defaults" above the task's own value */
+  .use-defaults { @apply flex cursor-pointer items-center gap-2; font-size: var(--text-control); }
+  .own-setting { @apply mt-1; }
+
+  /* A model switched off (CON-007) stays listed, dimmed */
+  .connection-row[data-enabled="false"] .row-main { @apply text-base-content/60; }
+
+  /* Chat side panel (CHT-008): beside the page from 1280px, over it below, the whole screen on a phone */
+  .chat-panel { @apply fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-base-300 bg-base-100
+    shadow-xl sm:w-[25rem]; }
+  .chat-msg[data-role="user"] .chat-bubble { @apply bg-secondary text-secondary-content; }
+  @media (min-width: 80rem) {
+    .chat-panel { @apply z-30 shadow-none; }
+    html.chat-open .drawer-content { margin-right: 25rem; }
+  }
+  .chat-head { @apply flex h-[var(--topbar-h)] shrink-0 items-center gap-1 border-b border-base-300 px-3 py-0; }
+  .chat-title { @apply mr-auto flex min-w-0 items-center gap-1 rounded-field px-2 py-1.5 font-semibold
+    hover:bg-base-200; font-size: var(--text-control); }
+  .chat-history { @apply flex max-h-[60%] shrink-0 flex-col gap-1 overflow-y-auto border-b border-base-300 p-3; }
+  .chat-history-list { @apply m-0 flex list-none flex-col p-0; }
+  .chat-history-list a { @apply flex items-center gap-3 rounded-field px-2 py-1.5 text-base-content no-underline
+    hover:bg-base-200 hover:no-underline; font-size: var(--text-control); }
+  .chat-history-all { @apply px-2 pt-1; font-size: var(--text-meta); }
+  .chat-main, .chat-fragment { @apply flex min-h-0 grow flex-col; }
+  .chat-log { @apply flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4; }
+  .chat-messages { @apply m-0 flex list-none flex-col gap-4 p-0; }
+  .chat-msg { @apply flex flex-col gap-1.5; }
+  .chat-msg[data-role="user"] { @apply items-end; }
+  .chat-bubble { @apply max-w-[85%] whitespace-pre-wrap rounded-box bg-base-200 px-3 py-2; overflow-wrap: anywhere; }
+  .chat-reply { @apply flex flex-col gap-2 leading-relaxed; overflow-wrap: anywhere; }
+  .chat-reply p, .chat-reply ul, .chat-reply ol { @apply m-0; }
+  .chat-reply ul { @apply list-disc pl-5; }
+  .chat-reply ol { @apply list-decimal pl-5; }
+  .chat-reply code { @apply rounded bg-base-200 px-1 font-mono; font-size: 0.9em; }
+  .chat-meta { @apply flex flex-nowrap items-center gap-2 text-base-content/70; font-size: var(--text-meta); }
+  .chat-meta > span:not(.grow) { @apply inline-flex min-w-0 items-center gap-1 whitespace-nowrap; }
+  .chat-meta [data-chat-model-line] { @apply truncate; }
+  .chat-meta form, .chat-meta .btn { @apply shrink-0; }
+  .chat-panel .chat-meta > span[data-chat-time] { display: none; }
+  .chat-meta .btn { @apply text-base-content/70; }
+  .chat-steps { @apply rounded-field border border-base-300 text-base-content/75; font-size: var(--text-meta); }
+  .chat-steps > summary { @apply flex cursor-pointer list-none items-center gap-1.5 px-2.5 py-1.5 select-none; }
+  .chat-steps > summary::-webkit-details-marker { display: none; }
+  .chat-steps > summary .chev { @apply ml-auto transition-transform; }
+  .chat-steps[open] > summary .chev { @apply rotate-180; }
+  .chat-step-list { @apply m-0 flex list-none flex-col gap-1 px-2.5 pb-2 pt-0; }
+  .chat-live .chat-step-list { @apply rounded-field border border-base-300 py-2 text-base-content/75;
+    font-size: var(--text-meta); }
+  .chat-live { @apply flex flex-col gap-2; }
+  .chat-progress { @apply m-0 flex items-center gap-2 text-base-content/70; font-size: var(--text-meta); }
+  .chat-progress .icon { @apply animate-spin; }
+  .chat-note { @apply m-0 flex flex-wrap items-center gap-2 text-base-content/75; font-size: var(--text-meta); }
+  .chat-empty { @apply my-auto flex flex-col items-center gap-3 text-center; }
+  .chat-suggestions { @apply flex w-full flex-col items-stretch gap-2; }
+  .chat-suggestions .btn { @apply justify-start font-normal; }
+  .chat-composer { @apply m-3 mt-0 flex shrink-0 flex-col gap-1 rounded-box border border-base-300 bg-base-100 p-2
+    focus-within:border-primary; }
+  .chat-text { @apply w-full resize-none bg-transparent px-1.5 py-1 outline-none; min-height: 2.5rem; }
+  .chat-tools { @apply flex items-center gap-1; }
+  .chat-chip { @apply relative; }
+  .chat-chip-button { @apply flex max-w-40 cursor-pointer items-center gap-1 rounded-field px-2 py-1
+    text-base-content/75 hover:bg-base-200 hover:text-base-content; font-size: var(--text-meta); }
+  .chat-chip-button span { @apply truncate; }
+  .chat-menu { @apply absolute bottom-full left-0 z-10 mb-1 flex w-64 flex-col gap-0.5 rounded-box border
+    border-base-300 bg-base-100 p-1.5 shadow-lg; }
+  .chat-menu-head { @apply m-0 px-2 pt-2 pb-0.5 text-base-content/70; font-size: var(--text-eyebrow); }
+  .chat-menu-item { @apply rounded-field px-2 py-1.5 text-left hover:bg-base-200; font-size: var(--text-control); }
+  .chat-menu-item[aria-pressed="true"] { @apply bg-secondary text-secondary-content; }
+  .chat-retry { @apply gap-2; }
+  /* The conversations page (CHT-009): the list beside the chat body, filling the window under the header */
+  .content:has(> .chat-workspace) { @apply max-w-none p-0; }
+  .chat-workspace { @apply flex min-h-0 flex-col md:flex-row; height: calc(100dvh - var(--topbar-h)); }
+  .chat-list { @apply flex max-h-56 shrink-0 flex-col gap-2 overflow-hidden border-b border-base-300 p-3 md:max-h-none
+    md:w-72 md:border-r md:border-b-0; }
+  .chat-list-new { @apply justify-start; }
+  .chat-list-items { @apply flex min-h-0 grow flex-col gap-1 overflow-y-auto; }
+  .chat-history-list a[aria-current="page"] { @apply bg-secondary text-secondary-content; }
+  .chat-page-main { @apply flex min-h-0 min-w-0 grow flex-col; }
+  .chat-page-main .chat-log { @apply px-4 py-6; }
+  .chat-page-main .chat-messages, .chat-page-main .chat-log > .chat-msg, .chat-page-main .chat-live,
+  .chat-page-main .chat-empty { @apply mx-auto w-full max-w-3xl; }
+  .chat-page-main .chat-composer { @apply mx-auto mb-4 w-[calc(100%-2rem)] max-w-3xl; }
+  .chat-page-main .chat-messages { @apply gap-5; }
+  .chat-button[aria-expanded="true"] { @apply bg-secondary text-secondary-content; }
+  @media (max-width: 30rem) { .topbar .chat-button-word { display: none; } }
+
+  .tech-body dt, .tech-body dd { @apply m-0; }
+  .tech-body dt { @apply text-base-content/70; }
+  .field-error { font-size: var(--text-control); }
+
+  /* Scope tree indentation (no inline styles under the CSP) */
+  .scope-node.depth-1 { @apply pl-6; }
+  .scope-node.depth-2 { @apply pl-12; }
+  .scope-node.depth-3 { @apply pl-18; }
+  .scope-node.depth-4 { @apply pl-24; }
+  .scope-node.depth-5 { @apply pl-30; }
+
+  /* Adding an AI model (UIX-009): the preset decides which fields show, without scripts */
+  .add-connection .other-only { display: none; }
+  .add-connection:has(#preset-other:checked) .other-only { display: flex; }
+  .add-connection:has(#preset-other:checked) .preset-only { display: none; }
+  .add-connection:has(#preset-ollama:checked) .cloud-only,
+  .add-connection:has(#preset-lmstudio:checked) .cloud-only { display: none; }
+  .cloud-only { @apply flex flex-col gap-4; }
+
+  /* Recovery sheet */
+  .sheet { @apply flex flex-col gap-3 rounded-box border border-base-300 p-5; }
+  .sheet h2 { @apply m-0 text-lg font-semibold; }
+  .sheet h3 { @apply m-0 text-base font-semibold; }
+  .sheet dl { @apply m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1; }
+  .sheet dd { @apply m-0; }
+  .sheet ol { @apply m-0 pl-5; }
+  .recovery-key { @apply m-0 flex flex-wrap items-center gap-1 font-mono text-lg; }
+  .recovery-key .group { @apply rounded-field bg-base-200 px-2 py-1; }
+
+  /* Print: the recovery sheet prints on one page without the shell (VLT-006) */
+  @media print {
+    .no-print, .sidebar, .topbar, .banner, .chat-panel, .drawer-side, .toast-x, .skip-link,
+    .card-page .page-title, main > .brand, .warnings, .notice, .alert, .notice-toast {
+      display: none !important; }
+    @page { size: A4; margin: 15mm; }
+    .sheet { border-color: #000; }
+    body { background: #fff; color: #000; }
+    .panel { border: 0; }
+  }
+}
+
+/* Links inside running text are underlined, not told apart by colour alone (WCAG 1.4.1) */
+.content a:not([class]), .card-page a:not([class]), .hint a, .muted a:not([class]) {
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+}
+.content .settings-nav a, .content .tabs-x a, .content .chat-list a { text-decoration-line: none; }
+
+/* Controls (design rules in docs/ui.md). Unlayered, so they win over daisyUI's own sizes. */
+.btn { --fontsize: var(--text-control); --size: var(--control-h); font-weight: 600; }
+.btn-sm { --fontsize: var(--text-control); --size: var(--control-h-sm); }
+.btn-xs { --fontsize: var(--text-meta); --size: 2rem; }
+/* A neutral button is outlined on its own surface, so it never melts into the page or a card */
+.btn:not(.btn-primary, .btn-secondary, .btn-accent, .btn-neutral, .btn-info, .btn-success, .btn-warning,
+  .btn-error, .btn-ghost, .btn-link, .btn-outline, .btn-soft, .join-item) {
+  --btn-bg: var(--color-base-100);
+  --btn-border: var(--color-base-300);
+}
+.btn:not(.btn-primary, .btn-secondary, .btn-accent, .btn-neutral, .btn-info, .btn-success, .btn-warning,
+  .btn-error, .btn-ghost, .btn-link, .btn-outline, .btn-soft, .join-item):hover {
+  --btn-bg: var(--color-base-200);
+  --btn-border: color-mix(in oklab, var(--color-base-300), var(--color-base-content) 15%);
+}
+/* The status button in the header says the state in colour, icon and word (UIX-010.b) */
+.btn.health[data-status="ok"] .icon { color: var(--color-success); }
+.btn.health[data-status="warn"] { --btn-bg: color-mix(in oklab, var(--color-warning) 18%, var(--color-base-100));
+  --btn-border: color-mix(in oklab, var(--color-warning) 55%, var(--color-base-100)); }
+.btn.health[data-status="fail"] { --btn-bg: color-mix(in oklab, var(--color-error) 12%, var(--color-base-100));
+  --btn-border: color-mix(in oklab, var(--color-error) 45%, var(--color-base-100)); color: var(--color-error); }
+.input, .select, .textarea { font-size: var(--text-body); --input-color: color-mix(in oklab, var(--color-base-300), var(--color-base-content) 12%); }
+/* Focus on a field is a 2px pine outline (brand components) */
+.input:focus, .input:focus-within, .select:focus, .select:focus-within, .textarea:focus {
+  --input-color: var(--color-primary); outline: 1px solid var(--color-primary); outline-offset: 0; }
+.btn-error { --btn-color: var(--color-error); }
+/* daisyUI's card body is 0.875rem; our panels carry body text */
+.panel-body { font-size: var(--text-body); }
+.field-x .input, .field-x .select, .field-x .textarea { width: 100%; max-width: 28rem; }
+.field-x .textarea.wide, .field-x .input.wide, .textarea.wide { width: 100%; max-width: none; }
+/* In the app, one-line fields stay a readable width; only long text spans the card */
+.content .input.wide, .content .select.wide { max-width: 28rem; }
+.input:not(.input-sm), .select:not(.select-sm) { height: var(--control-h); }
+.input-sm, .select-sm, .textarea-sm { font-size: var(--text-control); height: var(--control-h-sm); }
+.textarea-sm { height: auto; }
+.alert { font-size: var(--text-body); }
+.kbd { font-size: 0.75rem; }
+.nav-count { font-size: var(--text-eyebrow); }
+
+/* Long codes (fingerprints, paths) wrap instead of widening the page */
+code, pre, .fingerprint { overflow-wrap: anywhere; }
+
+/* No inline data: images under the CSP (UIX-012): daisyUI's noise texture is off. */
+:root { --fx-noise: none; }

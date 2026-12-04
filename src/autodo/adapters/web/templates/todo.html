@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ v.todo.title }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Todos", "/todos")]) }}{% endblock %}
+{% block content %}
+{% set t = v.todo %}
+<div class="vstack max-w-4xl" data-todo="{{ t.item_id }}" data-state="{{ t.state.value }}">
+<section class="panel"><div class="panel-body vstack">
+  <p class="m-0"><span class="chip" data-state-chip>{{ t.state.value }}</span>{% if v.overdue %} {{ ui.status("fail", "Overdue") }}{% endif %} <span class="chip">{{ v.scope }}</span>{% if t.source != "user" %} <span class="chip" data-source="{{ t.source }}">from {{ workload_label(t.source) }}</span>{% endif %}</p>
+  <form method="post" action="/todos/{{ t.item_id }}" class="vstack" data-todo-edit>
+    <label class="field-x"><span class="label-text">Title</span><input name="title" class="input wide" maxlength="200" required value="{{ t.title }}"></label>
+    <label class="field-x"><span class="label-text">Due (optional)</span><input name="due" type="date" class="input w-44" value="{{ t.due.isoformat() if t.due else '' }}"></label>
+    <label class="field-x"><span class="label-text">Notes</span><textarea name="notes" class="textarea wide" rows="3" maxlength="4000">{{ t.notes }}</textarea></label>
+    <div class="row"><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
+  </form>
+  <div class="row">
+    {% if t.state.value == "open" %}
+    <form method="post" action="/todos/{{ t.item_id }}/state"><input type="hidden" name="to" value="done"><button type="submit" class="btn btn-sm" data-done>{{ ui.icon("check") }}Mark done</button></form>
+    <form method="post" action="/todos/{{ t.item_id }}/state"><input type="hidden" name="to" value="dismiss"><button type="submit" class="btn btn-sm btn-ghost" data-dismiss-todo>{{ ui.icon("x") }}Dismiss</button></form>
+    {% else %}
+    <form method="post" action="/todos/{{ t.item_id }}/state"><input type="hidden" name="to" value="open"><button type="submit" class="btn btn-sm" data-reopen>Reopen</button></form>
+    {% endif %}
+  </div>
+</div></section>
+{% for f in v.followed %}
+<section class="panel" data-followed="{{ f.item.id }}"><div class="panel-body vstack">
+  <h2 class="section-title">Follows up</h2>
+  {% if f.item.kind == "mail" %}
+  <p class="m-0">{{ ui.icon("mail") }} <a href="/mail/{{ f.item.id }}" data-followed-title>{{ f.item.title or "(no subject)" }}</a></p>
+  <p class="hint m-0">{{ f.sender }}{% if f.sent %} · {{ f.sent }}{% endif %} · {{ f.scope }}</p>
+  {% elif f.item.kind == "document" %}
+  <p class="m-0">{{ ui.icon("file-text") }} <a href="/documents/{{ f.item.id }}" data-followed-title>{{ f.item.title }}</a> <span class="chip">{{ f.scope }}</span></p>
+  {% else %}
+  <p class="m-0"><a href="/items/{{ f.item.id }}" data-followed-title>{{ f.item.title }}</a> <span class="chip">{{ f.scope }}</span></p>
+  {% endif %}
+</div></section>
+{% endfor %}
+</div>
+{% endblock %}

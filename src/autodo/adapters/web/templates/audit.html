@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("Everything people and the assistant changed, newest first. Times are in UTC.") }}
+<div class="panel table-wrap" tabindex="0">
+<table class="table-x audit">
+  <thead><tr><th>When</th><th>Who</th><th>What</th><th>Computer</th></tr></thead>
+  <tbody>
+  {% for event in events %}
+  <tr class="event" data-event data-kind="{{ event.kind }}">
+    <td class="whitespace-nowrap">{{ event.at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+    <td>{{ actor_label(event.actor) }}<br><span class="hint">{{ event.actor }}</span></td>
+    <td>{{ plain(event.summary) }}{% if plain(event.summary) != event.summary %}{{ ui.tech([("As recorded", event.summary)]) }}{% endif %}</td>
+    <td class="muted">{{ event.instance_name }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="pager row">
+  {% if newer %}<a class="btn btn-sm" href="/audit?page={{ newer }}" rel="prev">Newer</a>{% endif %}
+  {% if older %}<a class="btn btn-sm" href="/audit?page={{ older }}" rel="next">Older</a>{% endif %}
+</p>
+</div>
+{% endblock %}

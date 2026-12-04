@@ -1,0 +1,22 @@
+# The dev loop (spec DEV-001, design D11): the production `runtime` image with the source mounted
+# read-only and hot reload on. Start it with `scripts/dev up`; the setup token is printed for you.
+# It uses its own dev /state volume, never the data dir, a secret store or a runtime socket.
+name: autodo-dev
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+      target: runtime
+    image: autodo-dev-runtime
+    environment:
+      AUTODO_DEV_RELOAD: "1"
+    volumes:
+      - ./src/autodo:/opt/venv/lib/python3.13/site-packages/autodo:ro
+      - autodo-dev-state:/state
+    ports:
+      - "127.0.0.1:8443:8443"
+
+volumes:
+  autodo-dev-state:

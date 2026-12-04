@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Find a page or setting{% endblock %}
+{% block content %}
+<div class="panel"><div class="panel-body">
+  <ul class="m-0 list-none p-0 jump-list">
+    {% for d in entries %}<li class="list-row-x"><a href="{{ d.href }}">{{ d.label }}</a><span class="muted text-sm">{{ d.where }}</span></li>{% endfor %}
+  </ul>
+</div></div>
+{% endblock %}

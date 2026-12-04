@@ -1,0 +1,677 @@
+"""Mail connections, mailboxes, mails and their locations in the working database (mail-source)."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy import Row, delete, func, insert, or_, select, update
+from sqlalchemy.exc import IntegrityError
+
+from autodo.adapters.sqlite import tables as t
+from autodo.core.mail.rules import ConnectionFields, TidyFields
+from autodo.ports.mail import (
+    CertificateInfo,
+    Location,
+    MailboxRecord,
+    MailConnectionRecord,
+    MailRecord,
+    NewMail,
+    Security,
+    Triage,
+    WaitingAction,
+)
+from autodo.ports.store import Attribution
+
+if TYPE_CHECKING:
+    from sqlalchemy import Connection
+
+MAIL_KIND = "mail"
+
+
+def _ts(value: datetime) -> str:
+    return value.astimezone(UTC).isoformat()
+
+
+def _dt(value: str | None) -> datetime | None:
+    return None if value is None else datetime.fromisoformat(value)
+
+
+def _req(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+def _cert(text: str | None) -> CertificateInfo | None:
+    if not text:
+        return None
+    data = json.loads(text)
+    return CertificateInfo(data["fingerprint"], data["subject"], data["from"], data["to"])
+
+
+def _connection(row: Row[Any]) -> MailConnectionRecord:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return MailConnectionRecord(
+        int(m["id"]),
+        str(m["name"]),
+        str(m["host"]),
+        int(m["port"]),
+        Security(str(m["security"])),
+        str(m["user_name"]),
+        str(m["password"]),
+        int(m["scope_id"]),
+        bool(m["sweep_sent"]),
+        m["pinned"],
+        _cert(m["pending_cert"]),
+        str(m["tied_instance_id"]),
+        m["state"],
+        m["last_error"],
+        _dt(m["last_attempt_at"]),
+        _dt(m["last_success_at"]),
+        _dt(m["last_test_at"]),
+        None if m["last_test_ok"] is None else bool(m["last_test_ok"]),
+        str(m["last_test_message"]),
+        _req(m["created_at"]),
+        _dt(m["removed_at"]),
+        bool(m["tidy"]),
+        str(m["label_mode"]),
+        str(m["label_prefix"]),
+        str(m["completed_folder"]),
+        str(m["folder_prefix"]),
+        str(m["noise_folder"]),
+        None if m["keywords_ok"] is None else bool(m["keywords_ok"]),
+    )
+
+
+def _mailbox(row: Row[Any]) -> MailboxRecord:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return MailboxRecord(
+        int(m["connection_id"]),
+        str(m["name"]),
+        int(m["uidvalidity"]),
+        int(m["last_uid"]),
+        int(m["start_uid"]),
+        _req(m["from_at"]),
+        m["backfill_days"],
+        _dt(m["backfill_since"]),
+        m["backfill_by"],
+        _dt(m["backfill_at"]),
+        bool(m["backfill_done"]),
+        bool(m["backfill_tidy"]),
+    )
+
+
+def _mail(row: Row[Any]) -> MailRecord:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return MailRecord(
+        int(m["item_id"]),
+        int(m["scope_id"]),
+        int(m["connection_id"]),
+        str(m["stable_id"]),
+        str(m["sha256"]),
+        m["message_id"],
+        str(m["adapter_version"]),
+        int(m["batch_id"]),
+        _dt(m["internal_date"]),
+        str(m["sender"]),
+        str(m["recipients"]),
+        str(m["cc"]),
+        str(m["subject"]),
+        _dt(m["sent_at"]),
+        int(m["size"]),
+        bool(m["backfill"]),
+        _req(m["imported_at"]),
+    )
+
+
+def _triage(row: Row[Any]) -> Triage:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return Triage(
+        int(m["item_id"]),
+        int(m["connection_id"]),
+        str(m["state"]),
+        bool(m["placed"]),
+        bool(m["categorise"]),
+        bool(m["tidy"]),
+        bool(m["seen"]),
+        m["category"],
+        m["confidence_pm"],
+        m["reason"],
+        m["review"],
+        m["call_id"],
+        m["model"],
+        _dt(m["triaged_at"]),
+        m["extract"],
+        m["file"],
+        bool(m["corrected"]),
+        bool(m["completed"]),
+    )
+
+
+def _waiting(row: Row[Any]) -> WaitingAction:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return WaitingAction(
+        int(m["id"]),
+        int(m["item_id"]),
+        int(m["connection_id"]),
+        int(m["scope_id"]),
+        str(m["tool"]),
+        json.loads(m["inputs"]),
+        str(m["reason"]),
+        str(m["mailbox"]),
+        int(m["create_action_id"]),
+    )
+
+
+def _tidy_values(tidy: TidyFields) -> dict[str, Any]:
+    return {
+        "label_mode": tidy.label_mode,
+        "label_prefix": tidy.label_prefix,
+        "completed_folder": tidy.completed_folder,
+        "folder_prefix": tidy.folder_prefix,
+        "noise_folder": tidy.noise_folder,
+    }
+
+
+def cert_json(cert: CertificateInfo | None) -> str | None:
+    if cert is None:
+        return None
+    return json.dumps(
+        {
+            "fingerprint": cert.fingerprint,
+            "subject": cert.subject,
+            "from": cert.not_before,
+            "to": cert.not_after,
+        }
+    )
+
+
+class MailStoreMixin:
+    c: Connection
+
+    if TYPE_CHECKING:
+
+        def add_item(
+            self, scope_id: int, kind: str, title: str, source: str, placed_by: str, by: Attribution
+        ) -> int: ...
+
+    # ── connections (CON-008 to CON-011) ────────────────────────────────────
+    def add_mail_connection(
+        self,
+        fields: ConnectionFields,
+        password: str,
+        tied: str,
+        by: Attribution,
+        tidy: TidyFields | None = None,
+    ) -> int:
+        result = self.c.execute(
+            insert(t.mail_connection).values(
+                **(_tidy_values(tidy) if tidy else {}),
+                name=fields.name,
+                host=fields.host,
+                port=fields.port,
+                security=fields.security.value,
+                user_name=fields.user,
+                password=password,
+                scope_id=fields.scope_id,
+                sweep_sent=int(fields.sweep_sent),
+                tied_instance_id=tied,
+                last_test_message="",
+                created_at=_ts(by.at),
+                created_by=by.actor,
+                instance_id=by.instance_id,
+                updated_at=_ts(by.at),
+                updated_by=by.actor,
+            )
+        )
+        key = result.inserted_primary_key
+        assert key is not None  # noqa: S101 - an insert always has one
+        return int(key[0])
+
+    def update_mail_connection(
+        self,
+        connection_id: int,
+        fields: ConnectionFields,
+        password: str | None,
+        unpin: bool,
+        by: Attribution,
+    ) -> None:
+        values: dict[str, Any] = {
+            "name": fields.name,
+            "host": fields.host,
+            "port": fields.port,
+            "security": fields.security.value,
+            "user_name": fields.user,
+            "scope_id": fields.scope_id,
+            "sweep_sent": int(fields.sweep_sent),
+            "updated_at": _ts(by.at),
+            "updated_by": by.actor,
+        }
+        if password is not None:
+            values["password"] = password
+        if unpin:
+            values["pinned"] = None
+            values["pending_cert"] = None
+        self.c.execute(
+            update(t.mail_connection).where(t.mail_connection.c.id == connection_id).values(values)
+        )
+
+    def get_mail_connection(self, connection_id: int) -> MailConnectionRecord | None:
+        row = self.c.execute(
+            select(t.mail_connection).where(t.mail_connection.c.id == connection_id)
+        ).first()
+        return None if row is None else _connection(row)
+
+    def list_mail_connections(self, include_removed: bool = False) -> list[MailConnectionRecord]:
+        query = select(t.mail_connection).order_by(t.mail_connection.c.name)
+        if not include_removed:
+            query = query.where(t.mail_connection.c.removed_at.is_(None))
+        return [_connection(r) for r in self.c.execute(query)]
+
+    def set_mail_tidy(
+        self, connection_id: int, on: bool, tidy: TidyFields, by: Attribution
+    ) -> None:
+        self.c.execute(
+            update(t.mail_connection)
+            .where(t.mail_connection.c.id == connection_id)
+            .values(tidy=int(on), updated_at=_ts(by.at), updated_by=by.actor, **_tidy_values(tidy))
+        )
+
+    def set_mail_keywords_ok(self, connection_id: int, ok: bool | None) -> None:
+        self.c.execute(
+            update(t.mail_connection)
+            .where(t.mail_connection.c.id == connection_id)
+            .values(keywords_ok=None if ok is None else int(ok))
+        )
+
+    def remove_mail_connection(self, connection_id: int, at: datetime) -> None:
+        self.c.execute(
+            update(t.mail_connection)
+            .where(t.mail_connection.c.id == connection_id)
+            .values(removed_at=_ts(at))
+        )
+
+    def set_mail_certificate(
+        self, connection_id: int, pinned: str | None, pending: CertificateInfo | None
+    ) -> None:
+        self.c.execute(
+            update(t.mail_connection)
+            .where(t.mail_connection.c.id == connection_id)
+            .values(pinned=pinned, pending_cert=cert_json(pending))
+        )
+
+    def set_mail_pending_certificate(
+        self, connection_id: int, pending: CertificateInfo | None
+    ) -> None:
+        self.c.execute(
+            update(t.mail_connection)
+            .where(t.mail_connection.c.id == connection_id)
+            .values(pending_cert=cert_json(pending))
+        )
+
+    def record_mail_test(
+        self, connection_id: int, at: datetime, ok: bool, message: str, state: str
+    ) -> None:
+        self.c.execute(
+            update(t.mail_connection)
+            .where(t.mail_connection.c.id == connection_id)
+            .values(
+                last_test_at=_ts(at),
+                last_test_ok=int(ok),
+                last_test_message=message,
+                state=state,
+            )
+        )
+
+    def record_mail_sweep(
+        self, connection_id: int, at: datetime, state: str, error: str | None
+    ) -> None:
+        values: dict[str, Any] = {"last_attempt_at": _ts(at), "state": state, "last_error": error}
+        if error is None:
+            values["last_success_at"] = _ts(at)
+        self.c.execute(
+            update(t.mail_connection).where(t.mail_connection.c.id == connection_id).values(values)
+        )
+
+    # ── mailboxes (MIN-002, MIN-005, MIN-006) ───────────────────────────────
+    def mailboxes_of(self, connection_id: int) -> list[MailboxRecord]:
+        query = (
+            select(t.mail_mailbox)
+            .where(t.mail_mailbox.c.connection_id == connection_id)
+            .order_by(t.mail_mailbox.c.name)
+        )
+        return [_mailbox(r) for r in self.c.execute(query)]
+
+    def mailbox_state(self, connection_id: int, name: str) -> MailboxRecord | None:
+        row = self.c.execute(
+            select(t.mail_mailbox).where(
+                t.mail_mailbox.c.connection_id == connection_id, t.mail_mailbox.c.name == name
+            )
+        ).first()
+        return None if row is None else _mailbox(row)
+
+    def save_mailbox(self, box: MailboxRecord) -> None:
+        values: dict[str, Any] = {
+            "uidvalidity": box.uidvalidity,
+            "last_uid": box.last_uid,
+            "start_uid": box.start_uid,
+            "from_at": _ts(box.from_at),
+            "backfill_days": box.backfill_days,
+            "backfill_since": None if box.backfill_since is None else _ts(box.backfill_since),
+            "backfill_by": box.backfill_by,
+            "backfill_at": None if box.backfill_at is None else _ts(box.backfill_at),
+            "backfill_done": int(box.backfill_done),
+            "backfill_tidy": int(box.backfill_tidy),
+        }
+        done = self.c.execute(
+            update(t.mail_mailbox)
+            .where(
+                t.mail_mailbox.c.connection_id == box.connection_id,
+                t.mail_mailbox.c.name == box.name,
+            )
+            .values(values)
+        )
+        if done.rowcount == 0:
+            self.c.execute(
+                insert(t.mail_mailbox).values(
+                    connection_id=box.connection_id, name=box.name, **values
+                )
+            )
+
+    def set_last_uid(self, connection_id: int, name: str, uid: int) -> None:
+        self.c.execute(
+            update(t.mail_mailbox)
+            .where(t.mail_mailbox.c.connection_id == connection_id, t.mail_mailbox.c.name == name)
+            .values(last_uid=uid)
+        )
+
+    # ── mails (MIN-003, MIN-004) ────────────────────────────────────────────
+    def add_batch(self, source: str, adapter_version: str, by: Attribution) -> int:
+        result = self.c.execute(
+            insert(t.import_batch).values(
+                source=source,
+                adapter_version=adapter_version,
+                started_at=_ts(by.at),
+                actor=by.actor,
+                instance_id=by.instance_id,
+            )
+        )
+        key = result.inserted_primary_key
+        assert key is not None  # noqa: S101 - an insert always has one
+        return int(key[0])
+
+    def mail_by_stable_id(self, connection_id: int, stable_id: str) -> int | None:
+        value = self.c.execute(
+            select(t.mail_message.c.item_id).where(
+                t.mail_message.c.connection_id == connection_id,
+                t.mail_message.c.stable_id == stable_id,
+            )
+        ).scalar()
+        return None if value is None else int(value)
+
+    def add_mail(self, mail: NewMail, title: str, source: str, by: Attribution) -> int:
+        item_id = self.add_item(mail.scope_id, MAIL_KIND, title, source, by.actor, by)
+        self.c.execute(
+            insert(t.mail_message).values(
+                item_id=item_id,
+                connection_id=mail.connection_id,
+                stable_id=mail.stable_id,
+                sha256=mail.sha256,
+                message_id=mail.message_id,
+                adapter_version=mail.adapter_version,
+                batch_id=mail.batch_id,
+                internal_date=None if mail.internal_date is None else _ts(mail.internal_date),
+                sender=mail.sender,
+                recipients=mail.recipients,
+                cc=mail.cc,
+                subject=mail.subject,
+                sent_at=None if mail.sent_at is None else _ts(mail.sent_at),
+                size=mail.size,
+                backfill=int(mail.backfill),
+                imported_at=_ts(by.at),
+            )
+        )
+        return item_id
+
+    def add_location(
+        self, connection_id: int, mailbox: str, uidvalidity: int, uid: int, item_id: int
+    ) -> None:
+        try:
+            with self.c.begin_nested():
+                self.c.execute(
+                    insert(t.mail_location).values(
+                        connection_id=connection_id,
+                        mailbox=mailbox,
+                        uidvalidity=uidvalidity,
+                        uid=uid,
+                        item_id=item_id,
+                    )
+                )
+        except IntegrityError:
+            return
+
+    def drop_locations(self, connection_id: int, mailbox: str, keep_uidvalidity: int) -> None:
+        self.c.execute(
+            delete(t.mail_location).where(
+                t.mail_location.c.connection_id == connection_id,
+                t.mail_location.c.mailbox == mailbox,
+                t.mail_location.c.uidvalidity != keep_uidvalidity,
+            )
+        )
+
+    def remove_location(self, connection_id: int, mailbox: str, item_id: int) -> None:
+        self.c.execute(
+            delete(t.mail_location).where(
+                t.mail_location.c.connection_id == connection_id,
+                t.mail_location.c.mailbox == mailbox,
+                t.mail_location.c.item_id == item_id,
+            )
+        )
+
+    def locations(self, item_id: int) -> list[Location]:
+        query = (
+            select(t.mail_location.c.mailbox, t.mail_location.c.uidvalidity, t.mail_location.c.uid)
+            .where(t.mail_location.c.item_id == item_id)
+            .order_by(t.mail_location.c.mailbox)
+        )
+        return [Location(str(r[0]), int(r[1]), int(r[2])) for r in self.c.execute(query)]
+
+    def _mail_query(
+        self, scope_ids: list[int] | None, connection_id: int | None, category: str | None = None
+    ) -> Any:
+        query = (
+            select(t.mail_message, t.item.c.scope_id)
+            .join(t.item, t.item.c.id == t.mail_message.c.item_id)
+            .where(t.item.c.deleted_at.is_(None))
+        )
+        if category is not None:
+            query = query.join(t.mail_triage, t.mail_triage.c.item_id == t.mail_message.c.item_id)
+            if category == "review":
+                query = query.where(t.mail_triage.c.review.is_not(None))
+            else:
+                query = query.where(t.mail_triage.c.category == category)
+        if scope_ids is not None:
+            query = query.where(t.item.c.scope_id.in_(scope_ids))
+        if connection_id is not None:
+            query = query.where(t.mail_message.c.connection_id == connection_id)
+        return query
+
+    def mails(
+        self,
+        scope_ids: list[int] | None,
+        connection_id: int | None,
+        offset: int,
+        limit: int,
+        category: str | None = None,
+    ) -> list[MailRecord]:
+        query = (
+            self._mail_query(scope_ids, connection_id, category)
+            .order_by(
+                func.coalesce(t.mail_message.c.internal_date, t.mail_message.c.sent_at).desc(),
+                t.mail_message.c.item_id.desc(),
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+        return [_mail(r) for r in self.c.execute(query)]
+
+    def count_mails(
+        self, scope_ids: list[int] | None, connection_id: int | None, category: str | None = None
+    ) -> int:
+        sub = self._mail_query(scope_ids, connection_id, category).subquery()
+        return int(self.c.execute(select(func.count()).select_from(sub)).scalar_one())
+
+    def get_mail(self, item_id: int) -> MailRecord | None:
+        row = self.c.execute(
+            self._mail_query(None, None).where(t.mail_message.c.item_id == item_id)
+        ).first()
+        return None if row is None else _mail(row)
+
+    def mail_counts(self) -> dict[int, int]:
+        query = select(t.mail_message.c.connection_id, func.count()).group_by(
+            t.mail_message.c.connection_id
+        )
+        return {int(r[0]): int(r[1]) for r in self.c.execute(query)}
+
+    def batch(self, batch_id: int) -> tuple[str, datetime] | None:
+        row = self.c.execute(
+            select(t.import_batch.c.source, t.import_batch.c.started_at).where(
+                t.import_batch.c.id == batch_id
+            )
+        ).first()
+        return None if row is None else (str(row[0]), _req(row[1]))
+
+    # ── triage (MTR) and mailbox actions (MBX) ──────────────────────────────
+    def add_triage(self, triage: Triage, sort_at: datetime) -> None:
+        self.c.execute(
+            insert(t.mail_triage).values(
+                item_id=triage.item_id,
+                connection_id=triage.connection_id,
+                state=triage.state,
+                placed=int(triage.placed),
+                categorise=int(triage.categorise),
+                tidy=int(triage.tidy),
+                seen=int(triage.seen),
+                sort_at=_ts(sort_at),
+            )
+        )
+
+    def save_triage(self, triage: Triage) -> None:
+        self.c.execute(
+            update(t.mail_triage)
+            .where(t.mail_triage.c.item_id == triage.item_id)
+            .values(
+                state=triage.state,
+                placed=int(triage.placed),
+                categorise=int(triage.categorise),
+                tidy=int(triage.tidy),
+                seen=int(triage.seen),
+                category=triage.category,
+                confidence_pm=triage.confidence_pm,
+                reason=triage.reason,
+                review=triage.review,
+                call_id=triage.call_id,
+                model=triage.model,
+                triaged_at=None if triage.triaged_at is None else _ts(triage.triaged_at),
+                extract=triage.extract,
+                file=triage.file,
+                corrected=int(triage.corrected),
+                completed=int(triage.completed),
+            )
+        )
+
+    def triage(self, item_id: int) -> Triage | None:
+        row = self.c.execute(
+            select(t.mail_triage).where(t.mail_triage.c.item_id == item_id)
+        ).first()
+        return None if row is None else _triage(row)
+
+    def triage_due(self, connection_id: int, limit: int | None) -> list[Triage]:
+        """Mail not triaged yet, oldest first (MTR-005)."""
+        query = (
+            select(t.mail_triage)
+            .where(
+                t.mail_triage.c.connection_id == connection_id,
+                t.mail_triage.c.state.in_(("pending", "waiting")),
+            )
+            .order_by(t.mail_triage.c.sort_at, t.mail_triage.c.item_id)
+        )
+        if limit is not None:
+            query = query.limit(limit)
+        return [_triage(r) for r in self.c.execute(query)]
+
+    def followups_due(self, connection_id: int, limit: int) -> list[Triage]:
+        """Triaged mail whose todos or files are still to do, oldest first (MTR-010, MTR-011)."""
+        open_ = ("due", "waiting")
+        k = t.mail_triage.c
+        query = (
+            select(t.mail_triage)
+            .where(
+                k.connection_id == connection_id,
+                k.state == "done",
+                k.corrected == 0,
+                or_(k.extract.in_(open_), k.file.in_(open_)),
+            )
+            .order_by(k.sort_at, k.item_id)
+            .limit(limit)
+        )
+        return [_triage(r) for r in self.c.execute(query)]
+
+    def link_mail_action(self, action_id: int, item_id: int) -> None:
+        self.c.execute(insert(t.mail_action).values(action_id=action_id, item_id=item_id))
+
+    def mail_action_ids(self, item_id: int) -> list[int]:
+        query = (
+            select(t.mail_action.c.action_id)
+            .where(t.mail_action.c.item_id == item_id)
+            .order_by(t.mail_action.c.action_id)
+        )
+        return [int(r[0]) for r in self.c.execute(query)]
+
+    def add_waiting(
+        self,
+        item_id: int,
+        connection_id: int,
+        scope_id: int,
+        tool: str,
+        inputs: dict[str, Any],
+        reason: str,
+        mailbox: str,
+        create_action_id: int,
+    ) -> None:
+        self.c.execute(
+            insert(t.mail_waiting).values(
+                item_id=item_id,
+                connection_id=connection_id,
+                scope_id=scope_id,
+                tool=tool,
+                inputs=json.dumps(inputs, sort_keys=True),
+                reason=reason,
+                mailbox=mailbox,
+                create_action_id=create_action_id,
+            )
+        )
+
+    def waiting_actions(
+        self, connection_id: int | None = None, item_id: int | None = None
+    ) -> list[WaitingAction]:
+        query = select(t.mail_waiting).order_by(t.mail_waiting.c.id)
+        if connection_id is not None:
+            query = query.where(t.mail_waiting.c.connection_id == connection_id)
+        if item_id is not None:
+            query = query.where(t.mail_waiting.c.item_id == item_id)
+        return [_waiting(r) for r in self.c.execute(query)]
+
+    def delete_waiting(self, waiting_id: int) -> None:
+        self.c.execute(delete(t.mail_waiting).where(t.mail_waiting.c.id == waiting_id))
+
+    def delete_waiting_for_item(self, item_id: int) -> None:
+        self.c.execute(delete(t.mail_waiting).where(t.mail_waiting.c.item_id == item_id))
+
+    def delete_waiting_for_mailbox(self, connection_id: int, mailbox: str) -> None:
+        self.c.execute(
+            delete(t.mail_waiting).where(
+                t.mail_waiting.c.connection_id == connection_id,
+                t.mail_waiting.c.mailbox == mailbox,
+            )
+        )

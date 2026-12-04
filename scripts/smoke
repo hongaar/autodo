@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Smoke-test the runtime image (container-runtime design 10): it starts on a named volume, turns
+# healthy, answers /healthz over its own CA, logs a setup token, and stops cleanly within 10 s.
+#
+#   scripts/smoke [image]          default image: autodo:local
+#
+# Uses AUTODO_CONTAINER_RUNTIME (docker or podman), like scripts/dev. Everything it creates is
+# throwaway and removed on exit; it never touches a real instance's volume.
+set -euo pipefail
+
+IMAGE=${1:-autodo:local}
+RUNTIME=${AUTODO_CONTAINER_RUNTIME:-docker}
+NAME="autodo-smoke-$$"
+VOLUME="autodo-smoke-$$"
+PORT=${SMOKE_PORT:-18443}
+WORK=$(mktemp -d)
+
+cleanup() {
+  "$RUNTIME" rm -f "$NAME" >/dev/null 2>&1 || true
+  "$RUNTIME" volume rm "$VOLUME" >/dev/null 2>&1 || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+fail() {
+  echo "smoke: FAIL: $*" >&2
+  "$RUNTIME" logs "$NAME" >&2 || true
+  exit 1
+}
+
+"$RUNTIME" run -d --name "$NAME" -p "127.0.0.1:${PORT}:8443" -v "${VOLUME}:/state" "$IMAGE" >/dev/null
+
+status=starting
+for _ in $(seq 1 90); do
+  [ "$("$RUNTIME" inspect -f '{{.State.Running}}' "$NAME")" = true ] || fail "the container exited"
+  status=$("$RUNTIME" inspect -f '{{.State.Health.Status}}' "$NAME")
+  [ "$status" = healthy ] && break
+  sleep 2
+done
+[ "$status" = healthy ] || fail "not healthy after 180 s (status: $status)"
+echo "smoke: healthy"
+
+"$RUNTIME" cp "$NAME:/state/tls/ca.pem" "$WORK/ca.pem"
+body=$(curl --silent --show-error --fail --cacert "$WORK/ca.pem" "https://127.0.0.1:${PORT}/healthz")
+[ "$(tr -d ' ' <<<"$body")" = '{"status":"ok"}' ] || fail "/healthz answered $body"
+echo "smoke: /healthz ok over the instance CA, from the host through the port publish"
+
+"$RUNTIME" logs "$NAME" 2>&1 | grep -q '^setup token: ' || fail "no setup token in the log"
+echo "smoke: setup token logged"
+
+started=$(date +%s)
+"$RUNTIME" stop -t 10 "$NAME" >/dev/null
+elapsed=$(( $(date +%s) - started ))
+code=$("$RUNTIME" inspect -f '{{.State.ExitCode}}' "$NAME")
+[ "$code" = 0 ] || fail "exit code $code after stop"
+[ "$elapsed" -lt 10 ] || fail "stopping took ${elapsed} s"
+echo "smoke: stopped cleanly in ${elapsed} s"
+echo "smoke: OK"

@@ -1,0 +1,132 @@
+# autodo container image (ADR 0005). Build stages:
+#   base  Python 3.13 on Debian slim, shared by every stage
+#   dev      development and CI environment; run it through scripts/dev, which mounts the repository only (GRD-010)
+#   builder  a non-editable virtualenv of the app without dev dependencies
+#   runtime  the production image (spec CTR-001, docs/runbooks/container.md); `--target runtime`
+#
+# Every image is pinned by digest. To bump one, update the digest and the tag comment together.
+
+# python:3.13-slim-trixie
+FROM docker.io/library/python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS base
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    LANG=C.UTF-8
+
+# node:22-trixie-slim
+FROM docker.io/library/node@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS node
+
+# ghcr.io/astral-sh/uv:0.13.10
+FROM ghcr.io/astral-sh/uv@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
+
+FROM base AS dev
+ARG UID=1000
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git restic ca-certificates libatomic1 \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=uv /uv /uvx /usr/local/bin/
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+
+RUN useradd --create-home --uid "${UID}" --shell /bin/bash dev \
+ && mkdir -p /opt/venv /opt/uv-cache /opt/node /opt/node-global /opt/pre-commit /opt/ms-playwright /workspace \
+ && chown -R dev:dev /opt /workspace
+
+# Dependencies are baked in, so the gate runs without network (scripts/dev gate uses --network none).
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_CACHE_DIR=/opt/uv-cache \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    PRE_COMMIT_HOME=/opt/pre-commit \
+    PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright \
+    OPENSPEC_TELEMETRY=0 \
+    NPM_CONFIG_PREFIX=/opt/node-global \
+    PATH=/opt/venv/bin:/opt/node-global/bin:$PATH
+
+USER dev
+WORKDIR /workspace
+
+# Layers are ordered from rarely to often changed, so the CI layer cache (type=gha) stays warm: only the last
+# layer depends on src/ and README.md.
+
+# Node packages (the pinned OpenSpec) live outside the mounted repository.
+COPY --chown=dev:dev package.json package-lock.json /opt/node/
+# The locked OpenSpec is also registered as a global package: `npx --no-install openspec` (gate and pre-commit)
+# looks only in the project's node_modules, which a fresh checkout lacks, and in the global packages.
+RUN npm ci --prefix /opt/node --no-audit --no-fund \
+ && npm install -g --offline --no-audit --no-fund /opt/node/node_modules/@fission-ai/openspec
+
+# Python dependencies from the lock file, without the project itself.
+COPY --chown=dev:dev pyproject.toml uv.lock /workspace/
+RUN uv sync --frozen --no-install-project
+
+# Chromium for the UI tests; its version follows the playwright package in uv.lock.
+USER root
+RUN /opt/venv/bin/playwright install --with-deps chromium \
+ && chown -R dev:dev /opt/ms-playwright \
+ && rm -rf /var/lib/apt/lists/*
+USER dev
+
+# Pre-commit hook environments need a git repository to install into.
+COPY --chown=dev:dev .pre-commit-config.yaml /workspace/
+RUN git init -q /workspace && uv run --frozen --no-sync pre-commit install-hooks && rm -rf /workspace/.git
+
+# An editable install of the project that points at /workspace/src. The source is copied only to build the
+# install and is shadowed by the bind-mounted repository at run time.
+COPY --chown=dev:dev README.md LICENSE /workspace/
+COPY --chown=dev:dev src /workspace/src
+RUN uv sync --frozen && find /workspace -mindepth 1 -delete
+
+ENV UV_OFFLINE=1 \
+    UV_FROZEN=1
+CMD ["bash"]
+
+
+FROM base AS builder
+COPY --from=uv /uv /usr/local/bin/
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
+WORKDIR /build
+COPY pyproject.toml uv.lock /build/
+RUN uv sync --frozen --no-dev --no-install-project
+COPY README.md LICENSE /build/
+COPY src /build/src
+RUN uv sync --frozen --no-dev --no-editable
+
+# The production image (spec CTR-001). One container, one process tree under tini (ADR 0005).
+FROM base AS runtime
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tini ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+# restic, pinned by version and verified against the checksum published with the release.
+ARG RESTIC_VERSION=0.20.0
+ARG RESTIC_SHA256=0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
+RUN python -c "import urllib.request as u; u.urlretrieve('https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2', '/tmp/restic.bz2')" \
+ && echo "${RESTIC_SHA256}  /tmp/restic.bz2" | sha256sum -c - \
+ && python -c "import bz2, shutil; shutil.copyfileobj(bz2.open('/tmp/restic.bz2'), open('/usr/local/bin/restic', 'wb'))" \
+ && chmod 0755 /usr/local/bin/restic \
+ && rm /tmp/restic.bz2 \
+ && restic version
+
+# A new named volume copies this directory's owner and mode, so /state starts out private to the app user.
+RUN groupadd --system --gid 10001 autodo \
+ && useradd --system --uid 10001 --gid 10001 --home-dir /state --no-create-home --shell /usr/sbin/nologin autodo \
+ && install -d -m 0700 -o 10001 -g 10001 /state
+
+COPY --from=builder /opt/venv /opt/venv
+COPY LICENSE THIRD_PARTY_NOTICES /usr/share/doc/autodo/
+ENV PATH=/opt/venv/bin:$PATH \
+    AUTODO_DATA_DIR=/state \
+    AUTODO_CONTAINER=1
+
+USER 10001
+EXPOSE 8443
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 CMD ["autodo", "healthcheck"]
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["autodo", "run"]

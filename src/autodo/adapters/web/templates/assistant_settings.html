@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}How it earns trust{% endblock %}
+{% block content %}
+<div class="vstack">
+<section class="panel"><div class="panel-body">
+  <h2 class="section-title">Two ways the assistant earns trust</h2>
+  <ul class="rows">
+    <li><div class="row-main"><span class="row-title">More freedom, step by step</span><span class="row-meta">After a run of actions you kept, it asks whether it may do that kind of action with less asking. After several undos it goes back to asking first on its own. The numbers below set how quickly.</span></div></li>
+    <li><div class="row-main"><span class="row-title">Fewer cloud double-checks</span><span class="row-meta">While the AI on this computer agrees with your approvals and corrections, it stops asking cloud AI to double-check. That is set per AI task.</span></div><a class="btn btn-sm" href="/workloads">Privacy and cost</a></li>
+  </ul>
+</div></section>
+<section id="assistant" class="panel"><div class="panel-body">
+  <h2 class="section-title">{{ HELP.assistant_numbers.label }}</h2>
+  <p class="muted m-0">{{ HELP.assistant_numbers.hint }}</p>
+  {{ ui.explain(HELP.assistant_numbers.explain) }}
+  <form method="post" action="/settings/assistant" class="vstack">
+    {% for setting, value in numbers %}
+    {% call ui.field("number-" ~ setting.key, "number-" ~ setting.key, label=setting.label, hint="") %}
+    <input id="number-{{ setting.key }}" name="{{ setting.key }}" value="{{ value }}" inputmode="numeric" class="input w-28">
+    {% endcall %}
+    {% endfor %}
+    <div><button type="submit" class="btn btn-primary">Save</button></div>
+  </form>
+</div></section>
+</div>
+{% endblock %}

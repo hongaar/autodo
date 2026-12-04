@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ v.mail.subject or "(no subject)" }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Mail", "/mail")]) }}{% endblock %}
+{% block content %}
+<div class="vstack max-w-4xl">
+<section class="panel"><div class="panel-body vstack">
+  <dl class="mail-headers m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+    <dt class="muted">From</dt><dd class="m-0" data-testid="from">{{ v.mail.sender }}</dd>
+    <dt class="muted">To</dt><dd class="m-0">{{ v.mail.recipients }}</dd>
+    {% if v.mail.cc %}<dt class="muted">Cc</dt><dd class="m-0">{{ v.mail.cc }}</dd>{% endif %}
+    <dt class="muted">Date</dt><dd class="m-0">{{ when(v.mail.sent_at or v.mail.internal_date) }}</dd>
+    <dt class="muted">Area</dt><dd class="m-0">{{ v.scope }}</dd>
+  </dl>
+  <pre class="mail-body m-0 whitespace-pre-wrap break-words font-sans" data-testid="mail-body">{{ v.body }}</pre>
+</div></section>
+{% set tr = v.triage %}
+<section class="panel" data-triage{% if tr and tr.category %} data-category="{{ tr.category }}"{% endif %}><div class="panel-body vstack">
+  <h2 class="section-title">Triage</h2>
+  {% if message %}<p class="error field-error m-0" role="alert">{{ message }}</p>{% endif %}
+  {% if tr and tr.category %}
+  <p class="m-0"><span class="chip" data-category="{{ tr.category }}">{{ tr.category }}</span>{% if tr.review %} <span class="chip" data-review>needs review</span>{% endif %} {{ tr.reason or "" }}</p>
+  {% if tr.model %}<p class="hint m-0">Sorted by {{ tr.model }}{% if tr.confidence_pm is not none %}, confidence {{ "%.2f"|format(tr.confidence_pm / 1000) }}{% endif %}.</p>{% endif %}
+  {% elif tr and tr.review %}
+  <p class="m-0"><span class="chip" data-review>needs review</span> {{ tr.review }}</p>
+  {% elif tr and tr.categorise %}
+  <p class="muted m-0">Not sorted yet. It will be sorted by the next mail check.</p>
+  {% else %}
+  <p class="muted m-0">Only mail in the inbox is sorted.</p>
+  {% endif %}
+  <form method="post" action="/mail/{{ v.mail.item_id }}/category" class="row items-end" data-category-form>
+    <label class="field-x"><span class="label-text">Category</span><select name="category" class="select w-48">{% for c in categories %}<option value="{{ c }}"{% if tr and tr.category == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn btn-sm">Set category</button>
+  </form>
+  {% if v.pending %}
+  <h3 class="label-text m-0">Waiting for your approval</h3>
+  <ul class="rows proposals">
+  {% for a in v.pending %}
+    <li class="action-row" data-action="{{ a.id }}" data-state="{{ a.state.value }}"><div class="row-main"><a class="row-title" href="/actions/{{ a.id }}">{{ describe[a.id] }}</a><span class="row-meta">{{ tool_label(a.tool) }}</span></div>{{ ui.irreversible(a) }}</li>
+  {% endfor %}
+  </ul>
+  <div class="row">
+    <form method="post" action="/mail/{{ v.mail.item_id }}/proposals"><input type="hidden" name="decision" value="approve"><button type="submit" class="btn btn-primary btn-sm" data-approve-all>{{ ui.icon("check") }}Approve all</button></form>
+    <form method="post" action="/mail/{{ v.mail.item_id }}/proposals"><input type="hidden" name="decision" value="reject"><button type="submit" class="btn btn-sm" data-reject-all>{{ ui.icon("x") }}Reject all</button></form>
+  </div>
+  {% endif %}
+  {% set done = v.actions|rejectattr("state.value", "equalto", "proposed")|list %}
+  {% if done %}
+  <h3 class="label-text m-0">In your mailbox</h3>
+  <ul class="rows mail-actions">
+  {% for a in done %}
+    <li class="action-row" data-action="{{ a.id }}" data-state="{{ a.state.value }}"><div class="row-main"><a class="row-title" href="/actions/{{ a.id }}">{{ describe[a.id] }}</a><span class="row-meta">{{ state_label(a.state) }}{% if a.error %} · <span class="error">{{ a.error }}</span>{% endif %}</span></div></li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+  {% if v.waiting %}
+  <ul class="rows waiting">
+  {% for w in v.waiting %}<li data-waiting="{{ w.tool }}"><span class="muted">{{ tool_label(w.tool) }}: {{ w.reason }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+</div></section>
+{% if v.todos or v.documents %}
+<section class="panel" data-followups><div class="panel-body vstack">
+  <h2 class="section-title">Follow-ups</h2>
+  {% if v.todos %}
+  <ul class="rows todos">
+  {% for t in v.todos %}
+    <li class="todo-row" data-todo="{{ t.item_id }}" data-state="{{ t.state.value }}"><div class="row-main"><a class="row-title" href="/todos/{{ t.item_id }}">{{ ui.icon("list-checks") }}{{ t.title }}</a><span class="row-meta">{{ t.state.value }}{% if t.due %} · due {{ t.due.isoformat() }}{% endif %}</span></div></li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+  {% if v.documents %}
+  <ul class="rows documents">
+  {% for d in v.documents %}
+    <li class="document-row" data-document="{{ d.item_id }}" data-type="{{ d.doc_type }}"><div class="row-main"><a class="row-title" href="/documents/{{ d.item_id }}">{{ ui.icon("file-text") }}{{ d.title }}</a><span class="row-meta">filed as {{ d.doc_type }}{% if d.review %} · <span class="chip" data-review>needs review</span>{% endif %}</span></div></li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+</div></section>
+{% endif %}
+{% if v.attachments %}
+<section class="panel"><div class="panel-body">
+  <h2 class="section-title">Attachments</h2>
+  <ul class="rows attachments">
+  {% for a in v.attachments %}
+    <li class="attachment" data-attachment="{{ a.filename }}"><div class="row-main"><a class="row-title" href="/mail/{{ v.mail.item_id }}/attachments/{{ a.index }}" download>{{ ui.icon("file-text") }}{{ a.filename }}</a><span class="row-meta">{{ a.mime }} · {{ size(a.size) }}</span></div></li>
+  {% endfor %}
+  </ul>
+</div></section>
+{% endif %}
+<details class="tech" data-testid="source" open><summary>Where it came from</summary><div class="tech-body">
+  <span>Mailbox</span><span>{{ v.connection }}{% if v.connection_removed %} (removed){% endif %}</span>
+  {% for loc in v.locations %}<span>Location</span><span class="mail-location">{{ loc.mailbox }}, UIDVALIDITY {{ loc.uidvalidity }}, UID {{ loc.uid }}</span>{% endfor %}
+  <span>Import batch</span><span>{% if v.batch %}{{ v.batch[0] }}, {{ when(v.batch[1]) }}{% else %}{{ v.mail.batch_id }}{% endif %}</span>
+  <span>Adapter</span><span>{{ v.mail.adapter_version }}</span>
+  <span>Message-ID</span><span>{{ v.mail.message_id or "none" }}</span>
+  <span>Stable id</span><span>{{ v.mail.stable_id }}</span>
+  <span>Size</span><span>{{ size(v.mail.size) }}{% if v.mail.backfill %}, imported as backfill{% endif %}</span>
+</div></details>
+</div>
+{% endblock %}

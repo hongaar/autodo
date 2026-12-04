@@ -1,0 +1,78 @@
+"""The working database: users, audit log, settings and the instance (spec USR-006, design D4)."""
+
+from __future__ import annotations
+
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
+
+from autodo.ports.jobs import JobSession
+
+
+@dataclass(frozen=True, slots=True)
+class Attribution:
+    """Who wrote something, on which instance, and when (USR-006)."""
+
+    actor: str
+    instance_id: str
+    at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class UserRecord:
+    name: str
+    created_at: datetime
+    created_by: str
+    instance_id: str
+    theme: str | None = None
+    """``light``, ``dark`` or ``None`` to match the device (UIX-006)."""
+
+
+@dataclass(frozen=True, slots=True)
+class AuditEvent:
+    id: int
+    at: datetime
+    actor: str
+    instance_id: str
+    instance_name: str
+    kind: str
+    summary: str
+    subject: str | None
+
+
+class DuplicateUser(Exception):
+    def __init__(self, name: str) -> None:
+        self.name = name
+        super().__init__(f"user {name!r} already exists")
+
+
+class Session(JobSession, Protocol):
+    """One unit of work on the database."""
+
+    # instance (USR-008)
+    def add_instance(self, instance_id: str, name: str, by: Attribution) -> None: ...
+    def instance_name(self, instance_id: str) -> str | None: ...
+    def rename_instance(self, instance_id: str, name: str, by: Attribution) -> None: ...
+
+    # users (USR-001 to USR-003)
+    def add_user(self, name: str, by: Attribution) -> UserRecord: ...
+    def get_user(self, name: str) -> UserRecord | None: ...
+    def list_users(self) -> list[UserRecord]: ...
+    def remove_user(self, name: str) -> None: ...
+    def set_theme(self, name: str, theme: str | None, by: Attribution) -> None: ...
+
+    # audit log (USR-007)
+    def add_event(
+        self, by: Attribution, kind: str, summary: str, subject: str | None = None
+    ) -> None: ...
+    def list_events(self, offset: int, limit: int) -> list[AuditEvent]: ...
+    def count_events(self) -> int: ...
+
+    # shared settings
+    def get_setting(self, key: str) -> str | None: ...
+    def set_setting(self, key: str, value: str, by: Attribution) -> None: ...
+
+
+class Store(Protocol):
+    def session(self) -> AbstractContextManager[Session]: ...

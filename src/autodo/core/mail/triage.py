@@ -1,0 +1,211 @@
+"""Triage and the end state of each category (MTR-002, MTR-003, MTR-006; mail-triage design 1, 5).
+
+What a model is sent about a mail, the ``mail.triage`` workload, and which mailbox actions each
+category leads to. Nothing here knows IMAP or a store; label names come from scope names (data,
+P11) and two fixed category labels.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from autodo.core.llm.workloads import (
+    Mode,
+    Policy,
+    Profile,
+    WithoutLocalRedaction,
+    Workload,
+    confidence_schema,
+)
+
+NOISE, FYI, ACTION, DOCUMENT = "noise", "fyi", "action", "document"
+CATEGORIES: tuple[str, ...] = (NOISE, FYI, ACTION, DOCUMENT)
+REVIEW = "needs review"
+TEXT_LIMIT = 2000
+BATCH = 50
+"""At most this many mails are triaged per connection per run (MTR-005)."""
+ACTION_LABEL, DOCUMENT_LABEL = "Action", "Document"
+COMPLETED, NOISE_FOLDER = "completed", "noise"
+MARK_READ, LABEL, MOVE, CREATE = (
+    "mail.mark_read",
+    "mail.label",
+    "mail.move",
+    "mail.create_mailbox",
+)
+KEYWORDS, LABEL_MAILBOXES, LABELS_OFF = "keywords", "label mailboxes", "off"
+LABEL_MODES: tuple[str, ...] = (KEYWORDS, LABEL_MAILBOXES, LABELS_OFF)
+_ATOM = re.compile(r'[\x00-\x20\x7f()\[\]{}%*"\\]+')
+
+MAIL_TRIAGE = Workload(
+    name="mail.triage",
+    description=(
+        "Sorts a new mail into noise, fyi, action or document, from a summary of the mail and "
+        "its scope's context."
+    ),
+    instructions=(
+        "A mail arrived. Choose one category: noise (newsletters, promotions, notifications "
+        "nobody needs), fyi (worth knowing, nothing to do), action (someone must reply, pay, "
+        "sign, decide or do something) or document (a record to keep: an invoice, contract, "
+        "statement, policy or receipt). Use the scope's context. Give a one-line reason."
+    ),
+    input_schema={
+        "type": "object",
+        "properties": {
+            "mail": {
+                "type": "object",
+                "properties": {
+                    "from": {"type": "string"},
+                    "to": {"type": "string"},
+                    "cc": {"type": "string"},
+                    "subject": {"type": "string"},
+                    "date": {"type": "string"},
+                    "attachments": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {"name": {"type": "string"}, "type": {"type": "string"}},
+                            "required": ["name", "type"],
+                        },
+                    },
+                    "text": {"type": "string"},
+                },
+                "required": ["from", "to", "cc", "subject", "date", "attachments", "text"],
+            },
+            "scope_context": {"type": "string"},
+        },
+        "required": ["mail", "scope_context"],
+        "additionalProperties": False,
+    },
+    output_schema=confidence_schema(
+        {"category": {"type": "string", "enum": list(CATEGORIES)}, "reason": {"type": "string"}},
+        ["category", "reason"],
+    ),
+    profile=Profile.IDENTIFIERS_AND_ENTITIES,
+    default_policy=Policy(
+        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.SEND
+    ),
+    context_tokens=3000,
+    min_quality_pm=800,
+    eval_fields=("category",),
+    correction_fields=("category",),
+)
+
+MAX_TODOS = 3
+
+MAIL_EXTRACT_ACTIONS = Workload(
+    name="mail.extract_actions",
+    description=(
+        "Turns an action mail into one to three todos, each with a due date when the mail "
+        "implies one."
+    ),
+    instructions=(
+        "This mail needs someone to do something. List what must be done as one to three "
+        "todos. Each todo has a short title that starts with a verb, and a due date "
+        "(YYYY-MM-DD) only when the mail gives or clearly implies one, else an empty string. "
+        "Use the mail's date to resolve dates like 'within two weeks'. Give a one-line reason."
+    ),
+    input_schema=MAIL_TRIAGE.input_schema,
+    output_schema=confidence_schema(
+        {
+            "todos": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": MAX_TODOS,
+                "items": {
+                    "type": "object",
+                    "properties": {"title": {"type": "string"}, "due": {"type": "string"}},
+                    "required": ["title", "due"],
+                },
+            },
+            "reason": {"type": "string"},
+        },
+        ["todos", "reason"],
+    ),
+    profile=Profile.IDENTIFIERS_AND_ENTITIES,
+    default_policy=Policy(
+        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.SEND
+    ),
+    context_tokens=3000,
+    min_quality_pm=700,
+    eval_fields=("todos",),
+    correction_fields=("todos",),
+)
+
+
+def summary(
+    sender: str,
+    recipients: str,
+    cc: str,
+    subject: str,
+    date: datetime | None,
+    attachments: list[tuple[str, str]],
+    text: str,
+) -> dict[str, Any]:
+    """What a model is told about a mail: no HTML, raw message or attachment bytes (MTR-002)."""
+    return {
+        "from": sender,
+        "to": recipients,
+        "cc": cc,
+        "subject": subject,
+        "date": date.isoformat() if date else "",
+        "attachments": [{"name": n, "type": m} for n, m in attachments],
+        "text": text[:TEXT_LIMIT],
+    }
+
+
+def item_text(mail: dict[str, Any]) -> str:
+    """The same summary as plain text, for ``scope.assign``."""
+    lines = [
+        f"From: {mail['from']}",
+        f"To: {mail['to']}",
+        *([f"Cc: {mail['cc']}"] if mail["cc"] else []),
+        f"Subject: {mail['subject']}",
+        f"Date: {mail['date']}",
+        *[f"Attachment: {a['name']} ({a['type']})" for a in mail["attachments"]],
+        "",
+        mail["text"],
+    ]
+    return "\n".join(lines)
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    """One mailbox action a category leads to (MTR-006)."""
+
+    tool: str
+    label: str | None = None
+    to: str | None = None
+
+    def inputs(self, item_id: int) -> dict[str, Any]:
+        found: dict[str, Any] = {"mail": item_id}
+        if self.label is not None:
+            found["label"] = self.label
+        if self.to is not None:
+            found["to"] = self.to
+        return found
+
+
+def plan(category: str, scope_label: str) -> list[Step]:
+    """The end state of a category, in the order the actions apply: labels, read, move."""
+    if category == NOISE:
+        return [Step(MARK_READ), Step(MOVE, to=NOISE_FOLDER)]
+    if category == FYI:
+        return [Step(LABEL, scope_label), Step(MARK_READ), Step(MOVE, to=COMPLETED)]
+    if category == ACTION:
+        return [Step(LABEL, scope_label), Step(LABEL, ACTION_LABEL)]
+    if category == DOCUMENT:
+        return [
+            Step(LABEL, scope_label),
+            Step(LABEL, DOCUMENT_LABEL),
+            Step(MARK_READ),
+            Step(MOVE, to=COMPLETED),
+        ]
+    return []
+
+
+def keyword(label: str) -> str:
+    """A label as an IMAP keyword atom: characters an atom can't hold become ``_``."""
+    return _ATOM.sub("_", label.strip()) or "_"

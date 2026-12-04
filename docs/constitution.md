@@ -1,0 +1,148 @@
+# autodo constitution
+
+**Version 1.4 (2026-12-04, change `constitution-autodo`).** These principles override any spec, design, task
+list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
+approval from the owner.
+
+## P1 Local runtime, never exposed
+autodo runs only on the users' own machines, as a single container image on a local container runtime
+(ADR 0005). Each user may run their own instance. The UI listens on localhost by default. LAN access is an
+opt-in setting per instance, over HTTPS with a per-user login. The UI is never exposed to the internet, and
+there is no hosted autodo backend. Outbound traffic goes only to the hosts that the configured connections
+declare: LLM providers, storage backends, mail and API sources. Each adapter declares its hosts, and its HTTP
+client refuses every other host. Anything autodo stores outside the instance's own state (a storage backend,
+a backup target, an export) is encrypted by the app vault first.
+
+The project website (autodo.now) and the image registry only distribute releases. They are not a hosted
+backend: they hold no user data, and the app never calls them. The app makes no update checks or telemetry
+calls of its own. Only the host launcher (P14) looks for updates, when a user runs it.
+
+## P2 Code on GitHub, data never
+The repository MUST NOT contain real financial data, mail, documents, credentials, tokens or personal
+identifiers. These guardrails enforce that:
+- the instance state (`/state`) and any local storage backend live outside any git worktree, and the app
+  refuses to start if either resolves inside one
+- the dev container mounts the repository only, never the data, the secrets or host keyrings
+- `.gitignore`
+- gitleaks in pre-commit and CI
+- a fixture lint that rejects real-looking IBANs, BSNs and email addresses outside `tests/fixtures/synthetic/`
+- Claude Code deny rules on data locations
+
+## P3 No money movement, declared external effects
+autodo MUST NEVER initiate payments, transfers, trades or any other movement of money, whatever the autonomy
+setting or approval. Financial API credentials use read-only scopes (PSD2 AIS only, never PIS), and their
+HTTP clients allow only declared methods and paths, enforced by contract tests. Every other effect outside
+autodo (for example a mail flag, label, folder move or a calendar entry) MUST be declared by its adapter with
+an effect class, `external_reversible` or `external_irreversible`. The adapter's contract tests prove it sends
+nothing else. Irreversible effects (sending, deleting, signing, purchasing, submitting) need an explicit
+approval from a user for each action.
+
+## P4 Idempotent, auditable ingestion
+Every imported record keeps its source, adapter version, import batch, and a pointer to the immutable raw
+payload. Re-importing any input MUST NOT create duplicates: use source-native IDs where they exist, otherwise a
+deterministic fingerprint. Every item and every number in the UI MUST be traceable back to its source record.
+Corrections are new records or overrides. Raw data is never mutated.
+
+## P5 Hybrid LLM use
+- LLM providers are configurable connections: hosted providers and local runtimes are both first-class. Local
+  runtimes are tied to the machine that serves them.
+- Each adapter declares its LLM workloads. The user sets a policy per workload: `local_only`, `local_first` or
+  `cloud_only`. The router chooses a model within that policy, using measured performance.
+- Hard identifiers (IBAN, BSN, card numbers, passport and ID-card numbers) are ALWAYS redacted before a payload
+  leaves the machine. Other personal data (names, addresses, email addresses, amounts) is redacted by a local
+  model when one is reachable, unless the user turns that off. Whether it is redacted, and whether a call may
+  still be sent when it can't be, are settings for all workloads, visible in the UI. A scope may set stricter
+  or looser redaction for its own calls.
+- Every call that leaves the machine is logged: provider, model, workload, field names, payload hash, tokens,
+  cost and time. Payloads are not logged in plain text.
+- Development agents (Claude Code) work on code and synthetic fixtures only, never on real data.
+
+## P6 Adapters at the edges
+Core domain logic MUST NOT import code that is specific to an institution, mail system, LLM provider, storage
+backend or accounting package. Integrations implement ports, and each one passes the shared contract test suite
+for its port. A new integration means a new adapter plus a new spec. Nothing in `core/` changes.
+
+## P7 Browser automation is a last resort
+Use it only when no API or export works. It is:
+- opt-in per source
+- never entering or storing credentials: the human logs in and performs SCA
+- limited to allowlisted domains
+- only downloading export files into the inbox
+- required to abort on any payment, transfer, order or settings page
+
+It never automates DigiD. The UI shows which sources send screenshots to an external LLM.
+
+## P8 Recoverable by design
+- Data is backed up encrypted, daily whenever the instance holding the write lease (P15) is running, to a
+  backup target that the user chooses and that is separate from the storage backend.
+- The UI warns prominently when the last successful backup is older than 48 hours.
+- Recovery is "install the image → restore the backup from the UI with the recovery key → run", following
+  [runbooks/restore.md](runbooks/restore.md). An encrypted export and import is available in the UI as well.
+- An automated restore drill runs monthly.
+- During the alpha, restores are not drilled by hand and the drill does not gate roadmap steps. The alpha
+  ends when the owner declares the first stable release by publishing tag `v1.0.0` on the `stable` channel.
+  Release candidates (`v1.0.0-rc.N` on `next`) are still alpha.
+- From `v1.0.0`, a manual drill from a clean environment runs quarterly. A roadmap step is
+  complete only when an automated test in the gate proves that a backup holding the step's data restores
+  completely, and while the latest drill has not failed.
+
+## P9 Specs are the source of truth
+Every behaviour change starts as an OpenSpec change. Every scenario has at least one automated test tagged with
+its ID, and `spec_trace` must pass before a change is archived. Code that implements behaviour no spec
+describes is a defect.
+
+## P10 Money correctness
+Amounts are integer minor units plus an ISO 4217 currency code. Each FX conversion stores its rate, source and
+date. No floats anywhere in money paths. VAT and budgeting arithmetic has property-based tests.
+
+## P11 Scopes are data
+Scopes are a tree that the users define, each with descriptive text that the assistant uses as context. Child
+scopes inherit their ancestors' context. No code may branch on a scope's name or kind: scopes differ only in
+their text, their enabled modules, their connections and their autonomy settings. Every item (mail, document,
+todo, transaction, memory, and so on) belongs to exactly one scope. Aggregated views say which scopes they
+include. Every action is attributed to the user who performed it, or to the assistant acting on a user's
+instance, and to the instance it ran on. There is no authorization model yet: every user can see and do
+everything.
+
+## P12 Boring tech, tested
+The stack is the one in [adr/0004-stack.md](adr/0004-stack.md), as amended by later ADRs, and changing it
+takes an ADR. Testing:
+- unit tests for core
+- contract tests per port
+- integration tests on synthetic fixtures
+- Playwright for UI scenarios
+
+Lint and type gates: ruff, plus pyright strict on `core/` and `ports/`. CI must be green before merge.
+
+## P13 Retention
+Business records (invoices, bank statements, ledgers) are kept for at least 7 years, the Dutch fiscal
+*bewaarplicht*. Backup retention honours this.
+
+## P14 Self-contained, configured in the UI
+- Everything autodo runs lives in its container image. The host provides only the container runtime, plus
+  optional services the app reaches over declared local endpoints: a sync client's folder, a local LLM runtime
+  (Ollama, LM Studio), mail bridges. Connections that depend on a host service are tied to that machine.
+- The one host-side helper is the `autodo` launcher: a POSIX shell script that only drives the container
+  runtime to install, start, stop, upgrade, roll back and remove the app. It keeps its own settings file and
+  nothing else on the host, and never reads or changes the state of an instance it did not create.
+- Every setting and administrative action is available in the web UI. Installing, upgrading and removing the
+  app, starting the container, and reading the one-time setup token from its log are the only steps outside
+  it. They need either the launcher or the runtime's own commands. The CLI is a development and recovery tool.
+- Data at rest is encrypted by the app vault (ADR 0006). Any user's login unlocks the vault. A recovery key,
+  kept on the printed recovery sheet, can also unlock it.
+
+## P15 One writer at a time
+- When several instances share a storage backend (ADR 0007), at most one of them holds the write lease. The
+  others are read-only and show who holds it.
+- Each instance writes only its own files in the shared storage. Content-addressed objects are the exception,
+  because the same name always means the same content.
+- Diverging histories (forks) are detected and shown to the users, never merged automatically. No branch is
+  deleted without a user's explicit choice.
+
+## P16 Accountable autonomy
+- Every action the assistant takes or proposes is logged with its reason, its inputs, the models used and its
+  result. Every `internal` and `external_reversible` action can be undone from the log.
+- Autonomy is set per scope and per tool (`off`, `suggest`, `act_with_undo`, `act`). The assistant may propose
+  more autonomy, but a user confirms it. Nothing raises autonomy above what P3 allows.
+- What the assistant has learned (facts, rules, preferences) is visible and editable per scope, with the source
+  of each item.

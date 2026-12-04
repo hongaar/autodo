@@ -1,0 +1,10 @@
+{# The pages of one area, as tabs that stay on each of them (docs/ui.md). Set `tab` before including. #}
+<nav class="tabs-x scope-links" aria-label="In this area">
+  {% for key, href, icon, label in [
+    ("overview", "/scopes/" ~ scope.id, "layers", "Overview"),
+    ("memory", "/scopes/" ~ scope.id ~ "/memory", "list", "What it knows"),
+    ("settings", "/scopes/" ~ scope.id ~ "/settings", "settings", "Settings"),
+  ] %}
+  <a href="{{ href }}"{% if tab == key %} aria-current="page"{% endif %}>{{ ui.icon(icon) }}{{ label }}</a>
+  {% endfor %}
+</nav>

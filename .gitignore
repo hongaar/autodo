@@ -1,0 +1,65 @@
+# ── Data must never enter git (constitution P2). Real data lives in $AUTODO_DATA_DIR. ──
+autodo-data/
+data/
+inbox/
+raw/
+exports/
+backups/
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*.db-*
+*.eml
+*.mbox
+*.ofx
+*.qif
+*.mt940
+*.sta
+*.940
+*.camt
+*.xlsx
+*.xls
+*.pdf
+*.csv
+*.xml
+*.zip
+# Synthetic fixtures are the only exception. Each one is generated or hand-made fake data.
+!tests/fixtures/synthetic/**
+
+# ── Secrets ──
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.gpg
+*.age
+secrets*.yaml
+secrets*.json
+.password-store/
+
+# ── Tooling ──
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+playwright-report/
+test-results/
+dist/
+build/
+*.egg-info/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# Gate outputs (JUnit results etc.)
+.gate/
+.ui-shots/

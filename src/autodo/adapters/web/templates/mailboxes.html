@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Mailboxes{% endblock %}
+{% block content %}
+<div class="vstack">
+{% if connections %}
+{{ ui.page_intro("The mailboxes autodo reads mail from. Each one only ever talks to its own server. With tidying on, the assistant may mark mail as read, label it and move it out of the inbox, as far as each area allows in its settings; it never deletes or sends mail.") }}
+<section class="panel"><div class="panel-body py-2">
+<ul class="rows mailboxes">
+  {% for c in connections %}
+  <li class="mailbox-row items-start" data-mailbox="{{ c.name }}" data-state="{{ c.state or 'unchecked' }}">
+    <div class="row-main">
+      {% if here[c.id] %}<a class="row-title text-base-content" href="/mailboxes/{{ c.id }}">{{ c.name }}</a>{% else %}<span class="row-title">{{ c.name }}</span>{% endif %}
+      <span class="row-meta"><span class="mail-server">{{ c.host }}:{{ c.port }}</span> · {{ "STARTTLS" if c.security.value == "starttls" else "TLS" }} · {{ c.user }} · {% if c.sweep_sent %}Inbox and Sent{% else %}Inbox{% endif %} · <span class="binding">{% if here[c.id] %}this computer{% else %}{{ not_here }}{% endif %}</span></span>
+      <span class="row-meta tidy" data-tidy="{{ 'on' if c.tidy else 'off' }}">{% if c.tidy %}Tidying on: done mail goes to {{ c.completed_folder }}{% if c.label_mode != "off" %}, labels as {{ c.label_mode }}{% endif %}{% else %}Tidying off: autodo only reads this mailbox{% endif %}</span>
+      {% if c.tidy and c.label_mode == "keywords" and not c.keywords_ok %}<span class="row-meta warn" data-keywords-warning>This server can't keep labels as keywords, so mail is not labelled. Choose label mailboxes on the Edit page if the server has them.</span>{% endif %}
+      {% if c.pinned %}<span class="row-meta">Trusts the certificate {{ c.pinned[:16] }}…</span>{% endif %}
+      {% if c.last_test_at %}<span class="row-meta test-message">{{ c.last_test_message }}, tested {{ when(c.last_test_at) }}</span>{% endif %}
+      {% if c.last_success_at %}<span class="row-meta">Last checked {{ when(c.last_success_at) }}</span>{% endif %}
+      {% if tested == c.id and result %}
+      <div class="test-result mt-1.5 rounded-field bg-base-200 px-3 py-2" data-testid="test-result" data-state="{{ result.state }}">
+        <p class="m-0"><span class="font-semibold">{{ result.state | capitalize }}</span>: {{ result.message }}</p>
+        {% if hint %}<p class="m-0 hint">{{ hint }}{% if result.state == "not reachable" %} <a href="{{ runbook }}" class="link" rel="noopener noreferrer" target="_blank" data-testid="runbook">How to connect a mail bridge{{ ui.icon("external-link") }}</a>{% endif %}</p>{% endif %}
+        {% if result.certificate %}
+        {{ ui.tech([("Fingerprint (SHA-256)", result.certificate.fingerprint), ("Issued to", result.certificate.subject), ("Valid from", result.certificate.not_before), ("Valid until", result.certificate.not_after)], summary="Certificate") }}
+        <form method="post" action="/mailboxes/{{ c.id }}/trust" class="inline"><input type="hidden" name="fingerprint" value="{{ result.certificate.fingerprint }}"><button type="submit" class="btn btn-sm btn-primary">{{ ui.icon("lock") }}Trust this certificate</button></form>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if estimated == c.id and estimate %}
+      <div class="estimate mt-1.5 rounded-field bg-base-200 px-3 py-2" data-testid="estimate">
+        <p class="m-0">Mail of the last {{ estimate.days }} days: <span class="font-semibold">{{ estimate.text }}</span>{% if estimate.mailboxes|length > 1 %} ({% for n, k in estimate.mailboxes %}{{ n }}: {{ k }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}.</p>
+        <form method="post" action="/mailboxes/{{ c.id }}/backfill" class="inline"><input type="hidden" name="days" value="{{ estimate.days }}"><input type="hidden" name="confirm" value="yes">{% if c.tidy %}<label class="row gap-2"><input type="checkbox" name="tidy" class="checkbox checkbox-sm"> Also tidy these <span class="hint">(sort and file older inbox mail too)</span></label>{% endif %}<button type="submit" class="btn btn-sm btn-primary">{{ ui.icon("check") }}Import them</button></form>
+        <a class="btn btn-sm btn-ghost" href="/mailboxes">Cancel</a>
+      </div>
+      {% endif %}
+      {{ ui.tech([("Server", c.host ~ ":" ~ c.port), ("Security", c.security.value), ("User", c.user), ("State", c.state or "not checked yet"), ("Binding", "tied to this instance" if here[c.id] else not_here)]) }}
+    </div>
+    <span class="last-test">{% if not here[c.id] %}{{ ui.status("none", "Not here") }}{% elif c.state == "reachable" %}{{ ui.status("ok", "Reachable") }}{% elif c.state %}{{ ui.status("fail", c.state | capitalize) }}{% else %}{{ ui.status("warn", "Not checked yet") }}{% endif %}</span>
+    <div class="row-side">
+      {% if here[c.id] %}
+      <form method="post" action="/mailboxes/{{ c.id }}/test" class="inline"><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}Test</button></form>
+      <a class="btn btn-sm" href="/mailboxes/{{ c.id }}">{{ ui.icon("pencil") }}Edit</a>
+      <form method="post" action="/mailboxes/{{ c.id }}/backfill" class="inline row backfill"><label class="sr-only" for="days-{{ c.id }}">Days of older mail to import</label><input id="days-{{ c.id }}" name="days" class="input input-sm w-20" inputmode="numeric" value="30"><button type="submit" class="btn btn-sm">{{ ui.icon("history") }}Import older mail</button></form>
+      {% endif %}
+      {{ ui.confirm_form("/mailboxes/" ~ c.id ~ "/remove", "Remove", "Remove " ~ c.name ~ "?", "New mail is no longer fetched from it. Mail imported so far stays.", "Remove mailbox") }}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+</div></section>
+
+<section class="panel" id="interval"><div class="panel-body">
+  <h2 class="section-title">How often to check</h2>
+  <form method="post" action="/mailboxes/interval" class="row items-end">
+    {% call ui.field("mail_interval", "mail-interval", errors.get("interval"), label="Minutes between checks", hint="From " ~ sweep_min ~ " to " ~ sweep_max ~ " minutes.") %}
+    <input id="mail-interval" name="minutes" class="input w-28" inputmode="numeric" value="{{ interval }}"{% if errors.get('interval') %} aria-invalid="true"{% endif %}>
+    {% endcall %}
+    <button type="submit" class="btn">Save</button>
+  </form>
+</div></section>
+{% else %}
+{% call ui.empty("mail", "No mailbox yet", "Connect a mailbox and autodo keeps a copy of new mail here and sorts it. Nothing changes in your mailbox until you turn tidying on.") %}
+<a href="#add" class="btn btn-primary">{{ ui.icon("plus") }}Connect your first mailbox</a>
+{% endcall %}
+{% endif %}
+
+<section class="panel" id="add"><div class="panel-body">
+  <h2 class="section-title">Connect a mailbox</h2>
+  {{ ui.errors_summary(errors) }}
+  {% set chosen = form.preset or "proton-bridge" %}
+  <form method="post" action="/mailboxes" class="add-mailbox vstack">
+    <span class="label-text">Mail service</span>
+    <fieldset class="choices presets" id="preset">
+      <legend class="sr-only">Mail service</legend>
+      {% for p in presets %}<span class="contents" data-mail-preset="{{ p.key }}" data-host="{{ p.host }}" data-port="{{ p.port }}" data-security="{{ p.security }}" data-label-mode="{{ p.label_mode }}" data-label-prefix="{{ p.label_prefix }}" data-completed-folder="{{ p.completed_folder }}" data-folder-prefix="{{ p.folder_prefix }}">{{ ui.choice("preset", p.key, chosen == p.key, p.title, p.description, "mail-preset-" ~ p.key) }}</span>{% endfor %}
+    </fieldset>
+    {% for p in presets %}<p class="hint m-0 preset-help" data-preset-help="{{ p.key }}"{% if p.key != chosen %} hidden{% endif %}>{{ p.help }}{% if p.key == "proton-bridge" %} <a href="{{ runbook }}" class="link" rel="noopener noreferrer" target="_blank">Mail runbook{{ ui.icon("external-link") }}</a>{% endif %}</p>{% endfor %}
+    {% call ui.field("mail_name", "mail-name", errors.get("name"), label="Name", hint="Any name that tells you which mailbox this is, for example home-mail.") %}
+    <input id="mail-name" name="name" class="input" value="{{ form.name or '' }}" required>
+    {% endcall %}
+    {% call ui.field("mail_user", "mail-user", errors.get("user"), label="User name", hint="Usually your mail address.") %}
+    <input id="mail-user" name="user" class="input" value="{{ form.user or '' }}" autocomplete="off" required>
+    {% endcall %}
+    {% call ui.field("mail_password", "mail-password", errors.get("password"), label="Password") %}
+    <input id="mail-password" name="password" type="password" autocomplete="off" class="input" required>
+    {% endcall %}
+    {% call ui.field("mail_scope", "mail-scope", errors.get("scope_id"), label="New mail goes to", hint="The area mail from this mailbox belongs to.") %}
+    <select id="mail-scope" name="scope_id" class="select w-72" required>{{ ui.scope_options(tree, form.scope_id, "Choose an area") }}</select>
+    {% endcall %}
+    <label class="row gap-2"><input type="checkbox" name="sweep_sent" class="checkbox checkbox-sm"{% if form.sweep_sent %} checked{% endif %}> Also keep mail you send <span class="hint">(the Sent mailbox)</span></label>
+    {% set preset = presets | selectattr("key", "equalto", chosen) | first %}
+    {% call ui.advanced(open=errors.get("host") or errors.get("port") or chosen == "other", note="server, port and security") %}
+      {% call ui.field("mail_host", "mail-host", errors.get("host"), label="Server", hint="Only the name or address, for example imap.example.com or 127.0.0.1. Leave empty to use the service's.") %}
+      <input id="mail-host" name="host" class="input" value="{{ form.host if form.host is defined and form.host else '' }}" placeholder="{{ preset.host }}">
+      {% endcall %}
+      {% call ui.field("mail_port", "mail-port", errors.get("port"), label="Port") %}
+      <input id="mail-port" name="port" class="input w-28" inputmode="numeric" value="{{ form.port if form.port is defined and form.port else '' }}" placeholder="{{ preset.port }}">
+      {% endcall %}
+      <label class="field-x"><span class="label-text">Security</span><select name="security" class="select w-60"><option value="">As the service needs</option>{% for v, l in (("starttls", "STARTTLS"), ("tls", "TLS")) %}<option value="{{ v }}"{% if form.security == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    {% endcall %}
+    {% call ui.advanced(open=errors.get("tidy"), note="labels and folders, for tidying later") %}
+      <p class="hint m-0">Tidying stays off until you turn it on. Leave these empty to use the service's settings.</p>
+      <label class="field-x"><span class="label-text">Labels</span><select name="label_mode" class="select w-60"><option value="">As the service needs</option>{% for m in label_modes %}<option value="{{ m }}"{% if form.label_mode == m %} selected{% endif %}>{{ m }}</option>{% endfor %}</select></label>
+      <label class="field-x"><span class="label-text">Label prefix</span><input name="label_prefix" class="input w-60" value="{{ form.label_prefix or '' }}" placeholder="{{ preset.label_prefix }}"></label>
+      <label class="field-x"><span class="label-text">Completed folder</span><input name="completed_folder" class="input w-60" value="{{ form.completed_folder or '' }}" placeholder="{{ preset.completed_folder }}"></label>
+      <label class="field-x"><span class="label-text">Folder prefix</span><input name="folder_prefix" class="input w-60" value="{{ form.folder_prefix or '' }}" placeholder="{{ preset.folder_prefix }}"></label>
+    {% endcall %}
+    <div><button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Connect mailbox</button></div>
+  </form>
+</div></section>
+</div>
+{% endblock %}

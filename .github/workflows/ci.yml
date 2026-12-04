@@ -1,0 +1,89 @@
+# CI: runs every project gate on code and synthetic fixtures only, inside the dev container.
+# No repository secrets are used, and third-party actions are pinned to commit SHAs
+# (spec GRD-009). Bump an action by updating both the SHA and the version comment.
+name: ci
+
+# Pull requests get one run each. Pushes run only on main, which also keeps main's layer cache warm for
+# pull requests (a PR can read the cache of its base branch).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # The dev image is built with BuildKit and its layers are cached in the GitHub Actions cache, so a run
+      # only rebuilds the layers whose inputs changed (usually just the project source). Same image as
+      # `scripts/dev build`: the Containerfile's dev stage, tagged autodo-dev, with the runner's UID.
+      - id: runner
+        run: echo "uid=$(id -u)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          file: Containerfile
+          target: dev
+          build-args: UID=${{ steps.runner.outputs.uid }}
+          tags: autodo-dev
+          load: true
+          push: false
+          cache-from: type=gha,scope=dev-image
+          cache-to: type=gha,scope=dev-image,mode=max
+
+      # Every gate runs inside the dev container (ADR 0005, spec GRD-009), which mounts the repository only.
+      - run: scripts/dev gate
+
+  # The production image (spec CTR-001): build the runtime stage and smoke-test it the way a user runs it
+  # (design 10 of container-runtime). The spec scenarios are covered by pytest in the gate; this job proves
+  # the image itself starts, turns healthy, serves /healthz over its own CA and stops cleanly.
+  image-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          file: Containerfile
+          target: runtime
+          tags: autodo:local
+          load: true
+          push: false
+          cache-from: type=gha,scope=runtime-image
+          cache-to: type=gha,scope=runtime-image,mode=max
+
+      - run: scripts/smoke autodo:local
+
+  # Secret scan over the full history (spec GRD-012). The pre-commit hook scans staged changes only. gitleaks is
+  # the release binary at the version pinned in .pre-commit-config.yaml, verified against its published checksum.
+  history-scan:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - run: |
+          curl -fsSL -o gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks git --redact --no-banner .

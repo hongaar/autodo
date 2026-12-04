@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Every kind of action{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("Everything the assistant knows how to do, by feature. Looking things up never changes anything. For actions that change something, each area sets how far the assistant may go, in the area's settings.") }}
+{% set groups = {} %}{% for t in tools %}{% set _ = groups.setdefault(feature_of(t.name), []).append(t) %}{% endfor %}
+{% for feature, members in groups.items() %}
+<section class="panel" data-feature="{{ slug(feature) }}"><div class="panel-body">
+<h2 class="section-title">{{ feature }}</h2>
+<ul class="rows tools">
+  {% for t in members %}
+  <li class="tool" data-tool="{{ t.name }}">
+    <div class="row-main"><span class="row-title">{{ tool_label(t.name) }}</span>
+      <span class="row-meta">{{ tool_description(t.name) }}{% if tool_description(t.name) %} · {% endif %}<span class="kind">{% if t.acting %}{{ effect_label(t.effect) }}{% else %}Only looks things up{% endif %}</span>{% if t.acting %} · normally <span class="default">{{ level_label(t.default_level)|lower }}</span> · {{ "can be undone" if t.undoable else "can't be undone" }}{% endif %}</span></div>
+    <div class="w-full">{{ ui.tech([("Tool", t.name), ("Kind", t.kind.value), ("Effect", t.effect.value if t.effect else "–"), ("Default level", t.default_level.value if t.default_level else "–"), ("Module", t.module), ("Description", t.description)]) }}</div>
+  </li>
+  {% endfor %}
+</ul>
+</div></section>
+{% endfor %}
+</div>
+{% endblock %}

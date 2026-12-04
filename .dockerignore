@@ -1,0 +1,12 @@
+# Allowlist: the build context holds only what the Containerfile copies (ADR 0005, constitution P2).
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!THIRD_PARTY_NOTICES
+!package.json
+!package-lock.json
+!.pre-commit-config.yaml
+!src/
+**/__pycache__

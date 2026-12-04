@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Todos{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("What needs doing. The assistant adds todos from mail that asks for something; you can add your own.") }}
+{% set f = values or {} %}
+<section class="panel" id="add"><div class="panel-body vstack">
+  <h2 class="section-title">Add a todo</h2>
+  <form method="post" action="/todos" class="row items-end flex-wrap" data-todo-add>
+    <label class="field-x grow"><span class="label-text">Title</span><input name="title" class="input wide" maxlength="200" required value="{{ f.get('title', '') }}"></label>
+    <label class="field-x"><span class="label-text">Due (optional)</span><input name="due" type="date" class="input w-44" value="{{ f.get('due', '') }}"></label>
+    <label class="field-x"><span class="label-text">Area</span><select name="scope_id" class="select w-60">{{ ui.scope_options(tree, (f.get('scope_id')|int if f.get('scope_id') else scope)) }}</select></label>
+    <input type="hidden" name="notes" value="{{ f.get('notes', '') }}">
+    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Add</button>
+  </form>
+</div></section>
+<form method="get" action="/todos" class="row items-end todo-filter">
+  <label class="field-x"><span class="label-text">Area</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope, "All areas") }}</select></label>
+  <button type="submit" class="btn">{{ ui.icon("search") }}Show</button>
+</form>
+<section class="panel"><div class="panel-body py-2">
+{% if listing.open %}
+<ul class="rows todos" data-todos="open">
+  {% for t, scope_name, late in listing.open %}
+  <li class="todo-row" data-todo="{{ t.item_id }}" data-overdue="{{ late|lower }}">
+    <div class="row-main">
+      <a class="row-title text-base-content" href="/todos/{{ t.item_id }}" data-todo-title>{{ t.title }}</a>
+      <span class="row-meta">{% if t.due %}due {{ t.due.isoformat() }}{% else %}no due date{% endif %}{% if late %} {{ ui.status("fail", "Overdue") }}{% endif %} · {{ scope_name }}{% if t.source != "user" %} · <span class="chip" data-source="{{ t.source }}">from {{ workload_label(t.source) }}</span>{% endif %}</span>
+    </div>
+    <form method="post" action="/todos/{{ t.item_id }}/state"><input type="hidden" name="to" value="done"><button type="submit" class="btn btn-sm" data-done>{{ ui.icon("check") }}Done</button></form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted m-0 py-2" data-testid="nothing">Nothing to do.</p>
+{% endif %}
+</div></section>
+{% if listing.closed %}
+<details class="panel" data-todos="closed"><summary class="panel-body">Done and dismissed ({{ listing.closed|length }})</summary><div class="panel-body pt-0">
+<ul class="rows">
+  {% for t, scope_name in listing.closed %}
+  <li class="todo-row" data-todo="{{ t.item_id }}" data-state="{{ t.state.value }}"><div class="row-main"><a class="row-title" href="/todos/{{ t.item_id }}">{{ t.title }}</a><span class="row-meta">{{ t.state.value }} · {{ scope_name }}</span></div></li>
+  {% endfor %}
+</ul>
+</div></details>
+{% endif %}
+</div>
+{% endblock %}

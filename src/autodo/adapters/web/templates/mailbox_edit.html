@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ c.name }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Settings", "/settings"), ("Mailboxes", "/mailboxes")]) }}{% endblock %}
+{% block content %}
+<section class="panel max-w-3xl"><div class="panel-body">
+<form method="post" action="/mailboxes/{{ c.id }}" class="edit-mailbox vstack">
+  <label class="field-x"><span class="label-text">Name</span><input name="name" class="input" value="{{ c.name }}" required></label>
+  <label class="field-x"><span class="label-text">User name</span><input name="user" class="input" value="{{ c.user }}" autocomplete="off" required></label>
+  <div class="field-x"><label class="label-text" for="edit-password">Password</label>
+  <input id="edit-password" name="password" type="password" autocomplete="off" class="input" placeholder="Leave empty to keep the saved password">
+  <p class="hint m-0 password-state">A password is set. Leave the field empty to keep it.</p></div>
+  <label class="field-x"><span class="label-text">New mail goes to</span><select name="scope_id" class="select w-72">{{ ui.scope_options(tree, c.scope_id) }}</select></label>
+  <label class="row gap-2"><input type="checkbox" name="sweep_sent" class="checkbox checkbox-sm"{% if c.sweep_sent %} checked{% endif %}> Also keep mail you send <span class="hint">(the Sent mailbox)</span></label>
+  {% call ui.advanced(note="server, port and security") %}
+    <label class="field-x"><span class="label-text">Server</span><input name="host" class="input" value="{{ c.host }}" required></label>
+    <label class="field-x"><span class="label-text">Port</span><input name="port" class="input w-28" inputmode="numeric" value="{{ c.port }}" required></label>
+    <label class="field-x"><span class="label-text">Security</span><select name="security" class="select w-60">{% for v, l in (("starttls", "STARTTLS"), ("tls", "TLS")) %}<option value="{{ v }}"{% if c.security.value == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    <p class="hint m-0">Changing the server or port forgets the trusted certificate.</p>
+  {% endcall %}
+  <div class="row"><button type="submit" class="btn btn-primary">Save</button><a class="btn btn-ghost" href="/mailboxes">Cancel</a></div>
+</form>
+</div></section>
+<section class="panel max-w-3xl" id="tidy"><div class="panel-body">
+<h2 class="section-title">Tidying</h2>
+<p class="hint">With tidying on, the assistant may mark sorted mail as read, label it with its area and move done mail out of the inbox, as far as each area allows in its settings. It never deletes or sends mail.</p>
+{% if tidy_message %}<p class="error field-error" role="alert" data-tidy-error>{{ tidy_message }}</p>{% endif %}
+<form method="post" action="/mailboxes/{{ c.id }}/tidy" class="vstack tidy-form">
+  <label class="row gap-2"><input type="checkbox" name="tidy" class="checkbox checkbox-sm"{% if c.tidy %} checked{% endif %}> Tidy this mailbox</label>
+  <label class="field-x"><span class="label-text">Labels</span><select name="label_mode" class="select w-60">{% for m in label_modes %}<option value="{{ m }}"{% if c.label_mode == m %} selected{% endif %}>{{ m }}</option>{% endfor %}</select></label>
+  <label class="field-x"><span class="label-text">Label prefix</span><input name="label_prefix" class="input w-60" value="{{ c.label_prefix }}"></label>
+  <label class="field-x"><span class="label-text">Completed folder</span><input name="completed_folder" class="input w-60" value="{{ c.completed_folder }}"><span class="hint">A folder name, or \Archive or \All for the server's own archive.</span></label>
+  <label class="field-x"><span class="label-text">Folder prefix</span><input name="folder_prefix" class="input w-60" value="{{ c.folder_prefix }}"></label>
+  <label class="field-x"><span class="label-text">Noise folder</span><input name="noise_folder" class="input w-60" value="{{ c.noise_folder }}"></label>
+  <div><button type="submit" class="btn btn-primary">Save tidying</button></div>
+</form>
+</div></section>
+{% endblock %}

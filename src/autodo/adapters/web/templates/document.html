@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ v.document.title }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Documents", "/documents")]) }}{% endblock %}
+{% block content %}
+{% set d = v.document %}
+<div class="vstack max-w-4xl" data-document="{{ d.item_id }}">
+<section class="panel"><div class="panel-body vstack">
+  <p class="m-0"><span class="chip" data-type-chip>{{ d.doc_type }}</span> <span class="chip">{{ v.scope }}</span>{% if d.finance_candidate %} <span class="chip" data-finance>finance candidate</span>{% endif %}{% if d.review %} <span class="chip" data-review>needs review</span> <span class="muted">{{ d.review }}</span>{% endif %}</p>
+  {% if d.model %}<p class="hint m-0">Fields found by {{ d.model }}.</p>{% endif %}
+  <p class="m-0"><a href="/documents/{{ d.item_id }}/file" download data-download>{{ ui.icon("file-text") }}{{ d.filename }}</a> <span class="muted">{{ d.mime }}</span></p>
+  <form method="post" action="/documents/{{ d.item_id }}" class="vstack" data-document-edit>
+    <div class="row flex-wrap items-end">
+      <label class="field-x"><span class="label-text">Type</span><select name="type" class="select w-44">{% for t in types %}<option value="{{ t }}"{% if d.doc_type == t %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+      <label class="field-x grow"><span class="label-text">Title</span><input name="title" class="input wide" maxlength="200" required value="{{ d.title }}"></label>
+    </div>
+    <div class="row flex-wrap items-end">
+      <label class="field-x"><span class="label-text">Date</span><input name="date" type="date" class="input w-44" value="{{ d.date.isoformat() if d.date else '' }}"></label>
+      <label class="field-x grow"><span class="label-text">From</span><input name="counterparty" class="input wide" maxlength="200" value="{{ d.counterparty or '' }}"></label>
+    </div>
+    <div class="row flex-wrap items-end">
+      <label class="field-x"><span class="label-text">Amount</span><input name="amount" class="input w-40" inputmode="decimal" value="{{ amount(d.amount_minor) }}"></label>
+      <label class="field-x"><span class="label-text">Currency</span><input name="currency" class="input w-24" maxlength="3" value="{{ d.currency or '' }}"></label>
+      <label class="field-x"><span class="label-text">Ends (contracts)</span><input name="end_date" type="date" class="input w-44" value="{{ d.end_date.isoformat() if d.end_date else '' }}"></label>
+    </div>
+    <div class="row"><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
+  </form>
+</div></section>
+<details class="tech" data-testid="source" open><summary>Where it came from</summary><div class="tech-body">
+  <span>Filed from</span><span>{% if v.source %}{% if v.source.kind == "mail" %}<a href="/mail/{{ v.source.id }}" data-source-link>{{ v.source.title or "(no subject)" }}</a>{% else %}<a href="/items/{{ v.source.id }}" data-source-link>{{ v.source.title }}</a>{% endif %} ({{ v.source_scope }}){% else %}removed{% endif %}</span>
+  <span>Filed</span><span>{{ when(d.created_at) }}</span>
+  <span>Size</span><span>{{ d.size }} bytes</span>
+</div></details>
+</div>
+{% endblock %}

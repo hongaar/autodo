@@ -1,0 +1,8 @@
+# gitleaks: secrets detection with the default rules.
+# IBAN/BSN/email detection lives in tools/guardrails (mod-97 / 11-proef aware, spec GRD-001..003).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated and third-party files"
+paths = ['''node_modules/''', '''package-lock\.json''', '''uv\.lock''', '''openspec/trace\.lock''']

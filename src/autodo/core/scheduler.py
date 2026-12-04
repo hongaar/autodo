@@ -1,0 +1,40 @@
+"""When each job is due (spec CTR-006, design 5). Pure rules; the thread lives in an adapter."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from datetime import datetime, timedelta
+
+from autodo.ports.jobs import JOBS
+
+INTERVALS: dict[str, timedelta] = {
+    "backup": timedelta(hours=24),
+    "backup-check": timedelta(days=7),
+    "drill": timedelta(days=30),
+    "memory-update": timedelta(hours=24),
+}
+SWEEP_JOB = "mail-sweep"
+"""Its interval is a setting (MIN-002.b), and it is due only while there is a mailbox."""
+CATCH_UP_DELAY = timedelta(seconds=60)
+"""How long after start-up the scheduler first looks, so the server comes up first."""
+
+
+def due_jobs(
+    latest_starts: Mapping[str, datetime | None],
+    now: datetime,
+    intervals: Mapping[str, timedelta] = INTERVALS,
+) -> list[str]:
+    """Jobs whose interval has passed since their latest run started, or that never ran.
+
+    Intervals count from the latest start whatever its outcome, so a failing job retries at its
+    normal pace. A job overdue by several intervals is due once, not once per missed interval.
+    """
+    due: list[str] = []
+    for job in JOBS:
+        interval = intervals.get(job)
+        if interval is None:
+            continue
+        latest = latest_starts.get(job)
+        if latest is None or now - latest >= interval:
+            due.append(job)
+    return due

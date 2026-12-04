@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Assistant{% endblock %}
+{% macro card(key, title, state) -%}
+<section class="panel assistant-section" data-assistant-section="{{ key }}"><div class="panel-body">
+  <h2 class="section-title">{{ title }}</h2>
+  {% if state %}<p class="m-0 section-state">{{ state }}</p>{% endif %}
+  <ul class="rows">{{ caller() }}</ul>
+</div></section>
+{%- endmacro %}
+{% macro row(href, label, meta="") -%}
+<li><div class="row-main"><a class="row-title" href="{{ href }}">{{ label }}</a>{% if meta %}<span class="row-meta">{{ meta }}</span>{% endif %}</div></li>
+{%- endmacro %}
+{% block content %}
+<div class="vstack" data-testid="assistant-page">
+<section class="panel"><div class="panel-body">
+  <p class="m-0 max-w-3xl">The assistant reads your things, such as mail. In each area it asks you first, or acts on its own when that area allows it. What it did is listed, and most of it can be undone.</p>
+  <figure class="m-0 how-it-works" data-testid="how-it-works">
+    <ol class="how-steps m-0 list-none p-0 flex flex-wrap items-center gap-2" aria-label="How the assistant works">
+      <li class="chip">{{ ui.icon("mail") }}It reads your things</li>{{ ui.icon("arrow-right", "muted") }}
+      <li class="chip">{{ ui.icon("inbox") }}It asks first, or acts where an area allows it</li>{{ ui.icon("arrow-right", "muted") }}
+      <li class="chip">{{ ui.icon("undo-2") }}You can see and undo what it did</li>
+    </ol>
+    <figcaption class="sr-only">How the assistant works: it reads your things, asks first or acts within what each area allows, and you can see and undo what it did.</figcaption>
+  </figure>
+</div></section>
+
+{% call card("did", "What it did", (done ~ " action" ~ ("s" if done != 1 else "") ~ " in the log") if done else "Nothing yet.") %}
+  {{ row("/actions", "What the assistant did", "Every action, with why it did it, and Undo") }}
+{% endcall %}
+
+{% call card("sent", "Sent to AI services", (sent ~ " request" ~ ("s" if sent != 1 else "") ~ " sent · " ~ spent ~ " " ~ currency ~ " this month") if sent else "Nothing has been sent to an AI service yet.") %}
+  {{ row("/egress", "Sent to AI services", "What left this computer, to which service, with what hidden") }}
+{% endcall %}
+
+{% call card("may", "What it may do", "Set per area. Actions that can't be undone always ask first.") %}
+  {% for s, _ in top %}{{ row("/scopes/" ~ s.id ~ "/settings#autonomy", "In " ~ s.name) }}{% endfor %}
+  {{ row("/tools", "Every kind of action", kinds ~ " kinds of action and what they do") }}
+  {{ row("/settings/assistant", "How it earns trust", "When it asks for more freedom, and when it takes some back") }}
+{% endcall %}
+
+{% call card("knows", "What it knows", "Facts, rules and descriptions per area. Private facts are never sent to any AI.") %}
+  {% for s, _ in top %}{{ row("/scopes/" ~ s.id ~ "/memory", "In " ~ s.name) }}{% endfor %}
+  {{ row("/keys", "Kinds of facts and links") }}
+{% endcall %}
+
+{% call card("ai", "Which AI it uses", ("Normally: " ~ mode_label(mode)) if mode else "") %}
+  {{ row("/workloads", "Privacy and cost", "Where it may run, what is hidden, the spending limit") }}
+  {{ row("/connections", "AI models", (connections | map(attribute="name") | join(", ")) or "None yet") }}
+  {{ row("/scores", "How well each model does") }}
+{% endcall %}
+</div>
+{% endblock %}
