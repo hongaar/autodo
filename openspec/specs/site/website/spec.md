@@ -1,4 +1,10 @@
-## ADDED Requirements
+# site/website Specification
+
+## Purpose
+
+The project website at autodo.now: a static site rendered from the repository that says what autodo is, how to install, upgrade and verify it, and what changed in each release, and that tells the launcher which image digest each channel points at. It holds no user data, loads nothing from other origins, and the app never calls it (constitution P1).
+
+## Requirements
 
 ### Requirement: WWW-001 Site build
 `tools.site build --out <dir>` SHALL render the project website from the repository's `site/` sources, the compiled changelog and a directory of release records into a static site. The output SHALL contain the home page, the install page, the changelog page, a 404 page, the stylesheet, `releases.json`, `SHA256SUMS`, a `CNAME` file holding `autodo.now` and an empty `.nojekyll`. The build SHALL use no network and no clock, so the same inputs SHALL give byte-identical output.
@@ -39,7 +45,7 @@ The install page SHALL give the install command for Linux and for Windows throug
 - **THEN** the install page SHALL contain a Linux section and a WSL2 section with the install command, the commands `autodo upgrade`, `autodo rollback` and `autodo uninstall`, a `sha256sum -c` check against `https://autodo.now/SHA256SUMS`, and a `cosign verify` command for `ghcr.io/hongaar/autodo` at that digest with the certificate identity `https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main` and the GitHub Actions OIDC issuer
 
 #### Scenario: WWW-003.b No launcher yet
-- **GIVEN** the launcher sources do not exist
+- **GIVEN** the launcher sources do not exist, and a release is recorded
 - **WHEN** the site is built
 - **THEN** neither page SHALL show a `curl … | sh` command, and the install page SHALL show the `docker run` and `podman run` commands for the image instead
 

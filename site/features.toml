@@ -1,0 +1,53 @@
+# What autodo does, for the home page (WWW-002). `since` is the first stable release that ships the
+# feature, or "planned". The site lists a feature as shipped only once the newest stable release is at
+# or above `since`; everything else goes under "Coming next". Keep the text for users, one or two sentences.
+
+[[feature]]
+title = "Mail triage"
+text = "autodo reads your mailbox, sorts what needs you from what doesn't, and files the rest. It flags and labels; it never sends or deletes on its own."
+since = "1.0.0"
+
+[[feature]]
+title = "Todos from your mail"
+text = "Bills, appointments and requests turn into todos with the mail they came from, so nothing slips."
+since = "1.0.0"
+
+[[feature]]
+title = "An assistant you can ask"
+text = "Chat about your admin in plain language, get a daily briefing, and see exactly what the assistant did and why."
+since = "1.0.0"
+
+[[feature]]
+title = "Areas, each with its own context"
+text = "Household, business, a club: describe each area in your own words and autodo keeps their context and rules apart."
+since = "1.0.0"
+
+[[feature]]
+title = "Your choice of language model"
+text = "Use a local model, a hosted one, or both, per task. Identifiers are removed before anything leaves your computer."
+since = "1.0.0"
+
+[[feature]]
+title = "Encrypted backups"
+text = "Daily encrypted backups to a folder you choose, a printed recovery sheet, and a restore that works from the browser."
+since = "1.0.0"
+
+[[feature]]
+title = "Deadlines and a calendar feed"
+text = "Tax dates, renewals and payment terms in one list, exported to the calendar you already use."
+since = "planned"
+
+[[feature]]
+title = "Documents archive"
+text = "Drop in letters, contracts and receipts. autodo files them by area and finds them again when you ask."
+since = "planned"
+
+[[feature]]
+title = "Bank exports and the books"
+text = "Import bank statements, categorise spending, and prepare the ledger and the Dutch BTW return for your accountant. Read-only: autodo never moves money."
+since = "planned"
+
+[[feature]]
+title = "Shared between devices"
+text = "Run autodo on two computers over one encrypted storage folder, with one of them writing at a time."
+since = "planned"

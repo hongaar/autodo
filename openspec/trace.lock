@@ -3763,6 +3763,126 @@
         "tests/integration/web/test_web_security.py::test_cross_site_posts_are_refused": "b08e6eaeac540def"
       },
       "text": "b153c7eee68e757a"
+    },
+    "WWW-001.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_every_page_and_file_is_written": "513d8d05b331a59c"
+      },
+      "text": "7635e61c5594d5b6"
+    },
+    "WWW-001.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_same_inputs_same_bytes": "341f5b97416b76c4"
+      },
+      "text": "9e0750be1085a465"
+    },
+    "WWW-002.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_features_follow_the_stable_release": "20bcd5a75369bf0c"
+      },
+      "text": "51a848792fb4b72e"
+    },
+    "WWW-002.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_before_the_first_stable_release": "9a823ce17b2dc7a0"
+      },
+      "text": "9433fb6410bb4ae5"
+    },
+    "WWW-002.c": {
+      "tests": {
+        "tests/devtools/test_site.py::test_install_snippet_and_how_it_works": "54165ef6b430b87d"
+      },
+      "text": "82aeccc5ade678bd"
+    },
+    "WWW-003.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_install_upgrade_remove_and_verify": "0ab0fa1ee2f41972"
+      },
+      "text": "e5ba6b387d8ca0f5"
+    },
+    "WWW-003.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_no_launcher_yet": "2d3fa63c508d60fe"
+      },
+      "text": "8bf1245fcd10f834"
+    },
+    "WWW-004.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_one_anchored_section_per_version": "da8cface883864cb"
+      },
+      "text": "0f57d705d8be46dd"
+    },
+    "WWW-004.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_unreleased_fragments_stay_off_the_site": "1e67e188b473a5f3"
+      },
+      "text": "cd5dcbea71fc0057"
+    },
+    "WWW-004.c": {
+      "tests": {
+        "tests/devtools/test_site.py::test_html_in_the_changelog_is_escaped": "874cbf3f409e3254"
+      },
+      "text": "86149a90223236dc"
+    },
+    "WWW-005.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_newest_release_per_channel": "ce269de63541e286"
+      },
+      "text": "2dac27a0e8fb1233"
+    },
+    "WWW-005.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_next_falls_back_to_stable": "4f41b3ace37ae86c"
+      },
+      "text": "a321acda20ce1f00"
+    },
+    "WWW-005.c": {
+      "tests": {
+        "tests/devtools/test_site.py::test_bad_records_fail_the_build": "1fd1cc33acb84814"
+      },
+      "text": "67319b61a8a08b34"
+    },
+    "WWW-006.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_checksums_match_the_served_files": "8ed2860cc2f04789"
+      },
+      "text": "5e0c6a19dcc0a581"
+    },
+    "WWW-006.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_no_launcher_no_download": "9db85958f3505aab"
+      },
+      "text": "1f983b8d8b4882a1"
+    },
+    "WWW-007.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_the_built_site_is_clean": "f41b8595473366be"
+      },
+      "text": "cab44b70b8c1b4a7"
+    },
+    "WWW-007.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_a_third_party_asset_fails_the_build": "b0e450652d5b3723"
+      },
+      "text": "10cedabd1d72dc78"
+    },
+    "WWW-008.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_structure_of_every_page": "4cef9d240dd67d81"
+      },
+      "text": "e09f9816d4a04157"
+    },
+    "WWW-009.a": {
+      "tests": {
+        "tests/devtools/test_site.py::test_workflow_contract": "e590b48c11675011"
+      },
+      "text": "2ea3077dbb1e0156"
+    },
+    "WWW-009.b": {
+      "tests": {
+        "tests/devtools/test_site.py::test_other_triggers_fail_the_contract": "69ad0f8b1a469fed"
+      },
+      "text": "42656e4eabdf7219"
     }
   },
   "version": 1
