@@ -28,6 +28,6 @@
 
 - [ ] 5.1 README: link to autodo.now; `docs/capabilities.md`: `site/website` living after archive
 - [ ] 5.2 Changelog fragment `changelog.d/website.md` (type `new`), required by the `changelog` gate (REL-003) once `release-pipeline` is merged
-- [ ] 5.3 Confirm `release-pipeline` (PR #66) uploads `release.json` per release and has a `site` job calling `site.yml` with Pages permissions; if it merges first, adapt `tools/site/inputs.py`
+- [ ] 5.3 Add the `site` job to `release.yml` after `publish` (`uses: ./.github/workflows/site.yml`; `contents: read`, `pages: write`, `id-token: write`), which REL-005.b accepts. Agreed with `release-pipeline` (PR #66): it can't add the job before `site.yml` exists on `main`. If #66 isn't merged yet, do it in a follow-up right after it is
 - [ ] 5.4 Tick the website item on #34; maintainer tasks stay open there (DNS, Pages source)
 - [ ] 5.5 Run `uv run python -m tools.gate`; every gate passes

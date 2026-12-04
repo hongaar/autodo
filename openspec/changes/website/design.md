@@ -52,8 +52,8 @@ The site reads three things the release pipeline produces and writes none of the
 - …
 ```
 
-Each `## <version>` heading starts a release, optionally followed by ` (<YYYY-MM-DD>)`; the date is shown when
-present. `###` headings are New, Better, Fixed and Heads-up, in that order. `rc` sections exist only above the
+Each `## <version> (<YYYY-MM-DD>)` heading starts a release, `rc` included (agreed in #66). A heading without a
+date still renders, without one. `###` headings are New, Better, Fixed and Heads-up, in that order. `rc` sections exist only above the
 newest stable one, because a stable release replaces its `X.Y.Z-rc.*` sections (REL-004.a); they get a
 "preview" label. The anchor for a version is `v<version>`, for example `/changelog/#v1.0.0`, and
 `releases.json` links to it. Fragments in `changelog.d/` (front matter `type`, REL-003) are never read by the
@@ -61,8 +61,8 @@ site: text reaches it only through `CHANGELOG.md`. An `rc` keeps its fragments (
 then also in the `rc` section, which is released. An empty or missing `CHANGELOG.md` renders "No releases yet."
 
 **b. Release records**: one JSON file per published release, uploaded by `release.yml`'s `publish` job as the
-GitHub Release asset `release.json`. **Not yet in #66; requested there.** It also gives the upgrade test (D4) the
-previous release's digest without parsing release notes.
+GitHub Release asset `release.json`. Agreed with #66: `publish` uploads it, and the upgrade test also reads the previous
+release's digest from it (D4).
 
 ```json
 {
@@ -86,8 +86,9 @@ the last `rc`.
 **c. The deploy hook**: `release.yml` runs on `push` to `main`, not on a tag (D2), so the site is deployed from
 `main`. After `publish`, a `site` job calls `uses: ./.github/workflows/site.yml`. A called workflow gets at most
 its caller job's permissions, so that job needs `contents: read`, `pages: write` and `id-token: write`.
-**REL-005.b as proposed allows `id-token: write` only on `sign`; requested there to allow the `site` job too.**
-`site.yml` is owned by this change; `release.yml` stays the release pipeline's.
+REL-005.b accepts a `site` job with exactly those permissions (agreed in #66). This change adds the job to
+`release.yml`, because `release.yml` can't refer to `site.yml` before `site.yml` is on `main`. It touches
+nothing else in `release.yml`.
 
 The image signature is made on `main`, so the cosign identity the install page prints is
 `https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main` with issuer
