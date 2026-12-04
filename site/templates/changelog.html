@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Changelog · autodo{% endblock %}
+{% block main %}
+    <div class="wrap prose">
+      <h1>Changelog</h1>
+{% if sections %}
+      <p>What changed in each release, written for the people who use autodo. Releases marked
+        <span class="badge">preview</span> are on the <code>next</code> channel.</p>
+{% for section, html in sections %}
+      <section class="release" id="{{ section.anchor }}" data-version="{{ section.version }}">
+        <h2><a href="#{{ section.anchor }}">{{ section.version }}</a>{% if section.version.prerelease %} <span class="badge" data-preview>preview</span>{% endif %}</h2>
+{% if section.date %}
+        <p class="date" data-date><time datetime="{{ section.date }}">{{ section.date }}</time></p>
+{% endif %}
+        {{ html | safe }}
+      </section>
+{% endfor %}
+{% else %}
+      <p data-empty>No releases yet.</p>
+{% endif %}
+    </div>
+{% endblock %}

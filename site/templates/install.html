@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Install autodo{% endblock %}
+{% block main %}
+    <div class="wrap prose">
+      <h1>Install autodo</h1>
+{% if not stable %}
+      <p class="notice" data-prerelease>autodo has no stable release yet.{% if next %} The commands below install the
+        preview {{ next.version }} from the <code>next</code> channel. Don't put real data in a preview.{% endif %}</p>
+{% endif %}
+      <p>autodo runs in one container on your own computer. You need <a href="https://docs.docker.com/engine/install/">Docker</a>
+        or <a href="https://podman.io/docs/installation">Podman</a>. Once it runs, open it in your browser and follow the setup.</p>
+
+{% if launcher %}
+{% set channel_flag = "" if stable else " -s -- --channel next" %}
+      <section aria-labelledby="linux" data-os="linux">
+        <h2 id="linux">Linux</h2>
+        <pre><code>curl -fsSL {{ site_url }}/install.sh | sh{{ channel_flag }}</code></pre>
+        <p>This installs the <code>autodo</code> command to <code>~/.local/bin</code>, starts autodo and prints the
+          address and a one-time setup token.</p>
+      </section>
+
+      <section aria-labelledby="wsl" data-os="wsl2">
+        <h2 id="wsl">Windows (WSL2)</h2>
+        <p>Open your WSL2 terminal (for example Ubuntu) with Docker Desktop's WSL integration or Podman installed
+          in it, then run the same command:</p>
+        <pre><code>curl -fsSL {{ site_url }}/install.sh | sh{{ channel_flag }}</code></pre>
+        <p>Open the printed address in your Windows browser.</p>
+      </section>
+
+      <section aria-labelledby="manage" data-manage>
+        <h2 id="manage">Upgrade, roll back, remove</h2>
+        <pre><code>autodo upgrade --check   # what would change
+autodo upgrade           # copies your data first, rolls back if it fails
+autodo rollback          # back to the version before the last upgrade
+autodo uninstall         # removes autodo, keeps your data
+autodo uninstall --purge # removes your data too</code></pre>
+        <p>Before an upgrade, <code>autodo upgrade --check</code> shows the <a href="/changelog/">changelog</a> between
+          your version and the new one.</p>
+      </section>
+{% elif not stable and not next %}
+      <section aria-labelledby="source" data-source>
+        <h2 id="source">Build it yourself</h2>
+        <p>No image is published yet. To try autodo now, build it from the source as described in the
+          <a href="https://github.com/{{ repo }}#container">README</a>.</p>
+      </section>
+{% else %}
+      <section aria-labelledby="run" data-manual>
+        <h2 id="run">Run the image</h2>
+        <p>The one-command installer isn't published yet. Until then, run the image with your container runtime:</p>
+        <pre><code>docker run -d --name autodo --restart unless-stopped -p 127.0.0.1:8443:8443 \
+  -v autodo-state:/state -v &lt;backup folder&gt;:/backup {{ image }}:{{ "next" if not stable else "stable" }}
+docker logs autodo   # the setup token</code></pre>
+        <p>With Podman:</p>
+        <pre><code>podman run -d --name autodo --restart unless-stopped -p 127.0.0.1:8443:8443 \
+  -v autodo-state:/state -v &lt;backup folder&gt;:/backup {{ image }}:{{ "next" if not stable else "stable" }}
+podman logs autodo   # the setup token</code></pre>
+        <p>Then open <code>https://localhost:8443/</code> and follow the setup.</p>
+      </section>
+{% endif %}
+
+      <section aria-labelledby="verify" data-verify>
+        <h2 id="verify">Check what you downloaded</h2>
+{% if launcher %}
+        <p>The install script and the <code>autodo</code> command are listed in <a href="/SHA256SUMS">SHA256SUMS</a>:</p>
+        <pre><code>curl -fsSLO {{ site_url }}/install.sh
+curl -fsSL {{ site_url }}/SHA256SUMS | sha256sum -c --ignore-missing</code></pre>
+{% endif %}
+{% set release = stable or next %}
+        <p>Every image is signed in the open by the release workflow with <a href="https://docs.sigstore.dev/cosign/">cosign</a>.
+          The installer pulls the exact digest listed in <a href="/releases.json">releases.json</a>. To check that digest yourself:</p>
+        <pre><code>cosign verify {{ image }}@{{ release.digest if release else "sha256:&lt;digest from releases.json&gt;" }} \
+  --certificate-identity {{ signer }} \
+  --certificate-oidc-issuer {{ issuer }}</code></pre>
+      </section>
+    </div>
+{% endblock %}

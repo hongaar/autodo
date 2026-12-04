@@ -3,7 +3,7 @@
 An LLM-backed assistant for family and business admin. It takes in mail, files and bank data, keeps todos,
 deadlines and a document archive up to date, prepares the ledger and the Dutch BTW return, and learns from the
 results of its own actions. Each person runs it in one container on their own laptop. It's set up and used
-entirely in the browser, and never exposed to the internet.
+entirely in the browser, and never exposed to the internet. Website: [autodo.now](https://autodo.now).
 - **Scopes:** user-defined (business, household, personal, …) and described in plain text, and the assistant
   keeps context per scope.
 - **LLMs:** hosted and local, routed per task with redaction (ADR 0008).

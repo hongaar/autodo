@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}autodo: your admin, handled on your own computer{% endblock %}
+{% block main %}
+    <section class="hero">
+      <div class="wrap">
+        <h1>Your admin, handled. On your own computer.</h1>
+        <p class="lede">autodo is an assistant for family and business admin. It reads your mail, files and bank
+          exports, keeps your todos, deadlines and documents in order, and learns from what you approve. It runs
+          in one container on your machine. Your data never leaves it unless you say so.</p>
+{% if stable and launcher %}
+        <div class="install" data-install>
+          <p class="label">Install on Linux or Windows (WSL2)</p>
+          <pre data-command><code>{{ install_cmd }}</code></pre>
+          <p class="small">Needs Docker or Podman. <a href="/install/">Other ways, upgrades and verifying the download</a> · <a href="/changelog/">What's new in {{ stable.version }}</a></p>
+        </div>
+{% else %}
+        <div class="notice" data-prerelease>
+          <p><strong>autodo has no stable release yet.</strong>
+{% if next %}
+            A preview, {{ next.version }}, is out on the <code>next</code> channel for people who want to try it
+            early. Don't put real data in a preview.
+{% else %}
+            It is being built in the open and heading for 1.0.
+{% endif %}
+          </p>
+          <p class="small"><a href="/install/">How to try it</a> · <a href="/changelog/">Changelog</a> · <a href="https://github.com/{{ repo }}">Follow along on GitHub</a></p>
+        </div>
+{% endif %}
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="how">
+      <div class="wrap">
+        <h2 id="how">How it works</h2>
+        <ol class="steps" data-steps>
+          <li data-step><strong>Install it on your computer.</strong> One command starts autodo in a container. There is no
+            account to make and no cloud service behind it.</li>
+          <li data-step><strong>Connect what you already use.</strong> Your mailbox, a folder of documents, a language model
+            of your choice, local or hosted. Everything is set up in the browser.</li>
+          <li data-step><strong>Let it work, and stay in charge.</strong> autodo sorts, files and suggests. Anything it does
+            is logged and can be undone, and nothing irreversible happens without your yes.</li>
+        </ol>
+      </div>
+    </section>
+
+{% if shipped %}
+    <section class="wrap" aria-labelledby="features">
+      <h2 id="features">What autodo {{ stable.version }} does</h2>
+      <ul class="cards" data-features="shipped">
+{% for f in shipped %}
+        <li data-feature="{{ f.title }}"><h3>{{ f.title }}</h3><p>{{ f.text }}</p></li>
+{% endfor %}
+      </ul>
+    </section>
+{% endif %}
+
+{% if coming %}
+    <section class="wrap" aria-labelledby="coming">
+      <h2 id="coming">Coming next</h2>
+      <ul class="cards quiet" data-features="coming">
+{% for f in coming %}
+        <li data-feature="{{ f.title }}"><h3>{{ f.title }}</h3><p>{{ f.text }}</p></li>
+{% endfor %}
+      </ul>
+    </section>
+{% endif %}
+
+    <section class="band" aria-labelledby="promises">
+      <div class="wrap">
+        <h2 id="promises">What autodo will never do</h2>
+        <ul class="promises">
+          <li>Move money. It reads bank exports; it can't pay, transfer or trade.</li>
+          <li>Phone home. The app makes no update checks and sends no telemetry.</li>
+          <li>Send your identifiers to a cloud model. IBANs, ID and card numbers are removed first, always.</li>
+          <li>Keep your data unencrypted outside your computer. Backups and sync are encrypted by autodo itself.</li>
+        </ul>
+      </div>
+    </section>
+{% endblock %}

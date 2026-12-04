@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block title %}autodo{% endblock %}</title>
+  <meta name="description" content="autodo is an assistant for family and business admin that runs on your own computer.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="/" aria-label="autodo home">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" class="mark-bg"/><path transform="translate(5.2 7.2) scale(0.155)" d="M102 54C102 27 84 9 58 9C29 9 9 29 9 57C9 85 29 105 57 105C84 105 102 84 102 54ZM102 54V82C102 97 108 97 116 86L130 67" fill="none" class="mark-fg" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>autodo</span>
+      </a>
+      <nav aria-label="Site">
+        <a href="/"{% if page == "index.html" %} aria-current="page"{% endif %}>Home</a>
+        <a href="/install/"{% if page == "install/index.html" %} aria-current="page"{% endif %}>Install</a>
+        <a href="/changelog/"{% if page == "changelog/index.html" %} aria-current="page"{% endif %}>Changelog</a>
+        <a href="https://github.com/{{ repo }}">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+{% block main %}{% endblock %}
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <p>autodo is open source under the AGPL-3.0-or-later. {% if stable %}Current release: <a href="/changelog/#v{{ stable.version }}">{{ stable.version }}</a>.{% else %}No stable release yet.{% endif %}</p>
+      <p>This site sets no cookies, runs no scripts and counts no visitors.</p>
+    </div>
+  </footer>
+</body>
+</html>
