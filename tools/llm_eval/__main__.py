@@ -2,7 +2,7 @@
 
 Runs the eval set shipped with the app against the endpoint given on the command line, outside
 the app, in a throwaway encrypted database. Only synthetic eval cases are sent. Not part of the
-gate or CI (MSC-005, design D10). Used by the local-model spike (issue #26).
+gate or CI (MSC-005, design D10). Used by the local-model spike (issue #8).
 """
 
 from __future__ import annotations

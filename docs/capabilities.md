@@ -1,7 +1,7 @@
 # Capability registry
 
 This file assigns each capability its spec path and requirement ID prefix (ADR 0001). The content of each
-capability is described in the roadmap issues (GitHub issue #13). Its requirements live in `openspec/specs/<path>/spec.md` once the first
+capability is described in the roadmap issues (GitHub issue #1). Its requirements live in `openspec/specs/<path>/spec.md` once the first
 change for it is archived.
 
 ID conventions: `### Requirement: <PREFIX>-<NNN> <name>`, then `#### Scenario: <PREFIX>-<NNN>.<a…> <name>`. To
@@ -10,7 +10,7 @@ renumbered.
 
 ## Registry
 
-"Living" means a spec already exists in `openspec/specs/`. "Step" is the roadmap step (sub-issue of #13) that
+"Living" means a spec already exists in `openspec/specs/`. "Step" is the roadmap step (sub-issue of #1) that
 creates or changes the capability.
 
 | Path | Prefix | Status | Step |

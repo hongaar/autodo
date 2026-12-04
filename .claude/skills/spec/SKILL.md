@@ -88,7 +88,7 @@ the result again.
    message that references the change id. Push the branch (never force-push) and open a pull request that links
    the step issue (`Part of #n`), without asking.
 6. Update the step issue for this change: tick its checklist item and link the PR. File any follow-ups as
-   `backlog` sub-issues of #28 (see "Work items live in GitHub issues" in `CLAUDE.md`).
+   `backlog` sub-issues of #10 (see "Work items live in GitHub issues" in `CLAUDE.md`).
 7. Report briefly: the lane, what changed, the gate result, the PR and issue links, and anything that was
    skipped.
 

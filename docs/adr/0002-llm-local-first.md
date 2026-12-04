@@ -46,4 +46,4 @@ Superseded by [ADR 0008](0008-hybrid-llm-routing.md):
 - Hosted providers are configurable rather than fixed to Claude.
 - The split is decided per workload by policy and measured performance.
 
-The hardware notes above still inform the local-model spike (issue #26).
+The hardware notes above still inform the local-model spike (issue #8).

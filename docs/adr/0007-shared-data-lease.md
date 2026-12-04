@@ -82,7 +82,7 @@ Option 3.
 ## Amendment (2026-12-02, change `constitution-assistant-platform`)
 - **Any storage backend.**
   - The shared location is any `StorageBackend`: `local_dir`, `sync_folder`, or a native driver such as Google
-    Drive, S3, WebDAV, or Proton Drive if the spike in issue #27 allows it.
+    Drive, S3, WebDAV, or Proton Drive if the spike in issue #9 allows it.
   - The protocol needs only atomic whole-object put, get, list by prefix and delete. "Each file has one writer"
     keeps it free of conditional writes and of the sync client's conflict copies.
   - For native drivers, "write to a temporary file, then rename" becomes an atomic whole-object put.

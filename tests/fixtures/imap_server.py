@@ -4,7 +4,7 @@ It implements the read subset the source uses, plus enough of the rest to record
 sends. It can offer STARTTLS or implicit TLS with a certificate made in the test, leave STARTTLS
 out, refuse logins, renumber mailboxes (a new UIDVALIDITY), drop the connection after N message
 bodies, and advertise ``OBJECTID`` with an ``EMAILID`` per message. :func:`bridge_like` sets it up
-the way Proton Bridge behaves (docs/integrations.md, spike #25).
+the way Proton Bridge behaves (docs/integrations.md, spike #7).
 
 For mailbox actions (mail-triage design 6) it also does ``SELECT``, ``UID STORE``, ``UID COPY``
 and ``UID MOVE`` with ``COPYUID``, ``CREATE``, and ``UID SEARCH`` by ``HEADER`` or ``EMAILID``.
@@ -507,7 +507,7 @@ def _set(text: str, folder: Folder) -> set[int]:
 
 
 def bridge_like(context: ssl.SSLContext) -> ImapTestServer:
-    """Proton Bridge's behaviour from spike #25: loopback, STARTTLS, attributes, no OBJECTID."""
+    """Proton Bridge's behaviour from spike #7: loopback, STARTTLS, attributes, no OBJECTID."""
     server = ImapTestServer(
         capabilities=("IMAP4rev1", "STARTTLS", "MOVE", "UIDPLUS", "IDLE", "UNSELECT", "ID"),
         context=context,

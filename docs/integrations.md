@@ -52,9 +52,9 @@ Never `EXPUNGE`, `DELETE`, `RENAME`, `APPEND` or SMTP. If the server doesn't adv
 off rather than emulated with `EXPUNGE`. Implemented by change `mail-triage` (specs `mail/mailbox-actions`,
 `mail/triage`); the guard is `WriteGuard` in `adapters/mail/imap.py`.
 
-## Proton Bridge over IMAP (spike #25, 2026-12-04)
+## Proton Bridge over IMAP (spike #7, 2026-12-04)
 Read from the source of `ProtonMail/proton-bridge` and `ProtonMail/gluon` (main branch). Claims marked
-*reported* still need a live check against a running Bridge (issue #77).
+*reported* still need a live check against a running Bridge (issue #41).
 - **Listen address:** fixed at `127.0.0.1`. Only the port and SSL/STARTTLS can be changed (`change imap-port`,
   `imap-security` in `--cli`). Defaults: IMAP `1143` with STARTTLS.
 - **Reaching it from the container:**
@@ -138,7 +138,7 @@ Local models are optional connections, tied to their machine and routed per work
 a laptop without a discrete GPU, for example an Intel Core Ultra with an integrated Arc GPU that shares system
 RAM.
 - **Plan:** run Ollama or LM Studio on the host, reached from the container through the host gateway. Use the
-  Vulkan GPU path, or CPU if that is unstable. Start with small models (3–8B, Q4). The spike in issue #26 measures
+  Vulkan GPU path, or CPU if that is unstable. Start with small models (3–8B, Q4). The spike in issue #8 measures
   quality and speed for mail triage.
 - **Alternatives:** llama.cpp with Vulkan, SYCL or OpenVINO. There is a Panther Lake comparison of those backends
   in [llama.cpp #23313][lcpp-ptl].

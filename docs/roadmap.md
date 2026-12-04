@@ -1,11 +1,14 @@
 # Roadmap
 
 The roadmap is tracked in GitHub issues, so it can be followed and discussed there (owner decision, 2026-12-02):
-**issue #13, "Roadmap: autodo as a personal admin assistant"**, with its sub-issues.
+**issue #1, "Roadmap: autodo as a personal admin assistant"**, with its sub-issues.
 
-- **Steps** (#14–#24, label `step`): each step lists what it delivers as a checklist.
+- **Steps** (#2–#6 and #34, label `step`): each step lists what it delivers as a checklist.
 - **Spikes** (label `spike`): sub-issues of the step that needs them.
-- **Backlog** (#28, label `backlog`): accepted ideas that are not scheduled yet.
+- **Backlog** (#10, label `backlog`): accepted ideas that are not scheduled yet.
+
+The alpha was developed in a private repository that is now archived. Issues refer to its closed issues and
+pull requests as `alpha#n`; they are not public.
 
 ## How a step becomes code
 1. A step is delivered as one or more OpenSpec changes through `/spec` (see `CLAUDE.md`). The change id is named

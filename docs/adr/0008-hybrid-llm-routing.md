@@ -77,7 +77,7 @@ Option 3, on a thin port of our own.
 ## Consequences
 - Personal data other than hard identifiers can reach a hosted provider when the user's policy allows it. P5
   makes that visible per workload, and the egress log records it.
-- Local quality and speed on a laptop without a discrete GPU set the default thresholds. The spike in issue #26 measures
+- Local quality and speed on a laptop without a discrete GPU set the default thresholds. The spike in issue #8 measures
   them.
 - New providers are new adapters, or simply a new base URL for an OpenAI-compatible one. Core doesn't change.
 - Evals against real models are opt-in and stay out of CI, so CI never needs keys or network access.
@@ -94,9 +94,9 @@ Option 3, on a thin port of our own.
   - several local models are already ranked by score within the `local` class
   - a second local tier adds latency before the cloud
 
-  The spike in issue #26 revisits this. Adding a class later is additive.
+  The spike in issue #8 revisits this. Adding a class later is additive.
 
-## Spike notes (issue #26)
+## Spike notes (issue #8)
 To be filled in by the local-model spike. Record per candidate model and runtime: hardware, runtime and version,
 model and quantisation, accuracy and schema-valid rate on the synthetic eval sets (`uv run python -m tools.llm_eval`),
 median latency per item, and whether the output was garbage on the iGPU.

@@ -33,7 +33,7 @@ The owner wants the whole project to be open source, starting with the first sta
    `CONTRIBUTING.md` (spec-first lanes, synthetic data only, the gate), `SECURITY.md` (private vulnerability
    reporting through GitHub), `CODE_OF_CONDUCT.md`, and `THIRD_PARTY_NOTICES` generated from the lock files plus
    the vendored and bundled binaries. No CLA: contributions come in under the project licence.
-5. **The open roadmap** (open issues of #13 and the backlog) is recreated in the public repo with scrubbed text.
+5. **The open roadmap** (open issues of #1 and the backlog) is recreated in the public repo with scrubbed text.
    Closed history stays in the archive.
 6. **Commit identity**: commits to the public repo use the owner's GitHub noreply address, set in that clone's
    git config.
