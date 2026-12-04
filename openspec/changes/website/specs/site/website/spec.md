@@ -36,7 +36,7 @@ The install page SHALL give the install command for Linux and for Windows throug
 #### Scenario: WWW-003.a Install, upgrade, remove and verify
 - **GIVEN** the launcher sources exist and stable release `1.0.0` is recorded with a digest
 - **WHEN** the site is built
-- **THEN** the install page SHALL contain a Linux section and a WSL2 section with the install command, the commands `autodo upgrade`, `autodo rollback` and `autodo uninstall`, a `sha256sum -c` check against `https://autodo.now/SHA256SUMS`, and a `cosign verify` command for `ghcr.io/hongaar/autodo` at that digest whose certificate identity names the repository's release workflow
+- **THEN** the install page SHALL contain a Linux section and a WSL2 section with the install command, the commands `autodo upgrade`, `autodo rollback` and `autodo uninstall`, a `sha256sum -c` check against `https://autodo.now/SHA256SUMS`, and a `cosign verify` command for `ghcr.io/hongaar/autodo` at that digest with the certificate identity `https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main` and the GitHub Actions OIDC issuer
 
 #### Scenario: WWW-003.b No launcher yet
 - **GIVEN** the launcher sources do not exist
@@ -44,12 +44,12 @@ The install page SHALL give the install command for Linux and for Windows throug
 - **THEN** neither page SHALL show a `curl … | sh` command, and the install page SHALL show the `docker run` and `podman run` commands for the image instead
 
 ### Requirement: WWW-004 Changelog page
-The changelog page SHALL render the compiled changelog with one section per released version, newest first, each with the anchor `v<version>`, the release date, and its entries grouped by type. Pre-release versions SHALL carry a "preview" label. Unreleased fragments SHALL NOT appear. Raw HTML in the changelog SHALL be shown as text, never rendered.
+The changelog page SHALL render the compiled changelog with one section per released version, newest first, each with the anchor `v<version>`, the release date when its heading has one, and its entries grouped by type. Pre-release versions SHALL carry a "preview" label. Unreleased fragments SHALL NOT appear. Raw HTML in the changelog SHALL be shown as text, never rendered.
 
 #### Scenario: WWW-004.a One anchored section per version
-- **GIVEN** a synthetic changelog with `1.1.0-rc.1`, `1.0.0` and `1.0.0-rc.2`
+- **GIVEN** a synthetic changelog with dated sections `1.1.0-rc.2`, `1.1.0-rc.1` and `1.0.0`
 - **WHEN** the site is built
-- **THEN** the changelog page SHALL have sections with the ids `v1.1.0-rc.1`, `v1.0.0` and `v1.0.0-rc.2` in that order, each showing its date, and the two release candidates SHALL be labelled "preview"
+- **THEN** the changelog page SHALL have sections with the ids `v1.1.0-rc.2`, `v1.1.0-rc.1` and `v1.0.0` in that order, each showing its date, and the two release candidates SHALL be labelled "preview"
 
 #### Scenario: WWW-004.b Unreleased fragments stay off the site
 - **GIVEN** a fragment in `changelog.d/` whose text appears in no released version
@@ -75,7 +75,7 @@ The changelog page SHALL render the compiled changelog with one section per rele
 - **THEN** `releases.json` SHALL give `next` the same version and digest as `stable`, `1.1.0`
 
 #### Scenario: WWW-005.c Bad records fail the build
-- **WHEN** a record has a digest that is not `sha256:` followed by 64 hex characters, is missing a field, or puts a pre-release version on `stable`
+- **WHEN** a record has a digest that is not `sha256:` followed by 64 hex characters, is missing a field, has a launcher checksum that is neither `null` nor 64 hex characters, or puts a pre-release version on `stable`
 - **THEN** the build SHALL exit non-zero, name the record file and the problem, and write no output
 
 ### Requirement: WWW-006 Downloads and checksums
@@ -110,11 +110,11 @@ Every page SHALL work without JavaScript, declare `lang="en"`, have exactly one 
 - **THEN** each HTML page SHALL have `lang="en"`, one `h1`, the four landmarks, a first focusable link that targets `main`, and navigation links to `/`, `/install/` and `/changelog/`
 
 ### Requirement: WWW-009 Deploy workflow
-The workflow `.github/workflows/site.yml` SHALL be triggered only by manual dispatch and by a call from another workflow. It SHALL ask only for the permissions to read the repository, write Pages and get an OIDC token, SHALL deploy only from `main` or a `v*` tag, SHALL build with `tools.site` using the release records of the repository's published releases, and SHALL deploy the output to GitHub Pages.
+The workflow `.github/workflows/site.yml` SHALL be triggered only by manual dispatch and by a call from another workflow. It SHALL ask only for the permissions to read the repository, write Pages and get an OIDC token, SHALL deploy only from `main`, SHALL build with `tools.site` using the release records of the repository's published releases, and SHALL deploy the output to GitHub Pages.
 
 #### Scenario: WWW-009.a Workflow contract
 - **WHEN** the contract test inspects `.github/workflows/site.yml`
-- **THEN** it SHALL pass only if the triggers are exactly `workflow_dispatch` and `workflow_call`, the permissions are exactly `contents: read`, `pages: write` and `id-token: write`, a deploy job is guarded on `refs/heads/main` or `refs/tags/v`, a step runs `python -m tools.site build`, and the last steps upload the Pages artifact and deploy it
+- **THEN** it SHALL pass only if the triggers are exactly `workflow_dispatch` and `workflow_call`, the permissions are exactly `contents: read`, `pages: write` and `id-token: write`, a deploy job is guarded on `refs/heads/main`, a step runs `python -m tools.site build`, and the last steps upload the Pages artifact and deploy it
 
 #### Scenario: WWW-009.b Other triggers fail the contract
 - **WHEN** `site.yml` also triggers on `push`, `pull_request` or `pull_request_target`, or asks for `contents: write`

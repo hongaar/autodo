@@ -25,7 +25,9 @@ small static site at `autodo.now`, rendered from the repository and hosted on Gi
 
 Interface with `release-pipeline` (built in parallel). The site only *reads* what that change produces:
 `CHANGELOG.md`, one release record per published release, and the call into `site.yml`. The formats are in
-`design.md` §2. This change edits none of the release pipeline's files.
+`design.md` §2, checked against PR #66. Two things are asked of #66: a `release.json` asset on each GitHub
+Release, and a `site` job in `release.yml` with `pages: write` and `id-token: write`. This change edits none of
+the release pipeline's files.
 
 ## Capabilities
 
@@ -72,7 +74,8 @@ Modified: none. Removed: none.
 
 ## Impact
 
-- New: `site/`, `tools/site/`, `.github/workflows/site.yml`, tests under `tests/devtools/site/`.
+- New: `site/`, `tools/site/`, `.github/workflows/site.yml`, tests under `tests/devtools/site/`,
+  `changelog.d/website.md`.
 - `pyproject.toml`: `markdown-it-py` in the dev group; `uv.lock`.
 - `docs/capabilities.md`: `site/website` becomes living on archive.
 - Maintainer, outside the repo: DNS for the `autodo.now` apex (GitHub Pages A/AAAA records) and Pages enabled

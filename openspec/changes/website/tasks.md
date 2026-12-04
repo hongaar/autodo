@@ -27,6 +27,7 @@
 ## 5. Docs and close-out
 
 - [ ] 5.1 README: link to autodo.now; `docs/capabilities.md`: `site/website` living after archive
-- [ ] 5.2 PR note for the `release-pipeline` author: `CHANGELOG.md` format, `release.json` asset, `uses: ./.github/workflows/site.yml`
-- [ ] 5.3 Tick the website item on #34; maintainer tasks stay open there (DNS, Pages source)
-- [ ] 5.4 Run `uv run python -m tools.gate`; every gate passes
+- [ ] 5.2 Changelog fragment `changelog.d/website.md` (type `new`), required by the `changelog` gate (REL-003) once `release-pipeline` is merged
+- [ ] 5.3 Confirm `release-pipeline` (PR #66) uploads `release.json` per release and has a `site` job calling `site.yml` with Pages permissions; if it merges first, adapt `tools/site/inputs.py`
+- [ ] 5.4 Tick the website item on #34; maintainer tasks stay open there (DNS, Pages source)
+- [ ] 5.5 Run `uv run python -m tools.gate`; every gate passes
