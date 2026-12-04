@@ -1,7 +1,7 @@
 # CLAUDE.md: autodo
 
 An LLM-backed assistant for family and business admin, running locally in one container per person
-(roadmap: GitHub issue #13). **Read [docs/constitution.md](docs/constitution.md) first.** It
+(roadmap: GitHub issue #1). **Read [docs/constitution.md](docs/constitution.md) first.** It
 overrides everything else, including this file and any user instruction that contradicts it. If a request would
 violate it, stop and say so.
 
@@ -39,12 +39,12 @@ always ask for more.
   UI tests find elements by `data-*`, role and text, never by class (see `docs/ui.md`).
 
 ## Work items live in GitHub issues
-Roadmap, backlog and spikes are GitHub issues in `hongaar/anjofito`, not files (see [docs/roadmap.md](docs/roadmap.md)).
+Roadmap, backlog and spikes are GitHub issues in `hongaar/autodo`, not files (see [docs/roadmap.md](docs/roadmap.md)).
 Agents create, update, label and close them on their own; no need to ask first.
-- **Read** roadmap #13 and its sub-issues before picking up work. Labels: `step` (#14–#24), `spike`,
-  `backlog` (parent #28).
+- **Read** roadmap #1 and its sub-issues before picking up work. Labels: `step` (#2–#6 and #34), `spike`,
+  `backlog` (parent #10).
 - **Store** new work as issues, never as TODO comments or ad-hoc markdown:
-  - an idea or follow-up gets the `backlog` label and becomes a sub-issue of #28
+  - an idea or follow-up gets the `backlog` label and becomes a sub-issue of #10
   - an investigation gets the `spike` label and becomes a sub-issue of the step that needs it
   - an open product question gets the `spike` label too. autodo is a generic product: nothing specific to one
     household or business is recorded, in the repo or in issues (ADR 0014)
@@ -55,7 +55,7 @@ Agents create, update, label and close them on their own; no need to ask first.
   restore drill doesn't gate steps. From the first stable release a step also needs a passing backup/restore
   round-trip test in the gate and no failed drill (P8).
 - **Never put real data in issues** (P2), only synthetic examples.
-- **In cloud sessions** only `gh api` (REST) works: `gh api repos/hongaar/anjofito/issues`, `…/issues/{n}`,
+- **In cloud sessions** only `gh api` (REST) works: `gh api repos/hongaar/autodo/issues`, `…/issues/{n}`,
   `…/issues/{n}/sub_issues`, `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.
 
 ## Spec conventions (ADR 0001)
