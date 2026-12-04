@@ -1,0 +1,127 @@
+# site/website Specification
+
+## Purpose
+
+The project website at autodo.now: a static site rendered from the repository that says what autodo is, how to install, upgrade and verify it, and what changed in each release, and that tells the launcher which image digest each channel points at. It holds no user data, loads nothing from other origins, and the app never calls it (constitution P1).
+
+## Requirements
+
+### Requirement: WWW-001 Site build
+`tools.site build --out <dir>` SHALL render the project website from the repository's `site/` sources, the compiled changelog and a directory of release records into a static site. The output SHALL contain the home page, the install page, the changelog page, a 404 page, the stylesheet, `releases.json`, `SHA256SUMS`, a `CNAME` file holding `autodo.now` and an empty `.nojekyll`. The build SHALL use no network and no clock, so the same inputs SHALL give byte-identical output.
+
+#### Scenario: WWW-001.a Every page and file is written
+- **GIVEN** the repository's `site/` sources, a synthetic changelog and synthetic release records for `1.0.0` on `stable` and `1.1.0-rc.1` on `next`
+- **WHEN** `tools.site build --out <dir>` runs
+- **THEN** it SHALL exit zero and `<dir>` SHALL contain `index.html`, `install/index.html`, `changelog/index.html`, `404.html`, `site.css`, `releases.json`, `SHA256SUMS`, `CNAME` with the single line `autodo.now`, and `.nojekyll`
+
+#### Scenario: WWW-001.b Same inputs, same bytes
+- **WHEN** the build runs twice on the same inputs into two directories, at different times
+- **THEN** every file in the two directories SHALL be byte-identical
+
+### Requirement: WWW-002 Home page
+The home page SHALL show the pitch, the features of the current stable release, a "Coming next" list, the install snippet and how autodo works in three steps. A feature SHALL be listed under the features of the stable release only when its `since` version is at or below the newest stable version, and every other feature SHALL be listed under "Coming next".
+
+#### Scenario: WWW-002.a Features follow the stable release
+- **GIVEN** features with `since` `1.0.0`, `1.1.0` and `planned`, and newest stable version `1.0.0`
+- **WHEN** the site is built
+- **THEN** the home page SHALL list only the `1.0.0` feature under the stable features, and the `1.1.0` and `planned` features under "Coming next"
+
+#### Scenario: WWW-002.b Before the first stable release
+- **GIVEN** release records for the `next` channel only, or none at all
+- **WHEN** the site is built
+- **THEN** the home page SHALL list every feature under "Coming next", SHALL say that autodo has no stable release yet, and SHALL NOT claim any feature as shipped
+
+#### Scenario: WWW-002.c Install snippet and how it works
+- **GIVEN** the launcher sources exist and a stable release is recorded
+- **WHEN** the site is built
+- **THEN** the home page SHALL show the command `curl -fsSL https://autodo.now/install.sh | sh` and three numbered steps that explain how autodo works, and SHALL link to the install page and the changelog
+
+### Requirement: WWW-003 Install page
+The install page SHALL give the install command for Linux and for Windows through WSL2, the upgrade, rollback and uninstall commands, how to verify the downloaded script against `SHA256SUMS`, and how to verify the image signature with cosign against the release workflow's identity and the digest in `releases.json`. Before the launcher exists, it SHALL give the container runtime commands to run the image instead.
+
+#### Scenario: WWW-003.a Install, upgrade, remove and verify
+- **GIVEN** the launcher sources exist and stable release `1.0.0` is recorded with a digest
+- **WHEN** the site is built
+- **THEN** the install page SHALL contain a Linux section and a WSL2 section with the install command, the commands `autodo upgrade`, `autodo rollback` and `autodo uninstall`, a `sha256sum -c` check against `https://autodo.now/SHA256SUMS`, and a `cosign verify` command for `ghcr.io/hongaar/autodo` at that digest with the certificate identity `https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main` and the GitHub Actions OIDC issuer
+
+#### Scenario: WWW-003.b No launcher yet
+- **GIVEN** the launcher sources do not exist, and a release is recorded
+- **WHEN** the site is built
+- **THEN** neither page SHALL show a `curl … | sh` command, and the install page SHALL show the `docker run` and `podman run` commands for the image instead
+
+### Requirement: WWW-004 Changelog page
+The changelog page SHALL render the compiled changelog with one section per released version, newest first, each with the anchor `v<version>`, the release date when its heading has one, and its entries grouped by type. Pre-release versions SHALL carry a "preview" label. Unreleased fragments SHALL NOT appear. Raw HTML in the changelog SHALL be shown as text, never rendered.
+
+#### Scenario: WWW-004.a One anchored section per version
+- **GIVEN** a synthetic changelog with dated sections `1.1.0-rc.2`, `1.1.0-rc.1` and `1.0.0`
+- **WHEN** the site is built
+- **THEN** the changelog page SHALL have sections with the ids `v1.1.0-rc.2`, `v1.1.0-rc.1` and `v1.0.0` in that order, each showing its date, and the two release candidates SHALL be labelled "preview"
+
+#### Scenario: WWW-004.b Unreleased fragments stay off the site
+- **GIVEN** a fragment in `changelog.d/` whose text appears in no released version
+- **WHEN** the site is built
+- **THEN** no page SHALL contain that text
+
+#### Scenario: WWW-004.c HTML in the changelog is escaped
+- **GIVEN** a changelog entry that contains `<script>` and `<img src="https://example.com/x.png">`
+- **WHEN** the site is built
+- **THEN** the changelog page SHALL show that text escaped and SHALL contain no `script` or `img` element from it
+
+### Requirement: WWW-005 `releases.json`
+`releases.json` SHALL list, for the channels `stable` and `next`, the version, image, image digest, changelog URL and launcher checksum of the newest release record allowed on that channel. `stable` takes only versions without a pre-release part; `next` takes the newest of its own records and the stable ones. A malformed record, or one on the wrong channel, SHALL fail the build.
+
+#### Scenario: WWW-005.a Newest release per channel
+- **GIVEN** stable records `1.0.0` and `1.0.1` and next records `1.0.0-rc.2` and `1.1.0-rc.1`
+- **WHEN** the site is built
+- **THEN** `releases.json` SHALL give `stable` version `1.0.1` and `next` version `1.1.0-rc.1`, each with its record's image, digest and launcher checksum, and a changelog URL of the form `https://autodo.now/changelog/#v<version>`
+
+#### Scenario: WWW-005.b Next falls back to stable
+- **GIVEN** a stable record `1.1.0` and a next record `1.1.0-rc.3`
+- **WHEN** the site is built
+- **THEN** `releases.json` SHALL give `next` the same version and digest as `stable`, `1.1.0`
+
+#### Scenario: WWW-005.c Bad records fail the build
+- **WHEN** a record has a digest that is not `sha256:` followed by 64 hex characters, is missing a field, has a launcher checksum that is neither `null` nor 64 hex characters, or puts a pre-release version on `stable`
+- **THEN** the build SHALL exit non-zero, name the record file and the problem, and write no output
+
+### Requirement: WWW-006 Downloads and checksums
+When the launcher sources exist, the site SHALL serve `install.sh` and the `autodo` launcher byte-for-byte as they are in the repository. `SHA256SUMS` SHALL list the SHA-256 of every downloadable file the site serves, in the format `sha256sum -c` reads.
+
+#### Scenario: WWW-006.a Checksums match the served files
+- **GIVEN** synthetic launcher sources
+- **WHEN** the site is built and `sha256sum -c SHA256SUMS` runs in the output directory
+- **THEN** it SHALL report every listed file OK, the list SHALL include `install.sh`, `autodo` and `releases.json`, and both launcher files SHALL be identical to their sources
+
+#### Scenario: WWW-006.b No launcher, no download
+- **GIVEN** the launcher sources do not exist
+- **WHEN** the site is built
+- **THEN** the output SHALL contain no `install.sh` or `autodo` file, and `SHA256SUMS` SHALL list only `releases.json`
+
+### Requirement: WWW-007 No trackers or third-party assets
+Every page SHALL carry the content security policy `default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'` and SHALL load nothing from another origin. The build SHALL fail, naming the page and the offending element or URL, when any page contains a script, an inline style or event-handler attribute, an asset (stylesheet, image, font, frame or object) from another origin, or lacks that policy. Plain links to other sites are allowed.
+
+#### Scenario: WWW-007.a The built site is clean
+- **WHEN** the site is built from the repository's sources
+- **THEN** every HTML page SHALL contain the policy, no `script` element, no `style` or `on…` attribute, and only same-origin asset URLs
+
+#### Scenario: WWW-007.b A third-party asset fails the build
+- **WHEN** a template adds a stylesheet from `https://fonts.example.com`, a `script` element, or an `onclick` attribute
+- **THEN** the build SHALL exit non-zero and name the page and the element or URL
+
+### Requirement: WWW-008 Readable without help
+Every page SHALL work without JavaScript, declare `lang="en"`, have exactly one `h1`, use `header`, `nav`, `main` and `footer` landmarks with a skip link to the main content, and link every page from the navigation.
+
+#### Scenario: WWW-008.a Structure of every page
+- **WHEN** the site is built
+- **THEN** each HTML page SHALL have `lang="en"`, one `h1`, the four landmarks, a first focusable link that targets `main`, and navigation links to `/`, `/install/` and `/changelog/`
+
+### Requirement: WWW-009 Deploy workflow
+The workflow `.github/workflows/site.yml` SHALL be triggered only by manual dispatch and by a call from another workflow. It SHALL ask only for the permissions to read the repository, write Pages and get an OIDC token, SHALL deploy only from `main`, SHALL build with `tools.site` using the release records of the repository's published releases, and SHALL deploy the output to GitHub Pages.
+
+#### Scenario: WWW-009.a Workflow contract
+- **WHEN** the contract test inspects `.github/workflows/site.yml`
+- **THEN** it SHALL pass only if the triggers are exactly `workflow_dispatch` and `workflow_call`, the permissions are exactly `contents: read`, `pages: write` and `id-token: write`, a deploy job is guarded on `refs/heads/main`, a step runs `python -m tools.site build`, and the last steps upload the Pages artifact and deploy it
+
+#### Scenario: WWW-009.b Other triggers fail the contract
+- **WHEN** `site.yml` also triggers on `push`, `pull_request` or `pull_request_target`, or asks for `contents: write`
+- **THEN** the contract test SHALL fail and name the trigger or permission

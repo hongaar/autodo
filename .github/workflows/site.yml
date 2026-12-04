@@ -1,0 +1,53 @@
+# The autodo.now website (spec WWW-009, ADR 0013 §7): builds site/ with tools.site and deploys it to
+# GitHub Pages. Runs by hand (copy edits) and when release.yml calls it after a release. It never runs on
+# push or pull requests; the site build itself is tested in the gate (tests/devtools/test_site.py).
+# Third-party actions are pinned to commit SHAs (GRD-009). Bump an action by updating both the SHA and the
+# version comment. No repository secrets: the workflow token reads releases and the OIDC token deploys.
+name: site
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+
+      # One release.json record per published release (written by release.yml's publish job). Releases
+      # from before the records existed have none and are skipped.
+      - name: Download release records
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .site-records
+          for tag in $(gh release list --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --pattern release.json --dir ".site-records/$tag" \
+              || echo "no release.json on $tag, skipped"
+          done
+
+      - name: Build
+        run: uv run --frozen python -m tools.site build --out _site --releases .site-records
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

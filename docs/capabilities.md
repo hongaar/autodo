@@ -55,7 +55,7 @@ creates or changes the capability.
 | `finance/net-worth` | NW | planned | 8 |
 | `platform/releases` | REL | living | 5b (ADR 0013) |
 | `platform/launcher` | LCH | planned | 5b (ADR 0013) |
-| `site/website` | WWW | planned | 5b (ADR 0013) |
+| `site/website` | WWW | living | 5b (ADR 0013) |
 
 ## Reserved for later
 

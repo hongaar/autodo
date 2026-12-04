@@ -63,3 +63,7 @@ Thumbs.db
 # Gate outputs (JUnit results etc.)
 .gate/
 .ui-shots/
+
+# Website build output (tools.site)
+_site/
+.site-records/
