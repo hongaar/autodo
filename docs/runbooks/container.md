@@ -5,6 +5,48 @@ and its own certificate authority (specs `platform/container-runtime`, `platform
 Docker is the tested runtime. podman and nerdctl take the same flags. `wslc` hasn't been checked yet (open
 question 10). Everything after `docker run` happens in the browser.
 
+## 0. With the launcher (recommended)
+
+On Linux or in WSL2, with docker or podman installed and running:
+
+```bash
+curl -fsSL https://autodo.now/install.sh | sh                  # stable, on https://localhost:8443/
+curl -fsSL https://autodo.now/install.sh | sh -s -- --channel next --backup ~/Backups/autodo
+```
+
+The installer checks the platform and the runtime, verifies the `autodo` launcher against `SHA256SUMS`, puts it in
+`~/.local/bin`, and runs `autodo install` (spec `platform/launcher`). That pulls the image by the digest in
+`releases.json`, creates the `autodo-state` volume, starts container `autodo` with `--restart unless-stopped`, and
+prints the URL and the setup token. Options: `--channel stable|next`, `--port N`, `--lan` (publish beyond this
+computer, see section 6), `--backup DIR` (mounted at `/backup`). The launcher keeps them in
+`~/.config/autodo/autodo.env`, so an upgrade recreates the container with the same flags.
+
+| Command | What it does |
+|---|---|
+| `autodo status` | version, channel, digest, state and health, URL (no network) |
+| `autodo logs [-f]`, `start`, `stop`, `open` | what they say |
+| `autodo upgrade --check` | is there a newer version on my channel, and what's new |
+| `autodo upgrade` | pulls the new image, stops autodo, copies `autodo-state` to `autodo-state-pre-<old version>` (the two newest copies are kept), starts the new version and waits until it is healthy. If it isn't, it restores the copy and the old version on its own |
+| `autodo rollback` | back to the version before the last upgrade, with the state copied before it |
+| `autodo uninstall` | removes the container, the images, the settings and the launcher; keeps your data volume |
+| `autodo uninstall --purge` | also deletes the data, after you type the instance name. Only a backup and the recovery key bring it back |
+| `autodo self-update` | replaces the launcher with the one on autodo.now, checked against `SHA256SUMS` |
+
+The pre-upgrade copy is a safety net for one upgrade, not a backup: keep the backup folder (section 2 and
+[backup.md](backup.md)).
+
+- **Podman:** a container comes back after a reboot only when `podman-restart.service` is on
+  (`systemctl --user enable --now podman-restart.service`). The launcher reminds you; it doesn't change your
+  services.
+- **Only what it created:** the launcher labels its container and volumes (`now.autodo.launcher=<instance>`) and
+  refuses to touch anything without that label. To move a container you started by hand with `docker run`:
+  `docker rm -f autodo`, then restore your backup into a launcher instance from the setup wizard (the launcher
+  doesn't take over an `autodo-state` volume it didn't create).
+- `AUTODO_INSTANCE=<name>` runs a second, separate instance (container `<name>`, volume `<name>-state`). The dev
+  stack (`scripts/dev up`) uses port 8444 and `autodo-dev-*` names, so it runs next to the stable instance.
+
+The rest of this runbook is the manual way, without the launcher.
+
 ## 1. Build the image
 
 From the repository:
@@ -103,7 +145,7 @@ like this computer. So publish on `127.0.0.1` whenever LAN access is off.
 | Run a job now | **Health** page, *Run now* |
 | Who did what | **Audit log** page |
 | Stop / start | `docker stop autodo` (clean within 10 s) / `docker start autodo`, then log in |
-| Upgrade | rebuild the image, then `docker rm -f autodo` and run the same `docker run` command; the volume stays |
+| Upgrade | `autodo upgrade` with the launcher. By hand: rebuild the image, then `docker rm -f autodo` and run the same `docker run` command; the volume stays |
 
 Jobs run while the container runs and the vault is unlocked: `backup` daily, `backup-check` weekly, `drill`
 monthly.

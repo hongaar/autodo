@@ -1,0 +1,539 @@
+#!/bin/sh
+# autodo launcher (capability platform/launcher, ADR 0013 §5, constitution P14).
+#
+# Installs, runs, upgrades, rolls back and removes the autodo container. It only drives the
+# container runtime (docker or podman), keeps one settings file, and acts only on containers and
+# volumes that carry its own label. https://autodo.now/install/
+#
+#   autodo install [--channel stable|next] [--port N] [--lan] [--backup DIR]
+#   autodo status | logs [-f] | start | stop | open
+#   autodo upgrade [--check] | rollback
+#   autodo uninstall [--purge] | self-update | help
+#
+# Environment: AUTODO_INSTANCE (default autodo), AUTODO_RUNTIME (docker or podman),
+# AUTODO_SITE (default https://autodo.now), AUTODO_HEALTH_TIMEOUT (seconds, default 180).
+set -eu
+
+SITE=${AUTODO_SITE:-https://autodo.now}
+INSTANCE=${AUTODO_INSTANCE:-autodo}
+CONFIG_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/autodo
+SETTINGS=$CONFIG_DIR/$INSTANCE.env
+BIN_DIR=${AUTODO_BIN_DIR:-$HOME/.local/bin}
+HEALTH_TIMEOUT=${AUTODO_HEALTH_TIMEOUT:-180}
+TTY=${AUTODO_TTY:-/dev/tty}
+LABEL=now.autodo.launcher
+STATE=$INSTANCE-state
+PRE=$INSTANCE-state-pre-
+INSTALL_PAGE=https://autodo.now/install/
+WORK=
+
+say() { printf '%s\n' "$*"; }
+warn() { printf 'autodo: %s\n' "$*" >&2; }
+die() {
+  warn "$*"
+  exit 1
+}
+cleanup() { if [ -n "$WORK" ]; then rm -rf "$WORK"; fi; }
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+work() {
+  if [ -z "$WORK" ]; then WORK=$(mktemp -d); fi
+}
+
+case $INSTANCE in
+  '' | *[!a-z0-9_.-]* | [!a-z0-9]*) die "AUTODO_INSTANCE must be lowercase letters, digits, '.', '_' or '-'" ;;
+esac
+case $HEALTH_TIMEOUT in
+  '' | *[!0-9]*) die "AUTODO_HEALTH_TIMEOUT must be a number of seconds" ;;
+esac
+
+# ── settings (LCH-010): parsed key by key, never sourced ────────────────────
+S_RUNTIME='' S_CHANNEL=stable S_PORT=8443 S_LAN=0 S_BACKUP='' S_IMAGE=''
+S_VERSION='' S_DIGEST='' S_PREVIOUS_VERSION='' S_PREVIOUS_DIGEST=''
+
+installed() { [ -f "$SETTINGS" ]; }
+
+load() {
+  installed || die "$INSTANCE is not installed, run \`autodo install\`"
+  while IFS= read -r line || [ -n "$line" ]; do
+    key=${line%%=*}
+    value=${line#*=}
+    case $key in
+      runtime) S_RUNTIME=$value ;;
+      channel) S_CHANNEL=$value ;;
+      port) S_PORT=$value ;;
+      lan) S_LAN=$value ;;
+      backup) S_BACKUP=$value ;;
+      image) S_IMAGE=$value ;;
+      version) S_VERSION=$value ;;
+      digest) S_DIGEST=$value ;;
+      previous_version) S_PREVIOUS_VERSION=$value ;;
+      previous_digest) S_PREVIOUS_DIGEST=$value ;;
+      *) ;;
+    esac
+  done <"$SETTINGS"
+  case $S_RUNTIME in
+    docker | podman) RUNTIME=$S_RUNTIME ;;
+    *) die "$SETTINGS: unknown runtime '$S_RUNTIME'" ;;
+  esac
+  case $S_PORT in '' | *[!0-9]*) die "$SETTINGS: port must be a number" ;; esac
+}
+
+save() {
+  mkdir -p "$CONFIG_DIR"
+  tmp=$SETTINGS.tmp.$$
+  {
+    say "# autodo launcher settings for $INSTANCE (no secrets; rewritten by the launcher)"
+    say "runtime=$S_RUNTIME"
+    say "channel=$S_CHANNEL"
+    say "port=$S_PORT"
+    say "lan=$S_LAN"
+    say "backup=$S_BACKUP"
+    say "image=$S_IMAGE"
+    say "version=$S_VERSION"
+    say "digest=$S_DIGEST"
+    say "previous_version=$S_PREVIOUS_VERSION"
+    say "previous_digest=$S_PREVIOUS_DIGEST"
+  } >"$tmp"
+  mv -f "$tmp" "$SETTINGS"
+}
+
+# ── the runtime (LCH-002, LCH-012): every call goes through rt ──────────────
+RUNTIME=
+rt() { "$RUNTIME" "$@"; }
+
+choose_runtime() {
+  if [ -n "${AUTODO_RUNTIME:-}" ]; then
+    case $AUTODO_RUNTIME in
+      docker | podman) ;;
+      *) die "AUTODO_RUNTIME must be docker or podman" ;;
+    esac
+    command -v "$AUTODO_RUNTIME" >/dev/null 2>&1 || die "AUTODO_RUNTIME is $AUTODO_RUNTIME, but it is not installed"
+    RUNTIME=$AUTODO_RUNTIME
+  elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    RUNTIME=docker
+  elif command -v podman >/dev/null 2>&1; then
+    RUNTIME=podman
+  else
+    die "autodo runs in a container and needs docker or podman. Install one first: $INSTALL_PAGE"
+  fi
+}
+
+container_exists() { rt inspect --type container --format '{{.State.Status}}' "$INSTANCE" >/dev/null 2>&1; }
+container_state() { rt inspect --type container --format '{{.State.Status}}' "$INSTANCE" 2>/dev/null || say missing; }
+volume_exists() { rt volume inspect --format '{{.Name}}' "$1" >/dev/null 2>&1; }
+
+# LCH-011: only what the launcher created.
+own_container() {
+  container_exists || return 0
+  owner=$(rt inspect --type container --format "{{index .Config.Labels \"$LABEL\"}}" "$INSTANCE" 2>/dev/null || true)
+  [ "$owner" = "$INSTANCE" ] || die "container $INSTANCE was not created by the autodo launcher, and the launcher only manages what it created. Stop and rename or remove it yourself first (see $INSTALL_PAGE)."
+}
+own_volume() {
+  volume_exists "$1" || return 0
+  owner=$(rt volume inspect --format "{{index .Labels \"$LABEL\"}}" "$1" 2>/dev/null || true)
+  [ "$owner" = "$INSTANCE" ] || die "volume $1 was not created by the autodo launcher, and the launcher only manages what it created. It was left as it is."
+}
+copies() {
+  rt volume ls --filter "label=$LABEL=$INSTANCE" --format '{{.Name}}' | while IFS= read -r name; do
+    case $name in "$PRE"*) say "$name" ;; esac
+  done
+}
+
+# ── releases.json and downloads ──────────────────────────────────────────────
+fetch() { # name destination
+  if [ -d "$SITE" ]; then
+    cp "$SITE/$1" "$2" 2>/dev/null || return 1
+  elif command -v curl >/dev/null 2>&1; then
+    curl -fsSL --proto '=https' --tlsv1.2 -o "$2" "$SITE/$1" || return 1
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q --https-only -O "$2" "$SITE/$1" || return 1
+  else
+    die "needs curl or wget to download from $SITE"
+  fi
+}
+
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d ' ' -f 1
+  else
+    shasum -a 256 "$1" | cut -d ' ' -f 1
+  fi
+}
+
+# Field of a channel in the layout tools.site writes (sorted keys, two-space indent).
+field() { # file channel key
+  awk -v ch="\"$2\": {" -v key="\"$3\": \"" '
+    index($0, ch) { inside = 1; next }
+    inside && $0 ~ /^[[:space:]]*}/ { inside = 0 }
+    inside && index($0, key) {
+      rest = substr($0, index($0, key) + length(key))
+      sub(/".*/, "", rest)
+      print rest
+      exit
+    }' "$1"
+}
+
+N_IMAGE='' N_VERSION='' N_DIGEST='' N_CHANGELOG=''
+newest() { # channel
+  work
+  fetch releases.json "$WORK/releases.json" || die "could not download releases.json from $SITE"
+  N_IMAGE=$(field "$WORK/releases.json" "$1" image)
+  N_VERSION=$(field "$WORK/releases.json" "$1" version)
+  N_DIGEST=$(field "$WORK/releases.json" "$1" digest)
+  N_CHANGELOG=$(field "$WORK/releases.json" "$1" changelog)
+  if [ -z "$N_VERSION" ] && [ -z "$N_DIGEST" ]; then
+    die "there is no release on the $1 channel yet"
+  fi
+  printf '%s\n' "$N_DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$' || die "could not read releases.json: bad digest"
+  printf '%s\n' "$N_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || die "could not read releases.json: bad version"
+  printf '%s\n' "$N_IMAGE" | grep -Eq '^[a-z0-9][a-z0-9.:/_-]*$' || die "could not read releases.json: bad image"
+}
+
+# SemVer order (REL-002): prints -1, 0 or 1. A release candidate sorts below its release.
+compare() {
+  awk -v a="$1" -v b="$2" '
+    function key(v,   core, rc, p) {
+      rc = 999999
+      if (index(v, "-rc.")) { rc = substr(v, index(v, "-rc.") + 4) + 0; v = substr(v, 1, index(v, "-rc.") - 1) }
+      split(v, p, ".")
+      return sprintf("%09d%09d%09d%09d", p[1], p[2], p[3], rc)
+    }
+    BEGIN { ka = key(a); kb = key(b); print (ka < kb) ? -1 : (ka > kb) ? 1 : 0 }'
+}
+
+# ── the container ────────────────────────────────────────────────────────────
+url() { say "https://localhost:$S_PORT/"; }
+
+run_container() { # image reference
+  if [ "$S_LAN" = 1 ]; then publish=$S_PORT:8443; else publish=127.0.0.1:$S_PORT:8443; fi
+  set -- "$1"
+  if [ -n "$S_BACKUP" ]; then set -- -v "$S_BACKUP:/backup" "$@"; fi
+  rt run -d --name "$INSTANCE" --label "$LABEL=$INSTANCE" --restart unless-stopped \
+    -p "$publish" -v "$STATE:/state" "$@" >/dev/null
+}
+
+healthy() { rt exec "$INSTANCE" autodo healthcheck >/dev/null 2>&1; }
+
+wait_healthy() {
+  waited=0
+  while :; do
+    if healthy; then return 0; fi
+    [ "$waited" -lt "$HEALTH_TIMEOUT" ] || return 1
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
+remove_container() { if container_exists; then rt rm -f "$INSTANCE" >/dev/null; fi; }
+
+create_volume() { rt volume create --label "$LABEL=$INSTANCE" "$1" >/dev/null; }
+
+# Copy one volume into another with a short-lived container of an installed image (design D5).
+copy_volume() { # from to image
+  rt run --rm --network none --user 0:0 --entrypoint sh \
+    -v "$1:/from:ro" -v "$2:/to" "$3" \
+    -c 'find /to -mindepth 1 -delete && cp -a /from/. /to/' >/dev/null
+}
+
+token() { rt logs "$INSTANCE" 2>&1 | grep -o 'setup token: .*' | tail -n 1 || true; }
+
+# ── commands ─────────────────────────────────────────────────────────────────
+cmd_install() {
+  channel=stable port=8443 lan=0 backup=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --channel) [ $# -ge 2 ] || die "--channel needs stable or next"; channel=$2; shift ;;
+      --port) [ $# -ge 2 ] || die "--port needs a number"; port=$2; shift ;;
+      --lan) lan=1 ;;
+      --backup) [ $# -ge 2 ] || die "--backup needs a folder"; backup=$2; shift ;;
+      *) die "unknown option for install: $1" ;;
+    esac
+    shift
+  done
+  case $channel in stable | next) ;; *) die "--channel must be stable or next" ;; esac
+  case $port in '' | *[!0-9]*) die "--port must be a number" ;; esac
+  [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || die "--port must be between 1 and 65535"
+  if [ -n "$backup" ]; then
+    case $backup in /*) ;; *) die "--backup needs an absolute path" ;; esac
+    case $backup in *:*) die "--backup can't contain ':'" ;; esac
+    [ -d "$backup" ] || die "--backup: $backup is not a folder"
+  fi
+  if installed; then
+    die "$INSTANCE is already installed. Use \`autodo upgrade\` for a newer version, \`autodo start\` to start it, or \`autodo status\`."
+  fi
+
+  choose_runtime
+  container_exists && own_container && die "a container named $INSTANCE already exists; remove it with \`$RUNTIME rm -f $INSTANCE\` and try again"
+  own_volume "$STATE"
+  newest "$channel"
+  ref=$N_IMAGE@$N_DIGEST
+  say "Installing autodo $N_VERSION ($channel) with $RUNTIME…"
+  rt pull "$ref" >/dev/null || die "could not pull $ref; nothing was installed"
+  if ! volume_exists "$STATE"; then create_volume "$STATE"; fi
+
+  S_RUNTIME=$RUNTIME S_CHANNEL=$channel S_PORT=$port S_LAN=$lan S_BACKUP=$backup
+  S_IMAGE=$N_IMAGE S_VERSION=$N_VERSION S_DIGEST=$N_DIGEST
+  run_container "$ref"
+  save
+  if ! wait_healthy; then
+    rt logs --tail 20 "$INSTANCE" >&2 2>&1 || true
+    die "autodo did not become healthy within $HEALTH_TIMEOUT seconds. See \`autodo logs\`; \`autodo uninstall\` starts over."
+  fi
+  say "autodo $N_VERSION is running: $(url)"
+  t=$(token)
+  if [ -n "$t" ]; then say "$t"; fi
+  say "Open the URL, enter the setup token, and follow the wizard. \`autodo open\` opens it for you."
+  if [ "$RUNTIME" = podman ]; then
+    say "Podman restarts autodo after a reboot only with podman-restart.service enabled:"
+    say "  systemctl --user enable --now podman-restart.service"
+  fi
+}
+
+cmd_status() {
+  load
+  state=$(container_state)
+  health=
+  if [ "$state" = running ]; then
+    if healthy; then health=", healthy"; else health=", unhealthy"; fi
+  fi
+  short=${S_DIGEST#sha256:}
+  short=$(printf '%.12s' "$short")
+  say "autodo $S_VERSION ($S_CHANNEL)"
+  say "image    $S_IMAGE@sha256:$short"
+  say "state    $state$health"
+  say "url      $(url)"
+  if [ "$S_LAN" = 1 ]; then say "lan      published on all addresses (port $S_PORT)"; fi
+  if [ -n "$S_BACKUP" ]; then say "backup   $S_BACKUP"; fi
+}
+
+cmd_logs() {
+  load
+  case ${1:-} in
+    -f | --follow) exec "$RUNTIME" logs -f "$INSTANCE" ;;
+    '') exec "$RUNTIME" logs "$INSTANCE" ;;
+    *) die "unknown option for logs: $1" ;;
+  esac
+}
+
+cmd_start() {
+  load
+  own_container
+  container_exists || die "the $INSTANCE container is missing; \`autodo rollback\` or \`autodo upgrade\` recreates it"
+  rt start "$INSTANCE" >/dev/null
+  say "autodo started: $(url)"
+}
+
+cmd_stop() {
+  load
+  own_container
+  rt stop "$INSTANCE" >/dev/null
+  say "autodo stopped. \`autodo start\` starts it again."
+}
+
+cmd_open() {
+  load
+  u=$(url)
+  say "$u"
+  if [ -n "${WSL_DISTRO_NAME:-}" ] || [ -e /proc/sys/fs/binfmt_misc/WSLInterop ]; then
+    if command -v wslview >/dev/null 2>&1; then
+      wslview "$u" >/dev/null 2>&1 || true
+    elif command -v explorer.exe >/dev/null 2>&1; then
+      explorer.exe "$u" >/dev/null 2>&1 || true
+    fi
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$u" >/dev/null 2>&1 || true
+  fi
+}
+
+cmd_upgrade() {
+  check=0
+  case ${1:-} in
+    --check) check=1 ;;
+    '') ;;
+    *) die "unknown option for upgrade: $1" ;;
+  esac
+  load
+  newest "$S_CHANNEL"
+  order=$(compare "$S_VERSION" "$N_VERSION")
+  if [ "$order" = 0 ]; then
+    say "autodo $S_VERSION is up to date ($S_CHANNEL)."
+    return 0
+  fi
+  if [ "$order" = 1 ]; then
+    say "autodo $S_VERSION is newer than the newest on $S_CHANNEL ($N_VERSION); nothing to do."
+    return 0
+  fi
+  if [ "$check" = 1 ]; then
+    say "autodo $N_VERSION is available (installed: $S_VERSION)."
+    say "What's new: $N_CHANGELOG"
+    say "Run \`autodo upgrade\` to install it."
+    return 0
+  fi
+
+  own_container
+  own_volume "$STATE"
+  old_version=$S_VERSION old_ref=$S_IMAGE@$S_DIGEST new_ref=$N_IMAGE@$N_DIGEST
+  copy=$PRE$old_version
+  own_volume "$copy"
+  say "Upgrading autodo $old_version → $N_VERSION. What's new: $N_CHANGELOG"
+  rt pull "$new_ref" >/dev/null || die "could not pull $new_ref; nothing was changed"
+
+  if container_exists; then rt stop "$INSTANCE" >/dev/null; fi
+  if volume_exists "$copy"; then rt volume rm "$copy" >/dev/null; fi
+  create_volume "$copy"
+  if ! copy_volume "$STATE" "$copy" "$old_ref"; then
+    rt start "$INSTANCE" >/dev/null 2>&1 || true
+    die "could not copy the state before upgrading; autodo $old_version is running again, nothing was changed"
+  fi
+  remove_container
+  run_container "$new_ref"
+  if wait_healthy; then
+    dropped=$S_PREVIOUS_DIGEST
+    S_PREVIOUS_VERSION=$old_version S_PREVIOUS_DIGEST=$S_DIGEST
+    S_IMAGE=$N_IMAGE S_VERSION=$N_VERSION S_DIGEST=$N_DIGEST
+    save
+    prune
+    if [ -n "$dropped" ] && [ "$dropped" != "$S_PREVIOUS_DIGEST" ] && [ "$dropped" != "$S_DIGEST" ]; then
+      rt image rm "$S_IMAGE@$dropped" >/dev/null 2>&1 || true
+    fi
+    say "autodo is upgraded to $N_VERSION: $(url)"
+    say "The state from before is kept in volume $copy; \`autodo rollback\` returns to $old_version."
+    return 0
+  fi
+
+  warn "autodo $N_VERSION did not become healthy; its last log lines:"
+  rt logs --tail 20 "$INSTANCE" >&2 2>&1 || true
+  remove_container
+  copy_volume "$copy" "$STATE" "$old_ref" || die "autodo $N_VERSION did not start, and restoring the state failed. The state from before is in volume $copy."
+  run_container "$old_ref"
+  wait_healthy || die "autodo $N_VERSION did not start, and $old_version did not come back either. The state from before is in volume $copy; see \`autodo logs\`."
+  die "autodo $N_VERSION did not start, so autodo $old_version is running again with the state from before the upgrade."
+}
+
+# Keep the two newest pre-upgrade copies.
+prune() {
+  copies | while IFS= read -r name; do
+    say "${name#"$PRE"} $name"
+  done | sort_versions | awk 'NR > 2 { print $2 }' | while IFS= read -r name; do
+    rt volume rm "$name" >/dev/null 2>&1 || true
+  done
+}
+
+sort_versions() { # lines "version rest", newest first
+  while IFS=' ' read -r v rest; do
+    k=$(awk -v v="$v" 'BEGIN {
+      rc = 999999
+      if (index(v, "-rc.")) { rc = substr(v, index(v, "-rc.") + 4) + 0; v = substr(v, 1, index(v, "-rc.") - 1) }
+      split(v, p, "."); printf "%09d%09d%09d%09d", p[1], p[2], p[3], rc }')
+    say "$k $v $rest"
+  done | sort -r | cut -d ' ' -f 2-
+}
+
+cmd_rollback() {
+  load
+  copy=$PRE$S_PREVIOUS_VERSION
+  if [ -z "$S_PREVIOUS_VERSION" ] || [ -z "$S_PREVIOUS_DIGEST" ] || ! volume_exists "$copy"; then
+    die "there is no earlier version to return to"
+  fi
+  own_container
+  own_volume "$STATE"
+  own_volume "$copy"
+  ref=$S_IMAGE@$S_PREVIOUS_DIGEST
+  if ! rt image inspect "$ref" >/dev/null 2>&1; then
+    rt pull "$ref" >/dev/null || die "could not pull $ref; nothing was changed"
+  fi
+  say "Rolling back autodo $S_VERSION → $S_PREVIOUS_VERSION…"
+  if container_exists; then rt stop "$INSTANCE" >/dev/null; fi
+  remove_container
+  copy_volume "$copy" "$STATE" "$ref" || die "restoring the state from $copy failed"
+  version=$S_VERSION digest=$S_DIGEST
+  S_VERSION=$S_PREVIOUS_VERSION S_DIGEST=$S_PREVIOUS_DIGEST
+  S_PREVIOUS_VERSION=$version S_PREVIOUS_DIGEST=$digest
+  run_container "$ref"
+  save
+  wait_healthy || die "autodo $S_VERSION did not become healthy after the rollback; see \`autodo logs\`"
+  say "autodo $S_VERSION is running again with the state from before the upgrade: $(url)"
+}
+
+cmd_uninstall() {
+  purge=0
+  case ${1:-} in
+    --purge) purge=1 ;;
+    '') ;;
+    *) die "unknown option for uninstall: $1" ;;
+  esac
+  load
+  own_container
+  own_volume "$STATE"
+  if [ "$purge" = 1 ]; then
+    say "This deletes autodo's data in volume $STATE and every earlier copy of it."
+    say "Only a backup and your recovery key bring it back."
+    printf 'Type the instance name (%s) to delete it: ' "$INSTANCE"
+    answer=
+    if ! (: <"$TTY") 2>/dev/null; then
+      say
+      die "--purge needs a terminal to confirm; nothing was removed"
+    fi
+    IFS= read -r answer <"$TTY" || true
+    [ "$answer" = "$INSTANCE" ] || die "that is not '$INSTANCE'; nothing was removed"
+  fi
+  remove_container
+  for digest in "$S_DIGEST" "$S_PREVIOUS_DIGEST"; do
+    if [ -n "$digest" ]; then rt image rm "$S_IMAGE@$digest" >/dev/null 2>&1 || true; fi
+  done
+  if [ "$purge" = 1 ]; then
+    for name in $(copies) "$STATE"; do
+      if volume_exists "$name"; then rt volume rm "$name" >/dev/null; fi
+    done
+    say "autodo's data is deleted."
+  else
+    say "Your data is kept in volume $STATE. \`autodo install\` uses it again;"
+    say "\`$RUNTIME volume rm $STATE\` deletes it, as does \`autodo uninstall --purge\`."
+  fi
+  rm -f "$SETTINGS"
+  # The launcher goes too, unless another instance still uses it.
+  if ! ls "$CONFIG_DIR"/*.env >/dev/null 2>&1; then
+    rm -f "$BIN_DIR/autodo"
+    rmdir "$CONFIG_DIR" 2>/dev/null || true
+  fi
+  say "autodo is uninstalled."
+}
+
+cmd_self_update() {
+  work
+  fetch autodo "$WORK/autodo" || die "could not download the launcher from $SITE"
+  fetch SHA256SUMS "$WORK/SHA256SUMS" || die "could not download SHA256SUMS from $SITE"
+  want=$(awk '$2 == "autodo" || $2 == "*autodo" { print $1 }' "$WORK/SHA256SUMS")
+  [ -n "$want" ] && [ "$(sha256 "$WORK/autodo")" = "$want" ] ||
+    die "the downloaded launcher does not match its checksum; the current one is kept"
+  mkdir -p "$BIN_DIR"
+  cp "$WORK/autodo" "$BIN_DIR/.autodo.new.$$"
+  chmod 0755 "$BIN_DIR/.autodo.new.$$"
+  mv -f "$BIN_DIR/.autodo.new.$$" "$BIN_DIR/autodo"
+  say "The autodo launcher is up to date."
+}
+
+usage() {
+  sed -n '2,/^set -eu/p' "$0" | sed -e '/^set -eu/d' -e 's/^# \{0,1\}//'
+}
+
+command=${1:-help}
+if [ $# -gt 0 ]; then shift; fi
+case $command in
+  install) cmd_install "$@" ;;
+  status) cmd_status ;;
+  logs) cmd_logs "$@" ;;
+  start) cmd_start ;;
+  stop) cmd_stop ;;
+  open) cmd_open ;;
+  upgrade) cmd_upgrade "$@" ;;
+  rollback) cmd_rollback ;;
+  uninstall) cmd_uninstall "$@" ;;
+  self-update) cmd_self_update ;;
+  help | -h | --help) usage ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

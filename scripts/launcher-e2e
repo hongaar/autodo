@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# Launcher end-to-end test against a real container runtime (platform/launcher, design D11).
+#
+#   scripts/launcher-e2e <runtime-image>
+#
+# Pushes three builds of the given image to a throwaway registry on 127.0.0.1 (1.0.0, 1.0.1, and a
+# 1.0.2 whose healthcheck always fails), writes a synthetic site with releases.json, and drives
+# launcher/autodo through install, upgrade, a failed upgrade with its automatic rollback, rollback,
+# and uninstall --purge. Uses AUTODO_CONTAINER_RUNTIME (docker or podman), like scripts/smoke.
+#
+# Everything has a throwaway name (instance autodo-e2e-<pid>) and is removed on exit; it never
+# touches the instance `autodo` or anything it didn't create. No data, synthetic or real.
+set -euo pipefail
+
+if [ "$#" -ne 1 ]; then
+  echo "usage: scripts/launcher-e2e <runtime-image>" >&2
+  exit 2
+fi
+SOURCE=$1
+RUNTIME=${AUTODO_CONTAINER_RUNTIME:-docker}
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+LAUNCHER="$HERE/launcher/autodo"
+INSTANCE="autodo-e2e-$$"
+REGISTRY_NAME="autodo-e2e-registry-$$"
+REGISTRY_PORT=${E2E_REGISTRY_PORT:-15000}
+REPO="127.0.0.1:${REGISTRY_PORT}/autodo-e2e"
+PORT=${E2E_PORT:-18445}
+WORK=$(mktemp -d)
+SITE="$WORK/site"
+mkdir -p "$SITE" "$WORK/home" "$WORK/build"
+
+cleanup() {
+  "$RUNTIME" rm -f "$INSTANCE" >/dev/null 2>&1 || true
+  for v in $("$RUNTIME" volume ls -q --filter "label=now.autodo.launcher=${INSTANCE}" 2>/dev/null); do
+    "$RUNTIME" volume rm "$v" >/dev/null 2>&1 || true
+  done
+  "$RUNTIME" rm -f -v "$REGISTRY_NAME" >/dev/null 2>&1 || true
+  for tag in 1.0.0 1.0.1 1.0.2; do
+    "$RUNTIME" image rm "${REPO}:${tag}" >/dev/null 2>&1 || true
+  done
+  "$RUNTIME" image ls -q --filter "reference=${REPO}" 2>/dev/null | xargs -r "$RUNTIME" image rm -f >/dev/null 2>&1 || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+fail() {
+  echo "launcher-e2e: FAIL: $*" >&2
+  "$RUNTIME" logs --tail 30 "$INSTANCE" >&2 2>&1 || true
+  exit 1
+}
+step() { echo "launcher-e2e: $*"; }
+
+launcher() {
+  HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/home/.config" AUTODO_BIN_DIR="$WORK/home/bin" \
+    AUTODO_SITE="$SITE" AUTODO_INSTANCE="$INSTANCE" AUTODO_RUNTIME="$RUNTIME" \
+    AUTODO_TTY="$WORK/tty" AUTODO_HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-150}" \
+    sh "$LAUNCHER" "$@"
+}
+
+setting() { sed -n "s/^$1=//p" "$WORK/home/.config/autodo/${INSTANCE}.env"; }
+
+running_image() { "$RUNTIME" inspect --type container --format '{{.Config.Image}}' "$INSTANCE"; }
+
+# ── three images in a throwaway registry ──
+step "registry on 127.0.0.1:${REGISTRY_PORT}"
+"$RUNTIME" run -d --name "$REGISTRY_NAME" -p "127.0.0.1:${REGISTRY_PORT}:5000" docker.io/library/registry:2 >/dev/null
+for _ in $(seq 30); do
+  curl -fsS "http://127.0.0.1:${REGISTRY_PORT}/v2/" >/dev/null 2>&1 && break
+  sleep 1
+done
+
+declare -A DIGEST
+build() { # tag, extra Containerfile lines
+  printf 'FROM %s\nLABEL now.autodo.e2e=%s\n%s\n' "$SOURCE" "$1" "${2:-}" >"$WORK/build/Containerfile"
+  "$RUNTIME" build -q -t "${REPO}:$1" -f "$WORK/build/Containerfile" "$WORK/build" >/dev/null
+  "$RUNTIME" push -q "${REPO}:$1" >/dev/null
+  DIGEST[$1]=$("$RUNTIME" image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${REPO}:$1" |
+    sed -n "s#^${REPO}@##p" | head -n 1)
+  [[ ${DIGEST[$1]} == sha256:* ]] || fail "no digest for $1"
+  "$RUNTIME" image rm "${REPO}:$1" >/dev/null # the launcher has to pull it
+}
+step "building and pushing 1.0.0, 1.0.1 and an unhealthy 1.0.2"
+build 1.0.0
+build 1.0.1
+build 1.0.2 'USER root
+RUN mkdir -p /opt/e2e && printf '"'"'#!/bin/sh\n[ "$1" = healthcheck ] && exit 1\nexec /opt/venv/bin/autodo "$@"\n'"'"' > /opt/e2e/autodo && chmod 755 /opt/e2e/autodo
+ENV PATH=/opt/e2e:$PATH
+USER 10001'
+
+# releases.json in the layout tools.site writes (sorted keys, two-space indent).
+publish() { # stable version
+  local v=$1
+  cat >"$SITE/releases.json" <<EOF
+{
+  "channels": {
+    "next": null,
+    "stable": {
+      "changelog": "https://autodo.now/changelog/#v${v}",
+      "digest": "${DIGEST[$v]}",
+      "image": "${REPO}",
+      "launcher_sha256": null,
+      "published": "2026-12-05",
+      "version": "${v}"
+    }
+  }
+}
+EOF
+}
+
+# ── install ──
+publish 1.0.0
+step "install 1.0.0"
+out=$(launcher install --port "$PORT") || fail "install"
+grep -q "https://localhost:${PORT}/" <<<"$out" || fail "install did not print the URL"
+grep -q "setup token: " <<<"$out" || fail "install did not print the setup token"
+[ "$(running_image)" = "${REPO}@${DIGEST[1.0.0]}" ] || fail "not running 1.0.0 by digest"
+[ "$("$RUNTIME" inspect --format "{{index .Config.Labels \"now.autodo.launcher\"}}" "$INSTANCE")" = "$INSTANCE" ] ||
+  fail "container is not labelled"
+grep -q "running, healthy" <<<"$(launcher status)" || fail "status after install"
+
+# ── upgrade ──
+publish 1.0.1
+step "upgrade to 1.0.1"
+grep -q "1.0.1 is available" <<<"$(launcher upgrade --check)" || fail "upgrade --check"
+launcher upgrade || fail "upgrade"
+[ "$(running_image)" = "${REPO}@${DIGEST[1.0.1]}" ] || fail "not running 1.0.1"
+"$RUNTIME" volume inspect "${INSTANCE}-state-pre-1.0.0" >/dev/null || fail "no pre-upgrade copy"
+[ "$(setting version)" = 1.0.1 ] || fail "settings not at 1.0.1"
+
+# ── a failed upgrade rolls back on its own ──
+publish 1.0.2
+step "upgrade to an unhealthy 1.0.2"
+if HEALTH_TIMEOUT=20 launcher upgrade 2>"$WORK/err"; then fail "the unhealthy upgrade succeeded"; fi
+grep -q "1.0.1 is running again" "$WORK/err" || fail "no rollback message: $(cat "$WORK/err")"
+[ "$(running_image)" = "${REPO}@${DIGEST[1.0.1]}" ] || fail "not back on 1.0.1"
+[ "$(setting version)" = 1.0.1 ] || fail "settings not kept at 1.0.1"
+grep -q "running, healthy" <<<"$(launcher status)" || fail "status after the automatic rollback"
+
+# ── rollback ──
+step "rollback to 1.0.0"
+launcher rollback || fail "rollback"
+[ "$(running_image)" = "${REPO}@${DIGEST[1.0.0]}" ] || fail "not running 1.0.0 after rollback"
+grep -q "running, healthy" <<<"$(launcher status)" || fail "status after rollback"
+
+# ── uninstall --purge ──
+step "uninstall --purge"
+echo "$INSTANCE" >"$WORK/tty"
+launcher uninstall --purge || fail "uninstall --purge"
+"$RUNTIME" inspect --type container "$INSTANCE" >/dev/null 2>&1 && fail "the container is still there"
+left=$("$RUNTIME" volume ls -q --filter "label=now.autodo.launcher=${INSTANCE}")
+[ -z "$left" ] || fail "volumes left: $left"
+
+echo "launcher-e2e: OK"

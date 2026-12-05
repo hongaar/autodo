@@ -71,6 +71,10 @@ jobs:
 
       - run: scripts/smoke autodo:local
 
+      # The launcher end to end on this image (spec platform/launcher, design D11): install, upgrade, a failed
+      # upgrade with its automatic rollback, rollback and uninstall --purge, through a throwaway local registry.
+      - run: scripts/launcher-e2e autodo:local
+
   # Secret scan over the full history (spec GRD-012). The pre-commit hook scans staged changes only. gitleaks is
   # the release binary at the version pinned in .pre-commit-config.yaml, verified against its published checksum.
   history-scan:
