@@ -1,4 +1,10 @@
-## ADDED Requirements
+# platform/launcher Specification
+
+## Purpose
+
+The host launcher: `install.sh` and the POSIX `autodo` script that install, run, upgrade, roll back and remove autodo on Linux and WSL2. It only drives the container runtime, pulls images by the digest the website publishes, keeps one settings file, and acts only on the containers and volumes it created (constitution P14). The app itself makes no update calls (P1).
+
+## Requirements
 
 ### Requirement: LCH-001 Installer script
 `install.sh` SHALL run on Linux, including WSL2, under a POSIX `sh`. It SHALL check for a usable container runtime (docker or podman), download the `autodo` launcher and `SHA256SUMS` from the site, verify the launcher against `SHA256SUMS`, install it as `~/.local/bin/autodo` with mode `0755`, say so when `~/.local/bin` is not on `PATH`, and then run `autodo install` with the arguments it was given. When a check fails it SHALL say which one, in plain words, and install nothing.

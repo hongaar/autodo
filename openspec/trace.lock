@@ -1145,7 +1145,7 @@
         "tests/devtools/test_dev_loop.py::test_each_broken_rule_is_named": "4c8ff538f06a0ab2",
         "tests/devtools/test_dev_loop.py::test_repository_compose_file_passes": "c4ee4d899fcfd954"
       },
-      "text": "66d05faac119188b"
+      "text": "acd9e20633ee8525"
     },
     "DEV-001.b": {
       "tests": {
@@ -1168,7 +1168,7 @@
     },
     "DEV-003.a": {
       "tests": {
-        "tests/devtools/test_dev_loop.py::test_starting_the_stack": "4d58fd3d004a8d39"
+        "tests/devtools/test_dev_loop.py::test_starting_the_stack": "a3c69e8e3f10a1df"
       },
       "text": "118f20d93661d5c8"
     },
@@ -1570,6 +1570,201 @@
         "tests/integration/web/test_health_page.py::test_back_up_now": "eecebad761b969a1"
       },
       "text": "5f7a8316107e39d3"
+    },
+    "LCH-001.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_fresh_install_from_the_site": "087d01575435b4e7"
+      },
+      "text": "960fb7700f271bfd"
+    },
+    "LCH-001.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_checksum_mismatch_installs_nothing": "d46f79a849a3647d"
+      },
+      "text": "03d4604dcda923d4"
+    },
+    "LCH-001.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_a_runtime_that_does_not_answer_counts_as_none": "6faa56f6dc6055ab",
+        "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "1e274b7942f87998"
+      },
+      "text": "6c0cb4afb0c3fa98"
+    },
+    "LCH-001.d": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_macos_is_not_supported_yet": "9bbc6de97c8ba3df"
+      },
+      "text": "90b337c25bf58d56"
+    },
+    "LCH-002.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_only_declared_runtime_calls": "e210136ace1c7175",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_the_contract_check_catches_violations": "e20e770a82139076",
+        "tests/e2e/test_launcher_docker.py::test_the_e2e_script_never_uses_a_real_instance_name": "6aa2dfedd9acae79"
+      },
+      "text": "8df139f3afb9c6d1"
+    },
+    "LCH-003.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_default_install": "13b2d23bb397eeb7",
+        "tests/contract/launcher/test_launcher_install.py::test_no_release_on_the_channel_yet": "e3a1c4ff37d08298",
+        "tests/contract/launcher/test_launcher_install.py::test_releases_json_written_by_the_site_build_is_read": "9cba3ccce9e2caa7",
+        "tests/e2e/test_launcher_docker.py::test_launcher_against_a_real_runtime": "9c74237242c42721"
+      },
+      "text": "a5afff5659555415"
+    },
+    "LCH-003.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_bad_options_change_nothing": "9f5d6f6069b36072",
+        "tests/contract/launcher/test_launcher_install.py::test_options_are_applied_and_kept": "a313941edfdcf796"
+      },
+      "text": "d21e187d52d90986"
+    },
+    "LCH-003.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_not_healthy_in_time": "893699d7bbd4343a"
+      },
+      "text": "8aaa6d5d25c9c5e4"
+    },
+    "LCH-003.d": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_already_installed": "696cee86139c5b3c"
+      },
+      "text": "cfc70eba1be2966a"
+    },
+    "LCH-004.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_status": "372785075170f5c7",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_status_of_a_stopped_instance": "89ec8862e81d28dc"
+      },
+      "text": "6ecc08710f1d27ab"
+    },
+    "LCH-004.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_open": "613f5c6074ce5ef0",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_start_stop_and_logs": "030345c5b5c90114"
+      },
+      "text": "8ce26e27a0c7e0a1"
+    },
+    "LCH-004.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_not_installed": "200775e4db51bd53"
+      },
+      "text": "516b5f326abe4567"
+    },
+    "LCH-005.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_newer_version_available": "aff10ba6f17033de"
+      },
+      "text": "26e26d7c266cdb5e"
+    },
+    "LCH-005.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_up_to_date": "d35b07183af886d2"
+      },
+      "text": "6ef5c743bc725265"
+    },
+    "LCH-005.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_never_downgrade": "09c309ea66ee3b2b",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_semver_order": "417250c0ee2ccd80"
+      },
+      "text": "520d591739c94d9d"
+    },
+    "LCH-006.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_successful_upgrade": "6fd03929342f86bf",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_the_copy_runs_without_network_on_the_old_image": "33cc49ba079f7761",
+        "tests/e2e/test_launcher_docker.py::test_launcher_against_a_real_runtime": "9c74237242c42721"
+      },
+      "text": "1d54b97aec36552a"
+    },
+    "LCH-006.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_failed_upgrade_rolls_back_on_its_own": "7a158dbb0afe2f35",
+        "tests/e2e/test_launcher_docker.py::test_launcher_against_a_real_runtime": "9c74237242c42721"
+      },
+      "text": "a4c6d7eba83e4ac8"
+    },
+    "LCH-006.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_pull_fails": "de422080cf7160a4"
+      },
+      "text": "3e10f2dc7daf3985"
+    },
+    "LCH-007.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_back_to_the_previous_version": "fc7ae6afaeb84087",
+        "tests/e2e/test_launcher_docker.py::test_launcher_against_a_real_runtime": "9c74237242c42721"
+      },
+      "text": "019600e944e4ef51"
+    },
+    "LCH-007.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_nothing_to_roll_back_to": "f726a17d7e363d3b"
+      },
+      "text": "34af2e6796ee2ced"
+    },
+    "LCH-008.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_the_launcher_stays_while_another_instance_uses_it": "74fb0f3f17314d3f",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_uninstall_keeps_the_data": "33cc2e3f5ea9d2b4"
+      },
+      "text": "136d40a466c9b3fa"
+    },
+    "LCH-008.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_after_typing_the_name": "4b9d56ed1a4798e3",
+        "tests/e2e/test_launcher_docker.py::test_launcher_against_a_real_runtime": "9c74237242c42721"
+      },
+      "text": "35cde41d605a699e"
+    },
+    "LCH-008.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_refused": "108227b9a0f02baf"
+      },
+      "text": "f9613617c61bac29"
+    },
+    "LCH-009.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_new_launcher": "cd94338dd2db82e2"
+      },
+      "text": "21495ba426808100"
+    },
+    "LCH-009.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_self_update_checksum_mismatch": "fe99e7e195f5f380"
+      },
+      "text": "56853cf4fd093803"
+    },
+    "LCH-010.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_bad_instance_names": "e503a25ca79d04ab",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_are_parsed_never_run": "8563658d54fa6e19",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_hold_no_secret": "ce911fbb73f452e4"
+      },
+      "text": "66bb85b7c3866b67"
+    },
+    "LCH-011.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_install_leaves_a_foreign_container_alone": "debd8f7d4162437f",
+        "tests/contract/launcher/test_launcher_install.py::test_other_commands_leave_a_foreign_container_alone": "ef2f8564b95e55be",
+        "tests/contract/launcher/test_launcher_install.py::test_reinstall_reuses_its_own_volume": "94d2674e00d954f8"
+      },
+      "text": "91387ef9c0d7801d"
+    },
+    "LCH-011.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_install_leaves_a_foreign_volume_alone": "884656c05f4bedaa"
+      },
+      "text": "62af9d14f4bce6a4"
+    },
+    "LCH-012.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_podman_reboot_note": "5377ff1404864c15",
+        "tests/contract/launcher/test_launcher_install.py::test_runtime_choice": "6d350f39084c6527"
+      },
+      "text": "f80cad749616fb32"
     },
     "LLM-001.a": {
       "tests": {
@@ -2829,11 +3024,12 @@
     },
     "REL-005.d": {
       "tests": {
-        "tests/devtools/test_release_workflow.py::test_release_json_describes_the_release": "65a49b7b43a145c7",
+        "tests/devtools/test_release_workflow.py::test_release_json_describes_the_release": "b5297108dcd4199a",
+        "tests/devtools/test_release_workflow.py::test_the_cli_records_the_repository_launcher": "cc92c9117f74fea5",
         "tests/devtools/test_release_workflow.py::test_the_release_uploads_release_json": "b771b8f466f04e2b",
         "tests/devtools/test_release_workflow.py::test_the_release_workflow_passes": "1b580e9573e1e7fb"
       },
-      "text": "aa66cbd231b526e1"
+      "text": "a7c18c7ad50edfc3"
     },
     "REL-006.a": {
       "tests": {
