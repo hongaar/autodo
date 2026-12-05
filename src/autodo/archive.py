@@ -4,8 +4,9 @@ Filing has two halves. :meth:`ArchiveService.file` reads a file's text, asks
 ``document.extract_fields`` for its fields and requests ``archive.file`` with them, so the
 workload call never runs inside a tool's store session. The tool stores the document once per
 file of an item, keeps the file as a content-addressed encrypted object, and for a contract with
-an end date records the fact ``contract.end_date``; once applied, it asks for the renewal todo
-(ARC-002, ARC-004). Undo removes the document and its fact, never the object (P13).
+an end date records the fact ``contract.end_date``, a deadline that gets its renewal todo
+from the deadlines (ARC-002, ARC-004, TSK-003). Undo removes the document and its fact, never
+the object (P13).
 """
 
 from __future__ import annotations
@@ -14,7 +15,6 @@ import dataclasses
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import timedelta
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
@@ -36,7 +36,6 @@ from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.llm.router import Answered, GatewayError
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
-from autodo.core.todos.rules import CREATE as TODO_CREATE
 from autodo.ports.archive import Document, DocumentFields
 from autodo.ports.scopes import Item, Outcome
 from autodo.ports.text import TextExtractor
@@ -250,28 +249,10 @@ class ArchiveService:
         return fact
 
     def _after(self, call: Call, result: Mapping[str, Any]) -> None:
-        """A filed contract with an end date asks for its renewal todo (ARC-004)."""
+        """A filed contract with an end date is a deadline; it gets its todo there (ARC-004)."""
         if result.get("existing") or not result.get("fact_id"):
             return
-        doc_id = int(result["document_id"])
-        with self._session() as session:
-            found = session.get_document(doc_id)
-        if found is None or found.end_date is None:
-            return
-        due = found.end_date - timedelta(days=af.CONTRACT_LEAD_DAYS)
-        inputs: dict[str, Any] = {
-            "title": af.RENEWAL_TITLE.format(title=found.title)[:200],
-            "due": due.isoformat(),
-            "follows_up": doc_id,
-            "source": FILE,
-        }
-        self.instance.assistant.request(
-            TODO_CREATE,
-            found.scope_id,
-            inputs,
-            f"the contract {found.title} ends {found.end_date.isoformat()}",
-            context_items=(doc_id,),
-        )
+        self.instance.deadlines.check()
 
     def _remove(self, call: Call, result: Mapping[str, Any]) -> None:
         if result.get("existing"):

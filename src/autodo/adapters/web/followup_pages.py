@@ -1,10 +1,10 @@
-"""Todos and Documents pages (TDO-002, TDO-004, TDO-005, ARC-005)."""
+"""Todos, Deadlines and Documents pages, and the calendar (TDO, TSK-002, CAL, ARC-005)."""
 
 from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, Form, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web.app import Viewer, Web, sentence
@@ -28,6 +28,57 @@ def routes(app: FastAPI, web: Web) -> None:
 
     def scope_filter(raw: str) -> int | None:
         return int(raw) if raw.isdigit() else None
+
+    def base(request: Request) -> str:
+        return str(request.base_url).rstrip("/")
+
+    # ── deadlines (TSK-002) ─────────────────────────────────────────────────
+    @app.get("/deadlines")
+    def deadlines(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        scope: str = "",
+        descendants: str = "",
+    ) -> Response:
+        chosen = scope_filter(scope)
+        ids: list[int] | None = None
+        if chosen is not None:
+            ids = instance.scopes.subtree(chosen) if descendants == "1" else [chosen]
+        return web.render(
+            request,
+            "deadlines.html",
+            viewer=who,
+            rows=instance.deadlines.rows(ids),
+            tree=instance.scopes.tree(),
+            scope=chosen,
+            descendants=descendants == "1",
+        )
+
+    # ── calendar (CAL-002, CAL-004) ─────────────────────────────────────────
+    @app.get("/calendar/{name}")
+    def calendar_feed(request: Request, name: str) -> Response:  # pyright: ignore[reportUnusedFunction]
+        token = name.removesuffix(".ics")
+        if not instance.unlocked:
+            return PlainTextResponse("The app is locked. Log in once to unlock it.", 503)
+        client = request.client.host if request.client else None
+        found = instance.calendar.fetch(token, client, base(request))
+        if found is None:
+            return PlainTextResponse("Not found", 404)
+        return Response(found, media_type="text/calendar; charset=utf-8")
+
+    @app.get("/todos.ics")
+    def calendar_download(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)], scope: str = ""
+    ) -> Response:
+        chosen = scope_filter(scope)
+        data = instance.calendar.download(
+            who.user_name, [chosen] if chosen is not None else None, base(request)
+        )
+        return Response(
+            data,
+            media_type="text/calendar; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="autodo.ics"'},
+        )
 
     # ── todos (TDO-002, TDO-004) ────────────────────────────────────────────
     def todos_page(
@@ -59,13 +110,26 @@ def routes(app: FastAPI, web: Web) -> None:
         title: Annotated[str, Form()] = "",
         due: Annotated[str, Form()] = "",
         notes: Annotated[str, Form()] = "",
+        lead_days: Annotated[str, Form()] = "",
+        repeat: Annotated[str, Form()] = "",
+        every: Annotated[str, Form()] = "",
     ) -> Response:
         if not scope_id.isdigit():
             return todos_page(request, who, None, 400, message="Choose an area.")
         try:
-            item_id = instance.todos.add(who.user_name, int(scope_id), title, due, notes)
+            item_id = instance.todos.add(
+                who.user_name, int(scope_id), title, due, notes, lead_days, repeat, every
+            )
         except TodoRefused as exc:
-            values = {"title": title, "due": due, "notes": notes, "scope_id": scope_id}
+            values = {
+                "title": title,
+                "due": due,
+                "notes": notes,
+                "scope_id": scope_id,
+                "lead_days": lead_days,
+                "repeat": repeat,
+                "every": every,
+            }
             return todos_page(request, who, None, 400, message=sentence(str(exc)), values=values)
         return RedirectResponse(f"/todos/{item_id}", status_code=303)
 
@@ -92,10 +156,13 @@ def routes(app: FastAPI, web: Web) -> None:
         title: Annotated[str, Form()] = "",
         due: Annotated[str, Form()] = "",
         notes: Annotated[str, Form()] = "",
+        lead_days: Annotated[str, Form()] = "",
+        repeat: Annotated[str, Form()] = "",
+        every: Annotated[str, Form()] = "",
     ) -> Response:
         item_id = number(raw)
         try:
-            instance.todos.edit(who.user_name, item_id, title, due, notes)
+            instance.todos.edit(who.user_name, item_id, title, due, notes, lead_days, repeat, every)
         except TodoRefused as exc:
             return todo_page(request, who, item_id, 400, message=sentence(str(exc)))
         return todo_page(request, who, item_id, notice="Saved.")

@@ -43,9 +43,9 @@ def test_jobs_run_on_schedule(claimed: Claimed) -> None:
     clock.advance(hours=23, minutes=59)
     assert scheduler.run_due() == []
     clock.now = start + INTERVALS["backup"]
-    assert scheduler.run_due() == ["backup", "memory-update"]
+    assert scheduler.run_due() == ["backup", "memory-update", "deadlines"]
     clock.now = start + INTERVALS["backup-check"]
-    assert scheduler.run_due() == ["backup", "backup-check", "memory-update"]
+    assert scheduler.run_due() == ["backup", "backup-check", "memory-update", "deadlines"]
     assert scheduler.run_due() == []
 
     runs = _runs(instance)
@@ -64,6 +64,7 @@ def test_intervals() -> None:
         "backup-check": timedelta(days=7),
         "drill": timedelta(days=30),
         "memory-update": timedelta(hours=24),
+        "deadlines": timedelta(hours=24),
     } == INTERVALS
 
 
@@ -100,7 +101,7 @@ def test_catch_up_after_a_stop_starts_after_the_login(claimed: Claimed) -> None:
     finally:
         assert scheduler.stop(2)
         instance.close()
-    assert sorted(started) == ["backup", "backup-check", "memory-update"]
+    assert sorted(started) == ["backup", "backup-check", "deadlines", "memory-update"]
     assert timedelta(minutes=2) > CATCH_UP_DELAY
 
 

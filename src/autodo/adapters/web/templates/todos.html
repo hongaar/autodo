@@ -12,12 +12,21 @@
     <label class="field-x"><span class="label-text">Area</span><select name="scope_id" class="select w-60">{{ ui.scope_options(tree, (f.get('scope_id')|int if f.get('scope_id') else scope)) }}</select></label>
     <input type="hidden" name="notes" value="{{ f.get('notes', '') }}">
     <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Add</button>
+    <details class="w-full" data-todo-more{% if f.get('lead_days') or f.get('repeat') %} open{% endif %}><summary class="hint">Reminder and repeat</summary>
+      <div class="row items-end flex-wrap pt-2">
+        {% include "_todo_timing.html" %}
+      </div>
+    </details>
   </form>
 </div></section>
+<div class="row items-end flex-wrap">
 <form method="get" action="/todos" class="row items-end todo-filter">
   <label class="field-x"><span class="label-text">Area</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope, "All areas") }}</select></label>
   <button type="submit" class="btn">{{ ui.icon("search") }}Show</button>
 </form>
+<a class="btn btn-ghost" href="/deadlines{% if scope %}?scope={{ scope }}{% endif %}" data-deadlines-link>{{ ui.icon("history") }}Deadlines</a>
+<a class="btn btn-ghost" href="/todos.ics{% if scope %}?scope={{ scope }}{% endif %}" data-calendar-download>{{ ui.icon("external-link") }}Download calendar</a>
+</div>
 <section class="panel"><div class="panel-body py-2">
 {% if listing.open %}
 <ul class="rows todos" data-todos="open">
@@ -25,7 +34,7 @@
   <li class="todo-row" data-todo="{{ t.item_id }}" data-overdue="{{ late|lower }}">
     <div class="row-main">
       <a class="row-title text-base-content" href="/todos/{{ t.item_id }}" data-todo-title>{{ t.title }}</a>
-      <span class="row-meta">{% if t.due %}due {{ t.due.isoformat() }}{% else %}no due date{% endif %}{% if late %} {{ ui.status("fail", "Overdue") }}{% endif %} · {{ scope_name }}{% if t.source != "user" %} · <span class="chip" data-source="{{ t.source }}">from {{ workload_label(t.source) }}</span>{% endif %}</span>
+      <span class="row-meta">{% if t.due %}due {{ t.due.isoformat() }}{% else %}no due date{% endif %}{% if t.repeat %} · <span data-repeats>repeats</span>{% endif %}{% if late %} {{ ui.status("fail", "Overdue") }}{% endif %} · {{ scope_name }}{% if t.source != "user" %} · <span class="chip" data-source="{{ t.source }}">from {{ workload_label(t.source) }}</span>{% endif %}</span>
     </div>
     <form method="post" action="/todos/{{ t.item_id }}/state"><input type="hidden" name="to" value="done"><button type="submit" class="btn btn-sm" data-done>{{ ui.icon("check") }}Done</button></form>
   </li>

@@ -596,6 +596,11 @@ class ScopeService:
             session.add_event(at, "memory", f"{by} deleted {found.kind} {item_id}", str(item_id))
             self._correction(session, found, f"deleted {found.kind} {item_id}", by, at)
 
+    def subtree(self, scope_id: int) -> list[int]:
+        """A scope and its descendants."""
+        self.scope(scope_id)
+        return tree.descendants(scope_id, tree.parents(self.scopes()))
+
     # ── the memory page (MEM-003, MEM-006, MEM-007) ─────────────────────────
     def memory(self, scope_id: int, descendants: bool = False, page: int = 0) -> MemoryView:
         self.scope(scope_id)

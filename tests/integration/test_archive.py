@@ -180,12 +180,37 @@ def test_a_contract_with_an_end_date(s: ArchiveSite) -> None:
         assert session.document_fact(found.item_id) == fact.item_id
         item = session.get_item(fact.item_id)
     assert item is not None and item.source == f"document:{found.item_id}"
-    page = s.client.get("/").text
-    section = re.search(r'data-section="deadlines".*?</section>', page, re.S)
-    assert section is not None and CONTRACT_END in section[0] and "2027-03-01" in section[0]
+    page = s.client.get("/deadlines").text
+    row = re.search(rf'data-deadline="{fact.item_id}" data-state="([a-z]+)"', page)
+    assert row is not None and row[1] == "upcoming"
+    following = s.t.instance.todos.following(fact.item_id)
+    assert [t.title for t in following] == ["Decide on renewal: Energy contract"]
+    (todo,) = following
+    assert todo.due is not None and todo.due.isoformat() == "2027-03-01"
+    assert sorted(s.t.instance.todos.followed_items(todo.item_id)) == sorted(
+        [fact.item_id, found.item_id]
+    )
+    assert [t.item_id for t in s.t.instance.todos.following(found.item_id)] == [todo.item_id]
+
+
+@pytest.mark.spec("TDO-004.b")
+def test_the_contract_is_shown_inline(s: ArchiveSite) -> None:
+    s.site.clock.now = at("2027-01-15")
+    s.client = s.site.logged_in()
+    contract = {
+        "type": "contract",
+        "title": "Energy contract",
+        "date": "2026-03-01",
+        "end_date": "2027-03-01",
+    }
+    found = s.file("Your energy contract", "energy-contract.pdf", pdf("Energy contract"), contract)
     (todo,) = s.t.instance.todos.following(found.item_id)
-    assert todo.title == "Decide on renewal: Energy contract"
-    assert todo.due is not None and todo.due.isoformat() == "2026-12-31"
+    page = s.client.get(f"/todos/{todo.item_id}").text
+    block = re.search(rf'data-followed="{found.item_id}".*?</section>', page, re.S)
+    assert block is not None
+    shown = " ".join(re.sub(r"<[^>]+>", " ", block[0]).split())
+    assert "Energy contract" in shown and "contract" in shown and "2026-03-01" in shown
+    assert f'href="/documents/{found.item_id}"' in block[0]
 
 
 # ── the pages (ARC-005) ─────────────────────────────────────────────────────

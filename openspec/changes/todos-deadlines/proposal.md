@@ -40,6 +40,7 @@ and the parallel `host-launcher` work is changing the image files now.
 - `assistant/subjects`: key labels.
 - `assistant/briefing`: per-todo lead time, and no duplicate deadlines.
 - `documents/archive`: contract todos come from the deadline.
+- `platform/scheduler-jobs`: the daily `deadlines` job.
 
 ## Scenario IDs
 
@@ -63,6 +64,7 @@ and the parallel `host-launcher` work is changing the image files now.
 | BRF-004.b | changed (lead time per todo) |
 | BRF-004.c | new |
 | ARC-004.a | changed (the todo comes from the deadline, due on the end date) |
+| JOB-001.a–c | requirement text only (the `deadlines` job joins the list), scenarios unchanged |
 
 No requirement is removed or renamed.
 

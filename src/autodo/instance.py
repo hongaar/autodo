@@ -30,7 +30,7 @@ from autodo.adapters.storage.local_dir import DRIVER as LOCAL_DIR
 from autodo.adapters.storage.local_dir import LocalDir
 from autodo.core import auth
 from autodo.core.jobs import INTERRUPTED, JobFailed, JobOutcome, JobRunner
-from autodo.core.scheduler import INTERVALS, SWEEP_JOB
+from autodo.core.scheduler import DEADLINES_JOB, INTERVALS, SWEEP_JOB
 from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
 from autodo.ports.jobs import JobHistory
 from autodo.ports.lease import PermanentLease
@@ -43,9 +43,11 @@ if TYPE_CHECKING:
     from autodo.assistant import AssistantService
     from autodo.backups import BackupService
     from autodo.briefing import BriefingService
+    from autodo.calendar_feed import CalendarService
     from autodo.chat import ChatService
     from autodo.core.llm.evals import EvalSets
     from autodo.core.scopes.modules import Module
+    from autodo.deadlines import DeadlineService
     from autodo.llm import LlmService
     from autodo.mail import MailService
     from autodo.ports.llm import ProviderFactory
@@ -428,6 +430,18 @@ class Instance:
         return TodoService(self)
 
     @cached_property
+    def deadlines(self) -> DeadlineService:
+        from autodo.deadlines import DeadlineService
+
+        return DeadlineService(self)
+
+    @cached_property
+    def calendar(self) -> CalendarService:
+        from autodo.calendar_feed import CalendarService
+
+        return CalendarService(self)
+
+    @cached_property
     def archive(self) -> ArchiveService:
         from autodo.adapters.text.pdf import PdfText
         from autodo.archive import ArchiveService
@@ -489,6 +503,8 @@ class Instance:
             work = self.scopes.run_memory_update
         elif job == SWEEP_JOB:
             work = self.mail.sweep
+        elif job == DEADLINES_JOB:
+            work = self.deadlines.check
         else:
             work = self.backups.work(job)
 

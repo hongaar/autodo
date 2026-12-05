@@ -33,7 +33,7 @@ TEXT_LIMIT = 4000
 BODY_KEY = "body"
 CONTRACT_END = "contract.end_date"
 CONTRACT_LEAD_DAYS = 60
-RENEWAL_TITLE = "Decide on renewal: {title}"
+RENEWAL_LABEL = "Decide on renewal"
 AMOUNT = re.compile(r"^\d{1,12}(\.\d{1,2})?$")
 CURRENCY = re.compile(r"^[A-Z]{3}$")
 TITLE_MAX = 200
@@ -45,7 +45,13 @@ class FieldRejected(Exception):
     """A field value that breaks ARC-001. The message names the field and is user-facing."""
 
 
-CONTRACT_KEY = FactKey(CONTRACT_END, ValueType.DATE, lead_days=CONTRACT_LEAD_DAYS, module="archive")
+CONTRACT_KEY = FactKey(
+    CONTRACT_END,
+    ValueType.DATE,
+    lead_days=CONTRACT_LEAD_DAYS,
+    module="archive",
+    label=RENEWAL_LABEL,
+)
 
 
 def minor_units(amount: str, currency: str) -> int:

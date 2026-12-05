@@ -10,7 +10,7 @@ from sqlalchemy import Row, delete, insert, select, update
 from autodo.adapters.sqlite import tables as t
 from autodo.ports.archive import Document, DocumentFields
 from autodo.ports.store import Attribution
-from autodo.ports.todos import Todo, TodoState
+from autodo.ports.todos import DEFAULT_LEAD_DAYS, Repeat, RepeatUnit, Todo, TodoState
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -32,6 +32,15 @@ def _iso(value: date | None) -> str | None:
     return None if value is None else value.isoformat()
 
 
+def _repeat(m: Any) -> Repeat | None:
+    start = _day(m["series_start"])
+    if m["repeat_unit"] is None or start is None:
+        return None
+    return Repeat(
+        RepeatUnit(str(m["repeat_unit"])), int(m["repeat_every"]), start, int(m["series_n"])
+    )
+
+
 def _todo(row: Row[Any]) -> Todo:
     m = row._mapping  # pyright: ignore[reportPrivateUsage]
     created = _dt(m["created_at"])
@@ -47,7 +56,22 @@ def _todo(row: Row[Any]) -> Todo:
         m["call_id"],
         created,
         _dt(m["closed_at"]),
+        int(m["lead_days"]),
+        _repeat(m),
+        m["next_todo"],
+        _dt(m["updated_at"]),
     )
+
+
+def _repeat_values(repeat: Repeat | None) -> dict[str, Any]:
+    if repeat is None:
+        return {"repeat_unit": None, "repeat_every": None, "series_start": None, "series_n": 0}
+    return {
+        "repeat_unit": repeat.unit.value,
+        "repeat_every": repeat.every,
+        "series_start": repeat.start.isoformat(),
+        "series_n": repeat.n,
+    }
 
 
 def _document(row: Row[Any]) -> Document:
@@ -101,6 +125,8 @@ class FollowupStoreMixin:
         source: str,
         call_id: str | None,
         by: Attribution,
+        lead_days: int = DEFAULT_LEAD_DAYS,
+        repeat: Repeat | None = None,
     ) -> None:
         self.c.execute(
             insert(t.todo).values(
@@ -113,6 +139,8 @@ class FollowupStoreMixin:
                 call_id=call_id,
                 updated_at=_ts(by.at),
                 updated_by=by.actor,
+                lead_days=lead_days,
+                **_repeat_values(repeat),
             )
         )
 
@@ -127,7 +155,14 @@ class FollowupStoreMixin:
         return [_todo(r) for r in self.c.execute(query.order_by(t.todo.c.item_id))]
 
     def edit_todo(
-        self, item_id: int, title: str, notes: str | None, due: date | None, by: Attribution
+        self,
+        item_id: int,
+        title: str,
+        notes: str | None,
+        due: date | None,
+        by: Attribution,
+        lead_days: int = DEFAULT_LEAD_DAYS,
+        repeat: Repeat | None = None,
     ) -> None:
         self.c.execute(
             update(t.todo)
@@ -138,6 +173,8 @@ class FollowupStoreMixin:
                 due=_iso(due),
                 updated_at=_ts(by.at),
                 updated_by=by.actor,
+                lead_days=lead_days,
+                **_repeat_values(repeat),
             )
         )
         self.c.execute(update(t.item).where(t.item.c.id == item_id).values(title=title))
@@ -153,6 +190,75 @@ class FollowupStoreMixin:
                 updated_at=_ts(by.at),
                 updated_by=by.actor,
             )
+        )
+
+    def set_next_todo(self, item_id: int, next_todo: int | None) -> None:
+        self.c.execute(
+            update(t.todo).where(t.todo.c.item_id == item_id).values(next_todo=next_todo)
+        )
+
+    # ── deadline todos (TSK-003) ────────────────────────────────────────────
+    def deadline_todos(self) -> dict[int, int | None]:
+        """Every fact that got a deadline todo, with that todo (``None`` once it is gone)."""
+        rows = self.c.execute(select(t.deadline_todo.c.fact_id, t.deadline_todo.c.todo_id))
+        return {int(r[0]): r[1] for r in rows}
+
+    def add_deadline_todo(
+        self, fact_id: int, todo_id: int | None, action_id: int | None, at: datetime
+    ) -> None:
+        self.c.execute(
+            insert(t.deadline_todo).values(
+                fact_id=fact_id, todo_id=todo_id, action_id=action_id, created_at=_ts(at)
+            )
+        )
+
+    def settled_deadlines(self) -> set[int]:
+        """The facts whose deadline todo was already settled once (TSK-005)."""
+        d = t.deadline_todo
+        rows = self.c.execute(select(d.c.fact_id).where(d.c.settled_action_id.is_not(None)))
+        return {int(r[0]) for r in rows}
+
+    def settle_deadline(self, fact_id: int, action_id: int) -> None:
+        self.c.execute(
+            update(t.deadline_todo)
+            .where(t.deadline_todo.c.fact_id == fact_id)
+            .values(settled_action_id=action_id)
+        )
+
+    # ── calendar feeds (CAL-001, CAL-002) ───────────────────────────────────
+    def calendar_feed(self, user: str) -> Row[Any] | None:
+        return self.c.execute(
+            select(t.calendar_feed).where(t.calendar_feed.c.user_name == user)
+        ).first()
+
+    def calendar_feed_by_hash(self, token_hash: str) -> Row[Any] | None:
+        return self.c.execute(
+            select(t.calendar_feed).where(t.calendar_feed.c.token_hash == token_hash)
+        ).first()
+
+    def set_calendar_feed(
+        self, user: str, token_hash: str | None, scope_ids: str | None, at: datetime
+    ) -> None:
+        self.c.execute(delete(t.calendar_feed).where(t.calendar_feed.c.user_name == user))
+        if token_hash is not None:
+            self.c.execute(
+                insert(t.calendar_feed).values(
+                    user_name=user, token_hash=token_hash, scope_ids=scope_ids, created_at=_ts(at)
+                )
+            )
+
+    def set_calendar_scopes(self, user: str, scope_ids: str | None) -> None:
+        self.c.execute(
+            update(t.calendar_feed)
+            .where(t.calendar_feed.c.user_name == user)
+            .values(scope_ids=scope_ids)
+        )
+
+    def calendar_fetched(self, user: str, at: datetime, client: str | None) -> None:
+        self.c.execute(
+            update(t.calendar_feed)
+            .where(t.calendar_feed.c.user_name == user)
+            .values(last_fetch_at=_ts(at), last_fetch_client=client)
         )
 
     # ── documents (ARC) ─────────────────────────────────────────────────────

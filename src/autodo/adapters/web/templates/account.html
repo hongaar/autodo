@@ -17,6 +17,34 @@
   </form>
 </div></section>
 
+<section id="calendar" class="panel" data-section="calendar"><div class="panel-body vstack">
+  <h2 class="section-title">Your calendar</h2>
+  <p class="muted m-0">Show your todos and deadlines in a calendar app on this computer or, when home network access is on, on your phone. The calendar fetches them from this app, so it only updates while the app is running and the device can reach it.</p>
+  {% if calendar_url %}
+  <div class="vstack" data-calendar-url-shown>
+    <label class="field-x"><span class="label-text">Calendar URL: copy it now, it is shown only once</span><input class="input wide" readonly value="{{ calendar_url }}" data-calendar-url></label>
+    <p class="hint m-0">Add it in your calendar app as a subscription (“Subscribe to calendar” or “New calendar from URL”). Your device must trust this app's <a href="/tls">security certificate</a>. Anyone with the URL who can reach this app can read your todos' titles, so keep it to yourself.</p>
+  </div>
+  {% endif %}
+  {% if feed.on %}
+  <p class="m-0" data-calendar-state="on">{{ ui.status("ok", "On") }} {% if feed.last_fetch_at %}Last fetched <span data-calendar-fetched>{{ feed.last_fetch_at.strftime("%Y-%m-%d %H:%M") }}</span> by <span data-calendar-client>{{ feed.last_fetch_client or "?" }}</span>.{% else %}Not fetched yet.{% endif %}</p>
+  <form method="post" action="/account/calendar/areas" class="vstack" data-calendar-areas>
+    <fieldset class="vstack"><legend class="label-text">Areas in the calendar (none ticked: all areas)</legend>
+    {% for s, depth in tree %}<label class="row items-center"><input type="checkbox" class="checkbox checkbox-sm" name="scope_ids" value="{{ s.id }}"{% if feed.scope_ids and s.id in feed.scope_ids %} checked{% endif %}> {{ "· " * depth }}{{ s.name }}</label>{% endfor %}
+    </fieldset>
+    <div><button type="submit" class="btn btn-sm">Save areas</button></div>
+  </form>
+  <div class="row">
+    <form method="post" action="/account/calendar"><input type="hidden" name="to" value="new"><button type="submit" class="btn btn-sm" data-calendar-new>New URL</button></form>
+    <form method="post" action="/account/calendar"><input type="hidden" name="to" value="off"><button type="submit" class="btn btn-sm btn-ghost" data-calendar-off>Turn off</button></form>
+  </div>
+  <p class="hint m-0">A new URL stops the old one from working. For a calendar that can't reach this app, such as one on the internet, <a href="/todos.ics">download the calendar</a> and import it.</p>
+  {% else %}
+  <p class="m-0" data-calendar-state="off">{{ ui.status("none", "Off") }}</p>
+  <form method="post" action="/account/calendar"><input type="hidden" name="to" value="on"><button type="submit" class="btn btn-primary btn-sm" data-calendar-on>Turn on</button></form>
+  {% endif %}
+</div></section>
+
 <section id="password" class="panel"><div class="panel-body">
   <h2 class="section-title">Your password</h2>
   <form method="post" action="/account/password" class="vstack">
