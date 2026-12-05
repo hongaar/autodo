@@ -71,5 +71,6 @@ point it at a real instance's volumes.
 ## Rolling back
 
 An image refuses to start on state written by a newer version, and exits with status 3. To go back, restore
-the backup taken before the upgrade with the older image (see [restore.md](restore.md)), or use the launcher's
-rollback once it ships.
+the backup taken before the upgrade with the older image (see [restore.md](restore.md)), or run
+`autodo rollback`, which restores the state copied before the last upgrade and starts the previous image.
+`autodo upgrade` does that on its own when the new version doesn't become healthy.

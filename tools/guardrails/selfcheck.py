@@ -301,6 +301,8 @@ def check_devcontainer(root: Path) -> list[str]:
 # ── DEV-001 dev compose stack ───────────────────────────────────────────────
 
 DEV_COMPOSE = "compose.dev.yaml"
+DEV_PROJECT = "autodo-dev"
+DEV_PORT = "127.0.0.1:8444:8443"
 DEV_SERVICE = "app"
 COMPOSE_FORBIDDEN = (
     "autodo-data",
@@ -365,6 +367,8 @@ def check_dev_compose(root: Path) -> list[str]:
             host_mounts.append((source, dest, mode))
         elif dest == "/state":
             state_volume = True
+            if not source.startswith(DEV_PROJECT):
+                problems.append(f"{rel}: the /state volume must be named {DEV_PROJECT}-*")
     sources = [s for s, _, _ in host_mounts]
     if len(host_mounts) != 1 or not sources[0].rstrip("/").startswith("./src"):
         problems.append(f"{rel}: the only host path mounted must be ./src (found {sources})")
@@ -382,9 +386,17 @@ def check_dev_compose(root: Path) -> list[str]:
         environment = cast(dict[str, object], raw_environment)
     if str(environment.get("AUTODO_DEV_RELOAD")) != "1":
         problems.append(f"{rel}: the {DEV_SERVICE} service must set AUTODO_DEV_RELOAD=1")
-    for port in cast(list[object], service.get("ports") or []):
-        if not str(port).startswith("127.0.0.1:"):
+    ports = [str(port) for port in cast(list[object], service.get("ports") or [])]
+    for port in ports:
+        if not port.startswith("127.0.0.1:"):
             problems.append(f"{rel}: port {port} must be published on 127.0.0.1 only")
+    if ports != [DEV_PORT]:
+        problems.append(
+            f"{rel}: the {DEV_SERVICE} service must publish exactly {DEV_PORT} "
+            f"(the launcher's instance uses 8443), found {ports}"
+        )
+    if config.get("name") != DEV_PROJECT:
+        problems.append(f"{rel}: the project must be named `{DEV_PROJECT}`")
     return problems
 
 

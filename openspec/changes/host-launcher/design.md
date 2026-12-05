@@ -7,8 +7,9 @@ involved, and `src/autodo` does not change.
 
 ### D1 Files and language
 `launcher/install.sh` and `launcher/autodo`, POSIX `sh` only (`dash` is the reference shell; no bashisms, no
-`local` beyond what `dash` accepts, no arrays). A new gate step runs `shellcheck --shell=sh` (from the
-`shellcheck-py` dev dependency, so nothing is installed system-wide) and `dash -n` on both files. The site build
+`local`, no arrays). A pre-commit hook (so the existing `pre-commit` gate) runs `shellcheck --shell=sh` from
+the `shellcheck-py` dev dependency, so nothing is installed system-wide; the contract tests run both scripts
+under `dash`. The site build
 (WWW-006) already serves them byte-for-byte once both exist.
 
 ### D2 Where it reads from

@@ -41,7 +41,10 @@ def test_repository_compose_file_passes() -> None:
         ("      - autodo-dev-state:/state\n", "      - ./dev-state:/state\n", "only host path"),
         ("      - autodo-dev-state:/state\n", "", "/state must be a named volume"),
         ('AUTODO_DEV_RELOAD: "1"', 'AUTODO_DEV_RELOAD: "0"', "AUTODO_DEV_RELOAD=1"),
-        ('"127.0.0.1:8443:8443"', '"8443:8443"', "127.0.0.1 only"),
+        ('"127.0.0.1:8444:8443"', '"8444:8443"', "127.0.0.1 only"),
+        ('"127.0.0.1:8444:8443"', '"127.0.0.1:8443:8443"', "launcher's instance uses 8443"),
+        ("name: autodo-dev\n", "name: autodo\n", "project must be named `autodo-dev`"),
+        ("      - autodo-dev-state:/state\n", "      - state:/state\n", "named autodo-dev-*"),
         ("./src/autodo:", "./:", "only host path mounted must be ./src"),
     ],
 )
@@ -179,7 +182,7 @@ def test_starting_the_stack(tmp_path: Path) -> None:
     compose = f"compose -f {ROOT / 'compose.dev.yaml'}"
     assert calls[0] == f"{compose} up -d --build"
     assert f"{compose} exec -T app autodo healthcheck" in calls
-    assert "https://localhost:8443/" in result.stdout
+    assert "https://localhost:8444/" in result.stdout
     assert f"setup token: {FAKE_TOKEN}" in result.stdout
 
 

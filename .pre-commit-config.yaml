@@ -39,3 +39,8 @@ repos:
         entry: uv run python -m tools.spec_trace --static
         pass_filenames: false
         files: '^(openspec/|tests/)'
+      - id: shellcheck-launcher
+        name: shellcheck (POSIX sh launcher, platform/launcher)
+        language: system
+        entry: uv run shellcheck --shell=sh
+        files: '^launcher/'

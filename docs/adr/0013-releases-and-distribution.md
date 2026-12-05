@@ -70,15 +70,20 @@ supports docker and podman on Linux and WSL2. Native Windows (`wslc`) and macOS 
 | `curl -fsSL https://autodo.now/install.sh \| sh` | Checks the runtime, installs the launcher, then runs `autodo install` |
 | `autodo install [--channel stable\|next] [--port 8443] [--lan]` | Pulls the image by digest, creates the `autodo-state` volume, runs container `autodo` with `--restart unless-stopped`, waits for health, prints the URL and the setup token |
 | `autodo status` / `logs` / `start` / `stop` / `open` | What they say |
-| `autodo upgrade [--check] [--to X.Y.Z]` | Shows the changelog between versions. Then: stop, copy `autodo-state` to `autodo-state-pre-<old version>` (last two kept), run the new digest with the same flags, wait for health, and on failure restore the copy and the old digest automatically |
+| `autodo upgrade [--check]` | Shows the versions and the changelog link. Then: stop, copy `autodo-state` to `autodo-state-pre-<old version>` (last two kept), run the new digest with the same flags, wait for health, and on failure restore the copy and the old digest automatically |
 | `autodo rollback` | Restores the last pre-upgrade copy and its image |
 | `autodo uninstall [--purge]` | Removes the container, images and launcher. Keeps the volume unless `--purge`, which asks the user to type the instance name and reminds them that only a backup and the recovery key bring the data back |
-| `autodo self-update` | Replaces the launcher with the checksummed one from `releases.json` |
+| `autodo self-update` | Replaces the launcher with the one on the site, checked against `SHA256SUMS` |
 
-- The launcher keeps its settings (channel, port, LAN, extra mounts, runtime) in `~/.config/autodo/launcher.env`,
+- The launcher keeps its settings (channel, port, LAN, extra mounts, runtime) in `~/.config/autodo/<instance>.env` (`autodo.env` by default),
   so an upgrade recreates the container with the same flags.
 - The update check is the launcher's, on the host, when the user runs it. **The app itself makes no update
   calls** (P1). It only shows its own version and the bundled changelog.
+- Amended by change `host-launcher`: `upgrade --to X.Y.Z` is deferred (`releases.json` lists only the newest
+  digest per channel); `self-update` checks `SHA256SUMS` rather than `launcher_sha256`, because the site serves one
+  launcher for both channels (`launcher_sha256` stays in `release.json` as the record of what shipped); the launcher
+  labels what it creates (`now.autodo.launcher=<instance>`) and touches nothing else; the e2e test is
+  `scripts/launcher-e2e`, run by CI on the freshly built image.
 - Tests are pytest, like everything else. A fake `docker` on `PATH` records each invocation, and contract tests
   prove the launcher calls only the declared runtime subcommands and never touches a volume it did not create.
   One slow e2e test runs install, upgrade, failed-upgrade rollback and uninstall against real docker in CI.

@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -230,19 +231,24 @@ def previous_release(version: Version, tags: Sequence[str]) -> Version | None:
 
 
 IMAGE = "ghcr.io/hongaar/autodo"
+LAUNCHER = Path("launcher/autodo")
 _DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
-def release_json(version: Version, digest: str, published: date) -> str:
-    """The ``release.json`` asset of a GitHub Release (REL-005.d)."""
+def release_json(version: Version, digest: str, published: date, launcher: Path) -> str:
+    """The ``release.json`` asset of a GitHub Release (REL-005.d), with the launcher's SHA-256."""
     if not _DIGEST.match(digest):
         raise ReleaseError(f"{digest!r} is not an image digest (sha256:<64 hex>)")
+    try:
+        launcher_sha256 = hashlib.sha256(launcher.read_bytes()).hexdigest()
+    except FileNotFoundError as exc:
+        raise ReleaseError(f"{launcher}: the launcher is missing") from exc
     body = {
         "version": str(version),
         "channel": version.channel,
         "image": IMAGE,
         "digest": digest,
-        "launcher_sha256": None,
+        "launcher_sha256": launcher_sha256,
         "published": published.isoformat(),
     }
     return json.dumps(body, indent=2) + "\n"

@@ -24,7 +24,7 @@
 - **THEN** it SHALL exit non-zero and say that macOS is not supported yet, and install nothing
 
 ### Requirement: LCH-002 The launcher only drives the runtime
-The launcher SHALL invoke only the runtime subcommands `info`, `pull`, `image inspect`, `image rm`, `volume create`, `volume inspect`, `volume rm`, `run`, `start`, `stop`, `rm`, `logs`, `inspect` and `exec <instance> autodo healthcheck`. It SHALL never pass `--privileged`, host networking or PID namespaces, a runtime socket, or a host path other than the backup folder the user named.
+The launcher SHALL invoke only the runtime subcommands `info`, `pull`, `image inspect`, `image rm`, `volume create`, `volume inspect`, `volume ls`, `volume rm`, `run`, `start`, `stop`, `rm`, `logs`, `inspect` and `exec <instance> autodo healthcheck`. It SHALL never pass `--privileged`, host networking or PID namespaces, a runtime socket, or a host path other than the backup folder the user named.
 
 #### Scenario: LCH-002.a Only declared runtime calls
 - **GIVEN** a fake runtime that records every invocation

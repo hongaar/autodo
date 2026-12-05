@@ -78,7 +78,7 @@ None for the app. Host-side, run by the user: `autodo.now` and `ghcr.io`, as ADR
 
 ## Impact
 - New: `launcher/install.sh`, `launcher/autodo`, `tests/contract/launcher/` (fake runtime on `PATH`),
-  `tests/e2e/test_launcher_docker.py` (slow), a `shellcheck`/`sh -n` gate step for `launcher/`.
+  `tests/e2e/test_launcher_docker.py` (slow), a `shellcheck` pre-commit hook for `launcher/`.
 - Changed: `compose.dev.yaml`, `scripts/dev`, `tools/release` (`release-json` takes the launcher checksum),
   `release.yml` publish job, `README.md`, `docs/runbooks/container.md`, ADR 0013, `docs/capabilities.md`
   (LCH living), `changelog.d/host-launcher.md`.
