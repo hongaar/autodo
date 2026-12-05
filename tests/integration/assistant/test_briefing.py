@@ -98,6 +98,7 @@ def test_waiting_work(rig: Rig) -> None:
 def test_deadlines_within_and_outside_the_lead_time(rig: Rig) -> None:
     rig.claimed.clock.now = datetime(2027, 2, 10, 9, 0, tzinfo=UTC)
     household = scope(rig)
+    level(rig, household.id, "todo.create", "off")  # deadlines without todos (BRF-004.c)
     for name, kind, due in (
         ("Family car", "car", "2027-03-01"),
         ("Jan Jansen", "person", "2027-06-01"),

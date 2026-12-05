@@ -149,7 +149,8 @@ EXAMPLE = Module(
         ),
     ),
     keys=(
-        FactKey("example.expiry", ValueType.DATE, lead_days=30),
+        FactKey("example.expiry", ValueType.DATE, lead_days=30, label="Example expires"),
+        FactKey("example.review", ValueType.DATE, lead_days=30),
         FactKey("example.plate", ValueType.TEXT, identifying=True, redacted=True),
     ),
     matchers=(Matcher("example.exact", ABOUT, exact),),

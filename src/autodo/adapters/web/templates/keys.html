@@ -9,7 +9,7 @@
   {% for k in keys %}
   <li class="key" data-key="{{ k.name }}" id="key-{{ k.name }}">
     <div class="row-main"><span class="row-title">{{ k.name }}</span>
-      <span class="row-meta">a <span class="type">{{ k.value_type.value }}</span> · private: <span class="sensitive">{{ "always" if k.always_sensitive else ("yes" if k.sensitive else "no") }}</span> · identifies: <span class="identifying">{{ "yes" if k.identifying else "no" }}</span> · hidden from cloud AI: <span class="redacted">{{ "yes" if k.redacted else "no" }}</span> · deadline: <span class="deadline">{% if k.lead_days is not none %}{{ k.lead_days }} days ahead{% else %}–{% endif %}</span> · from <span class="module">{{ module_label(k.module) }}</span></span></div>
+      {% if k.label %}<span class="key-label" data-key-label>{{ k.label }}</span> {% endif %}<span class="row-meta">a <span class="type">{{ k.value_type.value }}</span> · private: <span class="sensitive">{{ "always" if k.always_sensitive else ("yes" if k.sensitive else "no") }}</span> · identifies: <span class="identifying">{{ "yes" if k.identifying else "no" }}</span> · hidden from cloud AI: <span class="redacted">{{ "yes" if k.redacted else "no" }}</span> · deadline: <span class="deadline">{% if k.lead_days is not none %}{{ k.lead_days }} days ahead{% else %}–{% endif %}</span> · from <span class="module">{{ module_label(k.module) }}</span></span></div>
   </li>
   {% else %}
   <li class="muted">No kinds of facts yet. Features add them.</li>

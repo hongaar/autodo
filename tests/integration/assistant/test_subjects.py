@@ -150,7 +150,7 @@ def test_kind_names_carry_no_behaviour(rig: Rig) -> None:
         dates.append(
             [
                 (d.subject_name, d.due.isoformat(), d.overdue)
-                for d in subjects(rig).deadlines()
+                for d in rig.instance.deadlines.deadlines()
                 if d.subject_id == car
             ]
         )

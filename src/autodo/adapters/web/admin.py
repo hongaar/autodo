@@ -17,6 +17,7 @@ from autodo.adapters.web.wizard import sheet_for
 from autodo.assistant import NUMBERS, RAISE_TOOL
 from autodo.assistant import ActionRefused as Refused
 from autodo.backups import TargetRejected
+from autodo.calendar_feed import FeedRefused
 from autodo.core import auth
 from autodo.core.health import Status
 from autodo.core.vault import Header, group_matches
@@ -434,13 +435,27 @@ def routes(app: FastAPI, web: Web) -> None:
 
     # ── your account (UIX-006) ──────────────────────────────────────────────
     def account_page(request: Request, who: Viewer, code: int = 200, **values: object) -> Response:
-        return web.render(request, "account.html", code, viewer=who, **values)
+        return web.render(
+            request,
+            "account.html",
+            code,
+            viewer=who,
+            feed=instance.calendar.status(who.user_name),
+            tree=instance.scopes.tree(),
+            base=str(request.base_url).rstrip("/"),
+            **values,
+        )
 
     @app.get("/account")
     def account(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], saved: str = ""
     ) -> Response:
-        notices = {"theme": "Appearance saved.", "password": "Your password is changed."}
+        notices = {
+            "theme": "Appearance saved.",
+            "password": "Your password is changed.",
+            "calendar-off": "The calendar feed is off. Its URL no longer works.",
+            "calendar-areas": "The calendar feed's areas are saved.",
+        }
         return account_page(request, who, notice=notices.get(saved))
 
     @app.post("/account/theme")
@@ -456,6 +471,35 @@ def routes(app: FastAPI, web: Web) -> None:
         if back_to.startswith("/") and not back_to.startswith("//") and back_to != "/account":
             return back(back_to)
         return back("/account?saved=theme")
+
+    # ── the calendar feed (CAL-001) ─────────────────────────────────────────
+    @app.post("/account/calendar")
+    def calendar_feed_change(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        to: Annotated[str, Form()] = "",
+    ) -> Response:
+        if to == "off":
+            instance.calendar.turn_off(who.user_name)
+            return back("/account?saved=calendar-off#calendar")
+        if to not in ("on", "new"):
+            raise StarletteHTTPException(400)
+        token = instance.calendar.new_url(who.user_name)
+        url = f"{str(request.base_url).rstrip('/')}/calendar/{token}.ics"
+        return account_page(request, who, calendar_url=url, notice="Copy the calendar URL now.")
+
+    @app.post("/account/calendar/areas")
+    def calendar_feed_areas(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        scope_ids: Annotated[list[str] | None, Form()] = None,
+    ) -> Response:
+        chosen = [int(i) for i in scope_ids or [] if i.isdigit()]
+        try:
+            instance.calendar.set_scopes(who.user_name, chosen)
+        except FeedRefused as exc:
+            return account_page(request, who, 400, message=sentence(str(exc)))
+        return back("/account?saved=calendar-areas#calendar")
 
     @app.post("/account/password")
     def set_own_password(  # pyright: ignore[reportUnusedFunction]

@@ -7,7 +7,7 @@ Runs autodo's recurring work (inbox scans, backups, checks and drills) unattende
 ## Requirements
 
 ### Requirement: JOB-001 Job runs are recorded
-The jobs SHALL be `backup`, `backup-check`, `drill`, `memory-update` (MEM-005) and `mail-sweep` (MIN-002). Each run, whether the scheduler (CTR-006) or a user (JOB-005) started it, SHALL be recorded with the job name, actor `job:<name>`, the instance, the user who started it if any, start and finish times in UTC, status (`succeeded`, `failed` or `skipped`) and a message. Records the job creates SHALL carry the same actor.
+The jobs SHALL be `backup`, `backup-check`, `drill`, `memory-update` (MEM-005), `mail-sweep` (MIN-002) and `deadlines` (TSK-003, TSK-005). Each run, whether the scheduler (CTR-006) or a user (JOB-005) started it, SHALL be recorded with the job name, actor `job:<name>`, the instance, the user who started it if any, start and finish times in UTC, status (`succeeded`, `failed` or `skipped`) and a message. Records the job creates SHALL carry the same actor.
 
 #### Scenario: JOB-001.a A successful run
 - **WHEN** a `backup` run completes

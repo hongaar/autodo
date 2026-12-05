@@ -201,7 +201,13 @@ def mail_pages(ids: Ids) -> list[str]:
 
 
 def followup_pages(ids: Ids) -> list[str]:
-    return ["/todos", f"/todos/{ids.todo}", "/documents", f"/documents/{ids.document}"]
+    return [
+        "/todos",
+        f"/todos/{ids.todo}",
+        "/deadlines",
+        "/documents",
+        f"/documents/{ids.document}",
+    ]
 
 
 def inventory(ids: Ids) -> list[str]:
@@ -223,6 +229,8 @@ NOT_PAGES = {
     "/chat/history",  # the chat panel's history (CHT-009)
     "/mail/{raw}/attachments/{index}",  # a file download (MIN-008.a)
     "/documents/{raw}/file",  # a file download (ARC-005)
+    "/calendar/{name}",  # the calendar feed, for calendar apps (CAL-002)
+    "/todos.ics",  # the calendar download (CAL-004)
 }
 
 # Templated routes and the inventory entry that stands for each.

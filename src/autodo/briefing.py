@@ -11,9 +11,9 @@ from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from autodo.assistant import RAISE_TOOL, ActionView
-from autodo.core.assistant.subjects import Deadline
 from autodo.core.assistant.tools import Level
 from autodo.core.jobs import JobStatus
+from autodo.core.todos.deadlines import Deadline
 from autodo.core.todos.rules import overdue
 from autodo.ports.assistant import ASSISTANT, Question, State
 from autodo.ports.llm import Connection
@@ -53,7 +53,7 @@ class DeadlineRow:
 
 @dataclass(frozen=True, slots=True)
 class TodoRow:
-    """An open todo due within 7 days (BRF-004)."""
+    """An open todo whose lead time has started (BRF-004, TDO-006)."""
 
     todo: Todo
     scope: str
@@ -104,6 +104,15 @@ def _due(row: DeadlineRow | TodoRow) -> date:
 class BriefingService:
     def __init__(self, instance: Instance) -> None:
         self.instance = instance
+
+    def _deadlines(self, names: dict[int, str]) -> list[DeadlineRow]:
+        """Deadlines that came up; one with an open todo is listed as that todo (BRF-004.c)."""
+        with_todo = self.instance.deadlines.open_todos()
+        return [
+            DeadlineRow(d, names.get(d.scope_id, "?"))
+            for d in self.instance.deadlines.deadlines()
+            if d.up and d.fact_id not in with_todo
+        ]
 
     def visit(self, user: str) -> Briefing:
         """Build the briefing of ``user`` and record the visit (BRF-001, BRF-002)."""
@@ -170,7 +179,7 @@ class BriefingService:
             unreachable,
             [Waits(w, s.count, s.last_reason) for w, s in sorted(waits.items()) if s.count],
             failed,
-            [DeadlineRow(d, names.get(d.scope_id, "?")) for d in instance.subjects.deadlines(now)],
+            self._deadlines(names),
             sorted(counts.items()),
             raises,
             questions,

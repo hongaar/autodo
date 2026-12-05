@@ -1,0 +1,6 @@
+{# Lead time and recurrence of a todo (TDO-006, TDO-007); `f` holds the values to show. #}
+<label class="field-x"><span class="label-text">Remind me (days before)</span><input name="lead_days" type="number" min="0" max="365" class="input w-28" value="{{ f.get('lead_days', '') }}" placeholder="7" data-lead-days></label>
+<label class="field-x"><span class="label-text">Repeat</span><select name="repeat" class="select w-40" data-repeat>
+  {% for value, word in [("", "Does not repeat"), ("day", "Every … days"), ("week", "Every … weeks"), ("month", "Every … months"), ("year", "Every … years")] %}<option value="{{ value }}"{% if f.get('repeat', '') == value %} selected{% endif %}>{{ word }}</option>{% endfor %}
+</select></label>
+<label class="field-x"><span class="label-text">Every</span><input name="every" type="number" min="1" max="99" class="input w-24" value="{{ f.get('every', '') or 1 }}" data-every></label>

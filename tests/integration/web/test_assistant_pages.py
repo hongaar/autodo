@@ -102,8 +102,8 @@ def test_keys_are_listed(site: Site) -> None:
     expiry = text(block(page, "key", "example.expiry"))
     plate = text(block(page, "key", "example.plate"))
     assert expiry == (
-        "example.expiry a date · private: no · identifies: no · hidden from cloud AI: no"
-        " · deadline: 30 days ahead · from Example"
+        "example.expiry Example expires a date · private: no · identifies: no"
+        " · hidden from cloud AI: no · deadline: 30 days ahead · from Example"
     )
     assert plate == (
         "example.plate a text · private: no · identifies: yes · hidden from cloud AI: yes"

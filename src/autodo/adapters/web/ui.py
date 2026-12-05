@@ -247,6 +247,7 @@ _SIDEBAR_PREFIXES = {
     "/proposals": "proposals",
     "/mail": "mail",
     "/todos": "todos",
+    "/deadlines": "todos",
     "/documents": "documents",
     "/subjects": "subjects",
     "/items": "subjects",
@@ -469,6 +470,7 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Reads their name, facts and who or what they relate to.",
     ),
     "todo.create": ("Add a todo", "Optionally with a due date and what it follows up."),
+    "todo.done": ("Mark a todo done", "For example when a deadline's date was renewed."),
 }
 """A plain label and a one-line description for every tool (UIX-003.c, design D7)."""
 
@@ -503,6 +505,7 @@ JOBS: Mapping[str, str] = {
     "restore-drill": "Test restore",
     "memory-update": "Learn from what happened",
     "mail-sweep": "Fetch new mail",
+    "deadlines": "Turn deadlines into todos",
     "evals": "Model tests",
     "llm.evals": "Model tests",
 }

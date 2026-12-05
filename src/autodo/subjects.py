@@ -17,12 +17,9 @@ from autodo.adapters.sqlite.store import SqliteSession
 from autodo.core.assistant.keys import FactKey, KeyRejected, normalise, parse_value
 from autodo.core.assistant.links import ABOUT, CONFIRMED, PROPOSED, SUBJECT_KIND, LinkRejected
 from autodo.core.assistant.subjects import (
-    Deadline,
-    KeyedValue,
     SubjectRejected,
     check_kind,
     check_name,
-    deadlines,
     label_for,
 )
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
@@ -206,7 +203,14 @@ class SubjectService:
             name = subject.title if subject else "?"
             shown = "a sensitive fact" if fact.sensitive else f"the fact “{fact.text}”"
             session.add_event(at, "memory", f"{by} added {shown} about {name}", name)
+        if key:
+            self.instance.deadlines.check()
         return item_id
+
+    def _after_facts(self, _call: Call, result: Mapping[str, Any]) -> None:
+        """Keyed facts may be deadlines that came up, or replace one (TSK-003, TSK-005)."""
+        if result.get("facts"):
+            self.instance.deadlines.check()
 
     # ── subjects (SBJ-001, SBJ-005, SBJ-006) ────────────────────────────────
     def subject(self, subject_id: int) -> Subject:
@@ -649,26 +653,6 @@ class SubjectService:
                 found.append(KnownValue(label_for(subject.kind), fact.value))
         return found
 
-    def deadlines(self, today: datetime | None = None) -> list[Deadline]:
-        """Keyed dates whose lead time has started (BRF-004)."""
-        with self._session() as session:
-            facts = session.keyed_facts()
-            subjects = {s.item_id: s for s in session.subjects()}
-        values = [
-            KeyedValue(
-                f.item_id,
-                f.anchor_id if f.anchor_kind == SUBJECT_ANCHOR else None,
-                subjects[f.anchor_id].name if f.anchor_id in subjects else f.text,
-                f.scope_id,
-                f.fact_key or "",
-                f.value or "",
-            )
-            for f in facts
-            if f.anchor_kind != SUBJECT_ANCHOR or f.anchor_id in subjects
-        ]
-        day = (today or self.instance.clock()).date()
-        return deadlines(values, self.assistant.keys.keys, day)
-
     # ── tools (design D1) ───────────────────────────────────────────────────
     def _read_subject(self, call: Call) -> dict[str, Any]:
         session: SqliteSession = call.session
@@ -721,6 +705,7 @@ class SubjectService:
             run: Callable[[Call], dict[str, Any]],
             inverse: Callable[[Call, Mapping[str, Any]], None],
             describe: Callable[[Call], str],
+            after: Callable[[Call, Mapping[str, Any]], None] | None = None,
         ) -> Tool:
             return Tool(
                 name,
@@ -732,6 +717,7 @@ class SubjectService:
                 default_level=Level.ACT,
                 inverse=inverse,
                 describe=describe,
+                after=after,
             )
 
         def read(name: str, description: str, schema: dict[str, Any], run: Any) -> Tool:
@@ -770,6 +756,7 @@ class SubjectService:
                 run=self._run_create,
                 inverse=self._undo_create,
                 describe=lambda c: f"create {c.inputs['kind']} {c.inputs['name']}",
+                after=self._after_facts,
             ),
             act(
                 "subject.merge",
