@@ -1,4 +1,12 @@
-## ADDED Requirements
+# tasks/deadlines Specification
+
+## Purpose
+
+Dates the assistant keeps an eye on (ADR 0011): every current fact whose well-known key has a deadline
+rule is a deadline, derived when read. When one comes up it gets one todo through the executor, and a
+new value settles the old todo (P16). No behaviour depends on a subject kind's or scope's name (P11).
+
+## Requirements
 
 ### Requirement: TSK-001 Deadlines
 Every current fact with a date value whose well-known key has a deadline rule (SBJ-002) SHALL be a deadline, derived when read: its date, anchor (subject or scope), key label (or the key), scope and source item. Its state SHALL be `overdue` when the date has passed, `upcoming` when the date minus the lead time is today or earlier, otherwise `later`. No behaviour SHALL depend on a subject kind's or scope's name.

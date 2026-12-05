@@ -1,4 +1,12 @@
-## ADDED Requirements
+# tasks/calendar-export Specification
+
+## Purpose
+
+Todos and deadlines in the user's own calendar app: a personal iCalendar feed at an unguessable URL,
+served only by the app's own HTTPS server (P1), and a download for import. The feed holds titles and
+dates only, never notes, mail content or sensitive facts (P5).
+
+## Requirements
 
 ### Requirement: CAL-001 A personal feed URL
 Each user SHALL be able to turn a calendar feed on for themselves in their settings. Turning it on, or asking for a new URL, SHALL create a URL holding a random token of at least 128 bits, shown once; only a hash of the token SHALL be stored. An unknown token, the token of a feed that is off, and a replaced token SHALL all get `404`. Each of these changes SHALL be audited.
