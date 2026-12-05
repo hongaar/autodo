@@ -9,6 +9,7 @@ from pathlib import Path
 
 from autodo.core.release import InvalidVersionError, Version
 from tools.release import (
+    LAUNCHER,
     ReleaseError,
     branch_changes,
     channel_tags,
@@ -43,7 +44,9 @@ def main(argv: list[str]) -> int:
             print(release_notes(ROOT, Version.parse(rest[0])), end="")
             return 0
         if command == "release-json" and len(rest) == 2:
-            print(release_json(Version.parse(rest[0]), rest[1], date.today()), end="")
+            print(
+                release_json(Version.parse(rest[0]), rest[1], date.today(), ROOT / LAUNCHER), end=""
+            )
             return 0
         if command == "channel" and len(rest) == 1:
             print(Version.parse(rest[0]).channel)

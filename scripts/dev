@@ -74,7 +74,7 @@ dev_up() {
     sleep 2
     waited=$((waited + 2))
   done
-  echo "dashboard: https://localhost:8443/"
+  echo "dashboard: https://localhost:8444/"
   local token
   token="$(compose logs --no-color app 2>/dev/null | grep -o 'setup token: .*' | tail -n 1 || true)"
   if [[ -n "$token" ]]; then

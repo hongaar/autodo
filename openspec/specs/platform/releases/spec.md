@@ -93,7 +93,7 @@ Every change to a living spec SHALL come with a changelog fragment `changelog.d/
 
 #### Scenario: REL-005.d Each release describes itself in release.json
 - **WHEN** the publish job creates the GitHub Release for `1.1.0`
-- **THEN** it SHALL upload a `release.json` asset with `version` `1.1.0`, `channel` `stable`, `image` `ghcr.io/hongaar/autodo`, the pushed `digest` (`sha256:…`), `launcher_sha256` (null until a launcher ships) and the `published` date
+- **THEN** it SHALL upload a `release.json` asset with `version` `1.1.0`, `channel` `stable`, `image` `ghcr.io/hongaar/autodo`, the pushed `digest` (`sha256:…`), `launcher_sha256` (the SHA-256 of `launcher/autodo` at the released commit) and the `published` date
 
 #### Scenario: REL-005.c Release notes come from the changelog
 - **GIVEN** a `CHANGELOG.md` with sections `1.1.0` and `1.0.0`

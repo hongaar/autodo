@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import date
 from pathlib import Path
@@ -140,19 +141,33 @@ def test_the_site_job_may_deploy_pages(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("REL-005.d")
-def test_release_json_describes_the_release() -> None:
-    body = json.loads(release_json(Version.parse("1.1.0"), DIGEST, date(2027, 1, 4)))
+def test_release_json_describes_the_release(tmp_path: Path) -> None:
+    launcher = tmp_path / "autodo"
+    launcher.write_bytes(b"#!/bin/sh\n# synthetic launcher\n")
+    body = json.loads(release_json(Version.parse("1.1.0"), DIGEST, date(2027, 1, 4), launcher))
     assert body == {
         "version": "1.1.0",
         "channel": "stable",
         "image": IMAGE,
         "digest": DIGEST,
-        "launcher_sha256": None,
+        "launcher_sha256": hashlib.sha256(launcher.read_bytes()).hexdigest(),
         "published": "2027-01-04",
     }
     assert IMAGE == "ghcr.io/hongaar/autodo"
     with pytest.raises(ReleaseError):
-        release_json(Version.parse("1.1.0"), "latest", date(2027, 1, 4))
+        release_json(Version.parse("1.1.0"), "latest", date(2027, 1, 4), launcher)
+    with pytest.raises(ReleaseError, match="launcher is missing"):
+        release_json(Version.parse("1.1.0"), DIGEST, date(2027, 1, 4), tmp_path / "nope")
+
+
+@pytest.mark.spec("REL-005.d")
+def test_the_cli_records_the_repository_launcher(capsys: pytest.CaptureFixture[str]) -> None:
+    from tools.release.__main__ import main
+
+    assert main(["release-json", "1.1.0", DIGEST]) == 0
+    body = json.loads(capsys.readouterr().out)
+    want = hashlib.sha256((REPO_ROOT / "launcher" / "autodo").read_bytes()).hexdigest()
+    assert body["launcher_sha256"] == want
 
 
 @pytest.mark.spec("REL-005.d")
