@@ -11,7 +11,7 @@ import os
 import sys
 from collections.abc import Sequence
 
-from autodo import __version__
+from autodo import running_version
 from autodo.adapters.container.layout import ContainerLayout
 from autodo.config import DataDirInsideRepoError, checked_data_dir
 from autodo.core.redaction import SecretRedactingFilter
@@ -51,10 +51,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"autodo: error: {exc}", file=sys.stderr)
         return EXIT_USAGE
     if args.version:
-        print(f"autodo {__version__}")
+        print(f"autodo {running_version()}")
         return EXIT_OK
     if args.command is None:
-        print(f"autodo {__version__} (data dir: {data_dir})")
+        print(f"autodo {running_version()} (data dir: {data_dir})")
         return EXIT_OK
 
     from autodo import runtime

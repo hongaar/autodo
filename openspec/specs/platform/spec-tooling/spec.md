@@ -125,7 +125,7 @@ The trace tool SHALL print a human-readable report with counts per category. Wit
 - **THEN** the exit code SHALL be 2, and it SHALL be 1 when only traceability findings exist
 
 ### Requirement: SPT-008 Single gate command
-The gate command SHALL run every project gate, report each one's result, and exit non-zero if any gate failed. The gates are lint, format check, type check, import contract, tests with results, trace with results, spec validation and pre-commit.
+The gate command SHALL run every project gate, report each one's result, and exit non-zero if any gate failed. The gates are lint, format check, type check, import contract, tests with results, trace with results, spec validation, the changelog check (REL-003) and pre-commit.
 
 #### Scenario: SPT-008.a All gates pass
 - **WHEN** every gate succeeds

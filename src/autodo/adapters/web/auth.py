@@ -5,8 +5,11 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse, Response
 
+from autodo import running_version
 from autodo.adapters.web.app import COOKIE, Viewer, Web, logged_in
+from autodo.core.release import NEWER_DATABASE
 from autodo.instance import ActionRefused, LoginFailed, LoginLocked
+from autodo.ports.store import NewerDatabase
 
 INVALID_LOGIN = "Invalid user name or password"
 LOCKED_LOGIN = "Too many failed logins for this user name. Try again later."
@@ -37,6 +40,9 @@ def routes(app: FastAPI, web: Web) -> None:
             return web.render(request, "login.html", 429, message=LOCKED_LOGIN)
         except LoginFailed:
             return web.render(request, "login.html", 401, message=INVALID_LOGIN)
+        except NewerDatabase:
+            message = NEWER_DATABASE.format(running=running_version())
+            return web.render(request, "login.html", 409, message=message)
         return logged_in(token)
 
     @app.post("/logout")

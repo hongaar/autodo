@@ -1,6 +1,6 @@
 # ADR 0013: Releases, distribution and the autodo name
 
-- Status: proposed (step 5b, issue #34; needs owner approval through the step's OpenSpec changes)
+- Status: accepted (step 5b, issue #34; versions, changelog and releases through the release-pipeline change)
 - Date: 2026-12-03
 - Amends: ADR 0005 ("Distribution" bullet)
 

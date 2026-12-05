@@ -14,6 +14,8 @@ from typing import Any
 
 from alembic import command
 from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, Engine, Row, create_engine, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlcipher3 import dbapi2  # pyright: ignore[reportMissingTypeStubs]
@@ -34,7 +36,7 @@ from autodo.ports.llm import (
     WaitSummary,
 )
 from autodo.ports.llm import Connection as LlmConnection
-from autodo.ports.store import Attribution, AuditEvent, DuplicateUser, UserRecord
+from autodo.ports.store import Attribution, AuditEvent, DuplicateUser, NewerDatabase, UserRecord
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 DB_DIR = "db"
@@ -76,7 +78,13 @@ def create_cipher_engine(path: Path, key: bytes) -> Engine:
 def migrate(engine: Engine) -> None:
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS))
+    known = {script.revision for script in ScriptDirectory.from_config(config).walk_revisions()}
     with engine.begin() as connection:
+        current = MigrationContext.configure(connection).get_current_heads()
+        unknown = [revision for revision in current if revision not in known]
+        if unknown:
+            # Written by a newer autodo: upgrading or writing would damage it (REL-007.b).
+            raise NewerDatabase(", ".join(unknown))
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
 
@@ -92,7 +100,11 @@ class SqliteStore:
     def open(cls, path: Path, key: bytes) -> SqliteStore:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         engine = create_cipher_engine(path, key)
-        migrate(engine)
+        try:
+            migrate(engine)
+        except NewerDatabase:
+            engine.dispose()
+            raise
         path.chmod(0o600)
         return cls(engine, path)
 
@@ -124,12 +136,14 @@ def _run(row: Row[Any]) -> JobRun:
 def _user(row: Row[Any]) -> UserRecord:
     m = row._asdict()  # pyright: ignore[reportPrivateUsage]
     theme = m.get("theme")
+    seen = m.get("last_seen_version")
     return UserRecord(
         str(m["name"]),
         _dt(m["created_at"]),
         str(m["created_by"]),
         str(m["instance_id"]),
         None if theme is None else str(theme),
+        None if seen is None else str(seen),
     )
 
 
@@ -164,7 +178,7 @@ class SqliteSession(ScopeStoreMixin, AssistantStoreMixin, MailStoreMixin, Follow
         )
 
     # ── users ───────────────────────────────────────────────────────────────
-    def add_user(self, name: str, by: Attribution) -> UserRecord:
+    def add_user(self, name: str, by: Attribution, version: str | None = None) -> UserRecord:
         try:
             with self.c.begin_nested():
                 self.c.execute(
@@ -173,11 +187,12 @@ class SqliteSession(ScopeStoreMixin, AssistantStoreMixin, MailStoreMixin, Follow
                         created_at=_ts(by.at),
                         created_by=by.actor,
                         instance_id=by.instance_id,
+                        last_seen_version=version,
                     )
                 )
         except IntegrityError:
             raise DuplicateUser(name) from None
-        return UserRecord(name, by.at, by.actor, by.instance_id)
+        return UserRecord(name, by.at, by.actor, by.instance_id, last_seen_version=version)
 
     def get_user(self, name: str) -> UserRecord | None:
         row = self.c.execute(select(t.app_user).where(t.app_user.c.name == name)).first()
@@ -194,6 +209,11 @@ class SqliteSession(ScopeStoreMixin, AssistantStoreMixin, MailStoreMixin, Follow
             update(t.app_user)
             .where(t.app_user.c.name == name)
             .values(theme=theme, theme_at=_ts(by.at), theme_by=by.actor)
+        )
+
+    def set_last_seen_version(self, name: str, version: str) -> None:
+        self.c.execute(
+            update(t.app_user).where(t.app_user.c.name == name).values(last_seen_version=version)
         )
 
     # ── audit log ───────────────────────────────────────────────────────────

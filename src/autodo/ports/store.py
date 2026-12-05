@@ -27,6 +27,8 @@ class UserRecord:
     instance_id: str
     theme: str | None = None
     """``light``, ``dark`` or ``None`` to match the device (UIX-006)."""
+    last_seen_version: str | None = None
+    """The release whose What's new the user last saw; ``None`` from before REL-008."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +41,10 @@ class AuditEvent:
     kind: str
     summary: str
     subject: str | None
+
+
+class NewerDatabase(Exception):
+    """The database is at a migration revision this version doesn't know (REL-007.b)."""
 
 
 class DuplicateUser(Exception):
@@ -56,11 +62,12 @@ class Session(JobSession, Protocol):
     def rename_instance(self, instance_id: str, name: str, by: Attribution) -> None: ...
 
     # users (USR-001 to USR-003)
-    def add_user(self, name: str, by: Attribution) -> UserRecord: ...
+    def add_user(self, name: str, by: Attribution, version: str | None = None) -> UserRecord: ...
     def get_user(self, name: str) -> UserRecord | None: ...
     def list_users(self) -> list[UserRecord]: ...
     def remove_user(self, name: str) -> None: ...
     def set_theme(self, name: str, theme: str | None, by: Attribution) -> None: ...
+    def set_last_seen_version(self, name: str, version: str) -> None: ...
 
     # audit log (USR-007)
     def add_event(

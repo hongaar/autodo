@@ -67,6 +67,7 @@ def test_default_gates_cover_every_required_gate(tmp_path: Path) -> None:
         "tests",
         "trace",
         "spec-validate",
+        "changelog",
         "pre-commit",
     ]
     assert active_changes(tmp_path) == ["add-thing"]

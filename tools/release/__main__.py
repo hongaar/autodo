@@ -1,0 +1,71 @@
+"""``uv run python -m tools.release <command>``: see ``tools.release``."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+from autodo.core.release import InvalidVersionError, Version
+from tools.release import (
+    ReleaseError,
+    branch_changes,
+    channel_tags,
+    check_changelog,
+    current_version,
+    prepare,
+    previous_release,
+    release_json,
+    release_notes,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+USAGE = (
+    "usage: python -m tools.release check-changelog | prepare <version> | notes <version>"
+    " | release-json <version> <digest> | version | channel <version>"
+    " | channel-tags <version> | previous <version>"
+)
+
+
+def main(argv: list[str]) -> int:
+    command, *rest = argv or [""]
+    try:
+        if command == "check-changelog" and not rest:
+            problems = check_changelog(ROOT, branch_changes(ROOT))
+            for problem in problems:
+                print(problem, file=sys.stderr)
+            return 1 if problems else 0
+        if command == "prepare" and len(rest) == 1:
+            print(prepare(ROOT, rest[0]))
+            return 0
+        if command == "notes" and len(rest) == 1:
+            print(release_notes(ROOT, Version.parse(rest[0])), end="")
+            return 0
+        if command == "release-json" and len(rest) == 2:
+            print(release_json(Version.parse(rest[0]), rest[1], date.today()), end="")
+            return 0
+        if command == "channel" and len(rest) == 1:
+            print(Version.parse(rest[0]).channel)
+            return 0
+        if command == "channel-tags" and len(rest) == 1:
+            print("\n".join(channel_tags(Version.parse(rest[0]))))
+            return 0
+        if command == "previous" and len(rest) == 1:
+            tags = subprocess.run(
+                ["git", "tag", "--list", "v*"], cwd=ROOT, capture_output=True, text=True, check=True
+            ).stdout.split()
+            print(previous_release(Version.parse(rest[0]), tags) or "")
+            return 0
+        if command == "version" and not rest:
+            print(current_version(ROOT) or "0.0.0")
+            return 0
+    except (ReleaseError, InvalidVersionError) as exc:
+        print(f"release: {exc}", file=sys.stderr)
+        return 1
+    print(USAGE, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

@@ -5,6 +5,18 @@
 <div class="vstack">
 <p class="muted m-0">Here is what happened and what needs you.{% if b.previous %} Your last visit: {{ when(b.previous) }}.{% endif %}</p>
 
+{% if whats_new %}
+{% from "_releases.html" import release_list %}
+<section class="briefing panel" id="whats-new" data-section="whats-new" aria-labelledby="whats-new-title"><div class="panel-body">
+  <div class="row justify-between">
+    <h2 class="section-title" id="whats-new-title">What's new in autodo {{ app_version }}</h2>
+    <form method="post" action="/whats-new/dismiss" class="inline"><button type="submit" class="btn btn-sm" data-testid="whats-new-dismiss">Got it</button></form>
+  </div>
+  <div class="vstack">{{ release_list(whats_new) }}</div>
+  <p class="hint m-0"><a href="/whats-new">All releases</a></p>
+</div></section>
+{% endif %}
+
 {% if steps %}
 <section class="briefing panel" id="getting-started" data-section="getting-started"><div class="panel-body">
   <h2 class="section-title">Getting started</h2>

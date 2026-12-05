@@ -1,0 +1,156 @@
+# platform/releases Specification
+
+## Purpose
+
+How autodo is versioned and released (ADR 0013): one SemVer version on two channels; a changelog built from per-change fragments; a release workflow that gates, tests, signs and publishes each version once; upgrades that never let an older image touch newer state; and a What's new panel after an upgrade.
+
+## Requirements
+
+### Requirement: REL-001 One version, shown everywhere
+The `version` field in `pyproject.toml` SHALL be the only place the version is written. The web UI SHALL show it at the bottom of the sidebar, linked to the What's new page, and on the health page. `autodo --version` SHALL print it, and the runtime image SHALL carry it in the OCI label `org.opencontainers.image.version`.
+
+#### Scenario: REL-001.a The UI shows the version
+- **GIVEN** an instance running version `1.2.0`
+- **WHEN** a logged-in user opens any page and then the health page
+- **THEN** the sidebar SHALL show `autodo 1.2.0` linked to `/whats-new`, and the health page SHALL show `1.2.0`
+
+#### Scenario: REL-001.b The CLI prints the version
+- **WHEN** `autodo --version` runs
+- **THEN** it SHALL print `autodo <version>` with the version from the package metadata and exit 0
+
+#### Scenario: REL-001.c The image label matches pyproject.toml
+- **WHEN** the image contract check inspects the `runtime` stage and the release workflow
+- **THEN** the stage SHALL set `org.opencontainers.image.version` from a build argument, and the workflow SHALL pass the version read from `pyproject.toml` as that argument
+
+### Requirement: REL-002 Versions and channels
+A release version SHALL be SemVer `X.Y.Z` (channel `stable`) or `X.Y.Z-rc.N` with `N` ≥ 1 (channel `next`). Versions SHALL be ordered by SemVer precedence, so `1.0.0-rc.2` is older than `1.0.0`. The version `0.0.0` SHALL mean "not released".
+
+#### Scenario: REL-002.a A stable version
+- **WHEN** the release tooling reads `1.2.0`
+- **THEN** it SHALL treat it as channel `stable`
+
+#### Scenario: REL-002.b A release candidate
+- **WHEN** the release tooling reads `1.0.0-rc.2`
+- **THEN** it SHALL treat it as channel `next`, older than `1.0.0` and newer than `1.0.0-rc.1`
+
+#### Scenario: REL-002.c Other versions are refused
+- **WHEN** the release tooling is given `1.2`, `v1.2.0`, `1.2.0-beta.1` or `1.2.0-rc.0`
+- **THEN** it SHALL refuse it and name the expected forms
+
+### Requirement: REL-003 Changelog fragments
+Every change to a living spec SHALL come with a changelog fragment `changelog.d/<name>.md`. A fragment's front matter SHALL hold a `type` of `new`, `better`, `fixed`, `heads-up` or `internal`, and its body SHALL be one to three sentences of plain text, at most 400 characters, without scenario IDs or issue references. The `changelog` gate SHALL fail a branch that changes a file under `openspec/specs/` without adding or changing a fragment, and SHALL fail on any malformed fragment.
+
+#### Scenario: REL-003.a Spec change without a fragment fails
+- **GIVEN** a branch that changes `openspec/specs/platform/web-ui/spec.md` relative to `main`
+- **WHEN** the branch adds no file under `changelog.d/`
+- **THEN** the `changelog` gate SHALL fail and say that a fragment is needed
+
+#### Scenario: REL-003.b Spec change with a fragment passes
+- **GIVEN** the same branch with `changelog.d/example-change.md` of type `new` and one sentence
+- **WHEN** the `changelog` gate runs
+- **THEN** it SHALL pass
+
+#### Scenario: REL-003.c Malformed fragments fail
+- **WHEN** a fragment has type `feature`, an empty body, four sentences, more than 400 characters, a scenario ID such as `REL-003` or an issue reference such as `#12`
+- **THEN** the `changelog` gate SHALL fail and name the file and the rule
+
+#### Scenario: REL-003.d Branches without spec changes need none
+- **GIVEN** a branch that changes only code, tests or docs outside `openspec/specs/`
+- **WHEN** the `changelog` gate runs
+- **THEN** it SHALL pass without a fragment
+
+### Requirement: REL-004 Preparing a release
+`uv run python -m tools.release prepare <version>` SHALL run only on a clean, up-to-date `main` for a newer version. On branch `release/v<version>` it SHALL set the version, add the version's `CHANGELOG.md` section with the user-visible fragments grouped as New, Better, Fixed and Heads-up, and open a pull request. A stable release SHALL consume the fragments; a release candidate SHALL keep them.
+
+#### Scenario: REL-004.a A stable release folds the fragments
+- **GIVEN** fragments of types `new`, `fixed` and `internal`, current version `1.0.0`, and a `CHANGELOG.md` with sections `1.1.0-rc.1` and `1.0.0`
+- **WHEN** `prepare 1.1.0` runs
+- **THEN** `pyproject.toml` SHALL say `1.1.0`, `CHANGELOG.md` SHALL start with a dated `1.1.0` section holding the New and Fixed entries but not the internal one, the `1.1.0-rc.1` section SHALL be gone, `1.0.0` SHALL be unchanged, the fragments SHALL be deleted, and a pull request from `release/v1.1.0` SHALL be opened
+
+#### Scenario: REL-004.b A release candidate keeps the fragments
+- **WHEN** `prepare 1.1.0-rc.2` runs with the same fragments
+- **THEN** `CHANGELOG.md` SHALL gain a `1.1.0-rc.2` section, and the fragments SHALL stay in `changelog.d/`
+
+#### Scenario: REL-004.c Bad starting points are refused
+- **WHEN** `prepare` runs with uncommitted changes, on a branch other than `main`, behind `origin/main`, or for a version that isn't newer than the current one
+- **THEN** it SHALL change nothing, open no pull request and say why
+
+#### Scenario: REL-004.d A stable release needs something to tell
+- **GIVEN** only `internal` fragments since the last stable version
+- **WHEN** `prepare` runs for a stable version
+- **THEN** it SHALL refuse, because the changelog section would be empty
+
+### Requirement: REL-005 Release workflow
+`.github/workflows/release.yml` SHALL release each new version merged to `main` exactly once: gate, build, smoke and upgrade tests, push to `ghcr.io/hongaar/autodo`, keyless cosign signature with SBOM and provenance on the pushed digest, and only then the tag `v<version>`, the GitHub Release and the channel tags (`X.Y.Z`, `X.Y`, `X`, `stable`, or `X.Y.Z-rc.N`, `next`). The guardrail self-check SHALL verify its shape and permissions.
+
+#### Scenario: REL-005.a The workflow has the required shape
+- **WHEN** the self-check inspects `release.yml`
+- **THEN** it SHALL pass only if the triggers are `push` to `main` and `workflow_dispatch` (never a pull request event), a first job stops the run when the version is `0.0.0` or its tag exists, the gate runs through `scripts/dev gate`, the smoke and upgrade tests run before the push, signing runs on the pushed digest, and tagging and the GitHub Release come last
+
+#### Scenario: REL-005.b Permissions are scoped per job
+- **WHEN** the self-check inspects `release.yml`
+- **THEN** it SHALL fail when the top-level permissions grant more than `contents: read`, when a job other than build, sign or publish gets `packages: write`, when a job other than sign or site gets `id-token: write`, when a job other than site gets `pages: write`, when a job other than publish gets `contents: write`, or when the workflow references `secrets.`, naming the job
+
+#### Scenario: REL-005.d Each release describes itself in release.json
+- **WHEN** the publish job creates the GitHub Release for `1.1.0`
+- **THEN** it SHALL upload a `release.json` asset with `version` `1.1.0`, `channel` `stable`, `image` `ghcr.io/hongaar/autodo`, the pushed `digest` (`sha256:…`), `launcher_sha256` (null until a launcher ships) and the `published` date
+
+#### Scenario: REL-005.c Release notes come from the changelog
+- **GIVEN** a `CHANGELOG.md` with sections `1.1.0` and `1.0.0`
+- **WHEN** the release notes for `1.1.0` are rendered
+- **THEN** they SHALL contain exactly the `1.1.0` section's entries
+
+### Requirement: REL-006 Upgrade test
+`scripts/upgrade-test <old-image> <new-image>` SHALL prove, using only throwaway containers and volumes and synthetic data, that state written by the old image opens in the new image, and that the old image then refuses the upgraded state. The release workflow SHALL run it against the previous release's image, and SHALL skip it with a logged reason only when no earlier release exists.
+
+#### Scenario: REL-006.a State written by the old image opens in the new one
+- **GIVEN** an instance claimed with the old image, with a scope, a fact and a successful backup
+- **WHEN** the new image starts on the same volume
+- **THEN** it SHALL turn healthy, the same user SHALL log in, the scope and fact SHALL be present, and a new backup SHALL succeed
+
+#### Scenario: REL-006.b The old image refuses the upgraded state
+- **WHEN** the old image starts again on the upgraded volume
+- **THEN** it SHALL exit non-zero as in REL-007.a, and the script SHALL fail if it starts serving instead
+
+#### Scenario: REL-006.c Nothing is left behind
+- **WHEN** the script finishes, whether it passes or fails
+- **THEN** every container and volume it created SHALL be removed, and it SHALL never touch a container or volume it didn't create
+
+### Requirement: REL-007 Newer state is refused
+An image SHALL NOT start on state written by a newer version, and SHALL NOT open a database whose migration revision it doesn't know. In both cases it SHALL write nothing, and SHALL explain, naming both versions where known, that the data was written by a newer autodo and that the fix is a newer image or the launcher's rollback. Each successful start SHALL record its version in `instance.json` as `written_by_version`.
+
+#### Scenario: REL-007.a Start on newer state
+- **GIVEN** `instance.json` with `written_by_version` `1.3.0`
+- **WHEN** an image of version `1.2.0` runs `autodo run`
+- **THEN** it SHALL log the message, exit with status 3 before serving, and leave every file under `/state` unchanged
+
+#### Scenario: REL-007.b Unknown database revision at unlock
+- **GIVEN** a database at a migration revision this image doesn't know
+- **WHEN** a user logs in
+- **THEN** the database SHALL not be upgraded or written, the instance SHALL stay locked, and the page SHALL show the message
+
+#### Scenario: REL-007.c Same or older state starts and is stamped
+- **GIVEN** `written_by_version` `1.1.0`, or none on an instance claimed before this change
+- **WHEN** an image of version `1.2.0` starts
+- **THEN** it SHALL start normally and set `written_by_version` to `1.2.0`
+
+### Requirement: REL-008 What's new after an upgrade
+Each user SHALL have a last-seen version, starting at the version the user was created on. While it is older than the running version, Home SHALL show a dismissible What's new panel with the bundled changelog's newer sections. Dismissing it or opening `/whats-new`, which shows the whole bundled changelog, SHALL mark it seen. The app SHALL make no network request for any of this.
+
+#### Scenario: REL-008.a Shown once after an upgrade
+- **GIVEN** `alex` last saw `1.0.0`, and the bundled changelog has sections `1.2.0`, `1.1.0` and `1.0.0`
+- **WHEN** `alex` opens Home on version `1.2.0`
+- **THEN** a What's new panel SHALL show the `1.2.0` and `1.1.0` entries but not `1.0.0`
+
+#### Scenario: REL-008.b Dismissed stays dismissed
+- **WHEN** `alex` dismisses the panel and opens Home again
+- **THEN** no panel SHALL show, and `alex`'s last-seen version SHALL be `1.2.0`, while another user who hasn't dismissed it still sees it
+
+#### Scenario: REL-008.c Nothing on a fresh install
+- **GIVEN** a user created on version `1.2.0`
+- **WHEN** the user opens Home
+- **THEN** no What's new panel SHALL show
+
+#### Scenario: REL-008.d The full changelog
+- **WHEN** a user opens `/whats-new`
+- **THEN** it SHALL list every version in the bundled changelog, newest first, and mark the panel as seen

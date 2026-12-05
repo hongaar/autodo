@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from autodo import running_version
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
 from autodo.adapters.web import ui
@@ -253,6 +254,7 @@ def create_web_app(context: WebContext) -> FastAPI:
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.globals["host_encryption_advice"] = HOST_ENCRYPTION_ADVICE  # pyright: ignore[reportUnknownMemberType]
+    templates.env.globals["app_version"] = running_version()  # pyright: ignore[reportUnknownMemberType]
     ui.install(templates.env)
     web = Web(context, templates)
 

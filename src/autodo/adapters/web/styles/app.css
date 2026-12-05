@@ -230,7 +230,7 @@
   .nav-quiet { @apply font-normal; }
   .nav-count { @apply ml-auto font-semibold text-accent; }
   .nav-link[aria-current="page"] .nav-count { @apply text-secondary-content; }
-  .sidebar .instance { @apply text-neutral-content/70; }
+  .sidebar .instance, .sidebar .app-version { @apply text-neutral-content/70; }
   /* One fixed height, whether the title has breadcrumbs above it or not; the chat panel's head matches it */
   .topbar { @apply sticky top-0 z-20 flex h-[var(--topbar-h)] shrink-0 flex-nowrap items-center gap-2 sm:gap-3 border-b
     border-base-300 bg-base-100 px-4 py-0 lg:px-9; }

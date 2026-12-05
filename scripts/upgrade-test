@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Upgrade test (spec REL-006): state written by the old image opens in the new image, and the old
+# image then refuses the upgraded state (REL-007).
+#
+#   scripts/upgrade-test <old-image> <new-image>
+#
+# Uses AUTODO_CONTAINER_RUNTIME (docker or podman), like scripts/smoke. Everything it creates has a
+# throwaway name and is removed on exit; it never touches a container or volume it didn't create.
+# Synthetic data only (tools/upgrade_check.py).
+set -euo pipefail
+
+if [ "$#" -ne 2 ]; then
+  echo "usage: scripts/upgrade-test <old-image> <new-image>" >&2
+  exit 2
+fi
+OLD=$1
+NEW=$2
+RUNTIME=${AUTODO_CONTAINER_RUNTIME:-docker}
+NAME="autodo-upgrade-$$"
+STATE="autodo-upgrade-state-$$"
+BACKUP="autodo-upgrade-backup-$$"
+PORT=${UPGRADE_PORT:-18444}
+URL="https://127.0.0.1:${PORT}"
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+PYTHON=${UPGRADE_PYTHON:-python3}
+WORK=$(mktemp -d)
+
+cleanup() {
+  "$RUNTIME" rm -f "$NAME" >/dev/null 2>&1 || true
+  "$RUNTIME" volume rm "$STATE" >/dev/null 2>&1 || true
+  "$RUNTIME" volume rm "$BACKUP" >/dev/null 2>&1 || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+fail() {
+  echo "upgrade-test: FAIL: $*" >&2
+  "$RUNTIME" logs "$NAME" >&2 2>&1 || true
+  exit 1
+}
+
+start() {
+  "$RUNTIME" rm -f "$NAME" >/dev/null 2>&1 || true
+  "$RUNTIME" run -d --name "$NAME" -p "127.0.0.1:${PORT}:8443" \
+    -v "${STATE}:/state" -v "${BACKUP}:/backup" "$1" >/dev/null
+}
+
+wait_healthy() {
+  local status=starting
+  for _ in $(seq 1 90); do
+    [ "$("$RUNTIME" inspect -f '{{.State.Running}}' "$NAME")" = true ] || fail "$1 exited"
+    status=$("$RUNTIME" inspect -f '{{.State.Health.Status}}' "$NAME")
+    [ "$status" = healthy ] && return 0
+    sleep 2
+  done
+  fail "$1 not healthy after 180 s (status: $status)"
+}
+
+"$RUNTIME" volume create "$STATE" >/dev/null
+"$RUNTIME" volume create "$BACKUP" >/dev/null
+
+# 1. The old image claims the instance and writes synthetic data and a backup.
+start "$OLD"
+wait_healthy "the old image"
+"$RUNTIME" cp "$NAME:/state/tls/ca.pem" "$WORK/ca.pem"
+token=$("$RUNTIME" logs "$NAME" 2>&1 | sed -n 's/^setup token: //p' | tail -1)
+[ -n "$token" ] || fail "no setup token in the old image's log"
+"$PYTHON" "$HERE/tools/upgrade_check.py" seed "$URL" "$WORK/ca.pem" "$token" "$WORK/state.json" \
+  || fail "seeding with the old image"
+"$RUNTIME" stop -t 10 "$NAME" >/dev/null
+
+# 2. The new image opens the same state.
+start "$NEW"
+wait_healthy "the new image"
+"$PYTHON" "$HERE/tools/upgrade_check.py" verify "$URL" "$WORK/ca.pem" "$WORK/state.json" \
+  || fail "the new image on the old image's state"
+"$RUNTIME" stop -t 10 "$NAME" >/dev/null
+echo "upgrade-test: the new image opened the old state"
+
+# 3. The old image refuses the upgraded state (REL-007.a) instead of serving it.
+start "$OLD"
+for _ in $(seq 1 30); do
+  [ "$("$RUNTIME" inspect -f '{{.State.Running}}' "$NAME")" = true ] || break
+  [ "$("$RUNTIME" inspect -f '{{.State.Health.Status}}' "$NAME")" = healthy ] \
+    && fail "the old image serves the upgraded state"
+  sleep 1
+done
+[ "$("$RUNTIME" inspect -f '{{.State.Running}}' "$NAME")" = false ] \
+  || fail "the old image is still running on the upgraded state after 30 s"
+code=$("$RUNTIME" inspect -f '{{.State.ExitCode}}' "$NAME")
+[ "$code" != 0 ] || fail "the old image exited 0 on the upgraded state"
+echo "upgrade-test: the old image refused the upgraded state (exit $code)"
+echo "upgrade-test: OK"

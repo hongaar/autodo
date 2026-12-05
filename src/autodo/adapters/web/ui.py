@@ -265,6 +265,7 @@ _SECTION_PREFIXES = (
     ("/mailboxes", "settings", "mailboxes"),
     ("/audit", "settings", "audit"),
     ("/health", "settings", "health"),
+    ("/whats-new", "settings", "health"),
     ("/tls", "settings", "tls"),
     ("/jump", "settings", "jump"),
     ("/assistant", "assistant", "home"),

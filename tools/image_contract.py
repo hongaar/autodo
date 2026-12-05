@@ -206,6 +206,30 @@ def check_runtime(text: str) -> list[str]:
     return problems
 
 
+VERSION_ARG = "AUTODO_VERSION"
+VERSION_LABEL = "org.opencontainers.image.version"
+
+
+def check_version_label(text: str) -> list[str]:
+    """The runtime stage labels the image with the version build argument (REL-001.c)."""
+    runtime = next((s for s in parse(text) if s.name == RUNTIME_STAGE), None)
+    if runtime is None:
+        return [f"no `{RUNTIME_STAGE}` stage"]
+    args = {n for i in runtime.instructions if i.keyword == "ARG" for n in _assignments(i.args)}
+    labels = {
+        name: value
+        for i in runtime.instructions
+        if i.keyword == "LABEL"
+        for name, value in _assignments(i.args).items()
+    }
+    problems: list[str] = []
+    if VERSION_ARG not in args:
+        problems.append(f"the runtime stage declares no ARG {VERSION_ARG}")
+    if labels.get(VERSION_LABEL) not in (f"${{{VERSION_ARG}}}", f"${VERSION_ARG}"):
+        problems.append(f"the label {VERSION_LABEL} is not set from ${VERSION_ARG}")
+    return problems
+
+
 def _check_restic(stage: Stage) -> list[str]:
     """restic is downloaded at an exact version and checked against a SHA-256 (CTR-001.b)."""
     values: dict[str, str] = {}
@@ -236,7 +260,8 @@ def _check_restic(stage: Stage) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     path = Path(args[0] if args else "Containerfile")
-    problems = check_runtime(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    problems = [*check_runtime(text), *check_version_label(text)]
     for problem in problems:
         print(f"{path}: {problem}")
     if not problems:

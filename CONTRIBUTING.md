@@ -48,6 +48,8 @@ and WSL2.
 - Branch from `main` and use [Conventional Commits](https://www.conventionalcommits.org/).
 - A PR that finishes a spec change names the change id, and archives the change. Archiving updates the living
   specs; delete the folder it creates under `openspec/changes/archive/` in the same PR.
+- A PR that changes a living spec adds a changelog fragment, `changelog.d/<change-id>.md`, written for the people
+  who use autodo (see [changelog.d/README.md](changelog.d/README.md)). The `changelog` gate checks it.
 - Link the issues the PR touches (`Closes #n`).
 - CI runs every gate inside the dev container, without secrets. It must pass.
 

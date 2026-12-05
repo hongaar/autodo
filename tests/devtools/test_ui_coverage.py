@@ -210,6 +210,7 @@ PAGES: dict[str, tuple[str, str, str]] = {
     "/documents/{raw}": ("Documents › a document", "Same", "Unchanged"),
 }
 NEW_PAGES = {
+    "/whats-new": "The version in the header and on System status: every release, newest first",
     "/assistant": "Assistant (sidebar): what it did, what was sent to AI services, what it may do, what it knows, which AI it uses",
     "/settings/computer": "Settings › This computer › Name and home network (the old /settings content)",
     "/scopes/{raw}/settings": "Area › Settings tab: description, features, what the assistant may do here, Advanced (privacy filter, name and place)",
@@ -232,6 +233,7 @@ NOT_PAGES = {
 
 # ── actions: POST routes ──────────────────────────────────────────────────────
 ACTIONS: dict[str, str] = {
+    "/whats-new/dismiss": "Home › What's new › Got it",
     "/setup": "Setup wizard, unchanged",
     "/setup/choose": "Setup wizard, unchanged",
     "/setup/back": "Setup wizard, unchanged",
