@@ -11,22 +11,59 @@ Release.
   `next`, and the GitHub Release is marked as a pre-release.
 - `0.0.0` in `pyproject.toml` means "not released". Nothing is published for it.
 
+Releases are never automatic. Merging feature pull requests only adds fragments to `changelog.d/`. The release
+workflow runs on every push to `main`, but it publishes only when the version in `pyproject.toml` has changed to
+one that has no tag yet. That change comes from step 1 below. So if `main` still says `0.0.0`, or the version
+that was last released, nothing new comes out. Its `detect` job succeeds, logs a notice and skips the other jobs.
+
+## How the version is chosen
+
+You don't pick the number: the changelog fragments decide it (spec REL-010). `prepare` looks at every fragment
+in `changelog.d/` since the last stable release, which is the newest stable version in `pyproject.toml` or
+`CHANGELOG.md`:
+
+| Fragments since the last stable release | Next version |
+|---|---|
+| a `heads-up` with `breaking: true` | next major, as a release candidate: `1.4.2` → `2.0.0-rc.1` |
+| otherwise, a `new` one | next minor, stable: `1.4.2` → `1.5.0` |
+| otherwise (`better`, `fixed`, `heads-up`, `internal`) | next patch, stable: `1.4.2` → `1.4.3` |
+| no stable release yet | `1.0.0-rc.1` |
+
+**A major version is always a release candidate first.** It breaks the compatibility promise (ADR 0013 §2),
+so it runs on the next channel before anyone gets it on stable. Each further `prepare` makes the next
+candidate (`2.0.0-rc.1` → `2.0.0-rc.2`). Going to stable is a separate, manual decision: `prepare --promote`.
+Minor and patch versions keep the promise, so they go to stable straight away, without a candidate.
+
+While a major candidate is out, every release from `main` is another candidate of that major version, because
+the breaking fragment stays in `changelog.d/` until the promotion.
+
+What's left for you to decide is when to release and when a candidate is good enough to promote. Promoting
+`1.0.0` is the owner's call (constitution P8).
+
+```bash
+uv run python -m tools.release next   # preview what prepare would do, changes nothing
+```
+
 ## 1. Prepare
 
 On an up-to-date `main` with a clean working tree:
 
 ```bash
-uv run python -m tools.release prepare 1.2.0
+uv run python -m tools.release prepare             # the version from the fragments
+uv run python -m tools.release prepare --promote   # the current release candidate, to stable
 ```
+
+`prepare <version>` still takes an explicit version, as an override for the rare case the rules don't fit.
 
 The command:
 - refuses a version that isn't newer than the current one, broken fragments, or a stable version with nothing
   for users to read
-- creates the branch `release/v1.2.0`
+- creates the branch `release/v<version>`, for example `release/v1.2.0`
 - sets the version in `pyproject.toml` and `uv.lock`
 - adds a dated `## 1.2.0 (YYYY-MM-DD)` section to `CHANGELOG.md` from the fragments in `changelog.d/`
 - for a stable version, deletes the fragments and replaces the release candidates' sections with its own
-- commits, pushes and opens the release pull request
+- commits, pushes and opens the release pull request (in a cloud session, where `gh pr create` isn't
+  available, it stops after the push; open the pull request with `gh api repos/hongaar/autodo/pulls`)
 
 Read the new changelog section in the pull request. Edit it on the branch if the wording needs work.
 

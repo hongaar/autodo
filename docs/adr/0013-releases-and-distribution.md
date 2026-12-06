@@ -44,12 +44,19 @@ Constraints from the constitution:
   avoid merge conflicts between parallel branches.
 - `/spec` writes the fragment when it archives a quick- or full-lane change. The gate fails when a branch
   archives an OpenSpec change without a fragment. Tweak-lane work needs none.
+- Amended by change `release-version-from-fragments`: the fragment types also decide the next version, so
+  choosing it is mechanical (spec REL-010). A `heads-up` fragment may say `breaking: true` for a change that
+  breaks the promise in §2; that makes the next release a major one. Otherwise a `new` fragment makes it a minor
+  release, and anything else a patch release. `prepare` without a version uses the derived one.
+- Amended by change `release-major-rc-first`: a major version, `1.0.0` included, is always released as
+  release candidates first, and goes to stable only through `prepare --promote`, which is the owner's decision.
+  Minor and patch versions go to stable directly, without a candidate (specs REL-010, REL-011).
 - At release, `tools.release` folds the fragments into `CHANGELOG.md` under the new version and deletes them.
   The same text becomes the GitHub Release notes, the website's changelog page and the app's "What's new" panel
   after an upgrade (read from the image, so no egress).
 
 ### 4. Release pipeline
-- `uv run python -m tools.release prepare <version>` opens a release PR: version bump plus the compiled
+- `uv run python -m tools.release prepare [--promote | <version>]` opens a release PR: version bump plus the compiled
   changelog. The owner merges it, which keeps the release decision with the owner.
 - Merging a release PR tags `vX.Y.Z` from CI. The tag workflow runs, in order: the full gate in the dev
   container, the runtime image build, `scripts/smoke`, the **upgrade test** (state written by the previous
