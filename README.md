@@ -51,6 +51,7 @@ Then open https://localhost:8443/, follow the setup wizard, and keep the printed
 - [docs/runbooks/restore.md](docs/runbooks/restore.md): disaster recovery and the quarterly drill
 - [docs/runbooks/health.md](docs/runbooks/health.md): the health checks
 - [docs/runbooks/models.md](docs/runbooks/models.md): adding local and cloud models, workload policies, the egress log and scores
+- [docs/runbooks/release.md](docs/runbooks/release.md): versioning, channels and cutting a release (decision: [ADR 0013](docs/adr/0013-releases-and-distribution.md))
 
 ## Contributing
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: every behaviour change starts as a

@@ -3,8 +3,10 @@
 ``uv run python -m tools.release <command>``:
 
 - ``check-changelog``: the ``changelog`` gate. A branch that changes a living spec adds a fragment.
-- ``prepare <version>``: fold the fragments into ``CHANGELOG.md``, bump the version and open the
-  release pull request.
+- ``prepare [--promote | <version>]``: fold the fragments into ``CHANGELOG.md``, bump the version
+  and open the release pull request. Without a version, the fragments decide it (REL-010);
+  ``--promote`` turns the current release candidate into its stable version (REL-011).
+- ``next``: print the version ``prepare`` would derive, and change nothing.
 - ``notes <version>``: print that version's changelog section (the GitHub Release notes).
 - ``release-json <version> <digest>``: print the release's ``release.json`` asset.
 - ``version``: print the version in ``pyproject.toml``.
@@ -57,6 +59,7 @@ class Fragment:
     path: Path
     type: str
     body: str
+    breaking: bool = False
 
 
 def parse_fragment(path: Path) -> tuple[Fragment | None, list[str]]:
@@ -76,6 +79,11 @@ def parse_fragment(path: Path) -> tuple[Fragment | None, list[str]]:
     problems: list[str] = []
     if kind not in TYPES:
         problems.append(f"{path}: type {kind!r} is not one of {', '.join(TYPES)}")
+    breaking = meta.get("breaking")
+    if breaking is not None and breaking != "true":
+        problems.append(f"{path}: breaking {breaking!r} must be true, or left out")
+    if breaking == "true" and kind != "heads-up":
+        problems.append(f"{path}: only a heads-up can be breaking: the user must know what to do")
     if not body:
         problems.append(f"{path}: the text is empty")
     sentences = len(_SENTENCE_END.findall(body)) or (1 if body else 0)
@@ -89,7 +97,7 @@ def parse_fragment(path: Path) -> tuple[Fragment | None, list[str]]:
         problems.append(f"{path}: mentions an issue; write for the user, not the tracker")
     if "`" in body:
         problems.append(f"{path}: contains code; write plain text")
-    return (Fragment(path, kind, body) if not problems else None), problems
+    return (Fragment(path, kind, body, breaking == "true") if not problems else None), problems
 
 
 def fragment_paths(root: Path) -> list[Path]:
@@ -181,6 +189,57 @@ def set_version(root: Path, version: Version) -> None:
         lock.write_text(new, encoding="utf-8")
 
 
+FIRST_STABLE = Version(1, 0, 0)
+
+
+def last_stable(root: Path) -> Version | None:
+    """The newest stable version in ``pyproject.toml`` or the ``CHANGELOG.md`` sections."""
+    changelog = root / CHANGELOG
+    text = changelog.read_text(encoding="utf-8") if changelog.is_file() else ""
+    found = [s.version for s in sections(text)]
+    current = current_version(root)
+    if current is not None:
+        found.append(current)
+    return max((v for v in found if v.is_stable), default=None)
+
+
+def derive_version(
+    current: Version | None, stable: Version | None, fragments: Sequence[Fragment]
+) -> Version:
+    """The next version (REL-010): SemVer from the fragment types. Minor and patch versions are
+    stable; a major version, 1.0.0 included, is a release candidate until it is promoted."""
+    if stable is None:
+        base = FIRST_STABLE
+    elif any(f.breaking for f in fragments):
+        base = Version(stable.major + 1, 0, 0)
+    elif any(f.type == "new" for f in fragments):
+        return Version(stable.major, stable.minor + 1, 0)
+    else:
+        return Version(stable.major, stable.minor, stable.patch + 1)
+    rc_number = 1
+    if current is not None and current.rc is not None and current.base == base:
+        rc_number = current.rc + 1
+    return Version(base.major, base.minor, base.patch, rc_number)
+
+
+def next_version(root: Path) -> Version:
+    """The version ``prepare`` derives for this checkout. Reads only; refuses broken fragments."""
+    fragments, problems = read_fragments(root)
+    if problems:
+        raise ReleaseError("fix the changelog fragments first:\n" + "\n".join(problems))
+    return derive_version(current_version(root), last_stable(root), fragments)
+
+
+def promoted_version(root: Path) -> Version:
+    """The stable version of the current release candidate (REL-011)."""
+    current = current_version(root)
+    if current is None or current.is_stable:
+        raise ReleaseError(
+            f"{current or UNRELEASED} is not a release candidate: nothing to promote"
+        )
+    return current.base
+
+
 def render_section(version: Version, fragments: Sequence[Fragment], day: date) -> str:
     lines = [f"## {version} ({day.isoformat()})"]
     for kind, heading in HEADINGS.items():
@@ -269,10 +328,24 @@ def _runner(root: Path) -> Run:
     return run
 
 
-def prepare(root: Path, target: str, *, day: date | None = None, run: Run | None = None) -> str:
-    """Open the release pull request for ``target``. Returns its URL. Changes nothing on refusal."""
+def prepare(
+    root: Path,
+    target: str | None = None,
+    *,
+    promote: bool = False,
+    day: date | None = None,
+    run: Run | None = None,
+) -> str:
+    """Open the release pull request for ``target``, or for the version the fragments decide
+    (REL-010), or for the stable version of the current candidate with ``promote`` (REL-011).
+    Returns its URL. Changes nothing on refusal."""
     run = run or _runner(root)
-    version = Version.parse(target)
+    if target is not None and promote:
+        raise ReleaseError("give a version or --promote, not both")
+    if target is not None:
+        version = Version.parse(target)
+    else:
+        version = promoted_version(root) if promote else next_version(root)
     if run(["git", "status", "--porcelain"]).strip():
         raise ReleaseError("the working tree has uncommitted changes")
     branch = run(["git", "rev-parse", "--abbrev-ref", "HEAD"]).strip()
