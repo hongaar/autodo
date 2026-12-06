@@ -24,7 +24,7 @@ from tools.release import (
 
 ROOT = Path(__file__).resolve().parents[2]
 USAGE = (
-    "usage: python -m tools.release check-changelog | prepare [--rc] [<version>] | next [--rc]"
+    "usage: python -m tools.release check-changelog | prepare [--promote | <version>] | next"
     " | notes <version>"
     " | release-json <version> <digest> | version | channel <version>"
     " | channel-tags <version> | previous <version>"
@@ -33,8 +33,8 @@ USAGE = (
 
 def main(argv: list[str], root: Path = ROOT) -> int:
     command, *rest = argv or [""]
-    rc = "--rc" in rest
-    plain = [arg for arg in rest if arg != "--rc"]
+    promote = "--promote" in rest
+    plain = [arg for arg in rest if arg != "--promote"]
     try:
         if command == "check-changelog" and not rest:
             problems = check_changelog(root, branch_changes(root))
@@ -42,10 +42,10 @@ def main(argv: list[str], root: Path = ROOT) -> int:
                 print(problem, file=sys.stderr)
             return 1 if problems else 0
         if command == "prepare" and len(plain) <= 1:
-            print(prepare(root, plain[0] if plain else None, rc=rc))
+            print(prepare(root, plain[0] if plain else None, promote=promote))
             return 0
-        if command == "next" and not plain:
-            print(next_version(root, rc=rc))
+        if command == "next" and not rest:
+            print(next_version(root))
             return 0
         if command == "notes" and len(rest) == 1:
             print(release_notes(root, Version.parse(rest[0])), end="")

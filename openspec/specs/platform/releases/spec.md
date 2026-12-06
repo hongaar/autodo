@@ -60,7 +60,7 @@ Every change to a living spec SHALL come with a changelog fragment `changelog.d/
 - **THEN** it SHALL pass without a fragment
 
 ### Requirement: REL-004 Preparing a release
-`uv run python -m tools.release prepare [--rc] [<version>]` SHALL run only on a clean, up-to-date `main` for a newer version: the one given, or else the one derived as in REL-010. On branch `release/v<version>` it SHALL set the version, add the version's `CHANGELOG.md` section with the user-visible fragments grouped as New, Better, Fixed and Heads-up, and open a pull request. A stable release SHALL consume the fragments; a release candidate SHALL keep them.
+`uv run python -m tools.release prepare [--promote | <version>]` SHALL run only on a clean, up-to-date `main` for a newer version: the one given, the one derived as in REL-010, or with `--promote` the one in REL-011. On branch `release/v<version>` it SHALL set the version, add the version's `CHANGELOG.md` section with the user-visible fragments grouped as New, Better, Fixed and Heads-up, and open a pull request. A stable release SHALL consume the fragments; a release candidate SHALL keep them.
 
 #### Scenario: REL-004.a A stable release folds the fragments
 - **GIVEN** fragments of types `new`, `fixed` and `internal`, current version `1.0.0`, and a `CHANGELOG.md` with sections `1.1.0-rc.1` and `1.0.0`
@@ -72,7 +72,7 @@ Every change to a living spec SHALL come with a changelog fragment `changelog.d/
 - **THEN** `CHANGELOG.md` SHALL gain a `1.1.0-rc.2` section, and the fragments SHALL stay in `changelog.d/`
 
 #### Scenario: REL-004.c Bad starting points are refused
-- **WHEN** `prepare` runs with uncommitted changes, on a branch other than `main`, behind `origin/main`, for a version that isn't newer than the current one, or with both `--rc` and a version
+- **WHEN** `prepare` runs with uncommitted changes, on a branch other than `main`, behind `origin/main`, for a version that isn't newer than the current one, or with both `--promote` and a version
 - **THEN** it SHALL change nothing, open no pull request and say why
 
 #### Scenario: REL-004.d A stable release needs something to tell
@@ -165,24 +165,37 @@ A fragment of type `heads-up` MAY say `breaking: true` when its change breaks th
 - **THEN** the `changelog` gate SHALL fail and name the file and the rule
 
 ### Requirement: REL-010 The next version follows from the fragments
-The release tooling SHALL derive the next version from the fragments and the last stable release (the newest stable version in `pyproject.toml` or `CHANGELOG.md`): next major if a fragment is breaking, else next minor if one is `new`, else next patch; `1.0.0` before any stable release. A candidate SHALL be `rc.1` of that version, or one above the current candidate of it. `next [--rc]` SHALL print the version and change nothing.
+The release tooling SHALL derive the next version from the fragments and the last stable release (the newest stable version in `pyproject.toml` or `CHANGELOG.md`): next major if a fragment is breaking, else next minor if one is `new`, else next patch; `1.0.0` before any stable release. A minor or patch version SHALL be stable. A major version SHALL be a candidate: `rc.1`, or one above the current candidate of it. `next` SHALL print the version and change nothing.
 
 #### Scenario: REL-010.a The fragments decide the version
 - **GIVEN** current version `1.2.3`
 - **WHEN** `prepare` runs without a version, with fragments of types `fixed` and `internal`; then with a `new` one added; then with a breaking `heads-up` one added
-- **THEN** it SHALL prepare `1.2.4`, `1.3.0` and `2.0.0` respectively
+- **THEN** it SHALL prepare `1.2.4`, `1.3.0` and `2.0.0-rc.1` respectively
 
 #### Scenario: REL-010.b Release candidates count up
-- **GIVEN** fragments of types `new` and `fixed`, and a `CHANGELOG.md` whose newest stable section is `1.2.3`
-- **WHEN** `prepare --rc` runs with current version `1.2.3`, then with `1.3.0-rc.1`, then with `1.3.0-rc.1` and a breaking `heads-up` fragment added
-- **THEN** it SHALL prepare `1.3.0-rc.1`, `1.3.0-rc.2` and `2.0.0-rc.1` respectively
+- **GIVEN** a breaking `heads-up` fragment, and a `CHANGELOG.md` whose newest stable section is `1.2.3`
+- **WHEN** `prepare` runs with current version `2.0.0-rc.1`
+- **THEN** it SHALL prepare `2.0.0-rc.2`
 
 #### Scenario: REL-010.c The first stable release is 1.0.0
-- **GIVEN** current version `0.0.0`, or `1.0.0-rc.1` with no stable section in `CHANGELOG.md`, and fragments of type `new`
-- **WHEN** `prepare --rc` runs, and when `prepare` runs
-- **THEN** it SHALL prepare `1.0.0-rc.1` from `0.0.0` and `1.0.0-rc.2` from `1.0.0-rc.1`, and `1.0.0` from either
+- **GIVEN** fragments of type `new`, and no stable section in `CHANGELOG.md`
+- **WHEN** `prepare` runs with current version `0.0.0`, and with `1.0.0-rc.1`
+- **THEN** it SHALL prepare `1.0.0-rc.1` and `1.0.0-rc.2` respectively
 
 #### Scenario: REL-010.d Previewing the next version
 - **GIVEN** current version `1.2.3` and a fragment of type `new`
-- **WHEN** `next` runs, and when `next --rc` runs
-- **THEN** it SHALL print `1.3.0` and `1.3.0-rc.1`, and leave the working tree, the branches and the remote unchanged
+- **WHEN** `next` runs, and again after a breaking `heads-up` fragment is added
+- **THEN** it SHALL print `1.3.0` and then `2.0.0-rc.1`, and leave the working tree, the branches and the remote unchanged
+
+### Requirement: REL-011 Promoting a candidate is a decision
+`uv run python -m tools.release prepare --promote` SHALL prepare the stable version of the current release candidate, as in REL-004, and SHALL refuse when the current version is not a release candidate.
+
+#### Scenario: REL-011.a A candidate is promoted
+- **GIVEN** current version `2.0.0-rc.2`, a breaking `heads-up` fragment, and a `CHANGELOG.md` with sections `2.0.0-rc.2`, `2.0.0-rc.1` and `1.2.3`
+- **WHEN** `prepare --promote` runs
+- **THEN** it SHALL prepare `2.0.0`: the candidate sections SHALL be replaced by a `2.0.0` section, and the fragments SHALL be deleted
+
+#### Scenario: REL-011.b Nothing to promote
+- **GIVEN** current version `1.3.0`
+- **WHEN** `prepare --promote` runs
+- **THEN** it SHALL refuse, change nothing and open no pull request

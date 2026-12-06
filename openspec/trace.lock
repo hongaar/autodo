@@ -2983,9 +2983,9 @@
     },
     "REL-004.c": {
       "tests": {
-        "tests/devtools/test_release_tool.py::test_bad_starting_points_are_refused": "ea80753085051ed9"
+        "tests/devtools/test_release_tool.py::test_bad_starting_points_are_refused": "9b5ca18dad68a9cd"
       },
-      "text": "ac4cffaf110492bf"
+      "text": "80475b3c3657cd48"
     },
     "REL-004.d": {
       "tests": {
@@ -3101,28 +3101,39 @@
     },
     "REL-010.a": {
       "tests": {
-        "tests/devtools/test_release_tool.py::test_the_fragments_decide_the_version": "04ce73d57286ef96"
+        "tests/devtools/test_release_tool.py::test_the_fragments_decide_the_version": "5af277458228fe8b"
       },
-      "text": "4cde25e94c49cc38"
+      "text": "3d3a1d807171fb83"
     },
     "REL-010.b": {
       "tests": {
-        "tests/devtools/test_release_tool.py::test_prepare_rc_uses_the_derived_candidate": "328e03b1d2cbe1ad",
-        "tests/devtools/test_release_tool.py::test_release_candidates_count_up": "4bbecdd670e1f0f2"
+        "tests/devtools/test_release_tool.py::test_release_candidates_count_up": "7322fbf4ed38143c"
       },
-      "text": "6fd1f643d4ed7848"
+      "text": "1d20fed5a845f8e5"
     },
     "REL-010.c": {
       "tests": {
-        "tests/devtools/test_release_tool.py::test_the_first_stable_release_is_1_0_0": "ceee1769230cc632"
+        "tests/devtools/test_release_tool.py::test_the_first_stable_release_is_1_0_0": "f1ee52755feb84f3"
       },
-      "text": "b3ff258468f22652"
+      "text": "b304acfaf5f72f7c"
     },
     "REL-010.d": {
       "tests": {
-        "tests/devtools/test_release_tool.py::test_previewing_the_next_version": "d1ceab761a7cfeec"
+        "tests/devtools/test_release_tool.py::test_previewing_the_next_version": "65536d466e9534d8"
       },
-      "text": "981e405fdeb50724"
+      "text": "ca74f3fdd05ee323"
+    },
+    "REL-011.a": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_a_candidate_is_promoted": "d0551dec034111c9"
+      },
+      "text": "b0663b1b1365aac9"
+    },
+    "REL-011.b": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_nothing_to_promote": "a97f61a1f9e64dd4"
+      },
+      "text": "02189be7af02e44d"
     },
     "SBJ-001.a": {
       "tests": {

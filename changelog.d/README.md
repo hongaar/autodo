@@ -17,7 +17,8 @@ You can now see what changed after an upgrade.
   the current major version (ADR 0013 §2), for example when an older 1.x state no longer opens.
 
 The types decide the next version (spec REL-010): a breaking fragment makes it a major release, a `new` one a
-minor release, and anything else a patch release. So pick the type for what the change does to the user,
+minor release, and anything else a patch release. A major release always ships as a release candidate first
+and goes to stable only when someone runs `prepare --promote`. So pick the type for what the change does to the user,
 and the version follows.
 - **text**: one to three sentences, at most 400 characters, for the people who use autodo: what they can do
   now, not how it was built. No code, scenario IDs or issue numbers.

@@ -1,5 +1,5 @@
 """Changelog fragments, the changelog gate, preparing a release, release notes and the derived next
-version (spec REL-003, REL-004, REL-005.c, REL-009, REL-010)."""
+version (spec REL-003, REL-004, REL-005.c, REL-009, REL-010, REL-011)."""
 
 from __future__ import annotations
 
@@ -201,7 +201,9 @@ def test_a_release_candidate_keeps_the_fragments(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("REL-004.c")
-@pytest.mark.parametrize("case", ["dirty", "branch", "behind", "older", "same", "rc-and-version"])
+@pytest.mark.parametrize(
+    "case", ["dirty", "branch", "behind", "older", "same", "promote-and-version"]
+)
 def test_bad_starting_points_are_refused(tmp_path: Path, case: str) -> None:
     root = _repo(tmp_path)
     _with_fragments(root)
@@ -227,7 +229,7 @@ def test_bad_starting_points_are_refused(tmp_path: Path, case: str) -> None:
     gh = FakeGh(root)
 
     with pytest.raises(ReleaseError):
-        prepare(root, target, rc=case == "rc-and-version", day=DAY, run=gh)
+        prepare(root, target, promote=case == "promote-and-version", day=DAY, run=gh)
 
     assert gh.calls == []
     assert _git(root, "status", "--porcelain") == before
@@ -298,18 +300,22 @@ NEW = {**FIXES, "a-thing": ("new", "")}
 BREAK = {**NEW, "a-break": ("heads-up", BREAKING)}
 
 
+def _commit(root: Path) -> None:
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "work")
+    _git(root, "push", "-q")
+
+
 @pytest.mark.spec("REL-010.a")
 @pytest.mark.parametrize(
-    ("fragments", "expected"), [(FIXES, "1.2.4"), (NEW, "1.3.0"), (BREAK, "2.0.0")]
+    ("fragments", "expected"), [(FIXES, "1.2.4"), (NEW, "1.3.0"), (BREAK, "2.0.0-rc.1")]
 )
 def test_the_fragments_decide_the_version(
     tmp_path: Path, fragments: dict[str, tuple[str, str]], expected: str
 ) -> None:
     root = _repo(tmp_path)
     _state(root, "1.2.3", STABLE_123, fragments)
-    _git(root, "add", "-A")
-    _git(root, "commit", "-q", "-m", "work")
-    _git(root, "push", "-q")
+    _commit(root)
 
     prepare(root, day=DAY, run=FakeGh(root))
 
@@ -318,73 +324,89 @@ def test_the_fragments_decide_the_version(
 
 
 @pytest.mark.spec("REL-010.b")
-@pytest.mark.parametrize(
-    ("current", "fragments", "expected"),
-    [
-        ("1.2.3", NEW, "1.3.0-rc.1"),
-        ("1.3.0-rc.1", NEW, "1.3.0-rc.2"),
-        ("1.3.0-rc.1", BREAK, "2.0.0-rc.1"),
-    ],
-)
-def test_release_candidates_count_up(
-    tmp_path: Path, current: str, fragments: dict[str, tuple[str, str]], expected: str
-) -> None:
-    _state(tmp_path, current, STABLE_123, fragments)
-    assert next_version(tmp_path, rc=True) == Version.parse(expected)
-
-
-@pytest.mark.spec("REL-010.b")
-def test_prepare_rc_uses_the_derived_candidate(tmp_path: Path) -> None:
+def test_release_candidates_count_up(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _state(root, "1.2.3", STABLE_123, NEW)
-    _git(root, "add", "-A")
-    _git(root, "commit", "-q", "-m", "work")
-    _git(root, "push", "-q")
+    _state(root, "2.0.0-rc.1", STABLE_123, BREAK)
+    _commit(root)
 
-    prepare(root, rc=True, day=DAY, run=FakeGh(root))
+    prepare(root, day=DAY, run=FakeGh(root))
 
-    assert 'version = "1.3.0-rc.1"' in (root / "pyproject.toml").read_text()
-    assert len(list((root / "changelog.d").glob("*.md"))) == 3
+    assert 'version = "2.0.0-rc.2"' in (root / "pyproject.toml").read_text()
+    assert len(list((root / "changelog.d").glob("*.md"))) == len(BREAK)
 
 
 @pytest.mark.spec("REL-010.c")
 @pytest.mark.parametrize(
-    ("current", "rc", "expected"),
-    [
-        ("0.0.0", True, "1.0.0-rc.1"),
-        ("1.0.0-rc.1", True, "1.0.0-rc.2"),
-        ("0.0.0", False, "1.0.0"),
-        ("1.0.0-rc.1", False, "1.0.0"),
-    ],
+    ("current", "expected"), [("0.0.0", "1.0.0-rc.1"), ("1.0.0-rc.1", "1.0.0-rc.2")]
 )
-def test_the_first_stable_release_is_1_0_0(
-    tmp_path: Path, current: str, rc: bool, expected: str
-) -> None:
+def test_the_first_stable_release_is_1_0_0(tmp_path: Path, current: str, expected: str) -> None:
     changelog = "# Changelog\n\n## 1.0.0-rc.1 (2027-01-01)\n\n### New\n- Early.\n"
     _state(tmp_path, current, changelog, {"a-thing": ("new", "")})
-    assert next_version(tmp_path, rc=rc) == Version.parse(expected)
+    assert next_version(tmp_path) == Version.parse(expected)
 
 
 @pytest.mark.spec("REL-010.d")
 def test_previewing_the_next_version(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = _repo(tmp_path)
     _state(root, "1.2.3", STABLE_123, {"a-thing": ("new", "")})
-    _git(root, "add", "-A")
-    _git(root, "commit", "-q", "-m", "work")
-    _git(root, "push", "-q")
-    before = (
-        _git(root, "status", "--porcelain"),
-        _git(root, "branch", "--list"),
-        _git(root, "ls-remote", "origin"),
-    )
+    _commit(root)
 
+    def snapshot() -> tuple[str, str, str]:
+        return (
+            _git(root, "status", "--porcelain"),
+            _git(root, "branch", "--list"),
+            _git(root, "ls-remote", "origin"),
+        )
+
+    before = snapshot()
     assert main(["next"], root=root) == 0
-    assert main(["next", "--rc"], root=root) == 0
+    assert snapshot() == before
 
-    assert capsys.readouterr().out.split() == ["1.3.0", "1.3.0-rc.1"]
-    after = (
-        _git(root, "status", "--porcelain"),
-        _git(root, "branch", "--list"),
-        _git(root, "ls-remote", "origin"),
-    )
-    assert after == before
+    _fragment(root, "a-break", "heads-up", "Old state needs a restore.", extra=BREAKING)
+    _commit(root)
+    before = snapshot()
+    assert main(["next"], root=root) == 0
+    assert snapshot() == before
+
+    assert capsys.readouterr().out.split() == ["1.3.0", "2.0.0-rc.1"]
+
+
+# ── REL-011 ─────────────────────────────────────────────────────────────────
+
+RC_CHANGELOG = (
+    "# Changelog\n\n## 2.0.0-rc.2 (2027-01-05)\n\n### Heads-up\n- Second.\n\n"
+    "## 2.0.0-rc.1 (2027-01-03)\n\n### Heads-up\n- First.\n\n"
+    "## 1.2.3 (2027-01-01)\n\n### Fixed\n- A fix.\n"
+)
+
+
+@pytest.mark.spec("REL-011.a")
+def test_a_candidate_is_promoted(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    _state(root, "2.0.0-rc.2", RC_CHANGELOG, {"a-break": ("heads-up", BREAKING)})
+    _commit(root)
+
+    prepare(root, promote=True, day=DAY, run=FakeGh(root))
+
+    assert 'version = "2.0.0"' in (root / "pyproject.toml").read_text()
+    changelog = (root / "CHANGELOG.md").read_text()
+    assert "## 2.0.0 (2027-01-10)" in changelog
+    assert "rc." not in changelog
+    assert "## 1.2.3" in changelog
+    assert list((root / "changelog.d").glob("*.md")) == []
+
+
+@pytest.mark.spec("REL-011.b")
+def test_nothing_to_promote(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    _state(root, "1.3.0", STABLE_123, NEW)
+    _commit(root)
+    before = _git(root, "status", "--porcelain")
+    gh = FakeGh(root)
+
+    with pytest.raises(ReleaseError, match="not a release candidate"):
+        prepare(root, promote=True, day=DAY, run=gh)
+
+    assert gh.calls == []
+    assert _git(root, "status", "--porcelain") == before
+    assert not _git(root, "branch", "--list", "release/*").strip()

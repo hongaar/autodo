@@ -3,9 +3,10 @@
 ``uv run python -m tools.release <command>``:
 
 - ``check-changelog``: the ``changelog`` gate. A branch that changes a living spec adds a fragment.
-- ``prepare [--rc] [<version>]``: fold the fragments into ``CHANGELOG.md``, bump the version and
-  open the release pull request. Without a version, the fragments decide it (REL-010).
-- ``next [--rc]``: print the version ``prepare`` would derive, and change nothing.
+- ``prepare [--promote | <version>]``: fold the fragments into ``CHANGELOG.md``, bump the version
+  and open the release pull request. Without a version, the fragments decide it (REL-010);
+  ``--promote`` turns the current release candidate into its stable version (REL-011).
+- ``next``: print the version ``prepare`` would derive, and change nothing.
 - ``notes <version>``: print that version's changelog section (the GitHub Release notes).
 - ``release-json <version> <digest>``: print the release's ``release.json`` asset.
 - ``version``: print the version in ``pyproject.toml``.
@@ -203,31 +204,40 @@ def last_stable(root: Path) -> Version | None:
 
 
 def derive_version(
-    current: Version | None, stable: Version | None, fragments: Sequence[Fragment], *, rc: bool
+    current: Version | None, stable: Version | None, fragments: Sequence[Fragment]
 ) -> Version:
-    """The next version: SemVer from the fragment types, then a candidate number (REL-010)."""
+    """The next version (REL-010): SemVer from the fragment types. Minor and patch versions are
+    stable; a major version, 1.0.0 included, is a release candidate until it is promoted."""
     if stable is None:
         base = FIRST_STABLE
     elif any(f.breaking for f in fragments):
         base = Version(stable.major + 1, 0, 0)
     elif any(f.type == "new" for f in fragments):
-        base = Version(stable.major, stable.minor + 1, 0)
+        return Version(stable.major, stable.minor + 1, 0)
     else:
-        base = Version(stable.major, stable.minor, stable.patch + 1)
-    if not rc:
-        return base
+        return Version(stable.major, stable.minor, stable.patch + 1)
     rc_number = 1
     if current is not None and current.rc is not None and current.base == base:
         rc_number = current.rc + 1
     return Version(base.major, base.minor, base.patch, rc_number)
 
 
-def next_version(root: Path, *, rc: bool) -> Version:
+def next_version(root: Path) -> Version:
     """The version ``prepare`` derives for this checkout. Reads only; refuses broken fragments."""
     fragments, problems = read_fragments(root)
     if problems:
         raise ReleaseError("fix the changelog fragments first:\n" + "\n".join(problems))
-    return derive_version(current_version(root), last_stable(root), fragments, rc=rc)
+    return derive_version(current_version(root), last_stable(root), fragments)
+
+
+def promoted_version(root: Path) -> Version:
+    """The stable version of the current release candidate (REL-011)."""
+    current = current_version(root)
+    if current is None or current.is_stable:
+        raise ReleaseError(
+            f"{current or UNRELEASED} is not a release candidate: nothing to promote"
+        )
+    return current.base
 
 
 def render_section(version: Version, fragments: Sequence[Fragment], day: date) -> str:
@@ -322,16 +332,20 @@ def prepare(
     root: Path,
     target: str | None = None,
     *,
-    rc: bool = False,
+    promote: bool = False,
     day: date | None = None,
     run: Run | None = None,
 ) -> str:
     """Open the release pull request for ``target``, or for the version the fragments decide
-    (REL-010). Returns its URL. Changes nothing on refusal."""
+    (REL-010), or for the stable version of the current candidate with ``promote`` (REL-011).
+    Returns its URL. Changes nothing on refusal."""
     run = run or _runner(root)
-    if target is not None and rc:
-        raise ReleaseError("give a version or --rc, not both: --rc derives the candidate number")
-    version = Version.parse(target) if target is not None else next_version(root, rc=rc)
+    if target is not None and promote:
+        raise ReleaseError("give a version or --promote, not both")
+    if target is not None:
+        version = Version.parse(target)
+    else:
+        version = promoted_version(root) if promote else next_version(root)
     if run(["git", "status", "--porcelain"]).strip():
         raise ReleaseError("the working tree has uncommitted changes")
     branch = run(["git", "rev-parse", "--abbrev-ref", "HEAD"]).strip()

@@ -24,21 +24,24 @@ in `changelog.d/` since the last stable release, which is the newest stable vers
 
 | Fragments since the last stable release | Next version |
 |---|---|
-| a `heads-up` with `breaking: true` | next major: `1.4.2` → `2.0.0` |
-| otherwise, a `new` one | next minor: `1.4.2` → `1.5.0` |
-| otherwise (`better`, `fixed`, `heads-up`, `internal`) | next patch: `1.4.2` → `1.4.3` |
-| no stable release yet | `1.0.0` |
+| a `heads-up` with `breaking: true` | next major, as a release candidate: `1.4.2` → `2.0.0-rc.1` |
+| otherwise, a `new` one | next minor, stable: `1.4.2` → `1.5.0` |
+| otherwise (`better`, `fixed`, `heads-up`, `internal`) | next patch, stable: `1.4.2` → `1.4.3` |
+| no stable release yet | `1.0.0-rc.1` |
 
-With `--rc` you get a release candidate of that version: `rc.1`, or one higher than the current candidate of
-the same version. A release candidate keeps the fragments, so a later breaking fragment moves the next
-candidate to the new major version (`1.5.0-rc.2` → `2.0.0-rc.1`).
+**A major version is always a release candidate first.** It breaks the compatibility promise (ADR 0013 §2),
+so it runs on the next channel before anyone gets it on stable. Each further `prepare` makes the next
+candidate (`2.0.0-rc.1` → `2.0.0-rc.2`). Going to stable is a separate, manual decision: `prepare --promote`.
+Minor and patch versions keep the promise, so they go to stable straight away, without a candidate.
 
-What's left for you to decide is when to release and on which channel. 1.0.0 itself is the owner's call
-(constitution P8).
+While a major candidate is out, every release from `main` is another candidate of that major version, because
+the breaking fragment stays in `changelog.d/` until the promotion.
+
+What's left for you to decide is when to release and when a candidate is good enough to promote. Promoting
+`1.0.0` is the owner's call (constitution P8).
 
 ```bash
-uv run python -m tools.release next        # preview the next stable version, changes nothing
-uv run python -m tools.release next --rc   # preview the next release candidate
+uv run python -m tools.release next   # preview what prepare would do, changes nothing
 ```
 
 ## 1. Prepare
@@ -46,11 +49,11 @@ uv run python -m tools.release next --rc   # preview the next release candidate
 On an up-to-date `main` with a clean working tree:
 
 ```bash
-uv run python -m tools.release prepare --rc   # a release candidate on the next channel
-uv run python -m tools.release prepare        # a stable release
+uv run python -m tools.release prepare             # the version from the fragments
+uv run python -m tools.release prepare --promote   # the current release candidate, to stable
 ```
 
-`prepare <version>` still takes an explicit version, as an override.
+`prepare <version>` still takes an explicit version, as an override for the rare case the rules don't fit.
 
 The command:
 - refuses a version that isn't newer than the current one, broken fragments, or a stable version with nothing
