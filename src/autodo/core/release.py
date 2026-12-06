@@ -68,6 +68,17 @@ class Version:
         return core if self.rc is None else f"{core}-rc.{self.rc}"
 
 
+_PEP440_RC = re.compile(r"^(\d+\.\d+\.\d+)rc(\d+)$")
+
+
+def from_package_version(text: str) -> str:
+    """The release form of a package metadata version: Python normalises ``1.0.0-rc.1`` in
+    ``pyproject.toml`` to ``1.0.0rc1`` (PEP 440), and autodo shows, stamps and compares the release
+    form (REL-001, REL-007)."""
+    match = _PEP440_RC.match(text.strip())
+    return f"{match[1]}-rc.{match[2]}" if match else text
+
+
 def parse_or_none(text: str | None) -> Version | None:
     """A version, or ``None`` for anything that isn't one (old or missing stamps)."""
     if not text:
