@@ -47,7 +47,7 @@ creates or changes the capability.
 | `tasks/todos` | TDO | living | 5 (from mail), 6 |
 | `tasks/deadlines` | TSK | living | 6 |
 | `tasks/calendar-export` | CAL | living | 6 |
-| `documents/archive` | ARC | living | 5 (minimal), 7 |
+| `documents/archive` | ARC | living | 5 (minimal), 6 |
 | `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
 | `ledger/accounts-ledger` | LED | planned | 1 (spec retired), 8 (new requirements) |
 | `sources/abn-amro` | SAB | planned | 1 (spec retired, parser removed), 8 (new requirements) |

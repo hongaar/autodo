@@ -27,6 +27,10 @@ class Document:
     call_id: str | None
     model: str | None
     created_at: datetime
+    folder_id: int | None = None
+    """The folder it sits in; ``None`` is the scope's root, ``Unsorted`` (ARC-006)."""
+    ocr_sha: str | None = None
+    """The OCRed PDF, a second object next to the original (ARC-010)."""
 
     @property
     def finance_candidate(self) -> bool:
@@ -45,3 +49,14 @@ class DocumentFields:
     amount_minor: int | None = None
     currency: str | None = None
     end_date: date | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Folder:
+    """A folder of a scope's archive (ARC-006); a subject folder has no name of its own."""
+
+    id: int
+    scope_id: int
+    parent_id: int | None
+    name: str | None
+    subject_id: int | None = None

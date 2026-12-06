@@ -1207,9 +1207,10 @@ class MailService:
         return FINISHED
 
     def _file(self, mail: MailRecord, scope_id: int, summary: dict[str, Any], found: Triage) -> str:
-        """PDFs of fyi, action and document mail; other files and the text of a document
-        mail (MTR-011)."""
+        """PDFs and photos of fyi, action and document mail; other files and the text of a
+        document mail (MTR-011). Images shown in the body, like logos, are not files to keep."""
         from autodo.archive import Filed, FileSource
+        from autodo.ports.ocr import ocr_type
 
         raw = self._objects().get(mail.sha256)
         source = {
@@ -1224,9 +1225,10 @@ class MailService:
         files: list[FileSource] = []
         pdfs = 0
         for a in parse.attachments(raw):
-            is_pdf = a.mime == PDF or a.filename.lower().endswith(".pdf")
-            pdfs += is_pdf
-            if not (is_pdf or document):
+            kind = ocr_type(a.mime, a.filename)
+            keep = kind == PDF or (kind is not None and not a.inline)
+            pdfs += keep
+            if not (keep or document):
                 continue
             got = parse.attachment(raw, a.index)
             if got is None:

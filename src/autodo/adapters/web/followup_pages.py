@@ -10,10 +10,13 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.archive import ActionRefused as DocumentRefused
 from autodo.core.archive.fields import DOC_TYPES, amount_text
+from autodo.core.assistant.tools import InvalidInput
 from autodo.ports.todos import TodoState
+from autodo.scopes import ActionRefused as ScopeRefused
 from autodo.todos import ActionRefused as TodoRefused
 
 FINANCE = "finance"
+UNSORTED_KEY = "unsorted"
 _STATES = {"done": TodoState.DONE, "open": TodoState.OPEN, "dismiss": TodoState.DISMISSED}
 
 
@@ -185,33 +188,96 @@ def routes(app: FastAPI, web: Web) -> None:
         words = {TodoState.DONE: "Marked done.", TodoState.OPEN: "Reopened."}
         return todo_page(request, who, item_id, notice=words.get(state, "Dismissed."))
 
-    # ── documents (ARC-005) ─────────────────────────────────────────────────
+    # ── documents (ARC-005, ARC-006, ARC-008, ARC-011, ARC-012) ─────────────
+    def documents_page(
+        request: Request,
+        who: Viewer,
+        scope: str = "",
+        type: str = "",
+        folder: str = "",
+        superseded: str = "",
+        code: int = 200,
+        **values: object,
+    ) -> Response:
+        scope_id = scope_filter(scope)
+        finance = type == FINANCE
+        doc_type = type if type in DOC_TYPES else None
+        folders = instance.archive.folder_rows(scope_id) if scope_id is not None else []
+        folder_id = scope_filter(folder) if scope_id is not None else None
+        unsorted = folder == UNSORTED_KEY and scope_id is not None
+        found = instance.archive.listing(
+            [scope_id] if scope_id is not None else None,
+            doc_type,
+            finance,
+            folder_id,
+            unsorted,
+            superseded == "1",
+        )
+        names = {s.id: s.name for s in instance.scopes.scopes()}
+        return web.render(
+            request,
+            "documents.html",
+            code,
+            viewer=who,
+            documents=found.documents,
+            paths=found.paths,
+            superseded_ids=found.superseded,
+            keep=found.keep,
+            names=names,
+            tree=instance.scopes.tree(),
+            scope=scope_id,
+            folders=folders,
+            folder=folder_id,
+            unsorted=unsorted,
+            show_superseded=superseded == "1",
+            chosen=type if (finance or doc_type) else "",
+            types=DOC_TYPES,
+            amount=amount_text,
+            **values,
+        )
+
     @app.get("/documents")
     def documents(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
         scope: str = "",
         type: str = "",
+        folder: str = "",
+        superseded: str = "",
+    ) -> Response:
+        return documents_page(request, who, scope, type, folder, superseded)
+
+    @app.post("/documents/folders")
+    def change_folders(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        verb: Annotated[str, Form()] = "",
+        scope: Annotated[str, Form()] = "",
+        folder: Annotated[str, Form()] = "",
+        parent: Annotated[str, Form()] = "",
+        name: Annotated[str, Form()] = "",
     ) -> Response:
         scope_id = scope_filter(scope)
-        finance = type == FINANCE
-        doc_type = type if type in DOC_TYPES else None
-        found = instance.archive.documents(
-            [scope_id] if scope_id is not None else None, doc_type, finance
-        )
-        names = {s.id: s.name for s in instance.scopes.scopes()}
-        return web.render(
-            request,
-            "documents.html",
-            viewer=who,
-            documents=found,
-            names=names,
-            tree=instance.scopes.tree(),
-            scope=scope_id,
-            chosen=type if (finance or doc_type) else "",
-            types=DOC_TYPES,
-            amount=amount_text,
-        )
+        if scope_id is None:
+            raise StarletteHTTPException(400)
+        parent_id = scope_filter(parent)
+        archive = instance.archive
+        user = who.user_name
+        try:
+            if verb == "create":
+                archive.create_folder(user, scope_id, parent_id, name)
+            elif verb == "rename":
+                archive.rename_folder(user, number(folder), name)
+            elif verb == "move":
+                archive.move_folder(user, number(folder), parent_id)
+            elif verb == "remove":
+                archive.remove_folder(user, number(folder))
+            else:
+                raise StarletteHTTPException(404)
+        except (DocumentRefused, ScopeRefused) as exc:
+            message = sentence(str(exc))
+            return documents_page(request, who, str(scope_id), code=400, message=message)
+        return RedirectResponse(f"/documents?scope={scope_id}", status_code=303)
 
     def document_page(
         request: Request, who: Viewer, item_id: int, code: int = 200, **values: object
@@ -266,6 +332,45 @@ def routes(app: FastAPI, web: Web) -> None:
             return document_page(request, who, item_id, 400, message=sentence(str(exc)))
         return document_page(request, who, item_id, notice="Saved.")
 
+    @app.post("/documents/{raw}/{verb}")
+    def change_document(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        raw: str,
+        verb: str,
+        folder: Annotated[str, Form()] = "",
+        supersedes: Annotated[str, Form()] = "",
+    ) -> Response:
+        item_id = number(raw)
+        archive = instance.archive
+        try:
+            if verb == "folder":
+                archive.move(who.user_name, item_id, scope_filter(folder))
+                notice = "Moved."
+            elif verb == "supersedes":
+                archive.set_supersedes(who.user_name, item_id, scope_filter(supersedes))
+                notice = "Saved."
+            elif verb == "remove":
+                found = archive.document(item_id)
+                archive.remove(who.user_name, item_id)
+                return RedirectResponse(f"/documents?scope={found.scope_id}", status_code=303)
+            else:
+                raise StarletteHTTPException(404)
+        except (DocumentRefused, InvalidInput) as exc:
+            return document_page(request, who, item_id, 400, message=sentence(str(exc)))
+        return document_page(request, who, item_id, notice=notice)
+
+    def download(name: str, content: bytes) -> Response:
+        quoted = quote(name, safe="")
+        return Response(
+            content,
+            media_type="application/octet-stream",
+            headers={
+                "Content-Disposition": f"attachment; filename*=UTF-8''{quoted}",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
     @app.get("/documents/{raw}/file")
     def document_file(  # pyright: ignore[reportUnusedFunction]
         who: Annotated[Viewer, Depends(web.viewer)], raw: str
@@ -274,12 +379,15 @@ def routes(app: FastAPI, web: Web) -> None:
             found, content = instance.archive.content(number(raw))
         except DocumentRefused:
             raise StarletteHTTPException(404) from None
-        name = quote(found.filename, safe="")
-        return Response(
-            content,
-            media_type="application/octet-stream",
-            headers={
-                "Content-Disposition": f"attachment; filename*=UTF-8''{name}",
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+        return download(found.filename, content)
+
+    @app.get("/documents/{raw}/ocr")
+    def document_ocr(  # pyright: ignore[reportUnusedFunction]
+        who: Annotated[Viewer, Depends(web.viewer)], raw: str
+    ) -> Response:
+        try:
+            found, content = instance.archive.ocr_content(number(raw))
+        except DocumentRefused:
+            raise StarletteHTTPException(404) from None
+        stem = found.filename.rsplit(".", 1)[0] or "document"
+        return download(f"{stem} (OCR).pdf", content)

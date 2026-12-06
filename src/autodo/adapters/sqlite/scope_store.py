@@ -165,6 +165,7 @@ class ScopeStoreMixin:
     def remove_scope(self, scope_id: int) -> None:
         """Remove a scope without live items or children, with everything that hangs off it."""
         gone = select(t.item.c.id).where(t.item.c.scope_id == scope_id)
+        self.c.execute(delete(t.folder).where(t.folder.c.scope_id == scope_id))
         self.c.execute(delete(t.memory_fact).where(t.memory_fact.c.item_id.in_(gone)))
         self.c.execute(delete(t.memory_rule).where(t.memory_rule.c.item_id.in_(gone)))
         self.c.execute(delete(t.item).where(t.item.c.scope_id == scope_id))

@@ -40,6 +40,8 @@ class Attachment:
     filename: str
     mime: str
     size: int
+    inline: bool = False
+    """Shown in the body (a logo, a signature image) rather than attached."""
 
 
 def _message(raw: bytes) -> EmailMessage:
@@ -117,8 +119,15 @@ def attachments(raw: bytes) -> list[Attachment]:
             continue
         payload = part.get_payload(decode=True)
         size = len(payload) if isinstance(payload, bytes) else 0
+        inline = part.get_content_disposition() == "inline" or part.get("Content-ID") is not None
         found.append(
-            Attachment(index, part.get_filename() or f"part-{index}", part.get_content_type(), size)
+            Attachment(
+                index,
+                part.get_filename() or f"part-{index}",
+                part.get_content_type(),
+                size,
+                inline,
+            )
         )
     return found
 

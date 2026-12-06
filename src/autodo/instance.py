@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from autodo.mail import MailService
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
+    from autodo.ports.ocr import OcrEngine
     from autodo.ports.text import TextExtractor
     from autodo.scopes import ScopeService
     from autodo.subjects import SubjectService
@@ -142,6 +143,8 @@ class Options:
     mail_source: MailSource | None = None
     """Reads mail servers; ``None`` means IMAP with the system's CAs (mail-source)."""
     text_extractor: TextExtractor | None = None
+    ocr_engine: OcrEngine | None = None
+    """Reads scans and photos; ``None`` means OCRmyPDF and Tesseract (ADR 0015)."""
     """Reads the text of filed files; ``None`` means PDFs with ``pypdf`` (documents/archive)."""
 
 
@@ -476,10 +479,12 @@ class Instance:
 
     @service
     def archive(self) -> ArchiveService:
+        from autodo.adapters.ocr.ocrmypdf import OcrMyPdf
         from autodo.adapters.text.pdf import PdfText
         from autodo.archive import ArchiveService
 
-        return ArchiveService(self, self.options.text_extractor or PdfText())
+        o = self.options
+        return ArchiveService(self, o.text_extractor or PdfText(), o.ocr_engine or OcrMyPdf())
 
     @service
     def scopes(self) -> ScopeService:

@@ -104,6 +104,8 @@ def _followups(instance: Instance, household: int, mail: int) -> tuple[int, int]
         {"title": "Collect the parcel", "due": "2026-12-03", "follows_up": mail},
         actor="user:alex",
     )
+    for name in ("Housing", "Insurance"):
+        instance.archive.create_folder("alex", household, None, name)
     content = b"%PDF-1.4 synthetic"
     fields = {"type": "invoice", "title": "Delivery note", "amount": "12.50", "currency": "EUR"}
     filed = assistant.request(
@@ -117,6 +119,7 @@ def _followups(instance: Instance, household: int, mail: int) -> tuple[int, int]
             "object_sha": ObjectStore(instance.backend, instance.keys).put(content),
             "size": len(content),
             "fields": fields,
+            "folder": "Housing",
         },
         actor="user:alex",
     )
@@ -206,6 +209,7 @@ def followup_pages(ids: Ids) -> list[str]:
         f"/todos/{ids.todo}",
         "/deadlines",
         "/documents",
+        f"/documents?scope={ids.household}",
         f"/documents/{ids.document}",
     ]
 
@@ -229,6 +233,7 @@ NOT_PAGES = {
     "/chat/history",  # the chat panel's history (CHT-009)
     "/mail/{raw}/attachments/{index}",  # a file download (MIN-008.a)
     "/documents/{raw}/file",  # a file download (ARC-005)
+    "/documents/{raw}/ocr",  # the OCRed PDF, a file download (ARC-010)
     "/calendar/{name}",  # the calendar feed, for calendar apps (CAL-002)
     "/todos.ics",  # the calendar download (CAL-004)
 }

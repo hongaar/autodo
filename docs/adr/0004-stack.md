@@ -33,3 +33,7 @@ Struck-through values describe the code until the Phase 1.5 changes land.
   Google API client for Drive and an S3 client for S3-compatible storage.
 - **Chat streaming:** server-sent events through HTMX's SSE extension. Still no SPA build chain.
 - **Local LLM:** see the amended row above.
+
+## Amendment (2026-12-06, change `document-archive`)
+- **OCR:** OCRmyPDF with Tesseract (`nld`, `eng`), from the image's Debian packages, run as a command behind the
+  `OcrEngine` port (ADR 0015). It is not a Python dependency of the app.

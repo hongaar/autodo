@@ -5,10 +5,10 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Row, delete, insert, select, update
+from sqlalchemy import Row, delete, func, insert, select, update
 
 from autodo.adapters.sqlite import tables as t
-from autodo.ports.archive import Document, DocumentFields
+from autodo.ports.archive import Document, DocumentFields, Folder
 from autodo.ports.store import Attribution
 from autodo.ports.todos import DEFAULT_LEAD_DAYS, Repeat, RepeatUnit, Todo, TodoState
 
@@ -98,7 +98,18 @@ def _document(row: Row[Any]) -> Document:
         m["call_id"],
         m["model"],
         created,
+        m["folder_id"],
+        m["ocr_sha"],
     )
+
+
+def _new_id(result: Any) -> int:
+    return int(result.inserted_primary_key[0])
+
+
+def _folder(row: Row[Any]) -> Folder:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return Folder(int(m["id"]), int(m["scope_id"]), m["parent_id"], m["name"], m["subject_id"])
 
 
 class FollowupStoreMixin:
@@ -283,9 +294,13 @@ class FollowupStoreMixin:
         call_id: str | None,
         model: str | None,
         by: Attribution,
+        folder_id: int | None = None,
+        ocr_sha: str | None = None,
     ) -> None:
         self.c.execute(
             insert(t.document).values(
+                folder_id=folder_id,
+                ocr_sha=ocr_sha,
                 item_id=item_id,
                 title=fields.title,
                 doc_type=fields.doc_type,
@@ -372,6 +387,94 @@ class FollowupStoreMixin:
             select(t.document.c.fact_item).where(t.document.c.item_id == item_id)
         ).first()
         return None if row is None or row[0] is None else int(row[0])
+
+    # ── folders (ARC-006) ───────────────────────────────────────────────────
+    def folders(self, scope_id: int) -> list[Folder]:
+        rows = self.c.execute(
+            select(t.folder).where(t.folder.c.scope_id == scope_id).order_by(t.folder.c.id)
+        )
+        return [_folder(r) for r in rows]
+
+    def get_folder(self, folder_id: int) -> Folder | None:
+        row = self.c.execute(select(t.folder).where(t.folder.c.id == folder_id)).first()
+        return None if row is None else _folder(row)
+
+    def add_folder(
+        self,
+        scope_id: int,
+        parent_id: int | None,
+        name: str | None,
+        subject_id: int | None,
+        by: Attribution,
+    ) -> int:
+        result = self.c.execute(
+            insert(t.folder).values(
+                scope_id=scope_id,
+                parent_id=parent_id,
+                name=name,
+                subject_id=subject_id,
+                created_at=_ts(by.at),
+                created_by=by.actor,
+            )
+        )
+        return _new_id(result)
+
+    def rename_folder(self, folder_id: int, name: str) -> None:
+        self.c.execute(update(t.folder).where(t.folder.c.id == folder_id).values(name=name))
+
+    def move_folder(self, folder_id: int, parent_id: int | None) -> None:
+        self.c.execute(
+            update(t.folder).where(t.folder.c.id == folder_id).values(parent_id=parent_id)
+        )
+
+    def remove_folders(self, folder_ids: list[int]) -> None:
+        """Remove folders, deepest first; their documents go back to the root."""
+        if not folder_ids:
+            return
+        self.c.execute(
+            update(t.document).where(t.document.c.folder_id.in_(folder_ids)).values(folder_id=None)
+        )
+        for folder_id in reversed(folder_ids):
+            self.c.execute(delete(t.folder).where(t.folder.c.id == folder_id))
+
+    def folder_documents(self, folder_id: int) -> int:
+        """How many listed documents sit directly in the folder."""
+        query = (
+            select(func.count())
+            .select_from(t.document)
+            .join(t.item, t.item.c.id == t.document.c.item_id)
+            .where(t.document.c.folder_id == folder_id, t.item.c.deleted_at.is_(None))
+        )
+        return int(self.c.execute(query).scalar_one())
+
+    def set_document_folder(self, item_id: int, folder_id: int | None) -> None:
+        self.c.execute(
+            update(t.document).where(t.document.c.item_id == item_id).values(folder_id=folder_id)
+        )
+
+    def supersedes_pairs(self) -> list[tuple[int, int]]:
+        """``(newer, older)`` for every ``supersedes`` link between listed documents (ARC-011)."""
+        newer, older = t.item.alias("newer"), t.item.alias("older")
+        k = t.link.c
+        rows = self.c.execute(
+            select(k.from_item, k.to_item)
+            .join(newer, newer.c.id == k.from_item)
+            .join(older, older.c.id == k.to_item)
+            .where(
+                k.type == "supersedes",
+                newer.c.deleted_at.is_(None),
+                older.c.deleted_at.is_(None),
+            )
+            .order_by(k.id)
+        )
+        return [(int(r[0]), int(r[1])) for r in rows]
+
+    def set_fact_replaced(self, item_id: int, replaced_by: int | None) -> None:
+        self.c.execute(
+            update(t.memory_fact)
+            .where(t.memory_fact.c.item_id == item_id)
+            .values(replaced_by=replaced_by)
+        )
 
     def remove_document(self, item_id: int) -> None:
         """The row goes, so the file can be filed again; the item stays soft-deleted (ARC-002.b)."""

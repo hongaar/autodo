@@ -230,6 +230,7 @@ NOT_PAGES = {
     "/chat/history": "Chat panel history",
     "/mail/{raw}/attachments/{index}": "File download",
     "/documents/{raw}/file": "File download",
+    "/documents/{raw}/ocr": "File download: a document › With OCR text (ARC-010)",
     "/calendar/{name}": "Calendar feed for calendar apps, by its URL (CAL-002)",
     "/todos.ics": "Calendar download: Todos › Download calendar, Your account › Your calendar (CAL-004)",
 }
@@ -310,6 +311,8 @@ ACTIONS: dict[str, str] = {
     "/todos/{raw}": "A todo › Save",
     "/todos/{raw}/state": "Todos row and a todo (done, reopen, dismiss)",
     "/documents/{raw}": "A document › Save",
+    "/documents/folders": "Documents, an area chosen › Folders (create, rename, move, remove)",
+    "/documents/{raw}/{verb}": "A document › Move, Supersedes, Remove",
 }
 
 # ── settings and form fields, per template ───────────────────────────────────
