@@ -2983,9 +2983,9 @@
     },
     "REL-004.c": {
       "tests": {
-        "tests/devtools/test_release_tool.py::test_bad_starting_points_are_refused": "f0f5e5ce4ea3978c"
+        "tests/devtools/test_release_tool.py::test_bad_starting_points_are_refused": "ea80753085051ed9"
       },
-      "text": "c24480755ca99ca2"
+      "text": "ac4cffaf110492bf"
     },
     "REL-004.d": {
       "tests": {
@@ -3092,6 +3092,37 @@
         "tests/integration/web/test_release_pages.py::test_the_full_changelog_marks_it_seen": "3374bb582f8ad2a9"
       },
       "text": "4ab4c4a065d4b6c2"
+    },
+    "REL-009.a": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_only_a_heads_up_can_be_breaking": "8081cf5f54c3267f"
+      },
+      "text": "f5d874e9bf6a67d8"
+    },
+    "REL-010.a": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_the_fragments_decide_the_version": "04ce73d57286ef96"
+      },
+      "text": "4cde25e94c49cc38"
+    },
+    "REL-010.b": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_prepare_rc_uses_the_derived_candidate": "328e03b1d2cbe1ad",
+        "tests/devtools/test_release_tool.py::test_release_candidates_count_up": "4bbecdd670e1f0f2"
+      },
+      "text": "6fd1f643d4ed7848"
+    },
+    "REL-010.c": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_the_first_stable_release_is_1_0_0": "ceee1769230cc632"
+      },
+      "text": "b3ff258468f22652"
+    },
+    "REL-010.d": {
+      "tests": {
+        "tests/devtools/test_release_tool.py::test_previewing_the_next_version": "d1ceab761a7cfeec"
+      },
+      "text": "981e405fdeb50724"
     },
     "SBJ-001.a": {
       "tests": {
