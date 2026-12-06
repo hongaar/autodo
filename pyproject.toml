@@ -1,6 +1,6 @@
 [project]
 name = "autodo"
-version = "0.0.0"
+version = "1.0.0-rc.1"
 description = "Local-only family and business admin system"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
