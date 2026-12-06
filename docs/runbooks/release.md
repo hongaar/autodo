@@ -11,6 +11,15 @@ Release.
   `next`, and the GitHub Release is marked as a pre-release.
 - `0.0.0` in `pyproject.toml` means "not released". Nothing is published for it.
 
+Releases are never automatic. Merging feature pull requests only adds fragments to `changelog.d/`. The release
+workflow runs on every push to `main`, but it publishes only when the version in `pyproject.toml` has changed to
+one that has no tag yet. That change comes from step 1 below. So if `main` still says `0.0.0`, or the version
+that was last released, nothing new comes out. Its `detect` job succeeds, logs a notice and skips the other jobs.
+
+Pick the version with SemVer: a breaking change to state or behaviour raises the major version (from 1.0.0, see
+ADR 0013 §2), new things raise the minor version, and fixes raise the patch version. Before 1.0.0, ship
+`1.0.0-rc.N` builds on the next channel. 1.0.0 itself is the owner's call (constitution P8).
+
 ## 1. Prepare
 
 On an up-to-date `main` with a clean working tree:
