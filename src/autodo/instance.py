@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from autodo.scopes import ScopeService
     from autodo.subjects import SubjectService
     from autodo.todos import TodoService
+    from autodo.vat import VatService
 
 log = logging.getLogger(__name__)
 
@@ -501,6 +502,12 @@ class Instance:
         from autodo.reconciliation import ReconciliationService
 
         return ReconciliationService(self)
+
+    @service
+    def vat(self) -> VatService:
+        from autodo.vat import VatService
+
+        return VatService(self)
 
     @service
     def scopes(self) -> ScopeService:

@@ -263,6 +263,18 @@
       },
       "text": "9435d846e5c32285"
     },
+    "ARC-013.a": {
+      "tests": {
+        "tests/integration/test_archive.py::test_direction_and_vat_lines_from_the_answer": "bdcf9c61deef4b73"
+      },
+      "text": "be371a637555a01e"
+    },
+    "ARC-013.b": {
+      "tests": {
+        "tests/integration/test_archive.py::test_the_eval_set_covers_every_vat_kind": "b443d63dd9b6c292"
+      },
+      "text": "9c5535b506810031"
+    },
     "AUT-001.a": {
       "tests": {
         "tests/integration/web/test_assistant_pages.py::test_registered_tools_are_listed": "04e67ec3d78bfa10"
@@ -4751,6 +4763,175 @@
         "tests/integration/test_instance.py::test_instance_identity_is_kept": "5d42bbc29fefb083"
       },
       "text": "51e03d477bbdd963"
+    },
+    "VAT-001.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_a_scope_that_enables_vat_files_returns_for_its_subtree": "5d1cdacb480bd4a1",
+        "tests/integration/web/test_vat_pages.py::test_the_vat_pages_list_the_filing_scopes": "90dd9b73aaa29876"
+      },
+      "text": "43454e0fd63966df"
+    },
+    "VAT-001.b": {
+      "tests": {
+        "tests/integration/test_vat.py::test_a_descendant_with_its_own_list_files_its_own_return": "6d9e1127d17716b9"
+      },
+      "text": "e625ef545b73fe77"
+    },
+    "VAT-002.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_changing_the_period": "a6c58a897e2f5ae8"
+      },
+      "text": "2e3a6aad9571cc3f"
+    },
+    "VAT-003.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_lines_in_minor_units": "067a84fbbe0860c2"
+      },
+      "text": "c8fb37da72c76f21"
+    },
+    "VAT-004.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_storing_and_undoing": "98d18adbdebf8852"
+      },
+      "text": "adfe9cb1f9ff3f72"
+    },
+    "VAT-004.b": {
+      "tests": {
+        "tests/integration/test_vat.py::test_only_invoices_and_receipts_in_a_filing_scope": "02b0610f5fb7c6fa"
+      },
+      "text": "fc51fcfa2b57a067"
+    },
+    "VAT-005.a": {
+      "tests": {
+        "tests/integration/test_vat_filing.py::test_lines_from_the_extraction": "8cca979b962c8186"
+      },
+      "text": "8a75b3af5cb9e458"
+    },
+    "VAT-006.a": {
+      "tests": {
+        "tests/integration/test_vat_filing.py::test_an_unsure_or_inconsistent_answer_stores_nothing": "97e1753b2a585cb9"
+      },
+      "text": "70fece66b03815f0"
+    },
+    "VAT-006.b": {
+      "tests": {
+        "tests/integration/test_vat_filing.py::test_nothing_stored_outside_a_filing_scope": "6c8954378dd5900c"
+      },
+      "text": "bbe175e21475d061"
+    },
+    "VAT-007.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_vat_that_does_not_match_the_rate_is_refused": "855885184b2eb26b",
+        "tests/unit/test_vat_rules.py::test_vat_that_does_not_match_the_rate": "c3efc09ac277afd3"
+      },
+      "text": "97296512e76cd67f"
+    },
+    "VAT-007.b": {
+      "tests": {
+        "tests/integration/test_vat.py::test_reverse_charged_vat_and_other_currencies_are_refused": "456e47e6553d815e",
+        "tests/unit/test_vat_rules.py::test_reverse_charged_vat_and_other_currencies": "aa530c34300d5205"
+      },
+      "text": "4e4059afee05a191"
+    },
+    "VAT-007.c": {
+      "tests": {
+        "tests/unit/test_vat_rules.py::test_the_checks_follow_the_arithmetic": "0890e305d634f8eb"
+      },
+      "text": "f43a8ea9c839bc14"
+    },
+    "VAT-008.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_sales_and_purchases_in_the_netherlands": "a8e9259c47798c2c",
+        "tests/unit/test_vat_rules.py::test_sales_and_purchases_in_the_netherlands": "a0e0ed95bd511433"
+      },
+      "text": "b3a39798fd826527"
+    },
+    "VAT-008.b": {
+      "tests": {
+        "tests/integration/test_vat.py::test_reverse_charge_eu_and_outside_the_eu": "1b784e6404d22604",
+        "tests/unit/test_vat_rules.py::test_reverse_charge_eu_and_outside_the_eu": "962053992f757746"
+      },
+      "text": "03967aa538e77dfd"
+    },
+    "VAT-009.a": {
+      "tests": {
+        "tests/unit/test_vat_rules.py::test_rounded_in_the_filers_favour": "d5057875ebc981eb"
+      },
+      "text": "2baf00104ec1fd76"
+    },
+    "VAT-009.b": {
+      "tests": {
+        "tests/unit/test_vat_rules.py::test_the_return_follows_the_sums": "c7fb99af352317e2"
+      },
+      "text": "882aab468987c9cb"
+    },
+    "VAT-010.a": {
+      "tests": {
+        "tests/integration/web/test_vat_pages.py::test_a_line_lists_its_documents": "4a9e3b92ed44d5b0"
+      },
+      "text": "236db48d098ada9c"
+    },
+    "VAT-010.b": {
+      "tests": {
+        "tests/integration/web/test_vat_pages.py::test_computed_vat_is_shown": "efe7390c2733ff23"
+      },
+      "text": "6e0e15a1b7890fdb"
+    },
+    "VAT-011.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_documents_that_need_attention_make_the_return_incomplete": "1213cf6819cc909d"
+      },
+      "text": "3f4265f24b05f4a0"
+    },
+    "VAT-012.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_payments_without_a_document": "cd5e186119ab2552"
+      },
+      "text": "a1376db9fc26c396"
+    },
+    "VAT-013.a": {
+      "tests": {
+        "tests/integration/web/test_vat_pages.py::test_nothing_leaves_the_instance": "23caf9356ebf1eb3"
+      },
+      "text": "29b6867de6c9c9b1"
+    },
+    "VAT-014.a": {
+      "tests": {
+        "tests/integration/web/test_vat_pages.py::test_the_csv_holds_the_lines_and_their_contributions": "8ee9dd21928d27ab"
+      },
+      "text": "2d150afff2476ad0"
+    },
+    "VAT-015.a": {
+      "tests": {
+        "tests/integration/web/test_vat_pages.py::test_editing_the_lines": "849b8a2f60a16003"
+      },
+      "text": "9f5274c4c7d5fc89"
+    },
+    "VAT-015.b": {
+      "tests": {
+        "tests/integration/web/test_vat_pages.py::test_an_inconsistent_edit_is_refused": "be39a0d2044596ab"
+      },
+      "text": "91dea7544ce9ed71"
+    },
+    "VAT-016.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_a_sale_at_another_rate": "b0c3531226c14e81",
+        "tests/unit/test_vat_rules.py::test_a_sale_at_another_rate": "db86aa5e84487c0a"
+      },
+      "text": "855de1f132af8270"
+    },
+    "VAT-017.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_entering_private_use": "d1d536548a57afaa"
+      },
+      "text": "e48c81844b43fcb4"
+    },
+    "VAT-018.a": {
+      "tests": {
+        "tests/integration/test_vat.py::test_a_reduction_is_capped_at_5c": "6b4cc2a8306c0089",
+        "tests/unit/test_vat_rules.py::test_a_reduction_is_capped_at_5c": "1a9afdca7e6d28cf"
+      },
+      "text": "5017f91a066f4a2d"
     },
     "VLT-001.a": {
       "tests": {

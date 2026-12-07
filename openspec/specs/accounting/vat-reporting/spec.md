@@ -1,4 +1,14 @@
-## ADDED Requirements
+# accounting/vat-reporting Specification
+
+## Purpose
+
+The Dutch VAT (BTW) return of a scope, prepared from its invoices, receipts and bank transactions and
+explained per box, never filed (P3). A scope files returns by enabling the `vat` module in its own module
+list (P11). Invoices and receipts hold a direction and VAT lines in integer minor units (P10), read by the
+document extraction and stored only through an undoable tool (P16). Every figure traces to the documents
+and entries it came from (P4).
+
+## Requirements
 
 ### Requirement: VAT-001 Scopes that file a VAT return
 The `vat` module SHALL be declared. A scope that enables `vat` in its own module list (SCP-004) SHALL file VAT returns, covering itself and every descendant that inherits that list. A descendant with its own list enabling `vat` SHALL file its own return and SHALL NOT be covered by its ancestor's. The VAT pages SHALL list the filing scopes, and each return SHALL name the scopes it covers. No behaviour SHALL depend on a scope's name (P11).

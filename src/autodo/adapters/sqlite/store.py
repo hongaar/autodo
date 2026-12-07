@@ -27,6 +27,7 @@ from autodo.adapters.sqlite.ledger_store import LedgerStoreMixin
 from autodo.adapters.sqlite.mail_store import MailStoreMixin
 from autodo.adapters.sqlite.reconcile_store import ReconcileStoreMixin
 from autodo.adapters.sqlite.scope_store import ScopeStoreMixin
+from autodo.adapters.sqlite.vat_store import VatStoreMixin
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
 from autodo.ports.llm import (
     Attempt,
@@ -156,6 +157,7 @@ class SqliteSession(
     FollowupStoreMixin,
     LedgerStoreMixin,
     ReconcileStoreMixin,
+    VatStoreMixin,
 ):
     def __init__(self, connection: Connection) -> None:
         self.c = connection

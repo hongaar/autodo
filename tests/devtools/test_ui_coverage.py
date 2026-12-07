@@ -219,6 +219,7 @@ NEW_PAGES = {
     "/ledger/accounts/{raw}": "Ledger › an account: its transactions with filters (LED-013.c)",
     "/ledger/transactions/{raw}": "Ledger › an account › a transaction: what it pays, where it came from (LED-011, REC-007)",
     "/ledger/reconcile": "Ledger › review matches: proposed matches and open invoices per area (REC-008)",
+    "/ledger/vat": "Ledger › VAT returns: a return per area and period, explained per box (VAT-008 to VAT-012)",
 }
 NOT_PAGES = {
     "/login": "Login card, unchanged",
@@ -238,6 +239,7 @@ NOT_PAGES = {
     "/calendar/{name}": "Calendar feed for calendar apps, by its URL (CAL-002)",
     "/todos.ics": "Calendar download: Todos › Download calendar, Your account › Your calendar (CAL-004)",
     "/ledger/transactions/{raw}/file": "File download: a transaction › its statement file (LED-011.a)",
+    "/ledger/vat.csv": "File download: Ledger › VAT returns › CSV (VAT-014)",
 }
 
 # ── actions: POST routes ──────────────────────────────────────────────────────
@@ -322,6 +324,9 @@ ACTIONS: dict[str, str] = {
     "/ledger/reconcile": "Ledger › review matches › Find matches (REC-008)",
     "/ledger/reconcile/{raw}/{verb}": "Ledger › review matches, and a transaction › Confirm, Dismiss (REC-008)",
     "/ledger/transactions/{raw}/pays": "A transaction › Link to an invoice or receipt (REC-009)",
+    "/ledger/vat/period": "Ledger › VAT returns › the area's period (VAT-002)",
+    "/ledger/vat/entries": "Ledger › VAT returns › private use (1d) and the reduction (5d) (VAT-017, VAT-018)",
+    "/documents/{raw}/vat": "A document › VAT › Save VAT lines (VAT-015)",
 }
 
 # ── settings and form fields, per template ───────────────────────────────────
@@ -438,6 +443,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     "ledger_account.html": ("Ledger › an account, filters", {}),
     "ledger_transaction.html": ("A transaction › Pays: confirm, dismiss, link", {}),
     "reconcile.html": ("Ledger › review matches", {}),
+    "vat_return.html": ("Ledger › VAT returns: area, period, entries, period length", {}),
+    "_vat_document.html": ("A document › VAT: sale or purchase, lines", {}),
 }
 
 

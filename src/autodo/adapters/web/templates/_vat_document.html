@@ -1,0 +1,32 @@
+{# The VAT lines of an invoice or receipt in an area that files VAT returns (VAT-015). #}
+{% if vat.filer and d.doc_type in ("invoice", "receipt") %}
+{% set s = vat.state %}
+<section class="panel" data-vat><div class="panel-body vstack">
+  <div class="row items-center justify-between flex-wrap">
+    <h2 class="section-title m-0">VAT</h2>
+    {% if vat.period %}<a class="muted" href="/ledger/vat?scope={{ vat.filer.scope.id }}&period={{ vat.period.key }}" data-vat-period="{{ vat.period.key }}">Counts in the return for {{ vat.period.label }}</a>{% else %}<span class="muted" data-vat-period="">Give the document a date to count it in a return.</span>{% endif %}
+  </div>
+  {% if s and s.review %}<p class="m-0"><span class="chip" data-vat-review>needs review</span> <span class="muted">{{ s.review }}</span></p>{% endif %}
+  {% if s and s.lines %}
+  <p class="m-0" data-vat-direction="{{ s.direction }}">{{ "A sale" if s.direction == "sales" else "A purchase" }}</p>
+  <ul class="rows">
+    {% for line in s.lines %}<li class="document-row" data-vat-line="{{ loop.index0 }}"><div class="row-main"><span class="row-title">{{ rate_text(line.rate_bp) }} {{ line.kind }}</span><span class="row-meta">net <span data-vat-net>{{ vat_money(line.net) }}</span> · VAT <span data-vat-amount>{{ vat_money(line.vat) }}</span></span></div></li>{% endfor %}
+  </ul>
+  {% elif not (s and s.review) %}<p class="muted m-0" data-vat-empty>No VAT lines yet.</p>{% endif %}
+  <form method="post" action="/documents/{{ d.item_id }}/vat" class="vstack" data-vat-edit>
+    <label class="field-x"><span class="label-text">Sale or purchase</span><select name="direction" class="select w-44">
+      <option value="sales"{% if s and s.direction == "sales" %} selected{% endif %}>Sale</option>
+      <option value="purchase"{% if s and s.direction == "purchase" %} selected{% endif %}>Purchase</option>
+    </select></label>
+    {% for n in range(vat_rows) %}{% set line = s.lines[n] if s and s.lines|length > n else none %}
+    <div class="row flex-wrap items-end" data-vat-row="{{ n }}">
+      <label class="field-x"><span class="label-text">Rate</span><input name="rate_{{ n }}" class="input w-24" value="{{ rate_text(line.rate_bp) if line else '21%' }}"></label>
+      <label class="field-x"><span class="label-text">Kind</span><select name="kind_{{ n }}" class="select w-44">{% for k in vat_kinds %}<option value="{{ k }}"{% if line and line.kind == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+      <label class="field-x"><span class="label-text">Net</span><input name="net_{{ n }}" class="input w-32" inputmode="decimal" value="{{ vat_money(line.net) if line else '' }}"></label>
+      <label class="field-x"><span class="label-text">VAT</span><input name="vat_{{ n }}" class="input w-32" inputmode="decimal" value="{{ vat_money(line.vat) if line else '' }}"></label>
+    </div>{% endfor %}
+    <p class="hint m-0">One row per rate and kind; leave the net empty to skip a row. Reverse-charged, EU and outside-EU lines carry no VAT on the document.</p>
+    <div class="row"><button type="submit" class="btn btn-primary btn-sm">Save VAT lines</button></div>
+  </form>
+</div></section>
+{% endif %}
