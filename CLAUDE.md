@@ -50,15 +50,20 @@ Agents create, update, label and close them on their own; no need to ask first.
     household or business is recorded, in the repo or in issues (ADR 0014)
 - **Keep issues thin.** An issue holds the deliverables checklist and links. The detail lives in the OpenSpec
   change. Name the change id in the step issue.
-- **Keep issue status current as you go.** Update the step issue on every bit of progress, not only at the end. Do this when:
+- **Update issue status at every step of progress, not only at the end.** "Issue status" means:
+  - the issue's checklist ticks
+  - its open or closed state
+  - the change id and PR links in its body
+
+  Update the status of the step issue, and of any spike or backlog issue the work touches, whenever:
   - a change is proposed (name its id)
   - a change is approved
   - a change is implemented or archived (tick its item and link the PR)
   - CI goes green
-  - a PR is merged: tick "merged", and close the step if it was the last change
+  - a PR is merged: tick "merged", and close the issue if that finished it
 
-  Before ending a turn, check that the issue matches reality. A stale tick or an open step whose PR has merged
-  is a bug.
+  Before ending a turn, check that every touched issue's status matches reality. A stale tick, or an issue still
+  open after the PR that finished it has merged, is a bug.
 - **Close the loop.** When a change is archived, tick its item on the step issue and link the commit or PR. Close
   a spike once its findings are written up, and a step once all its changes are merged. During the alpha the
   restore drill doesn't gate steps. From the first stable release a step also needs a passing backup/restore
