@@ -32,7 +32,8 @@ class Result:
         for line in (self.root / "ledger.jsonl").read_text(encoding="utf-8").splitlines():
             argv = json.loads(line)
             if argv[0] == "run":
-                names.add(argv[argv.index("--name") + 1])
+                if "--name" in argv:
+                    names.add(argv[argv.index("--name") + 1])
                 names.update(a.split(":", 1)[0] for i, a in enumerate(argv) if argv[i - 1] == "-v")
             elif argv[0] == "volume":
                 names.add(argv[2])
