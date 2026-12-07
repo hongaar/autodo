@@ -460,6 +460,15 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Import a bank statement",
         "Adds a statement file's new transactions to the ledger. Undo takes them out again.",
     ),
+    "reconciliation.match": (
+        "Match payments to invoices",
+        "Links bank transactions to the invoices and receipts with the same amount. Undo"
+        " removes the links.",
+    ),
+    "reconciliation.dismiss": (
+        "Dismiss a proposed match",
+        "Removes a proposed match of a payment and an invoice; it is not proposed again.",
+    ),
     "autonomy.raise": (
         "Ask for more freedom",
         "Suggests that it may do a kind of action with less asking.",

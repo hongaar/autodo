@@ -429,9 +429,14 @@ class SubjectService:
         end = self._end(session, int(call.inputs["to_item"]))
         name = str(call.inputs["type"])
         try:
-            self.assistant.link_types.check(name, start.kind, end.kind, start.id == end.id)
+            link_type = self.assistant.link_types.check(
+                name, start.kind, end.kind, start.id == end.id
+            )
         except LinkRejected as exc:
             raise ActionRefused(str(exc)) from None
+        refused = link_type.allows(start.id, end.id, session) if link_type.allows else None
+        if refused is not None:
+            raise ActionRefused(refused)
         existing = session.find_link(start.id, end.id, name)
         if existing is not None:
             return {"item_id": start.id, "link_id": existing.id, "existed": True}

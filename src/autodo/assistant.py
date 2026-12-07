@@ -129,7 +129,10 @@ class AssistantService:
             self.declare(instance.todos.module())
             self.declare(instance.archive.module())
             self.declare(instance.ledger.module())
+            self.declare(instance.reconciliation.module())
             instance.todos.listen(instance.mail.todo_changed)
+            instance.ledger.listen(instance.reconciliation.after_import)
+            instance.archive.listen(instance.reconciliation.after_filing)
         for module in instance.options.modules:
             self.declare(module)
 

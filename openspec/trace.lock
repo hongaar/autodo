@@ -3114,6 +3114,131 @@
       },
       "text": "104d77c681291b0f"
     },
+    "REC-001.a": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_only_invoices_and_receipts_in_the_same_currency_are_paid": "88b1252e98c19bf8"
+      },
+      "text": "083cc55cac119ec9"
+    },
+    "REC-002.a": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_an_exact_amount_in_the_window_is_a_candidate": "8a883c68d328709d",
+        "tests/unit/test_reconciliation_rules.py::test_the_window_runs_from_30_days_before_to_120_after": "9ad230a01b424b0c"
+      },
+      "text": "2a27dededac2bb63"
+    },
+    "REC-002.b": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_near_misses_are_not_candidates": "a23e3dd52e4866b4",
+        "tests/unit/test_reconciliation_rules.py::test_amount_currency_and_scope_must_match": "ba7e9490648b6ea7"
+      },
+      "text": "bb560467508cd9a8"
+    },
+    "REC-003.a": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_a_paid_invoice_is_not_proposed_again": "4d836921cf7adac5"
+      },
+      "text": "1e2cf132172e19e3"
+    },
+    "REC-004.a": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_filing_an_invoice_finds_an_earlier_transaction": "dfc876e2b8a3f0a9"
+      },
+      "text": "e43566ea3bceea09"
+    },
+    "REC-004.b": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_no_candidates_no_action": "45d8899e665893fa"
+      },
+      "text": "427125dfbe6079d5"
+    },
+    "REC-004.c": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_undoing_a_run": "347a743ce2af4037"
+      },
+      "text": "0067d623754c9ea8"
+    },
+    "REC-005.a": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_a_unique_match_with_the_same_counterparty_is_confirmed": "19ffd7a87cfcc781"
+      },
+      "text": "9fd72b65587cca4d"
+    },
+    "REC-005.b": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_an_ambiguous_match_stays_proposed": "a26c11794b7f76ce"
+      },
+      "text": "4bcb2a1a3d1e995a"
+    },
+    "REC-005.c": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_another_counterparty_stays_proposed": "c4aee520732c7c18"
+      },
+      "text": "ead5312d5df5b511"
+    },
+    "REC-005.d": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_spaces_dashes_and_one_letter_dont_matter": "a48987d8dea13e21",
+        "tests/unit/test_reconciliation_rules.py::test_names_that_agree": "c701837038d6838e"
+      },
+      "text": "30ffb53abc091a1d"
+    },
+    "REC-005.e": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_word_order_and_bigger_differences_stay_proposed": "87fa2a4719483910",
+        "tests/unit/test_reconciliation_rules.py::test_a_pair_that_is_not_unique_is_not_confirmed": "e61f64f972242759",
+        "tests/unit/test_reconciliation_rules.py::test_names_that_dont_agree": "2c464563d53c335a"
+      },
+      "text": "a03874d57f372f16"
+    },
+    "REC-006.a": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_paid_in_two_parts": "1730fa67de161509"
+      },
+      "text": "0f74b72543e518e3"
+    },
+    "REC-006.b": {
+      "tests": {
+        "tests/integration/test_reconciliation.py::test_undoing_an_import_reopens_the_invoice": "87680b99775bfc1b"
+      },
+      "text": "1397776ab1a0d4f6"
+    },
+    "REC-006.c": {
+      "tests": {
+        "tests/unit/test_reconciliation_rules.py::test_the_status_follows_the_sum": "c2be74c52d67ec17"
+      },
+      "text": "ea8627940b2bb9bc"
+    },
+    "REC-007.a": {
+      "tests": {
+        "tests/integration/web/test_reconcile_pages.py::test_both_ends_show_the_payment": "185b8301300517cc"
+      },
+      "text": "b69e88e3dfc10d8c"
+    },
+    "REC-007.b": {
+      "tests": {
+        "tests/integration/web/test_reconcile_pages.py::test_open_invoices_are_filtered": "9cca69c46204a9b3"
+      },
+      "text": "5a257f7796539225"
+    },
+    "REC-008.a": {
+      "tests": {
+        "tests/integration/web/test_reconcile_pages.py::test_confirming_a_proposed_link": "52a7e76c93ef5ea7"
+      },
+      "text": "f8905cdef87f21e8"
+    },
+    "REC-008.b": {
+      "tests": {
+        "tests/integration/web/test_reconcile_pages.py::test_a_dismissed_pair_is_not_proposed_again": "b14124c3a81a9e41"
+      },
+      "text": "e8a4c79d128a3bb5"
+    },
+    "REC-009.a": {
+      "tests": {
+        "tests/integration/web/test_reconcile_pages.py::test_linking_by_hand_across_scopes": "85b00671bd1d4c4b"
+      },
+      "text": "6960ccdacf06c166"
+    },
     "RED-001.a": {
       "tests": {
         "tests/integration/llm/test_redaction_routing.py::test_identifiers_are_replaced_in_what_is_sent": "f5b39e4d7229459d"

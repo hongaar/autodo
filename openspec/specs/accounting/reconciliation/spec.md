@@ -1,4 +1,14 @@
-## ADDED Requirements
+# accounting/reconciliation Specification
+
+## Purpose
+
+Invoices and receipts matched to the bank transactions that pay them, through `pays` links (ADR 0011): exact
+amounts in integer minor units (P10), candidates within one scope (P11), a matcher that confirms only pairs
+that are unique on both ends and agree on the counterparty's name, and everything else proposed for a user.
+Every run is an undoable action (P16). Payment status follows the confirmed links. Matching moves no money (P3)
+and calls no model.
+
+## Requirements
 
 ### Requirement: REC-001 The pays link
 The `reconciliation` module SHALL be declared, with the link type `pays` from a `transaction` to a `document`. A `pays` link SHALL be refused when the document is not an `invoice` or a `receipt`, or when its currency is not the transaction's currency. A transaction MAY pay several documents, and a document MAY be paid by several transactions. Linking moves no money (P3).
@@ -9,7 +19,7 @@ The `reconciliation` module SHALL be declared, with the link type `pays` from a 
 - **THEN** both SHALL be refused with a reason, and no link SHALL exist
 
 ### Requirement: REC-002 Candidates
-A transaction and a document SHALL be candidates for each other when they are in the same scope with the `reconciliation` module enabled, the document is an `invoice` or `receipt` with an amount and a date that is not marked `needs review`, the currencies are the same, the transaction's amount without its sign equals the document's amount in minor units, and the transaction was booked from 30 days before to 120 days after the document's date. Debits and credits SHALL both be candidates.
+A transaction and a document SHALL be candidates for each other when they are in the same scope, the document is an `invoice` or `receipt` with an amount and a date that is not marked `needs review`, the currencies are the same, the transaction's amount without its sign equals the document's amount in minor units, and the transaction was booked from 30 days before to 120 days after the document's date. Debits and credits SHALL both be candidates.
 
 #### Scenario: REC-002.a An exact amount in the window is a candidate
 - **GIVEN** an invoice of `Example Plumbing` for `123.45` `EUR` dated `2027-01-20` in `Household`

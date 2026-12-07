@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Match payments{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Ledger", "/ledger")]) }}{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("Bank transactions matched to the invoices and receipts they pay, by exact amount. A match that is the only one on both sides, with the same name, is confirmed on its own; confirm or dismiss the others here. Dismissed matches are not proposed again.") }}
+<form method="get" action="/ledger/reconcile" class="row items-end">
+  <label class="field-x"><span class="label-text">Area</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope) }}</select></label>
+  <button type="submit" class="btn">{{ ui.icon("search") }}Show</button>
+</form>
+{% if review is not none %}
+<section class="panel" data-testid="proposals"><div class="panel-body vstack">
+  <div class="row items-center justify-between flex-wrap">
+    <h2 class="section-title m-0">Proposed matches in {{ names.get(scope, "?") }}</h2>
+    <form method="post" action="/ledger/reconcile" data-find-matches><input type="hidden" name="scope" value="{{ scope }}"><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}Find matches</button></form>
+  </div>
+  {% if review.proposals %}
+  <ul class="rows">
+    {% for p in review.proposals %}
+    <li class="document-row" data-proposal="{{ p.link.id }}" data-transaction="{{ p.transaction.item_id }}" data-document="{{ p.document.item_id }}"><div class="row-main">
+      <span class="row-title"><a href="/ledger/transactions/{{ p.transaction.item_id }}">{{ p.transaction.counterparty or p.transaction.description }}</a> pays <a href="/documents/{{ p.document.item_id }}">{{ p.document.title }}</a></span>
+      <span class="row-meta">{{ p.transaction.currency }} {{ money(p.transaction.amount_minor, p.transaction.currency) }} on {{ p.transaction.booked.isoformat() }} · {{ p.document.doc_type }}{% if p.document.counterparty %} of {{ p.document.counterparty }}{% endif %}, {{ p.document.currency }} {{ money(p.document.amount_minor, p.document.currency) }}{% if p.document.date %} dated {{ p.document.date.isoformat() }}{% endif %}</span>
+    </div>
+    <div class="row">
+      <form method="post" action="/ledger/reconcile/{{ p.link.id }}/confirm" data-confirm-match><input type="hidden" name="scope" value="{{ scope }}"><button type="submit" class="btn btn-sm btn-primary">{{ ui.icon("check") }}Confirm</button></form>
+      <form method="post" action="/ledger/reconcile/{{ p.link.id }}/dismiss" data-dismiss-match><input type="hidden" name="scope" value="{{ scope }}"><button type="submit" class="btn btn-sm">{{ ui.icon("x") }}Dismiss</button></form>
+    </div></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted m-0" data-testid="no-proposals">No proposed matches.</p>
+  {% endif %}
+</div></section>
+<section class="panel" data-testid="unpaid"><div class="panel-body vstack">
+  <h2 class="section-title">Open invoices and receipts</h2>
+  {% if review.unpaid %}
+  <ul class="rows">
+    {% for d, status in review.unpaid %}
+    <li class="document-row" data-unpaid="{{ d.item_id }}"><div class="row-main">
+      <a class="row-title text-base-content" href="/documents/{{ d.item_id }}">{{ d.title }}</a>
+      <span class="row-meta"><span class="chip" data-payment-status="{{ status.value }}">{{ status.value }}</span> · {{ d.doc_type }}{% if d.date %} · {{ d.date.isoformat() }}{% endif %}{% if d.counterparty %} · {{ d.counterparty }}{% endif %} · {{ d.currency }} {{ money(d.amount_minor, d.currency) }}</span>
+    </div></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted m-0" data-testid="all-paid">Every invoice and receipt with an amount is paid.</p>
+  {% endif %}
+</div></section>
+{% endif %}
+</div>
+{% endblock %}

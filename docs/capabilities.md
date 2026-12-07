@@ -52,7 +52,7 @@ creates or changes the capability.
 | `ledger/accounts-ledger` | LED | living | 1 (spec retired), 7 (changes `ledger-camt053`, `ledger-mt940`) |
 | `sources/camt053` | SCM | living | 7 (change `ledger-camt053`) |
 | `sources/mt940` | SMT | living | 7 (change `ledger-mt940`) |
-| `accounting/reconciliation` | REC | planned | 7 (change `reconcile-invoices`) |
+| `accounting/reconciliation` | REC | living | 7 (change `reconcile-invoices`) |
 | `accounting/vat-reporting` | VAT | planned | 8 |
 | `finance/net-worth` | NW | planned | 8 |
 | `platform/releases` | REL | living | 5b (ADR 0013) |
