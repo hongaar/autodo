@@ -1579,6 +1579,26 @@
       },
       "text": "245f95a0d0c435a9"
     },
+    "GRD-013.a": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_missing_state_volume_rule_fails_selfcheck": "50f6967fd083600c"
+      },
+      "text": "4e9d84f7afc72b2c"
+    },
+    "GRD-013.b": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_repository_settings_keep_agents_off_the_stable_instance": "4225fa91f57903c4",
+        "tests/devtools/test_guardrails.py::test_the_rules_leave_dev_and_throwaway_instances_alone": "b3586156b41c7ac7",
+        "tests/devtools/test_guardrails.py::test_the_rules_reach_the_stable_instance": "1e813cb5f861cd86"
+      },
+      "text": "ac7f4b17e0a911da"
+    },
+    "GRD-013.c": {
+      "tests": {
+        "tests/devtools/test_guardrails.py::test_the_launcher_e2e_test_uses_a_throwaway_instance": "b607524257fe7e3c"
+      },
+      "text": "faf6f98f7d44a9c5"
+    },
     "HLT-004.a": {
       "tests": {
         "tests/unit/test_health_rules.py::test_backup_not_configured_or_stale_fails": "44fb28c37c3a059b"

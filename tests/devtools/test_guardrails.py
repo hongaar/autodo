@@ -7,6 +7,7 @@ runtime so this file never trips the lint it tests.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -27,10 +28,12 @@ from tools.guardrails.selfcheck import (
     DEVCONTAINER_FILES,
     FORBIDDEN_REFERENCES,
     REQUIRED_DENY_RULES,
+    STATE_DENY_RULES,
     check_ci,
     check_devcontainer,
     check_precommit,
     check_settings,
+    check_state_privacy,
     dev_stage_lines,
 )
 
@@ -216,6 +219,100 @@ def test_missing_deny_rule_fails_selfcheck(tmp_path: Path) -> None:
 @pytest.mark.spec("GRD-006.b")
 def test_repository_settings_pass() -> None:
     assert check_settings(REPO_ROOT / ".claude" / "settings.json") == []
+
+
+# ── GRD-013 the stable instance is off limits ─────────────────────────────
+
+SETTINGS = REPO_ROOT / ".claude" / "settings.json"
+LAUNCHER_E2E = REPO_ROOT / "scripts" / "launcher-e2e"
+
+
+def _matches(rule: str, subject: str) -> bool:
+    """A model of Claude Code's deny matching, to show what a rule reaches: ``*`` in a shell rule
+    matches anything; in a path rule ``*`` stays within one segment and ``**`` crosses them."""
+    tool, _, pattern = rule.partition("(")
+    pattern = pattern.removesuffix(")")
+    if tool == "Bash":
+        regex = ".*".join(re.escape(part) for part in pattern.split("*"))
+    else:
+        pattern = "/" + pattern.removeprefix("//") if pattern.startswith("//") else pattern
+        regex = "".join(
+            ".*" if part == "**" else "[^/]*" if part == "*" else re.escape(part)
+            for part in re.split(r"(\*\*|\*)", pattern)
+        )
+    return re.fullmatch(regex, subject) is not None
+
+
+STABLE_INSTANCE = [
+    ("Read", "/var/lib/docker/volumes/autodo-state/_data/instance.json"),
+    ("Read", "/var/lib/docker/volumes/autodo-state-pre-1.0.0-rc.1/_data/autodo.db"),
+    ("Edit", "~/.local/share/containers/storage/volumes/autodo-state/_data/autodo.db"),
+    ("Read", "/mnt/wsl/docker-desktop-data/data/docker/volumes/autodo-state/_data/x"),
+    ("Bash", "docker exec autodo sh"),
+    ("Bash", "docker exec -it autodo autodo healthcheck"),
+    ("Bash", "podman cp autodo:/state ./copy"),
+    ("Bash", "docker volume inspect autodo-state"),
+    ("Bash", "docker run --rm -v autodo-state:/data alpine ls /data"),
+    ("Bash", "autodo uninstall --purge"),
+    ("Bash", "autodo upgrade"),
+]
+NOT_STABLE = [
+    ("Read", "/var/lib/docker/volumes/autodo-test-state/_data/instance.json"),
+    ("Read", "/var/lib/docker/volumes/autodo-dev-state/_data/instance.json"),
+    ("Bash", "docker exec autodo-dev-app uv run pytest"),
+    ("Bash", "docker volume rm autodo-e2e-123-state"),
+    ("Bash", "docker run --rm -v autodo-test-state:/data alpine true"),
+    ("Bash", "AUTODO_INSTANCE=autodo-test autodo install"),
+    ("Bash", "uv run autodo run"),
+    ("Bash", "autodo --version"),
+]
+
+
+@pytest.mark.spec("GRD-013.a")
+@pytest.mark.parametrize(
+    "rule", ["Read(//var/lib/docker/volumes/autodo-state*/**)", "Bash(docker exec autodo *)"]
+)
+def test_missing_state_volume_rule_fails_selfcheck(tmp_path: Path, rule: str) -> None:
+    settings = json.loads(SETTINGS.read_text())
+    settings["permissions"]["deny"].remove(rule)
+    broken = tmp_path / "settings.json"
+    broken.write_text(json.dumps(settings))
+
+    problems = check_state_privacy(broken, LAUNCHER_E2E)
+
+    assert len(problems) == 1 and rule in problems[0]
+
+
+@pytest.mark.spec("GRD-013.b")
+def test_repository_settings_keep_agents_off_the_stable_instance() -> None:
+    assert check_state_privacy(SETTINGS, LAUNCHER_E2E) == []
+    deny = json.loads(SETTINGS.read_text())["permissions"]["deny"]
+    assert set(STATE_DENY_RULES) <= set(deny)
+
+
+@pytest.mark.spec("GRD-013.b")
+@pytest.mark.parametrize(("tool", "subject"), STABLE_INSTANCE)
+def test_the_rules_reach_the_stable_instance(tool: str, subject: str) -> None:
+    rules = [r for r in STATE_DENY_RULES if r.startswith(f"{tool}(")]
+    assert any(_matches(rule, subject) for rule in rules), subject
+
+
+@pytest.mark.spec("GRD-013.b")
+@pytest.mark.parametrize(("tool", "subject"), NOT_STABLE)
+def test_the_rules_leave_dev_and_throwaway_instances_alone(tool: str, subject: str) -> None:
+    rules = [r for r in STATE_DENY_RULES if r.startswith(f"{tool}(")]
+    assert not [rule for rule in rules if _matches(rule, subject)], subject
+
+
+@pytest.mark.spec("GRD-013.c")
+def test_the_launcher_e2e_test_uses_a_throwaway_instance(tmp_path: Path) -> None:
+    script = tmp_path / "launcher-e2e"
+    text = LAUNCHER_E2E.read_text().replace('INSTANCE="autodo-e2e-$$"', 'INSTANCE="autodo"')
+    script.write_text(text)
+
+    problems = check_state_privacy(SETTINGS, script)
+
+    assert any("throwaway instance" in p for p in problems)
 
 
 # ── GRD-008 pre-commit hooks ─────────────────────────────────────────────
