@@ -2,10 +2,22 @@
 
 `autodo run` runs the whole instance in one container: the HTTPS dashboard, the scheduled jobs, the app vault,
 and its own certificate authority (specs `platform/container-runtime`, `platform/vault`, ADR 0005, ADR 0006).
-Docker is the tested runtime. podman and nerdctl take the same flags. `wslc` hasn't been checked yet (open
-question 10). Everything after `docker run` happens in the browser.
+Docker is the tested runtime. podman and nerdctl take the same flags. On Windows, the PowerShell launcher runs
+autodo with `wslc` (section 0). Everything after `docker run` happens in the browser.
 
 ## 0. With the launcher (recommended)
+
+On Windows with WSL 3.0.5 or later (no Docker Desktop, no administrator rights), in PowerShell:
+
+```powershell
+irm https://autodo.now/install.ps1 | iex
+& ([scriptblock]::Create((irm https://autodo.now/install.ps1))) --channel next --backup C:\Backups\autodo
+```
+
+This installs `autodo.ps1` and an `autodo.cmd` shim to `%LOCALAPPDATA%\autodo\bin`, adds that folder to your user
+PATH and runs `autodo install` on `wslc`. Its commands and options are the ones below; its settings file is
+`%APPDATA%\autodo\autodo.env`. `wslc` has no `unless-stopped`, so the container runs with `--restart always`;
+`autodo stop` still keeps it stopped.
 
 On Linux or in WSL2, with docker or podman installed and running:
 

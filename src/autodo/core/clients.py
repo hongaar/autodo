@@ -46,19 +46,29 @@ def _ip(address: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     return ip
 
 
-def host_only_allowed(address: str | None, gateway: str | None) -> bool:
+def host_only_allowed(address: str | None, gateway: str | None, link_local: bool = False) -> bool:
     """With LAN access off (CTR-005.a): loopback, or the container's default gateway.
 
-    The host's port publish delivers its own local connections from the gateway address.
+    The host's port publish delivers its own local connections from the gateway address; on
+    ``wslc`` from a link-local address instead (CTR-005.c), which ``link_local`` allows.
     """
     ip = _ip(address) if address else None
     if ip is None:
         return False
     if ip.is_loopback:
         return True
+    if link_local and ip.is_link_local:
+        return True
     return gateway is not None and ip == _ip(gateway)
 
 
-def runtime_client_allowed(address: str | None, lan: bool, gateway: str | None) -> bool:
-    """The client rule of a container instance: WEB-002 with LAN on, host-only with it off."""
-    return client_allowed(address) if lan else host_only_allowed(address, gateway)
+def runtime_client_allowed(
+    address: str | None, lan: bool, gateway: str | None, runtime: str = ""
+) -> bool:
+    """The client rule of a container instance: WEB-002 with LAN on, host-only with it off.
+
+    ``runtime`` is what the launcher reported; ``wslc`` adds link-local addresses (CTR-005.c).
+    """
+    if lan:
+        return client_allowed(address)
+    return host_only_allowed(address, gateway, link_local=runtime == "wslc")
