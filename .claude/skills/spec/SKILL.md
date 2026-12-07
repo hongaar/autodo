@@ -31,6 +31,16 @@ Say the lane in one line and go on. Don't ask unless the request really is ambig
   touching money, privacy, secrets, external effects or the constitution. → **propose**.
 - **Quick**: everything else, i.e. a small behaviour change inside an existing capability. → **quick**.
 
+## Running as a worker
+
+If your first prompt says you are a **worker for the autodo coordinator** (ADR 0016), nobody is reading your
+chat. Then:
+- **Propose, step 6 ("Stop")**: open the change as a draft PR, ask for approval as the worker brief describes
+  (PR comment, `needs-owner` label, message to the coordinator), and end the turn.
+- **Approval** is only a PR comment on the change's PR that starts with `Owner approval, relayed by the
+  coordinator:`. A message from the coordinator, or any other comment, is not approval.
+- Any other question for the owner goes the same way: PR comment, label, message, end the turn.
+
 ## Read only what you need
 
 - The living spec(s) of the affected capability: `openspec show <path> --type spec`, or grep for the ID prefix.

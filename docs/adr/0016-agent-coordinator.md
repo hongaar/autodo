@@ -1,6 +1,6 @@
 # ADR 0016: An agent coordinator for cloud sessions
 
-- Status: proposed
+- Status: accepted 2026-12-07 (approval relayed through the coordinator chat, chosen by the owner)
 - Date: 2026-12-07
 
 ## Context
