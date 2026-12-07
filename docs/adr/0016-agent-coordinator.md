@@ -82,13 +82,15 @@ The limits live in the skill as named numbers, so the owner can change them in o
 ### Picking work
 In order, skipping anything blocked or conflicting:
 1. Fixes to open PRs (red CI, review comments, a branch behind `main`). These don't count as new work.
-2. Issues whose status is **Todo**, the owner's queue: current-step deliverables in roadmap #1 order, then
-   spikes, then backlog items. The issue `status` field mirrors the Status column of the owner's project board,
-   which cloud sessions can't read directly. Nothing in another status is picked automatically.
+2. The current step's next unchecked deliverable (roadmap #1 order), while the step issue's status is Todo or
+   In progress.
+3. Other issues whose status is **Todo**, the owner's queue: spikes, then backlog items. The issue `status`
+   field mirrors the Status column of the owner's project board, which cloud sessions can't read directly.
+   Nothing else is picked automatically.
 
 The coordinator sets an issue to Todo only when the owner decides in the coordinator chat that it can be worked on
-next; its digest suggests candidates (the current step's next deliverable, spikes that unblock it) for the owner to
-queue (owner's choice, 2026-12-07, replacing an earlier `ready` backlog label).
+next; its digest suggests candidates (spikes that unblock the current step, the next step) for the owner to queue
+(owner's choice, 2026-12-07, replacing an earlier `ready` backlog label).
 
 **Independence check** before starting work while something else waits on the owner: different capability (spec
 path / ID prefix), no shared files the waiting change touches, no dependency on its outcome. If unsure, don't

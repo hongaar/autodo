@@ -74,9 +74,11 @@ the picture from scratch each time. Don't trust memory of earlier passes.
 Candidates, in this order:
 1. Fixes to open PRs from your own workers: red CI, review comments, a branch behind `main`. These don't count
    as new work. Nudge the PR's worker; if the worker is archived or failed, start a fresh worker on that branch.
-2. Open issues whose status is **Todo** (the Status column of the owner's project board; the issue's `status`
-   field in `…/issues/{n}` mirrors it). Take them in this order: deliverables of the current step in roadmap #1
-   order, then spikes, then backlog items. Issues in any other status are never picked.
+2. The next unchecked deliverable of the current step, in roadmap #1 order, while that step issue's status is
+   Todo or In progress.
+3. Any other open issue whose status is **Todo** (the Status column of the owner's project board; the issue's
+   `status` field in `…/issues/{n}` mirrors it): spikes first, then backlog items. Outside the current step's
+   deliverables, issues in any other status are never picked.
 
 **Todo is the owner's queue.** Set an issue to Todo (`gh api -X PATCH repos/hongaar/autodo/issues/{n} -f
 status=Todo`) only when the owner decides in this chat that it can be worked on next, for example by answering a
@@ -148,7 +150,7 @@ In progress
 Held back
   <item> — waiting on Q1 / PR limit / depends on #88
 Could be next (not in Todo; say "todo #n" to queue it)
-  #n <title> — next unchecked deliverable of step #m / spike unblocking step #m
+  #n <title> — spike unblocking step #m / next step #m, once the current one is done
 Noticed
   <changes you didn't make, failures, stalls, drift>
 Would do (observe-only)
