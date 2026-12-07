@@ -3102,7 +3102,8 @@
     },
     "REL-001.b": {
       "tests": {
-        "tests/unit/test_release_versions.py::test_cli_prints_the_package_version": "b18bb1af24004971"
+        "tests/unit/test_release_versions.py::test_cli_prints_the_package_version": "5414dac36925c956",
+        "tests/unit/test_release_versions.py::test_package_metadata_shows_the_release_version": "a5f590f06e42a65f"
       },
       "text": "b78575bb3ebbf5d7"
     },
@@ -3188,6 +3189,7 @@
         "tests/devtools/test_release_workflow.py::test_tests_run_before_the_push": "dba918a1760058b1",
         "tests/devtools/test_release_workflow.py::test_the_gate_runs_in_the_dev_container": "c24e67ec5a06c245",
         "tests/devtools/test_release_workflow.py::test_the_release_comes_last": "dce105d1f863acaa",
+        "tests/devtools/test_release_workflow.py::test_the_release_deploys_the_site": "288c7c83e755963c",
         "tests/devtools/test_release_workflow.py::test_the_release_workflow_passes": "1b580e9573e1e7fb"
       },
       "text": "d2a094fbeb9d6380"
@@ -3251,7 +3253,8 @@
     },
     "REL-007.c": {
       "tests": {
-        "tests/integration/web/test_newer_state.py::test_same_or_older_state_starts_and_is_stamped": "e225523b4af10552"
+        "tests/integration/web/test_newer_state.py::test_same_or_older_state_starts_and_is_stamped": "e225523b4af10552",
+        "tests/unit/test_release_versions.py::test_package_metadata_shows_the_release_version": "a5f590f06e42a65f"
       },
       "text": "6dcf32db5160fbe6"
     },
@@ -3311,15 +3314,68 @@
     },
     "REL-011.a": {
       "tests": {
+        "tests/devtools/test_release_pr.py::test_the_promote_plan_names_the_stable_version": "34a905e788304943",
         "tests/devtools/test_release_tool.py::test_a_candidate_is_promoted": "d0551dec034111c9"
       },
-      "text": "b0663b1b1365aac9"
+      "text": "6c00157946054f4f"
     },
     "REL-011.b": {
       "tests": {
+        "tests/devtools/test_release_pr.py::test_the_promote_plan_refuses_without_a_candidate": "11eb61e21237902c",
         "tests/devtools/test_release_tool.py::test_nothing_to_promote": "a97f61a1f9e64dd4"
       },
-      "text": "02189be7af02e44d"
+      "text": "5996f072a8090992"
+    },
+    "REL-012.a": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_an_open_release_pull_request_is_updated": "8b57645b400ee5b6",
+        "tests/devtools/test_release_pr.py::test_something_to_release": "0f3a5618b57e4574"
+      },
+      "text": "51e49d08d40d642d"
+    },
+    "REL-012.b": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_nothing_to_release": "bc7ba35090efd90f"
+      },
+      "text": "023b3b1bbddc5c74"
+    },
+    "REL-012.c": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_a_candidates_fragments_count_once": "07b474473fd13699"
+      },
+      "text": "080d4ea514d12bfa"
+    },
+    "REL-013.a": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_an_open_promotion_is_rebuilt_on_each_push": "e3b0b775e4ac53a4",
+        "tests/devtools/test_release_pr.py::test_promotion_opens_its_own_pull_request": "87604b91f80d84fb"
+      },
+      "text": "83ba188072bfa284"
+    },
+    "REL-013.b": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_nothing_to_promote": "097f4047647747ef"
+      },
+      "text": "e111f56c505904da"
+    },
+    "REL-014.a": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_only_release_branches_are_pushed_and_ci_runs_on_each": "0b6cf38788e332da",
+        "tests/devtools/test_release_pr_workflow.py::test_a_manual_run_stays_possible": "394009d79a995749",
+        "tests/devtools/test_release_pr_workflow.py::test_ci_must_accept_workflow_dispatch": "2693417723233183",
+        "tests/devtools/test_release_pr_workflow.py::test_only_sync_prs_pushes": "51241db74a884edd",
+        "tests/devtools/test_release_pr_workflow.py::test_other_triggers_fail": "35fdf7b86db83798",
+        "tests/devtools/test_release_pr_workflow.py::test_the_release_pr_workflow_passes": "35ed8eb4d9f34249"
+      },
+      "text": "178f54d116195207"
+    },
+    "REL-014.b": {
+      "tests": {
+        "tests/devtools/test_release_pr_workflow.py::test_other_write_permissions_fail": "95ec0b6e403b47d8",
+        "tests/devtools/test_release_pr_workflow.py::test_the_release_pr_workflow_passes": "35ed8eb4d9f34249",
+        "tests/devtools/test_release_pr_workflow.py::test_wider_top_level_permissions_and_secrets_fail": "633651c4ec2c6322"
+      },
+      "text": "586ad80a029cf0e6"
     },
     "SBJ-001.a": {
       "tests": {

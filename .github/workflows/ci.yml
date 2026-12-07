@@ -9,6 +9,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # release-pr.yml starts this on the release branches it pushes, whose pushes start no workflow (REL-014)
+  workflow_dispatch:
 
 permissions:
   contents: read

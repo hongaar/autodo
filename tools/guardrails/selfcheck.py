@@ -555,6 +555,62 @@ def check_release_workflow(path: Path) -> list[str]:
     return problems
 
 
+# ── REL-014 release pull request workflow ───────────────────────────────────
+
+RELEASE_PR_WRITES = {"contents", "pull-requests", "actions"}
+SYNC_PRS = "tools.release sync-prs"
+
+
+def check_release_pr_workflow(path: Path, ci: Path) -> list[str]:
+    """REL-014.a/b: release-pr.yml's triggers, permissions and the one command that pushes; ci.yml
+    can be started by it."""
+    try:
+        text = path.read_text(encoding="utf-8")
+        workflow = cast(dict[Any, Any], yaml.safe_load(text) or {})
+        ci_workflow = cast(dict[Any, Any], yaml.safe_load(ci.read_text(encoding="utf-8")) or {})
+    except (OSError, yaml.YAMLError) as exc:
+        return [f"{path}: cannot read workflow: {exc}"]
+    problems: list[str] = []
+
+    triggers = cast(dict[str, Any], workflow.get("on", workflow.get(True, {})) or {})
+    if _triggers(workflow) != {"push", "workflow_dispatch"}:
+        problems.append(f"{path}: must trigger on push to main and workflow_dispatch only")
+    elif cast(dict[str, Any], triggers.get("push") or {}).get("branches") != ["main"]:
+        problems.append(f"{path}: push must be limited to the main branch")
+
+    if workflow.get("permissions") != {"contents": "read"}:
+        problems.append(f"{path}: top-level permissions must be exactly 'contents: read'")
+    jobs = cast(dict[str, dict[str, Any]], workflow.get("jobs", {}) or {})
+    for name, job in jobs.items():
+        granted = cast(dict[str, str], job.get("permissions", {}) or {})
+        for scope, level in granted.items():
+            if level == "write" and scope not in RELEASE_PR_WRITES:
+                problems.append(f"{path}: job {name} may not get '{scope}: write'")
+
+    runs = [
+        str(step.get("run", ""))
+        for job in jobs.values()
+        for step in cast(list[dict[str, Any]], job.get("steps", []) or [])
+    ]
+    if not any(SYNC_PRS in command for command in runs):
+        problems.append(f"{path}: no step runs '{SYNC_PRS}'")
+    if any("git push" in command for command in runs):
+        problems.append(f"{path}: only '{SYNC_PRS}' may push (to release/next and release/promote)")
+
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        if "secrets." in line.split("#", 1)[0]:
+            problems.append(f"{path}:{lineno}: workflow references repository secrets")
+        match = _USES.match(line)
+        ref = match["ref"] if match else ""
+        local = ref.startswith(("./", "docker://"))
+        if ref and not local and not _SHA.match(ref.partition("@")[2]):
+            problems.append(f"{path}:{lineno}: action {ref} is not pinned to a commit SHA")
+
+    if "workflow_dispatch" not in _triggers(ci_workflow):
+        problems.append(f"{ci}: must accept workflow_dispatch, so release-pr.yml can start it")
+    return problems
+
+
 def check_notices(root: Path) -> list[str]:
     """GRD-011: THIRD_PARTY_NOTICES matches the lock files and the bundled list."""
     from tools.notices import check
@@ -569,6 +625,10 @@ def selfcheck(root: Path) -> list[str]:
         *check_ci(root / ".github" / "workflows" / "ci.yml"),
         *check_workflow_triggers(root / ".github" / "workflows"),
         *check_release_workflow(root / ".github" / "workflows" / "release.yml"),
+        *check_release_pr_workflow(
+            root / ".github" / "workflows" / "release-pr.yml",
+            root / ".github" / "workflows" / "ci.yml",
+        ),
         *check_history_scan(
             root / ".github" / "workflows" / "ci.yml", root / ".pre-commit-config.yaml"
         ),

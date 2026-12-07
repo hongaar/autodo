@@ -11,14 +11,15 @@ Release.
   `next`, and the GitHub Release is marked as a pre-release.
 - `0.0.0` in `pyproject.toml` means "not released". Nothing is published for it.
 
-Releases are never automatic. Merging feature pull requests only adds fragments to `changelog.d/`. The release
-workflow runs on every push to `main`, but it publishes only when the version in `pyproject.toml` has changed to
-one that has no tag yet. That change comes from step 1 below. So if `main` still says `0.0.0`, or the version
-that was last released, nothing new comes out. Its `detect` job succeeds, logs a notice and skips the other jobs.
+In short: a release pull request is always ready, and merging it publishes the release. Merging a feature pull
+request only adds its fragments to `changelog.d/`. After each push to `main`, the `release-pr` workflow rebuilds
+the release pull request with everything unreleased and the version already worked out (step 1). The release
+workflow publishes only when the version in `pyproject.toml` changes to one that has no tag yet, which is what
+merging the release pull request does (step 2).
 
 ## How the version is chosen
 
-You don't pick the number: the changelog fragments decide it (spec REL-010). `prepare` looks at every fragment
+You don't pick the number: the changelog fragments decide it (spec REL-010). The release tooling looks at every fragment
 in `changelog.d/` since the last stable release, which is the newest stable version in `pyproject.toml` or
 `CHANGELOG.md`:
 
@@ -30,42 +31,52 @@ in `changelog.d/` since the last stable release, which is the newest stable vers
 | no stable release yet | `1.0.0-rc.1` |
 
 **A major version is always a release candidate first.** It breaks the compatibility promise (ADR 0013 §2),
-so it runs on the next channel before anyone gets it on stable. Each further `prepare` makes the next
-candidate (`2.0.0-rc.1` → `2.0.0-rc.2`). Going to stable is a separate, manual decision: `prepare --promote`.
+so it runs on the next channel before anyone gets it on stable. Each further release makes the next candidate
+(`2.0.0-rc.1` → `2.0.0-rc.2`). Going to stable is a separate, manual decision: the promotion pull request.
 Minor and patch versions keep the promise, so they go to stable straight away, without a candidate.
 
 While a major candidate is out, every release from `main` is another candidate of that major version, because
 the breaking fragment stays in `changelog.d/` until the promotion.
 
-What's left for you to decide is when to release and when a candidate is good enough to promote. Promoting
-`1.0.0` is the owner's call (constitution P8).
+What's left for you to decide is when to release (merge the release pull request) and when a candidate is
+good enough to promote. Promoting `1.0.0` is the owner's call (constitution P8).
+
+**What counts as unreleased:** a fragment of type `new`, `better`, `fixed` or `heads-up`, added or changed after
+the commit that last changed the version in `pyproject.toml` (spec REL-012). Internal fragments and work without a
+fragment ship with the next release. So a tweak-lane fix that users should get now needs a `fixed` fragment,
+even though the `changelog` gate only asks for one when a spec changes.
 
 ```bash
-uv run python -m tools.release next   # preview what prepare would do, changes nothing
+uv run python -m tools.release plan             # what the release pull request holds, changes nothing
+uv run python -m tools.release plan --promote   # what a promotion would release
 ```
 
-## 1. Prepare
+## 1. The release pull request
 
-On an up-to-date `main` with a clean working tree:
+`.github/workflows/release-pr.yml` runs on every push to `main` (specs REL-012 to REL-014):
 
-```bash
-uv run python -m tools.release prepare             # the version from the fragments
-uv run python -m tools.release prepare --promote   # the current release candidate, to stable
-```
+- When something is unreleased, it rebuilds the branch `release/next` as `main` plus one commit,
+  `chore(release): v<version>`. That commit sets the version in `pyproject.toml` and `uv.lock` and adds a dated
+  section to `CHANGELOG.md`. For a stable version it also deletes the fragments and replaces the candidates'
+  sections. The workflow then opens or updates the pull request for it.
+- When nothing is unreleased, it closes that pull request.
+- Pushes made with the workflow token start no workflows, so it starts `ci.yml` on the branch itself
+  (`workflow_dispatch`). That run reports the required checks.
 
-`prepare <version>` still takes an explicit version, as an override for the rare case the rules don't fit.
+Read the changelog section in the pull request. **Fix the wording in the fragments on `main`**, in a normal
+pull request: `release/next` is rebuilt on every push, so edits on it are lost.
 
-The command:
-- refuses a version that isn't newer than the current one, broken fragments, or a stable version with nothing
-  for users to read
-- creates the branch `release/v<version>`, for example `release/v1.2.0`
-- sets the version in `pyproject.toml` and `uv.lock`
-- adds a dated `## 1.2.0 (YYYY-MM-DD)` section to `CHANGELOG.md` from the fragments in `changelog.d/`
-- for a stable version, deletes the fragments and replaces the release candidates' sections with its own
-- commits, pushes and opens the release pull request (in a cloud session, where `gh pr create` isn't
-  available, it stops after the push; open the pull request with `gh api repos/hongaar/autodo/pulls`)
+**Promoting a candidate:** while the version on `main` is a release candidate, the workflow also keeps a
+second pull request ready, from `release/promote`, that makes that candidate stable. Merging it is the promotion.
+When `main` is no longer at a candidate (the promotion was merged, or a stable release came out), the workflow
+closes it. Running the `release-pr` workflow by hand rebuilds both pull requests.
 
-Read the new changelog section in the pull request. Edit it on the branch if the wording needs work.
+**Repository setting:** Settings → Actions → General → "Allow GitHub Actions to create and approve pull
+requests" must be on. Without it the workflow pushes the branch but can't open the pull request.
+
+**By hand:** `uv run python -m tools.release prepare [--promote | <version>]` makes the same commit on a
+`release/v<version>` branch and opens a pull request. Use it only when the workflow can't run; an explicit
+version is an override for the rare case the rules don't fit.
 
 ## 2. Merge
 

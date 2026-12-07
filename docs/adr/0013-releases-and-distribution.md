@@ -51,6 +51,13 @@ Constraints from the constitution:
 - Amended by change `release-major-rc-first`: a major version, `1.0.0` included, is always released as
   release candidates first, and goes to stable only through `prepare --promote`, which is the owner's decision.
   Minor and patch versions go to stable directly, without a candidate (specs REL-010, REL-011).
+- Amended by change `release-pr`: nobody runs `prepare` any more. After each push to `main`, the `release-pr`
+  workflow keeps one release pull request (`release/next`) up to date with everything unreleased and the
+  derived version, and starts CI on it through `workflow_dispatch`. Merging it releases, so the owner still
+  decides when. While `main` is at a release candidate, a promotion pull request (`release/promote`) is kept
+  ready the same way, and closed otherwise (specs REL-012 to REL-014; change `promotion-pr-always-ready`).
+  Rejected: semantic-release and release-please (changelogs from commit messages, see below), and a bot
+  token stored as a secret.
 - At release, `tools.release` folds the fragments into `CHANGELOG.md` under the new version and deletes them.
   The same text becomes the GitHub Release notes, the website's changelog page and the app's "What's new" panel
   after an upgrade (read from the image, so no egress).

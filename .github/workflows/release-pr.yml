@@ -1,0 +1,46 @@
+# The standing release pull request (spec REL-012 to REL-014, ADR 0013 §4).
+#
+# On every push to main, `tools.release sync-prs` rebuilds branch release/next as main plus one release commit
+# (version bump and changelog section, the commit `tools.release prepare` makes) and opens, updates or closes its
+# pull request. While main is at a release candidate it does the same for release/promote, which makes that
+# candidate stable, and closes it otherwise. Merging either pull request changes the version on main, and
+# release.yml publishes it. A manual run rebuilds both.
+#
+# Pushes made with github.token start no workflows, so sync-prs starts ci.yml on each branch it pushes through
+# workflow_dispatch, the one event that token may trigger; that run reports the required checks. It force-pushes
+# only release/next and release/promote, which belong to this workflow. No repository secrets. Needs the
+# repository setting "Allow GitHub Actions to create and approve pull requests".
+name: release-pr
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: true
+
+jobs:
+  release-pr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: src
+        run: python3 -m tools.release sync-prs
