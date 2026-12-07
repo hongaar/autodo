@@ -185,4 +185,3 @@ On a return, a user SHALL be able to enter the reduction under the small busines
 - **GIVEN** a return with 5c `207`
 - **WHEN** `alex` enters a reduction of `150.00`, and later one of `500.00`
 - **THEN** 5d SHALL first be `150` with 5g `57`, and then `207` with 5g `0` and an explanation that the entry was capped at 5c
-
