@@ -7,6 +7,8 @@ The connection rules (CON) still apply to what a preset fills in.
 
 from dataclasses import dataclass
 
+from autodo.core.hostservices import BRIDGE, LM_STUDIO, OLLAMA, HostService
+
 
 @dataclass(frozen=True, slots=True)
 class Preset:
@@ -18,6 +20,13 @@ class Preset:
     model_class: str = ""  # fixed for presets that run on this computer
     needs_key: bool = False
     model_hint: str = ""
+    service: HostService | None = None
+    """A service on this computer: its host is found when the preset is chosen (CON-013)."""
+
+    def url_for(self, host: str) -> str:
+        """The base address with ``host`` for a service on this computer."""
+        port = self.service.port if self.service is not None else 80
+        return f"http://{host}:{port}/v1"
 
 
 OTHER = "other"
@@ -30,6 +39,7 @@ PRESETS: tuple[Preset, ...] = (
         base_url="http://host.containers.internal:11434/v1",
         model_class="local",
         model_hint="As Ollama lists it, for example llama3.2.",
+        service=OLLAMA,
     ),
     Preset(
         "lmstudio",
@@ -38,6 +48,7 @@ PRESETS: tuple[Preset, ...] = (
         base_url="http://host.containers.internal:1234/v1",
         model_class="local",
         model_hint="As LM Studio lists it.",
+        service=LM_STUDIO,
     ),
     Preset(
         "anthropic",
@@ -83,24 +94,30 @@ class MailPreset:
     completed_folder: str = "\\Archive"
     folder_prefix: str = ""
     """Mailbox action settings (CON-012); tidying itself stays off (CON-011.d)."""
+    service: HostService | None = None
+    """A service on this computer: its host is found when the preset is chosen (CON-013)."""
+    missing: str = ""
+    """Help when the service doesn't answer on this computer (CON-011.e)."""
 
-
-RUNBOOK = "https://github.com/hongaar/autodo/blob/main/docs/runbooks/mail.md"
 
 MAIL_PRESETS: tuple[MailPreset, ...] = (
     MailPreset(
         "proton-bridge",
         "Proton Bridge",
         "Proton Mail through the Bridge app on this computer.",
-        "127.0.0.1",
-        1143,
+        "",
+        BRIDGE.port,
         "starttls",
-        "Use the password Bridge shows for this account, not your Proton password. Bridge only "
-        "listens on this computer: see the mail runbook for reaching it from the container.",
+        "Use the password Bridge shows for this account, not your Proton password. autodo finds "
+        "Bridge on this computer by itself, and you confirm Bridge's certificate in one step "
+        "when you test the connection.",
         "label mailboxes",
         "Labels/",
         "\\Archive",
         "Folders/",
+        service=BRIDGE,
+        missing="Bridge isn't running, or isn't logged in, on this computer. Start Bridge and "
+        "log in, then choose Proton Bridge again.",
     ),
     MailPreset(
         "gmail",

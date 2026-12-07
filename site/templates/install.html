@@ -8,7 +8,8 @@
         preview {{ next.version }} from the <code>next</code> channel. Don't put real data in a preview.{% endif %}</p>
 {% endif %}
       <p>autodo runs in one container on your own computer. You need <a href="https://docs.docker.com/engine/install/">Docker</a>
-        or <a href="https://podman.io/docs/installation">Podman</a>. Once it runs, open it in your browser and follow the setup.</p>
+        or <a href="https://podman.io/docs/installation">Podman</a>, or on Windows just WSL. Once it runs, open it in your
+        browser and follow the setup.</p>
 
 {% if launcher %}
 {% set channel_flag = "" if stable else " -s -- --channel next" %}
@@ -19,8 +20,24 @@
           address and a one-time setup token.</p>
       </section>
 
+{% set ps_channel = "" if stable else " --channel next" %}
+      <section aria-labelledby="windows" data-os="windows">
+        <h2 id="windows">Windows</h2>
+        <p>Needs WSL 3.0.5 or later, which runs containers itself (<code>wslc</code>): no Docker Desktop, no
+          administrator rights. Update WSL with <code>wsl --update</code> if needed, then run this in PowerShell:</p>
+{% if stable %}
+        <pre><code>irm {{ site_url }}/install.ps1 | iex</code></pre>
+{% else %}
+        <pre><code>&amp; ([scriptblock]::Create((irm {{ site_url }}/install.ps1))){{ ps_channel }}</code></pre>
+        <p>Once there is a stable release, <code>irm {{ site_url }}/install.ps1 | iex</code> is all it takes.</p>
+{% endif %}
+        <p>This installs the <code>autodo</code> command to <code>%LOCALAPPDATA%\autodo\bin</code> and adds it to your
+          PATH, starts autodo and prints the address and a one-time setup token. Mail bridges and local AI on this
+          computer, such as Proton Bridge or Ollama, are found from inside the container without extra setup.</p>
+      </section>
+
       <section aria-labelledby="wsl" data-os="wsl2">
-        <h2 id="wsl">Windows (WSL2)</h2>
+        <h2 id="wsl">Windows with Docker or Podman in WSL2</h2>
         <p>Open your WSL2 terminal (for example Ubuntu) with Docker Desktop's WSL integration or Podman installed
           in it, then run the same command:</p>
         <pre><code>curl -fsSL {{ site_url }}/install.sh | sh{{ channel_flag }}</code></pre>
@@ -64,6 +81,10 @@ podman logs autodo   # the setup token</code></pre>
         <p>The install script and the <code>autodo</code> command are listed in <a href="/SHA256SUMS">SHA256SUMS</a>:</p>
         <pre><code>curl -fsSLO {{ site_url }}/install.sh
 curl -fsSL {{ site_url }}/SHA256SUMS | sha256sum -c --ignore-missing</code></pre>
+        <p>On Windows, in PowerShell:</p>
+        <pre><code>irm {{ site_url }}/autodo.ps1 -OutFile autodo.ps1
+(Get-FileHash autodo.ps1 -Algorithm SHA256).Hash.ToLower()
+(irm {{ site_url }}/SHA256SUMS) -split "`n" | Select-String 'autodo.ps1'</code></pre>
 {% endif %}
 {% set release = stable or next %}
         <p>Every image is signed in the open by the release workflow with <a href="https://docs.sigstore.dev/cosign/">cosign</a>.

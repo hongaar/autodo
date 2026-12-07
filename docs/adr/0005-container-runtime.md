@@ -71,7 +71,14 @@ Option 3.
 - Jobs run only while the container runs. That is the same as "whenever WSL2 is running" before, and the
   staleness warnings still cover gaps.
 - Open: does `wslc` support bind-mounting a Windows folder, `--restart`, and a host-gateway name? Deferred on 2026-12-02: `container-runtime` is built and tested on docker first, using only the shared
-  flags above, and `wslc` is checked later.
+  flags above, and `wslc` is checked later. Answered on 2026-12-07 for `wslc` 3.0.5 (change `launcher-windows-wslc`,
+  spike #42):
+  - A Windows folder bind-mounts (`-v C:\…:/backup`).
+  - `--restart` takes only `no` and `always`; a container stopped with `wslc stop` stays stopped.
+  - There is no host-gateway name and no `--add-host`. Services on Windows' loopback answer at the address that
+    published connections arrive from (`169.254.73.254` on 3.0.5, undocumented), which the app learns from the
+    user's own requests rather than hard-coding.
+  - `inspect` and `volume ls` speak JSON only (`--format json|table`).
 
 ## Amendment (2026-12-02, change `constitution-assistant-platform`)
 - **Host services as connections.**

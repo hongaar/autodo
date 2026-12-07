@@ -27,6 +27,22 @@ RUN apt-get update \
       ocrmypdf tesseract-ocr-nld tesseract-ocr-eng \
  && rm -rf /var/lib/apt/lists/*
 
+# PowerShell 7 for the contract tests of the Windows launcher twin (launcher-windows-wslc, design D4). Dev only:
+# the runtime image has no PowerShell. Pinned by version and verified against the release's checksum.
+ARG PWSH_VERSION=7.4.6
+ARG PWSH_SHA256=6f6015203c47806c5cc444c19d8ed019695e610fbd948154264bf9ca8e157561
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 \
+    POWERSHELL_TELEMETRY_OPTOUT=1 \
+    POWERSHELL_UPDATECHECK=Off
+RUN python -c "import urllib.request as u; u.urlretrieve('https://github.com/PowerShell/PowerShell/releases/download/v${PWSH_VERSION}/powershell-${PWSH_VERSION}-linux-x64.tar.gz', '/tmp/pwsh.tgz')" \
+ && echo "${PWSH_SHA256}  /tmp/pwsh.tgz" | sha256sum -c - \
+ && mkdir -p /opt/microsoft/powershell \
+ && tar -xzf /tmp/pwsh.tgz -C /opt/microsoft/powershell \
+ && chmod 0755 /opt/microsoft/powershell/pwsh \
+ && ln -s /opt/microsoft/powershell/pwsh /usr/local/bin/pwsh \
+ && rm /tmp/pwsh.tgz \
+ && pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+
 COPY --from=uv /uv /uvx /usr/local/bin/
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm

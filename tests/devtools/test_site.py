@@ -181,6 +181,7 @@ def test_install_upgrade_remove_and_verify(tmp_path: Path) -> None:
         assert "curl -fsSL https://autodo.now/install.sh | sh" in text(
             one(page, f"[data-os={os_}]")
         )
+    assert "irm https://autodo.now/install.ps1 | iex" in text(one(page, "[data-os=windows]"))
     manage = text(one(page, "[data-manage]"))
     for command in ("autodo upgrade", "autodo rollback", "autodo uninstall"):
         assert command in manage
@@ -193,6 +194,27 @@ def test_install_upgrade_remove_and_verify(tmp_path: Path) -> None:
         SIGNER == "https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main"
     )
     assert "--certificate-oidc-issuer https://token.actions.githubusercontent.com" in verify
+
+
+@pytest.mark.spec("WWW-003.c")
+def test_windows_with_wslc(tmp_path: Path) -> None:
+    page = _page(render(_standard(tmp_path)), "install/index.html")
+    section = one(page, "[data-os=windows]")
+    assert maybe(section, "#windows") is not None
+    words = text(section)
+    assert "WSL 3.0.5 or later" in words
+    assert "no Docker Desktop" in words
+    assert "irm https://autodo.now/install.ps1 | iex" in words
+    verify = text(one(page, "[data-verify]"))
+    assert "Get-FileHash" in verify and "autodo.ps1" in verify
+    assert "https://autodo.now/SHA256SUMS" in verify
+
+
+@pytest.mark.spec("WWW-003.c")
+def test_windows_preview_passes_the_channel(tmp_path: Path) -> None:
+    files = render(_inputs(tmp_path, record("1.1.0-rc.1", "next")))
+    words = text(one(_page(files, "install/index.html"), "[data-os=windows]"))
+    assert "install.ps1))) --channel next" in words
 
 
 @pytest.mark.spec("WWW-003.b")
@@ -339,20 +361,21 @@ def test_checksums_match_the_served_files(tmp_path: Path) -> None:
         == 0
     )
     listed = [line.split("  ", 1)[1] for line in (out / "SHA256SUMS").read_text().splitlines()]
-    assert sorted(listed) == ["autodo", "install.sh", "releases.json"]
+    assert sorted(listed) == ["autodo", "autodo.ps1", "install.ps1", "install.sh", "releases.json"]
     result = subprocess.run(
         ["sha256sum", "-c", "SHA256SUMS"], cwd=out, capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert result.stdout.count(": OK") == 3
-    for name in ("install.sh", "autodo"):
+    assert result.stdout.count(": OK") == 5
+    for name in ("install.sh", "autodo", "install.ps1", "autodo.ps1"):
         assert (out / name).read_bytes() == (inputs.launcher / name).read_bytes()
 
 
 @pytest.mark.spec("WWW-006.b")
 def test_no_launcher_no_download(tmp_path: Path) -> None:
     files = render(_standard(tmp_path, launcher=False))
-    assert "install.sh" not in files and "autodo" not in files
+    for name in ("install.sh", "autodo", "install.ps1", "autodo.ps1"):
+        assert name not in files
     sums = files["SHA256SUMS"].decode()
     assert sums == f"{hashlib.sha256(files['releases.json']).hexdigest()}  releases.json\n"
 

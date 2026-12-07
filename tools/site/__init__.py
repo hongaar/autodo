@@ -49,7 +49,7 @@ PAGES = {
     "changelog/index.html": "changelog.html",
     "404.html": "404.html",
 }
-LAUNCHER_FILES = ("install.sh", "autodo")
+LAUNCHER_FILES = ("install.sh", "autodo", "install.ps1", "autodo.ps1")
 
 
 class BuildError(Exception):
@@ -90,7 +90,8 @@ def _launcher(directory: Path) -> dict[str, bytes]:
         return {}
     if len(present) != len(LAUNCHER_FILES):
         raise BuildError(
-            f"{directory}: needs both {' and '.join(LAUNCHER_FILES)}, found only {present[0]}"
+            f"{directory}: needs all of {', '.join(LAUNCHER_FILES)}, "
+            f"found only {', '.join(present)}"
         )
     return {n: (directory / n).read_bytes() for n in LAUNCHER_FILES}
 

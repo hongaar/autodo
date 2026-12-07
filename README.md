@@ -18,6 +18,10 @@ autodo is in alpha, working towards its first stable release (1.0). The roadmap 
 change.
 
 ## Install
+On Windows with WSL 3.0.5 or later (no Docker Desktop needed), in PowerShell:
+```powershell
+irm https://autodo.now/install.ps1 | iex
+```
 On Linux, or on Windows in WSL2, with docker or podman installed:
 ```bash
 curl -fsSL https://autodo.now/install.sh | sh
