@@ -221,6 +221,7 @@ NEW_PAGES = {
     "/ledger/reconcile": "Ledger › review matches: proposed matches and open invoices per area (REC-008)",
     "/net-worth": "Net worth (sidebar, Your things): totals per currency on a date, bank accounts, what you own and owe, pensions, per area or all (NW-003 to NW-006)",
     "/net-worth/holdings/{raw}": "Net worth › a holding: its values, who recorded them and their documents (NW-002, NW-008)",
+    "/ledger/vat": "Ledger › VAT returns: a return per area and period, explained per box (VAT-008 to VAT-012)",
 }
 NOT_PAGES = {
     "/login": "Login card, unchanged",
@@ -242,6 +243,7 @@ NOT_PAGES = {
     "/todos.ics": "Calendar download: Todos › Download calendar, Your account › Your calendar (CAL-004)",
     "/ledger/transactions/{raw}/file": "File download: a transaction › its statement file (LED-011.a)",
     "/ledger/statements/{raw}/file": "File download: Net worth › a bank account's statement file (NW-008.a)",
+    "/ledger/vat.csv": "File download: Ledger › VAT returns › CSV (VAT-014)",
 }
 
 # ── actions: POST routes ──────────────────────────────────────────────────────
@@ -328,6 +330,9 @@ ACTIONS: dict[str, str] = {
     "/ledger/transactions/{raw}/pays": "A transaction › Link to an invoice or receipt (REC-009)",
     "/net-worth": "Net worth › Add something you own or owe (NW-001)",
     "/net-worth/holdings/{raw}": "Net worth › a holding › Record a value (NW-002, NW-006)",
+    "/ledger/vat/period": "Ledger › VAT returns › the area's period (VAT-002)",
+    "/ledger/vat/entries": "Ledger › VAT returns › private use (1d) and the reduction (5d) (VAT-017, VAT-018)",
+    "/documents/{raw}/vat": "A document › VAT › Save VAT lines (VAT-015)",
 }
 
 # ── settings and form fields, per template ───────────────────────────────────
@@ -446,6 +451,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     "reconcile.html": ("Ledger › review matches", {}),
     "net_worth.html": ("Net worth › area and date filter, Add something you own or owe", {}),
     "net_worth_holding.html": ("Net worth › a holding › Record a value", {}),
+    "vat_return.html": ("Ledger › VAT returns: area, period, entries, period length", {}),
+    "_vat_document.html": ("A document › VAT: sale or purchase, lines", {}),
 }
 
 

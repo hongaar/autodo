@@ -822,6 +822,7 @@ document = Table(
     Column("updated_by", Text, nullable=False),
     Column("folder_id", Integer),
     Column("ocr_sha", Text),
+    Column("extracted_vat", Text),
     sqlite_strict=True,
 )
 Index("ux_document_file", document.c.source_item, document.c.file_key, unique=True)
@@ -940,3 +941,53 @@ valuation = Table(
     sqlite_strict=True,
 )
 Index("ix_valuation_holding", valuation.c.holding_id, valuation.c.on_date)
+
+
+# ── VAT returns (vat-return) ────────────────────────────────────────────────
+vat_document = Table(
+    "vat_document",
+    metadata,
+    Column("document_item", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("direction", Text),
+    Column("review", Text),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+vat_line = Table(
+    "vat_line",
+    metadata,
+    Column("document_item", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("position", Integer, primary_key=True),
+    Column("rate_bp", Integer, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("net_minor", Integer, nullable=False),
+    Column("vat_minor", Integer, nullable=False),
+    sqlite_strict=True,
+)
+
+vat_period = Table(
+    "vat_period",
+    metadata,
+    Column("scope_id", Integer, ForeignKey("scope.id"), primary_key=True),
+    Column("length", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+vat_entry = Table(
+    "vat_entry",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("period", Text, nullable=False),
+    Column("box", Text, nullable=False),
+    Column("net_minor", Integer, nullable=False),
+    Column("vat_minor", Integer, nullable=False),
+    Column("entered_at", Text, nullable=False),
+    Column("entered_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_vat_entry_period", vat_entry.c.scope_id, vat_entry.c.period, vat_entry.c.box)

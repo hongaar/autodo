@@ -30,6 +30,7 @@
     <div class="row"><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
   </form>
 </div></section>
+{% include "_vat_document.html" %}
 <section class="panel"><div class="panel-body vstack">
   <form method="post" action="/documents/{{ d.item_id }}/folder" class="row items-end" data-document-move>
     <label class="field-x"><span class="label-text">Folder</span><select name="folder" class="select w-60"><option value="">Unsorted</option>{% for f in v.folders %}<option value="{{ f.id }}"{% if d.folder_id == f.id %} selected{% endif %}>{{ f.path }}</option>{% endfor %}</select></label>

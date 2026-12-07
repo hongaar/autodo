@@ -1,5 +1,8 @@
 """Document types, money parsing and the ``document.extract_fields`` workload (ARC-001, ARC-003).
 
+For an invoice or receipt the answer also holds a direction and VAT lines (ARC-013), which the
+archive keeps with the document for the ``vat`` module.
+
 Amounts arrive as decimal text and become integer minor units with an ISO 4217 currency; no
 floats anywhere (constitution P10).
 """
@@ -21,6 +24,7 @@ from autodo.core.llm.workloads import (
     Workload,
     confidence_schema,
 )
+from autodo.core.vat import VATABLE, Direction, Kind, parse_rate
 from autodo.ports.archive import DocumentFields
 
 DOCUMENT_KIND = "document"
@@ -35,6 +39,8 @@ CONTRACT_END = "contract.end_date"
 CONTRACT_LEAD_DAYS = 60
 RENEWAL_LABEL = "Decide on renewal"
 AMOUNT = re.compile(r"^\d{1,12}(\.\d{1,2})?$")
+SIGNED = re.compile(r"^-?\d{1,12}(\.\d{1,2})?$")
+VAT_LINES_MAX = 20
 CURRENCY = re.compile(r"^[A-Z]{3}$")
 TITLE_MAX = 200
 COUNTERPARTY_MAX = 200
@@ -123,6 +129,51 @@ def fields_dict(f: DocumentFields) -> dict[str, Any]:
     }
 
 
+def signed_minor(amount: str) -> int:
+    """``-12.50`` → ``-1250``; a credit note's lines are negative (VAT-003). No floats (P10)."""
+    text = str(amount).strip()
+    if not SIGNED.match(text):
+        raise FieldRejected(f"the VAT amount {text!r} is not a number like 123.45")
+    negative = text.startswith("-")
+    whole, _, part = text.lstrip("-").partition(".")
+    value = int(whole) * 100 + int(part.ljust(2, "0") or "0")
+    return -value if negative else value
+
+
+def interpret_vat(output: dict[str, Any]) -> dict[str, Any] | None:
+    """The answer's direction and VAT lines as minor units and basis points (ARC-013).
+
+    ``None`` when the answer holds none; ``{"error": ...}`` when they can't be read.
+    """
+    direction, raw = output.get("direction"), output.get("vat_lines")
+    if not direction and not raw:
+        return None
+    if direction not in {d.value for d in Direction}:
+        return {"error": "the answer gives no direction (sales or purchase)"}
+    if not isinstance(raw, list) or not raw or len(raw) > VAT_LINES_MAX:  # pyright: ignore[reportUnknownArgumentType]
+        return {"error": "the answer gives no VAT lines"}
+    lines: list[dict[str, Any]] = []
+    try:
+        for entry in raw:  # pyright: ignore[reportUnknownVariableType]
+            if not isinstance(entry, dict):
+                return {"error": "a VAT line is not an object"}
+            line: dict[str, Any] = entry  # pyright: ignore[reportUnknownVariableType]
+            kind = str(line.get("kind") or "")
+            if kind not in {k.value for k in Kind}:
+                return {"error": f"the VAT kind {kind!r} is not known"}
+            lines.append(
+                {
+                    "rate_bp": parse_rate(str(line.get("rate") or "")),
+                    "kind": kind,
+                    "net": signed_minor(str(line.get("net") or "")),
+                    "vat": signed_minor(str(line.get("vat") or "0")),
+                }
+            )
+    except (ValueError, FieldRejected) as exc:
+        return {"error": str(exc)}
+    return {"direction": str(direction), "lines": lines}
+
+
 @dataclass(frozen=True, slots=True)
 class Extracted:
     fields: DocumentFields
@@ -131,6 +182,8 @@ class Extracted:
     """The answered folder path, resolved against the tree when filed (ARC-008)."""
     supersedes: int | None = None
     """The earlier document the answer says this one supersedes (ARC-011)."""
+    vat: dict[str, Any] | None = None
+    """The direction and VAT lines of an invoice or receipt (ARC-013)."""
 
 
 def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
@@ -144,7 +197,8 @@ def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
         return Extracted(DocumentFields(), str(exc))
     raw = output.get("supersedes")
     supersedes = raw if isinstance(raw, int) and not isinstance(raw, bool) else None
-    return Extracted(found, None, str(output.get("folder") or "")[:400], supersedes)
+    vat = interpret_vat(output) if found.doc_type in VATABLE else None
+    return Extracted(found, None, str(output.get("folder") or "")[:400], supersedes, vat)
 
 
 _SUMMARY = {
@@ -172,7 +226,14 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
         "Choose the folder it belongs in from `folders` (paths like `Insurance / Car`); you may "
         "name one new folder under an existing one, or leave it empty. When the document "
         "replaces one of the `earlier` documents (a renewed contract or policy, a newer "
-        "version), give that document's id as `supersedes`."
+        "version), give that document's id as `supersedes`. "
+        "For an invoice or receipt, also give its `direction`: `sales` when the area described "
+        "in `scope_context` issued it, `purchase` when the area received it; and its "
+        "`vat_lines`, one per VAT rate and kind, each with the `rate` (like 21%), the `kind` "
+        "(`domestic`; `reverse charge` when the VAT is shifted to the buyer within the "
+        "country; `EU` or `outside EU` for trade across borders), the `net` amount and the "
+        "`vat` amount on the document as decimals like 100.00 (negative on a credit note, "
+        "0.00 when the document charges no VAT)."
     ),
     input_schema={
         "type": "object",
@@ -217,6 +278,21 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
             "end_date": {"type": "string"},
             "folder": {"type": "string"},
             "supersedes": {"type": "integer"},
+            "direction": {"type": "string", "enum": [d.value for d in Direction]},
+            "vat_lines": {
+                "type": "array",
+                "maxItems": VAT_LINES_MAX,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "rate": {"type": "string"},
+                        "kind": {"type": "string", "enum": [k.value for k in Kind]},
+                        "net": {"type": "string"},
+                        "vat": {"type": "string"},
+                    },
+                    "required": ["rate", "kind", "net", "vat"],
+                },
+            },
         },
         ["type", "title"],
     ),
@@ -226,7 +302,7 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
     ),
     context_tokens=2000,
     min_quality_pm=800,
-    eval_fields=("type", "amount", "currency", "end_date"),
+    eval_fields=("type", "amount", "currency", "end_date", "direction", "vat_lines"),
     correction_fields=(
         "type",
         "title",

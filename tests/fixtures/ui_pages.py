@@ -85,6 +85,7 @@ def populate(instance: Instance) -> Ids:
     todo, document = _followups(instance, household, mail)
     account, transaction = _ledger(instance, example_bv)
     holding = _net_worth(instance, household)
+    _vat(instance, example_bv, mail)
     return Ids(
         household,
         garden,
@@ -122,6 +123,46 @@ def _net_worth(instance: Instance, household: int) -> int:
         "alex", pension, "2026-11-30", "EUR", payout="12000.00", payout_from="2055-07-01"
     )
     return savings
+
+
+def _vat(instance: Instance, example_bv: int, mail: int) -> None:
+    """``Example BV`` files VAT returns, with a sale and a purchase in the quarter of the clock
+    (VAT-001, VAT-008)."""
+    instance.scopes.set_modules("alex", example_bv, False, ["vat"])
+    store = ObjectStore(instance.backend, instance.keys)
+    for n, (counterparty, amount, direction, net, vat) in enumerate(
+        (
+            ("Example Customer", "1210.00", "sales", 100000, 21000),
+            ("Example Plumbing", "123.45", "purchase", 10202, 2143),
+        )
+    ):
+        content = f"%PDF-1.4 synthetic VAT invoice {n}".encode()
+        done = instance.assistant.request(
+            "archive.file",
+            example_bv,
+            {
+                "source_item": mail,
+                "file_key": f"vat:{n}",
+                "filename": f"invoice-2026-{n + 1:03d}.pdf",
+                "mime": "application/pdf",
+                "object_sha": store.put(content),
+                "size": len(content),
+                "fields": {
+                    "type": "invoice",
+                    "title": f"Invoice 2026-{n + 1:03d}",
+                    "date": f"2026-11-{n + 12}",
+                    "counterparty": counterparty,
+                    "amount": amount,
+                    "currency": "EUR",
+                },
+                "vat": {
+                    "direction": direction,
+                    "lines": [{"rate_bp": 2100, "kind": "domestic", "net": net, "vat": vat}],
+                },
+            },
+            actor="user:alex",
+        )
+        assert done.result is not None, done.error
 
 
 def _followups(instance: Instance, household: int, mail: int) -> tuple[int, int]:
@@ -246,6 +287,7 @@ def followup_pages(ids: Ids) -> list[str]:
         "/ledger/reconcile",
         "/net-worth",
         f"/net-worth/holdings/{ids.holding}",
+        "/ledger/vat",
     ]
 
 
@@ -274,6 +316,7 @@ NOT_PAGES = {
     "/todos.ics",  # the calendar download (CAL-004)
     "/ledger/transactions/{raw}/file",  # a statement file download (LED-011.a)
     "/ledger/statements/{raw}/file",  # a statement file download (NW-008.a)
+    "/ledger/vat.csv",  # a VAT return download (VAT-014)
 }
 
 # Templated routes and the inventory entry that stands for each.
