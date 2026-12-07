@@ -22,6 +22,7 @@ from autodo.ports.mail import NewMail
 from tests.fixtures.instance import PASSWORD, claim
 from tests.fixtures.llm import LOCAL_URL, SUMMARY
 from tests.fixtures.synthetic.assistant import EXAMPLE
+from tests.fixtures.synthetic.camt import camt053, january
 from tests.fixtures.synthetic.mail import message
 from tests.integration.web.conftest import Site, _site  # pyright: ignore[reportPrivateUsage]
 
@@ -46,6 +47,8 @@ class Ids:
     mail: int
     todo: int
     document: int
+    account: int
+    transaction: int
 
 
 def populate(instance: Instance) -> Ids:
@@ -79,6 +82,7 @@ def populate(instance: Instance) -> Ids:
     )
     mailbox, mail = _mail(instance, household)
     todo, document = _followups(instance, household, mail)
+    account, transaction = _ledger(instance, example_bv)
     return Ids(
         household,
         garden,
@@ -92,7 +96,17 @@ def populate(instance: Instance) -> Ids:
         mail,
         todo,
         document,
+        account,
+        transaction,
     )
+
+
+def _ledger(instance: Instance, example_bv: int) -> tuple[int, int]:
+    """A January statement imported into ``Example BV`` by ``alex`` (LED-013)."""
+    done = instance.ledger.upload("alex", example_bv, "statement-2027-01.xml", camt053(january()))
+    account = done.accounts[0].account_id
+    first = instance.ledger.transactions(account)[0]
+    return account, first.item_id
 
 
 def _followups(instance: Instance, household: int, mail: int) -> tuple[int, int]:
@@ -211,6 +225,9 @@ def followup_pages(ids: Ids) -> list[str]:
         "/documents",
         f"/documents?scope={ids.household}",
         f"/documents/{ids.document}",
+        "/ledger",
+        f"/ledger/accounts/{ids.account}",
+        f"/ledger/transactions/{ids.transaction}",
     ]
 
 
@@ -236,6 +253,7 @@ NOT_PAGES = {
     "/documents/{raw}/ocr",  # the OCRed PDF, a file download (ARC-010)
     "/calendar/{name}",  # the calendar feed, for calendar apps (CAL-002)
     "/todos.ics",  # the calendar download (CAL-004)
+    "/ledger/transactions/{raw}/file",  # a statement file download (LED-011.a)
 }
 
 # Templated routes and the inventory entry that stands for each.
@@ -254,6 +272,8 @@ TEMPLATES = {
     "/mailboxes/{raw}": "/mailboxes/",
     "/todos/{raw}": "/todos/",
     "/documents/{raw}": "/documents/",
+    "/ledger/accounts/{raw}": "/ledger/accounts/",
+    "/ledger/transactions/{raw}": "/ledger/transactions/",
 }
 
 

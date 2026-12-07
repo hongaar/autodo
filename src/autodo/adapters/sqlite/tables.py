@@ -840,3 +840,64 @@ folder = Table(
 )
 Index("ix_folder_scope", folder.c.scope_id)
 Index("ux_folder_subject", folder.c.scope_id, folder.c.subject_id, unique=True)
+
+# ── ledger (ledger/accounts-ledger). Money in integer minor units (P10). ──
+bank_account = Table(
+    "bank_account",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("iban", Text, nullable=False),
+    Column("currency", Text, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("deleted_at", Text),
+    sqlite_strict=True,
+)
+Index("ux_bank_account", bank_account.c.iban, bank_account.c.currency, unique=True)
+
+bank_statement = Table(
+    "bank_statement",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("account_id", Integer, ForeignKey("bank_account.id"), nullable=False),
+    Column("statement_id", Text, nullable=False),
+    Column("period_start", Text),
+    Column("period_end", Text),
+    Column("opening_minor", Integer, nullable=False),
+    Column("closing_minor", Integer, nullable=False),
+    Column("closing_date", Text, nullable=False),
+    Column("batch_id", Integer, ForeignKey("import_batch.id"), nullable=False),
+    Column("object_sha", Text, nullable=False),
+    Column("filename", Text, nullable=False),
+    Column("source_item", Integer, ForeignKey("item.id")),
+    Column("deleted_at", Text),
+    sqlite_strict=True,
+)
+Index("ix_bank_statement_account", bank_statement.c.account_id)
+
+bank_transaction = Table(
+    "bank_transaction",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("account_id", Integer, ForeignKey("bank_account.id"), nullable=False),
+    Column("statement_row", Integer, ForeignKey("bank_statement.id"), nullable=False),
+    Column("position", Integer, nullable=False),
+    Column("entry_key", Text, nullable=False),
+    Column("booked", Text, nullable=False),
+    Column("value_date", Text),
+    Column("amount_minor", Integer, nullable=False),
+    Column("currency", Text, nullable=False),
+    Column("counterparty", Text),
+    Column("counterparty_iban", Text),
+    Column("description", Text, nullable=False),
+    Column("bank_ref", Text),
+    sqlite_strict=True,
+)
+Index(
+    "ux_bank_transaction_key",
+    bank_transaction.c.account_id,
+    bank_transaction.c.entry_key,
+    unique=True,
+)
+Index("ix_bank_transaction_booked", bank_transaction.c.account_id, bank_transaction.c.booked)
