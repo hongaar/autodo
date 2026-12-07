@@ -1,1 +1,1 @@
-"""Bank statement file sources (sources/camt053)."""
+"""Bank statement file sources (sources/camt053, sources/mt940)."""

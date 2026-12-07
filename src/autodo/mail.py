@@ -94,6 +94,9 @@ SEEN = "\\Seen"
 DUE, LATER, FINISHED = "due", "waiting", "done"
 """The states of a mail's follow-up steps (MTR-010, MTR-011)."""
 PDF = "application/pdf"
+_STATEMENT_TYPES = ("text/plain", "application/octet-stream")
+_STATEMENT_SUFFIXES = (".xml", ".053", ".sta", ".940", ".mt940", ".txt")
+"""Attachments offered to the ledger as possible bank statements (MTR-014, ledger-mt940 D4)."""
 MOVED_BACK = "mail app"
 """Who disagreed when a mail is moved back in another mail app (MTR-013)."""
 _MAIL = {"mail": {"type": "integer"}}
@@ -1255,11 +1258,15 @@ class MailService:
     def _import_statements(
         self, mail: MailRecord, raw: bytes, scope_id: int, why: str, calls: tuple[str, ...]
     ) -> None:
-        """Each XML attachment the ledger reads as a bank statement is imported (MTR-014)."""
+        """Each attachment the ledger reads as a bank statement is imported (MTR-014): XML for
+        CAMT.053, text for MT940. PDFs and images are never offered."""
         ledger = self.instance.ledger
         for a in parse.attachments(raw):
             name = (a.filename or "").lower()
-            if "xml" not in a.mime.lower() and not name.endswith((".xml", ".053")):
+            mime = a.mime.lower()
+            if not (
+                "xml" in mime or mime in _STATEMENT_TYPES or name.endswith(_STATEMENT_SUFFIXES)
+            ):
                 continue
             got = parse.attachment(raw, a.index)
             if got is None:

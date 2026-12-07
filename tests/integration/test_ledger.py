@@ -1,6 +1,6 @@
 """Importing bank statements into the ledger (ledger/accounts-ledger, sources/camt053).
 
-LED-008.a/b, LED-010.a/b/c, LED-012.a/b, LED-014.a, SCM-001.c. Every file is synthetic.
+LED-008.a/b, LED-010.a/b/c, LED-012.a/b, LED-014.a, SCM-001.c, SMT-001.c. Every file is synthetic.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from tests.fixtures.synthetic.camt import (
     fake_iban,
     january,
 )
+from tests.fixtures.synthetic.mt940 import mt940
 
 
 @dataclass
@@ -193,6 +194,23 @@ def test_several_statements_in_one_file(ledger: Ledger) -> None:
     counts = {(a.iban, a.new, a.known) for a in done.accounts}
     assert counts == {(EXAMPLE_BV, 5, 0), (other, 1, 0)}
     assert ledger.descriptions(other) == ["Phone"]
+
+
+@pytest.mark.spec("SMT-001.c")
+def test_several_mt940_statements_with_header_lines(ledger: Ledger) -> None:
+    other = fake_iban()
+    second = Statement(iban=other, id="00002", entries=[Entry("-9.99", description="Phone")])
+    data = mt940(january(refs=False), second, header=True)
+    assert data.startswith(b"ABNANL2A\r\n940\r\n") and data.count(b"\r\n-\r\n") == 2
+    done = ledger.upload(data, name="statement.sta")
+    counts = {(a.iban, a.new, a.known) for a in done.accounts}
+    assert counts == {(EXAMPLE_BV, 5, 0), (other, 1, 0)}
+    assert ledger.descriptions(other) == ["Phone"]
+    again = ledger.upload(data, name="statement.sta")
+    assert {(a.iban, a.new, a.known) for a in again.accounts} == {
+        (EXAMPLE_BV, 0, 5),
+        (other, 0, 1),
+    }
 
 
 # ── the tool and its undo (LED-014) ─────────────────────────────────────────
