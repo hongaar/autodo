@@ -1,4 +1,4 @@
-"""Synthetic eval sets and eval runs (MSC-002, MSC-005, design D10)."""
+"""Synthetic eval sets and eval runs (MSC-002, MSC-005, MSC-008, design D10)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from datetime import datetime
 from importlib import resources
 from typing import Any
 
+from autodo.core.llm.redaction import KnownValue
 from autodo.core.llm.router import Answered, Gateway, GatewayError
 from autodo.core.llm.workloads import ALLOWED_CLASSES, PER_MILLE, Workload
 from autodo.ports.llm import Connection, EvalResult
@@ -21,6 +22,8 @@ EVAL_PACKAGE = "autodo.llm_evals"
 class EvalCase:
     input: dict[str, Any]
     expect: dict[str, Any]
+    known: tuple[KnownValue, ...] = ()
+    """Known values the case runs with and without (MSC-008)."""
 
 
 EvalSets = Callable[[str], list[EvalCase] | None]
@@ -32,7 +35,14 @@ def packaged_eval_set(workload: str) -> list[EvalCase] | None:
     if not path.is_file():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
-    return [EvalCase(dict(c["input"]), dict(c["expect"])) for c in data["cases"]]
+    return [
+        EvalCase(
+            dict(c["input"]),
+            dict(c["expect"]),
+            tuple(KnownValue(str(k["label"]), str(k["text"])) for k in c.get("known", [])),
+        )
+        for c in data["cases"]
+    ]
 
 
 def _canonical(value: Any) -> Any:
@@ -79,16 +89,38 @@ class CaseScore:
     latency_ms: int
 
 
-def run_case(
-    gateway: Gateway, workload: Workload, case: EvalCase, connection_id: int, actor: str
+def _run_once(
+    gateway: Gateway,
+    workload: Workload,
+    case: EvalCase,
+    connection_id: int,
+    actor: str,
+    known: tuple[KnownValue, ...],
 ) -> CaseScore:
     try:
-        outcome = gateway.call(workload.name, case.input, actor, only=connection_id, judge=False)
+        outcome = gateway.call(
+            workload.name, case.input, actor, only=connection_id, judge=False, known=known
+        )
     except GatewayError:
         return CaseScore(False, False, 0)
     if not isinstance(outcome, Answered):
         return CaseScore(False, False, 0)
     return CaseScore(True, matches(case.expect, outcome.output), outcome.latency_ms)
+
+
+def run_case(
+    gateway: Gateway, workload: Workload, case: EvalCase, connection_id: int, actor: str
+) -> CaseScore:
+    """One case; with known values it runs hidden and not, and both must match (MSC-008)."""
+    first = _run_once(gateway, workload, case, connection_id, actor, case.known)
+    if not case.known:
+        return first
+    second = _run_once(gateway, workload, case, connection_id, actor, ())
+    return CaseScore(
+        first.valid and second.valid,
+        first.correct and second.correct,
+        max(first.latency_ms, second.latency_ms),
+    )
 
 
 def score(connection_id: int, workload: str, scores: list[CaseScore], at: datetime) -> EvalResult:

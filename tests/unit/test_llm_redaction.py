@@ -1,4 +1,4 @@
-"""Pattern rules and placeholders (RED-001.b, RED-002.b), with generated identifiers.
+"""Pattern rules and placeholders (RED-001.b, RED-002.b, RED-007.a/b), with generated identifiers.
 
 Valid identifiers are generated at runtime, never written as literals (CLAUDE.md, GRD).
 """
@@ -12,7 +12,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from autodo.core.llm.identifiers import bsn_is_valid, iban_is_valid, luhn_is_valid
-from autodo.core.llm.redaction import Redactor
+from autodo.core.llm.redaction import KnownValue, Redactor
 
 
 def make_iban(bank: str, account: str) -> str:
@@ -133,3 +133,33 @@ def test_labelled_placeholders_still_leave_unknown_ones_alone() -> None:
     redactor = Redactor(known=(KnownValue("CAR", "XX-99-ZZ"),))
     redactor.redact("Parked XX-99-ZZ.")
     assert redactor.restore_text("[CAR_1], [CAR_2], [PERSON_1]") == "XX-99-ZZ, [CAR_2], [PERSON_1]"
+
+
+def _car_call() -> Redactor:
+    redactor = Redactor(known=(KnownValue("CAR", "my car"),))
+    assert redactor.redact("remove the test fact from my car") == (
+        "remove the test fact from [CAR_1]"
+    )
+    return redactor
+
+
+@pytest.mark.spec("RED-007.a")
+def test_bare_placeholders_are_restored() -> None:
+    redactor = _car_call()
+    answer = {
+        "reply": "CAR_1 has 1 fact.",
+        "tool_calls": [{"tool": "subject.find", "input": {"text": "CAR_1"}}],
+    }
+    assert redactor.restore(answer) == {
+        "reply": "my car has 1 fact.",
+        "tool_calls": [{"tool": "subject.find", "input": {"text": "my car"}}],
+    }
+    assert redactor.restore_text("[CAR_1] and (CAR_1).") == "my car and (my car)."
+
+
+@pytest.mark.spec("RED-007.b")
+def test_bare_look_alikes_are_left_alone() -> None:
+    redactor = _car_call()
+    text = "CAR_2, car_1 and XCAR_1 are not CAR_1x"
+    assert redactor.restore_text(text) == text
+    assert Redactor().restore_text("CAR_1") == "CAR_1"
