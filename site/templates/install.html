@@ -71,6 +71,10 @@ curl -fsSL {{ site_url }}/SHA256SUMS | sha256sum -c --ignore-missing</code></pre
         <pre><code>cosign verify {{ image }}@{{ release.digest if release else "sha256:&lt;digest from releases.json&gt;" }} \
   --certificate-identity {{ signer }} \
   --certificate-oidc-issuer {{ issuer }}</code></pre>
+{% if launcher %}
+        <p>With cosign installed, <code>autodo install</code> and <code>autodo upgrade</code> run this check themselves
+          and stop if the signature doesn't verify. <code>--skip-signature-check</code> runs the image anyway.</p>
+{% endif %}
       </section>
     </div>
 {% endblock %}
