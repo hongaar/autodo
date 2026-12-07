@@ -104,13 +104,13 @@ While cloud storage is connected, the `sync` job SHALL upload every local object
 - **WHEN** the `sync` job runs, and later runs again with a working driver
 - **THEN** the first run SHALL be recorded as `failed` with the driver's error, no reader SHALL see the partial generation as complete, and the second run SHALL publish a complete generation
 
-### Requirement: STO-009 History in cloud storage
-After each published generation, the instance's generations SHALL be thinned to the newest one plus the newest of each of the last 7 days, 5 weeks, 12 months and 8 years. An object SHALL be deleted from the cloud only when no kept generation lists it and the local store no longer holds it (P13).
+### Requirement: STO-009 Only the newest generation is kept
+Once a new generation is complete, the instance SHALL delete its older generations from the cloud folder, and then every object that the new generation does not list and the local store no longer holds. Older points in time are left to the cloud provider's own version history.
 
-#### Scenario: STO-009.a Thinning keeps the yearly history
-- **GIVEN** a cloud folder with generations spread over the past 10 years, and objects listed only by generations older than 8 years
-- **WHEN** a new generation is published
-- **THEN** exactly the generations selected by the policy above SHALL remain, and objects listed by a kept generation SHALL remain while objects listed by none and missing locally SHALL be deleted
+#### Scenario: STO-009.a Older generations are removed after a complete one
+- **GIVEN** a cloud folder with this instance's generations 1 and 2, and an object listed only by generation 1 that the local store no longer holds
+- **WHEN** generation 3 is published, and in another run a driver fails after generation 4's database copy was uploaded
+- **THEN** after the first run only generation 3 and the objects it lists SHALL remain, and after the failed run generation 3 SHALL still be in the cloud folder, complete
 
 ### Requirement: STO-010 Generations are consistent and verifiable
 A generation SHALL be a still-encrypted copy of the database taken with the database's online backup, even while the instance writes. Its manifest SHALL hold the creation time, app version, instance and vault identifiers, the copy's sha256, the row count of every table, and the name and sha256 of every object. A restored or downloaded generation SHALL be checked against it.
@@ -152,58 +152,42 @@ Home SHALL show a prominent warning when cloud storage is connected but no `sync
 - **WHEN** the latest drill failed, or no drill succeeded in the last 35 days
 - **THEN** Home SHALL show a warning saying so, linking to the `Cloud storage` page, and the health indicator on every page SHALL count it
 
-### Requirement: STO-013 Restore from cloud storage
-On an unclaimed instance, `Restore from cloud storage` (CFG-002) SHALL sign in to a driver, list the vault folders it finds, take the recovery key, download the newest complete generation and its objects into `/state`, verify them (STO-010) and show the login page. The instance SHALL keep the name, get a new identifier, and leave the old instance's files alone. On failure nothing restored SHALL remain.
-
-#### Scenario: STO-013.a Restoring on a new machine
-- **GIVEN** a fake cloud store synced by an instance named `alex-laptop` with the user `alex`, and a fresh container
-- **WHEN** a user enters the setup token, chooses `Restore from cloud storage`, signs in, picks the folder and enters the recovery key
-- **THEN** the newest generation SHALL be restored and verified, the instance SHALL be named `alex-laptop` with a new identifier, `alex` SHALL log in with the password valid at that generation, the audit log SHALL record the restore with actor `recovery`, the old instance's folder SHALL be unchanged, and the next `sync` SHALL publish a generation whose parent is the restored one
-
-#### Scenario: STO-013.b Wrong key or damaged copy
-- **WHEN** the recovery key is wrong, or the downloaded generation fails verification
-- **THEN** the wizard SHALL name the problem, `/state` SHALL be as before the attempt apart from lockout counters, and a wrong recovery key SHALL count towards the lockout of VLT-005.b
-
-#### Scenario: STO-013.c Nothing to restore
-- **WHEN** the signed-in account holds no autodo folder with a complete generation
-- **THEN** the wizard SHALL say no autodo data was found in that account, and offer to sign in to another account or set up a new instance
-
-### Requirement: STO-014 Cloud drivers reach only their declared hosts and folder
+### Requirement: STO-013 Cloud drivers reach only their declared hosts and folder
 Each cloud driver SHALL declare the hosts it talks to, and all its network traffic, including that of a helper program it runs, SHALL be refused for any other host. A driver SHALL read and write only inside its own vault folder.
 
-#### Scenario: STO-014.a Google Drive hosts
+#### Scenario: STO-013.a Google Drive hosts
 - **WHEN** the `google_drive` driver's HTTP client is asked to reach a host other than `oauth2.googleapis.com` and `www.googleapis.com`
 - **THEN** the request SHALL be refused before any connection is made, and the refusal SHALL be logged with the host
 
-#### Scenario: STO-014.b The Proton Drive CLI goes through the allowlist
+#### Scenario: STO-013.b The Proton Drive CLI goes through the allowlist
 - **GIVEN** a fake Proton Drive CLI that connects through its proxy setting to a declared host and to `example.com`
 - **WHEN** the driver runs it
 - **THEN** the connection to the declared host SHALL be tunnelled, the one to `example.com` SHALL be refused and logged, and no other proxy setting SHALL be passed to the CLI
 
-#### Scenario: STO-014.c Outside the folder is refused
+#### Scenario: STO-013.c Outside the folder is refused
 - **WHEN** a driver is asked to read, write, list or delete a name that resolves outside its vault folder
 - **THEN** it SHALL refuse before contacting the provider
 
-### Requirement: STO-015 The Proton Drive session lives in the vault
+### Requirement: STO-014 The Proton Drive session lives in the vault
 The `proton_drive` driver SHALL keep the CLI's session only in the vault. For each call it SHALL hand the session to the CLI in a fresh memory-backed folder readable by the app user only, store the session back into the vault after the call, and remove the folder, whether the call succeeds or fails.
 
-#### Scenario: STO-015.a No session on disk
+#### Scenario: STO-014.a No session on disk
 - **GIVEN** a fake Proton Drive CLI that refreshes its session file on every call
 - **WHEN** the driver runs a put, a failing get and a list
 - **THEN** after each call the vault SHALL hold the refreshed session, no file under `/state` SHALL contain it, and no folder handed to the CLI SHALL remain
 
-#### Scenario: STO-015.b Nothing secret on the command line
+#### Scenario: STO-014.b Nothing secret on the command line
 - **WHEN** the driver starts the CLI
 - **THEN** no argument or environment variable SHALL contain the session, a token or a key derived from the vault
 
-### Requirement: STO-016 Google Drive sees only autodo's files
+### Requirement: STO-015 Google Drive sees only autodo's files
 The `google_drive` driver SHALL request only the `drive.file` scope, sign in with the OAuth device flow, and keep its refresh token only in the vault.
 
-#### Scenario: STO-016.a Only `drive.file`
+#### Scenario: STO-015.a Only `drive.file`
 - **WHEN** a user connects Google Drive
 - **THEN** the device-code request SHALL ask for exactly `https://www.googleapis.com/auth/drive.file`, and the driver SHALL refuse to use a token granted with any other scope set
 
-#### Scenario: STO-016.b Tokens stay in the vault
+#### Scenario: STO-015.b Tokens stay in the vault
 - **GIVEN** Google Drive is connected
 - **WHEN** every file under `/state` is read as bytes
 - **THEN** none SHALL contain the access or refresh token

@@ -16,7 +16,7 @@
 **Migration**: None (release-candidate state). Existing restic repositories are left untouched; connect cloud storage on the `Cloud storage` page.
 
 ### Requirement: BAK-004 Retention
-**Reason**: Cloud storage sync is the only backup and restore path (step 7c); restic and the backup target are removed. Replaced by STO-009 (history in cloud storage).
+**Reason**: Cloud storage sync is the only backup and restore path (step 7c); restic and the backup target are removed. Replaced by STO-009: only the newest generation is kept, and older points in time are left to the cloud provider's version history.
 
 **Migration**: None (release-candidate state). Existing restic repositories are left untouched; connect cloud storage on the `Cloud storage` page.
 
@@ -41,6 +41,6 @@
 **Migration**: None (release-candidate state). Existing restic repositories are left untouched; connect cloud storage on the `Cloud storage` page.
 
 ### Requirement: BAK-009 Restore from the setup wizard
-**Reason**: Cloud storage sync is the only backup and restore path (step 7c); restic and the backup target are removed. Replaced by STO-013 (restore from cloud storage).
+**Reason**: Cloud storage sync is the only backup and restore path (step 7c); restic and the backup target are removed. Restore from cloud storage arrives with the next change of step 7c (`cloud-sharing-lease`); until then a lost instance cannot be restored.
 
 **Migration**: None (release-candidate state). Existing restic repositories are left untouched; connect cloud storage on the `Cloud storage` page.

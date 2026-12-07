@@ -84,10 +84,13 @@ It never automates DigiD. The UI shows which sources send screenshots to an exte
   when the last successful sync is older than 48 hours.
 - Recovery is "install the image → restore from cloud storage in the UI with the recovery key → run",
   following [runbooks/restore.md](runbooks/restore.md).
+- The cloud copy holds the newest database generation and every object it refers to. Older points in time are
+  left to the cloud provider's own version history.
 - An automated restore drill runs monthly and downloads from the cloud storage.
-- During the alpha, restores are not drilled by hand and the drill does not gate roadmap steps. The alpha
-  ends when the owner declares the first stable release by publishing tag `v1.0.0` on the `stable` channel.
-  Release candidates (`v1.0.0-rc.N` on `next`) are still alpha.
+- During the alpha, restores are not drilled by hand and the drill does not gate roadmap steps, and a release
+  may sync to cloud storage before it can restore from it in the UI. The alpha ends when the owner declares
+  the first stable release by publishing tag `v1.0.0` on the `stable` channel. Release candidates
+  (`v1.0.0-rc.N` on `next`) are still alpha.
 - From `v1.0.0`, a manual drill from a clean environment runs quarterly. A roadmap step is
   complete only when an automated test in the gate proves that a generation holding the step's data restores
   completely from a cloud storage copy, and while the latest drill has not failed.
@@ -122,8 +125,8 @@ Lint and type gates: ruff, plus pyright strict on `core/` and `ports/`. CI must 
 
 ## P13 Retention
 Business records (invoices, bank statements, ledgers) are kept for at least 7 years, the Dutch fiscal
-*bewaarplicht*. The history kept in cloud storage honours this: a yearly generation is kept for 8 years, and
-objects that a kept generation refers to are never deleted.
+*bewaarplicht*. They stay in the live data for that long, and the cloud copy (P8) holds them as long as the
+live data does. There is no separate 7-year point-in-time history.
 
 ## P14 Self-contained, configured in the UI
 - Everything autodo runs lives in its container image. The host provides only the container runtime, plus

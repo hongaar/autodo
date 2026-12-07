@@ -39,7 +39,7 @@ While `autodo run` runs, it SHALL start each job once its interval has passed si
 
 #### Scenario: CTR-006.d No secret store in the container
 - **WHEN** the scheduler starts `sync` or `drill` on an unlocked instance with Proton Drive connected
-- **THEN** the driver SHALL get its session from the vault (STO-015), and no other secret store SHALL be consulted
+- **THEN** the driver SHALL get its session from the vault (STO-014), and no other secret store SHALL be consulted
 
 #### Scenario: CTR-006.e Nothing runs while locked
 - **GIVEN** an instance with cloud storage connected that has restarted and where nobody has logged in, with `sync` overdue

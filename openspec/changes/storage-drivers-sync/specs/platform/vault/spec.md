@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: VLT-004 Key material never leaves memory
-The data key, derived keys, passwords, the recovery key and cloud storage credentials SHALL never be written to disk, to a log, to a command line or to an environment variable. A program that needs such a secret SHALL get it on standard input or in a memory-backed file that is removed after use (STO-015). Any log line or error that would contain such a value SHALL show `[secret]` in its place.
+The data key, derived keys, passwords, the recovery key and cloud storage credentials SHALL never be written to disk, to a log, to a command line or to an environment variable. A program that needs such a secret SHALL get it on standard input or in a memory-backed file that is removed after use (STO-014). Any log line or error that would contain such a value SHALL show `[secret]` in its place.
 
 #### Scenario: VLT-004.a Programs get secrets on standard input
 - **WHEN** autodo starts a helper program that needs a secret, such as the Proton Drive CLI

@@ -16,13 +16,6 @@ After a valid setup token (CTR-008), `/setup` SHALL lead through five steps in o
 - **WHEN** a client posts to a later step before completing the earlier ones, or without the wizard's cookie
 - **THEN** it SHALL be sent back to the first incomplete step and nothing SHALL be stored
 
-### Requirement: CFG-002 Setup or restore
-The first wizard step after the token SHALL offer a choice between setting up a new instance and restoring from cloud storage (STO-013).
-
-#### Scenario: CFG-002.a Choice is offered
-- **WHEN** a client submits a valid setup token
-- **THEN** the next page SHALL offer `Set up a new instance` and `Restore from cloud storage`, and each SHALL lead to its own steps
-
 ### Requirement: CFG-005 Settings home
 The Settings page SHALL list every Settings page under its group, each with one line on its current state from data the instance already keeps (appearance, who can log in, AI models and mailboxes with their reachability, the cloud storage driver and its last successful sync, whether the home network is open, the system status in a word and an icon). It SHALL say that what the assistant may do and what was sent to AI services are on the Assistant page.
 
@@ -56,3 +49,8 @@ The `Cloud storage` page SHALL show where the data is kept (STO-004), the connec
 **Reason**: There is no backup target any more; cloud storage replaces it (STO-005, STO-006) and its page is CFG-006.
 
 **Migration**: None. `/settings/backups` redirects to the `Cloud storage` page (CFG-006.c).
+
+### Requirement: CFG-002 Setup or restore
+**Reason**: Restoring from a backup folder is removed with restic. Restoring from, or joining, data already in cloud storage arrives with the next change of step 7c (`cloud-sharing-lease`), which adds its own choice to the wizard.
+
+**Migration**: None. After the token the wizard goes straight to the machine name.

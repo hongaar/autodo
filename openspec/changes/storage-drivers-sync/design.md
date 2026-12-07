@@ -9,11 +9,12 @@ for both backup and (in the next change) sharing.
 ## Goals / Non-goals
 
 **Goals:** volume by default; one optional cloud driver per instance (`proton_drive` or `google_drive`);
-continuous sync of the vault header, objects and database generations; restore and drill from the cloud;
-point-in-time history that honours P13; removal of restic, `/backup` and the backup pages.
+continuous sync of the vault header, objects and the newest database generation; a drill from the cloud;
+removal of restic, `/backup` and the backup pages.
 
 **Non-goals (next change, `cloud-sharing-lease`):** a second live instance on the same store, the lease,
-read-only view, handover, fork handling, joining with a new user's slot, "not reachable here" connections.
+read-only view, handover, fork handling, joining with a new user's slot, "not reachable here" connections,
+and **restoring from cloud storage** (owner answer Q40 B).
 In this change an instance is still the permanent holder of its own lease (STO-003).
 
 ## Spike #9: Proton Drive SDK or CLI, headless in the container
@@ -96,20 +97,18 @@ autodo-<vault id>/            (Proton: /autodo/<vault id>/)
 - The `sync` job (every 15 minutes, and from `Sync now`): list the cloud `objects/`, upload missing objects,
   then, if the database changed since the last generation, take an online-backup copy, encrypt, upload the
   `.db.enc` then the `.manifest.enc` (a generation counts only once its manifest exists), update
-  `instance.json`, then thin. Readers (restore, drill) only use generations whose manifest exists.
+  `instance.json`, then apply retention. Readers (restore, drill) only use generations whose manifest exists.
 - Upload of `vault.json` also happens within one minute of a slot change (replaces BAK-008).
-- Thinning: keep the newest generation of each of the last 7 days, 5 weeks, 12 months and 8 years (the
-  restic policy of BAK-004), always keep the newest. Delete an object from the cloud only when no kept
-  generation's manifest lists it and the local store no longer has it.
+- Retention (owner answer Q41 B): once a new generation's manifest is stored, delete this instance's older
+  generations, then every object the new generation doesn't list and the local store no longer holds. A
+  failure before the manifest leaves the previous generation in place. Older points in time rely on the
+  provider's version history (Google keeps revisions about 30 days; Proton keeps file versions per plan).
 
-### D7 Restore from cloud storage
-On an unclaimed instance: choose driver → sign in → autodo lists the `autodo-*` folders it can see (Google:
-only those created by the same OAuth client; Proton: `/autodo/*`) with the instance name and the newest
-generation's time, read from `instance.json` after the recovery key is entered → pick one → recovery key →
-download the newest generation and every object it lists into `/state`, verify (STO-010), and log in. The
-restored instance gets a **new instance identifier** (so it never writes into the old instance's folder) and
-keeps the instance name; its first generation names the restored one as parent. On any failure nothing
-restored remains.
+### D7 Restore is the next change
+Owner answer Q40 B: restore from cloud storage moves to `cloud-sharing-lease`, together with joining. This
+change keeps what that needs: the layout, `vault.json` in the cloud, complete-generation semantics and the
+verification of STO-010. The setup-or-restore choice (CFG-002) is removed for now, and the next change adds a
+new one. Until then a lost instance cannot be restored through the UI.
 
 ### D8 Drill
 Monthly, on the lease holder: download the newest complete generation and its objects from the cloud into a
@@ -139,13 +138,7 @@ redirects to the new `Cloud storage` page (UIX-002.a).
   volume copies remain.
 - **Breaking for release-candidate users with backups** → `heads-up` changelog fragment, `breaking: true`.
 
-## Open questions for the owner
-- **Q1** Proton: ship the official CLI as in D3/D4 (recommended), or defer `proton_drive` and ship Google first.
-- **Q2** Google: a project-owned OAuth client built into the image (recommended; you register it, `drive.file`
-  only) or every user brings their own client ID.
-- **Q3** Restore from the cloud in this change, with a new instance identifier (recommended), or only in
-  `cloud-sharing-lease`.
-- **Q4** History: thinned generations 7/5/12/8 (recommended) or only the newest generation, leaving history to
-  the provider's version history (Google keeps 30 days).
-- **Q5** Skipping cloud storage needs a ticked acknowledgement (recommended) or a plain `Skip` link.
-- **Q6** Constitution v1.6 text as in this change.
+## Owner answers (relayed on #127)
+- Q37 approved; Q38 (Proton) A: official CLI as in D3/D4; Q39 (Google client) A: project-owned client, device
+  flow, the owner registers it; Q40 (restore) B: in `cloud-sharing-lease`; Q41 (history) B: newest generation
+  only; Q42 (skip) A: ticked acknowledgement; Q43 (constitution v1.6) ok, revised for Q40/Q41.

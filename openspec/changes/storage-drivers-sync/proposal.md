@@ -25,11 +25,11 @@ change, `cloud-sharing-lease`).
   instance's encrypted database generations with their manifests, under one folder per vault, in the layout
   of ADR 0007. An `inbox/` prefix is reserved for step 9 (#93) and left alone.
 - **Sync job:** a `sync` job every 15 minutes uploads new objects, then publishes a new generation when the
-  database changed. History is kept by thinning generations (7 daily, 5 weekly, 12 monthly, 8 yearly); objects
-  that a kept generation refers to are never deleted (P13).
-- **Restore from cloud storage** replaces restore from a backup folder in setup: sign in to the driver, pick the
-  vault found there, enter the recovery key. The restored instance gets a new instance identifier and keeps
-  the name.
+  database changed. Only the newest complete generation is kept; older points in time are left to the cloud
+  provider's own version history (owner answer Q41 B).
+- **No restore yet:** restore from a backup folder goes away. Restoring from (or joining) data in cloud
+  storage arrives with the next change, `cloud-sharing-lease` (owner answer Q40 B). Until it lands, a lost
+  instance cannot be restored, although its data is safe in the cloud.
 - **Drill:** the monthly `drill` downloads the newest generation and its objects from cloud storage into a
   temporary folder and verifies them against the manifest.
 - **BREAKING, no migration:** the `backup` and `backup-check` jobs, restic, the backup target, the `/backup`
@@ -46,9 +46,9 @@ change, `cloud-sharing-lease`).
 
 ### Modified Capabilities
 - `platform/storage-backends`: local store fixed to the volume (STO-002, STO-004); cloud storage, drivers,
-  sync, generations, retention, drill, warnings and restore (ADDED STO-005 to STO-016)
+  sync, generations, retention, drill, warnings, egress, credentials (ADDED STO-005 to STO-015)
 - `platform/backup-restore`: every requirement removed (BAK-001 to BAK-009); the capability is retired
-- `platform/settings-ui`: setup steps, restore choice, settings home (CFG-001, 002, 005); the backup page CFG-004 is replaced by the `Cloud storage` page CFG-006
+- `platform/settings-ui`: setup steps and settings home (CFG-001, 005); the backup page CFG-004 is replaced by the `Cloud storage` page CFG-006; the setup-or-restore choice CFG-002 is removed
 - `platform/container-runtime`: image carries the Proton Drive CLI instead of restic, `/state` is the only
   checked mount, jobs `sync` and `drill` (CTR-001 replaced by CTR-009, CTR-003, CTR-006)
 - `platform/launcher`: no `--backup`, no host path (LCH-002, 003, 006, 008, 010, 018)
@@ -63,9 +63,9 @@ change, `cloud-sharing-lease`).
 
 | | IDs |
 |---|---|
-| **Added** | STO-005.a–c; STO-006.a–d; STO-007.a–c; STO-008.a–c; STO-009.a; STO-010.a–b; STO-011.a–c; STO-012.a–b; STO-013.a–c; STO-014.a–c; STO-015.a–b; STO-016.a–b; CFG-006.a–c; CTR-009.a–c (CTR-001's rules, Proton CLI instead of restic) |
-| **Modified** | STO-002.a–b; STO-004.b; CFG-001.a; CFG-002.a; CFG-005.a; CTR-003.c–d; CTR-006.a–e; LCH-002.a; LCH-003.a–b; LCH-006.a; LCH-008.b; LCH-010.a; LCH-018.a; VLT-004.a; VLT-005.c; VLT-006.c; VLT-007.a; HLT-004.a–d; HLT-006.a–c; HLT-008.a–b; JOB-001.a–b; JOB-002.a; JOB-004.a–b; JOB-005.a; USR-006.b; UIX-002.b; UIX-014.a–b; REL-006.a |
-| **Removed** | BAK-001.a–d; BAK-002.a–b; BAK-003.a–b; BAK-004.a; BAK-005.a–b; BAK-006.a–b; BAK-007.a–c; BAK-008.a; BAK-009.a–c; CFG-004.a–b; CTR-001.a–c |
+| **Added** | STO-005.a–c; STO-006.a–d; STO-007.a–c; STO-008.a–c; STO-009.a; STO-010.a–b; STO-011.a–c; STO-012.a–b; STO-013.a–c; STO-014.a–b; STO-015.a–b; CFG-006.a–c; CTR-009.a–c (CTR-001's rules, Proton CLI instead of restic) |
+| **Modified** | STO-002.a–b; STO-004.b; CFG-001.a; CFG-005.a; CTR-003.c–d; CTR-006.a–e; LCH-002.a; LCH-003.a–b; LCH-006.a; LCH-008.b; LCH-010.a; LCH-018.a; VLT-004.a; VLT-005.c; VLT-006.c; VLT-007.a; HLT-004.a–d; HLT-006.a–c; HLT-008.a–b; JOB-001.a–b; JOB-002.a; JOB-004.a–b; JOB-005.a; USR-006.b; UIX-002.b; UIX-014.a–b; REL-006.a |
+| **Removed** | BAK-001.a–d; BAK-002.a–b; BAK-003.a–b; BAK-004.a; BAK-005.a–b; BAK-006.a–b; BAK-007.a–c; BAK-008.a; BAK-009.a–c; CFG-002.a; CFG-004.a–b; CTR-001.a–c |
 
 ## Constitution check
 
@@ -79,10 +79,11 @@ change, `cloud-sharing-lease`).
   path guard on Proton). No money is moved.
 - **P4:** generations and objects are immutable once published; objects are content-addressed.
 - **P6:** the drivers are adapters behind the existing `StorageBackend` port; core sync logic names no provider.
-- **P8 (amended):** recovery is "install → restore from cloud storage with the recovery key → run"; daily sync
-  (in practice every 15 minutes), a 48-hour staleness warning and a monthly automated drill stay.
-- **P13 (amended):** generation thinning keeps a yearly generation for 8 years, and objects referenced by any
-  kept generation are kept.
+- **P8 (amended):** the cloud copy is the only backup; daily sync (in practice every 15 minutes), a 48-hour
+  staleness warning and a monthly automated drill stay. Recovery through the UI ("install → restore from cloud
+  storage with the recovery key → run") lands with `cloud-sharing-lease`; P8's alpha clause says so.
+- **P13 (amended):** business records stay in the live data for 7 years and the cloud copy mirrors it; there
+  is no 7-year point-in-time history any more, only the provider's own version history.
 - **P14 (amended):** no host folder or sync client is needed; the Proton CLI runs inside the image.
 - **P15:** each instance writes only under its own `instances/<id>/`; the lease itself is the next change.
 - **VLT / P14:** the Proton session and Google tokens live only in the vault and in memory.
@@ -91,7 +92,7 @@ change, `cloud-sharing-lease`).
 
 - Code: new `adapters/storage/google_drive.py`, `adapters/storage/proton_drive.py`, an egress proxy for helper
   programs, `core` sync, generation and drill logic; removal of `adapters/restic.py`, `core/backup.py`,
-  `ports/backup.py`, the backup pages and the restore wizard pages, which are replaced.
+  `ports/backup.py`, the backup pages and the restore wizard pages.
 - Image: drops restic, adds the Proton Drive CLI (pinned, checksum-verified). Python deps:
   `google-api-python-client`, `google-auth`.
 - Launcher (both forms): `--backup` and the `backup` settings key go away; an old `backup=` line is ignored.
