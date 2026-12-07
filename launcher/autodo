@@ -5,13 +5,17 @@
 # container runtime (docker or podman), keeps one settings file, and acts only on containers and
 # volumes that carry its own label. https://autodo.now/install/
 #
-#   autodo install [--channel stable|next] [--port N] [--lan] [--backup DIR]
+#   autodo install [--channel stable|next] [--port N] [--lan] [--backup DIR] [--skip-signature-check]
 #   autodo status | logs [-f] | start | stop | open
-#   autodo upgrade [--check] | rollback
+#   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
 #
 # Environment: AUTODO_INSTANCE (default autodo), AUTODO_RUNTIME (docker or podman),
 # AUTODO_SITE (default https://autodo.now), AUTODO_HEALTH_TIMEOUT (seconds, default 180).
+#
+# When cosign is on PATH, install and upgrade check the image signature against the release
+# workflow's identity before pulling, and stop if it doesn't verify. --skip-signature-check skips
+# that check for one command.
 set -eu
 
 SITE=${AUTODO_SITE:-https://autodo.now}
@@ -25,6 +29,9 @@ LABEL=now.autodo.launcher
 STATE=$INSTANCE-state
 PRE=$INSTANCE-state-pre-
 INSTALL_PAGE=https://autodo.now/install/
+# The release workflow's keyless signing identity (LCH-013); the same values as /install shows.
+SIGNER=https://github.com/hongaar/autodo/.github/workflows/release.yml@refs/heads/main
+ISSUER=https://token.actions.githubusercontent.com
 WORK=
 
 say() { printf '%s\n' "$*"; }
@@ -236,17 +243,37 @@ copy_volume() { # from to image
     -c 'find /to -mindepth 1 -delete && cp -a /from/. /to/' >/dev/null
 }
 
+# Check the signature of <ref> (image@digest) when cosign is installed (LCH-013, LCH-014).
+# Returns non-zero, after saying why, when the check fails.
+verify_signature() { # ref version skip
+  if [ "$3" = 1 ]; then
+    warn "signature check skipped (--skip-signature-check): $1 is not verified"
+    return 0
+  fi
+  command -v cosign >/dev/null 2>&1 || return 0
+  work
+  if cosign verify "$1" --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" >"$WORK/cosign.out" 2>&1; then
+    say "Signature verified: ${1%"${1#*@sha256:????????????}"}"
+    return 0
+  fi
+  warn "the image signature of autodo $2 did not verify against the release workflow ($1). cosign said:"
+  tail -n 20 "$WORK/cosign.out" >&2
+  warn "This can also mean cosign could not reach Sigstore. To run this image anyway, add --skip-signature-check."
+  return 1
+}
+
 token() { rt logs "$INSTANCE" 2>&1 | grep -o 'setup token: .*' | tail -n 1 || true; }
 
 # ── commands ─────────────────────────────────────────────────────────────────
 cmd_install() {
-  channel=stable port=8443 lan=0 backup=
+  channel=stable port=8443 lan=0 backup="" skip=0
   while [ $# -gt 0 ]; do
     case $1 in
       --channel) [ $# -ge 2 ] || die "--channel needs stable or next"; channel=$2; shift ;;
       --port) [ $# -ge 2 ] || die "--port needs a number"; port=$2; shift ;;
       --lan) lan=1 ;;
       --backup) [ $# -ge 2 ] || die "--backup needs a folder"; backup=$2; shift ;;
+      --skip-signature-check) skip=1 ;;
       *) die "unknown option for install: $1" ;;
     esac
     shift
@@ -269,6 +296,7 @@ cmd_install() {
   newest "$channel"
   ref=$N_IMAGE@$N_DIGEST
   say "Installing autodo $N_VERSION ($channel) with $RUNTIME…"
+  verify_signature "$ref" "$N_VERSION" "$skip" || die "nothing was installed"
   rt pull "$ref" >/dev/null || die "could not pull $ref; nothing was installed"
   if ! volume_exists "$STATE"; then create_volume "$STATE"; fi
 
@@ -347,12 +375,14 @@ cmd_open() {
 }
 
 cmd_upgrade() {
-  check=0
+  check=0 skip=0
   case ${1:-} in
     --check) check=1 ;;
+    --skip-signature-check) skip=1 ;;
     '') ;;
     *) die "unknown option for upgrade: $1" ;;
   esac
+  [ $# -le 1 ] || die "upgrade takes one option at most"
   load
   newest "$S_CHANNEL"
   order=$(compare "$S_VERSION" "$N_VERSION")
@@ -377,6 +407,7 @@ cmd_upgrade() {
   copy=$PRE$old_version
   own_volume "$copy"
   say "Upgrading autodo $old_version → $N_VERSION. What's new: $N_CHANGELOG"
+  verify_signature "$new_ref" "$N_VERSION" "$skip" || die "nothing was changed; autodo $old_version keeps running"
   rt pull "$new_ref" >/dev/null || die "could not pull $new_ref; nothing was changed"
 
   if container_exists; then rt stop "$INSTANCE" >/dev/null; fi
