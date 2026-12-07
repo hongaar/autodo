@@ -41,8 +41,9 @@ instance") stays the primary guard, as it already is for `~/autodo-data`.
 GRD-013 adds the list above to the required deny rules, and checks that `scripts/launcher-e2e` defaults
 `INSTANCE` to a name other than `autodo`. GRD-006 stays as it is.
 
-## Open question
+## Owner's machine
 
-The owner runs rc1 under WSL2. Which runtime? If it's Docker Desktop, run
-`docker info --format '{{.DockerRootDir}}'` (it prints only the root path, no data) to confirm the volume
-location, so the rule matches that machine.
+The owner's runtime reports `DockerRootDir` `/var/lib/docker`. With Docker Engine inside the WSL2 distro, the
+volume is at `/var/lib/docker/volumes/autodo-state/`, which the first row covers. Docker Desktop reports the same
+path, but that path is inside its own VM, and from the distro the files show up under `/mnt/wsl/docker-desktop…`,
+which the last two rows cover. Either way the rules match this machine.
