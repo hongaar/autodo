@@ -63,7 +63,7 @@ def main(argv: list[str], root: Path = ROOT) -> int:
                 print(line)
             return 0
         if command == "check-branch" and len(rest) == 3:
-            problems = check_release_branch(root, *rest)
+            problems = check_release_branch(root, rest[0], rest[1], rest[2])
             for problem in problems:
                 print(problem, file=sys.stderr)
             return 1 if problems else 0

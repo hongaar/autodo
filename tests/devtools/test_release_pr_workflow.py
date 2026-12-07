@@ -1,5 +1,5 @@
-"""The release pull request workflow's shape and permissions, and the release-branch check in CI (spec
-REL-014.a, REL-014.b, REL-016.d)."""
+"""The release pull request workflow's shape and permissions, and the release-branch check in CI
+(spec REL-014.a, REL-014.b, REL-016.d)."""
 
 from __future__ import annotations
 

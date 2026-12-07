@@ -1,5 +1,5 @@
 """The standing release pull request: what is unreleased, the plan, and keeping the release branches
-and their pull requests up to date, and refusing a stale release branch (spec REL-011 to REL-016)."""
+and their pull requests up to date, and refusing a stale release branch (REL-011 to REL-016)."""
 
 from __future__ import annotations
 

@@ -607,7 +607,8 @@ def check_release_branch(
             if plan.version is None:
                 return [f"{where}: the base branch has nothing to release ({plan.reason})"]
             if plan.version != claimed:
-                return [f"{where} releases v{claimed}, but the base branch makes v{plan.version}: {REBUILD}"]
+                makes = plan.version
+                return [f"{where} releases v{claimed}, but the base makes v{makes}: {REBUILD}"]
             try:
                 _stage_release(tree, plan.version, day, at)
             except ReleaseError as exc:
