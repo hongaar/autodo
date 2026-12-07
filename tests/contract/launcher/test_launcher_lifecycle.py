@@ -7,7 +7,7 @@ import stat
 
 import pytest
 
-from tests.contract.launcher.conftest import Host, digest, mutating, ref
+from tests.contract.launcher.conftest import WINDOWS, Host, digest, mutating, ref
 
 # Every test here that takes ``host`` also runs against the PowerShell twin on ``wslc``.
 pytestmark = [pytest.mark.spec("LCH-016.a")]
@@ -64,8 +64,8 @@ def test_start_stop_and_logs(installed: Host) -> None:
     ],
 )
 def test_open(installed: Host, env: dict[str, str], opener: str) -> None:
-    if installed.ps and opener != "xdg-open":
-        pytest.skip("WSL2 openers are the POSIX launcher's; the twin uses the default browser")
+    if installed.ps and (opener != "xdg-open" or WINDOWS):
+        pytest.skip("WSL2 openers are the POSIX launcher's; on Windows the twin opens the browser")
     opened = installed.tmp / "opened"
     script = installed.bin / opener
     script.write_text(f'#!/bin/sh\necho "$@" > "{opened}"\n')

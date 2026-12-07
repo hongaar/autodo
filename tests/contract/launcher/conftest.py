@@ -64,6 +64,19 @@ def system_tools(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return tools
 
 
+def _system_path() -> list[str]:
+    """On Windows, the system PATH minus any folder with a real runtime or opener: a test must
+    never reach a real ``wslc`` (P2), and the runner has one. Elsewhere ``system_tools``."""
+    if not WINDOWS:
+        return []
+    real = ("wslc.exe", "docker.exe", "podman.exe", "cosign.exe")
+    return [
+        p
+        for p in os.environ.get("PATH", "").split(os.pathsep)
+        if p and not any((Path(p) / name).exists() for name in real)
+    ]
+
+
 def digest(version: str) -> str:
     return str(record(version, "stable")["digest"])
 
@@ -195,13 +208,12 @@ class Host:
     # ── running ──
     def env(self, **extra: str) -> dict[str, str]:
         env: dict[str, str] = {}
-        if WINDOWS:  # Windows programs need SystemRoot, TEMP and friends; no runtime is installed
+        if WINDOWS:  # Windows programs need SystemRoot, TEMP and friends
             env.update(os.environ)
+            env.pop("PSModulePath", None)  # the runner's PowerShell 7 modules, not 5.1's own
         env |= {
             "HOME": str(self.home),
-            "PATH": os.pathsep.join(
-                [str(self.bin), str(self.tools)] + ([os.environ["PATH"]] if WINDOWS else [])
-            ),
+            "PATH": os.pathsep.join([str(self.bin), str(self.tools), *_system_path()]),
             "XDG_CONFIG_HOME": str(self.home / ".config"),
             "AUTODO_SITE": str(self.site),
             "AUTODO_TTY": str(self.tty),

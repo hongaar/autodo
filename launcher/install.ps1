@@ -53,7 +53,9 @@ function Get-Download([string]$Name, [string]$Destination) {
 $wslc = Get-Command wslc -ErrorAction SilentlyContinue
 $answers = $false
 if ($wslc) {
+    $ErrorActionPreference = 'Continue'
     $null = & wslc version 2>$null
+    $ErrorActionPreference = 'Stop'
     $answers = ($LASTEXITCODE -eq 0)
 }
 if (-not $answers) {
@@ -72,7 +74,10 @@ foreach ($line in [IO.File]::ReadAllLines($sums)) {
     $parts = $line -split '\s+', 2
     if ($parts.Count -eq 2 -and ($parts[1] -ceq 'autodo.ps1' -or $parts[1] -ceq '*autodo.ps1')) { $want = $parts[0] }
 }
-$have = (Get-FileHash -Algorithm SHA256 -LiteralPath $launcher).Hash.ToLowerInvariant()
+$sha = [Security.Cryptography.SHA256]::Create()
+$stream = [IO.File]::OpenRead($launcher)
+try { $bytes = $sha.ComputeHash($stream) } finally { $stream.Dispose(); $sha.Dispose() }
+$have = (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
 if (-not $want -or $have -ne $want.ToLowerInvariant()) {
     Stop-Installer 'the downloaded launcher did not match its checksum in SHA256SUMS; nothing was installed'
 }
@@ -100,5 +105,6 @@ if ($entries -notcontains $BinDir) {
 
 # 5. Install autodo itself, with this installer's arguments.
 $shell = (Get-Process -Id $PID).Path
+$ErrorActionPreference = 'Continue'
 & $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $BinDir 'autodo.ps1') install @args
 exit $LASTEXITCODE

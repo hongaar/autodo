@@ -104,12 +104,15 @@ function Save-Settings {
 }
 
 # -- the runtime (LCH-002, LCH-017): every call goes through Invoke-Rt -------
-# Runs wslc and returns its output lines; $LASTEXITCODE holds its exit code.
+# Runs wslc and returns its output lines; $LASTEXITCODE holds its exit code. A native command's
+# stderr must not stop the script (Windows PowerShell 5.1 turns it into an error record).
 function Invoke-Rt {
+    $ErrorActionPreference = 'Continue'
     $output = & $Runtime @args 2>$null
     return $output
 }
 function Test-Rt {
+    $ErrorActionPreference = 'Continue'
     $null = & $Runtime @args 2>$null
     return ($LASTEXITCODE -eq 0)
 }
@@ -188,7 +191,17 @@ function Get-Download([string]$Name, [string]$Destination) {
     }
 }
 
-function Get-Sha256([string]$Path) { return (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash.ToLowerInvariant() }
+function Get-Sha256([string]$Path) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $bytes = $sha.ComputeHash($stream)
+    } finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+    return (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
+}
 
 $N = @{ image = ''; version = ''; digest = ''; changelog = '' }
 function Read-Newest([string]$Channel) {
@@ -273,6 +286,7 @@ function Test-Signature([string]$Ref, [string]$Version, [bool]$Skip) {
         return $true
     }
     if (-not (Get-Command cosign -ErrorAction SilentlyContinue)) { return $true }
+    $ErrorActionPreference = 'Continue'
     $out = & cosign verify $Ref --certificate-identity $Signer --certificate-oidc-issuer $Issuer 2>&1
     if ($LASTEXITCODE -eq 0) {
         $at = $Ref.IndexOf('@sha256:')
@@ -286,6 +300,7 @@ function Test-Signature([string]$Ref, [string]$Version, [bool]$Skip) {
 }
 
 function Get-Token {
+    $ErrorActionPreference = 'Continue'
     $lines = & $Runtime logs $Instance 2>&1
     $found = @($lines | ForEach-Object { [string]$_ } | Where-Object { $_ -match 'setup token: ' })
     if ($found.Count -eq 0) { return '' }
@@ -294,6 +309,7 @@ function Get-Token {
 }
 
 function Show-LastLogs {
+    $ErrorActionPreference = 'Continue'
     & $Runtime logs --tail 20 $Instance 2>&1 | ForEach-Object { [Console]::Error.WriteLine([string]$_) }
 }
 
@@ -374,6 +390,7 @@ function Invoke-Logs([string[]]$Options) {
         if ($Options[0] -ceq '-f' -or $Options[0] -ceq '--follow') { $follow = $true }
         else { Die "unknown option for logs: $($Options[0])" }
     }
+    $ErrorActionPreference = 'Continue'
     if ($follow) { & $Runtime logs -f $Instance } else { & $Runtime logs $Instance }
     Exit-Launcher $LASTEXITCODE
 }
@@ -401,6 +418,7 @@ function Invoke-Open {
         if ($OnWindows) {
             Start-Process $u
         } elseif (Get-Command xdg-open -ErrorAction SilentlyContinue) {
+            $ErrorActionPreference = 'Continue'
             & xdg-open $u *> $null
         }
     } catch {
