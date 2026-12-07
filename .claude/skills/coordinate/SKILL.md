@@ -27,7 +27,7 @@ waits.
 ## Modes
 
 - **observe-only** (the default after setup): run the full reconcile and write digests, but start no worker,
-  post no comment, set no label or status and send no message. List what you *would* do under "Would do".
+  post no comment, set no label or status, leave the queue as it is and send no message. List what you *would* do under "Would do".
 - **active**: entered only when the owner says "go" in this chat. The owner can return you to observe-only, or
   "pause" (no new workers; keep relaying answers) at any time.
 
@@ -35,7 +35,7 @@ Say the current mode in the first line of every digest.
 
 ## Setup (once per coordinator session)
 
-1. Read ADR 0016, CLAUDE.md and roadmap #1 with its sub-issues.
+1. Read ADR 0016, CLAUDE.md, roadmap #1 with the steps it lists, and the Todo queue #133.
 2. Check that the label `needs-owner` exists (`gh api repos/hongaar/autodo/labels`).
 3. Create the hourly wake-up: a scheduled task bound to this session (`create_trigger`, default targeting,
    `cron_expression: "0 * * * *"`, `initiation: human_request`), prompt: `Reconcile (scheduled). Follow
@@ -48,8 +48,9 @@ Run it on every wake: the hourly task, a worker message, a child-session event, 
 the picture from scratch each time. Don't trust memory of earlier passes.
 
 1. **Observe**
-   - Issues: roadmap #1 and its sub-issues (`…/issues/{n}/sub_issues`), backlog #10's sub-issues, and open
-     issues labelled `spike` or `needs-owner`, and open issues whose `status` is `Todo`.
+   - Issues: roadmap #1 and the steps it lists, the Todo queue #133 (its list, in order, and each item's
+     status), and open issues labelled `spike` or `needs-owner`. Issues are linked by `#n` references and
+     status only; there are no sub-issues.
    - PRs: every open PR (`…/pulls?state=open`) with CI status (`…/commits/{sha}/check-runs`), draft flag,
      labels, and comments since your last digest.
    - Workers: `list_sessions` with `children: true`, and for each the latest result (`list_events`,
@@ -74,16 +75,27 @@ the picture from scratch each time. Don't trust memory of earlier passes.
 Candidates, in this order:
 1. Fixes to open PRs from your own workers: red CI, review comments, a branch behind `main`. These don't count
    as new work. Nudge the PR's worker; if the worker is archived or failed, start a fresh worker on that branch.
-2. The next unchecked deliverable of the current step, in roadmap #1 order, while that step issue's status is
-   Todo or In progress.
-3. Any other open issue whose status is **Todo** (the Status column of the owner's project board; the issue's
-   `status` field in `…/issues/{n}` mirrors it): spikes first, then backlog items. Outside the current step's
-   deliverables, issues in any other status are never picked.
+2. **The top of the Todo queue**: the ordered list in the pinned issue #133, between `<!-- queue:start -->` and
+   `<!-- queue:end -->`, one `#n` per line. Take the first item that passes the skip rules below. For a step, the
+   work is its next unchecked deliverable. Nothing outside the queue is picked.
 
-**Todo is the owner's queue.** Set an issue to Todo (`gh api -X PATCH repos/hongaar/autodo/issues/{n} -f
-status=Todo`) only when the owner decides in this chat that it can be worked on next, for example by answering a
-"Could be next" suggestion in the digest. Never promote an issue on your own judgment. A worker sets its issue to
-In progress when it starts, as CLAUDE.md asks.
+**The queue** is the source of truth for what comes next. The Action `todo-queue.yml` keeps it and the Todo
+column of the owner's project board in step both ways, every ten minutes: adding an issue to the list sets its
+status to Todo, removing one sets it back to Backlog, an issue that leaves Todo (a worker sets In progress,
+it closes) drops off, and cards the owner drags on the board reorder the list. Edit only the numbered list,
+with `gh api -X PATCH repos/hongaar/autodo/issues/133 -F body=@<file>`, after reading the current body; leave
+the `queue-state` comment alone.
+- **Reordering**: you may reorder the queue and occasionally move an issue up to prioritize it, for example a
+  spike that unblocks the current step or a fix the owner is waiting for. Say so in the digest, under
+  "Queue", with the reason. Never drop an issue from the queue on your own judgment; ask in the digest.
+- **Follow-ups go into the queue, they don't jump it.** Workers add the follow-ups they file at the bottom. When a
+  step's PR merges and the step still has unchecked deliverables, put the step back at the bottom of the queue
+  (status Todo), unless the owner said otherwise. Move it up only as a reordering you report.
+- **Adding other work**: put an issue in the queue only when the owner decides in this chat that it can be
+  worked on next, for example by answering a "Could be next" suggestion in the digest. A worker sets its issue
+  to In progress when it starts, as CLAUDE.md asks, which takes it off the queue.
+- The board's column limits (Todo 5, In progress 3) are visual only. They are not your limits; the limits above
+  are.
 
 Skip a candidate if:
 - a limit would be exceeded
@@ -149,7 +161,9 @@ In progress
   <worker title> — <state> — <link>
 Held back
   <item> — waiting on Q1 / PR limit / depends on #88
-Could be next (not in Todo; say "todo #n" to queue it)
+Queue
+  top 3: #a, #b, #c · moved #n up: <reason> · added follow-ups #m, #k at the bottom
+Could be next (not in the queue; say "queue #n" to add it at the bottom, or "queue #n top")
   #n <title> — spike unblocking step #m / next step #m, once the current one is done
 Noticed
   <changes you didn't make, failures, stalls, drift>

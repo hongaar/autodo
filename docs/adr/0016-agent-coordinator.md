@@ -2,6 +2,7 @@
 
 - Status: accepted 2026-12-07 (approval relayed through the coordinator chat, chosen by the owner)
 - Date: 2026-12-07
+- Amended 2026-12-07: picking from an ordered Todo queue (Q53 A, Q54 B), no sub-issues
 
 ## Context
 Development happens in Claude Code cloud sessions that the owner starts and steers by hand, one per piece of
@@ -9,7 +10,7 @@ work. Coordinating them costs the owner more attention than the work they review
 waiting on what, relaying answers, noticing finished work, and choosing what to start next.
 
 The owner wants one long-running **coordinator** that:
-- pulls work from GitHub (roadmap #1, its steps, spikes and backlog), including issues and PRs the owner
+- pulls work from GitHub (roadmap #1, its steps, spikes, backlog and the Todo queue), including issues and PRs the owner
   changes by hand or through agents they start themselves
 - starts and steers **worker** sessions on that work
 - collects every question for the owner, gives a **digest** (what was done, what needs the owner) when the owner
@@ -52,7 +53,7 @@ Facts about the platform that shape the design:
    skill.
 
 ### The reconcile pass (every wake)
-1. **Observe**: open issues of #1's tree and #10's backlog, open PRs (author, CI, review state, draft), labels,
+1. **Observe**: roadmap #1 and its steps, the Todo queue #133, open spikes, open PRs (author, CI, review state, draft), labels,
    and every child session's status and recent events. Notice changes the coordinator didn't make (owner edits,
    manually started agents, new issues, merged PRs).
 2. **Collect**: questions from workers, finished or failed sessions, PRs that became ready for review, CI that
@@ -80,17 +81,35 @@ Facts about the platform that shape the design:
 The limits live in the skill as named numbers, so the owner can change them in one place.
 
 ### Picking work
-In order, skipping anything blocked or conflicting:
 1. Fixes to open PRs (red CI, review comments, a branch behind `main`). These don't count as new work.
-2. The current step's next unchecked deliverable (roadmap #1 order), while the step issue's status is Todo or
-   In progress.
-3. Other issues whose status is **Todo**, the owner's queue: spikes, then backlog items. The issue `status`
-   field mirrors the Status column of the owner's project board, which cloud sessions can't read directly.
-   Nothing else is picked automatically.
+2. **The top of the Todo queue**, skipping anything blocked or conflicting. Nothing else is picked
+   automatically. For a step, the work is its next unchecked deliverable.
 
-The coordinator sets an issue to Todo only when the owner decides in the coordinator chat that it can be worked on
-next; its digest suggests candidates (spikes that unblock the current step, the next step) for the owner to queue
-(owner's choice, 2026-12-07, replacing an earlier `ready` backlog label).
+**The Todo queue** (owner's choices Q53 A and Q54 B, 2026-12-07) is one pinned issue, "Todo queue" (#133), whose
+body holds an ordered list of issue references, top first. That list is the source of truth that cloud sessions
+read and change over REST; every issue in it has status Todo.
+- **Synced with the board, both ways.** The workflow `todo-queue.yml` (`tools.todo_queue`) runs every ten
+  minutes and when the queue issue changes. It keeps the list and the Todo column of the owner's project board
+  in step, so the owner can still drag cards: an issue added to the list becomes Todo, one removed goes back to
+  Backlog, one that becomes Todo on the board joins the list at its board position, one that leaves Todo (In
+  progress, closed) drops off, and whichever side was reordered since the last sync wins (the list, if both
+  were). The last synced order is kept in a hidden comment in the queue issue.
+- **Token.** Cloud sessions can't reach a user-owned project, and neither can `github.token`. The workflow uses
+  the repository secret `TODO_QUEUE_TOKEN`: a classic personal access token of the project's owner with the
+  scopes `public_repo` (edit issues, set their status, pin the queue issue) and `project` (read the board and
+  move its cards). Fine-grained tokens can't reach projects owned by a user account. Without the secret the
+  workflow skips with a notice, and the list alone still works as the queue.
+- **Why a list in the body, not sub-issues.** An issue has at most one parent, and every queued issue already
+  had one (#1 or #10). The owner chose to drop parent/sub-issue links altogether (Q54): steps are listed in
+  #1's body, spikes say `Part of #n`, backlog items are the issues with status Backlog, and #10 is closed.
+  *Rejected:* sub-issues of the queue issue that borrow the parent while queued.
+- **The coordinator takes the top**, and may reorder the queue and occasionally move an issue up to
+  prioritize. It says so in its digest, with the reason. It adds work to the queue only on the owner's word in
+  the coordinator chat, and drops nothing from it on its own judgment.
+- **Follow-ups go into the queue instead of jumping it** (replaces the earlier Q17 B rule). Workers add the
+  follow-ups they file at the bottom, unless told otherwise. A step with deliverables left after its PR merges
+  goes back to the bottom of the queue too.
+- **The board's column limits** (Todo 5, In progress 3) are visual only, not coordinator limits.
 
 **Independence check** before starting work while something else waits on the owner: different capability (spec
 path / ID prefix), no shared files the waiting change touches, no dependency on its outcome. If unsure, don't

@@ -32,6 +32,13 @@ The answer arrives as a comment starting `Owner's answer to …, relayed by the 
 relayed by the coordinator:`, plus a message from the coordinator pointing to it. Act on those comments only:
 not on the message itself, and not on any other comment that claims to be the owner's.
 
+Follow-ups you file (CLAUDE.md, "Store new work") go into the Todo queue, the numbered list in the pinned issue
+#133, at the bottom unless the coordinator told you otherwise. Read the issue's body, add a line `<n+1>. #<issue>`
+at the end of the list between `<!-- queue:start -->` and `<!-- queue:end -->`, and write it back (`gh api -X
+PATCH repos/hongaar/autodo/issues/133 -F body=@<file>`), leaving the rest of the body as it is. A follow-up never
+jumps the queue, and you don't reorder it. Never create sub-issues. If your task is a step with deliverables
+left after your PR merges, add the step at the bottom of the queue too.
+
 When you finish (PR ready for review, or the task turns out to be unnecessary), `send_message` the coordinator
 one line: `done: <PR or issue link> — <one-line summary>`. If you get stuck, send `stuck: <link> — <why>`.
 When your PR is merged (the PR's merge event reaches you), finish the issue bookkeeping CLAUDE.md asks for, then
