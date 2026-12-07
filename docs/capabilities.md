@@ -24,7 +24,7 @@ creates or changes the capability.
 | `platform/vault` | VLT | living | 1 |
 | `platform/users-and-audit` | USR | living | 1 |
 | `platform/settings-ui` | CFG | living | 1 |
-| `platform/storage-backends` | STO | living | 1 (port, `local_dir`), 6 (`sync_folder`), 9 (native drivers) |
+| `platform/storage-backends` | STO | living | 1 (port, `local_dir`), 6 (`sync_folder`), 7c (volume sync, `proton_drive`, `google_drive`), 9 (more drivers) |
 | `platform/dev-loop` | DEV | living | 1 |
 | `platform/connections` | CON | living | 2 (model connections, bindings), 5 (mail connections, health page) |
 | `platform/shared-data` | SHR | planned | 6 |
