@@ -15,6 +15,7 @@ from tools.release import (
     channel_tags,
     check_changelog,
     current_version,
+    next_version,
     prepare,
     previous_release,
     release_json,
@@ -23,29 +24,35 @@ from tools.release import (
 
 ROOT = Path(__file__).resolve().parents[2]
 USAGE = (
-    "usage: python -m tools.release check-changelog | prepare <version> | notes <version>"
+    "usage: python -m tools.release check-changelog | prepare [--promote | <version>] | next"
+    " | notes <version>"
     " | release-json <version> <digest> | version | channel <version>"
     " | channel-tags <version> | previous <version>"
 )
 
 
-def main(argv: list[str]) -> int:
+def main(argv: list[str], root: Path = ROOT) -> int:
     command, *rest = argv or [""]
+    promote = "--promote" in rest
+    plain = [arg for arg in rest if arg != "--promote"]
     try:
         if command == "check-changelog" and not rest:
-            problems = check_changelog(ROOT, branch_changes(ROOT))
+            problems = check_changelog(root, branch_changes(root))
             for problem in problems:
                 print(problem, file=sys.stderr)
             return 1 if problems else 0
-        if command == "prepare" and len(rest) == 1:
-            print(prepare(ROOT, rest[0]))
+        if command == "prepare" and len(plain) <= 1:
+            print(prepare(root, plain[0] if plain else None, promote=promote))
+            return 0
+        if command == "next" and not rest:
+            print(next_version(root))
             return 0
         if command == "notes" and len(rest) == 1:
-            print(release_notes(ROOT, Version.parse(rest[0])), end="")
+            print(release_notes(root, Version.parse(rest[0])), end="")
             return 0
         if command == "release-json" and len(rest) == 2:
             print(
-                release_json(Version.parse(rest[0]), rest[1], date.today(), ROOT / LAUNCHER), end=""
+                release_json(Version.parse(rest[0]), rest[1], date.today(), root / LAUNCHER), end=""
             )
             return 0
         if command == "channel" and len(rest) == 1:
@@ -56,12 +63,12 @@ def main(argv: list[str]) -> int:
             return 0
         if command == "previous" and len(rest) == 1:
             tags = subprocess.run(
-                ["git", "tag", "--list", "v*"], cwd=ROOT, capture_output=True, text=True, check=True
+                ["git", "tag", "--list", "v*"], cwd=root, capture_output=True, text=True, check=True
             ).stdout.split()
             print(previous_release(Version.parse(rest[0]), tags) or "")
             return 0
         if command == "version" and not rest:
-            print(current_version(ROOT) or "0.0.0")
+            print(current_version(root) or "0.0.0")
             return 0
     except (ReleaseError, InvalidVersionError) as exc:
         print(f"release: {exc}", file=sys.stderr)

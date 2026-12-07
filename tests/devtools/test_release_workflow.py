@@ -140,6 +140,16 @@ def test_the_site_job_may_deploy_pages(tmp_path: Path) -> None:
     assert _check(tmp_path, workflow) == []
 
 
+@pytest.mark.spec("REL-005.a")
+def test_the_release_deploys_the_site() -> None:
+    """ADR 0013 §4: after publish, the release workflow redeploys the website through site.yml."""
+    site = _workflow()["jobs"].get("site")
+    assert site is not None, "release.yml has no site job"
+    assert site["uses"] == "./.github/workflows/site.yml"
+    assert "publish" in site["needs"]
+    assert site["permissions"] == {"contents": "read", "pages": "write", "id-token": "write"}
+
+
 @pytest.mark.spec("REL-005.d")
 def test_release_json_describes_the_release(tmp_path: Path) -> None:
     launcher = tmp_path / "autodo"
