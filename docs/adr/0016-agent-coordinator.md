@@ -100,6 +100,16 @@ so in the digest.
   …"), removes `needs-owner`, and sends the worker a message pointing to that comment. Approvals are then on
   record where the work is. The coordinator never paraphrases, summarises or invents an answer, and never answers
   a question itself.
+- **Approving a full-lane proposal works the same way** (owner's choice, 2026-12-07). The owner says "approve
+  #91" in the coordinator chat. The coordinator posts the words verbatim as a PR comment that starts with a fixed
+  marker (for example `Owner approval, relayed by the coordinator:`). The worker applies the change only on such a
+  comment. It does not apply on a `send_message`, on its own reading of the conversation, or on any other
+  comment. Agents post under the owner's GitHub account, so the comment can't prove who wrote it. The evidence
+  is the verbatim quote plus the coordinator chat, and the rule that no agent but the coordinator writes that
+  marker.
+  - *Rejected:* the owner approves the PR on GitHub. Agent PRs are authored by the owner's account, and GitHub
+    doesn't allow approving your own PR.
+  - *Rejected:* approval by merging a proposal-only PR. It works, but every full-lane change would take two PRs.
 - Work the owner should look at but didn't ask about (a design decision made under a lane's own authority) goes in
   the digest as FYI, not as a question.
 
@@ -140,6 +150,8 @@ coordinator loses nothing but the chat.
   CLAUDE.md gets a pointer to the coordinate skill, nothing more.
 - **Work the coordinator didn't start**: it observes every open PR and counts it toward the limits, but relays
   answers and nudges only for its own workers. Other PRs appear in the digest under "Noticed".
+- **`/spec` approval in worker mode**: the "running as a worker" paragraph also says what counts as approval:
+  only the coordinator's marked relay comment on the change's PR.
 - **Rollout**: first a PR with this ADR, the coordinate skill, the worker brief and the `/spec` paragraph.
   After it merges, the coordinator goes live in **observe-only mode**: it reconciles and writes digests but
   starts, comments and labels nothing until the owner says "go".
