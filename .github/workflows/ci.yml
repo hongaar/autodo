@@ -77,6 +77,36 @@ jobs:
       # upgrade with its automatic rollback, rollback and uninstall --purge, through a throwaway local registry.
       - run: scripts/launcher-e2e autodo:local
 
+  # The PowerShell launcher twin under Windows PowerShell 5.1, the version Windows ships (launcher-windows-wslc,
+  # design D3). The gate runs the same contract tests with PowerShell 7 on Linux; this job proves the twin uses
+  # nothing 7-only. A fake wslc stands in for the runtime: CI runners have no WSL 3.
+  launcher-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+
+      - name: Contract tests of the twin
+        run: >-
+          uv run --no-project --python 3.13
+          --with pytest --with jinja2 --with markdown-it-py --with beautifulsoup4
+          python -m pytest tests/contract/launcher -q -p no:cacheprovider
+
+      - name: Only Windows PowerShell 5.1 syntax
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.23.0 -Scope CurrentUser -Force
+          $settings = @{
+            IncludeRules = @('PSUseCompatibleSyntax')
+            Rules = @{ PSUseCompatibleSyntax = @{ Enable = $true; TargetVersions = @('5.1') } }
+          }
+          $found = @('launcher/autodo.ps1', 'launcher/install.ps1') |
+            ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Settings $settings }
+          $found | Format-Table -AutoSize | Out-String | Write-Host
+          if ($found) { exit 1 }
+
   # Secret scan over the full history (spec GRD-012). The pre-commit hook scans staged changes only. gitleaks is
   # the release binary at the version pinned in .pre-commit-config.yaml, verified against its published checksum.
   history-scan:
