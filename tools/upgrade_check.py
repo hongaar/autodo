@@ -84,18 +84,39 @@ class Client:
         return code, location, body
 
 
+def _backup_row(client: Client) -> tuple[str, str]:
+    """The backup job's status on /health and the message of its latest run."""
+    page = client.get("/health")
+    match = re.search(r'data-job="backup" data-status="([a-z]*)"(.*?)</li>', page, re.DOTALL)
+    if not match:
+        return "", ""
+    message = re.search(r'class="job-message[^"]*">([^<]*)<', match.group(2))
+    return match.group(1), html.unescape(message.group(1)).strip() if message else ""
+
+
 def _run_backup(client: Client) -> None:
+    # The run starts on a thread after the POST answers, so /health can still show the previous
+    # run for a moment, such as the scheduler's first backup, which fails before a target is set.
+    # Only a row that changed, or one seen running, belongs to this run.
+    before = _backup_row(client)
     client.post("/jobs/backup/run")
     deadline = time.monotonic() + JOB_TIMEOUT
+    started = False
+    row = before
     while time.monotonic() < deadline:
-        match = re.search(r'data-job="backup" data-status="([a-z]*)"', client.get("/health"))
-        status = match.group(1) if match else ""
-        if status == "succeeded":
-            return
-        if status == "failed":
-            raise CheckFailed("the backup job failed")
+        row = _backup_row(client)
+        status, message = row
+        if status == "running":
+            started = True
+        elif started or row != before:
+            if status == "succeeded":
+                return
+            if status in ("failed", "skipped"):
+                raise CheckFailed(f"the backup job {status}: {message or 'no message'}")
         time.sleep(2)
-    raise CheckFailed(f"the backup job didn't finish within {JOB_TIMEOUT} s")
+    raise CheckFailed(
+        f"the backup job didn't finish within {JOB_TIMEOUT} s (last seen: {row[0]}, {row[1]!r})"
+    )
 
 
 def seed(url: str, ca: Path, token: str, state: Path) -> None:
