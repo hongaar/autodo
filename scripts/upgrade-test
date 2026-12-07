@@ -58,6 +58,13 @@ wait_healthy() {
 
 "$RUNTIME" volume create "$STATE" >/dev/null
 "$RUNTIME" volume create "$BACKUP" >/dev/null
+# The image has no /backup directory, so a new volume mounted there is root's and the app user can't write
+# it. In a real install /backup is a host folder the user owns. Hand the volume to the image's user, with
+# the old image itself, because released images can't be changed.
+"$RUNTIME" pull -q "$OLD" >/dev/null 2>&1 || true  # a local tag that isn't in a registry is fine
+APP_USER=$("$RUNTIME" image inspect -f '{{.Config.User}}' "$OLD")
+"$RUNTIME" run --rm --user 0 --entrypoint chown -v "${BACKUP}:/backup" "$OLD" "${APP_USER:-10001}" /backup \
+  || fail "couldn't give the backup volume to uid ${APP_USER:-10001}"
 
 # 1. The old image claims the instance and writes synthetic data and a backup.
 start "$OLD"
