@@ -16,7 +16,7 @@ How to work:
 - Once your PR exists, call `subscribe_pr_activity` for it, and keep its CI green and its review comments
   answered.
 - Keep your branch up to date with `main` (the ruleset only merges up-to-date branches). Whenever it falls
-  behind (check `behind_by` in `gh api repos/hongaar/autodo/compare/<your branch>...main`, after each wake-up and
+  behind (check `behind_by` in `gh api repos/hongaar/autodo/compare/main...<your branch>`, after each wake-up and
   whenever the coordinator says `main` moved), `git fetch origin main`, `git merge origin/main`, resolve any
   conflicts, run the fast gate, and push. Never rebase or force-push. Then keep CI green as usual.
 - You are running as a worker, so read "Running as a worker" in the `/spec` skill.

@@ -61,7 +61,7 @@ the picture from scratch each time. Don't trust memory of earlier passes.
 4. **Clean up**: archive worker sessions whose PR is merged or closed (`archive_session`). Tick the step
    issue's checklist item and link the PR if the worker didn't (CLAUDE.md, "Close the loop").
    Then check each of your workers' open PRs for being behind `main` (`mergeable_state` is `behind` in
-   `…/pulls/{n}`, or `behind_by` > 0 in `…/compare/<head>...main`). `send_message` each such worker: `main moved:
+   `…/pulls/{n}`, or `behind_by` > 0 in `…/compare/main...<head>`). `send_message` each such worker: `main moved:
    merge it into <PR link> and keep CI green.` Do this also as soon as a `merged:` message arrives, without
    waiting for the rest of the pass. Workers update their own branches; you never push to them.
 5. **Schedule**: if the mode is active and the limits allow, pick the next item and start a worker (see "Picking
