@@ -5,7 +5,7 @@
 # (wslc). It only drives wslc, keeps one settings file, and acts only on containers and volumes
 # that carry its own label. https://autodo.now/install/#windows
 #
-#   autodo install [--channel stable|next] [--port N] [--lan] [--backup DIR] [--skip-signature-check]
+#   autodo install [--channel stable|next] [--port N] [--lan] [--skip-signature-check]
 #   autodo status | logs [-f] | start | stop | open
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
@@ -76,7 +76,7 @@ $HealthTimeout = [int]$HealthTimeout
 
 # -- settings (LCH-010): parsed key by key, never run -------------------------
 $S = [ordered]@{
-    runtime = ''; channel = 'stable'; port = '8443'; lan = '0'; backup = ''; image = ''
+    runtime = ''; channel = 'stable'; port = '8443'; lan = '0'; image = ''
     version = ''; digest = ''; previous_version = ''; previous_digest = ''
 }
 
@@ -254,7 +254,6 @@ function Start-Container([string]$Ref) {
     # address (CTR-005.c).
     $runArgs = @('run', '-d', '--name', $Instance, '--label', "$Label=$Instance", '--restart', 'always',
         '-p', $publish, '-e', 'AUTODO_RUNTIME=wslc', '-v', "${State}:/state")
-    if ($S.backup) { $runArgs += @('-v', "$($S.backup):/backup") }
     $runArgs += $Ref
     $null = Invoke-Rt @runArgs
     if ($LASTEXITCODE -ne 0) { Die "could not start the $Instance container from $Ref" }
@@ -317,13 +316,13 @@ function Show-LastLogs {
 
 # -- commands -----------------------------------------------------------------
 function Invoke-Install([string[]]$Options) {
-    $channel = 'stable'; $port = '8443'; $lan = '0'; $backup = ''; $skip = $false
+    $channel = 'stable'; $port = '8443'; $lan = '0'; $skip = $false
     for ($i = 0; $i -lt $Options.Count; $i++) {
         switch -CaseSensitive ($Options[$i]) {
             '--channel' { if ($i + 1 -ge $Options.Count) { Die '--channel needs stable or next' }; $i++; $channel = $Options[$i] }
             '--port' { if ($i + 1 -ge $Options.Count) { Die '--port needs a number' }; $i++; $port = $Options[$i] }
             '--lan' { $lan = '1' }
-            '--backup' { if ($i + 1 -ge $Options.Count) { Die '--backup needs a folder' }; $i++; $backup = $Options[$i] }
+            '--backup' { Die '--backup is gone: autodo keeps its data in its volume, and you connect cloud storage in the app (Settings, Cloud storage)' }
             '--skip-signature-check' { $skip = $true }
             default { Die "unknown option for install: $($Options[$i])" }
         }
@@ -331,10 +330,6 @@ function Invoke-Install([string[]]$Options) {
     if ($channel -cne 'stable' -and $channel -cne 'next') { Die '--channel must be stable or next' }
     if ($port -notmatch '^[0-9]+$') { Die '--port must be a number' }
     if ([long]$port -lt 1 -or [long]$port -gt 65535) { Die '--port must be between 1 and 65535' }
-    if ($backup) {
-        if (-not [IO.Path]::IsPathRooted($backup)) { Die '--backup needs an absolute path' }
-        if (-not (Test-Path -LiteralPath $backup -PathType Container)) { Die "--backup: $backup is not a folder" }
-    }
     if (Test-Installed) {
         Die "$Instance is already installed. Use ``autodo upgrade`` for a newer version, ``autodo start`` to start it, or ``autodo status``."
     }
@@ -353,7 +348,7 @@ function Invoke-Install([string[]]$Options) {
     if ($LASTEXITCODE -ne 0) { Die "could not pull $ref; nothing was installed" }
     if (-not (Test-Volume $State)) { New-Volume $State }
 
-    $S.runtime = $Runtime; $S.channel = $channel; $S.port = $port; $S.lan = $lan; $S.backup = $backup
+    $S.runtime = $Runtime; $S.channel = $channel; $S.port = $port; $S.lan = $lan
     $S.image = $N.image; $S.version = $N.version; $S.digest = $N.digest
     Start-Container $ref
     Save-Settings
@@ -382,7 +377,6 @@ function Invoke-Status {
     Say "state    $state$health"
     Say "url      $(Get-Url)"
     if ($S.lan -eq '1') { Say "lan      published on all addresses (port $($S.port))" }
-    if ($S.backup) { Say "backup   $($S.backup)" }
 }
 
 function Invoke-Logs([string[]]$Options) {
@@ -558,7 +552,7 @@ function Invoke-Uninstall([string[]]$Options) {
     Assert-OwnVolume $State
     if ($purge) {
         Say "This deletes autodo's data in volume $State and every earlier copy of it."
-        Say 'Only a backup and your recovery key bring it back.'
+        Say 'Only the cloud copy and your recovery key restore the data.'
         [Console]::Out.Write("Type the instance name ($Instance) to delete it: ")
         $answer = Read-Confirmation
         if ($null -eq $answer) {

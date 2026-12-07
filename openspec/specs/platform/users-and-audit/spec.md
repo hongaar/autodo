@@ -81,8 +81,8 @@ Every record autodo writes SHALL store its actor, the instance identifier and a 
 - **THEN** the stored change SHALL carry actor `user:alex`, the identifier of `alex-laptop` and its time in UTC
 
 #### Scenario: USR-006.b A job's write
-- **WHEN** the `backup` job records its run
-- **THEN** the run SHALL carry actor `job:backup` and the instance identifier, whether the scheduler or a user started it, and a run started by a user SHALL also name that user
+- **WHEN** the `sync` job records its run
+- **THEN** the run SHALL carry actor `job:sync` and the instance identifier, whether the scheduler or a user started it, and a run started by a user SHALL also name that user
 
 ### Requirement: USR-007 Audit log
 A logged-in user SHALL be able to open an audit log page listing the events of logins, logouts, user changes, recovery, setting changes and job runs, newest first, 50 per page, each with its time, actor, instance name and a summary. The page SHALL never show a password, key or other secret.

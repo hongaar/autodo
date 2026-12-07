@@ -11,7 +11,7 @@ On Windows with WSL 3.0.5 or later (no Docker Desktop, no administrator rights),
 
 ```powershell
 irm https://autodo.now/install.ps1 | iex
-& ([scriptblock]::Create((irm https://autodo.now/install.ps1))) --channel next --backup C:\Backups\autodo
+& ([scriptblock]::Create((irm https://autodo.now/install.ps1))) --channel next
 ```
 
 This installs `autodo.ps1` and an `autodo.cmd` shim to `%LOCALAPPDATA%\autodo\bin`, adds that folder to your user
@@ -23,14 +23,15 @@ On Linux or in WSL2, with docker or podman installed and running:
 
 ```bash
 curl -fsSL https://autodo.now/install.sh | sh                  # stable, on https://localhost:8443/
-curl -fsSL https://autodo.now/install.sh | sh -s -- --channel next --backup ~/Backups/autodo
+curl -fsSL https://autodo.now/install.sh | sh -s -- --channel next
 ```
 
 The installer checks the platform and the runtime, verifies the `autodo` launcher against `SHA256SUMS`, puts it in
 `~/.local/bin`, and runs `autodo install` (spec `platform/launcher`). That pulls the image by the digest in
 `releases.json`, creates the `autodo-state` volume, starts container `autodo` with `--restart unless-stopped`, and
 prints the URL and the setup token. Options: `--channel stable|next`, `--port N`, `--lan` (publish beyond this
-computer, see section 6), `--backup DIR` (mounted at `/backup`). The launcher keeps them in
+computer, see section 6). There is no folder to mount: autodo keeps its data in the volume, and you connect
+cloud storage in the app ([cloud-storage.md](cloud-storage.md)). The launcher keeps the options in
 `~/.config/autodo/autodo.env`, so an upgrade recreates the container with the same flags.
 
 | Command | What it does |
@@ -41,19 +42,19 @@ computer, see section 6), `--backup DIR` (mounted at `/backup`). The launcher ke
 | `autodo upgrade` | pulls the new image, stops autodo, copies `autodo-state` to `autodo-state-pre-<old version>` (the two newest copies are kept), starts the new version and waits until it is healthy. If it isn't, it restores the copy and the old version on its own |
 | `autodo rollback` | back to the version before the last upgrade, with the state copied before it |
 | `autodo uninstall` | removes the container, the images, the settings and the launcher; keeps your data volume |
-| `autodo uninstall --purge` | also deletes the data, after you type the instance name. Only a backup and the recovery key bring it back |
+| `autodo uninstall --purge` | also deletes the data, after you type the instance name. Only the cloud copy and the recovery key restore the data |
 | `autodo self-update` | replaces the launcher with the one on autodo.now, checked against `SHA256SUMS` |
 
-The pre-upgrade copy is a safety net for one upgrade, not a backup: keep the backup folder (section 2 and
-[backup.md](backup.md)).
+The pre-upgrade copy is a safety net for one upgrade, not a backup: connect cloud storage
+([cloud-storage.md](cloud-storage.md)).
 
 - **Podman:** a container comes back after a reboot only when `podman-restart.service` is on
   (`systemctl --user enable --now podman-restart.service`). The launcher reminds you; it doesn't change your
   services.
 - **Only what it created:** the launcher labels its container and volumes (`now.autodo.launcher=<instance>`) and
   refuses to touch anything without that label. To move a container you started by hand with `docker run`:
-  `docker rm -f autodo`, then restore your backup into a launcher instance from the setup wizard (the launcher
-  doesn't take over an `autodo-state` volume it didn't create).
+  `docker rm -f autodo` and install with the launcher; restoring from cloud storage into it arrives with the next
+  change (see [restore.md](restore.md)). The launcher doesn't take over an `autodo-state` volume it didn't create.
 - `AUTODO_INSTANCE=<name>` runs a second, separate instance (container `<name>`, volume `<name>-state`). The dev
   stack (`scripts/dev up`) uses port 8444 and `autodo-dev-*` names, so it runs next to the stable instance.
 
@@ -75,21 +76,18 @@ The image contains no data and no secrets. `scripts/smoke` checks a fresh build 
 docker run -d --name autodo --restart unless-stopped \
   -p 127.0.0.1:8443:8443 \
   -v autodo-state:/state \
-  -v <backup folder>:/backup \
   autodo:local
 ```
 
 - **`/state`** (required) must be a **named volume**. It holds the encrypted database, the TLS material, the
-  instance settings (`instance.json`) and, by default, the storage folder (`/state/storage`) with the vault
-  header and the encrypted objects. The instance refuses to start when `/state` isn't mounted, isn't writable by
+  instance settings (`instance.json`) and the storage folder (`/state/storage`) with the vault header and the
+  encrypted objects. The instance refuses to start when `/state` isn't mounted, isn't writable by
   uid 10001, or lies inside a git repository. A new named volume gets the right owner automatically. If you
   bind-mount a folder instead, give it to uid 10001 (`sudo chown 10001:10001 <folder>`, mode 0700).
-- **`/backup`** (recommended) is a folder for the backups, ideally one a sync client copies off this machine
-  (for example inside the Proton Drive folder). The settings page suggests it as the backup target. See
-  [backup.md](backup.md).
+- Nothing else is mounted. The off-machine copy is cloud storage, connected in the app
+  ([cloud-storage.md](cloud-storage.md)); a leftover `/backup` or `/shared` mount is ignored.
 - **`-p 127.0.0.1:8443:8443`** publishes the dashboard to this computer only. Keep the `127.0.0.1` unless you
   turn on LAN access (section 5).
-- `-v <sync folder>:/shared` is reserved for sharing between laptops (roadmap step 8). It is only checked for now.
 
 ## 3. Set it up
 
@@ -106,12 +104,14 @@ open https://localhost:8443/setup and enter it to set up this instance
 
 Open <https://localhost:8443/>. You are sent to `/setup`:
 1. Enter the token.
-2. Choose **Set up a new instance** (or **Restore from a backup**, see [restore.md](restore.md)).
-3. Name this machine, and keep the default storage folder unless you mounted another one.
-4. Choose the first user's name and password (at least 12 characters).
-5. **Print or write down the recovery sheet.** It shows the recovery key once. Type its last group to confirm.
+2. Name this machine.
+3. Choose the first user's name and password (at least 12 characters).
+4. **Print or write down the recovery sheet.** It shows the recovery key once. Type its last group to confirm.
+5. Connect **cloud storage** (Proton Drive or Google Drive), or skip it after ticking that you understand the
+   data then lives only on this computer ([cloud-storage.md](cloud-storage.md)).
 
-Nothing is written until the last step. Then you are logged in, and the setup page is gone for good.
+Nothing is written until the recovery sheet is confirmed. Then you are logged in, and the setup page is gone for
+good.
 
 - Every restart before setting up prints a new token, and the old one stops working.
 - After five wrong tokens within 15 minutes, `/setup` is locked for 15 minutes, also across restarts.

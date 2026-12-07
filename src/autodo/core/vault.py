@@ -34,7 +34,7 @@ SALT_BYTES = 16
 NONCE_BYTES = 12
 RECOVERY_SLOT = "recovery"
 RECOVERY_GROUP = 4
-PURPOSES = ("db", "objects", "names", "restic")
+PURPOSES = ("db", "objects", "names", "cloud")
 _CROCKFORD_ENCODE = str.maketrans(
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", "ABCDEFGHJKMNPQRSTVWXYZ0123456789"
 )
@@ -249,7 +249,6 @@ class Keys:
     def __post_init__(self) -> None:
         for value in (self.data_key, *(purpose_key(self.data_key, p) for p in PURPOSES)):
             redaction.register(value.hex())
-        redaction.register(self.restic_password)
 
     @property
     def db(self) -> bytes:
@@ -264,8 +263,9 @@ class Keys:
         return purpose_key(self.data_key, "names")
 
     @property
-    def restic_password(self) -> str:
-        return purpose_key(self.data_key, "restic").hex()
+    def cloud(self) -> bytes:
+        """Seals the cloud storage driver's credentials in ``/state`` (STO-014, STO-015)."""
+        return purpose_key(self.data_key, "cloud")
 
 
 @dataclass(frozen=True)

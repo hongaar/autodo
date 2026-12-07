@@ -40,7 +40,7 @@ The sidebar SHALL list, in order: Home, `Waiting for you`, a `Your things` group
 
 #### Scenario: UIX-002.b Settings are grouped
 - **WHEN** a user opens Settings
-- **THEN** the page SHALL show the five group headings `You`, `People`, `Connections`, `Safety` and `This computer`, and `Your account`, `Who can log in`, `AI models`, `Mailboxes`, `Backups and recovery`, `Activity`, `Name and home network`, `Security certificate` and `System status` SHALL each open their page, and no other page SHALL be listed
+- **THEN** the page SHALL show the five group headings `You`, `People`, `Connections`, `Safety` and `This computer`, and `Your account`, `Who can log in`, `AI models`, `Mailboxes`, `Cloud storage`, `Activity`, `Name and home network`, `Security certificate` and `System status` SHALL each open their page, and no other page SHALL be listed
 
 #### Scenario: UIX-002.c Scopes in the sidebar
 - **GIVEN** top-level scopes `Household` and `Example BV`, and `Garden` inside `Household`
@@ -228,15 +228,15 @@ Every page behind the login SHALL follow the design rules in both themes: text p
 - **THEN** the page SHALL contain no `table` element outside Technical details, while Activity, Sent to AI services and How well each model does MAY keep their tables
 
 ### Requirement: UIX-014 Getting started on Home
-Until an AI model, a scope and a backup target exist, Home SHALL show a `Getting started` list as its first section, with one step each for those three and, when the mail module is installed, one for connecting a mailbox. Each step SHALL say whether it is done, in a word and an icon, and an open step SHALL link to the page where it is done. The list SHALL be computed from what exists and SHALL NOT store anything; it SHALL NOT replace or hide the warnings of `Needs attention`.
+Until an AI model, a scope and cloud storage exist, Home SHALL show a `Getting started` list as its first section, with one step each for those three and, when the mail module is installed, one for connecting a mailbox. Each step SHALL say whether it is done, in a word and an icon, and an open step SHALL link to the page where it is done. The list SHALL be computed from what exists and SHALL NOT store anything; it SHALL NOT replace or hide the warnings of `Needs attention`.
 
 #### Scenario: UIX-014.a A fresh instance
-- **GIVEN** a claimed instance with one model connection, no scope, no backup target and the mail module installed
+- **GIVEN** a claimed instance with one model connection, no scope, no cloud storage and the mail module installed
 - **WHEN** a user opens Home
-- **THEN** `Getting started` SHALL come first and show the AI model step as done and the area, backup folder and mailbox steps as open, each linking to its page, and `Needs attention` SHALL still show the backup warning
+- **THEN** `Getting started` SHALL come first and show the AI model step as done and the area, cloud storage and mailbox steps as open, each linking to its page, and `Needs attention` SHALL still show the warning of STO-005.b
 
 #### Scenario: UIX-014.b Gone once set up
-- **GIVEN** a model connection, a scope and a backup target, and no mailbox
+- **GIVEN** a model connection, a scope and connected cloud storage, and no mailbox
 - **WHEN** a user opens Home
 - **THEN** Home SHALL NOT show `Getting started`
 

@@ -1,0 +1,392 @@
+"""The ``proton_drive`` cloud storage driver (spec STO-006.b, STO-013.b, STO-014; design D3, D4).
+
+It runs the official Proton Drive CLI, one call at a time:
+- The CLI keeps its session as ``auth-session.json`` in ``PROTON_DRIVE_CACHE_DIR`` when
+  ``PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file``. For each call autodo makes a fresh folder on
+  ``/dev/shm`` (memory only, mode 0700), writes the session from the vault into it, runs the CLI,
+  reads the possibly refreshed session back for the vault, and removes the folder (STO-014.a).
+- Its traffic goes through :class:`~autodo.adapters.net.egress.ConnectProxy`, which tunnels only
+  to Proton's declared hosts (STO-013.b).
+- Files live flat in ``/my-files/autodo/<vault id>``: an object name's ``/`` is stored as ``~``.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import IO, Any, cast
+
+from autodo.adapters.net.egress import Allowlist, ConnectProxy
+from autodo.core import redaction
+from autodo.ports.cloud import (
+    CredentialsSaver,
+    SignedIn,
+    SignInExpired,
+    SignInFailed,
+    SignInPrompt,
+)
+from autodo.ports.storage import (
+    Capabilities,
+    ObjectInfo,
+    ObjectMissing,
+    StorageError,
+    check_name,
+)
+
+DRIVER = "proton_drive"
+LABEL = "Proton Drive"
+API_HOST = "drive-api.proton.me"
+BLOCK_HOSTS: tuple[str, ...] = ()
+"""Proton's block storage hosts, which the API hands out per upload and download. To be measured
+against the pinned CLI with a test account before this driver is offered (task 1.2); until then
+transfers to them are refused, as every undeclared host is."""
+HOSTS = (API_HOST, *BLOCK_HOSTS)
+EXECUTABLE = "proton-drive"
+ROOT = "/my-files"
+PARENT = "autodo"
+SESSION_FILES = ("auth-session.json", "clientUid.json", "config.json", "events.json")
+SHM = Path("/dev/shm")  # noqa: S108 - memory-backed by design (STO-014.a)
+TIMEOUT = 600
+SEP = "~"
+EXPIRED_HINTS = ("not logged in", "login required", "unauthorized", "session expired", "401")
+
+
+def flat(name: str) -> str:
+    return check_name(name).replace("/", SEP)
+
+
+def unflat(stored: str) -> str:
+    return stored.replace(SEP, "/")
+
+
+Runner = Callable[..., "subprocess.CompletedProcess[str]"]
+
+
+class ProtonCli:
+    """Runs the CLI with a sealed session, behind the egress proxy (STO-013.b, STO-014)."""
+
+    def __init__(
+        self,
+        executable: str = EXECUTABLE,
+        hosts: tuple[str, ...] = HOSTS,
+        shm: Path = SHM,
+        proxy_connect: Callable[[str, int], Any] | None = None,
+    ) -> None:
+        self.executable = executable
+        self.allowlist = Allowlist(hosts, DRIVER)
+        self.shm = shm
+        self.proxy_connect = proxy_connect
+        self._lock = threading.Lock()
+
+    @contextmanager
+    def workspace(self, session: dict[str, str] | None) -> Generator[Path]:
+        base = self.shm if self.shm.is_dir() else None
+        folder = Path(tempfile.mkdtemp(prefix="autodo-proton-", dir=base))
+        try:
+            folder.chmod(0o700)
+            for name, text in (session or {}).items():
+                if name in SESSION_FILES:
+                    path = folder / name
+                    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                        handle.write(text)
+            yield folder
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+    def environment(self, folder: Path, proxy: str) -> dict[str, str]:
+        return {
+            "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+            "HOME": str(folder),
+            "PROTON_DRIVE_CREDENTIALS_STORE": "unsafe_file",
+            "PROTON_DRIVE_CACHE_DIR": str(folder),
+            "PROTON_DRIVE_LOG_LEVEL": "ERROR",
+            "HTTPS_PROXY": proxy,
+            "HTTP_PROXY": proxy,
+            "https_proxy": proxy,
+            "http_proxy": proxy,
+            "NO_PROXY": "",
+            "no_proxy": "",
+        }
+
+    @staticmethod
+    def read_session(folder: Path) -> dict[str, str]:
+        found: dict[str, str] = {}
+        for name in SESSION_FILES:
+            path = folder / name
+            if path.is_file():
+                found[name] = path.read_text(encoding="utf-8")
+        return found
+
+    def run(
+        self, args: list[str], session: dict[str, str], files: dict[str, bytes] | None = None
+    ) -> tuple[str, dict[str, str], dict[str, bytes]]:
+        """Run one command; returns its stdout, the session after it, and the files in the
+        ``transfer`` folder afterwards. ``files`` are written there first; the folder's path
+        replaces ``{transfer}`` in ``args``."""
+        with self._lock, self.workspace(session) as folder, self.proxy() as proxy:
+            transfer = folder / "transfer"
+            transfer.mkdir(mode=0o700)
+            for name, data in (files or {}).items():
+                (transfer / name).write_bytes(data)
+            argv = [self.executable, *(a.replace("{transfer}", str(transfer)) for a in args)]
+            try:
+                done = subprocess.run(
+                    [*argv, "--json"],
+                    cwd=folder,
+                    env=self.environment(folder, proxy.url),
+                    capture_output=True,
+                    text=True,
+                    timeout=TIMEOUT,
+                    check=False,
+                )
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                raise StorageError(f"the Proton Drive CLI did not run: {exc}") from None
+            refreshed = self.read_session(folder) or session
+            if done.returncode != 0:
+                message = redaction.redact((done.stderr or done.stdout).strip()[-400:])
+                if any(h in message.lower() for h in EXPIRED_HINTS):
+                    raise SignInExpired("the Proton Drive sign-in has expired; sign in again")
+                raise StorageError(f"the Proton Drive CLI failed: {message or done.returncode}")
+            after = {p.name: p.read_bytes() for p in transfer.iterdir() if p.is_file()}
+            return done.stdout, refreshed, after
+
+    @contextmanager
+    def proxy(self) -> Generator[ConnectProxy]:
+        with ConnectProxy(self.allowlist, self.proxy_connect) as proxy:
+            yield proxy
+
+
+class ProtonSignIn:
+    """``auth login`` runs while the page shows the URL it prints (STO-006.b)."""
+
+    def __init__(self, cli: ProtonCli) -> None:
+        self.cli = cli
+        self._workspace = cli.workspace(None)
+        self._folder = self._workspace.__enter__()
+        self._proxy = cli.proxy()
+        proxy = self._proxy.__enter__()
+        try:
+            self._process = subprocess.Popen(
+                [cli.executable, "auth", "login", "--json"],
+                cwd=self._folder,
+                env=cli.environment(self._folder, proxy.url),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+        except OSError as exc:
+            self._close()
+            raise SignInFailed(f"the Proton Drive CLI did not start: {exc}") from None
+        url = self._read_url()
+        if url is None:
+            self.cancel()
+            raise SignInFailed("Proton Drive did not start the sign-in; try again")
+        self.prompt = SignInPrompt(url)
+
+    def _read_url(self) -> str | None:
+        stdout = cast(IO[str], self._process.stdout)
+        for _ in range(50):
+            line = stdout.readline()
+            if not line:
+                return None
+            try:
+                data: object = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(data, dict):
+                url = str(cast(dict[str, object], data).get("signInUrl", ""))
+                if url.startswith("https://"):
+                    return url
+        return None
+
+    def poll(self) -> SignedIn | None:
+        code = self._process.poll()
+        if code is None:
+            return None
+        try:
+            if code != 0:
+                raise SignInFailed("Proton Drive refused the sign-in")
+            session = ProtonCli.read_session(self._folder)
+            if "auth-session.json" not in session:
+                raise SignInFailed("Proton Drive finished without a session")
+            return SignedIn(json.dumps(session).encode(), "your Proton account")
+        finally:
+            self._close()
+
+    def cancel(self) -> None:
+        if self._process.poll() is None:
+            self._process.kill()
+            self._process.wait(timeout=5)
+        self._close()
+
+    def _close(self) -> None:
+        try:
+            self._proxy.__exit__(None, None, None)
+        finally:
+            self._workspace.__exit__(None, None, None)
+
+
+class ProtonDrive:
+    name: str = DRIVER
+    label: str = LABEL
+    hosts: tuple[str, ...] = HOSTS
+
+    def __init__(self, cli: ProtonCli | None = None) -> None:
+        self.cli = cli or ProtonCli()
+
+    def folder(self, vault_id: str) -> str:
+        return f"{ROOT}/{PARENT}/{vault_id}"
+
+    def start_sign_in(self) -> ProtonSignIn:
+        if shutil.which(self.cli.executable) is None and not Path(self.cli.executable).is_file():
+            raise SignInFailed("the Proton Drive CLI is not installed in this image")
+        return ProtonSignIn(self.cli)
+
+    def open(self, credentials: bytes, vault_id: str, save: CredentialsSaver) -> ProtonDriveFolder:
+        session = cast(dict[str, str], json.loads(credentials))
+        return ProtonDriveFolder(self.cli, session, save, self.folder(vault_id))
+
+
+class ProtonDriveFolder:
+    """autodo's folder in Proton Drive as a storage backend (STO-001, STO-013.c)."""
+
+    driver = DRIVER
+    capabilities = Capabilities()
+
+    def __init__(
+        self, cli: ProtonCli, session: dict[str, str], save: CredentialsSaver, path: str
+    ) -> None:
+        self.cli = cli
+        self.session = session
+        self.save = save
+        self.path = path
+        self._index: dict[str, int] | None = None
+        self._lock = threading.RLock()
+        self._ensure_folder()
+
+    def describe(self) -> str:
+        return f"Proton Drive, folder {self.path}"
+
+    def _call(
+        self, args: list[str], files: dict[str, bytes] | None = None
+    ) -> tuple[str, dict[str, bytes]]:
+        stdout, session, after = self.cli.run(args, self.session, files)
+        if session != self.session:
+            self.session = session
+            self.save(json.dumps(session).encode())
+        return stdout, after
+
+    def _run(self, args: list[str], files: dict[str, bytes] | None = None) -> str:
+        return self._call(args, files)[0]
+
+    def _children(self, path: str) -> dict[str, int]:
+        found: dict[str, int] = {}
+        for node in _json_list(self._run(["filesystem", "list", path])):
+            name = _node_name(node)
+            if name is not None and str(node.get("type", "file")).lower() != "folder":
+                found[name] = _node_size(node)
+            elif name is not None:
+                found.setdefault(f"{name}/", -1)
+        return found
+
+    def _ensure_folder(self) -> None:
+        parent = f"{ROOT}/{PARENT}"
+        if f"{PARENT}/" not in self._children(ROOT):
+            self._run(["filesystem", "create-folder", ROOT, PARENT])
+        vault = self.path.rsplit("/", 1)[1]
+        if f"{vault}/" not in self._children(parent):
+            self._run(["filesystem", "create-folder", parent, vault])
+
+    def _names(self, refresh: bool = False) -> dict[str, int]:
+        with self._lock:
+            if self._index is None or refresh:
+                self._index = {
+                    unflat(n): size for n, size in self._children(self.path).items() if size >= 0
+                }
+            return self._index
+
+    def get(self, name: str) -> bytes:
+        stored = flat(name)
+        with self._lock:
+            if name not in self._names():
+                raise ObjectMissing(name)
+            _, after = self._call(["filesystem", "download", f"{self.path}/{stored}", "{transfer}"])
+            data = after.get(stored)
+        if data is None:
+            raise ObjectMissing(name)
+        return data
+
+    def put(self, name: str, data: bytes) -> None:
+        stored = flat(name)
+        with self._lock:
+            self._run(
+                [
+                    "filesystem",
+                    "upload",
+                    "--file-conflict-strategy",
+                    "create-new-revision",
+                    "--skip-thumbnails",
+                    f"{{transfer}}/{stored}",
+                    self.path,
+                ],
+                {stored: data},
+            )
+            self._names()[name] = len(data)
+
+    def list(self, prefix: str = "") -> list[str]:
+        return sorted(n for n in self._names(refresh=True) if n.startswith(prefix))
+
+    def delete(self, name: str) -> None:
+        stored = flat(name)
+        with self._lock:
+            if name not in self._names():
+                raise ObjectMissing(name)
+            self._run(["filesystem", "trash", f"{self.path}/{stored}"])
+            self._run(["filesystem", "delete", f"/trash/{stored}"])
+            self._names().pop(name, None)
+
+    def stat(self, name: str) -> ObjectInfo | None:
+        flat(name)
+        size = self._names().get(name)
+        if size is None:
+            return None
+        return ObjectInfo(name, size, datetime.now(UTC))
+
+
+def _json_list(stdout: str) -> list[dict[str, Any]]:
+    try:
+        data = json.loads(stdout or "[]")
+    except ValueError:
+        raise StorageError("the Proton Drive CLI answered something autodo can't read") from None
+    if not isinstance(data, list):
+        return []
+    return [cast(dict[str, Any], d) for d in cast(list[Any], data) if isinstance(d, dict)]
+
+
+def _node_name(node: dict[str, Any]) -> str | None:
+    name = node.get("name")
+    if isinstance(name, dict):  # the SDK's Result shape: {"ok": true, "value": "..."}
+        name = cast(dict[str, Any], name).get("value")
+    return name if isinstance(name, str) and name else None
+
+
+def _node_size(node: dict[str, Any]) -> int:
+    for key in ("size", "totalStorageSize", "claimedSize"):
+        value = node.get(key)
+        if isinstance(value, int):
+            return value
+    revision = node.get("activeRevision")
+    if isinstance(revision, dict):
+        value = cast(dict[str, Any], revision).get("claimedSize")
+        if isinstance(value, int):
+            return value
+    return 0

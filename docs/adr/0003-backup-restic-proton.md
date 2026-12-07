@@ -1,6 +1,7 @@
 # ADR 0003: Backups with restic to Proton Drive
 
-- Status: accepted. The transport choice is confirmed by a Phase 1 spike.
+- Status: superseded by [ADR 0017](0017-cloud-storage-drivers.md) (2026-12-07, change `storage-drivers-sync`).
+  Previously accepted; the transport choice was confirmed by a Phase 1 spike.
 - Date: 2026-11-30
 
 ## Decision

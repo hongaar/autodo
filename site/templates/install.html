@@ -65,11 +65,11 @@ autodo uninstall --purge # removes your data too</code></pre>
         <h2 id="run">Run the image</h2>
         <p>The one-command installer isn't published yet. Until then, run the image with your container runtime:</p>
         <pre><code>docker run -d --name autodo --restart unless-stopped -p 127.0.0.1:8443:8443 \
-  -v autodo-state:/state -v &lt;backup folder&gt;:/backup {{ image }}:{{ "next" if not stable else "stable" }}
+  -v autodo-state:/state {{ image }}:{{ "next" if not stable else "stable" }}
 docker logs autodo   # the setup token</code></pre>
         <p>With Podman:</p>
         <pre><code>podman run -d --name autodo --restart unless-stopped -p 127.0.0.1:8443:8443 \
-  -v autodo-state:/state -v &lt;backup folder&gt;:/backup {{ image }}:{{ "next" if not stable else "stable" }}
+  -v autodo-state:/state {{ image }}:{{ "next" if not stable else "stable" }}
 podman logs autodo   # the setup token</code></pre>
         <p>Then open <code>https://localhost:8443/</code> and follow the setup.</p>
       </section>

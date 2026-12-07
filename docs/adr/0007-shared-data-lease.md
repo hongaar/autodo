@@ -95,3 +95,13 @@ Option 3.
   while that instance holds the lease. Other instances show the connection as "not reachable here".
 - **Settle window and TTL** are tuned per backend. Sync folders need sync lag headroom, while native drivers are
   consistent at write time.
+
+
+## Amendment (2026-12-07, change `storage-drivers-sync`)
+- **Drivers:** the shared location is a cloud storage driver, `proton_drive` or `google_drive` (ADR 0017).
+  `sync_folder` and `/shared` are no longer planned; `local_dir` is the instance's own store in its volume.
+- **Layout:** the vault header is `vault.json`; `instances/<id>/instance.json` is encrypted by the vault like
+  everything else but the header. `inbox/` is reserved for step 9.
+- **History:** only the newest complete generation of each instance is kept (owner answer Q41); there is no
+  restic history any more.
+- **Restore and joining** arrive together in the next change, `cloud-sharing-lease`.

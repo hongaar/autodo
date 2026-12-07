@@ -18,9 +18,7 @@ NEW=$2
 RUNTIME=${AUTODO_CONTAINER_RUNTIME:-docker}
 NAME="autodo-upgrade-$$"
 STATE="autodo-upgrade-state-$$"
-BACKUP="autodo-upgrade-backup-$$"
 PORT=${UPGRADE_PORT:-18444}
-APP_UID=10001  # USER in the Containerfile's runtime stage
 URL="https://127.0.0.1:${PORT}"
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PYTHON=${UPGRADE_PYTHON:-python3}
@@ -29,7 +27,6 @@ WORK=$(mktemp -d)
 cleanup() {
   "$RUNTIME" rm -f "$NAME" >/dev/null 2>&1 || true
   "$RUNTIME" volume rm "$STATE" >/dev/null 2>&1 || true
-  "$RUNTIME" volume rm "$BACKUP" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -43,7 +40,7 @@ fail() {
 start() {
   "$RUNTIME" rm -f "$NAME" >/dev/null 2>&1 || true
   "$RUNTIME" run -d --name "$NAME" -p "127.0.0.1:${PORT}:8443" \
-    -v "${STATE}:/state" -v "${BACKUP}:/backup" "$1" >/dev/null
+    -v "${STATE}:/state" "$1" >/dev/null
 }
 
 wait_healthy() {
@@ -58,14 +55,7 @@ wait_healthy() {
 }
 
 "$RUNTIME" volume create "$STATE" >/dev/null
-"$RUNTIME" volume create "$BACKUP" >/dev/null
-# The image has no /backup directory, so a new volume mounted there is root's and the app user (USER in
-# the Containerfile) can't write it. In a real install /backup is a host folder the user owns. Released
-# images can't be changed, so hand the volume to the app user with a one-off root container.
-"$RUNTIME" run --rm --user 0 --entrypoint chown -v "${BACKUP}:/backup" "$OLD" "$APP_UID" /backup >/dev/null \
-  || fail "couldn't give the backup volume to uid $APP_UID"
-
-# 1. The old image claims the instance and writes synthetic data and a backup.
+# 1. The old image claims the instance and writes synthetic data.
 start "$OLD"
 wait_healthy "the old image"
 "$RUNTIME" cp "$NAME:/state/tls/ca.pem" "$WORK/ca.pem"

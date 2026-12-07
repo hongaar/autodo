@@ -12,15 +12,16 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 
-from autodo.core.backup import BACKUP_MAX_AGE, DRILL_MAX_AGE
+from autodo.core.generations import DRILL_MAX_AGE, SYNC_MAX_AGE
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
 
 GIB = 1024**3
 SPACE_FAIL_BELOW = 2 * GIB
 SPACE_WARN_BELOW = 10 * GIB
 SPACE_WARN_FRACTION_PERCENT = 10
-BACKUP_SETTINGS = "set the backup folder under Settings, Backups and recovery (/settings/backups)"
+CLOUD_SETTINGS = "connect it under Settings, Cloud storage (/settings/cloud)"
 RUN_FROM_HEALTH = "start it from the health page"
+CLOUD_PAGE = "start it on the Cloud storage page (/settings/cloud)"
 HOST_ENCRYPTION_ADVICE = (
     "Encrypting this computer's disk (BitLocker, FileVault or LUKS) is recommended. autodo "
     "encrypts its own data, but cannot check the host's disk from inside the container."
@@ -112,29 +113,31 @@ def _worst(statuses: Sequence[Status]) -> Status:
     return max(statuses, key=lambda s: s.rank, default=Status.OK)
 
 
-# ── backups and jobs (HLT-004) ──────────────────────────────────────────────
-def backups(configured: bool, histories: Mapping[str, JobHistory], now: datetime) -> CheckResult:
-    """Same thresholds as the dashboard banners (BAK-007, HLT-004)."""
-    name = "backups"
+# ── cloud storage and jobs (HLT-004) ────────────────────────────────────────
+def cloud_storage(
+    connected: bool, histories: Mapping[str, JobHistory], now: datetime
+) -> CheckResult:
+    """Same thresholds as the dashboard warnings (STO-005.b, STO-012, HLT-004)."""
+    name = "cloud-storage"
     found: list[tuple[Status, str, str]] = []
-    if not configured:
-        found.append((Status.FAIL, "no backup target is set", BACKUP_SETTINGS))
-    backup = histories.get("backup", JobHistory(None, None)).last_success
-    if backup is None:
+    synced = histories.get("sync", JobHistory(None, None)).last_success
+    if not connected:
         found.append(
             (
                 Status.FAIL,
-                "no backup has ever succeeded",
-                f"start the backup job; {RUN_FROM_HEALTH}",
+                "no cloud storage is connected, so the data exists only on this computer",
+                CLOUD_SETTINGS,
             )
         )
-    elif now - _finished(backup) > BACKUP_MAX_AGE:
-        hours = int((now - _finished(backup)).total_seconds() // 3600)
+    elif synced is None:
+        found.append((Status.FAIL, "nothing has been synced yet", f"start the sync; {CLOUD_PAGE}"))
+    elif now - _finished(synced) > SYNC_MAX_AGE:
+        hours = int((now - _finished(synced)).total_seconds() // 3600)
         found.append(
             (
                 Status.FAIL,
-                f"the last successful backup was at {_when(_finished(backup))}, {hours} hours ago",
-                f"start the backup job and check its latest run; {RUN_FROM_HEALTH}",
+                f"the last successful sync was at {_when(_finished(synced))}, {hours} hours ago",
+                f"start the sync and check its latest run; {CLOUD_PAGE}",
             )
         )
     drill = histories.get("drill", JobHistory(None, None))
@@ -144,10 +147,12 @@ def backups(configured: bool, histories: Mapping[str, JobHistory], now: datetime
                 Status.FAIL,
                 f"the latest restore drill failed at {_when(_finished(drill.latest))}: "
                 f"{drill.latest.message}",
-                f"fix the cause, then start the drill; {RUN_FROM_HEALTH}",
+                f"fix the cause, then start the drill; {CLOUD_PAGE}",
             )
         )
-    elif drill.last_success is None or now - _finished(drill.last_success) > DRILL_MAX_AGE:
+    elif connected and (
+        drill.last_success is None or now - _finished(drill.last_success) > DRILL_MAX_AGE
+    ):
         when = (
             "never"
             if drill.last_success is None
@@ -157,15 +162,15 @@ def backups(configured: bool, histories: Mapping[str, JobHistory], now: datetime
             (
                 Status.WARN,
                 f"no restore drill succeeded in the last 35 days ({when})",
-                f"start the drill; {RUN_FROM_HEALTH}",
+                f"start the drill; {CLOUD_PAGE}",
             )
         )
     if not found:
-        assert backup is not None and drill.last_success is not None  # noqa: S101 - see above
+        assert synced is not None and drill.last_success is not None  # noqa: S101 - see above
         return CheckResult(
             name,
             Status.OK,
-            f"last backup {_when(_finished(backup))}, "
+            f"last sync {_when(_finished(synced))}, "
             f"last drill {_when(_finished(drill.last_success))}",
         )
     return CheckResult(
@@ -232,7 +237,7 @@ def disk_space(readings: Sequence[SpaceReading]) -> CheckResult:
         name,
         worst,
         "; ".join(_describe(r) for r in low),
-        "free space on that filesystem; the database and backups fail when it runs out",
+        "free space on that filesystem; the database and sync fail when it runs out",
     )
 
 
@@ -244,15 +249,20 @@ class StorageObservation:
     lease: str
     problem: str | None = None
     """Why the backend is unusable, or ``None`` when the probe and vault header were fine."""
+    expired: bool = False
+    """The cloud driver's sign-in has expired (HLT-008.b)."""
 
 
 def storage(obs: StorageObservation) -> CheckResult:
     name = "storage"
     where = f"{obs.driver} at {obs.location}"
     if obs.problem is not None:
-        return CheckResult(
-            name, Status.FAIL, f"{where}: {obs.problem}", "check the folder's mount and permissions"
+        hint = (
+            f"sign in again; {CLOUD_SETTINGS}"
+            if obs.expired
+            else "check the volume, or the cloud storage connection"
         )
+        return CheckResult(name, Status.FAIL, f"{where}: {obs.problem}", hint)
     return CheckResult(name, Status.OK, f"{where}; {obs.lease}")
 
 

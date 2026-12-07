@@ -23,7 +23,7 @@ ARG UID=1000
 
 # OCR (ADR 0015): OCRmyPDF with Tesseract's Dutch and English models, as in the runtime image.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git restic ca-certificates libatomic1 \
+ && apt-get install -y --no-install-recommends git ca-certificates libatomic1 \
       ocrmypdf tesseract-ocr-nld tesseract-ocr-eng \
  && rm -rf /var/lib/apt/lists/*
 
@@ -134,15 +134,14 @@ RUN apt-get update \
  && tesseract --list-langs | grep -qx nld \
  && tesseract --list-langs | grep -qx eng
 
-# restic, pinned by version and verified against the checksum published with the release.
-ARG RESTIC_VERSION=0.20.0
-ARG RESTIC_SHA256=0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
-RUN python -c "import urllib.request as u; u.urlretrieve('https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2', '/tmp/restic.bz2')" \
- && echo "${RESTIC_SHA256}  /tmp/restic.bz2" | sha256sum -c - \
- && python -c "import bz2, shutil; shutil.copyfileobj(bz2.open('/tmp/restic.bz2'), open('/usr/local/bin/restic', 'wb'))" \
- && chmod 0755 /usr/local/bin/restic \
- && rm /tmp/restic.bz2 \
- && restic version
+# The official Proton Drive CLI (cloud storage driver proton_drive, change storage-drivers-sync D3),
+# pinned by version and verified against its checksum. It is a standalone binary with Bun embedded.
+ARG PROTON_DRIVE_CLI_VERSION=0.8.0
+ARG PROTON_DRIVE_CLI_SHA256=9443d771719c892790db17e6f02ecd99ad7c53593329f3a67c77677dce577735
+RUN python -c "import urllib.request as u; u.urlretrieve('https://proton.me/download/drive/cli/${PROTON_DRIVE_CLI_VERSION}/linux-x64/proton-drive', '/tmp/proton-drive')" \
+ && echo "${PROTON_DRIVE_CLI_SHA256}  /tmp/proton-drive" | sha256sum -c - \
+ && install -m 0755 /tmp/proton-drive /usr/local/bin/proton-drive \
+ && rm /tmp/proton-drive
 
 # A new named volume copies this directory's owner and mode, so /state starts out private to the app user.
 RUN groupadd --system --gid 10001 autodo \

@@ -33,7 +33,7 @@
 
 <section class="panel"><div class="panel-body">
   <h2 class="section-title">Background jobs</h2>
-  <p class="muted m-0">Things autodo does on its own, such as backups. You can start one now.</p>
+  <p class="muted m-0">Things autodo does on its own, such as syncing to cloud storage. You can start one now.</p>
   <ul class="rows jobs">
     {% for job in jobs %}
     {% set word, kind = job_result(job.status, job.running) %}

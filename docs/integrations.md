@@ -30,12 +30,16 @@ inbox, (3) the browser-fetch harness (read-only, opt-in, see constitution P7).
   Business, Wise Business, Peaks) unless the user has a paid EB contract. Personal and shared accounts (for
   example ABN AMRO and Triodos) fit EB's personal-use terms.
 
-## Backup transport (Proton Drive)
-- **Official Proton Drive Windows client**, syncing the folder that holds the restic repo. It mirrors deletes,
-  so `restic prune` stays consistent. This is the primary transport.
-- **Official Proton Drive CLI** (v0.9.0, Oct 2026). It runs one-shot uploads and downloads and keeps its
-  credentials in `pass` ([download][pd-cli], [offsite guide][pd-guide]). We use it for restores and drills.
-- **Rejected:** rclone's `protondrive` backend, which is still beta and has reliability complaints ([forum][rclone-pd]).
+## Cloud storage (ADR 0017)
+- **Proton Drive:** the official **Proton Drive CLI**, a standalone binary pinned in the image. Its session lives
+  in the vault and is handed over per call in a memory-only folder (`unsafe_file` store); its traffic goes
+  through autodo's allowlisting proxy ([download][pd-cli], [offsite guide][pd-guide]). The SDK has no login or
+  session handling, so it is not used (spike #9).
+  Proton plans a cryptography change for late 2026 / early 2027; the pinned CLI must be updated before then.
+- **Google Drive:** Drive API v3 through Google's official Python client, scope `drive.file`, OAuth device flow,
+  hosts `oauth2.googleapis.com` and `www.googleapis.com`.
+- **Rejected:** rclone's `protondrive` backend, which is still beta and has reliability complaints ([forum][rclone-pd]);
+  the Proton Drive desktop client syncing a host folder (needs a host mount and a sync client).
 
 ## Mailbox actions (constitution v1.0, P3 and P16)
 Mail is no longer read-only. The assistant may change the mailbox in the ways its adapter declares as
@@ -105,14 +109,6 @@ actions where the provider supports them:
 - **Microsoft 365 / Outlook.com:** IMAP OAuth (`IMAP.AccessAsUser.All`) is full access. Microsoft Graph has
   `Mail.Read` and `Mail.ReadWrite`, so prefer Graph with the narrowest scope.
 - Each adapter declares its hosts, and keeps its tokens in the vault (ADR 0006).
-
-## Other backup targets (constitution P8 v1.0, ADR 0003 amendment)
-restic encrypts before anything leaves the machine, so the provider only ever stores ciphertext.
-- **Any sync folder:** OneDrive, Google Drive, Dropbox and the like work exactly like the Proton Drive folder
-  today, as long as the client mirrors deletes and keeps files on the device. The drill download step is per
-  provider.
-- **restic-native backends:** SFTP to a NAS, S3-compatible storage, Backblaze B2 or a `rest-server`. restic talks to
-  them itself, so the backup connection declares their hosts and the credentials go in the vault.
 
 ## OCR (ADR 0015)
 Everything runs locally, inside the container: **OCRmyPDF** with **Tesseract** and the `nld` and `eng` language

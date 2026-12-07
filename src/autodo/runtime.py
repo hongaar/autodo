@@ -68,7 +68,7 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
     from autodo.health import HealthService
 
     state = layout.state
-    instance = Instance(state, clock, Options(backup_mount=layout.backup_mount))
+    instance = Instance(state, clock, Options())
     setup = SetupToken(state, clock)
 
     def run_job(job: str, interrupted: Callable[[], bool]) -> object:

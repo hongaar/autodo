@@ -163,10 +163,10 @@ def _two_old_copies(host: Host) -> None:
 
 @pytest.mark.spec("LCH-006.a")
 def test_successful_upgrade(host: Host) -> None:
-    backup = host.tmp / "b"
-    backup.mkdir()
     host.runtime("docker").releases(("1.0.0", "stable"))
-    assert host.run("install", "--port", "9443", "--backup", str(backup)).returncode == 0
+    assert host.run("install", "--port", "9443").returncode == 0
+    path = host.settings_path()  # a settings file from a version that still had --backup
+    path.write_text(path.read_text() + f"backup={host.tmp / 'b'}\n")
     _two_old_copies(host)
     before = host.volume("autodo-state")
     host.releases(("1.0.0", "stable"), ("1.1.0", "stable"))
@@ -188,7 +188,7 @@ def test_successful_upgrade(host: Host) -> None:
     assert pull < stop < create < copy < rm < run
     new = calls[run]
     assert new[new.index("-p") + 1] == "127.0.0.1:9443:8443"
-    assert f"{backup}:/backup" in new
+    assert not any(":/backup" in arg for arg in new)
 
     assert host.volume("autodo-state-pre-1.0.0") == before
     volumes = host.state()["volumes"]
@@ -199,6 +199,7 @@ def test_successful_upgrade(host: Host) -> None:
     assert (settings["version"], settings["digest"]) == ("1.1.0", digest("1.1.0"))
     assert (settings["previous_version"], settings["previous_digest"]) == ("1.0.0", digest("1.0.0"))
     assert "autodo rollback" in result.stdout
+    assert "backup" not in settings
 
 
 @pytest.mark.spec("LCH-006.a")
@@ -308,7 +309,9 @@ def test_purge_after_typing_the_name(installed: Host) -> None:
     result = installed.run("uninstall", "--purge")
     assert result.returncode == 0, result.stderr
     out = result.stdout
-    assert out.index("Only a backup and your recovery key bring it back") < out.index("deleted")
+    assert out.index("Only the cloud copy and your recovery key restore the data") < out.index(
+        "deleted"
+    )
     volumes = installed.state()["volumes"]
     assert "autodo-state" not in volumes
     assert not [v for v in volumes if v.startswith("autodo-state-pre-")]
@@ -368,10 +371,7 @@ def test_settings_are_parsed_never_run(host: Host) -> None:
     pwned = host.tmp / "pwned"
     path = host.settings_path("autodo-test")
     path.write_text(
-        path.read_text().replace("backup=\n", f"backup=$(touch {pwned})\n")
-        + "x=1\n`touch "
-        + str(pwned)
-        + "`\n"
+        path.read_text() + f"backup=$(touch {pwned})\n" + "x=1\n`touch " + str(pwned) + "`\n"
     )
     host.forget_calls()
     result = host.run("status", AUTODO_INSTANCE="autodo-test")
@@ -389,7 +389,7 @@ def test_settings_hold_no_secret(installed: Host) -> None:
     assert "fake-setup-token" not in text
     keys = {line.split("=", 1)[0] for line in text.splitlines() if not line.startswith("#")}
     assert keys == {
-        "runtime", "channel", "port", "lan", "backup", "image",
+        "runtime", "channel", "port", "lan", "image",
         "version", "digest", "previous_version", "previous_digest",
     }  # fmt: skip
 
@@ -446,12 +446,10 @@ def _check_call(call: list[str], instance: str, allowed_paths: set[str]) -> list
 
 @pytest.mark.spec("LCH-002.a")
 def test_only_declared_runtime_calls(host: Host) -> None:
-    backup = host.tmp / "b"
-    backup.mkdir()
     host.runtime("docker").releases(("1.0.0", "stable"))
     _launcher_installed(host)
     steps: list[tuple[tuple[str, ...], dict[str, str]]] = [
-        (("install", "--backup", str(backup)), {}),
+        (("install",), {}),
         (("status",), {}),
         (("logs",), {}),
         (("stop",), {}),
@@ -472,7 +470,7 @@ def test_only_declared_runtime_calls(host: Host) -> None:
 
     calls = host.calls()
     assert len(calls) > 30
-    problems = [p for c in calls for p in _check_call(c, "autodo", {str(backup)})]
+    problems = [p for c in calls for p in _check_call(c, "autodo", set())]
     assert problems == []
     assert host.state()["volumes"] == {}
     assert host.state()["containers"] == {}
