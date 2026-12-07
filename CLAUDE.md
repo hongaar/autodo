@@ -41,7 +41,7 @@ always ask for more.
 ## Work items live in GitHub issues
 Roadmap, backlog and spikes are GitHub issues in `hongaar/autodo`, not files (see [docs/roadmap.md](docs/roadmap.md)).
 Agents create, update, label and close them on their own; no need to ask first.
-- **Read** roadmap #1 and its sub-issues before picking up work. Labels: `step` (#2–#6 and #34), `spike`,
+- **Read** roadmap #1 and its sub-issues before picking up work. Labels: `step` (#3, #4, #34, #93, #94 and #95), `spike`,
   `backlog` (parent #10).
 - **Store** new work as issues, never as TODO comments or ad-hoc markdown:
   - an idea or follow-up gets the `backlog` label and becomes a sub-issue of #10
