@@ -41,10 +41,13 @@ always ask for more.
 ## Work items live in GitHub issues
 Roadmap, backlog and spikes are GitHub issues in `hongaar/autodo`, not files (see [docs/roadmap.md](docs/roadmap.md)).
 Agents create, update, label and close them on their own; no need to ask first.
-- **Read** roadmap #1 and its sub-issues before picking up work. Labels: `step` (#3, #4, #34, #93, #94 and #95), `spike`,
-  `backlog` (parent #10).
+- **Read** roadmap #1 and its sub-issues before picking up work. Sub-issue links and the issue status carry the
+  structure, not labels (there are no `step`, `backlog` or `ready` labels):
+  - steps are the sub-issues of #1 (#3, #4, #34, #93, #94 and #95)
+  - backlog items are the sub-issues of #10, with status Backlog
+  - what to work on next has status Todo (the owner's queue)
 - **Store** new work as issues, never as TODO comments or ad-hoc markdown:
-  - an idea or follow-up gets the `backlog` label and becomes a sub-issue of #10
+  - an idea or follow-up becomes a sub-issue of #10 with status Backlog (no label)
   - an investigation gets the `spike` label and becomes a sub-issue of the step that needs it
   - an open product question gets the `spike` label too. autodo is a generic product: nothing specific to one
     household or business is recorded, in the repo or in issues (ADR 0014)
