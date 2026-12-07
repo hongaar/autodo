@@ -141,4 +141,3 @@ def test_override_is_for_one_command_only(host: Host) -> None:
     result = host.run("upgrade")
     assert result.returncode != 0
     assert len(host.cosign_calls()) == 1
-

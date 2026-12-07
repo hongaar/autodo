@@ -1,9 +1,9 @@
-"""A fake docker/podman (and cosign) for the launcher contract tests (platform/launcher, design D11).
+"""A fake docker, podman and cosign for the launcher contract tests (platform/launcher, D11).
 
-Called as ``fake_runtime.py <name> <args…>`` by a ``docker``, ``podman`` or ``cosign`` wrapper on ``PATH``. It
-keeps a small JSON world in ``$FAKE_WORLD`` and appends every invocation, as a JSON list, to
-``$FAKE_LOG``. Volumes hold a list of the images that ran on them, so tests can see which state a
-volume holds after copies and restores. Nothing real is touched.
+Called as ``fake_runtime.py <name> <args…>`` by a ``docker``, ``podman`` or ``cosign`` wrapper
+on ``PATH``. It keeps a small JSON world in ``$FAKE_WORLD`` and appends every invocation, as a
+JSON list, to ``$FAKE_LOG``. Volumes hold a list of the images that ran on them, so tests can see
+which state a volume holds after copies and restores. Nothing real is touched.
 """
 
 from __future__ import annotations

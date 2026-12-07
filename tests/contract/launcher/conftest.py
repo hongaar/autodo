@@ -25,7 +25,17 @@ ROOT = Path(__file__).resolve().parents[3]
 LAUNCHER = ROOT / "launcher" / "autodo"
 INSTALLER = ROOT / "launcher" / "install.sh"
 FAKE = Path(__file__).with_name("fake_runtime.py")
-HIDDEN = {"cosign", "docker", "podman", "curl", "wget", "xdg-open", "wslview", "explorer.exe", "dockerd"}
+HIDDEN = {
+    "cosign",
+    "docker",
+    "podman",
+    "curl",
+    "wget",
+    "xdg-open",
+    "wslview",
+    "explorer.exe",
+    "dockerd",
+}
 SHELL = shutil.which("dash") or "/bin/sh"
 IMAGE = "ghcr.io/hongaar/autodo"
 

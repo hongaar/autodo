@@ -266,7 +266,7 @@ token() { rt logs "$INSTANCE" 2>&1 | grep -o 'setup token: .*' | tail -n 1 || tr
 
 # ── commands ─────────────────────────────────────────────────────────────────
 cmd_install() {
-  channel=stable port=8443 lan=0 backup= skip=0
+  channel=stable port=8443 lan=0 backup="" skip=0
   while [ $# -gt 0 ]; do
     case $1 in
       --channel) [ $# -ge 2 ] || die "--channel needs stable or next"; channel=$2; shift ;;
