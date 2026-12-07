@@ -107,7 +107,7 @@ supports docker and podman on Linux and WSL2. Native Windows (`wslc`) and macOS 
 - Dev: `compose.dev.yaml` moves to port 8444 and `autodo-dev-*` names, so both run at once.
 - Once real data exists, the `autodo-state` volume falls under the agent privacy rules: deny rules for its
   location in `.claude/settings.json`, and agents never run the launcher against the `autodo` instance. Tests
-  use a throwaway instance name.
+  use a throwaway instance name. Done in change `state-volume-privacy` (GRD-013).
 
 ### 7. The website
 - `site/` in the repo, rendered to static HTML by `tools.site` (Jinja2, already in the stack, plus a Markdown
