@@ -7,74 +7,79 @@ whether it was a sale or a purchase, or whether the VAT was reverse-charged. A r
 
 ## What Changes
 
-New capability `accounting/vat-reporting` [VAT] (registry: step 7, was planned for 8), with a `vat` module:
+New capability `accounting/vat-reporting` [VAT] (registry: step 7, was planned for 8), with a `vat` module, and
+a change to `documents/archive`:
 
-- **Which scopes file a return**: a scope that enables `vat` in its own module list (SCP-004). Its return covers
-  it and every descendant that inherits that list. The period (month, quarter, year; default quarter) is a
-  setting of that scope.
-- **VAT lines on documents**: each invoice or receipt in such a scope gets a direction (`sales` or `purchase`)
-  and VAT lines: a rate (`21%`, `9%`, `0%`), a kind (`domestic`, `reverse charge`, `EU`, `outside EU`), a net
-  amount and a VAT amount, in integer minor units (P10).
-- **The `vat.extract_lines` workload** proposes them when an invoice or receipt is filed, and the tool
-  `vat.set_lines` (`internal`, `act_with_undo`) stores them. Users edit them on the document's page through
-  the same tool.
+- **Filing scopes**: a scope that enables `vat` in its own module list (SCP-004) files returns, covering itself
+  and every descendant that inherits that list. Its period is month, quarter (default) or year.
+- **VAT lines on documents**: each invoice or receipt in a filing scope gets a direction (`sales` or `purchase`)
+  and VAT lines. A line has a rate (a percentage), a kind (`domestic`, `reverse charge`, `EU`, `outside EU`),
+  a net amount and a VAT amount, in integer minor units (P10).
+- **Extraction (owner's answer Q1 = b)**: `document.extract_fields` also returns the direction and VAT lines
+  (ARC-013). Its input now states the scope's effective context, which the code already sends (ARC-003). The
+  `vat` module stores them through the tool `vat.set_lines` (`internal`, `act_with_undo`) when the document is
+  in a filing scope. There is no second model call. Users edit the lines on the document's page through the
+  same tool.
 - **Consistency checks**: lines must add up to the document's amount, stated VAT must match net × rate within a
-  cent, reverse-charged lines carry no VAT on the document, and only `EUR` is accepted. Anything else is
-  `needs review` and kept out of the return.
-- **The return**: rubrieken 1a, 1b, 1e, 2a, 3a, 3b, 4a, 4b, 5a, 5b and 5c, by invoice date (invoice basis).
-  Exact sums in cents, and the whole-euro figure to enter, rounded in the filer's favour.
-- **An explanation per line**: what the line covers, every document that contributes with its net and VAT and
-  a link, the computation of self-assessed VAT, and the rounding. The contributions add up to the line
-  exactly. It's deterministic text: no model writes it.
-- **Completeness from the ledger**: documents that need attention, and transactions in the period that pay no
-  invoice or receipt, are listed next to the return. The return is marked `incomplete` while any document
-  needs attention.
-- **Never filed**: the page says so, and offers a CSV download of the return and its contributions for the
+  cent, reverse-charged and cross-border lines carry no VAT on the document, and only `EUR` is accepted.
+  Anything else is `needs review` and kept out of the return.
+- **The return (owner's answer Q2 = b)**: rubrieken 1a, 1b, 1c, 1d, 1e, 2a, 3a, 3b, 4a, 4b, 5a, 5b, 5c, 5d and
+  5g, by invoice date (invoice basis). 1d (private use) and 5d (small business scheme reduction) are amounts a
+  user enters per period. 5d is capped at 5c, and autodo doesn't decide whether the scheme applies. Each line
+  has its exact sums in cents and the whole-euro figure to enter, rounded in the filer's favour.
+- **An explanation per line**: what the line covers, each contributing document with its net, VAT and a link,
+  the computation of self-assessed VAT, who entered 1d and 5d, and the rounding. It's deterministic: no model
+  writes it.
+- **Completeness from the ledger**: documents that need attention are listed and make the return `incomplete`.
+  Transactions in the period that pay no invoice or receipt are listed as a warning.
+- **Never filed**: the page says so, and offers a CSV of the lines and their contributions for the
   administrator. No tool or adapter sends it anywhere.
 
-Out of scope (follow-ups as backlog issues): cash basis (kasstelsel), rubrieken 1c, 1d, 5d (KOR) and
-corrections of earlier periods, marking a return as filed and flagging later changes, a deadline and todo for
-the filing date, non-`EUR` documents (needs FX with stored rates, P10), and the Exact Online export (ACX).
+Out of scope (backlog issues): cash basis, corrections of earlier periods, marking a return as filed, a
+deadline and todo for the filing date, non-`EUR` documents (FX with stored rates, P10), extraction over
+documents filed before this change, and the Exact Online export (ACX).
 
 ## Capabilities
 
 ### New Capabilities
-- `accounting/vat-reporting`: VAT lines on invoices and receipts, the `vat.extract_lines` workload and the
-  `vat.set_lines` tool, and the prepared, explained, never-filed return per scope and period. IDs VAT-001 to
-  VAT-015.
+- `accounting/vat-reporting`: filing scopes and periods, VAT lines and `vat.set_lines`, storing extracted
+  lines, the prepared, explained, never-filed return, and VAT lines on the document's page. VAT-001 to VAT-018.
 
 ### Modified Capabilities
-None. VAT lines are shown on the document's page by this capability (as REC-007 does for payments).
-`documents/archive` and `accounting/reconciliation` are read, not changed.
+- `documents/archive`: ARC-003 now names the scope's effective context as input (behaviour unchanged). ARC-013 is
+  ADDED: the extraction also returns the direction and VAT lines, with eval cases for each VAT kind.
 
 ## Scenario IDs
 
-All ADDED: VAT-001.a, VAT-001.b, VAT-002.a, VAT-003.a, VAT-004.a, VAT-004.b, VAT-005.a, VAT-005.b, VAT-006.a,
-VAT-006.b, VAT-007.a, VAT-007.b, VAT-007.c, VAT-008.a, VAT-008.b, VAT-009.a, VAT-009.b, VAT-010.a, VAT-010.b,
-VAT-011.a, VAT-012.a, VAT-013.a, VAT-014.a, VAT-015.a, VAT-015.b. None modified or removed.
+- ADDED: VAT-001.a, VAT-001.b, VAT-002.a, VAT-003.a, VAT-004.a, VAT-004.b, VAT-005.a, VAT-006.a, VAT-006.b,
+  VAT-007.a, VAT-007.b, VAT-007.c, VAT-008.a, VAT-008.b, VAT-009.a, VAT-009.b, VAT-010.a, VAT-010.b, VAT-011.a,
+  VAT-012.a, VAT-013.a, VAT-014.a, VAT-015.a, VAT-015.b, VAT-016.a, VAT-017.a, VAT-018.a, ARC-013.a, ARC-013.b
+- MODIFIED (requirement text only; scenarios unchanged): ARC-003 (ARC-003.a to ARC-003.d)
+- REMOVED: none
 
 ## Constitution check
 
-- **P2 privacy / P5 hybrid LLM**: one new workload, `vat.extract_lines`, with the profile
-  `identifiers_and_entities` and the default policy (LLM-016), like `document.extract_fields`. Its input is the
-  document's text and the scope's effective context, through the gateway with redaction. **No new outbound
-  host.** It's LLM egress only where the user's workload policy already allows cloud calls.
+- **P2 privacy / P5 hybrid LLM**: no new workload and no new outbound host. `document.extract_fields` returns
+  more fields from the same input, under the same policy and redaction. That input already includes the scope's
+  effective context, and the spec now says so.
 - **P3 never move money / never file**: the return is prepared and explained, never filed. No adapter, no
   outbound effect. The CSV is a download in the browser.
-- **P4 traceability**: every figure traces to the documents it came from, and every document to its file.
+- **P4 traceability**: every figure traces to the documents or the entries it came from.
 - **P9**: every scenario gets a tagged test.
 - **P10 money**: integer minor units, no floats. Rate arithmetic, rounding and line sums have property-based
   tests (VAT-007.c, VAT-009.b).
-- **P11 scopes are data**: which scopes file a return follows the enabled modules, never a scope's name. The
-  page names the scopes a return includes.
-- **P16 accountable autonomy**: storing VAT lines runs through `vat.set_lines`, logged and undoable.
+- **P11 scopes are data**: which scopes file a return follows the enabled modules, never a scope's name. A
+  return names the scopes it covers.
+- **P16 accountable autonomy**: storing VAT lines runs through `vat.set_lines`, logged and undoable. Entries for
+  1d and 5d are audited.
 
 No principle is violated.
 
 ## Impact
 
 - New: `src/autodo/core/vat/` (pure rules: mapping to rubrieken, checks, rounding, explanation),
-  `src/autodo/vat.py` (module, workload, tool, page data), web routes and templates for the return and the
-  VAT section on a document's page, a synthetic eval set `vat.extract_lines.json`, SQLite tables for VAT lines
-  and the per-scope period.
-- `docs/capabilities.md`: `accounting/vat-reporting` [VAT] moves to step 7, living after archive.
+  `src/autodo/vat.py` (module, tool, filing hook, page data), web routes and templates for the return and the
+  VAT section on a document's page, SQLite tables for VAT lines, periods and the 1d and 5d entries.
+- Changed: `src/autodo/core/archive/fields.py` and `archive.py` (direction and VAT lines in the extraction and
+  kept with the document), `src/autodo/llm_evals/document.extract_fields.json` (VAT cases).
+- `docs/capabilities.md`: `accounting/vat-reporting` [VAT] moves to step 7 and becomes living after the archive.
