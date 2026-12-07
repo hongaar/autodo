@@ -40,7 +40,10 @@ Facts about the platform that shape the design:
    could take over. Its chat holds only the conversation with the owner.
 4. **Workers are separate cloud sessions**, one per OpenSpec change (or tweak, or spike), each on its own
    `claude/<topic>` branch and PR. A worker runs the normal flow (`/spec`, the gate, archive) and **subscribes to
-   its own PR**, so it fixes its own CI and review comments. The coordinator does not subscribe to worker PRs; it
+   its own PR**, so it fixes its own CI and review comments. It also **keeps its branch up to date with `main`**
+   (the `main` ruleset requires up-to-date branches, and merge queue isn't available for a user-owned repo): it
+   merges `main` into its branch whenever it falls behind, never rebases or force-pushes, and keeps CI green
+   after (owner's choice, 2026-12-07, so the owner no longer updates branches by hand when another PR merges). The coordinator does not subscribe to worker PRs; it
    reads their state when it reconciles. A worker messages the coordinator when its PR is ready (`done:`), when
    it is stuck (`stuck:`) and when its PR is merged (`merged:`), so the coordinator can clean up and start the
    next item without waiting for the hourly wake.
@@ -56,13 +59,15 @@ Facts about the platform that shape the design:
    stays red after the worker gave up.
 3. **Relay**: the owner's answers since the last pass go to the waiting worker (see "Decisions").
 4. **Clean up**: archive worker sessions whose PR merged or closed; tick items on step issues as CLAUDE.md
-   "Close the loop" describes, if the worker didn't.
+   "Close the loop" describes, if the worker didn't. Nudge each worker whose open PR is behind `main`; do this too as
+   soon as a worker reports `merged:`, since a worker isn't told when `main` moves.
 5. **Schedule**: if the limits allow, pick the next item and start a worker (see "Picking work").
 6. **Report**: if the owner is present, or something now needs them, write the digest. Otherwise stay silent and
    end the turn.
 
 ### Limits (the supervision budget)
-- At most **2 workers active** at once (running or waiting on CI).
+- At most **3 workers active** at once (running or waiting on CI), matching the PR review limit (owner's
+  choice, 2026-12-07).
 - At most **3 agent PRs awaiting the owner's review**. At the limit, no new work starts, except keeping existing
   PRs green and answering review comments.
 - **No stacking**: a worker branches from `main` only, never from an unmerged PR. Work that depends on an unmerged
@@ -76,11 +81,16 @@ The limits live in the skill as named numbers, so the owner can change them in o
 
 ### Picking work
 In order, skipping anything blocked or conflicting:
-1. Fixes to open PRs (red CI, review comments). These don't count as new work.
-2. The current step's next unchecked deliverable (roadmap #1 order).
-3. Spikes that unblock the current or next step.
-4. Backlog items the owner labelled ready. *(The label name is the builder's call; without one, backlog items are
-   not picked automatically.)*
+1. Fixes to open PRs (red CI, review comments, a branch behind `main`). These don't count as new work.
+2. The current step's next unchecked deliverable (roadmap #1 order), while the step issue's status is Todo or
+   In progress.
+3. Other issues whose status is **Todo**, the owner's queue: spikes, then backlog items. The issue `status`
+   field mirrors the Status column of the owner's project board, which cloud sessions can't read directly.
+   Nothing else is picked automatically.
+
+The coordinator sets an issue to Todo only when the owner decides in the coordinator chat that it can be worked on
+next; its digest suggests candidates (spikes that unblock the current step, the next step) for the owner to queue
+(owner's choice, 2026-12-07, replacing an earlier `ready` backlog label).
 
 **Independence check** before starting work while something else waits on the owner: different capability (spec
 path / ID prefix), no shared files the waiting change touches, no dependency on its outcome. If unsure, don't
@@ -159,8 +169,7 @@ coordinator loses nothing but the chat.
   starts, comments and labels nothing until the owner says "go".
 
 ## Left to the builder
-- exact skill wording, worker brief template, label names (`needs-owner`, a "ready" backlog label, maybe
-  `agent:working`)
+- exact skill wording, worker brief template, label names (`needs-owner`, maybe `agent:working`)
 - how the coordinator tracks "answers since last pass" (owner messages are in its own chat)
 - the hourly scheduled task's setup, and re-creating it if it is ever lost
 - how to detect a worker that stalled without failing (no events for N hours)
