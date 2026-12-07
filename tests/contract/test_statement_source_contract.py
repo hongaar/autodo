@@ -1,52 +1,70 @@
 """The statement-source port, and the CAMT.053 source that implements it (sources/camt053).
 
-SCM-001.a/b, SCM-002.a/b. Every file is synthetic and built at runtime (tests/fixtures/synthetic).
+The contract part runs against every source (CAMT.053 and MT940, sources/mt940). SCM-001.a/b,
+SCM-002.a/b. Every file is synthetic and built at runtime (tests/fixtures/synthetic).
 """
 
 from __future__ import annotations
 
 import socket
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
 import pytest
 
 from autodo.adapters.statements.camt053 import Camt053Source
+from autodo.adapters.statements.mt940 import Mt940Source
 from autodo.ports.statements import StatementError, StatementSource
 from tests.fixtures.synthetic.camt import EXAMPLE_BV, Entry, Statement, camt053, fake_iban, january
+from tests.fixtures.synthetic.mt940 import mt940
 from tests.fixtures.synthetic.pdf import pdf
 
-SOURCES: list[StatementSource] = [Camt053Source()]
+Build = Callable[[Statement], bytes]
+SOURCES: list[tuple[StatementSource, Build]] = [
+    (Camt053Source(), lambda s: camt053(s)),
+    (Mt940Source(), lambda s: mt940(s)),
+]
+IDS = [s.name for s, _ in SOURCES]
 
 
 # ── the contract every statement source passes ─────────────────────────────
-@pytest.mark.parametrize("source", SOURCES, ids=lambda s: s.name)
-def test_declares_name_and_version(source: StatementSource) -> None:
-    assert source.name and source.version
+@pytest.mark.parametrize(("source", "build"), SOURCES, ids=IDS)
+def test_declares_name_version_and_label(source: StatementSource, build: Build) -> None:
+    assert source.name and source.version and source.label
 
 
-@pytest.mark.parametrize("source", SOURCES, ids=lambda s: s.name)
-def test_amounts_are_signed_ints(source: StatementSource) -> None:
-    (stmt,) = source.read(camt053(january()))
+@pytest.mark.parametrize(("source", "build"), SOURCES, ids=IDS)
+def test_amounts_are_signed_ints(source: StatementSource, build: Build) -> None:
+    (stmt,) = source.read(build(january()))
     assert all(type(e.amount_minor) is int for e in stmt.entries)
     assert [e.amount_minor for e in stmt.entries] == [-12345, 5000, -1200, -450, 250000]
     assert type(stmt.opening.amount_minor) is int and type(stmt.closing.amount_minor) is int
 
 
-@pytest.mark.parametrize("source", SOURCES, ids=lambda s: s.name)
-def test_refusals_are_statement_errors(source: StatementSource) -> None:
+@pytest.mark.parametrize(("source", "build"), SOURCES, ids=IDS)
+def test_refusals_are_statement_errors(source: StatementSource, build: Build) -> None:
     for junk in (b"", b"not a statement", b"\x00\x01\x02"):
         with pytest.raises(StatementError):
             source.read(junk)
 
 
-@pytest.mark.parametrize("source", SOURCES, ids=lambda s: s.name)
-def test_no_network(source: StatementSource, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(("source", "build"), SOURCES, ids=IDS)
+def test_recognises_its_own_format_only(source: StatementSource, build: Build) -> None:
+    assert source.recognises(build(january()))
+    for other, other_build in SOURCES:
+        if other is not source:
+            assert not source.recognises(other_build(january()))
+    assert not source.recognises(pdf("Not a statement"))
+
+
+@pytest.mark.parametrize(("source", "build"), SOURCES, ids=IDS)
+def test_no_network(source: StatementSource, build: Build, monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(*_: Any, **__: Any) -> None:
         raise AssertionError("a statement source opened a connection")
 
     monkeypatch.setattr(socket.socket, "connect", refuse)
-    source.read(camt053(january()))
+    source.read(build(january()))
 
 
 # ── reading CAMT.053 (SCM-001) ──────────────────────────────────────────────

@@ -1,6 +1,6 @@
 """Bank statements attached to mail are imported into the ledger (mail/triage, MTR-014).
 
-MTR-014.a/b. The mails and statements are synthetic.
+MTR-014.a/b/c. The mails and statements are synthetic.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from autodo.core.jobs import JobStatus
 from autodo.ledger import IMPORT
 from autodo.ports.assistant import ASSISTANT, State
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
+from tests.fixtures.synthetic.mt940 import mt940
 from tests.fixtures.triage import Triaged, triaged
 
 XML = "application/xml"
@@ -68,3 +69,32 @@ def test_noise_is_not_imported(t: Triaged) -> None:
     assert status is JobStatus.SUCCEEDED, text
     assert t.instance.ledger.accounts() == []
     assert t.by_tool("Offer", IMPORT) == []
+
+
+@pytest.mark.spec("MTR-014.c")
+def test_an_mt940_statement_attached_to_mail_is_imported(t: Triaged) -> None:
+    iban = fake_iban()
+    statement = mt940(
+        Statement(
+            iban=iban,
+            entries=[
+                Entry("-12.00", "2027-01-03", "Example Grocer", description="Groceries"),
+                Entry("50.00", "2027-01-25", "Example Customer", description="Payment 17"),
+            ],
+        )
+    )
+    notes = b"Notes for the accountant: nothing special this month.\r\n"
+    t.decisions["Your statement"] = ("fyi", 0.9, "a monthly bank statement")
+    t.deliver(
+        "Your statement",
+        attachments=(
+            ("statement.sta", "application/octet-stream", statement),
+            ("notes.txt", "text/plain", notes),
+        ),
+    )
+    status, text = t.sweep()
+    assert status is JobStatus.SUCCEEDED, text
+    (account,) = t.instance.ledger.accounts()
+    assert (account.iban, account.scope_id, account.transactions) == (iban, t.household, 2)
+    (action,) = t.by_tool("Your statement", IMPORT)
+    assert action.inputs["filename"] == "statement.sta"

@@ -2,11 +2,11 @@
 {% block title %}Ledger{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Bank accounts and their transactions, from the statement files your bank lets you download (CAMT.053). Statements attached to mail are imported too.") }}
+{{ ui.page_intro("Bank accounts and their transactions, from the statement files your bank lets you download (CAMT.053 or MT940). Use one format per account: the same payment in both formats is imported twice. Statements attached to mail are imported too.") }}
 <section class="panel" id="upload"><div class="panel-body vstack">
   <h2 class="section-title">Import a statement</h2>
   <form method="post" action="/ledger" enctype="multipart/form-data" class="row items-end flex-wrap" data-statement-upload>
-    <label class="field-x grow"><span class="label-text">Statement file (CAMT.053)</span><input name="statement" type="file" accept=".xml,.053,application/xml,text/xml" class="file-input wide" required></label>
+    <label class="field-x grow"><span class="label-text">Statement file (CAMT.053 or MT940)</span><input name="statement" type="file" accept=".xml,.053,.sta,.940,.mt940,.txt,application/xml,text/xml,text/plain" class="file-input wide" required></label>
     <label class="field-x"><span class="label-text">Area for a new account</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(tree, None, "Choose an area") }}</select></label>
     <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Import</button>
   </form>

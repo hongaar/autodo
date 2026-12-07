@@ -1,6 +1,6 @@
 """The ledger pages (ledger/accounts-ledger): upload, accounts per area, transactions, trace.
 
-LED-011.a, LED-013.a/b/c, LED-014.b. Statements and mails are synthetic.
+LED-011.a, LED-013.a/b/c, LED-014.b, LED-015.a/b. Statements and mails are synthetic.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from tests.fixtures.synthetic.camt import (
     camt053,
     january,
 )
+from tests.fixtures.synthetic.mt940 import mt940
 from tests.fixtures.triage import Triaged, triaged
 from tests.integration.web.conftest import ORIGIN, _site  # pyright: ignore[reportPrivateUsage]
 
@@ -101,7 +102,7 @@ def test_a_refused_upload_says_why(p: Pages) -> None:
     assert "does not add up" in response.text
     assert p.instance.ledger.accounts() == []
     response = p.upload(b"%PDF-1.4 not a statement", p.t.bv)
-    assert response.status_code == 400 and "not XML" in response.text
+    assert response.status_code == 400 and "not a bank statement" in response.text
 
 
 @pytest.mark.spec("LED-013.b")
@@ -171,3 +172,32 @@ def test_a_statement_from_mail_traces_back_to_the_mail(p: Pages) -> None:
     assert action.actor == ASSISTANT and action.scope_id == p.t.household
     actions = p.client.get("/actions").text
     assert IMPORT in actions or "bank statement" in actions
+
+
+# ── every supported format (LED-015) ────────────────────────────────────────
+@pytest.mark.spec("LED-015.a")
+def test_an_mt940_file_is_read_by_the_mt940_source(p: Pages) -> None:
+    data = mt940(
+        Statement(
+            entries=[
+                Entry("-12.00", "2027-01-03", "Example Grocer", description="Groceries"),
+                Entry("50.00", "2027-01-25", "Example Customer", description="Payment 17"),
+            ]
+        )
+    )
+    response = p.upload(data, p.t.bv, "statement.txt")
+    assert response.status_code == 200, response.text
+    row = one(response.text, f"[data-imported='{EXAMPLE_BV}']")
+    assert (text(one(row, "[data-new]")), text(one(row, "[data-into]"))) == ("2", "Example BV")
+    (first, _) = p.instance.ledger.transactions(p.account_id())
+    page = p.client.get(f"/ledger/transactions/{first.item_id}").text
+    assert text(one(page, "[data-adapter]")) == "mt940 (mt940-1)"
+    assert text(one(page, "[data-filename]")) == "statement.txt"
+
+
+@pytest.mark.spec("LED-015.b")
+def test_a_file_in_no_supported_format(p: Pages) -> None:
+    response = p.upload(b"Dear customer,\r\nyour statement is attached.\r\n", p.t.bv, "notes.txt")
+    assert response.status_code == 400
+    assert "CAMT.053" in response.text and "MT940" in response.text
+    assert p.instance.ledger.accounts() == []

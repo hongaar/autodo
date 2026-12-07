@@ -490,9 +490,10 @@ class Instance:
     @service
     def ledger(self) -> LedgerService:
         from autodo.adapters.statements.camt053 import Camt053Source
+        from autodo.adapters.statements.mt940 import Mt940Source
         from autodo.ledger import LedgerService
 
-        return LedgerService(self, Camt053Source())
+        return LedgerService(self, (Camt053Source(), Mt940Source()))
 
     @service
     def scopes(self) -> ScopeService:

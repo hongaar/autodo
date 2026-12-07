@@ -19,6 +19,7 @@ from autodo.ports.statements import Balance, Entry, Statement, StatementError
 
 NAME = "camt053"
 VERSION = "camt053-1"
+LABEL = "CAMT.053"
 _NS = re.compile(r"^\{urn:iso:std:iso:20022:tech:xsd:camt\.053\.001\.(\d{2})\}Document$")
 _DTD = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
 _OPENING = ("OPBD", "PRCD")
@@ -51,6 +52,10 @@ class Camt053Source:
 
     name = NAME
     version = VERSION
+    label = LABEL
+
+    def recognises(self, data: bytes) -> bool:
+        return data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<")
 
     def read(self, data: bytes) -> list[Statement]:
         if _DTD.search(data):

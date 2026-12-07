@@ -55,7 +55,7 @@ THINGS: tuple[NavLink, ...] = (
         "Ledger",
         "/ledger",
         "list",
-        keywords="bank accounts transactions statements balance money camt",
+        keywords="bank accounts transactions statements balance money camt mt940",
     ),
     NavLink(
         "subjects",

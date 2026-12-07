@@ -52,6 +52,12 @@ class Statement:
 class StatementSource(Protocol):
     name: str
     version: str
+    label: str
+    """The format's name as users know it, such as ``CAMT.053``."""
+
+    def recognises(self, data: bytes) -> bool:
+        """Whether ``data`` looks like this source's format: a cheap check, not a full read."""
+        ...
 
     def read(self, data: bytes) -> list[Statement]:
         """Every statement in ``data``, booked entries only; raises :class:`StatementError`."""
