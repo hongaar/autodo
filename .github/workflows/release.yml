@@ -5,6 +5,7 @@
 #   build    the runtime image, its smoke test and the upgrade test from the previous release, then the push
 #   sign     keyless cosign signature, SBOM and build provenance on the pushed digest
 #   publish  channel tags, the git tag v<version>, and the GitHub Release with release.json
+#   site     redeploys autodo.now through site.yml, so its changelog and releases.json list the new release
 #
 # It runs on push to main, not on a tag: a tag pushed with the workflow token starts no workflow, so the tag is
 # made here, last. No repository secrets: only github.token and the OIDC token for keyless signing. Every job
@@ -226,3 +227,13 @@ jobs:
           [ "$CHANNEL" = next ] && prerelease=(--prerelease --latest=false)
           gh release create "v${VERSION}" release.json --verify-tag --title "autodo ${VERSION}" \
             --notes-file notes.md "${prerelease[@]}"
+
+  # ADR 0013 §4: the website deploy closes the release. site.yml builds from the published release records,
+  # so it runs once the GitHub Release (and its release.json) exists.
+  site:
+    needs: [detect, publish]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml
