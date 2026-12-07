@@ -116,14 +116,14 @@ def test_vault_material_is_redacted_in_logs(
         PASSWORD,
         new.recovery_key,
         keys.data_key.hex(),
-        keys.restic_password,
+        keys.cloud.hex(),
         keys.db.hex(),
     ):
         assert redaction.redact(f"before {value} after") == "before [secret] after"
     logger = logging.getLogger("autodo.test")
     logger.addFilter(redaction.SecretRedactingFilter())
     with caplog.at_level(logging.INFO, logger="autodo.test"):
-        logger.info("password is %s and key %s", PASSWORD, keys.restic_password)
+        logger.info("password is %s and key %s", PASSWORD, keys.cloud.hex())
     assert PASSWORD not in caplog.text
-    assert keys.restic_password not in caplog.text
+    assert keys.cloud.hex() not in caplog.text
     assert caplog.text.count("[secret]") == 2

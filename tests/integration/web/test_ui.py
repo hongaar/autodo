@@ -210,7 +210,7 @@ def test_settings_are_grouped(site: Site) -> None:
         "Who can log in": "/users",
         "AI models": "/connections",
         "Mailboxes": "/mailboxes",
-        "Backups and recovery": "/settings/backups",
+        "Cloud storage": "/settings/cloud",
         "Activity": "/audit",
         "Name and home network": "/settings/computer",
         "Security certificate": "/tls",
@@ -531,7 +531,7 @@ def test_a_local_model_through_a_preset(site: Site) -> None:
 @pytest.mark.spec("UIX-010.b")
 def test_status_is_not_colour_alone(site: Site) -> None:
     def failing() -> HealthReport:
-        return HealthReport((CheckResult("backups", Status.FAIL, "synthetic"),), site.clock())
+        return HealthReport((CheckResult("cloud-storage", Status.FAIL, "synthetic"),), site.clock())
 
     site.health = failing
     page = site.logged_in().get("/").text
@@ -553,6 +553,6 @@ def test_settings_show_their_state(site: Site, ids: Ids) -> None:
     assert state("users") == "alex, sam"
     assert "laptop-ollama not tested yet" in state("connections")
     assert "home-mail reachable" in state("mailboxes")
-    assert "No backup yet" in state("backups")
+    assert state("cloud") == "No cloud storage connected"
     assert "only this computer can open autodo" in state("computer")
     assert attr(one(page, "[data-testid=to-assistant]"), "href") == "/assistant"

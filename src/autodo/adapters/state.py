@@ -22,7 +22,7 @@ from autodo.core.auth import locked_until, recent_failures
 INSTANCE_FILE = "instance.json"
 LOCKOUT_FILE = "lockout.json"
 DEFAULT_STORAGE = "storage"
-STAGING = "backup-staging"
+STAGING = "staging"
 
 
 def write_atomic(path: Path, data: bytes) -> None:
@@ -80,11 +80,20 @@ class StorageSettings:
 
 
 @dataclass(frozen=True)
+class CloudSettings:
+    """The connected cloud storage driver and the account to show (STO-004). Not secret."""
+
+    driver: str
+    account: str
+
+
+@dataclass(frozen=True)
 class InstanceSettings:
     instance_id: str
     storage: StorageSettings
     lan: bool = False
     hostnames: tuple[str, ...] = field(default_factory=tuple[str, ...])
+    cloud: CloudSettings | None = None
     written_by_version: str | None = None
     """The version of the last image that started on this state (REL-007). Readable while the
     vault is locked, so a start can refuse state from a newer version before touching it."""
@@ -96,6 +105,8 @@ class InstanceSettings:
             "lan": self.lan,
             "hostnames": list(self.hostnames),
         }
+        if self.cloud is not None:
+            body["cloud"] = {"driver": self.cloud.driver, "account": self.cloud.account}
         if self.written_by_version is not None:
             body["written_by_version"] = self.written_by_version
         return (json.dumps(body, indent=2, sort_keys=True) + "\n").encode()
@@ -104,11 +115,17 @@ class InstanceSettings:
     def from_bytes(cls, data: bytes) -> InstanceSettings:
         body = cast(dict[str, object], json.loads(data))
         storage = cast(dict[str, object], body["storage"])
+        cloud = cast(dict[str, object] | None, body.get("cloud"))
         return cls(
             instance_id=str(body["instance_id"]),
             storage=StorageSettings(str(storage["driver"]), Path(str(storage["path"]))),
             lan=bool(body.get("lan", False)),
             hostnames=tuple(str(h) for h in cast(list[object], body.get("hostnames", []))),
+            cloud=(
+                CloudSettings(str(cloud["driver"]), str(cloud.get("account", "")))
+                if cloud
+                else None
+            ),
             written_by_version=(
                 str(body["written_by_version"]) if body.get("written_by_version") else None
             ),

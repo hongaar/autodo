@@ -28,8 +28,8 @@ text = "Use a local model, a hosted one, or both, per task. Identifiers are remo
 since = "1.0.0"
 
 [[feature]]
-title = "Encrypted backups"
-text = "Daily encrypted backups to a folder you choose, a printed recovery sheet, and a restore that works from the browser."
+title = "An encrypted copy in your cloud"
+text = "An encrypted copy of your data in your own Proton Drive or Google Drive, synced every 15 minutes, and a printed recovery sheet."
 since = "1.0.0"
 
 [[feature]]

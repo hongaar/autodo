@@ -1,0 +1,215 @@
+"""An in-memory stand-in for Google's OAuth device flow and Drive API v3 (synthetic, no network).
+
+It answers the requests the ``google_drive`` driver makes through an ``httplib2``-like
+``request()``. Accounts and tokens are synthetic (example.com).
+"""
+
+from __future__ import annotations
+
+import email
+import email.policy
+import itertools
+import json
+import re
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+import httplib2
+
+SCOPE = "https://www.googleapis.com/auth/drive.file"
+
+
+@dataclass
+class DriveFile:
+    id: str
+    name: str
+    mime: str
+    parents: list[str]
+    content: bytes = b""
+    app_properties: dict[str, str] = field(default_factory=dict[str, str])
+    revisions: int = 1
+
+
+class FakeGoogle:
+    def __init__(self, account: str = "alex@example.com") -> None:
+        self.account = account
+        self.files: dict[str, DriveFile] = {}
+        self.lock = threading.Lock()
+        self.ids = (f"f{n:06d}" for n in itertools.count(1))
+        self.pending_polls = 1
+        self.granted_scope = SCOPE
+        self.deny = False
+        self.requests: list[tuple[str, str]] = []
+        self.device_requests: list[dict[str, list[str]]] = []
+        self.refresh_token = "1//synthetic-refresh"  # noqa: S105 - synthetic
+        self.access_token = "ya29.synthetic-access"  # noqa: S105 - synthetic
+        self.fail_upload: Callable[[str], bool] = lambda name: False
+
+    # ── helpers for tests ───────────────────────────────────────────────────
+    def names_in(self, folder_id: str) -> list[str]:
+        return sorted(f.name for f in self.files.values() if folder_id in f.parents)
+
+    def folder(self, vault_id: str) -> DriveFile | None:
+        for f in self.files.values():
+            if f.app_properties.get("autodo_vault") == vault_id:
+                return f
+        return None
+
+    def content(self, vault_id: str) -> dict[str, bytes]:
+        found = self.folder(vault_id)
+        assert found is not None
+        return {f.name: f.content for f in self.files.values() if found.id in f.parents}
+
+    def http(self) -> FakeHttp:
+        return FakeHttp(self)
+
+
+def _response(status: int, body: object = b"") -> tuple[httplib2.Response, bytes]:
+    data = body if isinstance(body, bytes) else json.dumps(body).encode()
+    return httplib2.Response({"status": str(status), "content-type": "application/json"}), data
+
+
+class FakeHttp:
+    timeout = None
+    redirect_codes = frozenset[int]()
+
+    def __init__(self, google: FakeGoogle) -> None:
+        self.google = google
+
+    def close(self) -> None:
+        pass
+
+    def request(
+        self,
+        uri: str,
+        method: str = "GET",
+        body: Any = None,
+        headers: Any = None,
+        redirections: int = 5,
+        connection_type: Any = None,
+    ) -> tuple[httplib2.Response, bytes]:
+        g = self.google
+        parts = urlsplit(uri)
+        g.requests.append((method, f"{parts.hostname}{parts.path}"))
+        query = parse_qs(parts.query)
+        raw = body.encode() if isinstance(body, str) else (body or b"")
+        with g.lock:
+            if parts.hostname == "oauth2.googleapis.com":
+                return self._oauth(parts.path, parse_qs(raw.decode()))
+            assert parts.hostname == "www.googleapis.com", uri
+            auth = (headers or {}).get("authorization", (headers or {}).get("Authorization", ""))
+            if auth != f"Bearer {g.access_token}":
+                return _response(401, {"error": {"code": 401}})
+            return self._drive(method, parts.path, query, raw, headers or {})
+
+    def _oauth(self, path: str, form: dict[str, list[str]]) -> tuple[httplib2.Response, bytes]:
+        g = self.google
+        if path == "/device/code":
+            g.device_requests.append(form)
+            return _response(
+                200,
+                {
+                    "device_code": "synthetic-device",
+                    "user_code": "ABCD-EFGH",
+                    "verification_url": "https://www.google.com/device",
+                    "expires_in": 1800,
+                    "interval": 0,
+                },
+            )
+        assert path == "/token"
+        grant = form.get("grant_type", [""])[0]
+        if grant == "refresh_token":
+            if form.get("refresh_token", [""])[0] != g.refresh_token:
+                return _response(400, {"error": "invalid_grant"})
+            return _response(200, {"access_token": g.access_token, "expires_in": 3600})
+        if g.deny:
+            return _response(428, {"error": "access_denied"})
+        if g.pending_polls > 0:
+            g.pending_polls -= 1
+            return _response(428, {"error": "authorization_pending"})
+        return _response(
+            200,
+            {
+                "access_token": g.access_token,
+                "refresh_token": g.refresh_token,
+                "expires_in": 3600,
+                "scope": g.granted_scope,
+                "token_type": "Bearer",
+            },
+        )
+
+    def _drive(
+        self, method: str, path: str, query: dict[str, list[str]], raw: bytes, headers: Any
+    ) -> tuple[httplib2.Response, bytes]:
+        g = self.google
+        if path == "/drive/v3/about":
+            return _response(200, {"user": {"emailAddress": g.account}})
+        if path == "/drive/v3/files" and method == "GET":
+            return _response(200, {"files": self._list(query.get("q", [""])[0])})
+        if path == "/drive/v3/files" and method == "POST":
+            meta = json.loads(raw or b"{}")
+            return _response(200, {"id": self._create(meta, b"").id})
+        if path == "/upload/drive/v3/files" and method == "POST":
+            meta, content = _multipart(raw, headers)
+            if g.fail_upload(meta.get("name", "")):
+                return _response(500, {"error": {"code": 500}})
+            return _response(200, {"id": self._create(meta, content).id})
+        match = re.fullmatch(r"/(upload/)?drive/v3/files/([^/]+)", path)
+        assert match is not None, path
+        found = g.files.get(match[2])
+        if found is None:
+            return _response(404, {"error": {"code": 404}})
+        if method == "DELETE":
+            del g.files[found.id]
+            return _response(204)
+        if method == "PATCH":
+            if g.fail_upload(found.name):
+                return _response(500, {"error": {"code": 500}})
+            content = raw
+            if "multipart" in str(headers.get("content-type", "")):
+                _, content = _multipart(raw, headers)
+            found.content = bytes(content)
+            found.revisions += 1
+            return _response(200, {"id": found.id})
+        if query.get("alt") == ["media"]:
+            return _response(200, found.content)
+        return _response(
+            200, {"size": str(len(found.content)), "modifiedTime": "2026-12-07T12:00:00.000Z"}
+        )
+
+    def _create(self, meta: dict[str, Any], content: bytes) -> DriveFile:
+        g = self.google
+        created = DriveFile(
+            id=next(g.ids),
+            name=str(meta.get("name", "")),
+            mime=str(meta.get("mimeType", "application/octet-stream")),
+            parents=list(meta.get("parents", [])),
+            content=content,
+            app_properties=dict(meta.get("appProperties", {})),
+        )
+        g.files[created.id] = created
+        return created
+
+    def _list(self, q: str) -> list[dict[str, str]]:
+        g = self.google
+        props = re.search(r"key='([^']+)' and value='([^']+)'", q)
+        if props is not None:
+            key, value = props[1], props[2]
+            hits = [f for f in g.files.values() if f.app_properties.get(key) == value]
+        else:
+            parent = re.search(r"'([^']+)' in parents", q)
+            assert parent is not None, q
+            hits = [f for f in g.files.values() if parent[1] in f.parents]
+        return [{"id": f.id, "name": f.name} for f in hits]
+
+
+def _multipart(raw: bytes, headers: Any) -> tuple[dict[str, Any], bytes]:
+    content_type = headers.get("content-type", headers.get("Content-Type", ""))
+    message = email.message_from_bytes(
+        f"Content-Type: {content_type}\r\n\r\n".encode() + raw, policy=email.policy.HTTP
+    )
+    parts = [p.get_payload(decode=True) for p in message.iter_parts()]  # pyright: ignore[reportAttributeAccessIssue]
+    return json.loads(bytes(parts[0])), bytes(parts[1])  # pyright: ignore[reportArgumentType]

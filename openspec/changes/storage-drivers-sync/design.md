@@ -51,7 +51,7 @@ read would hit the network and the UI would stall offline.
   `wslc` don't matter. `drive.file` is on Google's list of scopes allowed for the device flow.
 - Client ID: an OAuth client of type "TVs and limited input devices" registered by the autodo project and
   built into the image. Its client secret is not confidential for this client type (Google's own guidance for
-  installed apps). Under advanced settings a user can enter their own client ID and secret instead.
+  installed apps). The owner registers it (issue #137); a field for a user's own client is a later option.
 - Library: `google-api-python-client` with `google-auth`; requests go through autodo's allowlisting HTTP
   client (an `httplib2`-compatible transport that refuses undeclared hosts).
 - Hosts: `oauth2.googleapis.com`, `www.googleapis.com`. Files live in one folder `autodo-<vault id>` in My

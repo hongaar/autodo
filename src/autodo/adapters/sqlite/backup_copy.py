@@ -79,3 +79,37 @@ def row_counts(database: Path, key: bytes) -> dict[str, int]:
         }
     finally:
         connection.close()
+
+
+VOLATILE_TABLES = frozenset({"job_run"})
+"""Tables whose rows don't count as a change worth a new generation: every job run writes one,
+so counting them would publish a generation on every sync (STO-008.b)."""
+
+
+def content_digest(database: Path, key: bytes, skip: frozenset[str] = VOLATILE_TABLES) -> str:
+    """A sha256 over every row of every table but ``skip``, in a fixed order.
+
+    The SQLCipher copy's bytes differ on every copy (fresh page nonces), so this is how a sync
+    tells whether the data changed since the last generation.
+    """
+    connection: Any = connect(database, key, read_only=True)
+    digest = hashlib.sha256()
+    try:
+        tables = [
+            str(r[0])
+            for r in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+                " ORDER BY name"
+            )
+        ]
+        for table in tables:
+            if table in skip:
+                continue
+            digest.update(f"\x00table:{table}\x00".encode())
+            rows = connection.execute(f'SELECT * FROM "{table}"')  # noqa: S608 - names from sqlite_master
+            for line in sorted(repr(tuple(row)) for row in rows):
+                digest.update(line.encode())
+                digest.update(b"\x1e")
+    finally:
+        connection.close()
+    return digest.hexdigest()

@@ -5,7 +5,7 @@
 # container runtime (docker or podman), keeps one settings file, and acts only on containers and
 # volumes that carry its own label. https://autodo.now/install/
 #
-#   autodo install [--channel stable|next] [--port N] [--lan] [--backup DIR] [--skip-signature-check]
+#   autodo install [--channel stable|next] [--port N] [--lan] [--skip-signature-check]
 #   autodo status | logs [-f] | start | stop | open
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
@@ -55,7 +55,7 @@ case $HEALTH_TIMEOUT in
 esac
 
 # ── settings (LCH-010): parsed key by key, never sourced ────────────────────
-S_RUNTIME='' S_CHANNEL=stable S_PORT=8443 S_LAN=0 S_BACKUP='' S_IMAGE=''
+S_RUNTIME='' S_CHANNEL=stable S_PORT=8443 S_LAN=0 S_IMAGE=''
 S_VERSION='' S_DIGEST='' S_PREVIOUS_VERSION='' S_PREVIOUS_DIGEST=''
 
 installed() { [ -f "$SETTINGS" ]; }
@@ -70,7 +70,6 @@ load() {
       channel) S_CHANNEL=$value ;;
       port) S_PORT=$value ;;
       lan) S_LAN=$value ;;
-      backup) S_BACKUP=$value ;;
       image) S_IMAGE=$value ;;
       version) S_VERSION=$value ;;
       digest) S_DIGEST=$value ;;
@@ -95,7 +94,6 @@ save() {
     say "channel=$S_CHANNEL"
     say "port=$S_PORT"
     say "lan=$S_LAN"
-    say "backup=$S_BACKUP"
     say "image=$S_IMAGE"
     say "version=$S_VERSION"
     say "digest=$S_DIGEST"
@@ -214,10 +212,8 @@ url() { say "https://localhost:$S_PORT/"; }
 
 run_container() { # image reference
   if [ "$S_LAN" = 1 ]; then publish=$S_PORT:8443; else publish=127.0.0.1:$S_PORT:8443; fi
-  set -- "$1"
-  if [ -n "$S_BACKUP" ]; then set -- -v "$S_BACKUP:/backup" "$@"; fi
   rt run -d --name "$INSTANCE" --label "$LABEL=$INSTANCE" --restart unless-stopped \
-    -p "$publish" -v "$STATE:/state" "$@" >/dev/null
+    -p "$publish" -v "$STATE:/state" "$1" >/dev/null
 }
 
 healthy() { rt exec "$INSTANCE" autodo healthcheck >/dev/null 2>&1; }
@@ -266,13 +262,13 @@ token() { rt logs "$INSTANCE" 2>&1 | grep -o 'setup token: .*' | tail -n 1 || tr
 
 # ── commands ─────────────────────────────────────────────────────────────────
 cmd_install() {
-  channel=stable port=8443 lan=0 backup="" skip=0
+  channel=stable port=8443 lan=0 skip=0
   while [ $# -gt 0 ]; do
     case $1 in
       --channel) [ $# -ge 2 ] || die "--channel needs stable or next"; channel=$2; shift ;;
       --port) [ $# -ge 2 ] || die "--port needs a number"; port=$2; shift ;;
       --lan) lan=1 ;;
-      --backup) [ $# -ge 2 ] || die "--backup needs a folder"; backup=$2; shift ;;
+      --backup) die "--backup is gone: autodo keeps its data in its volume, and you connect cloud storage in the app (Settings, Cloud storage)" ;;
       --skip-signature-check) skip=1 ;;
       *) die "unknown option for install: $1" ;;
     esac
@@ -281,11 +277,6 @@ cmd_install() {
   case $channel in stable | next) ;; *) die "--channel must be stable or next" ;; esac
   case $port in '' | *[!0-9]*) die "--port must be a number" ;; esac
   [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || die "--port must be between 1 and 65535"
-  if [ -n "$backup" ]; then
-    case $backup in /*) ;; *) die "--backup needs an absolute path" ;; esac
-    case $backup in *:*) die "--backup can't contain ':'" ;; esac
-    [ -d "$backup" ] || die "--backup: $backup is not a folder"
-  fi
   if installed; then
     die "$INSTANCE is already installed. Use \`autodo upgrade\` for a newer version, \`autodo start\` to start it, or \`autodo status\`."
   fi
@@ -300,7 +291,7 @@ cmd_install() {
   rt pull "$ref" >/dev/null || die "could not pull $ref; nothing was installed"
   if ! volume_exists "$STATE"; then create_volume "$STATE"; fi
 
-  S_RUNTIME=$RUNTIME S_CHANNEL=$channel S_PORT=$port S_LAN=$lan S_BACKUP=$backup
+  S_RUNTIME=$RUNTIME S_CHANNEL=$channel S_PORT=$port S_LAN=$lan
   S_IMAGE=$N_IMAGE S_VERSION=$N_VERSION S_DIGEST=$N_DIGEST
   run_container "$ref"
   save
@@ -332,7 +323,6 @@ cmd_status() {
   say "state    $state$health"
   say "url      $(url)"
   if [ "$S_LAN" = 1 ]; then say "lan      published on all addresses (port $S_PORT)"; fi
-  if [ -n "$S_BACKUP" ]; then say "backup   $S_BACKUP"; fi
 }
 
 cmd_logs() {
@@ -499,7 +489,7 @@ cmd_uninstall() {
   own_volume "$STATE"
   if [ "$purge" = 1 ]; then
     say "This deletes autodo's data in volume $STATE and every earlier copy of it."
-    say "Only a backup and your recovery key bring it back."
+    say "Only the cloud copy and your recovery key restore the data."
     printf 'Type the instance name (%s) to delete it: ' "$INSTANCE"
     answer=
     if ! (: <"$TTY") 2>/dev/null; then

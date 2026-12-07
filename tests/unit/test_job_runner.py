@@ -37,32 +37,32 @@ def _runner(tmp_path: Path, lock: object = _free) -> tuple[JobRunner, SqliteStor
 @pytest.mark.spec("JOB-001.a", "USR-006.b")
 def test_success_is_recorded(tmp_path: Path) -> None:
     runner, store = _runner(tmp_path)
-    outcome = runner.run("backup", lambda: "snapshot 1234abcd")
-    assert (outcome.status, outcome.message) == (JobStatus.SUCCEEDED, "snapshot 1234abcd")
+    outcome = runner.run("sync", lambda: "published generation 1")
+    assert (outcome.status, outcome.message) == (JobStatus.SUCCEEDED, "published generation 1")
     runner.run("drill", lambda: "verified", started_by="user:alex")
     with store.session() as s:
-        backup, drill = s.list_job_runs()
-    assert (backup.job, backup.actor, backup.instance_id, backup.started_by) == (
-        "backup",
-        "job:backup",
+        synced, drill = s.list_job_runs()
+    assert (synced.job, synced.actor, synced.instance_id, synced.started_by) == (
+        "sync",
+        "job:sync",
         INSTANCE,
         None,
     )
-    assert (backup.status, backup.finished_at) == (JobStatus.SUCCEEDED, NOW)
+    assert (synced.status, synced.finished_at) == (JobStatus.SUCCEEDED, NOW)
     assert (drill.actor, drill.started_by) == ("job:drill", "user:alex")
 
 
 @pytest.mark.spec("JOB-001.b")
 def test_failure_is_recorded(tmp_path: Path) -> None:
     def work() -> str:
-        raise JobFailed("the backup target /mnt/x is unreachable")
+        raise JobFailed("Google Drive could not be reached")
 
     runner, store = _runner(tmp_path)
-    outcome = runner.run("backup", work)
+    outcome = runner.run("sync", work)
     assert outcome.status is JobStatus.FAILED
     with store.session() as s:
         (run,) = s.list_job_runs()
-    assert run.message == "the backup target /mnt/x is unreachable"
+    assert run.message == "Google Drive could not be reached"
 
 
 def test_unexpected_errors_fail_the_run(tmp_path: Path) -> None:
@@ -79,7 +79,7 @@ def test_unexpected_errors_fail_the_run(tmp_path: Path) -> None:
 def test_busy_lock_skips_the_run(tmp_path: Path) -> None:
     ran: list[bool] = []
     runner, store = _runner(tmp_path, _busy)
-    outcome = runner.run("backup", lambda: str(ran.append(True)), started_by="user:alex")
+    outcome = runner.run("sync", lambda: str(ran.append(True)), started_by="user:alex")
     assert outcome.status is JobStatus.SKIPPED
     assert ran == []
     with store.session() as s:

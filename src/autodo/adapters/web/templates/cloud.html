@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Cloud storage{% endblock %}
+{% block head %}{% if pending %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block content %}
+<div class="vstack">
+<section id="cloud" class="panel"><div class="panel-body vstack">
+  <h2 class="section-title">Cloud storage</h2>
+  {% if connected %}
+  <p class="m-0" data-testid="cloud-state">{{ ui.status("ok", "Connected") }} An encrypted copy of your data is kept in {{ label }} (<span data-testid="cloud-account">{{ account }}</span>).</p>
+  <p class="m-0" data-testid="last-sync">{% if last_sync %}Last synced {{ last_sync }}.{% else %}Not synced yet.{% endif %} {% if last_drill %}Last restore drill {{ last_drill }}.{% else %}No restore drill yet.{% endif %}</p>
+  <div class="row flex-wrap gap-2">
+    <form method="post" action="/settings/cloud/run/sync" class="inline"><button type="submit" class="btn">{{ ui.icon("refresh-cw") }}Sync now</button></form>
+    <form method="post" action="/settings/cloud/run/drill" class="inline"><button type="submit" class="btn">Run a restore drill</button></form>
+  </div>
+  <p class="muted m-0" data-testid="one-driver">One cloud storage at a time: to switch, disconnect this one first.</p>
+  {% if confirm_disconnect %}
+  <div class="alert alert-warning alert-soft" role="alert" data-testid="confirm-disconnect"><span>Disconnect {{ label }}? Nothing in its folder is deleted, but autodo stops syncing, and your data then exists only on this computer.</span>
+    <form method="post" action="/settings/cloud/disconnect" class="inline"><input type="hidden" name="confirm" value="yes"><button type="submit" class="btn btn-sm btn-error">Disconnect</button></form>
+  </div>
+  {% else %}
+  {{ ui.confirm_form("/settings/cloud/disconnect", "Disconnect", "Disconnect " ~ label ~ "?", "Nothing in its folder is deleted, but autodo stops syncing, and your data then exists only on this computer.", "Disconnect") }}
+  {% endif %}
+  {% else %}
+  <p class="m-0" data-testid="cloud-state">{{ ui.status("warn", "Not connected") }} Your data exists only on this computer. If this computer or its autodo volume is lost, so is your data.</p>
+  <p class="m-0">{{ HELP.cloud_storage.hint }}</p>
+  {% include "_cloud_connect.html" %}
+  {% endif %}
+  {{ ui.explain(HELP.cloud_storage.explain) }}
+  {{ ui.tech([("Kept in", "this computer's autodo volume (" ~ storage.describe() ~ "), with no control to move it"), ("Cloud folder", folder or "none"), ("Write lease", lease)]) }}
+</div></section>
+
+<section id="recovery" class="panel"><div class="panel-body">
+  <h2 class="section-title">Recovery key</h2>
+  <p class="m-0">{{ HELP.recovery_key.hint }}</p>
+  {{ ui.explain(HELP.recovery_key.explain) }}
+  <form method="post" action="/settings/recovery-key"><button type="submit" class="btn">{{ ui.icon("key-round") }}Make a new recovery key</button></form>
+</div></section>
+</div>
+{% endblock %}

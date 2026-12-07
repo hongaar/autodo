@@ -1,4 +1,4 @@
-"""Start-up storage checks and the optional mounts (CTR-003, ING-001.d, BAK-001.c)."""
+"""Start-up storage checks: `/state` only; leftover `/backup` or `/shared` mounts are ignored."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def test_state_must_be_writable(
 
 
 @pytest.mark.spec("CTR-003.c")
-@pytest.mark.parametrize("where", ["state", "backup", "shared", "parent"])
+@pytest.mark.parametrize("where", ["state", "parent"])
 def test_data_inside_a_worktree_is_refused(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -66,20 +66,10 @@ def test_data_inside_a_worktree_is_refused(
     where: str,
 ) -> None:
     container = fake_container(tmp_path)
-    shared = container.mounts / "shared"
-    backup = container.mounts / "backup"
-    if where == "backup":
-        (backup / ".git").mkdir(parents=True)
-        repo = backup
-        container.mount(container.state, backup)
-    elif where == "state":
+    if where == "state":
         (container.state / ".git").mkdir()
         repo = container.state
         container.mount(container.state)
-    elif where == "shared":
-        (shared / ".git").mkdir(parents=True)
-        repo = shared
-        container.mount(container.state, shared)
     else:
         repo = tmp_path
         (tmp_path / ".git").mkdir()
@@ -96,18 +86,21 @@ def test_data_inside_a_worktree_is_refused(
 @pytest.mark.spec("CTR-003.d")
 def test_valid_storage_passes(tmp_path: Path) -> None:
     container = fake_container(tmp_path)
-    check_storage(container.layout())  # no optional mounts
-    m = container.mounts
-    container.mount(container.state, m / "backup", m / "shared")
-    check_storage(container.layout())
+    check_storage(container.layout())  # no leftover mounts
     assert list(container.state.iterdir()) == []  # the write probe left nothing behind
 
 
 @pytest.mark.spec("CTR-003.d")
-def test_unmounted_optional_folders_are_ignored(tmp_path: Path) -> None:
+def test_leftover_backup_and_shared_mounts_are_ignored(tmp_path: Path) -> None:
     container = fake_container(tmp_path)
-    (container.mounts / "shared" / ".git").mkdir(parents=True)  # present, but not mounted
+    m = container.mounts
+    for leftover in (m / "backup", m / "shared"):
+        (leftover / ".git").mkdir(parents=True)  # even one inside a worktree is never looked at
+        (leftover / "old-file").write_text("synthetic")
+    container.mount(container.state, m / "backup", m / "shared")
+    before = {p: p.stat().st_mtime_ns for p in [*m.rglob("*")]}
     check_storage(container.layout())
+    assert {p: p.stat().st_mtime_ns for p in [*m.rglob("*")]} == before
 
 
 def test_mountinfo_and_routes_parsing(tmp_path: Path) -> None:

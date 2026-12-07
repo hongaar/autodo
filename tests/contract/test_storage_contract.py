@@ -13,16 +13,26 @@ from tests.contract.storage_contract import (
     check_atomic_puts,
     check_basic_operations,
     check_unsafe_names,
-    run_contract,
 )
+from tests.fixtures.cloud import FakeProton, google_folder, proton_folder
+from tests.fixtures.fake_drive import FakeGoogle
 
-DRIVERS: dict[str, Callable[[Path], StorageBackend]] = {"local_dir": lambda p: LocalDir(p / "s")}
+DRIVERS: dict[str, Callable[[Path], StorageBackend]] = {
+    "local_dir": lambda p: LocalDir(p / "s"),
+    "google_drive": lambda p: google_folder(FakeGoogle()),
+    "proton_drive": lambda p: proton_folder(FakeProton(p)),
+}
+ROUNDS = {"proton_drive": 6}
+"""Each Proton put starts the CLI; a few overwrites under a reader still prove atomicity."""
 
 
 @pytest.mark.spec("STO-001.a", "STO-001.b", "STO-001.c")
 @pytest.mark.parametrize("driver", sorted(DRIVERS))
 def test_registered_drivers_pass(driver: str, tmp_path: Path) -> None:
-    run_contract(DRIVERS[driver](tmp_path))
+    backend = DRIVERS[driver](tmp_path)
+    check_basic_operations(backend)
+    check_unsafe_names(backend)
+    check_atomic_puts(backend, rounds=ROUNDS.get(driver, 200))
 
 
 @pytest.mark.spec("STO-001.c")

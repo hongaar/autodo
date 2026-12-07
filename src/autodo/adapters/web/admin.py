@@ -16,7 +16,6 @@ from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.adapters.web.wizard import sheet_for
 from autodo.assistant import NUMBERS, RAISE_TOOL
 from autodo.assistant import ActionRefused as Refused
-from autodo.backups import TargetRejected
 from autodo.calendar_feed import FeedRefused
 from autodo.core import auth
 from autodo.core.health import Status
@@ -146,10 +145,10 @@ def routes(app: FastAPI, web: Web) -> None:
                 "For example your household or your business.",
             ),
             (
-                "backup",
-                "Choose a backup folder",
-                instance.backups.target() is not None,
-                "/settings/backups#backup",
+                "cloud",
+                "Connect cloud storage",
+                instance.cloud.connected(),
+                "/settings/cloud#cloud",
                 "So you can get everything back when this computer breaks.",
             ),
         ]
@@ -188,7 +187,6 @@ def routes(app: FastAPI, web: Web) -> None:
         **values: object,
     ) -> Response:
         settings = instance.settings
-        backups = instance.backups
         return web.render(
             request,
             template,
@@ -196,8 +194,6 @@ def routes(app: FastAPI, web: Web) -> None:
             viewer=who,
             settings=settings,
             hostnames=values.pop("hostnames", "\n".join(settings.hostnames)),
-            target=backups.target(),
-            suggested=backups.suggested_target(),
             storage=instance.backend,
             lease=instance.lease.describe(),
             numbers=[(n, instance.assistant.number(n)) for n in NUMBERS],
@@ -207,8 +203,8 @@ def routes(app: FastAPI, web: Web) -> None:
     @app.get("/settings")
     def settings(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
         """The Settings home: every Settings page with one line on its state (CFG-005)."""
-        backup = instance.histories().get("backup")
-        last = None if backup is None or backup.last_success is None else backup.last_success
+        synced = instance.histories().get("sync")
+        last = None if synced is None or synced.last_success is None else synced.last_success
         return web.render(
             request,
             "settings_home.html",
@@ -217,8 +213,8 @@ def routes(app: FastAPI, web: Web) -> None:
             users=instance.users(),
             connections=instance.llm.connections(),
             mailboxes=instance.mail.health_rows(),
-            target=instance.backups.target(),
-            last_backup=None if last is None else _when(last.finished_at or last.started_at),
+            cloud=instance.cloud.label() if instance.cloud.connected() else None,
+            last_sync=None if last is None else _when(last.finished_at or last.started_at),
         )
 
     @app.get("/settings/computer")
@@ -234,13 +230,6 @@ def routes(app: FastAPI, web: Web) -> None:
             ),
         }
         return settings_page(request, who, notice=notices.get(saved))
-
-    @app.get("/settings/backups")
-    def backups_settings(
-        request: Request, who: Annotated[Viewer, Depends(web.viewer)], saved: str = ""
-    ) -> Response:  # pyright: ignore[reportUnusedFunction]
-        notices = {"recovery": "The new recovery key is in use. The old one no longer works."}
-        return settings_page(request, who, template="backups.html", notice=notices.get(saved))
 
     @app.get("/settings/assistant")
     def assistant_settings(
@@ -292,25 +281,6 @@ def routes(app: FastAPI, web: Web) -> None:
             )
         return back("/settings/assistant?saved=1")
 
-    @app.post("/settings/backup")
-    def save_backup(
-        request: Request,
-        who: Annotated[Viewer, Depends(web.viewer)],
-        target: Annotated[str, Form()] = "",
-    ) -> Response:  # pyright: ignore[reportUnusedFunction]
-        try:
-            notice = instance.backups.set_target(who.user_name, target)
-        except TargetRejected as exc:
-            return settings_page(
-                request,
-                who,
-                400,
-                template="backups.html",
-                errors={"target": sentence(str(exc))},
-                backup_input=target,
-            )
-        return settings_page(request, who, template="backups.html", notice=notice)
-
     @app.post("/settings/recovery-key")
     def new_recovery_key(who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
         header, key = instance.vault.replace_recovery_key(instance.keys)
@@ -347,7 +317,7 @@ def routes(app: FastAPI, web: Web) -> None:
         instance.replace_recovery_key(who.user_name, found.header)
         with lock:
             pending.pop(who.token, None)
-        return back("/settings/backups?saved=recovery")
+        return back("/settings/cloud?saved=recovery")
 
     # ── users (USR-001 to USR-003) ──────────────────────────────────────────
     def users_page(request: Request, who: Viewer, code: int = 200, **values: object) -> Response:

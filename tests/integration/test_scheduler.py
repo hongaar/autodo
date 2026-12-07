@@ -12,9 +12,10 @@ import pytest
 from autodo.adapters import processes
 from autodo.adapters.scheduler import Scheduler
 from autodo.core.jobs import INTERRUPTED, JobFailed
-from autodo.core.scheduler import CATCH_UP_DELAY, INTERVALS
+from autodo.core.scheduler import CATCH_UP_DELAY, CLOUD_INTERVALS, INTERVALS
 from autodo.instance import Instance
 from autodo.ports.jobs import JOBS, JobRun, JobStatus
+from tests.fixtures.cloud import fake_google
 from tests.fixtures.instance import PASSWORD, Claimed, Clock, claim, reopen
 
 
@@ -29,28 +30,36 @@ def _scheduler(instance: Instance, clock: Clock, **kwargs: object) -> Scheduler:
         instance.latest_starts,
         clock,
         ready=instance.ready,
+        intervals=instance.job_intervals,
         **kwargs,  # type: ignore[arg-type]
     )
+
+
+def _connect(instance: Instance) -> None:
+    instance.cloud.start("google_drive", "alex")
+    while not instance.cloud.poll():
+        pass
 
 
 @pytest.mark.spec("CTR-006.a")
 def test_jobs_run_on_schedule(claimed: Claimed) -> None:
     instance, clock = claimed.instance, claimed.clock
+    _connect(instance)
     start = clock.now
     scheduler = _scheduler(instance, clock)
 
-    assert scheduler.run_due() == list(INTERVALS)  # nothing has ever run; no mailbox here
-    clock.advance(hours=23, minutes=59)
+    assert scheduler.run_due() == ["sync", "drill", "memory-update", "deadlines"]
+    clock.advance(minutes=14)
     assert scheduler.run_due() == []
-    clock.now = start + INTERVALS["backup"]
-    assert scheduler.run_due() == ["backup", "memory-update", "deadlines"]
-    clock.now = start + INTERVALS["backup-check"]
-    assert scheduler.run_due() == ["backup", "backup-check", "memory-update", "deadlines"]
+    clock.now = start + CLOUD_INTERVALS["sync"]
+    assert scheduler.run_due() == ["sync"]
+    clock.now = start + CLOUD_INTERVALS["drill"]
+    assert scheduler.run_due() == ["sync", "drill", "memory-update", "deadlines"]
     assert scheduler.run_due() == []
 
     runs = _runs(instance)
-    assert [r.job for r in runs].count("backup") == 3
-    assert [r.job for r in runs].count("backup-check") == 2
+    assert [r.job for r in runs].count("sync") == 3
+    assert [r.job for r in runs].count("drill") == 2
     for run in runs:
         assert run.actor == f"job:{run.job}"
         assert run.instance_id == instance.instance_id
@@ -58,24 +67,23 @@ def test_jobs_run_on_schedule(claimed: Claimed) -> None:
 
 
 @pytest.mark.spec("CTR-006.a")
-def test_intervals() -> None:
+def test_intervals(claimed: Claimed) -> None:
     assert {
-        "backup": timedelta(hours=24),
-        "backup-check": timedelta(days=7),
-        "drill": timedelta(days=30),
         "memory-update": timedelta(hours=24),
         "deadlines": timedelta(hours=24),
     } == INTERVALS
+    assert {"sync": timedelta(minutes=15), "drill": timedelta(days=30)} == CLOUD_INTERVALS
+    assert "sync" not in claimed.instance.job_intervals()  # only while cloud storage is connected
+    _connect(claimed.instance)
+    assert claimed.instance.job_intervals()["sync"] == timedelta(minutes=15)
 
 
 @pytest.mark.spec("CTR-006.b")
 def test_catch_up_after_a_stop_starts_after_the_login(claimed: Claimed) -> None:
     clock = claimed.clock
     now = clock.now
-    latest: dict[str, datetime | None] = {
-        "backup": now - timedelta(days=3),
-        "drill": now - timedelta(days=10),
-    }
+    latest: dict[str, datetime | None] = {"sync": now - timedelta(days=3)}  # drill never ran
+    _connect(claimed.instance)
     instance = reopen(claimed)
     started: list[str] = []
     scheduler = Scheduler(
@@ -85,6 +93,7 @@ def test_catch_up_after_a_stop_starts_after_the_login(claimed: Claimed) -> None:
         tick=timedelta(hours=1),  # only the login may wake it in this test
         first_delay=timedelta(milliseconds=20),
         ready=instance.ready,
+        intervals=instance.job_intervals,
     )
     instance.on_unlock(scheduler.wake)
     scheduler.start()
@@ -94,14 +103,14 @@ def test_catch_up_after_a_stop_starts_after_the_login(claimed: Claimed) -> None:
         began = time.monotonic()
         instance.login("alex", PASSWORD)
         deadline = time.monotonic() + 5
-        while len(started) < 3 and time.monotonic() < deadline:
+        while len(started) < 4 and time.monotonic() < deadline:
             time.sleep(0.01)
         assert time.monotonic() - began < 120
         time.sleep(0.2)
     finally:
         assert scheduler.stop(2)
         instance.close()
-    assert sorted(started) == ["backup", "backup-check", "deadlines", "memory-update"]
+    assert sorted(started) == ["deadlines", "drill", "memory-update", "sync"]
     assert timedelta(minutes=2) > CATCH_UP_DELAY
 
 
@@ -111,13 +120,14 @@ def test_shutdown_interrupts_a_running_job(
 ) -> None:
     instance, clock = claimed.instance, claimed.clock
 
-    def slow_backup() -> str:
+    def slow_sync() -> str:
         result = processes.run(["sleep", "30"])
         if result.returncode != 0:
             raise JobFailed(f"sleep exited {result.returncode}")
         return "done"
 
-    monkeypatch.setattr(instance.backups, "work", lambda job: slow_backup)
+    _connect(instance)
+    monkeypatch.setattr(instance.cloud, "work", lambda job, interrupted: slow_sync)
     busy = threading.Event()
     started: list[str] = []
 
@@ -128,11 +138,12 @@ def test_shutdown_interrupts_a_running_job(
 
     scheduler = Scheduler(
         run_job,
-        lambda: {j: clock() for j in JOBS if j != "backup"},
+        lambda: {j: clock() for j in JOBS if j != "sync"},
         clock,
         first_delay=timedelta(0),
         terminate=processes.terminate_all,
         ready=instance.ready,
+        intervals=instance.job_intervals,
     )
     scheduler.start()
     assert busy.wait(5)
@@ -141,9 +152,9 @@ def test_shutdown_interrupts_a_running_job(
     began = time.monotonic()
     assert scheduler.stop(8)
     assert time.monotonic() - began < 10
-    assert started == ["backup"]
+    assert started == ["sync"]
     assert [(r.job, r.status, r.message) for r in _runs(instance)] == [
-        ("backup", JobStatus.FAILED, INTERRUPTED)
+        ("sync", JobStatus.FAILED, INTERRUPTED)
     ]
     assert not scheduler.alive()
 
@@ -151,8 +162,10 @@ def test_shutdown_interrupts_a_running_job(
 @pytest.mark.spec("CTR-006.e", "JOB-001.c")
 def test_nothing_runs_while_locked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     claimed = claim(tmp_path / "state")
-    claimed.instance.run_job("backup")  # an earlier run, so `backup` can become overdue
+    _connect(claimed.instance)
+    claimed.instance.run_job("sync")  # an earlier run, so `sync` can become overdue
     instance = reopen(claimed)
+    google = fake_google(instance)
     clock = claimed.clock
 
     def no_processes(*_args: object, **_kwargs: object) -> object:
@@ -174,11 +187,12 @@ def test_nothing_runs_while_locked(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         if p.is_file() and "lockout" not in p.name
     }
     assert current == snapshot
+    assert google.requests == []  # no cloud storage call either
 
     monkeypatch.undo()
     instance.login("alex", PASSWORD)
-    assert "backup" in scheduler.run_due()
-    assert [r.job for r in _runs(instance)].count("backup") == 2
+    assert "sync" in scheduler.run_due()
+    assert [r.job for r in _runs(instance)].count("sync") == 2
     instance.close()
 
 

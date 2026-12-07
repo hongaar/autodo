@@ -3,13 +3,13 @@
 # `version_from` points at the line that pins the version, so a bump without updating this file fails the check.
 
 [[bundled]]
-name = "restic"
-version = "0.20.0"
-version_from = ["Containerfile", "ARG RESTIC_VERSION="]
-licence = "BSD-2-Clause"
-where = "the runtime image, /usr/local/bin/restic"
-url = "https://github.com/restic/restic"
-text = "restic-BSD-2-Clause.txt"
+name = "Proton Drive CLI"
+version = "0.8.0"
+version_from = ["Containerfile", "ARG PROTON_DRIVE_CLI_VERSION="]
+licence = "MIT"
+where = "the runtime image, /usr/local/bin/proton-drive"
+url = "https://github.com/ProtonDriveApps/sdk"
+text = "proton-drive-sdk-MIT.txt"
 
 [[bundled]]
 name = "SQLCipher (community edition)"

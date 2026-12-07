@@ -29,30 +29,30 @@ def _history(*runs: JobRun) -> JobHistory:
 
 def _fresh() -> dict[str, JobHistory]:
     return {
-        "backup": _history(_run("backup", JobStatus.SUCCEEDED, timedelta(hours=3))),
-        "backup-check": _history(_run("backup-check", JobStatus.SUCCEEDED, timedelta(days=2))),
+        "sync": _history(_run("sync", JobStatus.SUCCEEDED, timedelta(minutes=20))),
         "drill": _history(_run("drill", JobStatus.SUCCEEDED, timedelta(days=4))),
     }
 
 
 @pytest.mark.spec("HLT-004.a")
-def test_backup_not_configured_or_stale_fails() -> None:
-    result = health.backups(False, _fresh(), NOW)
+def test_not_connected_or_stale_fails() -> None:
+    result = health.cloud_storage(False, _fresh(), NOW)
+    assert result.name == "cloud-storage"
     assert result.status is Status.FAIL
-    assert "no backup target is set" in result.summary
-    assert "/settings/backups" in result.hint
+    assert "no cloud storage is connected" in result.summary
+    assert "/settings/cloud" in result.hint
 
     stale = {
         **_fresh(),
-        "backup": _history(_run("backup", JobStatus.SUCCEEDED, timedelta(hours=50))),
+        "sync": _history(_run("sync", JobStatus.SUCCEEDED, timedelta(hours=50))),
     }
-    result = health.backups(True, stale, NOW)
+    result = health.cloud_storage(True, stale, NOW)
     assert result.status is Status.FAIL
     assert "2026-11-29 07:00 UTC, 50 hours ago" in result.summary
 
-    result = health.backups(True, {"drill": _fresh()["drill"]}, NOW)
+    result = health.cloud_storage(True, {"drill": _fresh()["drill"]}, NOW)
     assert result.status is Status.FAIL
-    assert "no backup has ever succeeded" in result.summary
+    assert "nothing has been synced yet" in result.summary
 
 
 @pytest.mark.spec("HLT-004.b")
@@ -61,19 +61,19 @@ def test_drill_failed_fails_and_overdue_warns() -> None:
         **_fresh(),
         "drill": _history(
             _run("drill", JobStatus.SUCCEEDED, timedelta(days=3)),
-            _run("drill", JobStatus.FAILED, timedelta(days=1), "pack damaged"),
+            _run("drill", JobStatus.FAILED, timedelta(days=1), "object objects/aa/x is missing"),
         ),
     }
-    result = health.backups(True, failed, NOW)
+    result = health.cloud_storage(True, failed, NOW)
     assert result.status is Status.FAIL
-    assert "drill failed" in result.summary and "pack damaged" in result.summary
-    assert "start the drill" in result.hint and "health page" in result.hint
+    assert "drill failed" in result.summary and "objects/aa/x" in result.summary
+    assert "start the drill" in result.hint and "Cloud storage page" in result.hint
 
     overdue = {
         **_fresh(),
         "drill": _history(_run("drill", JobStatus.SUCCEEDED, timedelta(days=40))),
     }
-    result = health.backups(True, overdue, NOW)
+    result = health.cloud_storage(True, overdue, NOW)
     assert result.status is Status.WARN
     assert "no restore drill succeeded in the last 35 days" in result.summary
     assert "start the drill" in result.hint
@@ -83,21 +83,21 @@ def test_drill_failed_fails_and_overdue_warns() -> None:
 def test_failed_job_warns_naming_only_that_job() -> None:
     histories = {
         **_fresh(),
-        "backup-check": _history(
-            _run("backup-check", JobStatus.FAILED, timedelta(minutes=5), "repository unreachable")
+        "mail-sweep": _history(
+            _run("mail-sweep", JobStatus.FAILED, timedelta(minutes=5), "login failed")
         ),
     }
     result = health.jobs(histories)
     assert result.status is Status.WARN
-    assert result.summary == "backup-check failed at 2026-12-01 08:55 UTC: repository unreachable"
-    assert "backup-check" in result.hint
-    for other in ("drill",):
+    assert result.summary == "mail-sweep failed at 2026-12-01 08:55 UTC: login failed"
+    assert "mail-sweep" in result.hint
+    for other in ("drill", "sync"):
         assert other not in result.summary
 
 
 @pytest.mark.spec("HLT-004.d")
 def test_all_fresh_is_ok() -> None:
-    assert health.backups(True, _fresh(), NOW).status is Status.OK
+    assert health.cloud_storage(True, _fresh(), NOW).status is Status.OK
     assert health.jobs(_fresh()).status is Status.OK
 
 

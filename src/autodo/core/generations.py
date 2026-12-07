@@ -1,0 +1,291 @@
+"""Generations in cloud storage: names, manifests, verification, retention and staleness.
+
+Spec platform/storage-backends (STO-007 to STO-012), design D6 of change `storage-drivers-sync`.
+Pure rules: no I/O and no provider-specific code (P6).
+
+The cloud folder holds, for each instance, its encrypted database copies and their manifests:
+
+    instances/<instance id>/generations/<seq>-<parent>.db.enc
+    instances/<instance id>/generations/<seq>-<parent>.manifest.enc
+
+``seq`` is ten digits; ``parent`` names the generation it follows (``<instance id>.<seq>``), or
+``root``. A generation counts only once its manifest exists (STO-008).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+
+from autodo.ports.jobs import JobHistory, JobRun, JobStatus
+
+MANIFEST_VERSION = 2
+SYNC_MAX_AGE = timedelta(hours=48)
+DRILL_MAX_AGE = timedelta(days=35)
+VAULT_HEADER = "vault.json"
+OBJECTS = "objects/"
+INSTANCES = "instances/"
+INBOX = "inbox/"
+"""Reserved for the file inbox (step 9); sync never writes, lists or deletes under it."""
+ROOT = "root"
+DB_SUFFIX = ".db.enc"
+MANIFEST_SUFFIX = ".manifest.enc"
+_GENERATION = re.compile(
+    r"^instances/(?P<instance>[0-9a-f]+)/generations/"
+    r"(?P<seq>\d{10})-(?P<parent>root|[0-9a-f]+\.\d{10})(?P<kind>\.db\.enc|\.manifest\.enc)$"
+)
+
+
+def instance_prefix(instance_id: str) -> str:
+    return f"{INSTANCES}{instance_id}/"
+
+
+def instance_file(instance_id: str) -> str:
+    return f"{instance_prefix(instance_id)}instance.json.enc"
+
+
+def generations_prefix(instance_id: str) -> str:
+    return f"{instance_prefix(instance_id)}generations/"
+
+
+@dataclass(frozen=True, order=True)
+class GenerationId:
+    instance_id: str
+    seq: int
+    parent: str = ROOT
+
+    @property
+    def token(self) -> str:
+        """How a child names this generation as its parent."""
+        return f"{self.instance_id}.{self.seq:010d}"
+
+    @property
+    def stem(self) -> str:
+        return f"{generations_prefix(self.instance_id)}{self.seq:010d}-{self.parent}"
+
+    @property
+    def database(self) -> str:
+        return self.stem + DB_SUFFIX
+
+    @property
+    def manifest(self) -> str:
+        return self.stem + MANIFEST_SUFFIX
+
+    def names(self) -> tuple[str, str]:
+        return self.database, self.manifest
+
+
+def parse(name: str) -> tuple[GenerationId, str] | None:
+    """The generation a cloud name belongs to and its kind (``db`` or ``manifest``), if any."""
+    match = _GENERATION.match(name)
+    if match is None:
+        return None
+    kind = "db" if match["kind"] == DB_SUFFIX else "manifest"
+    return GenerationId(match["instance"], int(match["seq"]), match["parent"]), kind
+
+
+def complete(names: Iterable[str]) -> list[GenerationId]:
+    """Generations whose manifest and database copy both exist, oldest first (STO-008)."""
+    found: dict[GenerationId, set[str]] = {}
+    for name in names:
+        parsed = parse(name)
+        if parsed is not None:
+            found.setdefault(parsed[0], set()).add(parsed[1])
+    return sorted(g for g, kinds in found.items() if kinds == {"db", "manifest"})
+
+
+def newest(names: Iterable[str], instance_id: str | None = None) -> GenerationId | None:
+    done = [g for g in complete(names) if instance_id is None or g.instance_id == instance_id]
+    return done[-1] if done else None
+
+
+def next_generation(names: Iterable[str], instance_id: str) -> GenerationId:
+    """The generation to publish next: one past the highest number used, partial ones included."""
+    own = [p[0] for n in names if (p := parse(n)) is not None and p[0].instance_id == instance_id]
+    parent = newest(names, instance_id)
+    seq = max((g.seq for g in own), default=0) + 1
+    return GenerationId(instance_id, seq, parent.token if parent else ROOT)
+
+
+# ── manifests (STO-010) ─────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class Manifest:
+    id: str
+    """The generation's stem, e.g. ``instances/<id>/generations/0000000003-root``."""
+    created_at: datetime
+    app_version: str
+    instance_id: str
+    vault_id: str
+    database_sha256: str
+    """The sha256 of the encrypted database copy as uploaded."""
+    content_sha256: str
+    """A digest of the database's rows, to tell whether anything changed (STO-008.b)."""
+    row_counts: dict[str, int]
+    objects: dict[str, str]
+    """Storage object names mapped to the sha256 of their decrypted content."""
+    version: int = MANIFEST_VERSION
+
+    def to_json(self) -> str:
+        return json.dumps(
+            {
+                "version": self.version,
+                "id": self.id,
+                "created_at": self.created_at.isoformat(),
+                "app_version": self.app_version,
+                "instance_id": self.instance_id,
+                "vault_id": self.vault_id,
+                "database_sha256": self.database_sha256,
+                "content_sha256": self.content_sha256,
+                "row_counts": self.row_counts,
+                "objects": self.objects,
+            },
+            indent=2,
+            sort_keys=True,
+        )
+
+    @classmethod
+    def from_json(cls, text: str) -> Manifest:
+        data = json.loads(text)
+        return cls(
+            id=str(data["id"]),
+            created_at=datetime.fromisoformat(data["created_at"]),
+            app_version=str(data["app_version"]),
+            instance_id=str(data["instance_id"]),
+            vault_id=str(data["vault_id"]),
+            database_sha256=str(data["database_sha256"]),
+            content_sha256=str(data["content_sha256"]),
+            row_counts={str(k): int(v) for k, v in data["row_counts"].items()},
+            objects={str(k): str(v) for k, v in data["objects"].items()},
+            version=int(data["version"]),
+        )
+
+
+@dataclass(frozen=True)
+class Observed:
+    """What a downloaded generation actually contains."""
+
+    integrity: str
+    """The database's integrity check with the vault key (``ok`` when healthy)."""
+    database_sha256: str | None
+    row_counts: dict[str, int]
+    objects: dict[str, str | None] = field(default_factory=dict[str, "str | None"])
+    """Object names from the manifest mapped to the sha256 of their decrypted content, or
+    ``None`` when missing or not decryptable."""
+
+
+def compare(manifest: Manifest, observed: Observed) -> list[str]:
+    """Every difference between a manifest and a download, one readable line each (STO-010.b)."""
+    problems: list[str] = []
+    if observed.database_sha256 is None:
+        problems.append("database copy is missing")
+    else:
+        if observed.integrity != "ok":
+            problems.append(f"database integrity check failed: {observed.integrity}")
+        if observed.database_sha256 != manifest.database_sha256:
+            problems.append("database copy does not match the sha256 in the manifest")
+    for table in sorted(set(manifest.row_counts) | set(observed.row_counts)):
+        expected = manifest.row_counts.get(table)
+        actual = observed.row_counts.get(table)
+        if expected != actual:
+            problems.append(f"table {table}: manifest has {expected} rows, copy has {actual}")
+    for name, expected_sha in sorted(manifest.objects.items()):
+        actual_sha = observed.objects.get(name)
+        if actual_sha is None:
+            problems.append(f"object {name} is missing or does not decrypt")
+        elif actual_sha != expected_sha:
+            problems.append(f"object {name} does not match its sha256")
+    return problems
+
+
+# ── retention (STO-009) ─────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class Cleanup:
+    generations: tuple[str, ...]
+    objects: tuple[str, ...]
+
+
+def cleanup(
+    cloud_names: Iterable[str],
+    instance_id: str,
+    kept: Manifest,
+    kept_id: GenerationId,
+    local_objects: Iterable[str],
+) -> Cleanup:
+    """What to delete once ``kept_id`` is complete: this instance's other generations (complete
+    or partial), then every object that neither ``kept`` lists nor the local store holds."""
+    names = list(cloud_names)
+    old = sorted(
+        name
+        for name in names
+        if (p := parse(name)) is not None and p[0].instance_id == instance_id and p[0] != kept_id
+    )
+    keep_objects = set(kept.objects) | set(local_objects)
+    unlisted = sorted(n for n in names if n.startswith(OBJECTS) and n not in keep_objects)
+    return Cleanup(tuple(old), tuple(unlisted))
+
+
+# ── staleness (STO-005.b, STO-012, JOB-004) ─────────────────────────────────
+@dataclass(frozen=True)
+class Warning:
+    kind: str
+    """``cloud`` (none connected), ``sync``, ``drill`` or ``job``."""
+    text: str
+    job: str = ""
+    """The failed job's name, for ``job`` warnings."""
+
+
+NO_CLOUD = (
+    "Your data exists only on this computer. Connect cloud storage so that losing this computer "
+    "or its autodo volume doesn't lose it."
+)
+
+
+def _when(at: datetime) -> str:
+    return at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def _finished(run: JobRun) -> datetime:
+    return run.finished_at or run.started_at
+
+
+def warnings(histories: Mapping[str, JobHistory], now: datetime, connected: bool) -> list[Warning]:
+    """Dashboard warnings: no cloud storage, a stale sync or drill, failed jobs."""
+    result: list[Warning] = []
+    if not connected:
+        result.append(Warning("cloud", NO_CLOUD))
+    else:
+        synced = histories.get("sync", JobHistory(None, None)).last_success
+        if synced is None:
+            result.append(Warning("sync", "Nothing has been synced to cloud storage yet."))
+        elif now - _finished(synced) > SYNC_MAX_AGE:
+            hours = int((now - _finished(synced)).total_seconds() // 3600)
+            result.append(
+                Warning(
+                    "sync",
+                    f"The last successful sync to cloud storage was at "
+                    f"{_when(_finished(synced))}, {hours} hours ago.",
+                )
+            )
+    drill = histories.get("drill", JobHistory(None, None))
+    latest = drill.latest
+    if latest is not None and latest.status is JobStatus.FAILED:
+        result.append(
+            Warning("drill", f"The latest restore drill failed at {_when(_finished(latest))}.")
+        )
+    elif connected and (
+        drill.last_success is None or now - _finished(drill.last_success) > DRILL_MAX_AGE
+    ):
+        last = drill.last_success
+        when = "never" if last is None else f"last on {_when(_finished(last))}"
+        result.append(Warning("drill", f"No restore drill succeeded in the last 35 days ({when})."))
+    for job, history in sorted(histories.items()):
+        run = history.latest
+        if job == "drill" or run is None or run.status is not JobStatus.FAILED:
+            continue
+        result.append(
+            Warning("job", f"Job {job} failed at {_when(_finished(run))}: {run.message}", job)
+        )
+    return result

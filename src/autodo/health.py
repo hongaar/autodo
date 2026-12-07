@@ -12,8 +12,9 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from autodo.core import health
+from autodo.core import generations, health
 from autodo.core.health import CheckResult, HealthReport, SpaceReading, StorageObservation
+from autodo.core.jobs import JobFailed
 from autodo.core.redaction import redact
 from autodo.core.vault import VaultError
 
@@ -62,7 +63,7 @@ class HealthService:
         instance = self.instance
         checks: list[tuple[str, Callable[[], CheckResult]]] = [
             ("storage", self._storage),
-            ("backups", self._backups),
+            ("cloud-storage", self._cloud),
             ("jobs", lambda: health.jobs(instance.histories())),
             ("disk-space", self._disk_space),
         ]
@@ -74,10 +75,10 @@ class HealthService:
                 results.append(health.crashed(name, redact(f"{type(exc).__name__}: {exc}")))
         return HealthReport(tuple(results), instance.clock())
 
-    def _backups(self) -> CheckResult:
+    def _cloud(self) -> CheckResult:
         instance = self.instance
-        configured = instance.backups.target() is not None
-        return health.backups(configured, instance.histories(), instance.clock())
+        connected = instance.cloud.connected()
+        return health.cloud_storage(connected, instance.histories(), instance.clock())
 
     def _storage(self) -> CheckResult:
         """Put, read back and delete a probe object, and compare the vault header (HLT-008)."""
@@ -101,14 +102,32 @@ class HealthService:
                     problem = "its vault header belongs to another vault"
             except VaultError as exc:
                 problem = str(exc)
+        expired = False
+        location = obs.location
+        cloud = instance.cloud
+        if problem is None and cloud.connected():
+            location = f"{location}, mirrored to {cloud.label()} ({cloud.settings().driver})"  # type: ignore[union-attr]
+            try:
+                remote = cloud.backend()
+                names = remote.list(generations.VAULT_HEADER)
+                if (
+                    generations.VAULT_HEADER in names
+                    and remote.get(generations.VAULT_HEADER) != instance.vault.header_bytes()
+                ):
+                    header = generations.VAULT_HEADER
+                    problem = f"the {header} in {cloud.label()} differs from this vault's"
+            except JobFailed as exc:
+                problem = str(exc)
+                expired = "sign in again" in problem
+            except Exception as exc:
+                problem = f"{cloud.label()} can't be listed: {type(exc).__name__}: {exc}"
         return health.storage(
-            StorageObservation(obs.driver, obs.location, obs.lease, problem and redact(problem))
+            StorageObservation(
+                obs.driver, location, obs.lease, problem and redact(problem), expired
+            )
         )
 
     def _disk_space(self) -> CheckResult:
         instance = self.instance
-        paths = [instance.paths.root, instance.settings.storage.path]
-        target = instance.backups.target()
-        if target is not None:
-            paths.append(target)
+        paths = [instance.paths.root]
         return health.disk_space([free_space(p, self.statvfs) for p in self.filesystems(paths)])

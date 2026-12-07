@@ -246,7 +246,7 @@ def existing(ids: Ids) -> list[str]:
     ]
 
 
-NEW = ["/account", "/settings/backups", "/settings/assistant", "/jump"]
+NEW = ["/account", "/settings/cloud", "/settings/assistant", "/jump"]
 
 
 def rehaul_pages(ids: Ids) -> list[str]:
@@ -287,6 +287,8 @@ NOT_PAGES = {
     "/jump.json",
     "/mailboxes/find-host",  # JSON for the Proton Bridge preset (CON-013)
     "/settings/recovery-key",  # only while a new key waits for confirmation
+    "/settings/backups",  # the old address of Cloud storage; redirects there (CFG-006.c)
+    "/welcome/cloud",  # the setup wizard's cloud storage step, right after the sheet (CFG-001)
     "/tls/autodo-ca.pem",
     "/tls/autodo-ca.crt",
     "/chat/stream/{raw}",

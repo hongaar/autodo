@@ -1,12 +1,11 @@
 """Users, login, sessions, recovery, settings and the audit log in the browser-facing app.
 
-USR-001 to USR-005, USR-007, VLT-005, CFG-003, CFG-004 (page), STO-003, STO-004.b, BAK-001.c.
+USR-001 to USR-005, USR-007, VLT-005, CFG-003, STO-003.
 """
 
 from __future__ import annotations
 
 import re
-import shutil
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +23,7 @@ from autodo.adapters.web.auth import (
 )
 from autodo.instance import Instance
 from autodo.ports.lease import SINGLE_INSTANCE_TEXT
+from tests.fixtures.cloud import fake_google
 from tests.fixtures.container import GATEWAY
 from tests.fixtures.html import attr, one, select, text, texts
 from tests.fixtures.instance import PASSWORD
@@ -266,10 +266,10 @@ def test_wrong_recovery_keys_lock_recovery(site: Site) -> None:
 
 @pytest.mark.spec("VLT-005.c")
 def test_replacing_the_recovery_key(site: Site, tmp_path: Path) -> None:
-    if shutil.which("restic") is None:
-        pytest.fail("`restic` is required for this test")
     alex = site.logged_in()
-    site.instance.backups.set_target("alex", str(tmp_path / "backup"))
+    site.instance.cloud.start("google_drive", "alex")
+    while not site.instance.cloud.poll():
+        pass
     assert _post(alex, "/settings/recovery-key").status_code == 303
     sheet = alex.get("/settings/recovery-key")
     assert sheet.status_code == 200
@@ -286,7 +286,8 @@ def test_replacing_the_recovery_key(site: Site, tmp_path: Path) -> None:
     assert site.instance.vault.unlock_recovery(new_key).data_key == site.instance.keys.data_key
     with pytest.raises(WrongSecret):
         site.instance.vault.unlock_recovery(site.recovery_key)
-    copy = Header.from_bytes((tmp_path / "backup" / "vault-header.json").read_bytes())
+    cloud = fake_google(site.instance).content(site.instance.keys.vault_id)
+    copy = Header.from_bytes(cloud["vault.json"])
     slot = copy.recovery_slot
     assert slot is not None
     assert unwrap(copy.vault_id, slot, decode_recovery_key(new_key)) == site.instance.keys.data_key
@@ -342,49 +343,8 @@ def test_invalid_values_are_refused(site: Site, name: str, hostnames: str, messa
     assert site.instance.instance_name() == "alex-laptop"
 
 
-# ── CFG-004 (page), BAK-001.c ───────────────────────────────────────────────
-@pytest.mark.spec("CFG-004.a")
-def test_setting_the_target_on_the_page(site: Site, tmp_path: Path) -> None:
-    if shutil.which("restic") is None:
-        pytest.fail("`restic` is required for this test")
-    alex = site.logged_in()
-    target = tmp_path / "backup"
-    response = _post(alex, "/settings/backup", target=str(target))
-    assert response.status_code == 200
-    assert "created an encrypted backup repository" in response.text
-    assert (target / "restic" / "config").is_file()
-    page = alex.get("/settings/backups").text
-    assert text(one(page, "[data-testid=backup-target]")) == str(target)
-    health = alex.get("/health").text
-    assert "no backup has ever succeeded" in health
-
-
-@pytest.mark.spec("CFG-004.b")
-def test_unsafe_target_on_the_page(site: Site) -> None:
-    alex = site.logged_in()
-    response = _post(alex, "/settings/backup", target=str(site.state / "backups"))
-    assert response.status_code == 400
-    assert "overlaps /state" in response.text
-    assert site.instance.backups.target() is None
-
-
-@pytest.mark.spec("BAK-001.c")
-def test_mounted_backup_folder_is_suggested(site: Site, tmp_path: Path) -> None:
-    from dataclasses import replace
-
-    mount = tmp_path / "mnt" / "backup"
-    mount.mkdir(parents=True)
-    site.instance.options = replace(site.instance.options, backup_mount=mount)
-    alex = site.logged_in()
-    page = alex.get("/settings/backups").text
-    assert f"Suggested: <code>{mount}</code>" in page
-    assert f'value="{mount}"' in page
-    assert site.instance.backups.target() is None
-    assert not (mount / "restic").exists()
-
-
-# ── STO-003, STO-004.b ──────────────────────────────────────────────────────
-@pytest.mark.spec("STO-003.a", "STO-004.b")
+# ── STO-003 ─────────────────────────────────────────────────────────────────
+@pytest.mark.spec("STO-003.a")
 def test_settings_show_the_backend_and_the_lease(site: Site) -> None:
     alex = site.logged_in()
     page = alex.get("/settings/computer").text

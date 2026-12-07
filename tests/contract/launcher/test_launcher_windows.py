@@ -128,16 +128,14 @@ def test_inspection_through_json_only(ps_host: Host) -> None:
 @pytest.mark.spec("LCH-018.a")
 def test_windows_paths(ps_host: Host) -> None:
     host = ps_host
-    backup = host.tmp / "autodo-backup"
-    backup.mkdir()
     host.runtime("wslc").releases(("1.0.0", "stable"))
-    result = host.run("install", "--backup", str(backup))
+    result = host.run("install")
     assert result.returncode == 0, result.stderr
     run = next(c for c in host.raw_calls() if c[0] == "run")
-    assert f"{backup}:/backup" in run
+    assert [run[i + 1] for i, a in enumerate(run) if a == "-v"] == ["autodo-state:/state"]
     settings = host.home / ".config" / "autodo" / "autodo.env"  # %APPDATA%\autodo\autodo.env
     assert host.settings_path() == settings
-    assert f"backup={backup}" in settings.read_text().splitlines()
+    assert not [line for line in settings.read_text().splitlines() if line.startswith("backup=")]
 
     opened = host.tmp / "opened"
     if not WINDOWS:  # on Windows the default browser opens; elsewhere the twin uses xdg-open

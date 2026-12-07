@@ -24,8 +24,6 @@ def routes(app: FastAPI, web: Web) -> None:
     @app.get("/login")
     def login_form(request: Request, done: str = "") -> Response:  # pyright: ignore[reportUnusedFunction]
         message = RECOVERED if done == "recovered" else None
-        if done == "restored":
-            message = "The backup is restored. Log in with a password from the time of the backup."
         return web.render(request, "login.html", notice=message)
 
     @app.post("/login")

@@ -5,11 +5,8 @@
 <section class="vstack login setup" data-step="machine">
   <form method="post" action="/setup/machine" class="vstack">
     <label class="field-x"><span class="label-text">Name of this instance</span><input class="input wide" name="name" value="{{ wizard.name }}" maxlength="64" required autofocus></label>
-    <label class="field-x"><span class="label-text">Storage folder</span><input class="input wide" name="storage" value="{{ wizard.storage }}" placeholder="{{ default_storage }}"></label>
-    <p class="muted m-0">autodo keeps its encrypted files in a local folder. Leave it empty to use
-      <code>{{ default_storage }}</code>, or enter an absolute path to an empty, mounted folder.</p>
+    <p class="muted m-0">autodo keeps its data encrypted in its own volume on this computer. After setup you can keep a copy in your cloud storage.</p>
     <button type="submit" class="btn btn-primary">Continue</button>
   </form>
-  {% include "_setup_back.html" %}
 </section>
 {% endblock %}

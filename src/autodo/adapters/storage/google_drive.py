@@ -1,0 +1,395 @@
+"""The ``google_drive`` cloud storage driver (spec STO-006.a, STO-013.a, STO-015; design D2).
+
+- Scope ``drive.file`` only: autodo sees only the files it created.
+- Sign-in with the OAuth device flow: the page shows a code to enter at google.com/device, so
+  nothing has to redirect back to the container.
+- Files live in one folder ``autodo-<vault id>`` in My Drive. Each object is a file whose Drive
+  name is the object name; ``put`` on an existing name uploads a new revision, which readers see
+  whole or not at all.
+- Every request goes through :class:`~autodo.adapters.net.egress.AllowlistHttp`, which refuses
+  any host but the two declared ones.
+"""
+
+from __future__ import annotations
+
+import importlib
+import json
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, cast
+from urllib.parse import urlencode
+
+from autodo.adapters.net.egress import Allowlist, AllowlistHttp
+from autodo.ports.cloud import CredentialsSaver, SignedIn, SignInExpired, SignInFailed, SignInPrompt
+from autodo.ports.storage import (
+    Capabilities,
+    ObjectInfo,
+    ObjectMissing,
+    StorageError,
+    check_name,
+)
+
+DRIVER = "google_drive"
+LABEL = "Google Drive"
+HOSTS = ("oauth2.googleapis.com", "www.googleapis.com")
+SCOPE = "https://www.googleapis.com/auth/drive.file"
+DEVICE_URL = "https://oauth2.googleapis.com/device/code"
+TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - an endpoint, not a secret
+VERIFY_URL = "https://www.google.com/device"
+DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+FOLDER_MIME = "application/vnd.google-apps.folder"
+FILE_MIME = "application/octet-stream"
+VAULT_PROPERTY = "autodo_vault"
+
+# The autodo project's OAuth client of type "TVs and limited input devices" (owner answer Q39 A).
+# Google's own guidance: the secret of an installed-app client is not confidential. Empty until
+# the project registers the client (issue #137).
+BUILT_IN_CLIENT_ID = ""
+BUILT_IN_CLIENT_SECRET = ""
+
+
+@dataclass(frozen=True)
+class Client:
+    client_id: str
+    client_secret: str
+
+
+def built_in_client() -> Client | None:
+    if not BUILT_IN_CLIENT_ID:
+        return None
+    return Client(BUILT_IN_CLIENT_ID, BUILT_IN_CLIENT_SECRET)
+
+
+Transport = Callable[[], Any]
+"""Makes an ``httplib2``-like object; production wraps a real one in the allowlist."""
+
+
+def allowlisted_transport() -> Any:
+    return AllowlistHttp(Allowlist(HOSTS, DRIVER))
+
+
+def _post_form(http: Any, url: str, fields: dict[str, str]) -> tuple[int, dict[str, Any]]:
+    response, content = http.request(
+        url,
+        method="POST",
+        body=urlencode(fields),
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    try:
+        data: object = json.loads(content or b"{}")
+    except ValueError:
+        data = {}
+    found = cast(dict[str, Any], data) if isinstance(data, dict) else {}
+    return int(response.status), found
+
+
+class GoogleSignIn:
+    """The device flow (RFC 8628) against Google (STO-006.a, STO-015.a)."""
+
+    def __init__(self, client: Client, transport: Transport, clock: Callable[[], float]) -> None:
+        self.client = client
+        self.transport = transport
+        self.clock = clock
+        self._http = transport()
+        status, data = _post_form(
+            self._http, DEVICE_URL, {"client_id": client.client_id, "scope": SCOPE}
+        )
+        if status != 200 or "device_code" not in data:
+            raise SignInFailed("Google did not start the sign-in; try again in a minute")
+        self._device_code = str(data["device_code"])
+        self._interval = float(data.get("interval", 5))
+        self._expires = clock() + float(data.get("expires_in", 1800))
+        self._next = clock()
+        self._cancelled = False
+        self.prompt = SignInPrompt(
+            str(data.get("verification_url") or VERIFY_URL), str(data["user_code"])
+        )
+
+    def cancel(self) -> None:
+        self._cancelled = True
+
+    def poll(self) -> SignedIn | None:
+        if self._cancelled:
+            raise SignInFailed("the sign-in was cancelled")
+        now = self.clock()
+        if now >= self._expires:
+            raise SignInFailed("the code expired before it was entered; start again")
+        if now < self._next:
+            return None
+        self._next = now + self._interval
+        status, data = _post_form(
+            self._http,
+            TOKEN_URL,
+            {
+                "client_id": self.client.client_id,
+                "client_secret": self.client.client_secret,
+                "device_code": self._device_code,
+                "grant_type": DEVICE_GRANT,
+            },
+        )
+        error = str(data.get("error", ""))
+        if error == "authorization_pending":
+            return None
+        if error == "slow_down":
+            self._interval += 5
+            return None
+        if error == "access_denied":
+            raise SignInFailed("the sign-in was declined in Google")
+        if error == "expired_token":
+            raise SignInFailed("the code expired before it was entered; start again")
+        if status != 200 or "refresh_token" not in data:
+            raise SignInFailed("Google refused the sign-in")
+        granted = set(str(data.get("scope", "")).split())
+        if granted != {SCOPE}:
+            raise SignInFailed(
+                "Google granted other permissions than access to autodo's own files; "
+                "autodo only works with exactly that"
+            )
+        credentials = {
+            "client_id": self.client.client_id,
+            "client_secret": self.client.client_secret,
+            "refresh_token": str(data["refresh_token"]),
+            "access_token": str(data.get("access_token", "")),
+            "scope": SCOPE,
+        }
+        raw = json.dumps(credentials).encode()
+        account = GoogleDrive(self.transport).account(raw)
+        return SignedIn(raw, account)
+
+
+class GoogleDrive:
+    name: str = DRIVER
+    label: str = LABEL
+    hosts: tuple[str, ...] = HOSTS
+
+    def __init__(
+        self,
+        transport: Transport = allowlisted_transport,
+        client: Client | None = None,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.transport = transport
+        self.client = client
+        self.clock = clock
+
+    def folder(self, vault_id: str) -> str:
+        return f"autodo-{vault_id}"
+
+    def start_sign_in(self) -> GoogleSignIn:
+        client = self.client or built_in_client()
+        if client is None:
+            raise SignInFailed(
+                "this version of autodo can't sign in to Google Drive yet; a later version will"
+            )
+        return GoogleSignIn(client, self.transport, self.clock)
+
+    def _service(self, raw: bytes, save: CredentialsSaver | None) -> Any:
+        from google.auth.exceptions import RefreshError
+        from google.oauth2.credentials import Credentials
+
+        data = json.loads(raw)
+        if data.get("scope") != SCOPE:
+            raise SignInExpired("the stored Google sign-in has other permissions; sign in again")
+        creds = Credentials(  # pyright: ignore[reportCallIssue]
+            token=data.get("access_token") or None,
+            refresh_token=data["refresh_token"],
+            token_uri=TOKEN_URL,
+            client_id=data["client_id"],
+            client_secret=data["client_secret"],
+            scopes=[SCOPE],
+        )
+        authorized_http: Any = _google("google_auth_httplib2").AuthorizedHttp
+        authorized = _SavingHttp(authorized_http(creds, http=self.transport()), creds, data, save)
+        try:
+            return _google("googleapiclient.discovery").build(
+                "drive", "v3", http=authorized, cache_discovery=False, static_discovery=True
+            )
+        except RefreshError as exc:  # pragma: no cover - build makes no request
+            raise SignInExpired("the Google sign-in has expired; sign in again") from exc
+
+    def account(self, raw: bytes) -> str:
+        service = self._service(raw, None)
+        about = _execute(service.about().get(fields="user(emailAddress)"))
+        return str(about.get("user", {}).get("emailAddress", "your Google account"))
+
+    def open(self, credentials: bytes, vault_id: str, save: CredentialsSaver) -> GoogleDriveFolder:
+        return GoogleDriveFolder(self._service(credentials, save), self.folder(vault_id), vault_id)
+
+
+class _SavingHttp:
+    """An authorized transport that hands refreshed tokens to the vault (STO-015.b)."""
+
+    def __init__(
+        self, inner: Any, creds: Any, data: dict[str, Any], save: CredentialsSaver | None
+    ) -> None:
+        self.inner = inner
+        self.creds = creds
+        self.data = data
+        self.save = save
+        self.timeout = getattr(inner, "timeout", None)
+
+    def request(self, *args: Any, **kwargs: Any) -> Any:
+        result = self.inner.request(*args, **kwargs)
+        token = self.creds.token
+        if self.save is not None and token and token != self.data.get("access_token"):
+            self.data["access_token"] = token
+            refresh = getattr(self.creds, "refresh_token", None)
+            if refresh:
+                self.data["refresh_token"] = refresh
+            self.save(json.dumps(self.data).encode())
+        return result
+
+    def close(self) -> None:
+        close = getattr(self.inner, "close", None)
+        if close is not None:
+            close()
+
+
+def _execute(request: Any) -> Any:
+    from google.auth.exceptions import RefreshError
+
+    http_error: type[Exception] = _google("googleapiclient.errors").HttpError
+
+    try:
+        return request.execute(num_retries=2)
+    except RefreshError as exc:
+        raise SignInExpired("the Google sign-in has expired; sign in again") from exc
+    except http_error as exc:
+        resp: Any = getattr(exc, "resp", None)
+        status = int(getattr(resp, "status", 0))
+        if status in (401, 403):
+            raise SignInExpired(f"Google refused access ({status}); sign in again") from exc
+        if status == 404:
+            raise ObjectMissing("") from exc
+        raise StorageError(f"Google Drive answered {status}") from exc
+    except OSError as exc:
+        raise StorageError(f"Google Drive could not be reached: {exc}") from exc
+
+
+def _google(module: str) -> Any:
+    """The Google API client ships no type information; reach it as ``Any``."""
+    return importlib.import_module(module)
+
+
+def _quote(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("'", "\\'")
+
+
+class GoogleDriveFolder:
+    """autodo's folder in My Drive as a storage backend (STO-001, STO-013.c)."""
+
+    driver = DRIVER
+    capabilities = Capabilities(atomic_rename=False, conditional_put=False)
+
+    def __init__(self, service: Any, folder_name: str, vault_id: str) -> None:
+        self.service = service
+        self.folder_name = folder_name
+        self.vault_id = vault_id
+        self._lock = threading.RLock()
+        self._ids: dict[str, str] | None = None
+        self.folder_id = self._find_or_create_folder()
+
+    def describe(self) -> str:
+        return f"Google Drive, folder {self.folder_name}"
+
+    def _find_or_create_folder(self) -> str:
+        files = self.service.files()
+        query = (
+            f"mimeType = '{FOLDER_MIME}' and trashed = false and "
+            f"appProperties has {{ key='{VAULT_PROPERTY}' and value='{_quote(self.vault_id)}' }}"
+        )
+        found = _execute(files.list(q=query, spaces="drive", fields="files(id, name)"))
+        for item in found.get("files", []):
+            return str(item["id"])
+        created = _execute(
+            files.create(
+                body={
+                    "name": self.folder_name,
+                    "mimeType": FOLDER_MIME,
+                    "appProperties": {VAULT_PROPERTY: self.vault_id},
+                },
+                fields="id",
+            )
+        )
+        return str(created["id"])
+
+    def _index(self, refresh: bool = False) -> dict[str, str]:
+        with self._lock:
+            if self._ids is not None and not refresh:
+                return self._ids
+            ids: dict[str, str] = {}
+            token: str | None = None
+            while True:
+                page = _execute(
+                    self.service.files().list(
+                        q=f"'{self.folder_id}' in parents and trashed = false",
+                        spaces="drive",
+                        fields="nextPageToken, files(id, name)",
+                        pageSize=1000,
+                        pageToken=token,
+                    )
+                )
+                for item in page.get("files", []):
+                    ids.setdefault(str(item["name"]), str(item["id"]))
+                token = page.get("nextPageToken")
+                if not token:
+                    break
+            self._ids = ids
+            return ids
+
+    def _id(self, name: str) -> str | None:
+        check_name(name)  # before any request (STO-013.c)
+        return self._index().get(name)
+
+    def get(self, name: str) -> bytes:
+        file_id = self._id(name)
+        if file_id is None:
+            raise ObjectMissing(name)
+        try:
+            return bytes(_execute(self.service.files().get_media(fileId=file_id)))
+        except ObjectMissing:
+            raise ObjectMissing(name) from None
+
+    def put(self, name: str, data: bytes) -> None:
+        check_name(name)
+        upload: Any = _google("googleapiclient.http").MediaInMemoryUpload
+        media = upload(data, mimetype=FILE_MIME, resumable=False)
+        with self._lock:
+            file_id = self._id(name)
+            files = self.service.files()
+            if file_id is not None:
+                _execute(files.update(fileId=file_id, media_body=media, fields="id"))
+                return
+            created = _execute(
+                files.create(
+                    body={"name": name, "parents": [self.folder_id], "mimeType": FILE_MIME},
+                    media_body=media,
+                    fields="id",
+                )
+            )
+            self._index()[name] = str(created["id"])
+
+    def list(self, prefix: str = "") -> list[str]:
+        return sorted(n for n in self._index(refresh=True) if n.startswith(prefix))
+
+    def delete(self, name: str) -> None:
+        with self._lock:
+            file_id = self._id(name)
+            if file_id is None:
+                raise ObjectMissing(name)
+            _execute(self.service.files().delete(fileId=file_id))
+            self._index().pop(name, None)
+
+    def stat(self, name: str) -> ObjectInfo | None:
+        file_id = self._id(name)
+        if file_id is None:
+            return None
+        try:
+            meta = _execute(self.service.files().get(fileId=file_id, fields="size, modifiedTime"))
+        except ObjectMissing:
+            return None
+        modified = str(meta.get("modifiedTime", "1970-01-01T00:00:00Z")).replace("Z", "+00:00")
+        return ObjectInfo(name, int(meta.get("size", 0)), datetime.fromisoformat(modified))

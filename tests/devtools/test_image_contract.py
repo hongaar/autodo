@@ -1,4 +1,4 @@
-"""The runtime image contract (platform/container-runtime CTR-001)."""
+"""The runtime image contract (platform/container-runtime CTR-009, formerly CTR-001)."""
 
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ FROM docker.io/library/python@{DIGEST} AS base
 FROM base AS runtime
 RUN apt-get update \\
  && apt-get install -y --no-install-recommends tini ca-certificates
-ARG RESTIC_VERSION=0.20.0
-ARG RESTIC_SHA256={SUM}
-RUN python -c "fetch('https://example.com/restic_${{RESTIC_VERSION}}_linux_amd64.bz2')" \\
- && echo "${{RESTIC_SHA256}}  /tmp/restic.bz2" | sha256sum -c -
+ARG PROTON_DRIVE_CLI_VERSION=0.8.0
+ARG PROTON_DRIVE_CLI_SHA256={SUM}
+RUN python -c "fetch('https://example.com/${{PROTON_DRIVE_CLI_VERSION}}/proton-drive')" \\
+ && echo "${{PROTON_DRIVE_CLI_SHA256}}  /tmp/proton-drive" | sha256sum -c -
 RUN install -d -m 0700 -o 10001 -g 10001 /state
 ENV PATH=/opt/venv/bin:$PATH \\
     AUTODO_DATA_DIR=/state
@@ -38,14 +38,14 @@ def _with(old: str, new: str) -> str:
     return GOOD.replace(old, new)
 
 
-@pytest.mark.spec("CTR-001.a")
+@pytest.mark.spec("CTR-009.a")
 def test_good_stage_and_repository_containerfile_pass() -> None:
     assert check_runtime(GOOD) == []
     assert check_runtime((ROOT / "Containerfile").read_text(encoding="utf-8")) == []
     assert main([str(ROOT / "Containerfile")]) == 0
 
 
-@pytest.mark.spec("CTR-001.a")
+@pytest.mark.spec("CTR-009.a")
 @pytest.mark.parametrize(
     ("old", "new", "named"),
     [
@@ -65,32 +65,46 @@ def test_each_broken_rule_is_named(old: str, new: str, named: str) -> None:
     assert named in problems[0]
 
 
-@pytest.mark.spec("CTR-001.a")
+@pytest.mark.spec("CTR-009.a")
 def test_missing_runtime_stage() -> None:
     assert check_runtime(f"FROM python@{DIGEST} AS dev\n") == ["no `runtime` stage"]
 
 
-@pytest.mark.spec("CTR-001.b")
+@pytest.mark.spec("CTR-009.b")
 @pytest.mark.parametrize(
     ("old", "new", "named"),
     [
-        ("ARG RESTIC_VERSION=0.20.0", "ARG RESTIC_VERSION=latest", "no exact version"),
+        (
+            "ARG PROTON_DRIVE_CLI_VERSION=0.8.0",
+            "ARG PROTON_DRIVE_CLI_VERSION=latest",
+            "no exact version",
+        ),
         ("| sha256sum -c -", "", "not checked against a SHA-256"),
-        (f"ARG RESTIC_SHA256={SUM}", "ARG RESTIC_SHA256=", "not checked against a SHA-256"),
+        (
+            f"ARG PROTON_DRIVE_CLI_SHA256={SUM}",
+            "ARG PROTON_DRIVE_CLI_SHA256=",
+            "not checked against a SHA-256",
+        ),
     ],
 )
-def test_restic_must_be_pinned_and_verified(old: str, new: str, named: str) -> None:
+def test_the_proton_cli_must_be_pinned_and_verified(old: str, new: str, named: str) -> None:
     problems = check_runtime(_with(old, new))
     assert any(named in p for p in problems), problems
 
 
-@pytest.mark.spec("CTR-001.b")
-def test_restic_must_be_present() -> None:
-    text = GOOD.split("ARG RESTIC_VERSION")[0] + "USER 10001\n" + GOOD.split("USER 10001\n")[1]
-    assert "restic is not installed" in check_runtime(text)
+@pytest.mark.spec("CTR-009.b")
+def test_the_proton_cli_must_be_present_and_restic_gone() -> None:
+    text = (
+        GOOD.split("ARG PROTON_DRIVE_CLI_VERSION")[0]
+        + "USER 10001\n"
+        + GOOD.split("USER 10001\n")[1]
+    )
+    assert "proton-drive is not installed" in check_runtime(text)
+    with_restic = _with("RUN install -d", "RUN apt-get install -y restic\nRUN install -d")
+    assert any("restic is installed" in p for p in check_runtime(with_restic))
 
 
-@pytest.mark.spec("CTR-001.c")
+@pytest.mark.spec("CTR-009.c")
 @pytest.mark.parametrize(
     ("addition", "named"),
     [
