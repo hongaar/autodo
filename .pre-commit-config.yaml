@@ -43,4 +43,4 @@ repos:
         name: shellcheck (POSIX sh launcher, platform/launcher)
         language: system
         entry: uv run shellcheck --shell=sh
-        files: '^launcher/'
+        files: '^launcher/[^.]*(\.sh)?$'

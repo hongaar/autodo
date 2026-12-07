@@ -22,6 +22,8 @@ CONTAINER_ENV = "AUTODO_CONTAINER"
 MOUNTINFO_ENV = "AUTODO_MOUNTINFO"
 ROUTES_ENV = "AUTODO_ROUTES"
 MOUNT_ROOT_ENV = "AUTODO_MOUNT_ROOT"
+RUNTIME_ENV = "AUTODO_RUNTIME"
+"""Set by the Windows launcher to ``wslc`` (CTR-005.c); not set by the other runtimes."""
 DEFAULT_STATE = Path("/state")
 _OCTAL = re.compile(r"\\([0-7]{3})")
 
@@ -70,6 +72,8 @@ class ContainerLayout:
     shared: Path = Path("/shared")
     mountinfo: Path = Path("/proc/self/mountinfo")
     routes: Path = Path("/proc/net/route")
+    runtime: str = ""
+    """The runtime the launcher reported (``AUTODO_RUNTIME``), or empty."""
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> ContainerLayout:
@@ -81,6 +85,7 @@ class ContainerLayout:
             shared=root / "shared",
             mountinfo=Path(environ.get(MOUNTINFO_ENV) or "/proc/self/mountinfo"),
             routes=Path(environ.get(ROUTES_ENV) or "/proc/net/route"),
+            runtime=environ.get(RUNTIME_ENV) or "",
         )
 
     def is_mount(self, path: Path) -> bool:

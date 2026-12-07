@@ -88,7 +88,7 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
     def client_allowed(address: str | None) -> bool:
         settings = load_settings(instance.paths) if not instance.claimed() else instance.settings
         lan = settings.lan if settings is not None else False
-        return runtime_client_allowed(address, lan, gateway)
+        return runtime_client_allowed(address, lan, gateway, layout.runtime)
 
     health = HealthService(instance)
     context = WebContext(

@@ -19,6 +19,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo import running_version
+from autodo.adapters.net.hostprobe import SocketHostProbe
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
 from autodo.adapters.web import ui
@@ -27,6 +28,7 @@ from autodo.core.backup import Warning as StatusWarning
 from autodo.core.backup import warnings as status_warnings
 from autodo.core.health import HOST_ENCRYPTION_ADVICE, HealthReport
 from autodo.instance import Instance, Locked
+from autodo.ports.hostservices import HostProbe
 from autodo.ports.scopes import Scope
 
 HERE = Path(__file__).parent
@@ -63,6 +65,8 @@ class WebContext:
     runtime: RuntimeWeb | None = None
     start_job: Callable[[Callable[[], object]], None] = _run_in_thread
     """Runs a job started from the health page (JOB-005); tests run it inline."""
+    host_probe: HostProbe = field(default_factory=SocketHostProbe)
+    """Finds services on this computer for the presets (CON-013); tests use a fake."""
 
     @property
     def clock(self) -> Callable[[], datetime]:

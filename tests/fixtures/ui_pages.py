@@ -285,6 +285,7 @@ NOT_PAGES = {
     "/setup",
     "/healthz",
     "/jump.json",
+    "/mailboxes/find-host",  # JSON for the Proton Bridge preset (CON-013)
     "/settings/recovery-key",  # only while a new key waits for confirmation
     "/tls/autodo-ca.pem",
     "/tls/autodo-ca.crt",

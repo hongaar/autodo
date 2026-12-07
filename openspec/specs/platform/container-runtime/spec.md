@@ -70,7 +70,7 @@ On start, `autodo run` SHALL make sure `/state/tls` holds a CA, created once and
 - **THEN** the page SHALL show the same fingerprint as the log, both downloads SHALL be the CA certificate, and no response SHALL contain private key material
 
 ### Requirement: CTR-005 LAN access is opt-in
-LAN access SHALL be off by default and SHALL be switched on the settings page (CFG-003). While it is off, the instance SHALL serve only clients whose address is loopback or the container's default gateway (where the host's port publish delivers local connections), and every other client SHALL get `403 Forbidden` before any page logic runs. While it is on, the client rules of WEB-002 SHALL apply.
+LAN access SHALL be off by default and SHALL be switched on the settings page (CFG-003). While it is off, the instance SHALL serve only loopback, the container's default gateway and, with `AUTODO_RUNTIME=wslc`, link-local addresses: where the runtime delivers the host's published connections. Every other client SHALL get `403 Forbidden` before any page logic runs. While it is on, WEB-002 SHALL apply.
 
 #### Scenario: CTR-005.a LAN off
 - **GIVEN** LAN access was never switched on and the container's default gateway is `172.17.0.1`
@@ -81,6 +81,11 @@ LAN access SHALL be off by default and SHALL be switched on the settings page (C
 - **GIVEN** LAN access is on
 - **WHEN** requests arrive from `192.168.1.20` and from `203.0.113.7`
 - **THEN** the first SHALL be handled normally and the second SHALL get `403 Forbidden`, as in WEB-002
+
+#### Scenario: CTR-005.c LAN off on `wslc`
+- **GIVEN** LAN access is off, `AUTODO_RUNTIME=wslc` and the container's default gateway is `172.17.0.1`
+- **WHEN** requests arrive from `169.254.73.254` and from `192.168.1.20`
+- **THEN** the first SHALL be handled normally and the second SHALL get `403 Forbidden`; and without `AUTODO_RUNTIME=wslc`, a request from `169.254.73.254` SHALL get `403 Forbidden`
 
 ### Requirement: CTR-006 In-process scheduler
 While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `backup` 24 hours, `backup-check` 7 days, `drill` 30 days, `mail-sweep` per MIN-002. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.

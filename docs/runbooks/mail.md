@@ -35,7 +35,12 @@ trust the new one. Changing the server or port forgets the trusted certificate.
 
 ## 3. Reach Proton Bridge from the container
 
-Bridge listens on the host's `127.0.0.1` only, so the container has to reach the host's loopback:
+Bridge listens on the host's `127.0.0.1` only, so the container has to reach the host's loopback. Choosing
+the **Proton Bridge** preset finds it on its own (spec CON-013): it tries `host.docker.internal`,
+`host.containers.internal`, the address your browser reaches autodo from, and `127.0.0.1`, and fills in the first
+one where Bridge answers. That covers Docker Desktop, Podman Desktop and Windows with `wslc`. When nothing answers,
+the preset says so: start Bridge, log in, and choose the preset again. The rest of this section is for setups
+the preset can't reach:
 
 - **Podman on Linux (pasta, the default):** start the container with `--network pasta:-T,1143`. The container's
   `127.0.0.1:1143` is then forwarded to Bridge. Keep the server `127.0.0.1`.

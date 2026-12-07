@@ -110,6 +110,27 @@ def test_lan_off_serves_only_this_computer(site: Site) -> None:
         assert site.client(address).get("/healthz").status_code == 403
 
 
+@pytest.mark.spec("CTR-005.c")
+def test_lan_off_on_wslc_serves_its_link_local_forwarder(site: Site) -> None:
+    site.runtime = "wslc"
+    for address in ("169.254.73.254", "127.0.0.1", GATEWAY):
+        assert site.client(address).get("/login").status_code == 200, address
+    for address in ("192.168.1.20", "203.0.113.7"):
+        assert site.client(address).get("/login").status_code == 403, address
+    site.runtime = ""
+    refused = site.client("169.254.73.254").get("/login")
+    assert refused.status_code == 403
+    assert "Log in" not in refused.text
+
+
+@pytest.mark.spec("CTR-005.c")
+def test_the_launcher_reports_the_runtime() -> None:
+    from autodo.adapters.container.layout import ContainerLayout
+
+    assert ContainerLayout.from_env({"AUTODO_RUNTIME": "wslc"}).runtime == "wslc"
+    assert ContainerLayout.from_env({}).runtime == ""
+
+
 @pytest.mark.spec("CTR-005.b")
 def test_lan_on_applies_web_002(site: Site) -> None:
     site.logged_in()  # unlock

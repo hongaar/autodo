@@ -4,12 +4,13 @@ from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, Form, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web import ui
 from autodo.adapters.web.app import Viewer, Web, sentence
-from autodo.adapters.web.presets import MAIL_PRESET, MAIL_PRESETS, RUNBOOK
+from autodo.adapters.web.presets import MAIL_PRESET, MAIL_PRESETS
+from autodo.core.hostservices import find_host
 from autodo.core.mail.rules import LABEL_MODES, SWEEP_MAX, SWEEP_MIN, TidyFields, size_text
 from autodo.core.mail.triage import CATEGORIES
 from autodo.mail import NOT_HERE, PAGE, SWEEP_JOB, ActionRefused, TestResult
@@ -25,8 +26,8 @@ def _hint(result: TestResult) -> str:
         return "Check the user name and password. For Proton Bridge, use the password Bridge shows."
     if result.state == "not reachable":
         return (
-            "The mail server, or a mail bridge on this computer, may not be running, or may not "
-            "be reachable from the container."
+            "The mail server isn't answering. If it's a mail bridge on this computer, such as "
+            "Proton Bridge, check that it is running and logged in."
         )
     if result.certificate is not None:
         return "Compare the fingerprint with the one your server or bridge shows, then trust it."
@@ -89,7 +90,6 @@ def routes(app: FastAPI, web: Web) -> None:
             sweep_min=SWEEP_MIN,
             sweep_max=SWEEP_MAX,
             not_here=NOT_HERE,
-            runbook=RUNBOOK,
             errors=values.pop("errors", {}),
             form=values.pop("form", {}),
             **values,
@@ -98,6 +98,20 @@ def routes(app: FastAPI, web: Web) -> None:
     @app.get("/mailboxes")
     def mailboxes(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
         return mailboxes_page(request, who)
+
+    def client_address(request: Request) -> str | None:
+        return request.client.host if request.client else None
+
+    @app.get("/mailboxes/find-host")
+    def find_mailbox_host(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)], preset: str = ""
+    ) -> Response:
+        """The host where a preset's service answers on this computer, or "" (CON-013)."""
+        chosen = MAIL_PRESET.get(preset)
+        if chosen is None or chosen.service is None:
+            raise StarletteHTTPException(404)
+        found = find_host(chosen.service, client_address(request), web.context.host_probe)
+        return JSONResponse({"host": found or "", "missing": "" if found else chosen.missing})
 
     @app.post("/mailboxes")
     def add_mailbox(  # pyright: ignore[reportUnusedFunction]
@@ -120,6 +134,8 @@ def routes(app: FastAPI, web: Web) -> None:
     ) -> Response:
         chosen = MAIL_PRESET.get(preset)
         default = TidyFields()
+        if chosen is not None and chosen.service is not None and not host.strip():
+            host = find_host(chosen.service, client_address(request), web.context.host_probe) or ""
         if chosen is not None:
             host = host.strip() or chosen.host
             port = port.strip() or str(chosen.port)
@@ -151,6 +167,8 @@ def routes(app: FastAPI, web: Web) -> None:
             "scope_id": scope_id,
             "sweep_sent": sweep_sent,
         }
+        if chosen is not None and chosen.service is not None and not host:
+            return mailboxes_page(request, who, 400, errors={"host": chosen.missing}, form=form)
         try:
             added = instance.mail.add_connection(
                 who.user_name,
@@ -201,7 +219,6 @@ def routes(app: FastAPI, web: Web) -> None:
             viewer=who,
             c=found,
             tree=instance.scopes.tree(),
-            runbook=RUNBOOK,
             label_modes=LABEL_MODES,
             **values,
         )

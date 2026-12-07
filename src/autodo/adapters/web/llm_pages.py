@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from autodo.adapters.web import ui
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.adapters.web.presets import BY_KEY, OTHER, PRESETS
+from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import DEFAULT_CURRENCY, money_text
 from autodo.core.llm.workloads import ALL_TASKS, RECOMMENDED, ratio_text
 from autodo.llm import NOT_HERE, ActionRefused, policy_fields, settings_fields
@@ -125,6 +126,10 @@ def routes(app: FastAPI, web: Web) -> None:
             base_url = other_url
         elif chosen is not None:
             kind = chosen.kind
+            if chosen.service is not None and not base_url.strip():
+                address = request.client.host if request.client else None
+                found = find_host(chosen.service, address, web.context.host_probe)
+                base_url = chosen.url_for(found) if found else ""
             base_url = base_url.strip() or chosen.base_url
             model_class = chosen.model_class or model_class
         form = {

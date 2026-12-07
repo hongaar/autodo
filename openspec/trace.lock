@@ -1092,9 +1092,9 @@
     },
     "CON-010.b": {
       "tests": {
-        "tests/integration/web/test_mail_pages.py::test_nothing_listening": "7a26aa4e6dc432d7"
+        "tests/integration/web/test_mail_pages.py::test_nothing_listening": "d0e88308bbb2dafd"
       },
-      "text": "92c5990d2ceb412a"
+      "text": "bfe5dae774f32330"
     },
     "CON-010.c": {
       "tests": {
@@ -1104,9 +1104,9 @@
     },
     "CON-011.a": {
       "tests": {
-        "tests/integration/web/test_mail_pages.py::test_the_proton_bridge_preset": "ca1a7833ff9a2da2"
+        "tests/integration/web/test_mail_pages.py::test_the_proton_bridge_preset": "2d42974f226eb01c"
       },
-      "text": "4e78651f6c286b1f"
+      "text": "9b5a1b2c998215bd"
     },
     "CON-011.b": {
       "tests": {
@@ -1126,6 +1126,12 @@
       },
       "text": "d119c5c6302c05b7"
     },
+    "CON-011.e": {
+      "tests": {
+        "tests/integration/web/test_mail_pages.py::test_bridge_not_answering": "73b12084e73940f3"
+      },
+      "text": "3e8bc917b6bd1758"
+    },
     "CON-012.a": {
       "tests": {
         "tests/integration/web/test_mail_triage_pages.py::test_tidying_is_off_until_turned_on": "5b1d99215826f145"
@@ -1143,6 +1149,31 @@
         "tests/integration/web/test_mail_triage_pages.py::test_the_test_reports_what_the_server_can_do": "7b2c9a60414cd7ec"
       },
       "text": "6b661aee407d8b14"
+    },
+    "CON-013.a": {
+      "tests": {
+        "tests/contract/test_hostprobe_contract.py::test_an_imap_greeting_answers": "bcde012b1d3bf843",
+        "tests/integration/web/test_mail_pages.py::test_the_address_the_ui_is_reached_from": "ef6739adda543262",
+        "tests/unit/test_hostservices.py::test_candidates_in_order": "d5b7189f27d86576",
+        "tests/unit/test_hostservices.py::test_the_ui_source_address_is_found": "fbe68cf48bb3d086",
+        "tests/unit/test_hostservices.py::test_three_seconds_overall": "1472e4a69f43a700"
+      },
+      "text": "223a9b6ad4e7c5b5"
+    },
+    "CON-013.b": {
+      "tests": {
+        "tests/contract/test_hostprobe_contract.py::test_an_http_server_answers": "06bbcef0e65786ec",
+        "tests/integration/web/test_llm_pages.py::test_model_presets_for_this_computer": "840cb1f7a43be55e",
+        "tests/unit/test_hostservices.py::test_the_first_that_answers_wins": "7cf940775a219b90"
+      },
+      "text": "41d413e6b62e50d4"
+    },
+    "CON-014.a": {
+      "tests": {
+        "tests/contract/test_hostprobe_contract.py::test_no_login_and_nothing_beyond_this_computer": "785a62481e33a744",
+        "tests/unit/test_hostservices.py::test_only_local_candidates": "b254f3b348475d66"
+      },
+      "text": "eb2c3c6540dd6b46"
     },
     "CTR-001.a": {
       "tests": {
@@ -1234,6 +1265,13 @@
         "tests/integration/web/test_runtime_web.py::test_lan_on_applies_web_002": "d52363f6b1367358"
       },
       "text": "8384c52122d5a167"
+    },
+    "CTR-005.c": {
+      "tests": {
+        "tests/integration/web/test_runtime_web.py::test_lan_off_on_wslc_serves_its_link_local_forwarder": "af51e59ab24e6d3d",
+        "tests/integration/web/test_runtime_web.py::test_the_launcher_reports_the_runtime": "386c581172071c09"
+      },
+      "text": "645cd2f0d090837a"
     },
     "CTR-006.a": {
       "tests": {
@@ -1785,26 +1823,26 @@
     },
     "LCH-001.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_install.py::test_fresh_install_from_the_site": "087d01575435b4e7"
+        "tests/contract/launcher/test_launcher_install.py::test_fresh_install_from_the_site": "3339186d96b70472"
       },
       "text": "960fb7700f271bfd"
     },
     "LCH-001.b": {
       "tests": {
-        "tests/contract/launcher/test_launcher_install.py::test_checksum_mismatch_installs_nothing": "d46f79a849a3647d"
+        "tests/contract/launcher/test_launcher_install.py::test_checksum_mismatch_installs_nothing": "0c6e2a4da26d9392"
       },
       "text": "03d4604dcda923d4"
     },
     "LCH-001.c": {
       "tests": {
-        "tests/contract/launcher/test_launcher_install.py::test_a_runtime_that_does_not_answer_counts_as_none": "6faa56f6dc6055ab",
-        "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "1e274b7942f87998"
+        "tests/contract/launcher/test_launcher_install.py::test_a_runtime_that_does_not_answer_counts_as_none": "b66957218b716ea5",
+        "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "978f993ea462c7ac"
       },
       "text": "6c0cb4afb0c3fa98"
     },
     "LCH-001.d": {
       "tests": {
-        "tests/contract/launcher/test_launcher_install.py::test_macos_is_not_supported_yet": "9bbc6de97c8ba3df"
+        "tests/contract/launcher/test_launcher_install.py::test_macos_is_not_supported_yet": "b6f54e152efa00fa"
       },
       "text": "90b337c25bf58d56"
     },
@@ -1818,7 +1856,7 @@
     },
     "LCH-003.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_install.py::test_default_install": "13b2d23bb397eeb7",
+        "tests/contract/launcher/test_launcher_install.py::test_default_install": "40f5d76be552cb23",
         "tests/contract/launcher/test_launcher_install.py::test_no_release_on_the_channel_yet": "e3a1c4ff37d08298",
         "tests/contract/launcher/test_launcher_install.py::test_releases_json_written_by_the_site_build_is_read": "9cba3ccce9e2caa7",
         "tests/e2e/test_launcher_docker.py::test_launcher_against_a_real_runtime": "9c74237242c42721"
@@ -1853,7 +1891,7 @@
     },
     "LCH-004.b": {
       "tests": {
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_open": "613f5c6074ce5ef0",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_open": "080075bee7c20965",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_start_stop_and_logs": "030345c5b5c90114"
       },
       "text": "8ce26e27a0c7e0a1"
@@ -1919,8 +1957,8 @@
     },
     "LCH-008.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_the_launcher_stays_while_another_instance_uses_it": "74fb0f3f17314d3f",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_uninstall_keeps_the_data": "33cc2e3f5ea9d2b4"
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_the_launcher_stays_while_another_instance_uses_it": "9c91a3bca04f813d",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_uninstall_keeps_the_data": "540d2e6ebc89e0ed"
       },
       "text": "136d40a466c9b3fa"
     },
@@ -1933,34 +1971,34 @@
     },
     "LCH-008.c": {
       "tests": {
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_refused": "108227b9a0f02baf"
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_refused": "5833659b9865b581"
       },
       "text": "f9613617c61bac29"
     },
     "LCH-009.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_new_launcher": "cd94338dd2db82e2"
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_new_launcher": "6d3ea789d3ecdd75"
       },
       "text": "21495ba426808100"
     },
     "LCH-009.b": {
       "tests": {
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_self_update_checksum_mismatch": "fe99e7e195f5f380"
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_self_update_checksum_mismatch": "dc59e0341ef54c34"
       },
       "text": "56853cf4fd093803"
     },
     "LCH-010.a": {
       "tests": {
         "tests/contract/launcher/test_launcher_lifecycle.py::test_bad_instance_names": "e503a25ca79d04ab",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_are_parsed_never_run": "8563658d54fa6e19",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_hold_no_secret": "ce911fbb73f452e4"
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_are_parsed_never_run": "277b932708c1a8ca",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_hold_no_secret": "4f7a8cf36eee45a4"
       },
       "text": "66bb85b7c3866b67"
     },
     "LCH-011.a": {
       "tests": {
         "tests/contract/launcher/test_launcher_install.py::test_install_leaves_a_foreign_container_alone": "debd8f7d4162437f",
-        "tests/contract/launcher/test_launcher_install.py::test_other_commands_leave_a_foreign_container_alone": "ef2f8564b95e55be",
+        "tests/contract/launcher/test_launcher_install.py::test_other_commands_leave_a_foreign_container_alone": "9299b5bf0a91d364",
         "tests/contract/launcher/test_launcher_install.py::test_reinstall_reuses_its_own_volume": "94d2674e00d954f8"
       },
       "text": "91387ef9c0d7801d"
@@ -1973,45 +2011,140 @@
     },
     "LCH-012.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_install.py::test_podman_reboot_note": "5377ff1404864c15",
-        "tests/contract/launcher/test_launcher_install.py::test_runtime_choice": "6d350f39084c6527"
+        "tests/contract/launcher/test_launcher_install.py::test_podman_reboot_note": "5ac5a45059cca388",
+        "tests/contract/launcher/test_launcher_install.py::test_runtime_choice": "4be020c24453b9cc"
       },
       "text": "f80cad749616fb32"
     },
     "LCH-013.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_signature.py::test_identity_matches_the_install_page": "6793d50d084f2d0b",
+        "tests/contract/launcher/test_launcher_signature.py::test_identity_matches_the_install_page": "e62207f1b538553e",
         "tests/contract/launcher/test_launcher_signature.py::test_install_script_passes_through_to_the_check": "3b0ca9d7d15c6cdf",
-        "tests/contract/launcher/test_launcher_signature.py::test_install_verifies_the_digest_before_pulling_it": "2ef75e97c27ff616"
+        "tests/contract/launcher/test_launcher_signature.py::test_install_verifies_the_digest_before_pulling_it": "24fb802a294399ef"
       },
       "text": "f999d1f8f2d5d9e9"
     },
     "LCH-013.b": {
       "tests": {
-        "tests/contract/launcher/test_launcher_signature.py::test_failed_check_stops_install": "02f53f3e6e2d7078"
+        "tests/contract/launcher/test_launcher_signature.py::test_failed_check_stops_install": "332d623687c9b739"
       },
       "text": "5a654cb1dcfbee46"
     },
     "LCH-013.c": {
       "tests": {
         "tests/contract/launcher/test_launcher_signature.py::test_failed_check_stops_upgrade": "68c063024c377599",
-        "tests/contract/launcher/test_launcher_signature.py::test_upgrade_checks_only_the_new_digest": "9985f279953cd255"
+        "tests/contract/launcher/test_launcher_signature.py::test_upgrade_checks_only_the_new_digest": "4c21dd8de28adcf7"
       },
       "text": "7df4915b4843f56d"
     },
     "LCH-013.d": {
       "tests": {
         "tests/contract/launcher/test_launcher_signature.py::test_check_and_rollback_do_not_verify": "e3926dbb940924c9",
-        "tests/contract/launcher/test_launcher_signature.py::test_no_cosign_no_change": "767c90425868b3b4"
+        "tests/contract/launcher/test_launcher_signature.py::test_no_cosign_no_change": "6d81ead37154f358"
       },
       "text": "c00dbba8d0622b99"
     },
     "LCH-014.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_signature.py::test_explicit_override": "cd4dc4b365fa9230",
+        "tests/contract/launcher/test_launcher_signature.py::test_explicit_override": "4559cbd05db84d4d",
         "tests/contract/launcher/test_launcher_signature.py::test_override_is_for_one_command_only": "0d313cc977c8976b"
       },
       "text": "22ede88ff920827a"
+    },
+    "LCH-015.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_fresh_install_on_windows": "afbe288326798362"
+      },
+      "text": "4755d1a29b5fb214"
+    },
+    "LCH-015.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_windows_checksum_mismatch_installs_nothing": "fbc9bf1dc73d38dd"
+      },
+      "text": "a5a8a7cc22817ef3"
+    },
+    "LCH-015.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_no_wslc": "340187e098820038"
+      },
+      "text": "466e0aea718a7b42"
+    },
+    "LCH-016.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_a_runtime_that_does_not_answer_counts_as_none": "b66957218b716ea5",
+        "tests/contract/launcher/test_launcher_install.py::test_already_installed": "696cee86139c5b3c",
+        "tests/contract/launcher/test_launcher_install.py::test_bad_options_change_nothing": "9f5d6f6069b36072",
+        "tests/contract/launcher/test_launcher_install.py::test_checksum_mismatch_installs_nothing": "0c6e2a4da26d9392",
+        "tests/contract/launcher/test_launcher_install.py::test_default_install": "40f5d76be552cb23",
+        "tests/contract/launcher/test_launcher_install.py::test_fresh_install_from_the_site": "3339186d96b70472",
+        "tests/contract/launcher/test_launcher_install.py::test_install_leaves_a_foreign_container_alone": "debd8f7d4162437f",
+        "tests/contract/launcher/test_launcher_install.py::test_install_leaves_a_foreign_volume_alone": "884656c05f4bedaa",
+        "tests/contract/launcher/test_launcher_install.py::test_macos_is_not_supported_yet": "b6f54e152efa00fa",
+        "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "978f993ea462c7ac",
+        "tests/contract/launcher/test_launcher_install.py::test_no_release_on_the_channel_yet": "e3a1c4ff37d08298",
+        "tests/contract/launcher/test_launcher_install.py::test_not_healthy_in_time": "893699d7bbd4343a",
+        "tests/contract/launcher/test_launcher_install.py::test_options_are_applied_and_kept": "a313941edfdcf796",
+        "tests/contract/launcher/test_launcher_install.py::test_other_commands_leave_a_foreign_container_alone": "9299b5bf0a91d364",
+        "tests/contract/launcher/test_launcher_install.py::test_podman_reboot_note": "5ac5a45059cca388",
+        "tests/contract/launcher/test_launcher_install.py::test_reinstall_reuses_its_own_volume": "94d2674e00d954f8",
+        "tests/contract/launcher/test_launcher_install.py::test_releases_json_written_by_the_site_build_is_read": "9cba3ccce9e2caa7",
+        "tests/contract/launcher/test_launcher_install.py::test_runtime_choice": "4be020c24453b9cc",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_back_to_the_previous_version": "fc7ae6afaeb84087",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_bad_instance_names": "e503a25ca79d04ab",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_failed_upgrade_rolls_back_on_its_own": "7a158dbb0afe2f35",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_never_downgrade": "09c309ea66ee3b2b",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_new_launcher": "6d3ea789d3ecdd75",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_newer_version_available": "aff10ba6f17033de",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_not_installed": "200775e4db51bd53",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_nothing_to_roll_back_to": "f726a17d7e363d3b",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_only_declared_runtime_calls": "e210136ace1c7175",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_open": "080075bee7c20965",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_pull_fails": "de422080cf7160a4",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_after_typing_the_name": "4b9d56ed1a4798e3",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_refused": "5833659b9865b581",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_self_update_checksum_mismatch": "dc59e0341ef54c34",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_semver_order": "417250c0ee2ccd80",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_are_parsed_never_run": "277b932708c1a8ca",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_hold_no_secret": "4f7a8cf36eee45a4",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_start_stop_and_logs": "030345c5b5c90114",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_status": "372785075170f5c7",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_status_of_a_stopped_instance": "89ec8862e81d28dc",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_successful_upgrade": "6fd03929342f86bf",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_the_contract_check_catches_violations": "e20e770a82139076",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_the_copy_runs_without_network_on_the_old_image": "33cc49ba079f7761",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_the_launcher_stays_while_another_instance_uses_it": "9c91a3bca04f813d",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_uninstall_keeps_the_data": "540d2e6ebc89e0ed",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_up_to_date": "d35b07183af886d2",
+        "tests/contract/launcher/test_launcher_signature.py::test_check_and_rollback_do_not_verify": "e3926dbb940924c9",
+        "tests/contract/launcher/test_launcher_signature.py::test_explicit_override": "4559cbd05db84d4d",
+        "tests/contract/launcher/test_launcher_signature.py::test_failed_check_stops_install": "332d623687c9b739",
+        "tests/contract/launcher/test_launcher_signature.py::test_failed_check_stops_upgrade": "68c063024c377599",
+        "tests/contract/launcher/test_launcher_signature.py::test_identity_matches_the_install_page": "e62207f1b538553e",
+        "tests/contract/launcher/test_launcher_signature.py::test_install_script_passes_through_to_the_check": "3b0ca9d7d15c6cdf",
+        "tests/contract/launcher/test_launcher_signature.py::test_install_verifies_the_digest_before_pulling_it": "24fb802a294399ef",
+        "tests/contract/launcher/test_launcher_signature.py::test_no_cosign_no_change": "6d81ead37154f358",
+        "tests/contract/launcher/test_launcher_signature.py::test_override_is_for_one_command_only": "0d313cc977c8976b",
+        "tests/contract/launcher/test_launcher_signature.py::test_upgrade_checks_only_the_new_digest": "4c21dd8de28adcf7"
+      },
+      "text": "4804704dc5d1e7e7"
+    },
+    "LCH-017.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_run_flags_on_wslc": "3f065fe2da42271b"
+      },
+      "text": "f8f5b0bfd11a42c6"
+    },
+    "LCH-017.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_inspection_through_json_only": "aedf50cd5ad0f135"
+      },
+      "text": "3e48ecb36544637f"
+    },
+    "LCH-018.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_windows_paths": "1caeb3d00135e1e2"
+      },
+      "text": "05173bf39665c95d"
     },
     "LED-008.a": {
       "tests": {
@@ -5122,15 +5255,22 @@
     },
     "WWW-003.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_install_upgrade_remove_and_verify": "0ab0fa1ee2f41972"
+        "tests/devtools/test_site.py::test_install_upgrade_remove_and_verify": "2b6d90aa46ec6110"
       },
-      "text": "e5ba6b387d8ca0f5"
+      "text": "e4a3cd5245fec7a1"
     },
     "WWW-003.b": {
       "tests": {
         "tests/devtools/test_site.py::test_no_launcher_yet": "2d3fa63c508d60fe"
       },
       "text": "8bf1245fcd10f834"
+    },
+    "WWW-003.c": {
+      "tests": {
+        "tests/devtools/test_site.py::test_windows_preview_passes_the_channel": "5e66ff910409fcd9",
+        "tests/devtools/test_site.py::test_windows_with_wslc": "0af6d3c5313533f6"
+      },
+      "text": "02073cad1dc04f44"
     },
     "WWW-004.a": {
       "tests": {
@@ -5170,15 +5310,15 @@
     },
     "WWW-006.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_checksums_match_the_served_files": "8ed2860cc2f04789"
+        "tests/devtools/test_site.py::test_checksums_match_the_served_files": "70fefa84116826f1"
       },
-      "text": "5e0c6a19dcc0a581"
+      "text": "ebbcebd77a930ee4"
     },
     "WWW-006.b": {
       "tests": {
-        "tests/devtools/test_site.py::test_no_launcher_no_download": "9db85958f3505aab"
+        "tests/devtools/test_site.py::test_no_launcher_no_download": "ff4c138c16a58d2a"
       },
-      "text": "1f983b8d8b4882a1"
+      "text": "630742081efef1d2"
     },
     "WWW-007.a": {
       "tests": {

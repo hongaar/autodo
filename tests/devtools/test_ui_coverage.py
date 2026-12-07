@@ -227,6 +227,7 @@ NOT_PAGES = {
     "/setup": "Setup wizard card, unchanged",
     "/healthz": "Machine endpoint",
     "/jump.json": "Quick jump data",
+    "/mailboxes/find-host": "Data for the Proton Bridge preset on Mailboxes › Connect a mailbox (CON-013)",
     "/settings/recovery-key": "Recovery sheet while a new key waits, unchanged",
     "/tls/autodo-ca.pem": "File download",
     "/tls/autodo-ca.crt": "File download",
