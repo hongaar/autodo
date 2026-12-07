@@ -54,7 +54,7 @@ creates or changes the capability.
 | `sources/mt940` | SMT | living | 7 (change `ledger-mt940`) |
 | `accounting/reconciliation` | REC | living | 7 (change `reconcile-invoices`) |
 | `accounting/vat-reporting` | VAT | living | 7 (change `vat-return`) |
-| `finance/net-worth` | NW | planned | 8 |
+| `finance/net-worth` | NW | living | 7 (change `net-worth`) |
 | `platform/releases` | REL | living | 5b (ADR 0013) |
 | `platform/launcher` | LCH | living | 5b (ADR 0013) |
 | `site/website` | WWW | living | 5b (ADR 0013) |
