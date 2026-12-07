@@ -19,7 +19,7 @@ PURPOSE_DIGESTS = {
     "db": "133698d4149f9e30bdbe27ad3fcbe1ba",
     "objects": "63d276821336934ab33685963744e743",
     "names": "f651cf3d05748b508b8fb11c013b1a96",
-    "restic": "dc6de5265470a8491f04bf250dbf1235",
+    "cloud": "262ccce316bd31cfb9a5c29633f71ba9",
 }
 """The first 128 bits of SHA-256 of each purpose key derived from DATA_KEY."""
 
@@ -41,6 +41,7 @@ RECORDED_SLOT = Slot(
 @pytest.mark.spec("VLT-007.a")
 def test_purpose_keys_from_a_known_data_key() -> None:
     assert set(PURPOSES) == set(PURPOSE_DIGESTS)
+    assert "restic" not in PURPOSES  # no restic key is derived any more
     for purpose in PURPOSES:
         digest = hashlib.sha256(purpose_key(DATA_KEY, purpose)).hexdigest()[:32]
         assert digest == PURPOSE_DIGESTS[purpose], purpose

@@ -37,7 +37,7 @@ own certificate authority. It is set up from the browser with a one-time setup t
 ```bash
 docker build -f Containerfile --target runtime -t autodo:local .
 docker run -d --name autodo --restart unless-stopped -p 127.0.0.1:8443:8443 \
-  -v autodo-state:/state -v <backup folder>:/backup autodo:local
+  -v autodo-state:/state autodo:local
 docker logs autodo                  # the setup token and the CA fingerprint
 ```
 Then open https://localhost:8443/, follow the setup wizard, and keep the printed recovery sheet. See
@@ -51,8 +51,8 @@ Then open https://localhost:8443/, follow the setup wizard, and keep the printed
 - [docs/roadmap.md](docs/roadmap.md): where the roadmap lives
 - [docs/adr/](docs/adr/): decisions
 - [docs/runbooks/container.md](docs/runbooks/container.md): running, setting up and trusting the container
-- [docs/runbooks/backup.md](docs/runbooks/backup.md): the backup folder and the scheduled jobs
-- [docs/runbooks/restore.md](docs/runbooks/restore.md): disaster recovery and the quarterly drill
+- [docs/runbooks/cloud-storage.md](docs/runbooks/cloud-storage.md): cloud storage, the sync and the drill
+- [docs/runbooks/restore.md](docs/runbooks/restore.md): disaster recovery
 - [docs/runbooks/health.md](docs/runbooks/health.md): the health checks
 - [docs/runbooks/models.md](docs/runbooks/models.md): adding local and cloud models, workload policies, the egress log and scores
 - [docs/runbooks/release.md](docs/runbooks/release.md): versioning, channels and cutting a release (decision: [ADR 0013](docs/adr/0013-releases-and-distribution.md))
@@ -72,7 +72,7 @@ This project is spec-driven with [OpenSpec](https://github.com/Fission-AI/OpenSp
 | `/spec check` | Drift report: validation, uncovered scenarios, orphan tests, pending changes |
 
 ## Dev container (reference environment)
-CI runs every gate inside the dev container. It holds Python, uv, Node with the pinned OpenSpec, restic and
+CI runs every gate inside the dev container. It holds Python, uv, Node with the pinned OpenSpec and
 Playwright's Chromium, and the repository is the only thing mounted into it. It never sees the data, a secret
 store or a container runtime socket (ADR 0005, spec GRD-010). It needs docker or podman, and choosing
 between them is up to `AUTODO_CONTAINER_RUNTIME`.
@@ -98,7 +98,6 @@ Every reload restarts the server, which locks the vault again: log in again afte
 ## Developer setup on the host (Linux or WSL2)
 For quick local loops and for running Claude Code. The dev container is the reference environment.
 ```bash
-sudo apt-get install -y restic                      # backups (also needed by the tests)
 pipx install uv                                     # Python toolchain manager (installs Python 3.13 itself)
 uv sync                                             # app + dev dependencies into .venv
 npm ci                                              # installs the pinned OpenSpec
@@ -124,9 +123,9 @@ openspec update
 ```
 
 ## Disaster recovery
-See [docs/runbooks/restore.md](docs/runbooks/restore.md). In short: build the image, start it with an empty
-`/state` and the backup folder mounted, choose *Restore from a backup* in the setup wizard and enter the recovery
-key from the recovery sheet.
+Connect cloud storage (Proton Drive or Google Drive): it keeps an encrypted copy of your data off this
+computer. Restoring that copy on a new computer arrives with the next change; see
+[docs/runbooks/restore.md](docs/runbooks/restore.md).
 
 ## Licence
 autodo is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a

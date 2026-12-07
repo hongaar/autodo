@@ -1,8 +1,10 @@
-"""The setup wizard: token, choice, machine, first user, recovery sheet, or restore (design D7).
+"""The setup wizard: token, machine, first user, recovery sheet, then cloud storage (CFG-001).
 
 Wizard state lives in memory, keyed by a cookie that is issued once the setup token is accepted.
 A post that doesn't match the current step is sent back to it and stores nothing (CFG-001.c).
-Nothing is written to ``/state`` until the recovery sheet is confirmed (CFG-001.b).
+Nothing is written to ``/state`` until the recovery sheet is confirmed (CFG-001.b). The fifth
+step, cloud storage, runs logged in at ``/welcome/cloud`` (cloud_pages), since connecting needs
+the vault.
 """
 
 import secrets
@@ -15,23 +17,22 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from autodo import backups, setup
+from autodo import setup
 from autodo.adapters.setup_token import SetupToken, Verdict
 from autodo.adapters.web.app import Web, logged_in
 from autodo.core import auth, vault
 from autodo.core.vault import NewVault
-from autodo.instance import LoginFailed, LoginLocked
 
 WIZARD_COOKIE = "__Host-autodo_setup"
 SETUP_INVALID = "That setup token is not valid. Use the latest one in the container log."
 SETUP_LOCKED = "Too many wrong setup tokens. Try again later."
 WRONG_GROUP = "That is not the last group of the recovery key. Check the sheet and try again."
-STEPS = ("choose", "machine", "user", "sheet", "restore")
+STEPS = ("machine", "user", "sheet")
 
 
 @dataclass
 class Wizard:
-    step: str = "choose"
+    step: str = "machine"
     name: str = ""
     storage: str = ""
     user: str = ""
@@ -62,10 +63,6 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         request: Request, wizard: Wizard, code: int = 200, message: str | None = None
     ) -> Response:
         values: dict[str, object] = {"wizard": wizard, "message": message}
-        if wizard.step == "machine":
-            values["default_storage"] = instance.paths.default_storage
-        if wizard.step == "restore":
-            values["suggested"] = instance.options.backup_mount
         if wizard.step == "sheet" and wizard.new is not None:
             values["sheet"] = sheet(wizard.new, wizard.name, wizard.created)
         return web.render(request, f"setup_{wizard.step}.html", code, **values)
@@ -104,28 +101,14 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         )
         return response
 
-    @app.post("/setup/choose")
-    def choose(request: Request, mode: Annotated[str, Form()] = "") -> Response:  # pyright: ignore[reportUnusedFunction]
-        gone()
-        found = step_of(request, "choose")
-        if found is None or mode not in ("new", "restore"):
-            return back_to_start()
-        found[1].step = "machine" if mode == "new" else "restore"
-        return back_to_start()
-
     @app.post("/setup/back")
     def back(request: Request) -> Response:  # pyright: ignore[reportUnusedFunction]
         gone()
         found = current(request)
         if found is not None:
             wizard = found[1]
-            previous = {
-                "machine": "choose",
-                "restore": "choose",
-                "user": "machine",
-                "sheet": "user",
-            }
-            wizard.step = previous.get(wizard.step, "choose")
+            previous = {"user": "machine", "sheet": "user"}
+            wizard.step = previous.get(wizard.step, "machine")
             wizard.new = None  # passwords and keys are never kept when going back
         return back_to_start()
 
@@ -194,35 +177,7 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
             wizards.pop(key, None)
         token.clear()
         session = instance.sessions.start(wizard.user)
-        response = logged_in(session)
-        response.delete_cookie(
-            WIZARD_COOKIE, path="/", secure=True, httponly=True, samesite="strict"
-        )
-        return response
-
-    @app.post("/setup/restore")
-    def restore(  # pyright: ignore[reportUnusedFunction]
-        request: Request,
-        folder: Annotated[str, Form()] = "",
-        recovery_key: Annotated[str, Form()] = "",
-    ) -> Response:
-        gone()
-        found = step_of(request, "restore")
-        if found is None:
-            return back_to_start()
-        key, wizard = found
-        try:
-            backups.restore(instance, folder, recovery_key)
-        except LoginLocked:
-            return page(request, wizard, 429, "Too many wrong recovery keys. Try again later.")
-        except LoginFailed:
-            return page(request, wizard, 401, "That recovery key does not open this backup.")
-        except backups.RestoreFailed as exc:
-            return page(request, wizard, 400, str(exc))
-        with lock:
-            wizards.pop(key, None)
-        token.clear()
-        response = RedirectResponse("/login?done=restored", status_code=303)
+        response = logged_in(session, "/welcome/cloud")
         response.delete_cookie(
             WIZARD_COOKIE, path="/", secure=True, httponly=True, samesite="strict"
         )

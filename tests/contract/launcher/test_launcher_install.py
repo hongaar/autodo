@@ -133,25 +133,28 @@ def test_no_release_on_the_channel_yet(host: Host) -> None:
 
 @pytest.mark.spec("LCH-003.b")
 def test_options_are_applied_and_kept(host: Host) -> None:
-    backup = host.tmp / "b"
-    backup.mkdir()
     host.runtime("docker").releases(("1.0.0", "stable"), ("1.1.0-rc.1", "next"))
-    result = host.run(
-        "install", "--channel", "next", "--port", "9443", "--lan", "--backup", str(backup)
-    )
+    result = host.run("install", "--channel", "next", "--port", "9443", "--lan")
     assert result.returncode == 0, result.stderr
     run = next(c for c in host.calls() if c[0] == "run")
     assert run[run.index("-p") + 1] == "9443:8443"
-    assert f"{backup}:/backup" in run
+    assert run.count("-v") == 1 and "autodo-state:/state" in run
     assert run[-1] == ref("1.1.0-rc.1")
     settings = host.settings()
-    assert (settings["channel"], settings["port"], settings["lan"], settings["backup"]) == (
-        "next",
-        "9443",
-        "1",
-        str(backup),
-    )
+    assert (settings["channel"], settings["port"], settings["lan"]) == ("next", "9443", "1")
+    assert "backup" not in settings
     assert "https://localhost:9443/" in result.stdout
+
+
+@pytest.mark.spec("LCH-003.b")
+def test_backup_option_is_gone(host: Host) -> None:
+    backup = host.tmp / "b"
+    backup.mkdir()
+    host.runtime("docker").releases(("1.0.0", "stable"))
+    result = host.run("install", "--backup", str(backup), AUTODO_INSTANCE="autodo-test")
+    assert result.returncode != 0
+    assert "--backup is gone" in result.stderr and "Cloud storage" in result.stderr
+    assert host.calls() == []
 
 
 @pytest.mark.spec("LCH-003.b")
@@ -161,8 +164,6 @@ def test_options_are_applied_and_kept(host: Host) -> None:
         (("--channel", "beta"), "stable or next"),
         (("--port", "80a"), "must be a number"),
         (("--port", "70000"), "between 1 and 65535"),
-        (("--backup", "relative/dir"), "absolute path"),
-        (("--backup", "/does/not/exist"), "is not a folder"),
         (("--wat",), "unknown option"),
     ],
 )

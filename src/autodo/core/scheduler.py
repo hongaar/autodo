@@ -8,12 +8,14 @@ from datetime import datetime, timedelta
 from autodo.ports.jobs import JOBS
 
 INTERVALS: dict[str, timedelta] = {
-    "backup": timedelta(hours=24),
-    "backup-check": timedelta(days=7),
-    "drill": timedelta(days=30),
     "memory-update": timedelta(hours=24),
     "deadlines": timedelta(hours=24),
 }
+CLOUD_INTERVALS: dict[str, timedelta] = {
+    "sync": timedelta(minutes=15),
+    "drill": timedelta(days=30),
+}
+"""Due only while cloud storage is connected (CTR-006, STO-008, STO-011)."""
 DEADLINES_JOB = "deadlines"
 """Gives deadlines that came up their todo, and settles replaced ones (TSK-003, TSK-005)."""
 SWEEP_JOB = "mail-sweep"

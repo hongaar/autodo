@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from autodo.adapters.llm.fake import FakeFactory
-from autodo.backups import BackupService
+from autodo.cloud import CloudService
 from autodo.health import HealthService
 from autodo.instance import Instance
 from tests.fixtures.html import attr, one, select, text, texts
@@ -85,17 +85,17 @@ def test_getting_started_on_a_fresh_instance(site: Site) -> None:
     ]
     assert sections[0] == "getting-started"
     steps = {attr(s, "data-step"): s for s in select(page, "[data-step]")}
-    assert list(steps) == ["model", "area", "backup", "mailbox"]
+    assert list(steps) == ["model", "area", "cloud", "mailbox"]
     assert attr(steps["model"], "data-done") == "true"
     for key, href in (
         ("area", "/scopes#new-scope"),
-        ("backup", "/settings/backups#backup"),
+        ("cloud", "/settings/cloud#cloud"),
         ("mailbox", "/mailboxes#add"),
     ):
         assert attr(steps[key], "data-done") == "false"
         assert attr(one(steps[key], "a"), "href") == href
     attention = one(page, "[data-section=attention]")
-    assert select(attention, "[data-kind=backup]")
+    assert select(attention, "[data-kind=cloud]")
 
 
 @pytest.mark.spec("UIX-014.b")
@@ -103,7 +103,7 @@ def test_getting_started_is_gone_once_set_up(site: Site, monkeypatch: pytest.Mon
     site.logged_in()
     add_model(site)
     site.instance.scopes.add_scope("alex", "Household", None)
-    monkeypatch.setattr(BackupService, "target", lambda _self: Path("/backup"))  # pyright: ignore[reportUnknownLambdaType]
+    monkeypatch.setattr(CloudService, "connected", lambda _self: True)  # pyright: ignore[reportUnknownLambdaType]
     page = site.logged_in().get("/").text
     assert not select(page, "[data-section=getting-started]")
     assert "Getting started" not in texts(page, "h2")

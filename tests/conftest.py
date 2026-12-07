@@ -1,7 +1,7 @@
-"""Test-wide safety: no test can reach a real secret store, GPG home, backup or network (P2).
+"""Test-wide safety: no test can reach a real secret store, GPG home, cloud storage or network (P2).
 
 Every test gets ``GNUPGHOME`` and ``PASSWORD_STORE_DIR`` pointing at empty temporary folders,
-and no restic credentials or repository from the environment. Sockets may only connect to
+and no Proton Drive CLI settings from the environment. Sockets may only connect to
 loopback addresses, so no test can reach a real LLM provider or any other host (LLM-011.b).
 """
 
@@ -16,16 +16,15 @@ from typing import Any
 
 import pytest
 
-# Tests read and write local times (restic keeps snapshots by local day), so they run in UTC on
+# Tests read and write local times, so they run in UTC on
 # every machine and in every xdist worker, whatever the host's timezone is.
 os.environ["TZ"] = "UTC"
 if hasattr(time, "tzset"):  # not on Windows (the launcher twin's CI job)
     time.tzset()
 
-# Slow tests (restic, a real browser) are left out of the fast gate (`tools.gate --fast`).
+# Slow tests (a real browser, real containers) are left out of the fast gate (`tools.gate --fast`).
 SLOW_PATHS = (
     "tests/e2e/",
-    "tests/integration/test_backup.py",
     "tests/integration/test_upgrade_script.py",
 )
 
@@ -73,11 +72,8 @@ def _isolate_secrets(
     monkeypatch.setenv("GNUPGHOME", str(isolated / "gnupg"))
     monkeypatch.setenv("PASSWORD_STORE_DIR", str(isolated / "password-store"))
     for var in (
-        "RESTIC_PASSWORD",
-        "RESTIC_PASSWORD_FILE",
-        "RESTIC_PASSWORD_COMMAND",
-        "RESTIC_REPOSITORY",
-        "RESTIC_REPOSITORY_FILE",
+        "PROTON_DRIVE_CREDENTIALS_STORE",
+        "PROTON_DRIVE_CACHE_DIR",
         "PASSWORD_STORE_GPG_OPTS",
     ):
         monkeypatch.delenv(var, raising=False)

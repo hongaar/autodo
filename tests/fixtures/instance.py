@@ -43,6 +43,10 @@ def options(**kwargs: object) -> Options:
     from tests.fixtures.ocr import FakeOcr
 
     kwargs.setdefault("ocr_engine", FakeOcr())
+    if "cloud_drivers" not in kwargs:
+        from tests.fixtures.cloud import default_drivers
+
+        kwargs["cloud_drivers"] = default_drivers()
     return Options(kdf=FAST_KDF, **kwargs)  # type: ignore[arg-type]
 
 

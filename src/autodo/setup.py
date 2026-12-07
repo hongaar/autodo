@@ -29,10 +29,16 @@ class SetupRejected(Exception):
     """A wizard input that may not be used. The message is user-facing."""
 
 
-def storage_folder(instance: Instance, text: str) -> Path:
-    """The chosen backend folder, ``/state/storage`` when left empty (STO-002.a, STO-002.b)."""
+def storage_folder(instance: Instance, text: str = "") -> Path:
+    """Always ``/state/storage``, in the instance's volume; any other folder is refused
+    (STO-002.a, STO-002.b)."""
+    folder = instance.paths.default_storage
     cleaned = text.strip()
-    folder = instance.paths.default_storage if not cleaned else Path(cleaned)
+    if cleaned and Path(cleaned) != folder:
+        raise SetupRejected(
+            f"autodo always keeps its data in its own volume, at {folder}; "
+            "no other storage folder can be chosen"
+        )
     try:
         check_folder(folder)
     except FolderRejected as exc:

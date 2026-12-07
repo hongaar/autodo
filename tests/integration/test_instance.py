@@ -50,8 +50,8 @@ def test_locked_after_a_restart_and_no_key_on_disk(claimed: Claimed) -> None:
     keys = claimed.instance.keys
     instance = reopen(claimed)
     assert not instance.unlocked
-    secrets = [keys.data_key, keys.db, keys.objects, keys.names]
-    needles = [*secrets, *(s.hex().encode() for s in secrets), keys.restic_password.encode()]
+    secrets = [keys.data_key, keys.db, keys.objects, keys.names, keys.cloud]
+    needles = [*secrets, *(s.hex().encode() for s in secrets)]
     storage = instance.settings.storage.path
     for path in _all_files(instance.paths.root, storage):
         data = path.read_bytes()
@@ -116,26 +116,15 @@ def test_default_storage_folder_is_private(claimed: Claimed) -> None:
 
 
 @pytest.mark.spec("STO-002.b")
-def test_unusable_folders_are_refused(tmp_path: Path) -> None:
+def test_other_folders_are_refused(tmp_path: Path) -> None:
     instance = new_instance(tmp_path / "state")
-    repo = tmp_path / "repo"
-    (repo / ".git").mkdir(parents=True)
-    read_only = tmp_path / "ro"
-    read_only.mkdir()
-    read_only.chmod(0o500)
-    cases = {"relative/folder": "not an absolute path", str(repo / "data"): "git worktree"}
-    import os
-
-    if os.getuid() != 0:
-        cases[str(read_only / "data")] = "cannot be written"
-    try:
-        for text, reason in cases.items():
-            with pytest.raises(setup.SetupRejected, match=reason):
-                setup.storage_folder(instance, text)
-    finally:
-        read_only.chmod(0o700)
+    for text in ("relative/folder", str(tmp_path / "mnt" / "data"), "/backup"):
+        with pytest.raises(setup.SetupRejected, match="always keeps its data in its own volume"):
+            setup.storage_folder(instance, text)
+    assert setup.storage_folder(instance, "") == tmp_path / "state" / "storage"
+    assert setup.storage_folder(instance, str(tmp_path / "state" / "storage"))
     assert not (tmp_path / "state" / "instance.json").exists()
-    assert not (repo / "data").exists()
+    assert not (tmp_path / "mnt").exists()
 
 
 @pytest.mark.spec("STO-002.c")
@@ -151,9 +140,9 @@ def test_interrupted_puts_leave_no_temporary_files(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("STO-004.a")
-def test_locked_instance_finds_its_vault_in_a_chosen_folder(tmp_path: Path) -> None:
-    folder = tmp_path / "mnt" / "autodo-storage"
-    claimed = claim(tmp_path / "state", storage=folder)
+def test_locked_instance_finds_its_vault_in_the_volume(tmp_path: Path) -> None:
+    folder = tmp_path / "state" / "storage"
+    claimed = claim(tmp_path / "state")
     assert (folder / vault.HEADER_NAME).is_file()
     instance = reopen(claimed)
     assert instance.settings.storage.path == folder

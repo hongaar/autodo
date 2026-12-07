@@ -8,6 +8,7 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   {% if viewer and panel %}<script src="/static/chat_boot.js"></script>{% endif %}
   <script src="/static/app.js" defer></script>
+  {% block head %}{% endblock %}
 </head>
 <body>
 {% if viewer %}

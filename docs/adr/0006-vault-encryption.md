@@ -76,3 +76,10 @@ Option 3.
 - **The `SecretStore` port** is removed with the `pass` adapter, because nothing stores a secret yet. The only
   secret in step 1, restic's password, is derived from the data key. Step 2 brings a vault table for secrets
   with the first API key.
+
+## Amendment (2026-12-07, change `storage-drivers-sync`)
+- **Purpose keys:** `restic` is no longer derived; a `cloud` purpose key seals the cloud storage driver's
+  credentials in `/state/cloud/credentials.enc` (VLT-007.a, ADR 0017).
+- **Header copy:** the cloud folder's `vault.json` replaces the copy next to the backups (STO-007.c).
+- **Helper programs:** a program that only reads a secret from a file gets it in a memory-backed folder readable by
+  the app user only, removed after the call (the Proton Drive CLI session, VLT-004.a).

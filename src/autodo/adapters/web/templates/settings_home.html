@@ -19,7 +19,7 @@
     {% elif link.key == "users" %}{% call page(link) %}{{ users | map(attribute="name") | join(", ") }}{% endcall %}
     {% elif link.key == "connections" %}{% call page(link) %}{% for c in connections %}{{ c.name }} {{ model_state(c) }}{% if not loop.last %} · {% endif %}{% else %}None yet. The assistant needs one before it can do anything.{% endfor %}{% endcall %}
     {% elif link.key == "mailboxes" %}{% call page(link) %}{% for r in mailboxes %}{{ r.connection.name }} {{ r.state }}{% if not loop.last %} · {% endif %}{% else %}None yet{% endfor %}{% endcall %}
-    {% elif link.key == "backups" %}{% call page(link) %}{% if not target %}No backup yet: no backup folder is set{% elif last_backup %}Last backup {{ last_backup }}{% else %}No backup yet{% endif %}{% endcall %}
+    {% elif link.key == "cloud" %}{% call page(link) %}{% if not cloud %}No cloud storage connected{% elif last_sync %}{{ cloud }} · last synced {{ last_sync }}{% else %}{{ cloud }} · not synced yet{% endif %}{% endcall %}
     {% elif link.key == "audit" %}{% call page(link) %}Who changed what, and when{% endcall %}
     {% elif link.key == "computer" %}{% call page(link) %}{{ viewer.instance_name }} · {% if settings.lan %}phones and laptops at home can open autodo{% else %}only this computer can open autodo{% endif %}{% endcall %}
     {% elif link.key == "tls" %}{% call page(link) %}For phones and laptops at home{% endcall %}

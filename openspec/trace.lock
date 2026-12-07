@@ -389,134 +389,6 @@
       },
       "text": "dbc9fd5ef53b3627"
     },
-    "BAK-001.a": {
-      "tests": {
-        "tests/integration/test_backup.py::test_initialising_the_repository": "ed07057ad2d39c60",
-        "tests/integration/test_backup.py::test_reopened_instance_keeps_its_target": "689716d06d0078fd"
-      },
-      "text": "414fe8ac67323c91"
-    },
-    "BAK-001.b": {
-      "tests": {
-        "tests/integration/test_backup.py::test_no_target_set": "b146814207187e23"
-      },
-      "text": "eba2dbf6b373177c"
-    },
-    "BAK-001.c": {
-      "tests": {
-        "tests/integration/web/test_users_settings.py::test_mounted_backup_folder_is_suggested": "c5eadad9e6115c8f"
-      },
-      "text": "538e28e626d69e26"
-    },
-    "BAK-001.d": {
-      "tests": {
-        "tests/integration/test_backup.py::test_a_repository_of_another_vault": "97686afe71451919"
-      },
-      "text": "94b1e34d4d29c940"
-    },
-    "BAK-002.a": {
-      "tests": {
-        "tests/integration/test_backup.py::test_consistent_copy_while_the_instance_writes": "7b32a8bb1bea5a7f"
-      },
-      "text": "4695b627fa0cc1e1"
-    },
-    "BAK-002.b": {
-      "tests": {
-        "tests/integration/test_backup.py::test_manifest_contents": "6712dd3de00034bc"
-      },
-      "text": "41ccdef138d2ef0b"
-    },
-    "BAK-003.a": {
-      "tests": {
-        "tests/integration/test_backup.py::test_what_a_snapshot_contains": "4dc4f761ad1795dd"
-      },
-      "text": "3583da066a7ec08e"
-    },
-    "BAK-003.b": {
-      "tests": {
-        "tests/integration/test_backup.py::test_the_password_is_not_exposed": "936f600a1fa62408"
-      },
-      "text": "4d09cc839f4d2c2f"
-    },
-    "BAK-004.a": {
-      "tests": {
-        "tests/integration/test_backup.py::test_retention_policy_is_applied": "2e2276016c5060a5"
-      },
-      "text": "6bb1ddccce09ec08"
-    },
-    "BAK-005.a": {
-      "tests": {
-        "tests/integration/test_backup.py::test_a_complete_restore_verifies": "fe3e6430f0858825"
-      },
-      "text": "ded67350c9579dea"
-    },
-    "BAK-005.b": {
-      "tests": {
-        "tests/integration/test_backup.py::test_a_damaged_restore_fails": "f386ec40d1e638fc",
-        "tests/unit/test_backup_core.py::test_each_difference_is_reported": "bc746ed9bf9c71a5"
-      },
-      "text": "13f41b26a48f3aa6"
-    },
-    "BAK-006.a": {
-      "tests": {
-        "tests/integration/test_backup.py::test_a_successful_drill": "aa26bd83e819c223"
-      },
-      "text": "e5a257606a74f11a"
-    },
-    "BAK-006.b": {
-      "tests": {
-        "tests/integration/test_backup.py::test_a_damaged_repository_fails_the_drill": "23f6b16f94a6feae"
-      },
-      "text": "ba628b4e78f609db"
-    },
-    "BAK-007.a": {
-      "tests": {
-        "tests/integration/web/test_warnings.py::test_backup_too_old_or_missing": "7ed7d7bc4b65c217",
-        "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
-        "tests/integration/web/test_warnings.py::test_warnings_only_on_home": "b2210c40ec562688",
-        "tests/unit/test_backup_core.py::test_backup_too_old_or_missing": "29006723ce29fbf7"
-      },
-      "text": "3007b622fdaaf819"
-    },
-    "BAK-007.b": {
-      "tests": {
-        "tests/integration/web/test_warnings.py::test_drill_failed_or_overdue": "4dec13a53dcff98a",
-        "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
-        "tests/unit/test_backup_core.py::test_drill_failed_or_overdue": "272cdbb3f56fee71"
-      },
-      "text": "cb927f2ce2c1a3ba"
-    },
-    "BAK-007.c": {
-      "tests": {
-        "tests/integration/web/test_warnings.py::test_everything_fresh": "88ba26baee62f9b2",
-        "tests/unit/test_backup_core.py::test_everything_fresh_means_no_warnings": "af8f8273def7334c"
-      },
-      "text": "95e2909c3edd590e"
-    },
-    "BAK-008.a": {
-      "tests": {
-        "tests/integration/test_backup.py::test_the_header_copy_follows_the_header": "63c2bbb0d3cd324e"
-      },
-      "text": "75c6601a6d28e439"
-    },
-    "BAK-009.a": {
-      "tests": {
-        "tests/integration/test_backup.py::test_restoring_on_a_new_machine": "042556737496f043"
-      },
-      "text": "3124bf47894991df"
-    },
-    "BAK-009.b": {
-      "tests": {
-        "tests/integration/test_backup.py::test_wrong_key_or_damaged_backup": "d92923bb19f1e15e"
-      },
-      "text": "9c895eccfcdbed39"
-    },
-    "BAK-009.c": {
-      "tests": {
-        "tests/integration/test_backup.py::test_storage_folder_must_be_free": "29020a3461fee5d1"
-      },
-      "text": "34f7eb7fe1641093"
-    },
     "BRF-001.a": {
       "tests": {
         "tests/integration/web/test_assistant_pages.py::test_an_empty_briefing": "fb291c7da297cb07"
@@ -634,10 +506,10 @@
     },
     "CFG-001.a": {
       "tests": {
-        "tests/e2e/test_setup_browser.py::test_a_fresh_instance_is_set_up_in_the_browser": "12a35024eb0153be",
-        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "cca78669a5bce098"
+        "tests/e2e/test_setup_browser.py::test_a_fresh_instance_is_set_up_in_the_browser": "34e6aba6ae38266f",
+        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "78844ddd1420b94a"
       },
-      "text": "e733326183658ced"
+      "text": "a70d84f50f7ab0ef"
     },
     "CFG-001.b": {
       "tests": {
@@ -647,15 +519,9 @@
     },
     "CFG-001.c": {
       "tests": {
-        "tests/integration/web/test_runtime_web.py::test_steps_cannot_be_skipped": "e6691a67efc57453"
+        "tests/integration/web/test_runtime_web.py::test_steps_cannot_be_skipped": "69412ec4df988150"
       },
       "text": "e4522c109b9241d1"
-    },
-    "CFG-002.a": {
-      "tests": {
-        "tests/integration/web/test_runtime_web.py::test_setup_or_restore_is_offered": "be368212aaaf6a80"
-      },
-      "text": "815d72423d9d469a"
     },
     "CFG-003.a": {
       "tests": {
@@ -675,25 +541,29 @@
       },
       "text": "07be00a456c00302"
     },
-    "CFG-004.a": {
-      "tests": {
-        "tests/integration/test_backup.py::test_initialising_the_repository": "ed07057ad2d39c60",
-        "tests/integration/web/test_users_settings.py::test_setting_the_target_on_the_page": "c2999bb400c1488d"
-      },
-      "text": "9d2794ba605492e3"
-    },
-    "CFG-004.b": {
-      "tests": {
-        "tests/integration/test_backup.py::test_unsafe_targets_are_refused": "358f9ed5ba8d66ca",
-        "tests/integration/web/test_users_settings.py::test_unsafe_target_on_the_page": "ae58a9306ba63e12"
-      },
-      "text": "503b3af3c16b8cf2"
-    },
     "CFG-005.a": {
       "tests": {
-        "tests/integration/web/test_ui.py::test_settings_show_their_state": "d3ad49b6a217a194"
+        "tests/integration/web/test_ui.py::test_settings_show_their_state": "4f13847a23239396"
       },
-      "text": "0e403ead798a3c2b"
+      "text": "fd199b99712c52bb"
+    },
+    "CFG-006.a": {
+      "tests": {
+        "tests/integration/web/test_cloud_pages.py::test_connecting_from_the_page": "16c7f730dce739c4"
+      },
+      "text": "919829b4518b77a5"
+    },
+    "CFG-006.b": {
+      "tests": {
+        "tests/integration/web/test_cloud_pages.py::test_one_driver_at_a_time": "100a396b97e295f2"
+      },
+      "text": "ef2f49b912b15072"
+    },
+    "CFG-006.c": {
+      "tests": {
+        "tests/integration/web/test_cloud_pages.py::test_the_old_address_still_works": "36d8fa9f42f2f316"
+      },
+      "text": "b95bf7c5f418474d"
     },
     "CHT-001.a": {
       "tests": {
@@ -1187,27 +1057,6 @@
       },
       "text": "eb2c3c6540dd6b46"
     },
-    "CTR-001.a": {
-      "tests": {
-        "tests/devtools/test_image_contract.py::test_each_broken_rule_is_named": "4b6cd5dd1274f784",
-        "tests/devtools/test_image_contract.py::test_good_stage_and_repository_containerfile_pass": "8f4e4b3dd63a33a0",
-        "tests/devtools/test_image_contract.py::test_missing_runtime_stage": "220b4d46a13acf41"
-      },
-      "text": "b8f12c78e0043f74"
-    },
-    "CTR-001.b": {
-      "tests": {
-        "tests/devtools/test_image_contract.py::test_restic_must_be_pinned_and_verified": "8f246649401d284d",
-        "tests/devtools/test_image_contract.py::test_restic_must_be_present": "2ff7048b0790ba6e"
-      },
-      "text": "84d8324ee0633331"
-    },
-    "CTR-001.c": {
-      "tests": {
-        "tests/devtools/test_image_contract.py::test_development_tools_and_secrets_are_refused": "e72eb7d2fa36c3b7"
-      },
-      "text": "26f7771fb9f26794"
-    },
     "CTR-002.a": {
       "tests": {
         "tests/integration/test_run.py::test_start_up": "12f04502321945e1"
@@ -1234,16 +1083,16 @@
     },
     "CTR-003.c": {
       "tests": {
-        "tests/integration/test_container_storage.py::test_data_inside_a_worktree_is_refused": "77ba9c359fd80acf"
+        "tests/integration/test_container_storage.py::test_data_inside_a_worktree_is_refused": "c47e95c042e248d8"
       },
-      "text": "8f3749f00f22ff9a"
+      "text": "fd515d4e4d391f7c"
     },
     "CTR-003.d": {
       "tests": {
-        "tests/integration/test_container_storage.py::test_unmounted_optional_folders_are_ignored": "4cb8c82d1ae9db0b",
-        "tests/integration/test_container_storage.py::test_valid_storage_passes": "aabf4ca97e723ccd"
+        "tests/integration/test_container_storage.py::test_leftover_backup_and_shared_mounts_are_ignored": "a29c6a49ee285caa",
+        "tests/integration/test_container_storage.py::test_valid_storage_passes": "63c558f92c75bd50"
       },
-      "text": "d042b198c9acdc93"
+      "text": "ce30e223224a41ef"
     },
     "CTR-004.a": {
       "tests": {
@@ -1287,34 +1136,34 @@
     },
     "CTR-006.a": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_intervals": "531147abdd062ba1",
-        "tests/integration/test_scheduler.py::test_jobs_run_on_schedule": "526fac6c4bea6a87"
+        "tests/integration/test_scheduler.py::test_intervals": "16506fb74dbdb975",
+        "tests/integration/test_scheduler.py::test_jobs_run_on_schedule": "3cfe82590fadd4ff"
       },
-      "text": "60ae51ff62c966a8"
+      "text": "7061f883ab471321"
     },
     "CTR-006.b": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_catch_up_after_a_stop_starts_after_the_login": "258d1de724db5b11"
+        "tests/integration/test_scheduler.py::test_catch_up_after_a_stop_starts_after_the_login": "c63b45a49c9aef8f"
       },
-      "text": "160482b990633d2f"
+      "text": "4476e512552b79e2"
     },
     "CTR-006.c": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_shutdown_interrupts_a_running_job": "9b8dd7ea543b25a0"
+        "tests/integration/test_scheduler.py::test_shutdown_interrupts_a_running_job": "1b1120b32ca185ce"
       },
-      "text": "325c7e6885c3f558"
+      "text": "6527e44113b940e3"
     },
     "CTR-006.d": {
       "tests": {
-        "tests/integration/test_backup.py::test_the_password_is_not_exposed": "936f600a1fa62408"
+        "tests/integration/test_cloud_sync.py::test_proton_sync_takes_its_session_from_the_vault": "f5b1ea1bc54148e7"
       },
-      "text": "5d4cdb425fbca58a"
+      "text": "a0e5903a66fe347e"
     },
     "CTR-006.e": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_nothing_runs_while_locked": "9af8b8f343a8dc66"
+        "tests/integration/test_scheduler.py::test_nothing_runs_while_locked": "359a66bb7d24038e"
       },
-      "text": "e97ddff0bab02eb7"
+      "text": "d3514890694c8117"
     },
     "CTR-006.f": {
       "tests": {
@@ -1356,9 +1205,9 @@
     },
     "CTR-008.c": {
       "tests": {
-        "tests/e2e/test_setup_browser.py::test_a_fresh_instance_is_set_up_in_the_browser": "12a35024eb0153be",
-        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "cca78669a5bce098",
-        "tests/integration/web/test_runtime_web.py::test_setup_applies_the_user_rules": "7d788e839d1f2f91"
+        "tests/e2e/test_setup_browser.py::test_a_fresh_instance_is_set_up_in_the_browser": "34e6aba6ae38266f",
+        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "78844ddd1420b94a",
+        "tests/integration/web/test_runtime_web.py::test_setup_applies_the_user_rules": "4bbf531d3e93af0f"
       },
       "text": "adf9150f4df1ef91"
     },
@@ -1381,6 +1230,27 @@
         "tests/integration/web/test_runtime_web.py::test_existing_vault_means_no_setup": "29dc5f049a9c08d2"
       },
       "text": "8e43cf123870d1c7"
+    },
+    "CTR-009.a": {
+      "tests": {
+        "tests/devtools/test_image_contract.py::test_each_broken_rule_is_named": "4b6cd5dd1274f784",
+        "tests/devtools/test_image_contract.py::test_good_stage_and_repository_containerfile_pass": "8f4e4b3dd63a33a0",
+        "tests/devtools/test_image_contract.py::test_missing_runtime_stage": "220b4d46a13acf41"
+      },
+      "text": "6e53993b3243c051"
+    },
+    "CTR-009.b": {
+      "tests": {
+        "tests/devtools/test_image_contract.py::test_the_proton_cli_must_be_pinned_and_verified": "e19b39eb30e7046d",
+        "tests/devtools/test_image_contract.py::test_the_proton_cli_must_be_present_and_restic_gone": "ceccca076e8996b2"
+      },
+      "text": "964063eb8a95eefe"
+    },
+    "CTR-009.c": {
+      "tests": {
+        "tests/devtools/test_image_contract.py::test_development_tools_and_secrets_are_refused": "e72eb7d2fa36c3b7"
+      },
+      "text": "e112844e0ac9f7d0"
     },
     "DEV-001.a": {
       "tests": {
@@ -1630,7 +1500,7 @@
     },
     "GRD-011.b": {
       "tests": {
-        "tests/devtools/test_publishing_guardrails.py::test_bundled_version_bump_without_a_notice_fails": "ccfcbbfaaa151aed",
+        "tests/devtools/test_publishing_guardrails.py::test_bundled_version_bump_without_a_notice_fails": "ab28bfaf7b34100b",
         "tests/devtools/test_publishing_guardrails.py::test_new_dependency_without_a_notice_fails": "fe751ae92a2e2904"
       },
       "text": "4c67ab7f7f1d674b"
@@ -1663,52 +1533,52 @@
     },
     "HLT-004.a": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_backup_not_configured_or_stale_fails": "44fb28c37c3a059b"
+        "tests/unit/test_health_rules.py::test_not_connected_or_stale_fails": "6f73c25e3ff70336"
       },
-      "text": "ee79fa9b088b9dd3"
+      "text": "e8dc6e1d5afc8a5f"
     },
     "HLT-004.b": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_drill_failed_fails_and_overdue_warns": "cfcb730c7130ad4e"
+        "tests/unit/test_health_rules.py::test_drill_failed_fails_and_overdue_warns": "119376bac80955a7"
       },
-      "text": "3eed1d0a9b15d6ed"
+      "text": "2e06203178e8fbd5"
     },
     "HLT-004.c": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "dcd796b80d8a2b3d"
+        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "8c207335dcc31882"
       },
-      "text": "c7fd7e9fc3451dd0"
+      "text": "4741dcfbe94f82af"
     },
     "HLT-004.d": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_all_fresh_is_ok": "60321daa2725dbf2"
+        "tests/unit/test_health_rules.py::test_all_fresh_is_ok": "5e6daa53c8d0e76d"
       },
-      "text": "87cb0b2bf358cf0f"
+      "text": "75ad77901de5e1f2"
     },
     "HLT-006.a": {
       "tests": {
-        "tests/integration/test_health_service.py::test_disk_space_measures_state_storage_and_target": "b09217a1607f96a8",
+        "tests/integration/test_health_service.py::test_disk_space_measures_state": "e69e0d155db356d3",
         "tests/unit/test_health_rules.py::test_nearly_full_fails": "bbbc3df7e96c10ed"
       },
-      "text": "fcc7bb511a19b576"
+      "text": "18991d4283e39946"
     },
     "HLT-006.b": {
       "tests": {
         "tests/unit/test_health_rules.py::test_running_low_warns": "8c9a0c6fb08db764"
       },
-      "text": "e77a0f67935a1fcb"
+      "text": "f703cf03a3146384"
     },
     "HLT-006.c": {
       "tests": {
-        "tests/integration/test_health_service.py::test_disk_space_measures_state_storage_and_target": "b09217a1607f96a8",
+        "tests/integration/test_health_service.py::test_disk_space_measures_state": "e69e0d155db356d3",
         "tests/unit/test_health_rules.py::test_enough_space_is_ok_and_lists_every_path": "e34e781252857408"
       },
-      "text": "00283c72ca5a544a"
+      "text": "a810a4e886dee83d"
     },
     "HLT-007.a": {
       "tests": {
-        "tests/integration/web/test_health_page.py::test_health_page_lists_every_check": "c089038df12fedae",
-        "tests/integration/web/test_health_page.py::test_real_checks_on_the_page": "9c0d45cedf284671"
+        "tests/integration/web/test_health_page.py::test_health_page_lists_every_check": "33fb161b2e370599",
+        "tests/integration/web/test_health_page.py::test_real_checks_on_the_page": "fc9a9109970bb773"
       },
       "text": "5eab661848bda5dd"
     },
@@ -1733,17 +1603,19 @@
     "HLT-008.a": {
       "tests": {
         "tests/integration/test_health_service.py::test_healthy_backend": "f5ab7a2a7501ab5c",
+        "tests/integration/test_health_service.py::test_healthy_backend_with_cloud_storage": "cc5ad5415d2e169a",
         "tests/unit/test_health_rules.py::test_healthy_storage_names_driver_folder_and_lease": "0f2fee6871d23f2a"
       },
-      "text": "5d1377324783ed9f"
+      "text": "ee60d17f51d4dece"
     },
     "HLT-008.b": {
       "tests": {
+        "tests/integration/test_health_service.py::test_expired_cloud_sign_in_fails_with_a_link": "0d68fe5c1c6282c1",
         "tests/integration/test_health_service.py::test_missing_or_foreign_header_fails": "88e1c39f5cb25ef0",
         "tests/integration/test_health_service.py::test_read_only_backend_fails": "7ba3134a01f43faf",
         "tests/unit/test_health_rules.py::test_broken_storage_fails_naming_the_cause": "91350669c9802da4"
       },
-      "text": "f1ceafba09e129fb"
+      "text": "03991cfcc47fcbe2"
     },
     "HLT-009.a": {
       "tests": {
@@ -1790,48 +1662,52 @@
     },
     "JOB-001.a": {
       "tests": {
-        "tests/unit/test_job_runner.py::test_success_is_recorded": "6f8cd1292bde36b8"
+        "tests/integration/test_cloud_sync.py::test_changes_reach_the_cloud": "6f719ab60f3f2e41",
+        "tests/unit/test_job_runner.py::test_success_is_recorded": "31444c58bc1d3fe4"
       },
-      "text": "157e89241fce58bb"
+      "text": "7e8cfc68113fa05c"
     },
     "JOB-001.b": {
       "tests": {
-        "tests/unit/test_job_runner.py::test_failure_is_recorded": "782d3496458ac07b"
+        "tests/integration/test_cloud_sync.py::test_an_interrupted_sync_leaves_the_previous_generation": "ade0a9f51874459c",
+        "tests/unit/test_job_runner.py::test_failure_is_recorded": "f22304856416995c"
       },
-      "text": "c9fb7f726b721d08"
+      "text": "4023d1cd9df20c51"
     },
     "JOB-001.c": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_nothing_runs_while_locked": "9af8b8f343a8dc66"
+        "tests/integration/test_scheduler.py::test_nothing_runs_while_locked": "359a66bb7d24038e"
       },
       "text": "f64755d74ce2407b"
     },
     "JOB-002.a": {
       "tests": {
-        "tests/unit/test_job_runner.py::test_busy_lock_skips_the_run": "4099fc1c8e8aba87"
+        "tests/unit/test_job_runner.py::test_busy_lock_skips_the_run": "d9657073671f51c8"
       },
-      "text": "41d74d256d6a8eea"
+      "text": "e07bbf9a3cf34850"
     },
     "JOB-004.a": {
       "tests": {
-        "tests/integration/web/test_warnings.py::test_failed_job_warning": "82064d0e6cf20f09",
+        "tests/integration/web/test_warnings.py::test_failed_job_warning": "60c7549c381155f3",
         "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
-        "tests/integration/web/test_warnings.py::test_warnings_only_on_home": "b2210c40ec562688",
-        "tests/unit/test_backup_core.py::test_failed_jobs_are_named": "8b9b22501565dd9b"
+        "tests/integration/web/test_warnings.py::test_warnings_only_on_home": "b83885e01be42e0f",
+        "tests/unit/test_generations_core.py::test_failed_jobs_are_named": "b73748862f326788"
       },
-      "text": "b15473320c7d05ca"
+      "text": "63d4cde3f22a03fd"
     },
     "JOB-004.b": {
       "tests": {
-        "tests/integration/web/test_warnings.py::test_each_warning_links_to_its_fix": "2f544b3b051f1595"
+        "tests/integration/web/test_cloud_pages.py::test_failed_drill_warning_links_to_the_cloud_page": "0c33ac5c40e91f70",
+        "tests/integration/web/test_warnings.py::test_each_warning_links_to_its_fix": "8f13fb984b39e400"
       },
-      "text": "f778883dea8e6b52"
+      "text": "0c7362dd3366cdca"
     },
     "JOB-005.a": {
       "tests": {
-        "tests/integration/web/test_health_page.py::test_back_up_now": "eecebad761b969a1"
+        "tests/integration/web/test_cloud_pages.py::test_sync_now_from_the_page": "5213e1a86351e603",
+        "tests/integration/web/test_health_page.py::test_back_up_now": "d169f9bf99290031"
       },
-      "text": "5f7a8316107e39d3"
+      "text": "0acff54546c8b06a"
     },
     "LCH-001.a": {
       "tests": {
@@ -1860,11 +1736,11 @@
     },
     "LCH-002.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_only_declared_runtime_calls": "e210136ace1c7175",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_only_declared_runtime_calls": "43a82504ce369a41",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_contract_check_catches_violations": "e20e770a82139076",
         "tests/e2e/test_launcher_docker.py::test_the_e2e_script_never_uses_a_real_instance_name": "6aa2dfedd9acae79"
       },
-      "text": "8df139f3afb9c6d1"
+      "text": "0a081a745ed346af"
     },
     "LCH-003.a": {
       "tests": {
@@ -1873,14 +1749,15 @@
         "tests/contract/launcher/test_launcher_install.py::test_releases_json_written_by_the_site_build_is_read": "9cba3ccce9e2caa7",
         "tests/e2e/test_launcher_docker.py::test_launcher_against_a_real_runtime": "9c74237242c42721"
       },
-      "text": "a5afff5659555415"
+      "text": "41044084b7037fef"
     },
     "LCH-003.b": {
       "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_backup_option_is_gone": "80b09c8d5aec0d88",
         "tests/contract/launcher/test_launcher_install.py::test_bad_options_change_nothing": "9f5d6f6069b36072",
-        "tests/contract/launcher/test_launcher_install.py::test_options_are_applied_and_kept": "a313941edfdcf796"
+        "tests/contract/launcher/test_launcher_install.py::test_options_are_applied_and_kept": "5977a588ac92c8da"
       },
-      "text": "d21e187d52d90986"
+      "text": "70b938f13979da33"
     },
     "LCH-003.c": {
       "tests": {
@@ -1935,11 +1812,11 @@
     },
     "LCH-006.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_successful_upgrade": "6fd03929342f86bf",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_successful_upgrade": "af5d99492b866e9e",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_copy_runs_without_network_on_the_old_image": "33cc49ba079f7761",
         "tests/e2e/test_launcher_docker.py::test_launcher_against_a_real_runtime": "9c74237242c42721"
       },
-      "text": "1d54b97aec36552a"
+      "text": "503b62579061c34d"
     },
     "LCH-006.b": {
       "tests": {
@@ -1976,10 +1853,10 @@
     },
     "LCH-008.b": {
       "tests": {
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_after_typing_the_name": "4b9d56ed1a4798e3",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_after_typing_the_name": "206142beadeeb71f",
         "tests/e2e/test_launcher_docker.py::test_launcher_against_a_real_runtime": "9c74237242c42721"
       },
-      "text": "35cde41d605a699e"
+      "text": "26668e64d1ec20f0"
     },
     "LCH-008.c": {
       "tests": {
@@ -2002,10 +1879,10 @@
     "LCH-010.a": {
       "tests": {
         "tests/contract/launcher/test_launcher_lifecycle.py::test_bad_instance_names": "e503a25ca79d04ab",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_are_parsed_never_run": "277b932708c1a8ca",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_hold_no_secret": "4f7a8cf36eee45a4"
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_are_parsed_never_run": "33b273605b7ce54f",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_hold_no_secret": "2c30f3fe0b8ec38b"
       },
-      "text": "66bb85b7c3866b67"
+      "text": "440546396df41411"
     },
     "LCH-011.a": {
       "tests": {
@@ -2085,6 +1962,7 @@
       "tests": {
         "tests/contract/launcher/test_launcher_install.py::test_a_runtime_that_does_not_answer_counts_as_none": "b66957218b716ea5",
         "tests/contract/launcher/test_launcher_install.py::test_already_installed": "696cee86139c5b3c",
+        "tests/contract/launcher/test_launcher_install.py::test_backup_option_is_gone": "80b09c8d5aec0d88",
         "tests/contract/launcher/test_launcher_install.py::test_bad_options_change_nothing": "9f5d6f6069b36072",
         "tests/contract/launcher/test_launcher_install.py::test_checksum_mismatch_installs_nothing": "0c6e2a4da26d9392",
         "tests/contract/launcher/test_launcher_install.py::test_default_install": "40f5d76be552cb23",
@@ -2095,7 +1973,7 @@
         "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "978f993ea462c7ac",
         "tests/contract/launcher/test_launcher_install.py::test_no_release_on_the_channel_yet": "e3a1c4ff37d08298",
         "tests/contract/launcher/test_launcher_install.py::test_not_healthy_in_time": "893699d7bbd4343a",
-        "tests/contract/launcher/test_launcher_install.py::test_options_are_applied_and_kept": "a313941edfdcf796",
+        "tests/contract/launcher/test_launcher_install.py::test_options_are_applied_and_kept": "5977a588ac92c8da",
         "tests/contract/launcher/test_launcher_install.py::test_other_commands_leave_a_foreign_container_alone": "9299b5bf0a91d364",
         "tests/contract/launcher/test_launcher_install.py::test_podman_reboot_note": "5ac5a45059cca388",
         "tests/contract/launcher/test_launcher_install.py::test_reinstall_reuses_its_own_volume": "94d2674e00d954f8",
@@ -2109,19 +1987,19 @@
         "tests/contract/launcher/test_launcher_lifecycle.py::test_newer_version_available": "aff10ba6f17033de",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_not_installed": "200775e4db51bd53",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_nothing_to_roll_back_to": "f726a17d7e363d3b",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_only_declared_runtime_calls": "e210136ace1c7175",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_only_declared_runtime_calls": "43a82504ce369a41",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_open": "080075bee7c20965",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_pull_fails": "de422080cf7160a4",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_after_typing_the_name": "4b9d56ed1a4798e3",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_after_typing_the_name": "206142beadeeb71f",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_purge_refused": "5833659b9865b581",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_self_update_checksum_mismatch": "dc59e0341ef54c34",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_semver_order": "417250c0ee2ccd80",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_are_parsed_never_run": "277b932708c1a8ca",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_hold_no_secret": "4f7a8cf36eee45a4",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_are_parsed_never_run": "33b273605b7ce54f",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_settings_hold_no_secret": "2c30f3fe0b8ec38b",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_start_stop_and_logs": "030345c5b5c90114",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_status": "372785075170f5c7",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_status_of_a_stopped_instance": "89ec8862e81d28dc",
-        "tests/contract/launcher/test_launcher_lifecycle.py::test_successful_upgrade": "6fd03929342f86bf",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_successful_upgrade": "af5d99492b866e9e",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_contract_check_catches_violations": "e20e770a82139076",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_copy_runs_without_network_on_the_old_image": "33cc49ba079f7761",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_launcher_stays_while_another_instance_uses_it": "9c91a3bca04f813d",
@@ -2154,9 +2032,9 @@
     },
     "LCH-018.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_windows.py::test_windows_paths": "1caeb3d00135e1e2"
+        "tests/contract/launcher/test_launcher_windows.py::test_windows_paths": "f155b42ade983c0a"
       },
-      "text": "05173bf39665c95d"
+      "text": "7e8251d10db2ca68"
     },
     "LED-008.a": {
       "tests": {
@@ -3848,7 +3726,7 @@
       "tests": {
         "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "68134857f769b2c9"
       },
-      "text": "0e05ebb6fb5c73b8"
+      "text": "52ceb9bc566d62ec"
     },
     "REL-006.b": {
       "tests": {
@@ -4546,19 +4424,19 @@
     },
     "STO-001.a": {
       "tests": {
-        "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "2987d79a7e398d0c"
+        "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "1ad75abf3c72048c"
       },
       "text": "e2de80a980376505"
     },
     "STO-001.b": {
       "tests": {
-        "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "2987d79a7e398d0c"
+        "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "1ad75abf3c72048c"
       },
       "text": "91c29aef5195e8bf"
     },
     "STO-001.c": {
       "tests": {
-        "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "2987d79a7e398d0c",
+        "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "1ad75abf3c72048c",
         "tests/contract/test_storage_contract.py::test_unsafe_names_never_touch_the_folder": "cb623eb823199d83"
       },
       "text": "031b3b9e524098c8"
@@ -4572,16 +4450,16 @@
     "STO-002.a": {
       "tests": {
         "tests/integration/test_instance.py::test_default_storage_folder_is_private": "6746b89221de457a",
-        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "cca78669a5bce098"
+        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "78844ddd1420b94a"
       },
-      "text": "72cc05345f3852fc"
+      "text": "aec5429496481fe1"
     },
     "STO-002.b": {
       "tests": {
-        "tests/integration/test_instance.py::test_unusable_folders_are_refused": "7ecfbeb7accd27c1",
-        "tests/integration/web/test_runtime_web.py::test_wizard_refuses_an_unusable_storage_folder": "4def71a4b1e16fa5"
+        "tests/integration/test_instance.py::test_other_folders_are_refused": "b15f83a84f6950c4",
+        "tests/integration/web/test_runtime_web.py::test_wizard_has_no_storage_folder": "08fe5647798ca974"
       },
-      "text": "b6c7a84b99ed7539"
+      "text": "2d8e2eb9cfae1848"
     },
     "STO-002.c": {
       "tests": {
@@ -4597,15 +4475,203 @@
     },
     "STO-004.a": {
       "tests": {
-        "tests/integration/test_instance.py::test_locked_instance_finds_its_vault_in_a_chosen_folder": "fc32fa508b83a353"
+        "tests/integration/test_cloud_sync.py::test_connecting_creates_the_folder_and_stores_settings": "d318a0427afe5679",
+        "tests/integration/test_instance.py::test_locked_instance_finds_its_vault_in_the_volume": "5ff60af7453db072"
       },
-      "text": "3a0eaa3dc141c657"
+      "text": "ee248d355653a160"
     },
     "STO-004.b": {
       "tests": {
-        "tests/integration/web/test_users_settings.py::test_settings_show_the_backend_and_the_lease": "8646d8456194a5f2"
+        "tests/integration/web/test_cloud_pages.py::test_connecting_from_the_page": "16c7f730dce739c4"
       },
-      "text": "607db4c1f4bf631e"
+      "text": "1a78fe3d6319bf45"
+    },
+    "STO-005.a": {
+      "tests": {
+        "tests/integration/web/test_cloud_pages.py::test_skipping_needs_the_acknowledgement": "4397c6d9730cad68"
+      },
+      "text": "aedfd9f4f31fed34"
+    },
+    "STO-005.b": {
+      "tests": {
+        "tests/integration/web/test_cloud_pages.py::test_home_warns_first_while_none_is_connected": "8768ef3b6d28bbf6",
+        "tests/integration/web/test_warnings.py::test_warnings_only_on_home": "b83885e01be42e0f",
+        "tests/unit/test_generations_core.py::test_no_cloud_storage_is_warned_first": "364a3112aa87cf76"
+      },
+      "text": "78d2e381a04c12e1"
+    },
+    "STO-005.c": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_disconnecting_keeps_the_cloud_copy": "34efff08e843b04b",
+        "tests/integration/web/test_cloud_pages.py::test_disconnecting_asks_first_and_keeps_the_copy": "09f1283c82a75db9"
+      },
+      "text": "520a72d4431b82e3"
+    },
+    "STO-006.a": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_google_device_sign_in_asks_for_drive_file_only": "3b3bdfa67bf6bb0d",
+        "tests/integration/test_cloud_sync.py::test_connecting_creates_the_folder_and_stores_settings": "d318a0427afe5679",
+        "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "78844ddd1420b94a"
+      },
+      "text": "19b1b1b5022a5064"
+    },
+    "STO-006.b": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_proton_sign_in_shows_the_cli_url": "70d08b2e9d804c87"
+      },
+      "text": "8b8a78656c162d28"
+    },
+    "STO-006.c": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_another_vaults_folder_is_left_alone": "ee90bc22bf1223a1"
+      },
+      "text": "a97096c70f898991"
+    },
+    "STO-006.d": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_google_declined_sign_in_fails_plainly": "ac313abda2c659ef",
+        "tests/contract/test_cloud_drivers.py::test_proton_refused_sign_in_stores_nothing": "ef46e714b9dad04d",
+        "tests/integration/web/test_cloud_pages.py::test_a_declined_sign_in_is_said_plainly": "74534c987be0b57d"
+      },
+      "text": "300fff048f8dd49c"
+    },
+    "STO-007.a": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_folder_layout": "dd2aff6fc6a504c5"
+      },
+      "text": "6ad53162e1304f4c"
+    },
+    "STO-007.b": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_everything_but_the_header_is_ciphertext": "ba11a94b225670dd"
+      },
+      "text": "7ffda05eb0293500"
+    },
+    "STO-007.c": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_the_header_copy_follows_the_vault": "909b7b187185cc18"
+      },
+      "text": "34854f9e7df78d7d"
+    },
+    "STO-008.a": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_changes_reach_the_cloud": "6f719ab60f3f2e41"
+      },
+      "text": "e421f916828c75bf"
+    },
+    "STO-008.b": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_nothing_changed_means_no_new_generation": "a017b6c37fcf22f7"
+      },
+      "text": "c0677fed99ae968d"
+    },
+    "STO-008.c": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_an_interrupted_sync_leaves_the_previous_generation": "ade0a9f51874459c",
+        "tests/unit/test_generations_core.py::test_only_generations_with_a_manifest_count": "9da43e53071a03e8"
+      },
+      "text": "044ff099389817e9"
+    },
+    "STO-009.a": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_an_interrupted_sync_leaves_the_previous_generation": "ade0a9f51874459c",
+        "tests/integration/test_cloud_sync.py::test_objects_listed_by_no_kept_generation_are_removed": "ebad2188b5d034a2",
+        "tests/unit/test_generations_core.py::test_cleanup_keeps_only_the_new_generation_and_what_it_or_the_store_needs": "7125877552e89da4"
+      },
+      "text": "35747596ae62ae05"
+    },
+    "STO-010.a": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_consistent_copy_while_the_instance_writes": "4bf7b9e7085a4026"
+      },
+      "text": "5e5a04f91384dfb6"
+    },
+    "STO-010.b": {
+      "tests": {
+        "tests/unit/test_generations_core.py::test_each_difference_is_reported": "bc746ed9bf9c71a5"
+      },
+      "text": "6d2d3f1905e1b878"
+    },
+    "STO-011.a": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_a_successful_drill": "84568f599e1698ae"
+      },
+      "text": "d150add9cf08d1cb"
+    },
+    "STO-011.b": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_a_damaged_cloud_copy_fails_the_drill": "0c08ed3d71211a13"
+      },
+      "text": "bda9fef76a16438a"
+    },
+    "STO-011.c": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_drill_without_cloud_storage": "7fcea9de09e37d81"
+      },
+      "text": "402b6f26e38d5b2e"
+    },
+    "STO-012.a": {
+      "tests": {
+        "tests/integration/web/test_cloud_pages.py::test_stale_sync_warning": "150360adccfa6fda",
+        "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
+        "tests/integration/web/test_warnings.py::test_sync_too_old_or_missing": "0b65806726068468",
+        "tests/unit/test_generations_core.py::test_sync_too_old_or_missing": "7491f7d0145593d9"
+      },
+      "text": "b88649d3639249f8"
+    },
+    "STO-012.b": {
+      "tests": {
+        "tests/integration/web/test_cloud_pages.py::test_failed_drill_warning_links_to_the_cloud_page": "0c33ac5c40e91f70",
+        "tests/integration/web/test_warnings.py::test_drill_failed_or_overdue": "58c0c180ba37b607",
+        "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
+        "tests/unit/test_generations_core.py::test_drill_failed_or_overdue": "ec44a345c798ed5d"
+      },
+      "text": "06197f2a492be9c7"
+    },
+    "STO-013.a": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_google_transport_refuses_undeclared_hosts": "0fbaaaaf743e420d"
+      },
+      "text": "d3de9c788cc5d700"
+    },
+    "STO-013.b": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_proton_cli_reaches_only_declared_hosts": "ed1f17ac426d2b7d",
+        "tests/contract/test_cloud_drivers.py::test_proxy_refuses_other_ports_and_plain_requests": "ca07baf0d602f67e"
+      },
+      "text": "ae417b64d1fbf92d"
+    },
+    "STO-013.c": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_google_folder_refuses_names_outside_it": "3904a9b7b82cf2ee",
+        "tests/contract/test_cloud_drivers.py::test_proton_folder_refuses_names_outside_it": "37929bed25ad8e47"
+      },
+      "text": "3017c515e568f897"
+    },
+    "STO-014.a": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_proton_session_lives_only_in_memory_folders": "2b599f3101ba67de"
+      },
+      "text": "4eb7f6330bee8dee"
+    },
+    "STO-014.b": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_nothing_secret_on_the_cli_command_line": "dd07e6249759198b"
+      },
+      "text": "31022d4418d5e8e5"
+    },
+    "STO-015.a": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_google_device_sign_in_asks_for_drive_file_only": "3b3bdfa67bf6bb0d",
+        "tests/contract/test_cloud_drivers.py::test_google_refuses_a_token_with_other_scopes": "659fdfa9e7214ef6"
+      },
+      "text": "01100359b711d48f"
+    },
+    "STO-015.b": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_tokens_never_land_in_state_in_plain_text": "70ef35bf168031c6"
+      },
+      "text": "c29634d388cb5aa7"
     },
     "TDO-001.a": {
       "tests": {
@@ -4777,9 +4843,9 @@
     },
     "UIX-002.b": {
       "tests": {
-        "tests/integration/web/test_ui.py::test_settings_are_grouped": "579f4e8e94b5ded0"
+        "tests/integration/web/test_ui.py::test_settings_are_grouped": "42b79d7a54a77326"
       },
-      "text": "61536d76b6f7f77d"
+      "text": "2ef2ce8ee69fd0f8"
     },
     "UIX-002.c": {
       "tests": {
@@ -4901,14 +4967,14 @@
     "UIX-010.a": {
       "tests": {
         "tests/e2e/test_ui_browser.py::test_automated_check_on_every_page": "e720984c6b8b655b",
-        "tests/e2e/test_ui_browser.py::test_automated_check_on_the_setup_pages": "7a0e24cc9a8e93b8",
+        "tests/e2e/test_ui_browser.py::test_automated_check_on_the_setup_pages": "577831bb0662642b",
         "tests/e2e/test_ui_browser.py::test_automated_check_with_the_chat_panel_open": "b62cfa624596da54"
       },
       "text": "6e01b13cd01f6997"
     },
     "UIX-010.b": {
       "tests": {
-        "tests/integration/web/test_ui.py::test_status_is_not_colour_alone": "349da36bbc533ae6"
+        "tests/integration/web/test_ui.py::test_status_is_not_colour_alone": "3a782fa83ad85c36"
       },
       "text": "83da10419f96588c"
     },
@@ -4962,15 +5028,15 @@
     },
     "UIX-014.a": {
       "tests": {
-        "tests/integration/web/test_ui_rehaul.py::test_getting_started_on_a_fresh_instance": "5b87a230af160a49"
+        "tests/integration/web/test_ui_rehaul.py::test_getting_started_on_a_fresh_instance": "9bf6b806e96e8c2c"
       },
-      "text": "123d2e519d1723be"
+      "text": "3e16aa5d7bc728d3"
     },
     "UIX-014.b": {
       "tests": {
-        "tests/integration/web/test_ui_rehaul.py::test_getting_started_is_gone_once_set_up": "9f6dd72d46bcfcba"
+        "tests/integration/web/test_ui_rehaul.py::test_getting_started_is_gone_once_set_up": "bb4d591bf9d31b37"
       },
-      "text": "a21efcc25926da54"
+      "text": "8d46dd44df2c5606"
     },
     "UIX-015.a": {
       "tests": {
@@ -5094,9 +5160,10 @@
     },
     "USR-006.b": {
       "tests": {
-        "tests/unit/test_job_runner.py::test_success_is_recorded": "6f8cd1292bde36b8"
+        "tests/integration/test_cloud_sync.py::test_changes_reach_the_cloud": "6f719ab60f3f2e41",
+        "tests/unit/test_job_runner.py::test_success_is_recorded": "31444c58bc1d3fe4"
       },
-      "text": "a525b7095e59cd1f"
+      "text": "8c26c37c3f3c0933"
     },
     "USR-007.a": {
       "tests": {
@@ -5317,7 +5384,7 @@
     },
     "VLT-002.c": {
       "tests": {
-        "tests/integration/test_instance.py::test_locked_after_a_restart_and_no_key_on_disk": "e550838f9e25fe5c"
+        "tests/integration/test_instance.py::test_locked_after_a_restart_and_no_key_on_disk": "7ebe9b6df52c5437"
       },
       "text": "859e6cb8a09b7e94"
     },
@@ -5341,15 +5408,16 @@
     },
     "VLT-004.a": {
       "tests": {
-        "tests/integration/test_backup.py::test_the_password_is_not_exposed": "936f600a1fa62408"
+        "tests/contract/test_cloud_drivers.py::test_nothing_secret_on_the_cli_command_line": "dd07e6249759198b"
       },
-      "text": "37a8345c841d1b29"
+      "text": "b2cc1b019b899458"
     },
     "VLT-004.b": {
       "tests": {
-        "tests/unit/test_vault.py::test_vault_material_is_redacted_in_logs": "9c1e7517ded7c011"
+        "tests/integration/test_cloud_sync.py::test_tokens_never_land_in_state_in_plain_text": "70ef35bf168031c6",
+        "tests/unit/test_vault.py::test_vault_material_is_redacted_in_logs": "147f8ce088316b40"
       },
-      "text": "75f6ffea253b9bbe"
+      "text": "c524b31075019bff"
     },
     "VLT-005.a": {
       "tests": {
@@ -5365,15 +5433,16 @@
     },
     "VLT-005.c": {
       "tests": {
-        "tests/integration/web/test_users_settings.py::test_replacing_the_recovery_key": "c593e5f77d074ba0"
+        "tests/integration/test_cloud_sync.py::test_the_header_copy_follows_the_vault": "909b7b187185cc18",
+        "tests/integration/web/test_users_settings.py::test_replacing_the_recovery_key": "dd2338774f230e44"
       },
-      "text": "c7810f84950e1f78"
+      "text": "22fdac3ca14a5012"
     },
     "VLT-006.a": {
       "tests": {
-        "tests/integration/web/test_runtime_web.py::test_sheet_contents": "581c2d15d86a14f8"
+        "tests/integration/web/test_runtime_web.py::test_sheet_contents": "0e679383943cf9c1"
       },
-      "text": "4f93ffce5d725424"
+      "text": "b8014bea27683f12"
     },
     "VLT-006.b": {
       "tests": {
@@ -5383,15 +5452,16 @@
     },
     "VLT-006.c": {
       "tests": {
+        "tests/integration/test_cloud_sync.py::test_everything_but_the_header_is_ciphertext": "ba11a94b225670dd",
         "tests/integration/web/test_runtime_web.py::test_the_sheet_is_not_kept": "3c6817dd819c2725"
       },
-      "text": "39f9e8918739be0f"
+      "text": "78b957fd681cdfeb"
     },
     "VLT-007.a": {
       "tests": {
-        "tests/unit/test_vault_format.py::test_purpose_keys_from_a_known_data_key": "b22e74c111f5881f"
+        "tests/unit/test_vault_format.py::test_purpose_keys_from_a_known_data_key": "c423bad692c0a0da"
       },
-      "text": "52ba4a3ece3808c5"
+      "text": "9f9925c2a065652d"
     },
     "VLT-007.b": {
       "tests": {
@@ -5432,7 +5502,7 @@
     },
     "WEB-003.b": {
       "tests": {
-        "tests/e2e/test_setup_browser.py::test_nothing_is_loaded_from_elsewhere": "a8208a9a4c9615a4"
+        "tests/e2e/test_setup_browser.py::test_nothing_is_loaded_from_elsewhere": "eab9f687d2c2c65a"
       },
       "text": "b525ea6cf72473c0"
     },

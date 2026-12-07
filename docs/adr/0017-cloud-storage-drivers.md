@@ -1,0 +1,50 @@
+# ADR 0017: Cloud storage drivers replace backups
+
+- Status: accepted (owner approval 2026-12-07, change `storage-drivers-sync`, PR #127: Q37, Q38 to Q45)
+- Date: 2026-12-07
+- Supersedes: [ADR 0003](0003-backup-restic-proton.md)
+
+## Context
+Backups ran restic into a host folder mounted at `/backup`, which a sync client mirrored off the machine. That
+needed a mount, a sync client on the host and a second copy of the data that drifted from the first. Step 7c
+(#95) wants one path off the machine that also serves sharing between instances later (ADR 0007).
+
+## Decision
+- **The container volume is the store.** The local store is always `/state/storage`. The launcher mounts no
+  host folder; the app ignores a leftover `/backup` or `/shared`.
+- **One optional cloud storage driver per instance**, chosen in setup or on the `Cloud storage` page:
+  - `proton_drive`: the official Proton Drive CLI, pinned and checksum-verified in the image. The CLI keeps its
+    session in `PROTON_DRIVE_CACHE_DIR` with `PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file`; autodo writes it into a
+    fresh folder on `/dev/shm` for each call and seals it back into the vault after. Its traffic goes through an
+    in-app CONNECT proxy that tunnels only to Proton's declared hosts. The SDK was not used: it has no login or
+    session handling (spike #9).
+  - `google_drive`: Drive API v3 through Google's official Python client, scope `drive.file` only, signed in
+    with the OAuth device flow. The client is the project's own ("TVs and limited input devices"); a user may
+    enter their own. Requests go through a transport that refuses any host but `oauth2.googleapis.com` and
+    `www.googleapis.com`.
+  - Without a driver, setup asks for an explicit acknowledgement, and Home and the health page warn.
+- **What is synced** (one folder per vault): the vault header, the encrypted objects, and per instance an
+  encrypted `instance.json` and database generations (an online-backup copy plus a manifest). Only the vault
+  header is not encrypted by the vault; it holds wrapped keys only. `inbox/` is reserved for step 9.
+- **The `sync` job** runs every 15 minutes while cloud storage is connected: upload missing objects, then, if
+  the data changed, the database copy and last the manifest. A generation counts only once its manifest is
+  stored.
+- **History:** only the newest complete generation is kept (owner answer Q41). Older points in time are left
+  to the provider's version history. An object is removed from the cloud only when the newest generation does
+  not list it and the local store no longer holds it.
+- **Drill:** monthly, the `drill` job downloads the newest generation and its objects from the cloud and
+  verifies them against the manifest.
+- **Restore** from cloud storage comes with the next change, `cloud-sharing-lease`, together with joining
+  (owner answer Q40).
+- **Credentials** are sealed with the vault's `cloud` purpose key in `/state/cloud/credentials.enc`; the chosen
+  driver and account name are in `instance.json` (not secret).
+
+## Consequences
+- No host mount and no sync client are needed; the install is one volume.
+- The pinned Proton CLI must be updated before Proton turns off older clients (a cryptography change is
+  planned for late 2026 or early 2027). A failing call shows as a failed `sync` and the 48-hour warning.
+- Proton's block-storage hosts are handed out by its API; until they are measured with a test account and
+  listed in the driver, the proxy refuses them and `proton_drive` uploads fail visibly.
+- Between this change and `cloud-sharing-lease`, a lost instance cannot be restored through the UI, although
+  its data is safe in the cloud.
+- The cloud provider sees file counts, sizes and times, and a folder name containing the vault identifier.

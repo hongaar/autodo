@@ -10,7 +10,7 @@ The owner wants the whole project to be open source, starting with the first sta
   personal context (business, banks, hardware, household). None of that is a secret, but P2's spirit says it does not belong in public.
 - **Issues and PRs**: GitHub keeps the edit history of issue bodies and comments, and shows it to anyone who can
   read the issue. Scrubbing an issue's text does not scrub its history.
-- **Third-party code**: vendored daisyUI (MIT), Tailwind CLI (MIT, dev-only), restic (BSD-2-Clause) and the
+- **Third-party code**: vendored daisyUI (MIT), Tailwind CLI (MIT, dev-only), the Proton Drive CLI (MIT) and the
   SQLCipher community wheel (BSD-style) ship in the image or the repo.
 - **CI**: a public repo runs workflows for fork PRs. The gate uses only fakes and synthetic fixtures, so it needs
   no secrets. Release signing is keyless (OIDC) and runs only on tags.

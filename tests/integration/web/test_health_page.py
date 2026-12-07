@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
-from pathlib import Path
-
 import pytest
 from markupsafe import escape
 
@@ -29,8 +26,8 @@ class FakeHealth:
 
 MIXED = (
     CheckResult("storage", Status.OK, "local_dir at /state/storage"),
-    CheckResult("disk-space", Status.WARN, "/backup: 8.0 GiB free (5%)", "free space"),
-    CheckResult("backups", Status.FAIL, "no backup target is set", "set the backup target"),
+    CheckResult("disk-space", Status.WARN, "/state: 8.0 GiB free (5%)", "free space"),
+    CheckResult("cloud-storage", Status.FAIL, "no cloud storage is connected", "connect it"),
 )
 
 
@@ -59,9 +56,9 @@ def test_health_page_lists_every_check(site: Site) -> None:
     assert [(name, status) for name, status, _ in rows] == [
         ("storage", "ok"),
         ("disk-space", "warn"),
-        ("backups", "fail"),
+        ("cloud-storage", "fail"),
     ]
-    assert "free space" in rows[1][2].lower() and "set the backup target" in rows[2][2].lower()
+    assert "free space" in rows[1][2].lower() and "connect it" in rows[2][2].lower()
     assert "Checks ran at 2026-12-01 09:00:00 UTC" in html
 
 
@@ -111,7 +108,7 @@ def test_nothing_before_login(site: Site) -> None:
 def test_real_checks_on_the_page(site: Site) -> None:
     html = site.logged_in().get("/health").text
     names = [attr(r, "data-check") for r in select(html, "[data-check]")]
-    assert names == ["storage", "backups", "jobs", "disk-space"]
+    assert names == ["storage", "cloud-storage", "jobs", "disk-space"]
 
 
 @pytest.mark.spec("HLT-009.a")
@@ -125,14 +122,14 @@ def test_host_encryption_advice(site: Site) -> None:
 
 
 @pytest.mark.spec("JOB-005.a")
-def test_back_up_now(site: Site, tmp_path: Path) -> None:
-    if shutil.which("restic") is None:
-        pytest.fail("`restic` is required for this test")
+def test_back_up_now(site: Site) -> None:
     client = site.logged_in()
     instance = site.instance
-    instance.backups.set_target("alex", str(tmp_path / "backup"))
+    instance.cloud.start("google_drive", "alex")
+    while not instance.cloud.poll():
+        pass
     page = client.get("/health").text
-    assert "as soon as possible" in text(one(page, "[data-job=backup]"))
+    assert "as soon as possible" in text(one(page, "[data-job=sync]"))
 
     started: list[object] = []
     real = site.context
@@ -146,12 +143,12 @@ def test_back_up_now(site: Site, tmp_path: Path) -> None:
     site.context = context  # type: ignore[method-assign]
     held = site.client()
     held.cookies.update(client.cookies)
-    response = held.post("/jobs/backup/run", headers={"Origin": ORIGIN})
+    response = held.post("/jobs/sync/run", headers={"Origin": ORIGIN})
     assert response.status_code == 303 and response.headers["location"] == "/health"
     assert len(started) == 1
     with instance.store.session() as session:  # show it as running while it runs
         run_id = session.start_job_run(
-            "backup", "job:backup", instance.instance_id, "user:alex", site.clock()
+            "sync", "job:sync", instance.instance_id, "user:alex", site.clock()
         )
     assert 'data-status="running"' in held.get("/health").text
     with instance.store.session() as session:
@@ -161,14 +158,14 @@ def test_back_up_now(site: Site, tmp_path: Path) -> None:
         runs = [r for r in session.list_job_runs() if r.status is not JobStatus.SKIPPED]
     (run,) = runs
     assert (run.job, run.actor, run.started_by, run.status) == (
-        "backup", "job:backup", "user:alex", JobStatus.SUCCEEDED
+        "sync", "job:sync", "user:alex", JobStatus.SUCCEEDED
     )  # fmt: skip
     page = held.get("/health").text
-    row = one(page, "[data-job=backup]")
+    row = one(page, "[data-job=sync]")
     assert attr(row, "data-status") == "succeeded"
-    due = run.started_at.replace(microsecond=0) + __import__("datetime").timedelta(hours=24)
+    due = run.started_at.replace(microsecond=0) + __import__("datetime").timedelta(minutes=15)
     assert due.strftime("%Y-%m-%d %H:%M UTC") in text(row)
-    assert instance.latest_starts()["backup"] == run.started_at
+    assert instance.latest_starts()["sync"] == run.started_at
 
 
 def test_unknown_job_is_not_found(site: Site) -> None:

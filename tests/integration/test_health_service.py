@@ -10,6 +10,7 @@ import pytest
 from autodo.core.health import Status
 from autodo.core.vault import HEADER_NAME
 from autodo.health import HealthService, distinct_filesystems
+from tests.fixtures.cloud import fake_google
 from tests.fixtures.instance import Claimed, claim
 
 GIB = 1024**3
@@ -57,32 +58,48 @@ def test_missing_or_foreign_header_fails(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("HLT-006.a", "HLT-006.c")
-def test_disk_space_measures_state_storage_and_target(claimed: Claimed, tmp_path: Path) -> None:
-    import shutil
-
-    if shutil.which("restic") is None:
-        pytest.fail("`restic` is required for this test")
-    target = tmp_path / "backup"
-    claimed.instance.backups.set_target("alex", str(target))
+def test_disk_space_measures_state(claimed: Claimed) -> None:
     seen: list[Path] = []
 
     def statvfs(path: Path) -> os.statvfs_result:
         seen.append(path)
-        free = 1 if path == target else 500
         blocks = 1000 * GIB // 4096
-        avail = free * GIB // 4096
+        avail = 1 * GIB // 4096
         return os.statvfs_result((4096, 4096, blocks, avail, avail, 0, 0, 0, 0, 255))
 
-    # pretend each path is its own filesystem, as with separate mounts in the container
     service = HealthService(claimed.instance, statvfs, filesystems=list)
     result = next(r for r in service.run().results if r.name == "disk-space")
-    assert seen == [claimed.state, claimed.state / "storage", target]
+    assert seen == [claimed.state]
     assert result.status is Status.FAIL
-    assert result.summary == f"{target}: 1.0 GiB free (0%)"
-    seen.clear()
-    target.rename(tmp_path / "moved")  # paths still measured as configured
-    service.run()
-    assert target in seen
+    assert result.summary == f"{claimed.state}: 1.0 GiB free (0%)"
+
+
+@pytest.mark.spec("HLT-008.a")
+def test_healthy_backend_with_cloud_storage(claimed: Claimed) -> None:
+    instance = claimed.instance
+    instance.cloud.start("google_drive", "alex")
+    while not instance.cloud.poll():
+        pass
+    result = HealthService(instance).run().results[0]
+    assert result.status is Status.OK, result.summary
+    assert "local_dir" in result.summary and "google_drive" in result.summary
+    assert "this instance holds the write lease (single instance)" in result.summary
+
+
+@pytest.mark.spec("HLT-008.b")
+def test_expired_cloud_sign_in_fails_with_a_link(claimed: Claimed) -> None:
+    instance = claimed.instance
+    instance.cloud.start("google_drive", "alex")
+    while not instance.cloud.poll():
+        pass
+    google = fake_google(instance)
+    google.access_token = "ya29.another"  # noqa: S105 - synthetic; the stored one no longer works
+    google.refresh_token = "1//revoked"  # noqa: S105 - synthetic
+    instance.cloud._backend = None  # pyright: ignore[reportPrivateUsage] - as after a restart
+    result = HealthService(instance).run().results[0]
+    assert result.status is Status.FAIL
+    assert "sign in again" in result.summary
+    assert "/settings/cloud" in result.hint
 
 
 def test_distinct_filesystems_dedupes(tmp_path: Path) -> None:
