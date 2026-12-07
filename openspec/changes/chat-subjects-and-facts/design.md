@@ -30,8 +30,9 @@ The input arrives restored (D1), so `[CAR_1]` or `CAR_1` searches for `my car`.
 
 ### D4 `memory.search` results
 
-Each result becomes `{type: fact|rule, id, text}` plus `subject: {id, name}` for a fact anchored to a subject,
-and searching also matches subject facts of subjects in the searched scopes. Sensitive facts stay out (AUT-002).
+Each result becomes `{type: fact|rule, id, text, scope}` plus `subject: {id, name}` for a fact anchored to a
+subject. The search covers every scope of the instance (owner's answer Q51), the call's scope and its ancestors
+first, then the rest by scope name; at most 50 results. Sensitive facts stay out (AUT-002).
 
 ### D5 `fact.add` and `fact.remove`
 
@@ -45,9 +46,10 @@ Both `internal` acting tools on the assistant's executor (design D1 of the assis
   the way the memory page deletes; the inverse puts it back with its anchor, key, source, confidence and pin.
   Default `act_with_undo`, so a removal shows on the briefing with an undo button.
 
-The executor already records the reason (the reply) and the episode on undo. As with the other chat tools
-(`subject.merge`, `subject.move_scope`), autonomy is that of the conversation's scope, also when the fact or
-subject lives in another scope.
+The executor already records the reason (the reply) and the episode on undo. Autonomy and the action log
+follow the scope the fact belongs to, not the conversation's (owner's answer Q50, MEM-012): a tool can name the
+scope a call acts in from its input (a small hook on the tool, used by `fact.add` and `fact.remove`; other tools
+keep the call's scope).
 
 ### D6 Plain replies
 

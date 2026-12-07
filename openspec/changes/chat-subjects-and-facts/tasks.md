@@ -13,7 +13,7 @@
 
 - [ ] 3.1 Tests tagged `SBJ-010.a`, `SBJ-010.b`, `SBJ-010.c`; implement `subject.find`
 - [ ] 3.2 Test tagged `MEM-009.a`; `memory.search` results with type, id and subject; update `AUT-002.a` test for the new shape
-- [ ] 3.3 Tests tagged `MEM-010.a`, `MEM-010.b`, `MEM-011.a` to `MEM-011.c`; implement `fact.add` and `fact.remove` with inverses
+- [ ] 3.3 Tests tagged `MEM-010.a`, `MEM-010.b`, `MEM-011.a` to `MEM-011.c`, `MEM-012.a`; implement `fact.add` and `fact.remove` with inverses
 - [ ] 3.4 Plain names and help for the new tools in `ui.py`
 
 ## 4. Evals

@@ -26,12 +26,15 @@ work everywhere the real name would.
   tools, ids or placeholders; the eval set holds a case with a known subject for each core chat tool.
 - **`subject.find` (SBJ-010, new):** a read tool that finds subjects by name or alias, optionally by kind, in the
   whole instance, the conversation's scope first. Tool inputs are restored first, so `[CAR_1]` finds `my car`.
-- **`memory.search` (MEM-009, new):** each result says whether it is a fact or a rule, gives its id, and for a
-  subject's fact the subject's id and name. Subject facts are searched too.
+- **`memory.search` (MEM-009, new):** searches the whole instance, the conversation's scope and its ancestors
+  first. Each result says whether it is a fact or a rule and gives its id and scope, plus the subject's id and name
+  for a subject's fact.
 - **`fact.add` (MEM-010, new):** an `internal` acting tool, default `act`, that adds a non-sensitive fact to the
   scope or a subject; undo deletes it.
 - **`fact.remove` (MEM-011, new):** an `internal` acting tool, default `act_with_undo`, that removes a
   non-sensitive fact in any scope; undo restores it. Both tools follow autonomy and the action log.
+- **Own scope decides (MEM-012, new):** a `fact.add` or `fact.remove` call follows the autonomy level of the
+  scope the fact belongs to, and is logged there, whatever the conversation's scope.
 - **Evals (MSC-008, new):** an eval case may list known values; it then runs twice, with and without them
   hidden, and counts as correct only when both runs match.
 - **Copy (tweak, no spec change):** the help line of *Hide names first* stops saying names are hidden by the
@@ -50,7 +53,7 @@ None.
 - `llm/redaction`: RED-007.
 - `assistant/chat`: CHT-015, CHT-016.
 - `assistant/subjects`: SBJ-010.
-- `assistant/memory`: MEM-009, MEM-010, MEM-011.
+- `assistant/memory`: MEM-009, MEM-010, MEM-011, MEM-012.
 - `llm/scoring`: MSC-008.
 
 ## Scenario IDs (all new)
@@ -70,6 +73,7 @@ None.
 | MEM-011.a | Removing a fact from chat, and undoing it |
 | MEM-011.b | Sensitive facts and rules are refused, other scopes are not |
 | MEM-011.c | Removing follows autonomy |
+| MEM-012.a | The fact's scope decides |
 | MSC-008.a | A case with known values runs with and without them |
 
 ## Constitution check
