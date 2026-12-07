@@ -81,7 +81,7 @@ def test_run_flags_on_wslc(ps_host: Host) -> None:
     run = next(c for c in host.raw_calls() if c[0] == "run")
     assert run == [
         "run", "-d", "--name", "autodo", "--label", "now.autodo.launcher=autodo",
-        "--restart", "always", "-p", "127.0.0.1:8443:8443",
+        "--restart", "always", "-p", "127.0.0.1:8443:8443", "-e", "AUTODO_RUNTIME=wslc",
         "-v", "autodo-state:/state", ref("1.0.0"),
     ]  # fmt: skip
     assert host.settings()["runtime"] == "wslc"

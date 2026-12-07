@@ -25,6 +25,10 @@
 - [x] 4.2 Tests for `CON-011.a` and `CON-011.e`, then the Bridge, Ollama and LM Studio presets use detection.
 - [x] 4.3 Test for `CON-010.b`, then the plain-words hint without a runbook link.
 
+## 4b. Client rule on `wslc` (CTR-005.c, owner's answer Q30)
+- [x] 4b.1 Test for `CTR-005.c`, then the twin passes `-e AUTODO_RUNTIME=wslc` and the app accepts link-local
+      addresses with LAN off only then.
+
 ## 5. Site
 - [x] 5.1 Tests for `WWW-006.a` and `WWW-006.b`, then `tools.site` serves `install.ps1` and `autodo.ps1`.
 - [x] 5.2 Tests for `WWW-003.a` and `WWW-003.c`, then the Windows section on the install page.

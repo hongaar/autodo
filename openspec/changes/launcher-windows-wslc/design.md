@@ -85,6 +85,14 @@ Probe results on `wslc` 3.0.5 (Windows 11, WSL 3.0.5; spike #42, owner's machine
   SHA-256 like restic. It is not added to the runtime image.
 - This is a build-time download, not app egress.
 
+### D5 Your own browser on `wslc` (owner: Q30, option 1)
+- `wslc` delivers published connections from a link-local address (`169.254.73.254` on 3.0.5), not from the
+  container's gateway. With LAN off, CTR-005 served only loopback and the gateway, so a `wslc` install refused its
+  user's browser.
+- The twin passes `-e AUTODO_RUNTIME=wslc`. With LAN off and that value, the app also serves link-local
+  addresses. Link-local addresses aren't routed, and on `wslc` the only link-local peer is its own forwarder, so
+  this stays "this computer only". Other runtimes are unchanged.
+
 ## Ports and adapters
 - `core`:
   - gains `core/hostservices.py`, pure logic: candidate order and the WEB-002 range filter

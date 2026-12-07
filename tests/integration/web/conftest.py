@@ -39,6 +39,8 @@ class Site:
     setup: SetupToken
     recovery_key: str = ""
     healthy: list[bool] = field(default_factory=lambda: [True])
+    runtime: str = ""
+    """What the launcher reported as AUTODO_RUNTIME (CTR-005.c)."""
     host_probe: FakeHostProbe = field(default_factory=FakeHostProbe)
     """Services on "this computer" for the presets (CON-013); none answer by default."""
     health: Callable[[], HealthReport] | None = None
@@ -52,7 +54,7 @@ class Site:
 
         def allowed(address: str | None) -> bool:
             lan = instance.settings.lan if instance.claimed() else False
-            return runtime_client_allowed(address, lan, GATEWAY)
+            return runtime_client_allowed(address, lan, GATEWAY, self.runtime)
 
         return WebContext(
             instance,

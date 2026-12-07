@@ -250,8 +250,10 @@ function Get-Url { return "https://localhost:$($S.port)/" }
 
 function Start-Container([string]$Ref) {
     if ($S.lan -eq '1') { $publish = "$($S.port):8443" } else { $publish = "127.0.0.1:$($S.port):8443" }
+    # AUTODO_RUNTIME tells the app that wslc delivers this computer's connections from a link-local
+    # address (CTR-005.c).
     $runArgs = @('run', '-d', '--name', $Instance, '--label', "$Label=$Instance", '--restart', 'always',
-        '-p', $publish, '-v', "${State}:/state")
+        '-p', $publish, '-e', 'AUTODO_RUNTIME=wslc', '-v', "${State}:/state")
     if ($S.backup) { $runArgs += @('-v', "$($S.backup):/backup") }
     $runArgs += $Ref
     $null = Invoke-Rt @runArgs

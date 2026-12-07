@@ -29,12 +29,12 @@ Windows PowerShell 5.1.
 - **THEN** each SHALL pass with the expectations of LCH-017 in place of the POSIX runtime's
 
 ### Requirement: LCH-017 Driving `wslc`
-The twin SHALL use `wslc` as its only runtime and record `runtime=wslc`. It SHALL run the container with `--restart always`, since `wslc` has no `unless-stopped`. It SHALL read container state, labels and volume names only from JSON (`inspect --format json`, `volume inspect`) and `volume ls --filter label=… -q`, and never pass a Go template.
+The twin SHALL use `wslc` as its only runtime and record `runtime=wslc`. It SHALL run the container with `--restart always`, since `wslc` has no `unless-stopped`, and with `-e AUTODO_RUNTIME=wslc` (CTR-005.c). It SHALL read container state, labels and volume names only from JSON (`inspect --format json`, `volume inspect`) and `volume ls --filter label=… -q`, and never pass a Go template.
 
 #### Scenario: LCH-017.a Run flags on `wslc`
 - **GIVEN** `releases.json` gives stable `1.0.0` with digest `sha256:<64 hex>` and a fake `wslc` whose container becomes healthy
 - **WHEN** `autodo install` runs
-- **THEN** `wslc` SHALL record `run -d --name autodo --label now.autodo.launcher=autodo --restart always -p 127.0.0.1:8443:8443 -v autodo-state:/state` with `ghcr.io/hongaar/autodo@sha256:<64 hex>`, and the settings file SHALL hold `runtime=wslc`
+- **THEN** `wslc` SHALL record `run -d --name autodo --label now.autodo.launcher=autodo --restart always -p 127.0.0.1:8443:8443 -e AUTODO_RUNTIME=wslc -v autodo-state:/state` with `ghcr.io/hongaar/autodo@sha256:<64 hex>`, and the settings file SHALL hold `runtime=wslc`
 
 #### Scenario: LCH-017.b Inspection through JSON only
 - **GIVEN** a fake `wslc` that rejects any `--format` value other than `json` and `table`, as `wslc` 3.0.5 does

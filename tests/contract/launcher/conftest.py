@@ -302,6 +302,9 @@ def to_docker(call: list[str]) -> list[str]:
         return ["volume", "inspect", call[-1]]
     if call[:2] == ["volume", "ls"]:
         return [c for c in call if c != "-q"]
+    if call[:1] == ["run"] and "AUTODO_RUNTIME=wslc" in call:
+        at = call.index("AUTODO_RUNTIME=wslc")
+        call = call[: at - 1] + call[at + 1 :]  # CTR-005.c: only the twin passes it
     if call[:1] == ["run"]:
         return ["unless-stopped" if c == "always" and call[i - 1] == "--restart" else c
                 for i, c in enumerate(call)]  # fmt: skip

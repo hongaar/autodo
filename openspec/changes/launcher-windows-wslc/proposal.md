@@ -33,6 +33,10 @@ with no relay (#94, owner's answers Q19 A, Q20 C).
     host-loopback address) and `127.0.0.1`.
   - The Bridge, Ollama and LM Studio presets fill in the first candidate that answers on the service's port.
   - The Bridge preset and a failed test explain what to do in plain words, with no runbook link.
+- **`platform/container-runtime`:** with LAN off, the app also serves link-local addresses when the launcher
+  reports `AUTODO_RUNTIME=wslc`, because `wslc` delivers the host's own published connections from one. Without
+  it, a default `wslc` install would answer its user's browser with `403` (found while implementing; owner's
+  answer Q30: option 1). Other runtimes are unchanged.
 - **`site/website`:** serves `install.ps1` and `autodo.ps1` with checksums. The install page gets a Windows
   section: `wslc`, no Docker Desktop.
 - **Docs:**
@@ -46,6 +50,7 @@ with no relay (#94, owner's answers Q19 A, Q20 C).
 - `platform/connections`:
   - ADDED CON-013 and CON-014.
   - MODIFIED CON-010 (scenario CON-010.b) and CON-011 (scenario CON-011.a; adds CON-011.e).
+- `platform/container-runtime`: MODIFIED CTR-005 (adds CTR-005.c).
 - `site/website`: MODIFIED WWW-003 (scenario WWW-003.a; adds WWW-003.c) and WWW-006 (scenarios WWW-006.a and
   WWW-006.b).
 
@@ -56,7 +61,8 @@ with no relay (#94, owner's answers Q19 A, Q20 C).
 | LCH-015.b Checksum mismatch | new |
 | LCH-015.c No `wslc` | new |
 | LCH-016.a Every launcher scenario holds for the twin | new |
-| LCH-017.a Run flags on `wslc` | new |
+| LCH-017.a Run flags on `wslc` | new (passes `AUTODO_RUNTIME=wslc`) |
+| CTR-005.c LAN off on `wslc` | new |
 | LCH-017.b Inspection through JSON only | new |
 | LCH-018.a Windows paths | new |
 | CON-013.a The address the UI is reached from | new |
@@ -81,6 +87,9 @@ No scenario is removed or renamed.
     ranges), on the preset's own port. It reads the greeting and sends no login.
   - A name that resolves outside those ranges is skipped.
   - The site serves two more static files. Distribution is not app egress.
+- **P1 (LAN is opt-in):** CTR-005.c keeps "this computer only" with LAN off. On `wslc`, link-local is where this
+  computer's own published connections come from, and link-local addresses aren't routed. Other runtimes are
+  unchanged.
 - **P2, P5:** tests use a fake `wslc` and synthetic sites only. No real instance or volume is touched.
 - **P3, P7, P16:** not touched.
 - **P9:** spec first, every scenario tagged.

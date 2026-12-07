@@ -75,6 +75,7 @@ VALUE_FLAGS = {
     "--user",
     "--network",
     "--add-host",
+    "-e",
 }
 
 WSLC_COMMANDS = {"version", "pull", "inspect", "rmi", "volume", "run", "start", "stop", "remove",
