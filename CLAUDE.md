@@ -41,14 +41,18 @@ always ask for more.
 ## Work items live in GitHub issues
 Roadmap, backlog and spikes are GitHub issues in `hongaar/autodo`, not files (see [docs/roadmap.md](docs/roadmap.md)).
 Agents create, update, label and close them on their own; no need to ask first.
-- **Read** roadmap #1 and its sub-issues before picking up work. Sub-issue links and the issue status carry the
-  structure, not labels (there are no `step`, `backlog` or `ready` labels):
-  - steps are the sub-issues of #1 (#3, #4, #34, #93, #94 and #95)
-  - backlog items are the sub-issues of #10, with status Backlog
-  - what to work on next has status Todo (the owner's queue)
+- **Read** roadmap #1 and the Todo queue #133 before picking up work. Issue status and plain `#n` references carry
+  the structure. There are no parent/sub-issue links (owner's decision, 2026-12-07), so never create them, and
+  there are no `step`, `backlog` or `ready` labels:
+  - steps are the issues listed under "Steps" in #1 (#3, #4, #34, #93, #94 and #95)
+  - backlog items are the open issues with status Backlog
+  - what to work on next is the Todo queue: the ordered list in #133, top first. Every issue in it has status
+    Todo. A GitHub Action keeps it in step with the Todo column of the project board (ADR 0016)
 - **Store** new work as issues, never as TODO comments or ad-hoc markdown:
-  - an idea or follow-up becomes a sub-issue of #10 with status Backlog (no label)
-  - an investigation gets the `spike` label and becomes a sub-issue of the step that needs it
+  - an idea or follow-up becomes an issue with status Backlog (no label). A worker adds the follow-ups it files
+    to the bottom of the queue #133 unless told otherwise (see the worker brief). They don't jump the queue
+  - an investigation gets the `spike` label. Its body says `Part of #n` for the step that needs it, and that
+    step's body lists it
   - an open product question gets the `spike` label too. autodo is a generic product: nothing specific to one
     household or business is recorded, in the repo or in issues (ADR 0014)
 - **Keep issues thin.** An issue holds the deliverables checklist and links. The detail lives in the OpenSpec
@@ -65,7 +69,7 @@ Agents create, update, label and close them on their own; no need to ask first.
   - the body: checklist ticks, the change id, and links to PRs and commits
   - the title
   - the labels
-  - the sub-issue links
+  - the references to related issues (`Part of #n`, the step's list of spikes)
   - the issue status (below)
 - **Set the issue status explicitly on every update.** Issue statuses replace plain open and closed. GitHub
   moves a status forward on its own only when an issue is assigned or a PR is linked with `Closes #n`. Step
@@ -93,7 +97,7 @@ Agents create, update, label and close them on their own; no need to ask first.
   round-trip test in the gate and no failed drill (P8).
 - **Never put real data in issues** (P2), only synthetic examples.
 - **In cloud sessions** only `gh api` (REST) works: `gh api repos/hongaar/autodo/issues`, `…/issues/{n}`,
-  `…/issues/{n}/sub_issues`, `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.
+  `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.
 
 ## Coordinator and workers (ADR 0016)
 Cloud work can run under a coordinator session (`/coordinate`) that starts worker sessions and relays the

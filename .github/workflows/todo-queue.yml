@@ -1,0 +1,46 @@
+# The Todo queue (ADR 0016, "Picking work"): keeps the ordered list in the pinned "Todo queue" issue and the Todo
+# column of the owner's project board (users/hongaar/projects/12) in step, both ways. `tools.todo_queue` holds the
+# rules: an issue added to the list becomes Todo, one removed goes back to Backlog, one that becomes Todo on the
+# board joins the list at its board position, one that leaves Todo drops off, and whichever side was reordered
+# since the last sync wins (the list, if both were).
+#
+# Needs the repository secret TODO_QUEUE_TOKEN: a classic personal access token of the project's owner with the
+# scopes `public_repo` (edit issues, set their status, pin the queue issue) and `project` (read the board and
+# move its cards). github.token can't reach a user-owned project. Without the secret the job skips with a notice.
+name: todo-queue
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  issues:
+    types: [opened, edited, closed, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: todo-queue
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Of the issue edits, only the queue issue's own matter; status changes are picked up by the schedule.
+    if: github.event_name != 'issues' || github.event.action != 'edited' || github.event.issue.number == 133
+    runs-on: ubuntu-latest
+    env:
+      QUEUE_ISSUE: "133"
+      PROJECT_OWNER: hongaar
+      PROJECT_NUMBER: "12"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Sync the queue and the board
+        env:
+          GH_TOKEN: ${{ secrets.TODO_QUEUE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::TODO_QUEUE_TOKEN is not set; skipping the Todo queue sync (see ADR 0016)."
+            exit 0
+          fi
+          python3 -m tools.todo_queue

@@ -10,7 +10,7 @@ renumbered.
 
 ## Registry
 
-"Living" means a spec already exists in `openspec/specs/`. "Step" is the roadmap step (sub-issue of #1) that
+"Living" means a spec already exists in `openspec/specs/`. "Step" is the roadmap step (listed in #1) that
 creates or changes the capability.
 
 | Path | Prefix | Status | Step |
