@@ -1,4 +1,4 @@
-"""Placeholders for identifiers and personal data, and their restoration (RED-001 to RED-003).
+"""Placeholders for identifiers and personal data, and their restoration (RED-001 to 003, 007).
 
 The pattern rules err towards over-redaction: a false positive costs a little answer quality, a
 false negative leaks an identifier (design D6). The map from placeholder to value lives only in
@@ -24,6 +24,8 @@ from autodo.core.llm.identifiers import (
 ENTITY_KINDS = {"name": "NAME", "address": "ADDRESS", "email": "EMAIL", "amount": "AMOUNT"}
 PLACEHOLDER = re.compile(r"\[([A-Z][A-Z0-9]{0,23})_(\d+)\]")
 LABEL = re.compile(r"[A-Z][A-Z0-9]{0,23}")
+BARE = re.compile(r"(?<![\w\[])[A-Z][A-Z0-9]{0,23}_\d+(?![\w\]])")
+"""A placeholder written without its brackets, as a whole word (RED-007)."""
 
 
 class KnownValueRejected(ValueError):
@@ -213,7 +215,15 @@ class Redactor:
         return self.apply_entities(self.patterns(self.apply_known(text)))
 
     def restore_text(self, text: str) -> str:
-        return PLACEHOLDER.sub(lambda m: self.by_placeholder.get(m.group(0), m.group(0)), text)
+        text = PLACEHOLDER.sub(lambda m: self.by_placeholder.get(m.group(0), m.group(0)), text)
+        if not self.by_placeholder:
+            return text
+
+        def bare(match: re.Match[str]) -> str:
+            # Only tokens this call created, written without their brackets (RED-007).
+            return self.by_placeholder.get(f"[{match.group(0)}]", match.group(0))
+
+        return BARE.sub(bare, text)
 
     def restore(self, value: Any) -> Any:
         return map_strings(value, self.restore_text)
