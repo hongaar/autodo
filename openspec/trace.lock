@@ -3942,6 +3942,34 @@
       },
       "text": "10c77626f0cb4bd5"
     },
+    "REL-016.a": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_a_freshly_built_promotion_branch_passes": "efaf4034bfc52b8b",
+        "tests/devtools/test_release_pr.py::test_a_freshly_built_release_branch_passes": "ffa945c501b8ecd8"
+      },
+      "text": "a23fb8165807a25e"
+    },
+    "REL-016.b": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_a_release_branch_behind_main_fails": "dd39c1c6410ffddf",
+        "tests/devtools/test_release_pr.py::test_a_release_branch_updated_by_merging_main_fails": "f0f515b82418998a"
+      },
+      "text": "1ad49e83ddfffac4"
+    },
+    "REL-016.c": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_a_release_commit_rebased_onto_a_newer_main_fails": "0069848f11ab27b9"
+      },
+      "text": "d956701ea9bb77e1"
+    },
+    "REL-016.d": {
+      "tests": {
+        "tests/devtools/test_release_pr_workflow.py::test_ci_must_check_release_branches": "c63e67315fb81aa5",
+        "tests/devtools/test_release_pr_workflow.py::test_the_release_branch_check_covers_pull_requests_and_manual_runs": "86051539dee6d518",
+        "tests/devtools/test_release_pr_workflow.py::test_the_release_pr_workflow_passes": "35ed8eb4d9f34249"
+      },
+      "text": "2e071faa7bd205d3"
+    },
     "SBJ-001.a": {
       "tests": {
         "tests/integration/assistant/test_subjects.py::test_a_user_creates_a_subject": "fc7c176276abdc16"
