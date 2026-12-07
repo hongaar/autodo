@@ -38,6 +38,12 @@ Minor and patch versions keep the promise, so they go to stable straight away, w
 While a major candidate is out, every release from `main` is another candidate of that major version, because
 the breaking fragment stays in `changelog.d/` until the promotion.
 
+**What each release's notes hold** (spec REL-015): a candidate's changelog section, and so its GitHub Release
+notes, lists only the fragments that are unreleased (below), so `rc.3` doesn't repeat what `rc.1` and `rc.2`
+told. A stable section lists every user-visible fragment since the last stable release. For a promotion that
+is everything its candidates released, once each, in place of their sections: people on the stable channel
+never saw the candidates.
+
 What's left for you to decide is when to release (merge the release pull request) and when a candidate is
 good enough to promote. Promoting `1.0.0` is the owner's call (constitution P8).
 

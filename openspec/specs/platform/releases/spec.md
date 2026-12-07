@@ -241,3 +241,16 @@ Whenever the version on `main` is a release candidate, `release-pr.yml` SHALL re
 #### Scenario: REL-014.b Permissions and secrets
 - **WHEN** the self-check inspects `release-pr.yml`
 - **THEN** it SHALL fail when the top-level permissions grant more than `contents: read`, when a job gets a write permission other than `contents`, `pull-requests` or `actions`, or when the workflow references `secrets.`
+
+### Requirement: REL-015 Release notes tell what is new
+A release candidate's `CHANGELOG.md` section, and so its release notes and release pull request, SHALL hold only the user-visible fragments that are unreleased as in REL-012, so it never repeats what an earlier release told. A stable section SHALL hold every user-visible fragment since the last stable release: a promotion collects what its candidates released, once each, in place of their sections.
+
+#### Scenario: REL-015.a A release candidate tells only what is new
+- **GIVEN** version `1.0.0-rc.1` on `main`, set by a release commit that kept fragments `a-folders` and `a-launcher`, and a fragment `a-ledger` of type `new` added after it
+- **WHEN** `1.0.0-rc.2` is prepared
+- **THEN** its `CHANGELOG.md` section SHALL hold the `a-ledger` entry and SHALL NOT hold the `a-folders` or `a-launcher` entries
+
+#### Scenario: REL-015.b A promotion tells everything its candidates released
+- **GIVEN** current version `1.0.0-rc.2`, set by a release commit, fragments `a-folders` and `a-launcher` released in `1.0.0-rc.1`, `a-ledger` released in `1.0.0-rc.2`, and a `fixed` fragment `a-fix` added since
+- **WHEN** the promotion to `1.0.0` is prepared
+- **THEN** the `1.0.0` section SHALL hold all four entries, once each, and SHALL replace the `1.0.0-rc.2` and `1.0.0-rc.1` sections

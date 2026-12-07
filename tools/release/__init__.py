@@ -1,4 +1,5 @@
-"""Changelog fragments, the changelog gate and release preparation (REL-003, REL-004, REL-005.c).
+"""Changelog fragments, the changelog gate and release preparation (REL-003, REL-004, REL-005.c,
+REL-015).
 
 ``uv run python -m tools.release <command>``:
 
@@ -367,6 +368,11 @@ def _write_release(
 
 def _commit_release(root: Path, version: Version, day: date, run: Run) -> None:
     fragments, visible = _checked_fragments(root, version)
+    if not version.is_stable:
+        # A candidate keeps every fragment, but tells only what is new since the last release;
+        # a stable section collects them all, the candidates' included (REL-015).
+        new = {f.path for f in unreleased_fragments(root, run)}
+        visible = [f for f in visible if f.path in new]
     _write_release(root, version, fragments, visible, day)
     run(["git", "add", "-A"])
     run(["git", "commit", "-q", "-m", f"chore(release): v{version}"])
