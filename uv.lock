@@ -121,7 +121,7 @@ wheels = [
 
 [[package]]
 name = "autodo"
-version = "1.0.0rc2"
+version = "1.0.0-rc.3"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
