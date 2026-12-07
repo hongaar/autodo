@@ -18,25 +18,28 @@ all read from this ledger.
     file is refused
   - the ledger pages: an upload form, accounts per scope with their latest balance, and an account's
     transactions with filters
-  - the `ledger` module declared, without assistant tools yet
-- **New capability `sources/abn-amro` [SAB]** (continues at SAB-004; SAB-001 to SAB-003 stay retired):
+  - the `ledger` module and its tool `ledger.import_statement` (internal, undoable): uploads, mail and the
+    future file inbox (#97) all import through it
+- **New capability `sources/camt053` [SCM]** (replaces the planned `sources/abn-amro` [SAB], which is retired
+  with SAB-001 to SAB-003, because CAMT.053 is a standard and not specific to one bank):
   - a CAMT.053 statement-file adapter (versions `camt.053.001.02` and later) that turns a file into
     statements: account, balances and booked entries
   - malformed files and files with unsafe XML (external entities, DTDs) are refused with a reason
   - ABN AMRO's export is the dialect its fixtures follow; the parser reads only standard ISO 20022 elements,
-    so other banks' CAMT.053 files are expected to work too (see the open question in `design.md`)
+    so other banks' CAMT.053 files work too
+- **`mail/triage` [MTR], added MTR-014:** a CAMT.053 attachment of filed mail is imported into the mail's scope.
 
 Out of scope: invoice ↔ transaction matching, categorisation, BTW, net worth, FX conversion, bank APIs,
-CAMT.053 arriving by mail, removing an import.
+the generic file inbox (#97).
 
 ## Capabilities
 
 ### New Capabilities
 - `ledger/accounts-ledger`: bank accounts and their transactions, imported from statement files.
-- `sources/abn-amro`: the CAMT.053 statement-file source.
+- `sources/camt053`: the CAMT.053 statement-file source.
 
 ### Modified Capabilities
-None.
+- `mail/triage`: statements attached to mail are imported (new requirement MTR-014; nothing existing changes).
 
 ## Scenario IDs
 
@@ -56,11 +59,15 @@ None.
 | LED-013.a | Uploading a statement file | new |
 | LED-013.b | Accounts per scope | new |
 | LED-013.c | An account's transactions | new |
-| SAB-004.a | A synthetic ABN AMRO statement | new |
-| SAB-004.b | Pending entries are left out | new |
-| SAB-004.c | Several statements in one file | new |
-| SAB-005.a | A file that is not a CAMT.053 statement | new |
-| SAB-005.b | Unsafe XML is refused | new |
+| LED-014.a | Undoing an import | new |
+| LED-014.b | A statement from mail traces back to the mail | new |
+| SCM-001.a | A synthetic ABN AMRO statement | new |
+| SCM-001.b | Pending entries are left out | new |
+| SCM-001.c | Several statements in one file | new |
+| SCM-002.a | A file that is not a CAMT.053 statement | new |
+| SCM-002.b | Unsafe XML is refused | new |
+| MTR-014.a | A statement attached to mail is imported | new |
+| MTR-014.b | Noise is not imported | new |
 
 No scenarios are modified or removed.
 
@@ -68,16 +75,17 @@ No scenarios are modified or removed.
 
 - **P2:** fixtures are generated at runtime with the fictional `FAKE` bank code and example names; no real
   statements in the repo.
-- **P3:** no money moves. The source only reads files the user uploads; it has no network access and no
-  external effects.
+- **P3:** no money moves. The source only reads files (uploaded or attached to mail); it has no network
+  access. `ledger.import_statement` has effect class `internal` and can be undone.
 - **P4:** source, adapter version, import batch and a pointer to the immutable raw file (ING-009) are kept per
   transaction; re-imports are idempotent by bank reference or a deterministic fingerprint.
 - **P6:** the CAMT.053 parser is an adapter behind a statement-file port; core ledger code knows no file format
   or bank.
 - **P10:** integer minor units plus ISO 4217, decimal parsing without floats, a property-based round-trip test.
+- **P16:** imports from mail are assistant actions in the action log, with a reason and an undo.
 - **P11:** each account, and so each transaction, belongs to exactly one scope.
-- **P13:** statement files are content-addressed objects that are never deleted; transactions cannot be removed
-  in this change.
+- **P13:** statement files are content-addressed objects that are never deleted; undoing an import removes its
+  transactions but never the file.
 
 No principle is violated.
 

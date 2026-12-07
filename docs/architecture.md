@@ -68,6 +68,11 @@ folder, a bank API.
   - Raw input is stored once as an encrypted, content-addressed object.
   - Each item records its source, adapter version and batch.
   - Re-import never duplicates.
+- **File inbox (planned, [#97](https://github.com/hongaar/autodo/issues/97)):** one place where users drop
+  miscellaneous files (bank statements, contracts, invoices, letters, photos). Each file goes to the tool of
+  the module that handles it, the same tools that mail attachments go to: a file the CAMT.053 source reads goes
+  to `ledger.import_statement` (LED-014), and anything else goes to `archive.file` (ARC-002). Until the inbox
+  exists, statements come in through the ledger's upload form and as mail attachments (MTR-014).
 - **Items and links:**
   - Mail, documents, todos, deadlines, contracts, transactions and memory facts are items.
   - Each item belongs to exactly one scope (P11).
@@ -108,7 +113,7 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
 | `StorageBackend` | `local_dir` (step 1), `sync_folder` (step 8), `google_drive`, `s3`, `webdav`, `proton_drive` (step 9, after a spike) |
 | `LlmProvider` | `openai_compatible` (OpenAI, Ollama, LM Studio, OpenRouter, Mistral, vLLM), `anthropic`, `fake`, `record_replay` (step 2); each behind a host-guarded HTTP client |
 | `MailSource` / mailbox actions | `imap` (Proton Bridge first), later `gmail_api`, `msgraph` |
-| `SourceAdapter` (files, APIs) | file inbox, `abn_amro_camt053` (returns in step 7), bank APIs later |
+| `StatementSource` (bank statement files) | `camt053` (step 7); bank APIs later |
 | `CalendarSink` | `ics_feed`: a personal feed URL per user on the app's own HTTPS server (localhost, LAN when enabled), and a download (step 6) |
 | `OcrEngine` | `ocrmypdf` (the Debian package, run as a command; ADR 0015) |
 | `BackupTarget` | `restic` (any restic backend, or a folder in a sync folder) |

@@ -83,3 +83,16 @@ The ledger pages SHALL offer an upload form for a statement file with a scope to
 - **GIVEN** an account with transactions from `Example Plumbing` in January and `Example Grocer` in February
 - **WHEN** a user filters its transactions on January, or on the text `plumb`
 - **THEN** only the transactions from `Example Plumbing` SHALL be listed
+
+### Requirement: LED-014 The ledger.import_statement tool
+The `ledger` module SHALL declare the tool `ledger.import_statement` with effect class `internal` and default level `act_with_undo`, and every import SHALL run through it: an upload as an action of the user, a mail attachment (MTR-014) as an action of the assistant with a link `imported_from` to the mail. Its inverse SHALL remove the transactions the import added, and the account if the import created it; the raw file SHALL stay (P13).
+
+#### Scenario: LED-014.a Undoing an import
+- **GIVEN** a statement file with 3 new entries imported by `ledger.import_statement`, for an account that existed before
+- **WHEN** a user undoes the action, and then imports the file again
+- **THEN** after the undo the account SHALL have none of those 3 transactions and the raw object SHALL still exist, and after the new import it SHALL have all 3
+
+#### Scenario: LED-014.b A statement from mail traces back to the mail
+- **GIVEN** a statement imported from an attachment of the mail `Your statement` in `Household`
+- **WHEN** a user opens one of its transactions
+- **THEN** the page SHALL name the mail and link to it, and the action log SHALL hold the import as an action of the assistant

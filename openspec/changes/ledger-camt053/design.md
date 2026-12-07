@@ -10,8 +10,8 @@ decimal-to-minor-units parsing in `core/archive/fields.py`.
 **Goals:** a correct, idempotent, traceable ledger of bank transactions from CAMT.053 files, with one generic
 statement model that later sources (bank APIs, MT940) can feed.
 
-**Non-Goals:** matching, categories, BTW, net worth, FX, bank APIs, mail-delivered statements, deleting
-imports. Each is a later change.
+**Non-Goals:** matching, categories, BTW, net worth, FX, bank APIs, the generic file inbox (#97). Each is a
+later change.
 
 ## Decisions
 
@@ -23,8 +23,9 @@ imports. Each is a later change.
   does not.
 - Core `core/ledger/`: money (exponents per ISO 4217 currency, decimal text ↔ minor units), the fingerprint,
   the balance check, and the import plan (which entries are new). Pure functions, pyright strict.
-- `ledger.py` (service, like `archive.py`): runs an import in one transaction, stores the raw object, writes
-  the batch, accounts, items and transactions, and declares the `ledger` module.
+- `ledger.py` (service, like `archive.py`): declares the `ledger` module and its tool
+  `ledger.import_statement`, whose run stores the raw object and writes the batch, accounts, items and
+  transactions inside the executor's savepoint, and whose inverse soft-deletes the items it added.
 - Contract suite `tests/contract/test_statement_source_contract.py` that every statement source must pass:
   amounts are ints, signs follow credit/debit, refusals are `StatementError`, no network.
 
@@ -51,7 +52,7 @@ if a statement has `PRCD` instead of `OPBD`, that is used as the opening balance
 lxml parser with `resolve_entities=False`, `no_network=True`, `load_dtd=False`, `huge_tree=False`; a file with a
 DOCTYPE is refused outright. Namespace must be `urn:iso:std:iso:20022:tech:xsd:camt.053.001.NN`. We don't
 vendor the ISO XSDs (licence and size); the adapter checks the elements it needs and refuses with a named
-reason, which is the observable behaviour in SAB-005.
+reason, which is the observable behaviour in SCM-002.
 
 ### D6 Storage
 Migration `0016_ledger.py`: `bank_account` (id, scope_id, iban, currency, name, unique iban+currency),
@@ -77,13 +78,19 @@ None. No outbound host, no LLM workload.
 - No XSD validation → a subtly invalid file may parse. Acceptable: the balance check catches missing or wrong
   entries, and refusals name the missing element.
 
-## Open Questions (for the owner)
+### D8 One entry point: `ledger.import_statement` (and the file inbox)
+Inputs: the raw object's sha256 (the file is stored first, outside the tool, as `archive.file` does), the
+file name, the scope chosen, and optionally the source item. Every route calls it:
+- the upload form: a user-started action, applied directly with the user as actor
+- mail filing (MTR-014): the attachment is offered to the CAMT.053 source first, and only a file it reads
+  becomes a request, in the mail's scope, with `imported_from` to the mail
+- the generic file inbox (#97, a later change): it will route a file the source reads to the same tool
 
-1. **Naming of the source capability.** CAMT.053 is a standard; this adapter is not ABN AMRO-specific. Keep
-   the registry entry `sources/abn-amro` [SAB] (ABN AMRO as the tested dialect), or rename the path to the
-   generic `sources/camt053`, keeping prefix SAB so IDs continue? *Recommendation: rename the path to
-   `sources/camt053`, keep SAB*, since autodo is a generic product (ADR 0014) and Triodos and others export the
-   same format.
-2. **How the file gets in.** This change offers an upload on the ledger page only. A CAMT.053 attachment
-   arriving by mail could be imported too (via the mail module) in a follow-up. *Recommendation: upload only
-   now; file the mail route as a backlog item.*
+Undo soft-deletes the transaction items the action added (and the account it created, once it has no other
+transactions). Duplicate detection ignores deleted items, so a re-import adds them again.
+
+## Decisions taken by the owner (on #92)
+
+1. The source capability is `sources/camt053`, with the new prefix SCM. `sources/abn-amro` [SAB] is retired.
+2. Statements also come in by mail now (MTR-014). A generic file inbox is filed as #97 and documented in
+   `docs/architecture.md`; it will import statements through `ledger.import_statement`.
