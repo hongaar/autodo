@@ -2063,6 +2063,18 @@
       },
       "text": "cb62c6c169f537b2"
     },
+    "LED-015.a": {
+      "tests": {
+        "tests/integration/web/test_ledger_pages.py::test_an_mt940_file_is_read_by_the_mt940_source": "eb12e5aa63d9e93c"
+      },
+      "text": "4dc1ad47913d4b77"
+    },
+    "LED-015.b": {
+      "tests": {
+        "tests/integration/web/test_ledger_pages.py::test_a_file_in_no_supported_format": "2a38c86b98fe33f2"
+      },
+      "text": "293c8ad1d6ac620c"
+    },
     "LLM-001.a": {
       "tests": {
         "tests/integration/web/test_llm_pages.py::test_declared_workloads_are_listed": "e32e8ca5a818a973"
@@ -3096,6 +3108,12 @@
       },
       "text": "98302506524aa883"
     },
+    "MTR-014.c": {
+      "tests": {
+        "tests/integration/test_ledger_mail.py::test_an_mt940_statement_attached_to_mail_is_imported": "4293cc2e5ae66a39"
+      },
+      "text": "104d77c681291b0f"
+    },
     "RED-001.a": {
       "tests": {
         "tests/integration/llm/test_redaction_routing.py::test_identifiers_are_replaced_in_what_is_sent": "f5b39e4d7229459d"
@@ -3772,6 +3790,42 @@
         "tests/integration/web/test_scope_pages.py::test_a_waiting_draft_keeps_the_answers": "a0e123ec23a8b356"
       },
       "text": "0f3937653d372b22"
+    },
+    "SMT-001.a": {
+      "tests": {
+        "tests/contract/test_mt940_source.py::test_an_ing_style_statement_with_structured_details": "0dd0d21188056a12"
+      },
+      "text": "e921baccd8c0a906"
+    },
+    "SMT-001.b": {
+      "tests": {
+        "tests/contract/test_mt940_source.py::test_free_text_details_and_no_booking_date": "ee63d3113f41c7ab"
+      },
+      "text": "5c985ceae737bd3c"
+    },
+    "SMT-001.c": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_several_mt940_statements_with_header_lines": "c681f1a4cb00b0b7"
+      },
+      "text": "06ba08b456fbc58f"
+    },
+    "SMT-001.d": {
+      "tests": {
+        "tests/contract/test_mt940_source.py::test_a_latin_1_file": "3430eaa4061de843"
+      },
+      "text": "94cdc4cfe92226c1"
+    },
+    "SMT-002.a": {
+      "tests": {
+        "tests/contract/test_mt940_source.py::test_files_that_are_not_complete_mt940_statements": "0b4ea1ce4304abef"
+      },
+      "text": "6d372d7e153a07ac"
+    },
+    "SMT-002.b": {
+      "tests": {
+        "tests/contract/test_mt940_source.py::test_an_account_that_is_not_an_iban": "56a969574064f78c"
+      },
+      "text": "6578173531e2f210"
     },
     "SPT-001.a": {
       "tests": {

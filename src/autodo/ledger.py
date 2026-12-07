@@ -5,7 +5,8 @@ own action, a statement attached to mail (MTR-014) as the assistant's, and later
 (#97) the same way. The file is kept as an encrypted, content-addressed object first; the run reads
 it with the statement source, refuses a file whose balances don't add up (LED-012), and adds only
 the entries the ledger doesn't know yet (LED-010). Its inverse removes what the run added; the file
-stays (P13). The source is an adapter behind the statement port: nothing here knows CAMT.053 (P6).
+stays (P13). The sources are adapters behind the statement port, one per file format, and a file
+goes to the first that recognises it (LED-015): nothing here knows CAMT.053 or MT940 (P6).
 """
 
 from __future__ import annotations
@@ -75,9 +76,9 @@ def _imported(action_id: int | None, result: Mapping[str, Any]) -> Imported:
 
 
 class LedgerService:
-    def __init__(self, instance: Instance, source: StatementSource) -> None:
+    def __init__(self, instance: Instance, sources: Sequence[StatementSource]) -> None:
         self.instance = instance
-        self.source = source
+        self.sources = tuple(sources)
 
     @contextmanager
     def _session(self) -> Generator[SqliteSession]:
@@ -87,19 +88,31 @@ class LedgerService:
     def _objects(self) -> ObjectStore:
         return ObjectStore(self.instance.backend, self.instance.keys)
 
-    # ── reading files (SCM-001, SCM-002, LED-012) ───────────────────────────
-    def read(self, data: bytes) -> list[Statement]:
-        """The statements in ``data``, checked; raises ``StatementError`` or ``LedgerRejected``."""
+    # ── reading files (SCM-001, SCM-002, SMT-001, SMT-002, LED-012, LED-015) ─
+    def source_for(self, data: bytes) -> StatementSource:
+        """The source of the file's format, by its content (LED-015)."""
+        for source in self.sources:
+            if source.recognises(data):
+                return source
+        formats = " or ".join(s.label for s in self.sources)
+        raise StatementError(f"the file is not a bank statement ({formats})")
+
+    def read(self, data: bytes) -> tuple[StatementSource, list[Statement]]:
+        """The source and the statements in ``data``, checked; raises ``StatementError`` or
+        ``LedgerRejected``."""
         if len(data) > MAX_FILE:
             raise StatementError("the file is larger than 20 MiB")
-        statements = self.source.read(data)
+        source = self.source_for(data)
+        statements = source.read(data)
         check_balances(statements)
-        return statements
+        return source, statements
 
     def is_statement(self, data: bytes) -> bool:
-        """Whether the source reads ``data`` as statements at all (MTR-014)."""
+        """Whether a source reads ``data`` as statements at all (MTR-014)."""
+        if len(data) > MAX_FILE:
+            return False
         try:
-            self.source.read(data[: MAX_FILE + 1])
+            self.source_for(data).read(data)
         except StatementError:
             return False
         return True
@@ -181,10 +194,10 @@ class LedgerService:
         raw_source: object = call.inputs.get("source_item")
         source_item = raw_source if isinstance(raw_source, int) else None
         try:
-            statements = self.read(self._objects().get(sha))
+            source, statements = self.read(self._objects().get(sha))
         except StatementError as exc:
             raise LedgerRejected(str(exc)) from None
-        batch = session.add_batch(self.source.name, self.source.version, call.at)
+        batch = session.add_batch(source.name, source.version, call.at)
         seen = Counter[str]()
         per_account: dict[int, dict[str, Any]] = {}
         added: list[int] = []
@@ -229,7 +242,7 @@ class LedgerService:
                         scope_id,
                         TRANSACTION_KIND,
                         title[:200],
-                        self.source.name,
+                        source.name,
                         call.actor,
                         call.at,
                     )

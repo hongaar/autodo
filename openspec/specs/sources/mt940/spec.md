@@ -1,4 +1,12 @@
-## ADDED Requirements
+# sources/mt940 Specification
+
+## Purpose
+
+The MT940 statement-file source (SWIFT customer statements, as most Dutch banks export them): reads accounts,
+balances and booked entries with their details, refuses incomplete files and accounts that are not an IBAN, and
+has no network access (P1, P6).
+
+## Requirements
 
 ### Requirement: SMT-001 Reading MT940 statement files
 The MT940 source SHALL read MT940 customer statement files. For each statement it SHALL return the account's IBAN, currency, statement number, period, opening and closing booked balances, and each entry with its booking date (the entry date, else the value date), value date, signed amount in minor units (LED-009), counterparty, counterparty IBAN and description. Header and trailer lines SHALL be ignored, and a file that is not UTF-8 SHALL be read as Latin-1. It SHALL have no network access.
