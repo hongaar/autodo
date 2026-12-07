@@ -21,6 +21,7 @@ from autodo.core.health import HealthReport
 from autodo.health import HealthService
 from autodo.instance import Instance
 from tests.fixtures.container import GATEWAY
+from tests.fixtures.hostprobe import FakeHostProbe
 from tests.fixtures.instance import PASSWORD, Clock, claim, new_instance
 
 ORIGIN = "https://testserver"
@@ -38,6 +39,8 @@ class Site:
     setup: SetupToken
     recovery_key: str = ""
     healthy: list[bool] = field(default_factory=lambda: [True])
+    host_probe: FakeHostProbe = field(default_factory=FakeHostProbe)
+    """Services on "this computer" for the presets (CON-013); none answer by default."""
     health: Callable[[], HealthReport] | None = None
 
     @property
@@ -62,6 +65,7 @@ class Site:
                 client_allowed=allowed,
             ),
             start_job=_inline,
+            host_probe=self.host_probe,
         )
 
     def client(self, address: str = "127.0.0.1") -> TestClient:

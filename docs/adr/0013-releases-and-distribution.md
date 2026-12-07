@@ -79,6 +79,10 @@ A single POSIX `sh` script, `autodo`, installed to `~/.local/bin`. It only drive
 the shared flag set from ADR 0005, so it adds nothing to what runs on the host (P14 amended to name it). It
 supports docker and podman on Linux and WSL2. Native Windows (`wslc`) and macOS come later.
 
+- Amended by change `launcher-windows-wslc` (constitution v1.5): a PowerShell twin, `autodo.ps1`, installed by
+  `irm https://autodo.now/install.ps1 | iex`, drives `wslc` on Windows with the same commands and settings file. It
+  needs no Docker Desktop and no administrator rights. The two launchers share their contract tests.
+
 | Command | What it does |
 |---|---|
 | `curl -fsSL https://autodo.now/install.sh \| sh` | Checks the runtime, installs the launcher, then runs `autodo install` |

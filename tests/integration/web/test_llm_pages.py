@@ -648,3 +648,15 @@ def test_pages_need_a_login(llm_site: Site) -> None:
     for path in ("/connections", "/workloads", "/egress", "/scores"):
         assert client.get(path).status_code == 303
     assert json.dumps("x")
+
+
+@pytest.mark.spec("CON-013.b")
+def test_model_presets_for_this_computer(llm_site: Site) -> None:
+    llm_site.host_probe.names["host.docker.internal"] = ["192.168.65.254"]
+    llm_site.host_probe.open.add(("192.168.65.254", 11434))
+    client = llm_site.logged_in()
+    fields = {"name": "laptop-ollama", "model": "small-local", "preset": "ollama", "base_url": ""}
+    assert add(client, **fields).status_code == 200
+    (c,) = llm_site.instance.llm.connections()
+    assert c.base_url == "http://host.docker.internal:11434/v1"
+    assert c.tied_instance_id == llm_site.instance.instance_id

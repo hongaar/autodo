@@ -7,6 +7,7 @@ MIN-007.a/b, MIN-008.a/c, MIN-010.a, HLT-010.a/b.
 from __future__ import annotations
 
 import dataclasses
+import html
 import logging
 import re
 from collections.abc import Iterator
@@ -19,7 +20,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from autodo.adapters.mail.imap import ImapSource
+from autodo.adapters.state import save_settings
 from autodo.ports.mail import MailSource
+from tests.fixtures.html import one
 from tests.fixtures.imap_server import ImapTestServer, running
 from tests.fixtures.mail import PASS, USER, Tls, tls
 from tests.fixtures.synthetic.mail import message, numbered
@@ -119,17 +122,49 @@ def test_a_duplicate_name_is_refused(mail_site: MailSite) -> None:
 
 @pytest.mark.spec("CON-011.a")
 def test_the_proton_bridge_preset(mail_site: MailSite) -> None:
+    mail_site.site.host_probe.open.add(("127.0.0.1", 1143))
+    found = mail_site.client.get("/mailboxes/find-host?preset=proton-bridge").json()
+    assert found == {"host": "127.0.0.1", "missing": ""}
     page = mail_site.client.get("/mailboxes").text
-    assert 'data-mail-preset="proton-bridge" data-host="127.0.0.1" data-port="1143"' in page
+    assert 'data-mail-preset="proton-bridge" data-host="" data-port="1143"' in page
     assert 'data-security="starttls"' in page
     help_text = re.search(r'data-preset-help="proton-bridge"[^>]*>(.*?)</p>', page, re.S)
     assert help_text is not None
     assert "password Bridge shows" in help_text.group(1)
     assert "not your Proton password" in help_text.group(1)
-    assert "docs/runbooks/mail.md" in help_text.group(1)
+    assert "certificate in one step" in help_text.group(1)
+    assert "runbook" not in page
     mail_site.add(preset="proton-bridge", host="", port="", security="")
     (c,) = mail_site.site.instance.mail.connections()
     assert (c.host, c.port, c.security.value) == ("127.0.0.1", 1143, "starttls")
+
+
+@pytest.mark.spec("CON-011.e")
+def test_bridge_not_answering(mail_site: MailSite) -> None:
+    found = mail_site.client.get("/mailboxes/find-host?preset=proton-bridge").json()
+    assert found["host"] == ""
+    assert "Bridge isn't running, or isn't logged in, on this computer" in found["missing"]
+    assert "choose Proton Bridge again" in found["missing"]
+    page = mail_site.client.get("/mailboxes").text
+    assert 'data-preset-missing="proton-bridge" hidden' in page
+    response = mail_site.add(preset="proton-bridge", host="", port="", security="")
+    assert response.status_code == 400
+    assert "Bridge isn't running, or isn't logged in" in html.unescape(response.text)
+    host = one(response.text, "#mail-host")
+    assert host.get("value") == ""
+    assert mail_site.site.instance.mail.connections() == []
+
+
+@pytest.mark.spec("CON-013.a")
+def test_the_address_the_ui_is_reached_from(mail_site: MailSite) -> None:
+    site = mail_site.site
+    save_settings(site.instance.paths, site.instance.settings.with_web(True, ()))
+    site.instance.reload()
+    site.host_probe.open.add(("169.254.73.254", 1143))
+    client = site.logged_in(address="169.254.73.254")
+    found = client.get("/mailboxes/find-host?preset=proton-bridge").json()
+    assert found["host"] == "169.254.73.254"
+    assert mail_site.client.get("/mailboxes/find-host?preset=gmail").status_code == 404
 
 
 @pytest.mark.spec("CON-011.b")
@@ -169,9 +204,9 @@ def test_nothing_listening(mail_site: MailSite) -> None:
     mail_site.add(port=str(port))
     page = post(mail_site.client, f"/mailboxes/{mail_site.connection_id()}/test").text
     assert 'data-state="not reachable"' in page
-    assert "mail bridge on this computer, may not be running" in page
-    assert "reachable from the container" in page
-    assert 'data-testid="runbook"' in page and "docs/runbooks/mail.md" in page
+    assert "The mail server isn't answering" in html.unescape(page)
+    assert "mail bridge on this computer" in page and "running and logged in" in page
+    assert "runbook" not in page
 
 
 @pytest.mark.spec("CON-010.c")

@@ -63,7 +63,12 @@ Read from the source of `ProtonMail/proton-bridge` and `ProtonMail/gluon` (main 
     This is the recommended setup.
   - Docker Engine on Linux: `host-gateway` is the docker0 address, so use `--network host` or a `socat` relay.
   - Docker Desktop and Podman Desktop (Windows, macOS): `host.docker.internal` / `host.containers.internal`
-    reach the host's localhost (*reported*).
+    reach the host's localhost (Docker Desktop confirmed on Windows, spike #42).
+  - `wslc` 3.0.5 (Windows): no host-gateway name, but the address that published connections arrive from
+    (`169.254.73.254`) reaches services on Windows' loopback, with no admin rights or firewall prompt (spike #42,
+    2026-12-07). The Bridge preset finds it from the user's own requests (CON-013).
+  - Docker Engine or Podman inside WSL2 in NAT mode: Windows' loopback can't be reached; a relay is still open
+    in #42.
 - **Certificate:** self-signed, valid 20 years, issued for `127.0.0.1` only. Pin its fingerprint rather than
   checking the host name. `cert export` in `--cli` exports it. LOGIN is not refused before STARTTLS, so the
   client must insist on TLS itself.

@@ -19,7 +19,7 @@
       {% if tested == c.id and result %}
       <div class="test-result mt-1.5 rounded-field bg-base-200 px-3 py-2" data-testid="test-result" data-state="{{ result.state }}">
         <p class="m-0"><span class="font-semibold">{{ result.state | capitalize }}</span>: {{ result.message }}</p>
-        {% if hint %}<p class="m-0 hint">{{ hint }}{% if result.state == "not reachable" %} <a href="{{ runbook }}" class="link" rel="noopener noreferrer" target="_blank" data-testid="runbook">How to connect a mail bridge{{ ui.icon("external-link") }}</a>{% endif %}</p>{% endif %}
+        {% if hint %}<p class="m-0 hint">{{ hint }}</p>{% endif %}
         {% if result.certificate %}
         {{ ui.tech([("Fingerprint (SHA-256)", result.certificate.fingerprint), ("Issued to", result.certificate.subject), ("Valid from", result.certificate.not_before), ("Valid until", result.certificate.not_after)], summary="Certificate") }}
         <form method="post" action="/mailboxes/{{ c.id }}/trust" class="inline"><input type="hidden" name="fingerprint" value="{{ result.certificate.fingerprint }}"><button type="submit" class="btn btn-sm btn-primary">{{ ui.icon("lock") }}Trust this certificate</button></form>
@@ -72,9 +72,9 @@
     <span class="label-text">Mail service</span>
     <fieldset class="choices presets" id="preset">
       <legend class="sr-only">Mail service</legend>
-      {% for p in presets %}<span class="contents" data-mail-preset="{{ p.key }}" data-host="{{ p.host }}" data-port="{{ p.port }}" data-security="{{ p.security }}" data-label-mode="{{ p.label_mode }}" data-label-prefix="{{ p.label_prefix }}" data-completed-folder="{{ p.completed_folder }}" data-folder-prefix="{{ p.folder_prefix }}">{{ ui.choice("preset", p.key, chosen == p.key, p.title, p.description, "mail-preset-" ~ p.key) }}</span>{% endfor %}
+      {% for p in presets %}<span class="contents" data-mail-preset="{{ p.key }}" data-host="{{ p.host }}" data-port="{{ p.port }}" data-security="{{ p.security }}" data-label-mode="{{ p.label_mode }}" data-label-prefix="{{ p.label_prefix }}" data-completed-folder="{{ p.completed_folder }}" data-folder-prefix="{{ p.folder_prefix }}"{% if p.service %} data-find="yes"{% endif %}>{{ ui.choice("preset", p.key, chosen == p.key, p.title, p.description, "mail-preset-" ~ p.key) }}</span>{% endfor %}
     </fieldset>
-    {% for p in presets %}<p class="hint m-0 preset-help" data-preset-help="{{ p.key }}"{% if p.key != chosen %} hidden{% endif %}>{{ p.help }}{% if p.key == "proton-bridge" %} <a href="{{ runbook }}" class="link" rel="noopener noreferrer" target="_blank">Mail runbook{{ ui.icon("external-link") }}</a>{% endif %}</p>{% endfor %}
+    {% for p in presets %}<p class="hint m-0 preset-help" data-preset-help="{{ p.key }}"{% if p.key != chosen %} hidden{% endif %}>{{ p.help }}</p>{% if p.missing %}<p class="hint m-0" data-preset-missing="{{ p.key }}" hidden>{{ p.missing }}</p>{% endif %}{% endfor %}
     {% call ui.field("mail_name", "mail-name", errors.get("name"), label="Name", hint="Any name that tells you which mailbox this is, for example home-mail.") %}
     <input id="mail-name" name="name" class="input" value="{{ form.name or '' }}" required>
     {% endcall %}

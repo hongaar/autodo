@@ -184,11 +184,43 @@
         return;
       }
       const data = form.querySelector('[data-mail-preset="' + chosen.value + '"]').dataset;
-      form.querySelector("#mail-host").placeholder = data.host;
+      const host = form.querySelector("#mail-host");
+      if (host.dataset.found !== undefined && host.value === host.dataset.found) {
+        host.value = ""; // what an earlier preset found is not this preset's host
+      }
+      host.placeholder = data.host;
       form.querySelector("#mail-port").placeholder = data.port;
       form.querySelectorAll("[data-preset-help]").forEach(function (help) {
         help.hidden = help.dataset.presetHelp !== chosen.value;
       });
+      form.querySelectorAll("[data-preset-missing]").forEach(function (missing) {
+        missing.hidden = true;
+      });
+      // A service on this computer (CON-013): ask where it answers, then fill in the host.
+      if (data.find === "yes") {
+        const preset = chosen.value;
+        fetch("/mailboxes/find-host?preset=" + encodeURIComponent(preset), {
+          headers: { Accept: "application/json" },
+        })
+          .then(function (response) {
+            return response.ok ? response.json() : null;
+          })
+          .then(function (found) {
+            const still = form.querySelector("input[name=preset]:checked");
+            if (!found || !still || still.value !== preset) {
+              return;
+            }
+            if (!host.value) {
+              host.value = found.host;
+              host.dataset.found = found.host;
+            }
+            const missing = form.querySelector('[data-preset-missing="' + preset + '"]');
+            if (missing) {
+              missing.hidden = Boolean(found.host);
+            }
+          })
+          .catch(function () {});
+      }
     }
     form.querySelectorAll("input[name=preset]").forEach(function (radio) {
       radio.addEventListener("change", sync);

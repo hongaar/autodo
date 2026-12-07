@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.4 (2026-12-04, change `constitution-autodo`).** These principles override any spec, design, task
+**Version 1.5 (2026-12-07, change `launcher-windows-wslc`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -122,8 +122,8 @@ Business records (invoices, bank statements, ledgers) are kept for at least 7 ye
 - Everything autodo runs lives in its container image. The host provides only the container runtime, plus
   optional services the app reaches over declared local endpoints: a sync client's folder, a local LLM runtime
   (Ollama, LM Studio), mail bridges. Connections that depend on a host service are tied to that machine.
-- The one host-side helper is the `autodo` launcher: a POSIX shell script that only drives the container
-  runtime to install, start, stop, upgrade, roll back and remove the app. It keeps its own settings file and
+- The one host-side helper is the `autodo` launcher: a POSIX shell script and its PowerShell twin for Windows.
+  It only drives the container runtime to install, start, stop, upgrade, roll back and remove the app. It keeps its own settings file and
   nothing else on the host, and never reads or changes the state of an instance it did not create.
 - Every setting and administrative action is available in the web UI. Installing, upgrading and removing the
   app, starting the container, and reading the one-time setup token from its log are the only steps outside
