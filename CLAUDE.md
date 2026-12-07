@@ -50,8 +50,42 @@ Agents create, update, label and close them on their own; no need to ask first.
     household or business is recorded, in the repo or in issues (ADR 0014)
 - **Keep issues thin.** An issue holds the deliverables checklist and links. The detail lives in the OpenSpec
   change. Name the change id in the step issue.
+- **Keep issues current as you go.** Update the step issue on every bit of progress, not only at the end, and
+  do the same for any spike or backlog issue the work touches. Do this when:
+  - a change is proposed (name its id)
+  - a change is approved
+  - a change is implemented or archived (tick its item and link the PR)
+  - CI goes green
+  - a PR is merged: tick "merged", and set Done if that finished the issue
+
+  Each update covers **all of the issue's metadata**:
+  - the body: checklist ticks, the change id, and links to PRs and commits
+  - the title
+  - the labels
+  - the sub-issue links
+  - the issue status (below)
+- **Set the issue status explicitly on every update.** Issue statuses replace plain open and closed. GitHub
+  moves a status forward on its own only when an issue is assigned or a PR is linked with `Closes #n`. Step
+  PRs say `Part of #n`, so set the status yourself. List the statuses with
+  `gh api repos/hongaar/autodo/planning-statuses`. Set one, on create or update, with
+  `gh api -X PATCH repos/hongaar/autodo/issues/{n} -f status="In progress"`.
+
+  | Status | Category | Use it when |
+  |---|---|---|
+  | Backlog | backlog, open | The issue is accepted but not scheduled. New issues start here. |
+  | Todo | planned, open | The issue is picked to be worked on next, for example a step whose dependencies are done. |
+  | In progress | started, open | Work has started: a change is proposed or being implemented, or a spike is being investigated. |
+  | In review | started, open | A PR that finishes the issue is open and ready for review, or a proposal is waiting for approval. |
+  | Done | completed, closed | The PR that finished the issue is merged, or a spike's findings are written up. |
+  | Not planned | not_planned, closed | The issue is dropped. Say why in a comment. |
+  | Duplicate | duplicate, closed | Another issue covers it. This needs the issue it duplicates. |
+
+  Choosing a closed status closes the issue, and choosing an open status reopens it. If work is reverted, set
+  the issue back to In progress. Before ending a turn, check that every touched issue's metadata and status
+  match reality. A stale tick, a wrong label or status, or an issue still open after the PR that finished it
+  has merged, is a bug.
 - **Close the loop.** When a change is archived, tick its item on the step issue and link the commit or PR. Close
-  a spike once its findings are written up, and a step once all its changes are merged. During the alpha the
+  a spike once its findings are written up, and a step once all its changes are merged (status Done). During the alpha the
   restore drill doesn't gate steps. From the first stable release a step also needs a passing backup/restore
   round-trip test in the gate and no failed drill (P8).
 - **Never put real data in issues** (P2), only synthetic examples.
@@ -76,6 +110,11 @@ Agents create, update, label and close them on their own; no need to ask first.
   volume, the storage backend (local folder, sync folder or cloud) or the backup target of a real instance
   (constitution P2, ADR 0005). The dev container and the dev compose stack mount the repository and their own
   dev state only.
+- The launcher's default instance, container `autodo` with volume `autodo-state` (and its `autodo-state-pre-*`
+  copies), holds a maintainer's real data. Never run the launcher against it, and never touch its volume or
+  `~/.config/autodo/`. Deny rules in `.claude/settings.json` cover the known volume locations and the common
+  commands (GRD-013), but another spelling gets past them, so the rule is yours to keep. Tests and experiments
+  use a throwaway instance: `AUTODO_INSTANCE=autodo-test`.
 - Never use real LLM provider keys, mailboxes or storage accounts in tests or CI. Use the fake LLM adapter, the
   test IMAP server and local test doubles.
 - Use only synthetic fixtures (`tests/fixtures/synthetic/`): fake names, test IBANs, example.com.
