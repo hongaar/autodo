@@ -51,6 +51,13 @@ THINGS: tuple[NavLink, ...] = (
         keywords="archive invoices contracts letters receipts files",
     ),
     NavLink(
+        "ledger",
+        "Ledger",
+        "/ledger",
+        "list",
+        keywords="bank accounts transactions statements balance money camt",
+    ),
+    NavLink(
         "subjects",
         "People and things",
         "/subjects",
@@ -249,6 +256,7 @@ _SIDEBAR_PREFIXES = {
     "/todos": "todos",
     "/deadlines": "todos",
     "/documents": "documents",
+    "/ledger": "ledger",
     "/subjects": "subjects",
     "/items": "subjects",
     "/scopes": "scopes",
@@ -448,6 +456,10 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Mark a document as replacing another",
         "The older one is hidden from the list but kept.",
     ),
+    "ledger.import_statement": (
+        "Import a bank statement",
+        "Adds a statement file's new transactions to the ledger. Undo takes them out again.",
+    ),
     "autonomy.raise": (
         "Ask for more freedom",
         "Suggests that it may do a kind of action with less asking.",
@@ -495,6 +507,7 @@ FEATURES: Mapping[str, str] = {
     "mail": "Mail",
     "todo": "Todos",
     "archive": "Documents",
+    "ledger": "Ledger",
     "subject": "People and things",
     "link": "People and things",
     "memory": "What it knows",
@@ -507,6 +520,7 @@ MODULE_PAGES: Mapping[str, tuple[str, str]] = {
     "mail": ("Mail", "/mail"),
     "todos": ("Todos", "/todos"),
     "archive": ("Documents", "/documents"),
+    "ledger": ("Ledger", "/ledger"),
 }
 """A module's feature name and its list page (design D7: a module is a *feature*)."""
 

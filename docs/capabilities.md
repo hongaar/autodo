@@ -42,15 +42,15 @@ creates or changes the capability.
 | `assistant/chat` | CHT | living | 4 |
 | `assistant/briefing` | BRF | living | 4 |
 | `mail/imap-source` | MIN | living | 5 |
-| `mail/triage` | MTR | living | 5 |
+| `mail/triage` | MTR | living | 5, 7 (statements from mail) |
 | `mail/mailbox-actions` | MBX | living | 5 |
 | `tasks/todos` | TDO | living | 5 (from mail), 6 |
 | `tasks/deadlines` | TSK | living | 6 |
 | `tasks/calendar-export` | CAL | living | 6 |
 | `documents/archive` | ARC | living | 5 (minimal), 6 |
 | `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
-| `ledger/accounts-ledger` | LED | planned | 1 (spec retired), 8 (new requirements) |
-| `sources/abn-amro` | SAB | planned | 1 (spec retired, parser removed), 8 (new requirements) |
+| `ledger/accounts-ledger` | LED | living | 1 (spec retired), 7 (change `ledger-camt053`) |
+| `sources/camt053` | SCM | living | 7 (change `ledger-camt053`) |
 | `accounting/vat-reporting` | VAT | planned | 8 |
 | `finance/net-worth` | NW | planned | 8 |
 | `platform/releases` | REL | living | 5b (ADR 0013) |
@@ -93,9 +93,11 @@ one also adds its prefix to this file.
 Retired prefixes are never reused:
 - **SCO** (`platform/scopes-and-users`): hard-coded scope kinds and CLI users. Replaced by `platform/users-and-audit`
   [USR] and `assistant/scopes` [SCP] (ADR 0009). The spec was removed in step 1 (`platform-reset`).
+- **SAB** (`sources/abn-amro`): CAMT.053 is a standard, not one bank's format. Replaced by `sources/camt053`
+  [SCM] (change `ledger-camt053`). SAB-001 to SAB-003 were retired in step 1; no SAB ID is used again.
 - **SEC** (`platform/secrets`): the `pass`-backed secret store. Replaced by `platform/vault` [VLT] (ADR 0006). The
   spec was removed in step 1 (`platform-reset`).
 
 Retired IDs: every requirement and scenario ID that a change removes stays retired, including IDs under prefixes
 that remain in use. Step 1 retired LED-001 to LED-007, SAB-001 to SAB-003, ING-001 to ING-008, JOB-003 and
-HLT-001, HLT-002, HLT-003 and HLT-005, with all their scenarios. Step 7 continues at LED-008 and SAB-004.
+HLT-001, HLT-002, HLT-003 and HLT-005, with all their scenarios. Step 7 continues at LED-008; the CAMT.053 source starts at SCM-001.

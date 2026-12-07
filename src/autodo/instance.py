@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from autodo.core.llm.evals import EvalSets
     from autodo.core.scopes.modules import Module
     from autodo.deadlines import DeadlineService
+    from autodo.ledger import LedgerService
     from autodo.llm import LlmService
     from autodo.mail import MailService
     from autodo.ports.llm import ProviderFactory
@@ -485,6 +486,13 @@ class Instance:
 
         o = self.options
         return ArchiveService(self, o.text_extractor or PdfText(), o.ocr_engine or OcrMyPdf())
+
+    @service
+    def ledger(self) -> LedgerService:
+        from autodo.adapters.statements.camt053 import Camt053Source
+        from autodo.ledger import LedgerService
+
+        return LedgerService(self, Camt053Source())
 
     @service
     def scopes(self) -> ScopeService:

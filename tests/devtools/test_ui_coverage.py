@@ -215,6 +215,9 @@ NEW_PAGES = {
     "/settings/computer": "Settings › This computer › Name and home network (the old /settings content)",
     "/scopes/{raw}/settings": "Area › Settings tab: description, features, what the assistant may do here, Advanced (privacy filter, name and place)",
     "/deadlines": "Todos › Deadlines (TSK-002); Home's upcoming deadlines",
+    "/ledger": "Ledger (sidebar, Your things): import a statement, accounts per area (LED-013)",
+    "/ledger/accounts/{raw}": "Ledger › an account: its transactions with filters (LED-013.c)",
+    "/ledger/transactions/{raw}": "Ledger › an account › a transaction: where it came from (LED-011)",
 }
 NOT_PAGES = {
     "/login": "Login card, unchanged",
@@ -233,6 +236,7 @@ NOT_PAGES = {
     "/documents/{raw}/ocr": "File download: a document › With OCR text (ARC-010)",
     "/calendar/{name}": "Calendar feed for calendar apps, by its URL (CAL-002)",
     "/todos.ics": "Calendar download: Todos › Download calendar, Your account › Your calendar (CAL-004)",
+    "/ledger/transactions/{raw}/file": "File download: a transaction › its statement file (LED-011.a)",
 }
 
 # ── actions: POST routes ──────────────────────────────────────────────────────
@@ -313,6 +317,7 @@ ACTIONS: dict[str, str] = {
     "/documents/{raw}": "A document › Save",
     "/documents/folders": "Documents, an area chosen › Folders (create, rename, move, remove)",
     "/documents/{raw}/{verb}": "A document › Move, Supersedes, Remove",
+    "/ledger": "Ledger › Import a statement (LED-013.a)",
 }
 
 # ── settings and form fields, per template ───────────────────────────────────
@@ -425,6 +430,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     "todo.html": ("A todo", {}),
     "documents.html": ("Documents, filters", {}),
     "document.html": ("A document", {}),
+    "ledger.html": ("Ledger › Import a statement", {}),
+    "ledger_account.html": ("Ledger › an account, filters", {}),
 }
 
 

@@ -1966,6 +1966,103 @@
       },
       "text": "f80cad749616fb32"
     },
+    "LED-008.a": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_first_import_places_the_account_in_the_chosen_scope": "d586343df544e507"
+      },
+      "text": "24de5bbbb886be47"
+    },
+    "LED-008.b": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_later_imports_follow_the_accounts_scope": "24b164fbce78fcb3"
+      },
+      "text": "befda790d84f09bc"
+    },
+    "LED-009.a": {
+      "tests": {
+        "tests/unit/test_ledger_money.py::test_debits_and_credits_in_minor_units": "a83a581cb1844156"
+      },
+      "text": "94a2d9a7273df9c1"
+    },
+    "LED-009.b": {
+      "tests": {
+        "tests/unit/test_ledger_money.py::test_decimals_follow_the_currency": "ac29275501978088"
+      },
+      "text": "b813d4c237ee402e"
+    },
+    "LED-009.c": {
+      "tests": {
+        "tests/unit/test_ledger_money.py::test_decimal_text_and_minor_units_round_trip": "a79a95ef363aed94",
+        "tests/unit/test_ledger_money.py::test_no_float_in_the_money_module": "390d58fbf1cb1f9c"
+      },
+      "text": "62a3dd62daeebdac"
+    },
+    "LED-010.a": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_the_same_file_twice": "b04bedb6af615859"
+      },
+      "text": "591be92a24e16667"
+    },
+    "LED-010.b": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_overlapping_statements": "6934d5a99b63428d"
+      },
+      "text": "39f0714e1d3f3f0a"
+    },
+    "LED-010.c": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_two_identical_payments_on_one_day": "9c8cbca08479cad5"
+      },
+      "text": "4301ea72809dcb2f"
+    },
+    "LED-011.a": {
+      "tests": {
+        "tests/integration/web/test_ledger_pages.py::test_from_a_transaction_to_its_file": "e4e217d74ba96851"
+      },
+      "text": "6b1a7da8850bb27c"
+    },
+    "LED-012.a": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_balances_that_add_up": "86ef8111ce4025a5"
+      },
+      "text": "ea18ad5f554956b1"
+    },
+    "LED-012.b": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_balances_that_dont_add_up": "bb1f2ba9a6340ba6"
+      },
+      "text": "4b908f7114c81a97"
+    },
+    "LED-013.a": {
+      "tests": {
+        "tests/integration/web/test_ledger_pages.py::test_uploading_a_statement_file": "57d24c2bae9bea2f"
+      },
+      "text": "c0cd398bb467f514"
+    },
+    "LED-013.b": {
+      "tests": {
+        "tests/integration/web/test_ledger_pages.py::test_accounts_per_scope": "f80cbb3ab1be39cb"
+      },
+      "text": "aa063bd814ea0e27"
+    },
+    "LED-013.c": {
+      "tests": {
+        "tests/integration/web/test_ledger_pages.py::test_an_accounts_transactions": "1bd26be8eab0782e"
+      },
+      "text": "0f34877a874669b4"
+    },
+    "LED-014.a": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_undoing_an_import": "c514b6c6354df56b"
+      },
+      "text": "5435b130e630c996"
+    },
+    "LED-014.b": {
+      "tests": {
+        "tests/integration/web/test_ledger_pages.py::test_a_statement_from_mail_traces_back_to_the_mail": "b4216abeedfb1221"
+      },
+      "text": "cb62c6c169f537b2"
+    },
     "LLM-001.a": {
       "tests": {
         "tests/integration/web/test_llm_pages.py::test_declared_workloads_are_listed": "e32e8ca5a818a973"
@@ -2987,6 +3084,18 @@
       },
       "text": "43728a46e82746ff"
     },
+    "MTR-014.a": {
+      "tests": {
+        "tests/integration/test_ledger_mail.py::test_a_statement_attached_to_mail_is_imported": "a0b20ddf3ceea40d"
+      },
+      "text": "cb15d21c1f763f82"
+    },
+    "MTR-014.b": {
+      "tests": {
+        "tests/integration/test_ledger_mail.py::test_noise_is_not_imported": "bfa9a35f03dc51e3"
+      },
+      "text": "98302506524aa883"
+    },
     "RED-001.a": {
       "tests": {
         "tests/integration/llm/test_redaction_routing.py::test_identifiers_are_replaced_in_what_is_sent": "f5b39e4d7229459d"
@@ -3504,6 +3613,36 @@
         "tests/integration/assistant/test_subjects.py::test_identifying_values_are_replaced": "3d80f6036b222350"
       },
       "text": "fcecda4b508d45c3"
+    },
+    "SCM-001.a": {
+      "tests": {
+        "tests/contract/test_statement_source_contract.py::test_a_synthetic_abn_amro_statement": "22009b18568f9a0c"
+      },
+      "text": "3e35f56bc0951ea4"
+    },
+    "SCM-001.b": {
+      "tests": {
+        "tests/contract/test_statement_source_contract.py::test_pending_entries_are_left_out": "ec46e330648a04de"
+      },
+      "text": "59e0e6399bd2d4b5"
+    },
+    "SCM-001.c": {
+      "tests": {
+        "tests/integration/test_ledger.py::test_several_statements_in_one_file": "32b8bde2817552b8"
+      },
+      "text": "b74c3356ef87f1f2"
+    },
+    "SCM-002.a": {
+      "tests": {
+        "tests/contract/test_statement_source_contract.py::test_a_file_that_is_not_a_camt053_statement": "10c4927d61ad4049"
+      },
+      "text": "a255dfc0d52526e8"
+    },
+    "SCM-002.b": {
+      "tests": {
+        "tests/contract/test_statement_source_contract.py::test_unsafe_xml_is_refused": "878b4fff22eb024e"
+      },
+      "text": "1380a72b4644f8ea"
     },
     "SCP-001.a": {
       "tests": {
@@ -4042,7 +4181,7 @@
     },
     "UIX-002.a": {
       "tests": {
-        "tests/integration/web/test_ui.py::test_every_page_within_two_clicks": "4f7484c719fb9d80"
+        "tests/integration/web/test_ui.py::test_every_page_within_two_clicks": "ef1d0f7e680ca3c6"
       },
       "text": "14a92f13885a777d"
     },

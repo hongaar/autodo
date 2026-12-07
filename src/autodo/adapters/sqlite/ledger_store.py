@@ -1,0 +1,294 @@
+"""Bank accounts, statements and transactions in the instance database (ledger/accounts-ledger)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy import Row, and_, func, insert, or_, select, update
+
+from autodo.adapters.sqlite import tables as t
+from autodo.ports.ledger import Account, Trace, Transaction
+from autodo.ports.statements import Entry, Statement
+from autodo.ports.store import Attribution
+
+if TYPE_CHECKING:
+    from sqlalchemy import Connection
+
+
+def _ts(value: datetime) -> str:
+    return value.astimezone(UTC).isoformat()
+
+
+def _day(value: str | None) -> date | None:
+    return None if value is None else date.fromisoformat(value)
+
+
+@dataclass(frozen=True, slots=True)
+class AccountRow:
+    id: int
+    scope_id: int
+    deleted: bool
+
+
+@dataclass(frozen=True, slots=True)
+class KnownEntry:
+    item_id: int
+    deleted: bool
+
+
+def _transaction(m: Any) -> Transaction:
+    booked = _day(m["booked"])
+    assert booked is not None  # noqa: S101 - the column is NOT NULL
+    return Transaction(
+        int(m["item_id"]),
+        int(m["account_id"]),
+        int(m["scope_id"]),
+        booked,
+        _day(m["value_date"]),
+        int(m["amount_minor"]),
+        str(m["currency"]),
+        m["counterparty"],
+        m["counterparty_iban"],
+        str(m["description"]),
+        m["bank_ref"],
+    )
+
+
+class LedgerStoreMixin:
+    c: Connection
+
+    # ── accounts (LED-008) ──────────────────────────────────────────────────
+    def bank_account_row(self, iban: str, currency: str) -> AccountRow | None:
+        row = self.c.execute(
+            select(t.bank_account).where(
+                t.bank_account.c.iban == iban, t.bank_account.c.currency == currency
+            )
+        ).first()
+        if row is None:
+            return None
+        m = row._mapping  # pyright: ignore[reportPrivateUsage]
+        return AccountRow(int(m["id"]), int(m["scope_id"]), m["deleted_at"] is not None)
+
+    def add_bank_account(self, scope_id: int, iban: str, currency: str, by: Attribution) -> int:
+        result = self.c.execute(
+            insert(t.bank_account).values(
+                scope_id=scope_id,
+                iban=iban,
+                currency=currency,
+                created_at=_ts(by.at),
+                created_by=by.actor,
+            )
+        )
+        key = result.inserted_primary_key
+        assert key is not None  # noqa: S101 - an insert always has one
+        return int(key[0])
+
+    def revive_bank_account(self, account_id: int, scope_id: int) -> None:
+        self.c.execute(
+            update(t.bank_account)
+            .where(t.bank_account.c.id == account_id)
+            .values(scope_id=scope_id, deleted_at=None)
+        )
+
+    def delete_bank_account(self, account_id: int, at: datetime) -> None:
+        self.c.execute(
+            update(t.bank_account)
+            .where(t.bank_account.c.id == account_id)
+            .values(deleted_at=_ts(at))
+        )
+
+    def _live_transactions(self) -> Any:
+        return (
+            select(t.bank_transaction, t.item.c.scope_id)
+            .join(t.item, t.item.c.id == t.bank_transaction.c.item_id)
+            .where(t.item.c.deleted_at.is_(None))
+        )
+
+    def bank_accounts(self, scope_ids: list[int] | None = None) -> list[Account]:
+        query = select(t.bank_account).where(t.bank_account.c.deleted_at.is_(None))
+        if scope_ids is not None:
+            query = query.where(t.bank_account.c.scope_id.in_(scope_ids))
+        return [self._account(r) for r in self.c.execute(query.order_by(t.bank_account.c.iban))]
+
+    def bank_account(self, account_id: int) -> Account | None:
+        row = self.c.execute(
+            select(t.bank_account).where(
+                t.bank_account.c.id == account_id, t.bank_account.c.deleted_at.is_(None)
+            )
+        ).first()
+        return None if row is None else self._account(row)
+
+    def _account(self, row: Row[Any]) -> Account:
+        m = row._mapping  # pyright: ignore[reportPrivateUsage]
+        account_id = int(m["id"])
+        latest = self.c.execute(
+            select(t.bank_statement.c.closing_minor, t.bank_statement.c.closing_date)
+            .where(
+                t.bank_statement.c.account_id == account_id,
+                t.bank_statement.c.deleted_at.is_(None),
+            )
+            .order_by(t.bank_statement.c.closing_date.desc(), t.bank_statement.c.id.desc())
+            .limit(1)
+        ).first()
+        live = self._live_transactions().where(t.bank_transaction.c.account_id == account_id)
+        count = self.c.execute(select(func.count()).select_from(live.subquery())).scalar_one()
+        return Account(
+            account_id,
+            int(m["scope_id"]),
+            str(m["iban"]),
+            str(m["currency"]),
+            None if latest is None else int(latest[0]),
+            None if latest is None else _day(latest[1]),
+            int(count),
+        )
+
+    # ── statements (LED-010, LED-011, LED-012) ──────────────────────────────
+    def add_bank_statement(
+        self,
+        account_id: int,
+        statement: Statement,
+        batch_id: int,
+        object_sha: str,
+        filename: str,
+        source_item: int | None,
+    ) -> int:
+        result = self.c.execute(
+            insert(t.bank_statement).values(
+                account_id=account_id,
+                statement_id=statement.statement_id,
+                period_start=statement.start.isoformat() if statement.start else None,
+                period_end=statement.end.isoformat() if statement.end else None,
+                opening_minor=statement.opening.amount_minor,
+                closing_minor=statement.closing.amount_minor,
+                closing_date=statement.closing.on.isoformat(),
+                batch_id=batch_id,
+                object_sha=object_sha,
+                filename=filename,
+                source_item=source_item,
+            )
+        )
+        key = result.inserted_primary_key
+        assert key is not None  # noqa: S101 - an insert always has one
+        return int(key[0])
+
+    def delete_bank_statements(self, rows: list[int], at: datetime) -> None:
+        self.c.execute(
+            update(t.bank_statement)
+            .where(t.bank_statement.c.id.in_(rows))
+            .values(deleted_at=_ts(at))
+        )
+
+    def statement_from(self, source_item: int, object_sha: str) -> bool:
+        """Whether this file of this item was ever imported, even if undone since (MTR-014)."""
+        row = self.c.execute(
+            select(t.bank_statement.c.id).where(
+                t.bank_statement.c.source_item == source_item,
+                t.bank_statement.c.object_sha == object_sha,
+            )
+        ).first()
+        return row is not None
+
+    # ── transactions (LED-010) ──────────────────────────────────────────────
+    def known_entries(self, account_id: int, keys: list[str]) -> dict[str, KnownEntry]:
+        rows = self.c.execute(
+            select(t.bank_transaction.c.entry_key, t.item.c.id, t.item.c.deleted_at)
+            .join(t.item, t.item.c.id == t.bank_transaction.c.item_id)
+            .where(
+                t.bank_transaction.c.account_id == account_id,
+                t.bank_transaction.c.entry_key.in_(keys),
+            )
+        )
+        return {str(r[0]): KnownEntry(int(r[1]), r[2] is not None) for r in rows}
+
+    def add_bank_transaction(
+        self, item_id: int, account_id: int, statement_row: int, key: str, e: Entry
+    ) -> None:
+        self.c.execute(
+            insert(t.bank_transaction).values(
+                item_id=item_id,
+                account_id=account_id,
+                statement_row=statement_row,
+                position=e.position,
+                entry_key=key,
+                booked=e.booked.isoformat(),
+                value_date=e.value.isoformat() if e.value else None,
+                amount_minor=e.amount_minor,
+                currency=e.currency,
+                counterparty=e.counterparty,
+                counterparty_iban=e.counterparty_iban,
+                description=e.description,
+                bank_ref=e.ref,
+            )
+        )
+
+    def relink_bank_transaction(self, item_id: int, statement_row: int, position: int) -> None:
+        """A transaction imported again after an undo now comes from the new statement."""
+        self.c.execute(
+            update(t.bank_transaction)
+            .where(t.bank_transaction.c.item_id == item_id)
+            .values(statement_row=statement_row, position=position)
+        )
+
+    def bank_transactions(
+        self,
+        account_id: int,
+        start: date | None = None,
+        end: date | None = None,
+        text: str = "",
+    ) -> list[Transaction]:
+        tx = t.bank_transaction.c
+        query = self._live_transactions().where(tx.account_id == account_id)
+        if start is not None:
+            query = query.where(tx.booked >= start.isoformat())
+        if end is not None:
+            query = query.where(tx.booked <= end.isoformat())
+        needle = text.strip().lower()
+        if needle:
+            pattern = f"%{needle}%"
+            query = query.where(
+                or_(
+                    func.lower(func.coalesce(tx.counterparty, "")).like(pattern),
+                    func.lower(tx.description).like(pattern),
+                )
+            )
+        rows = self.c.execute(query.order_by(tx.booked.desc(), tx.position.desc()))
+        return [_transaction(r._mapping) for r in rows]  # pyright: ignore[reportPrivateUsage]
+
+    def bank_transaction(self, item_id: int) -> tuple[Transaction, Trace] | None:
+        s = t.bank_statement
+        b = t.import_batch
+        row = self.c.execute(
+            select(
+                t.bank_transaction,
+                t.item.c.scope_id,
+                s.c.statement_id,
+                s.c.filename,
+                s.c.object_sha,
+                s.c.source_item,
+                b.c.source,
+                b.c.adapter_version,
+                b.c.started_at,
+                b.c.actor,
+            )
+            .join(t.item, t.item.c.id == t.bank_transaction.c.item_id)
+            .join(s, s.c.id == t.bank_transaction.c.statement_row)
+            .join(b, b.c.id == s.c.batch_id)
+            .where(and_(t.bank_transaction.c.item_id == item_id, t.item.c.deleted_at.is_(None)))
+        ).first()
+        if row is None:
+            return None
+        m = row._mapping  # pyright: ignore[reportPrivateUsage]
+        trace = Trace(
+            str(m["filename"]),
+            str(m["statement_id"]),
+            int(m["position"]),
+            str(m["object_sha"]),
+            datetime.fromisoformat(str(m["started_at"])),
+            str(m["actor"]),
+            str(m["source"]),
+            str(m["adapter_version"]),
+            m["source_item"],
+        )
+        return _transaction(m), trace

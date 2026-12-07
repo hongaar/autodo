@@ -222,6 +222,7 @@ def create_web_app(context: WebContext) -> FastAPI:
         assistant_pages,
         auth,
         followup_pages,
+        ledger_pages,
         llm_pages,
         mail_pages,
         runtime_routes,
@@ -273,6 +274,7 @@ def create_web_app(context: WebContext) -> FastAPI:
     llm_pages.routes(app, web)
     mail_pages.routes(app, web)
     followup_pages.routes(app, web)
+    ledger_pages.routes(app, web)
     scope_pages.routes(app, web)
     assistant_pages.routes(app, web)
     if runtime is not None:

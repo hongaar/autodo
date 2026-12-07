@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t.counterparty or t.description }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Ledger", "/ledger"), ("Account", "/ledger/accounts/" ~ t.account_id)]) }}{% endblock %}
+{% block content %}
+<div class="vstack max-w-4xl" data-transaction="{{ t.item_id }}">
+<section class="panel"><div class="panel-body vstack">
+  <p class="m-0"><span class="chip">{{ scope }}</span> <span data-amount>{{ t.currency }} {{ money(t.amount_minor, t.currency) }}</span> on {{ t.booked.isoformat() }}{% if t.value_date and t.value_date != t.booked %} (value date {{ t.value_date.isoformat() }}){% endif %}</p>
+  {% if t.counterparty or t.counterparty_iban %}<p class="m-0">{{ "To" if t.amount_minor < 0 else "From" }} {{ t.counterparty or "" }}{% if t.counterparty_iban %} <span class="muted">{{ t.counterparty_iban }}</span>{% endif %}</p>{% endif %}
+  <p class="m-0">{{ t.description }}</p>
+</div></section>
+<details class="tech" data-testid="source" open><summary>Where it came from</summary><div class="tech-body">
+  <span>File</span><span><a href="/ledger/transactions/{{ t.item_id }}/file" download data-download>{{ ui.icon("file-text") }}<span data-filename>{{ trace.filename }}</span></a></span>
+  <span>Statement</span><span data-statement>{{ trace.statement_id }}</span>
+  <span>Entry</span><span data-position>{{ trace.position }}</span>
+  <span>Imported</span><span data-imported-at>{{ when(trace.imported_at) }}</span>
+  <span>By</span><span data-imported-by>{{ trace.imported_by.removeprefix("user:") }}</span>
+  <span>Read by</span><span data-adapter>{{ trace.adapter }} ({{ trace.adapter_version }})</span>
+  {% if trace.source_item is not none %}<span>From mail</span><span>{% if source %}<a href="/mail/{{ source.id }}" data-source-link>{{ source.title or "(no subject)" }}</a>{% else %}removed{% endif %}</span>{% endif %}
+  {% if t.bank_ref %}<span>Bank reference</span><span>{{ t.bank_ref }}</span>{% endif %}
+</div></details>
+</div>
+{% endblock %}
