@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, overload
@@ -19,6 +19,7 @@ from autodo import running_version
 from autodo.adapters.locks import job_lock
 from autodo.adapters.sqlite.store import SqliteStore
 from autodo.adapters.state import (
+    CloudSettings,
     InstanceSettings,
     Lockout,
     StatePaths,
@@ -29,8 +30,9 @@ from autodo.adapters.storage.local_dir import DRIVER as LOCAL_DIR
 from autodo.adapters.storage.local_dir import LocalDir
 from autodo.core import auth
 from autodo.core.jobs import INTERRUPTED, JobFailed, JobOutcome, JobRunner
-from autodo.core.scheduler import DEADLINES_JOB, INTERVALS, SWEEP_JOB
+from autodo.core.scheduler import CLOUD_INTERVALS, DEADLINES_JOB, INTERVALS, SWEEP_JOB
 from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
+from autodo.ports.cloud import CloudDriver
 from autodo.ports.jobs import JobHistory
 from autodo.ports.lease import PermanentLease
 from autodo.ports.storage import StorageBackend
@@ -40,10 +42,10 @@ from autodo.sessions import Sessions
 if TYPE_CHECKING:
     from autodo.archive import ArchiveService
     from autodo.assistant import AssistantService
-    from autodo.backups import BackupService
     from autodo.briefing import BriefingService
     from autodo.calendar_feed import CalendarService
     from autodo.chat import ChatService
+    from autodo.cloud import CloudService
     from autodo.core.llm.evals import EvalSets
     from autodo.core.scopes.modules import Module
     from autodo.deadlines import DeadlineService
@@ -131,9 +133,8 @@ class Options:
     """Things tests and the runtime may change; production uses the defaults."""
 
     kdf: KdfParams = DEFAULT_KDF
-    restic: str = "restic"
-    backup_mount: Path | None = None
-    """The container's ``/backup`` mount, offered as the suggested target (BAK-001.c)."""
+    cloud_drivers: Mapping[str, CloudDriver] | None = None
+    """Cloud storage drivers by name; ``None`` means Proton Drive and Google Drive (STO-006)."""
     llm_factory: ProviderFactory | None = None
     """Turns model connections into providers; ``None`` means the real SDKs (LLM-010)."""
     llm_eval_sets: EvalSets | None = None
@@ -437,10 +438,18 @@ class Instance:
 
     # ── jobs (JOB-001, JOB-005) ─────────────────────────────────────────────
     @service
-    def backups(self) -> BackupService:
-        from autodo.backups import BackupService
+    def cloud(self) -> CloudService:
+        from autodo.cloud import CloudService, default_drivers
 
-        return BackupService(self)
+        drivers = self.options.cloud_drivers
+        return CloudService(self, default_drivers() if drivers is None else drivers)
+
+    def set_cloud(self, cloud: CloudSettings | None) -> None:
+        """Store the connected cloud driver in ``instance.json`` (STO-004)."""
+        with self._lock:
+            new = replace(self.settings, cloud=cloud)
+            save_settings(self.paths, new)
+            self._settings = new
 
     @service
     def llm(self) -> LlmService:
@@ -556,6 +565,8 @@ class Instance:
     def job_intervals(self) -> dict[str, timedelta]:
         """Each job's interval; ``mail-sweep`` only while this instance has a mailbox (MIN-002)."""
         intervals = dict(INTERVALS)
+        if self.unlocked and self.cloud.connected():
+            intervals.update(CLOUD_INTERVALS)
         if self.unlocked and self.mail.sweeps():
             intervals[SWEEP_JOB] = timedelta(minutes=self.mail.interval())
         return intervals
@@ -574,7 +585,7 @@ class Instance:
         elif job == DEADLINES_JOB:
             work = self.deadlines.check
         else:
-            work = self.backups.work(job)
+            work = self.cloud.work(job, interrupted)
 
         def guarded() -> str:
             try:
@@ -596,6 +607,6 @@ class Instance:
         if self._keys is None:
             return
         try:
-            self.backups.write_header_copy(header.to_bytes())
+            self.cloud.header_changed(header.to_bytes())
         except Exception:
-            log.exception("the vault header copy at the backup target could not be updated")
+            log.exception("the vault header in cloud storage could not be updated")

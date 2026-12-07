@@ -24,12 +24,12 @@ creates or changes the capability.
 | `platform/vault` | VLT | living | 1 |
 | `platform/users-and-audit` | USR | living | 1 |
 | `platform/settings-ui` | CFG | living | 1 |
-| `platform/storage-backends` | STO | living | 1 (port, `local_dir`), 7c (volume sync, `proton_drive`, `google_drive`) |
+| `platform/storage-backends` | STO | living | 1 (port, `local_dir`), 7c (cloud sync, `proton_drive`, `google_drive`; change `storage-drivers-sync`) |
 | `platform/dev-loop` | DEV | living | 1 |
 | `platform/connections` | CON | living | 2 (model connections, bindings), 5 (mail connections, health page) |
 | `platform/shared-data` | SHR | planned | 6 |
 | `platform/web-ui` | UIX | living | 4b |
-| `platform/backup-restore` | BAK | living | 1 (modified), 6 (modified), 7c (replaced by cloud sync) |
+| `platform/backup-restore` | BAK | retired | 1, 6; retired in 7c (change `storage-drivers-sync`, replaced by STO-005 to STO-015) |
 | `llm/gateway` | LLM | living | 2, 4 (escalation pause) |
 | `llm/redaction` | RED | living | 2, 3 (scope overrides) |
 | `llm/scoring` | MSC | living | 2, 4 (feedback, agreement, personal eval cases) |

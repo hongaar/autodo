@@ -10,18 +10,19 @@ The health page also lists the jobs with their latest run and when each is due n
 
 ### `storage`
 Writes, reads back and deletes a probe object in the storage folder, and compares the vault header there with
-the unlocked vault. It fails when the folder is read-only or missing, or its vault header is missing or belongs
-to another vault. Check the folder's mount and permissions.
+the unlocked vault. With cloud storage connected, it also lists the cloud folder and compares its `vault.json`.
+It fails when the folder is read-only or missing, its vault header is missing or belongs to another vault, or the
+cloud storage can't be listed or wants you to sign in again (then it links to the Cloud storage page).
 
-### `backups`
-Fails when no backup target is set, when no backup succeeded in the last 48 hours, or when the latest drill
-failed. Warns when no drill succeeded in the last 35 days. See [backup.md](backup.md).
+### `cloud-storage`
+Fails when no cloud storage is connected, when no sync succeeded in the last 48 hours, or when the latest drill
+failed. Warns when no drill succeeded in the last 35 days. See [cloud-storage.md](cloud-storage.md).
 
 ### `jobs`
 Warns for each job whose latest run failed, with its message.
 
 ### `disk-space`
-Measures each filesystem holding `/state`, the storage folder or the backup folder. Fails below 2 GiB free, and
+Measures the filesystem holding `/state`. Fails below 2 GiB free, and
 warns below 10 GiB or 10% free.
 
 ## Advice that isn't a check

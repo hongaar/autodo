@@ -24,8 +24,8 @@ from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
 from autodo.adapters.web import ui
 from autodo.adapters.web.security import CallNext, forbidden, security_middleware
-from autodo.core.backup import Warning as StatusWarning
-from autodo.core.backup import warnings as status_warnings
+from autodo.core.generations import Warning as StatusWarning
+from autodo.core.generations import warnings as status_warnings
 from autodo.core.health import HOST_ENCRYPTION_ADVICE, HealthReport
 from autodo.instance import Instance, Locked
 from autodo.ports.hostservices import HostProbe
@@ -196,7 +196,11 @@ class Web:
         if session is None:
             raise LoginRequired
         try:
-            alerts = tuple(status_warnings(instance.histories(), self.context.clock()))
+            alerts = tuple(
+                status_warnings(
+                    instance.histories(), self.context.clock(), instance.cloud.connected()
+                )
+            )
             name = instance.instance_name()
         except Locked:
             raise LoginRequired from None
@@ -225,6 +229,7 @@ def create_web_app(context: WebContext) -> FastAPI:
         admin,
         assistant_pages,
         auth,
+        cloud_pages,
         followup_pages,
         ledger_pages,
         llm_pages,
@@ -277,6 +282,7 @@ def create_web_app(context: WebContext) -> FastAPI:
 
     auth.routes(app, web)
     admin.routes(app, web)
+    cloud_pages.routes(app, web)
     llm_pages.routes(app, web)
     mail_pages.routes(app, web)
     followup_pages.routes(app, web)

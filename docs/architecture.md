@@ -5,8 +5,8 @@ normative details live in the capability specs under `openspec/specs/`, the deci
 [constitution.md](constitution.md).
 
 > **Where the code is.** Roadmap step 1 (`platform-reset`) is in: the container, the app vault, users and the
-> audit log, the `local_dir` storage backend with the permanent lease, encrypted backups with restore from the
-> setup wizard, and the dev loop. Step 2 (`llm-gateway`) adds model connections, workload policies, the router
+> audit log, the `local_dir` storage backend with the permanent lease, and the dev loop. Step 7c
+> (`storage-drivers-sync`) replaces the restic backups with a cloud storage mirror ([ADR 0017](adr/0017-cloud-storage-drivers.md)). Step 2 (`llm-gateway`) adds model connections, workload policies, the router
 > with redaction, the egress log and model scores ([runbooks/models.md](runbooks/models.md)). Scopes, the
 > assistant and the modules follow in the next steps ([roadmap.md](roadmap.md)).
 
@@ -29,10 +29,10 @@ normative details live in the capability specs under `openspec/specs/`, the deci
   - The UI listens on `127.0.0.1:8443`, with LAN as an opt-in per instance.
   - It is never exposed to the internet (P1).
 - **Setup:** `docker run …` plus the one-time setup token from the log. The setup wizard does the rest: first
-  user, recovery sheet, storage backend (P14, [ADR 0005](adr/0005-container-runtime.md)).
+  user, recovery sheet, cloud storage (P14, [ADR 0005](adr/0005-container-runtime.md)).
 - **Shared data:** instances share data through the storage backend. One holds the write lease, and the others
   are read-only (P15, [ADR 0007](adr/0007-shared-data-lease.md)).
-- **Jobs** (sweeps, scoring, backups) run only on the lease holder while the vault is unlocked. On start and on
+- **Jobs** (sweeps, scoring, cloud sync, drills) run only on the lease holder while the vault is unlocked. On start and on
   taking the lease, the scheduler catches up, and the briefing says how far behind each source was.
 - **Dev loop:** `compose.dev.yaml` runs the same runtime image with the source mounted and hot reload, plus a
   test IMAP server and a scripted fake LLM (ADR 0005 amendment).
@@ -110,13 +110,13 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
 
 | Port | Adapters (planned) |
 |---|---|
-| `StorageBackend` | `local_dir` (step 1), `sync_folder` (step 8), `google_drive`, `s3`, `webdav`, `proton_drive` (step 9, after a spike) |
+| `StorageBackend` | `local_dir` (the store in the volume), `google_drive` and `proton_drive` (the cloud mirror, step 7c, ADR 0017) |
+| `CloudDriver` (sign-in) | `google_drive` (OAuth device flow, `drive.file`), `proton_drive` (the official CLI's sign-in link) |
 | `LlmProvider` | `openai_compatible` (OpenAI, Ollama, LM Studio, OpenRouter, Mistral, vLLM), `anthropic`, `fake`, `record_replay` (step 2); each behind a host-guarded HTTP client |
 | `MailSource` / mailbox actions | `imap` (Proton Bridge first), later `gmail_api`, `msgraph` |
 | `StatementSource` (bank statement files) | `camt053` (step 7); bank APIs later |
 | `CalendarSink` | `ics_feed`: a personal feed URL per user on the app's own HTTPS server (localhost, LAN when enabled), and a download (step 6) |
 | `OcrEngine` | `ocrmypdf` (the Debian package, run as a command; ADR 0015) |
-| `BackupTarget` | `restic` (any restic backend, or a folder in a sync folder) |
 | `SecretStore` | `vault` (ADR 0006) |
 | `Scheduler` | `in_process` |
 | `PlatformProbe` | `container` |
@@ -128,8 +128,8 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
 | Zone | Contents | Network | LLM |
 |---|---|---|---|
 | **Z0 Instance** | Container: DB, vault (keys in memory), core, UI, scheduler, local OCR | LAN for the UI only, opt-in | — |
-| **Z1 Host services** | Proton Bridge, Ollama / LM Studio, sync client folders, reached through the host gateway | local only | local models (tied connections) |
-| **Z2 Storage and backup targets** | The storage backend and the backup target. They only ever hold vault- or restic-encrypted data (P1) | outbound to the hosts the connection declares | — |
+| **Z1 Host services** | Proton Bridge, Ollama / LM Studio, reached through the host gateway | local only | local models (tied connections) |
+| **Z2 Cloud storage** | The user's Proton Drive or Google Drive folder for this vault. It only ever holds vault-encrypted data and the vault header's wrapped keys (P1) | outbound to the driver's declared hosts; the Proton CLI through an allowlisting proxy | — |
 | **Z3 LLM providers** | Hosted models as configured | outbound HTTPS to the provider host the connection declares | after redaction (P5): hard identifiers always removed; the rest per workload policy |
 | **Z4 Mail and API sources** | Mail through Bridge; later Gmail/Graph, bank APIs (read-only, P3) | outbound to declared hosts, with method and path guards for financial APIs | — |
 | **Dev** | Claude Code and the dev container: code and synthetic fixtures only (P2, P5) | — | — |
@@ -145,20 +145,20 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
 
 - **`/state`** (local volume, one instance):
   - the SQLCipher working database (`db/autodo.db`)
-  - `instance.json` (instance id, LAN access, certificate host names, storage backend), written by the UI
+  - `instance.json` (instance id, LAN access, certificate host names, storage backend, the cloud driver and
+    account), written by the UI
+  - `cloud/credentials.enc` (the cloud driver's sign-in, sealed with the vault's `cloud` key)
   - `tls/`
   - `lockout.json` (setup, login and recovery counters) and `setup.json` (the setup token's HMAC)
   - tied-connection details, encrypted with the vault key (from step 2)
-  - `locks/` and `backup-staging/`
-- **Storage backend** (shared or local; `local_dir` at `/state/storage` by default):
+  - `locks/` and `staging/`
+- **Local store** (`local_dir` at `/state/storage`, always in the volume):
   - `vault/header.json` (key slots)
   - `objects/<hh>/<hmac>` (encrypted raw input, documents, mail)
-  - `instances/<id>/…` (instance info, lease claim, handover requests, database generations)
-
-  Each file has one writer ([ADR 0007](adr/0007-shared-data-lease.md)).
-- **Backup target:** a folder set in the UI with the restic repository (`restic/`) and a copy of the vault header
-  (`vault-header.json`), separate from the storage backend. restic's password is derived from the vault and passed
-  on standard input ([ADR 0003](adr/0003-backup-restic-proton.md), [ADR 0006](adr/0006-vault-encryption.md)).
+- **Cloud storage** (optional, strongly recommended; [ADR 0017](adr/0017-cloud-storage-drivers.md)): one folder
+  per vault with `vault.json`, `objects/…` and `instances/<id>/…` (encrypted `instance.json`, the newest
+  database generation and its manifest). The `sync` job keeps it up to date; the `drill` job checks it. Each file
+  has one writer ([ADR 0007](adr/0007-shared-data-lease.md)).
 - **Neither `/state` nor a `local_dir` backend may resolve inside a git worktree** (P2).
 
 ## LAN access

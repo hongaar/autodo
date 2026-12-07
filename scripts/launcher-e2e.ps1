@@ -20,8 +20,6 @@ $env:AUTODO_INSTANCE = $instance
 $env:APPDATA = Join-Path $work 'AppData'
 $env:AUTODO_BIN_DIR = Join-Path $work 'bin'
 $env:AUTODO_TTY = Join-Path $work 'tty'
-$backup = Join-Path $work 'backup'
-New-Item -ItemType Directory -Force -Path $backup | Out-Null
 $failures = 0
 
 function Step([string]$Name, [string[]]$Arguments, [int]$Want = 0) {
@@ -34,7 +32,7 @@ function Step([string]$Name, [string[]]$Arguments, [int]$Want = 0) {
 }
 
 try {
-    Step 'install' @('install', '--channel', $Channel, '--port', "$Port", '--backup', $backup)
+    Step 'install' @('install', '--channel', $Channel, '--port', "$Port")
     Step 'status' @('status')
     $response = $null
     try {

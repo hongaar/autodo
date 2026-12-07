@@ -22,6 +22,7 @@ CONTAINER_ENV = "AUTODO_CONTAINER"
 MOUNTINFO_ENV = "AUTODO_MOUNTINFO"
 ROUTES_ENV = "AUTODO_ROUTES"
 MOUNT_ROOT_ENV = "AUTODO_MOUNT_ROOT"
+"""Formerly the root of the optional ``/backup`` and ``/shared`` mounts; no longer read."""
 RUNTIME_ENV = "AUTODO_RUNTIME"
 """Set by the Windows launcher to ``wslc`` (CTR-005.c); not set by the other runtimes."""
 DEFAULT_STATE = Path("/state")
@@ -68,8 +69,6 @@ class ContainerLayout:
     """Where the instance keeps its data in the container, and how to inspect it."""
 
     state: Path
-    backup: Path = Path("/backup")
-    shared: Path = Path("/shared")
     mountinfo: Path = Path("/proc/self/mountinfo")
     routes: Path = Path("/proc/net/route")
     runtime: str = ""
@@ -78,11 +77,8 @@ class ContainerLayout:
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> ContainerLayout:
         environ = os.environ if env is None else env
-        root = Path(environ.get(MOUNT_ROOT_ENV) or "/")
         return cls(
             state=Path(environ.get(DATA_DIR_ENV) or DEFAULT_STATE).expanduser().resolve(),
-            backup=root / "backup",
-            shared=root / "shared",
             mountinfo=Path(environ.get(MOUNTINFO_ENV) or "/proc/self/mountinfo"),
             routes=Path(environ.get(ROUTES_ENV) or "/proc/net/route"),
             runtime=environ.get(RUNTIME_ENV) or "",
@@ -94,11 +90,6 @@ class ContainerLayout:
     def optional_mount(self, path: Path) -> Path | None:
         """``path`` when it is mounted, else ``None``."""
         return path if self.is_mount(path) else None
-
-    @property
-    def backup_mount(self) -> Path | None:
-        """``/backup`` when it is mounted; offered as the suggested target (BAK-001.c)."""
-        return self.optional_mount(self.backup)
 
     def gateway(self) -> str | None:
         return default_gateway(self.routes)

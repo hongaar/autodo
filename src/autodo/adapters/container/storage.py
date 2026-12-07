@@ -43,15 +43,12 @@ def check_storage(layout: ContainerLayout) -> None:
             f"Mount a named volume there, for example `-v autodo-state:{state}` "
             f"({RUN_COMMAND}; see docs/runbooks/container.md)."
         )
-    for path in (state, layout.backup, layout.shared):
-        if path != state and not layout.is_mount(path):
-            continue
-        worktree = find_git_worktree(path.resolve())
-        if worktree is not None:
-            raise StorageError(
-                f"{path} is inside git worktree {worktree}; autodo data must never live in a "
-                f"repository (constitution P2). Mount a folder outside any repository instead."
-            )
+    worktree = find_git_worktree(state.resolve())
+    if worktree is not None:
+        raise StorageError(
+            f"{state} is inside git worktree {worktree}; autodo data must never live in a "
+            f"repository (constitution P2). Mount a folder outside any repository instead."
+        )
     if not state.is_dir() or not _writable(state):
         raise StorageError(
             f"{state} is not writable by uid {os.getuid()} (it is owned by uid {_owner(state)}). "

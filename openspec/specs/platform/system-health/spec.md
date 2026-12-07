@@ -6,41 +6,41 @@ Tells the owner, in one command and on one dashboard page, whether the installat
 
 ## Requirements
 
-### Requirement: HLT-004 Backups, drills and jobs
-The `backups` check SHALL use the thresholds of BAK-007: it SHALL fail when no backup target is set, when no backup succeeded in the last 48 hours, or when the latest drill failed, and SHALL warn when no drill succeeded in the last 35 days. The `jobs` check SHALL warn for each job whose latest run failed, as in JOB-004.
+### Requirement: HLT-004 Cloud storage, drills and jobs
+The `cloud-storage` check SHALL use the thresholds of STO-005 and STO-012: it SHALL fail when no cloud storage is connected, when no `sync` run succeeded in the last 48 hours, or when the latest drill failed, and SHALL warn when no drill succeeded in the last 35 days. The `jobs` check SHALL warn for each job whose latest run failed, as in JOB-004.
 
 #### Scenario: HLT-004.a Backup not configured or stale
-- **WHEN** no backup target is set, or the last successful backup is more than 48 hours old or missing
-- **THEN** the `backups` check SHALL be `FAIL` saying which, with the time of the last successful backup if there is one and a hint linking to the backup settings
+- **WHEN** no cloud storage is connected, or the last successful `sync` run is more than 48 hours old or missing
+- **THEN** the `cloud-storage` check SHALL be `FAIL` saying which, with the time of the last successful sync if there is one and a hint linking to the `Cloud storage` page
 
 #### Scenario: HLT-004.b Drill failed or overdue
-- **GIVEN** a backup succeeded within 48 hours
+- **GIVEN** a `sync` run succeeded within 48 hours
 - **WHEN** the latest drill failed, or no drill succeeded in the last 35 days
-- **THEN** the `backups` check SHALL be `FAIL` when the drill failed and `WARN` when it is only overdue, with a hint to start the drill from the health page
+- **THEN** the `cloud-storage` check SHALL be `FAIL` when the drill failed and `WARN` when it is only overdue, with a hint to start the drill from the `Cloud storage` page
 
 #### Scenario: HLT-004.c Failed jobs
-- **GIVEN** the latest `backup-check` run failed and the latest run of every other job succeeded
+- **GIVEN** the latest `mail-sweep` run failed and the latest run of every other job succeeded
 - **WHEN** the checks run
-- **THEN** the `jobs` check SHALL be `WARN`, naming `backup-check` with the time and message of its failed run and no other job
+- **THEN** the `jobs` check SHALL be `WARN`, naming `mail-sweep` with the time and message of its failed run and no other job
 
 #### Scenario: HLT-004.d All fresh
-- **WHEN** a backup succeeded within 48 hours, a drill succeeded within 35 days and none failed since, and no job's latest run failed
-- **THEN** the `backups` and `jobs` checks SHALL both be `OK`
+- **WHEN** cloud storage is connected, a `sync` run succeeded within 48 hours, a drill succeeded within 35 days and none failed since, and no job's latest run failed
+- **THEN** the `cloud-storage` and `jobs` checks SHALL both be `OK`
 
 ### Requirement: HLT-006 Free disk space
-The `disk-space` check SHALL measure the free space of each distinct filesystem holding `/state`, the storage backend folder or the backup target. Less than 2 GiB free on any SHALL be `FAIL`; less than 10 GiB or 10% free SHALL be `WARN`; otherwise `OK`. The result SHALL name each path with its free space.
+The `disk-space` check SHALL measure the free space of the filesystem holding `/state`. Less than 2 GiB free SHALL be `FAIL`; less than 10 GiB or 10% free SHALL be `WARN`; otherwise `OK`. The result SHALL name the path with its free space.
 
 #### Scenario: HLT-006.a Nearly full
-- **WHEN** one of the measured filesystems has less than 2 GiB free
-- **THEN** the check SHALL be `FAIL`, naming that path and its free space, with a hint to free space
+- **WHEN** the filesystem holding `/state` has less than 2 GiB free
+- **THEN** the check SHALL be `FAIL`, naming `/state` and its free space, with a hint to free space
 
 #### Scenario: HLT-006.b Running low
-- **WHEN** the lowest measured filesystem has at least 2 GiB free but less than 10 GiB or less than 10% of its size
-- **THEN** the check SHALL be `WARN`, naming that path and its free space
+- **WHEN** it has at least 2 GiB free but less than 10 GiB or less than 10% of its size
+- **THEN** the check SHALL be `WARN`, naming `/state` and its free space
 
 #### Scenario: HLT-006.c Enough space
-- **WHEN** every measured filesystem has at least 10 GiB and at least 10% free
-- **THEN** the check SHALL be `OK` and list each path with its free space
+- **WHEN** it has at least 10 GiB and at least 10% free
+- **THEN** the check SHALL be `OK` and name `/state` with its free space
 
 ### Requirement: HLT-007 Health on the dashboard
 A health page SHALL list every check with its status (`OK`, `WARN` or `FAIL`), summary, fix hint and the time the checks ran, running them afresh. Every logged-in page SHALL show an indicator, linking there, that says `OK` or the counts of warnings and failures in a word, an icon and a colour, from results at most 5 minutes old. Home alone SHALL show an alert when a check fails. The login page SHALL show no health information.
@@ -65,15 +65,15 @@ A health page SHALL list every check with its status (`OK`, `WARN` or `FAIL`), s
 - **THEN** the login page SHALL show no health information, and the health page SHALL redirect to the login page
 
 ### Requirement: HLT-008 Storage backend
-The `storage` check SHALL be `OK` when the storage backend folder exists, an object can be put, read back and deleted, and its vault header matches the unlocked vault, and SHALL name the driver, the folder and the lease state (STO-003). Anything else SHALL be `FAIL` naming the cause.
+The `storage` check SHALL be `OK` when the local store exists, an object can be put, read back and deleted, and its vault header matches the unlocked vault, and, when cloud storage is connected, the cloud folder can be listed and its `vault.json` matches the vault. It SHALL name the local store, the cloud driver if any, and the lease state (STO-003). Anything else SHALL be `FAIL` naming the cause.
 
 #### Scenario: HLT-008.a Healthy backend
-- **WHEN** the checks run on an instance whose `local_dir` folder is writable and holds its vault header
-- **THEN** the `storage` check SHALL be `OK`, naming `local_dir`, the folder and that this instance holds the write lease
+- **WHEN** the checks run on an instance whose local store is writable and holds its vault header, with a reachable fake Google Drive holding the same header
+- **THEN** the `storage` check SHALL be `OK`, naming the local store, `google_drive` and that this instance holds the write lease
 
 #### Scenario: HLT-008.b Broken backend
-- **WHEN** the backend folder has become read-only, or its vault header is missing or belongs to another vault
-- **THEN** the `storage` check SHALL be `FAIL` naming which
+- **WHEN** the local store has become read-only, its vault header is missing or belongs to another vault, or the cloud driver cannot list its folder or reports that its sign-in has expired
+- **THEN** the `storage` check SHALL be `FAIL` naming which, and an expired sign-in SHALL link to the `Cloud storage` page to sign in again
 
 ### Requirement: HLT-009 Host disk encryption is advised
 The health page SHALL say that encrypting the host's disk is recommended and that autodo cannot check it from inside the container. This note SHALL not count as a check.

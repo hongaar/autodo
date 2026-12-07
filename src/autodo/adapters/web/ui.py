@@ -136,11 +136,12 @@ SETTINGS_GROUPS: tuple[tuple[str, tuple[NavLink, ...]], ...] = (
         "Safety",
         (
             NavLink(
-                "backups",
-                "Backups and recovery",
-                "/settings/backups",
-                "hard-drive",
-                keywords="backup restore recovery key sheet forgot password",
+                "cloud",
+                "Cloud storage",
+                "/settings/cloud",
+                "cloud",
+                keywords="backup restore sync proton google drive recovery key sheet "
+                "forgot password",
             ),
             NavLink("audit", "Activity", "/audit", "history", keywords="audit log who did what"),
         ),
@@ -271,8 +272,10 @@ _SIDEBAR_PREFIXES = {
 }
 # (prefix, section, page); the first match wins
 _SECTION_PREFIXES = (
-    ("/settings/backups", "settings", "backups"),
-    ("/settings/recovery-key", "settings", "backups"),
+    ("/settings/cloud", "settings", "cloud"),
+    ("/settings/backups", "settings", "cloud"),
+    ("/settings/recovery-key", "settings", "cloud"),
+    ("/welcome", "settings", "cloud"),
     ("/settings/computer", "settings", "computer"),
     ("/settings/assistant", "assistant", "trust"),
     ("/settings", "settings", "home"),
@@ -564,8 +567,7 @@ def module_label(name: str) -> str:
 
 
 JOBS: Mapping[str, str] = {
-    "backup": "Backup",
-    "backup-check": "Backup check",
+    "sync": "Sync to cloud storage",
     "drill": "Restore drill",
     "restore-drill": "Test restore",
     "memory-update": "Learn from what happened",
@@ -577,9 +579,8 @@ JOBS: Mapping[str, str] = {
 
 # Where a failed job is fixed: its settings page, else its row on System status (JOB-004)
 _JOB_FIX: Mapping[str, tuple[str, str]] = {
-    "backup": ("/settings/backups", "Fix this"),
-    "backup-check": ("/settings/backups", "Fix this"),
-    "drill": ("/settings/backups", "Fix this"),
+    "sync": ("/settings/cloud", "Fix this"),
+    "drill": ("/settings/cloud", "Fix this"),
     "llm.evals": ("/scores", "See model tests"),
     "mail-sweep": ("/mailboxes", "Check your mailboxes"),
 }
@@ -744,8 +745,8 @@ def job_label(name: str) -> str:
 
 def warning_fix(kind: str, job: str = "") -> tuple[str, str]:
     """The page that fixes a status warning and the button's words."""
-    if kind in ("backup", "drill"):
-        return "/settings/backups", "Fix this"
+    if kind in ("cloud", "sync", "drill"):
+        return "/settings/cloud", "Fix this"
     return _JOB_FIX.get(job, (f"/health#job-{job}", "See what happened"))
 
 
@@ -825,26 +826,22 @@ HELP: Mapping[str, Help] = {
         default="",
         page="/settings/computer#instance",
     ),
-    "backup_target": Help(
-        "Backup folder",
-        "A folder that gets copied off this computer, such as one your cloud drive app syncs.",
-        "Every night autodo saves an encrypted copy of everything into this folder. If the "
-        "folder "
-        "is also copied somewhere else (for example by your cloud drive's app), you can get "
-        "everything back when this computer breaks or gets lost. Nobody can open the backup "
-        "without "
-        "a password or the recovery key. Enter the folder's full path as the container sees it, "
-        "for "
-        "example /backup.",
-        page="/settings/backups#backup",
-        keywords="backup restore",
+    "cloud_storage": Help(
+        "Cloud storage",
+        "Keeps an encrypted copy of your data in your own Proton Drive or Google Drive.",
+        "autodo keeps your data in its volume on this computer. With cloud storage connected, it "
+        "also keeps an encrypted copy in your own cloud storage, synced every 15 minutes, so you "
+        "can get everything back when this computer breaks or gets lost. Nobody can open the "
+        "copy without a password or the recovery key, not even the cloud provider.",
+        page="/settings/cloud#cloud",
+        keywords="backup restore sync proton google drive",
     ),
     "recovery_key": Help(
         "Recovery key",
         "Make a new one if the printed sheet is lost; the old key stops working.",
         "The printed recovery sheet is the only way back in if everyone forgets their password. "
         "Keep it somewhere safe and offline, like with your passports.",
-        page="/settings/backups#recovery",
+        page="/settings/cloud#recovery",
         keywords="forgot password sheet",
     ),
     "mode": Help(
@@ -1063,7 +1060,7 @@ def plain(text: str) -> str:
 
 CHECKS: Mapping[str, str] = {
     "storage": "Where your data is kept",
-    "backups": "Backups",
+    "cloud-storage": "Cloud storage",
     "jobs": "Background jobs",
     "disk-space": "Free disk space",
 }

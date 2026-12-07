@@ -1,6 +1,6 @@
 """The container instance's web parts and the setup wizard.
 
-CTR-004.c, CTR-005, CTR-007.a/b, CTR-008.b to .f, CFG-001.b/c, CFG-002.a, VLT-006, STO-002.
+CTR-004.c, CTR-005, CTR-007.a/b, CTR-008.b to .f, CFG-001.a to .c, VLT-006, STO-002, STO-006.a.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import ca_der
 from autodo.adapters.web.wizard import SETUP_INVALID, SETUP_LOCKED, WRONG_GROUP
 from autodo.core.vault import HEADER_NAME
+from tests.fixtures.cloud import fake_google
 from tests.fixtures.container import GATEWAY
 from tests.fixtures.html import one, text, texts
 from tests.fixtures.instance import PASSWORD
@@ -46,10 +47,9 @@ def _sheet_key(page: str) -> str:
     return "-".join(groups)
 
 
-def _to_sheet(site: Site, client: TestClient, name: str = "alex-laptop", storage: str = "") -> str:
+def _to_sheet(site: Site, client: TestClient, name: str = "alex-laptop") -> str:
     """Walk the new-instance steps up to the recovery sheet; return the recovery key shown."""
-    assert _post(client, "/setup/choose", mode="new").status_code == 303
-    assert _post(client, "/setup/machine", name=name, storage=storage).status_code == 303
+    assert _post(client, "/setup/machine", name=name).status_code == 303
     user = _post(client, "/setup/user", username="alex", password=PASSWORD, password2=PASSWORD)
     assert user.status_code == 303
     page = client.get("/setup")
@@ -175,13 +175,27 @@ def test_unclaimed_instance_redirects_to_setup(fresh: Site) -> None:
         assert client.get(path).status_code == 200, path
 
 
-@pytest.mark.spec("CTR-008.c", "STO-002.a", "CFG-001.a")
+@pytest.mark.spec("CTR-008.c", "STO-002.a", "CFG-001.a", "STO-006.a")
 def test_claiming_the_instance(fresh: Site) -> None:
     client = _start(fresh)
     key = _to_sheet(fresh, client)
     response = _post(client, "/setup/confirm", last_group=key.split("-")[-1])
     assert response.status_code == 303
-    assert response.headers["location"] == "/"
+    assert response.headers["location"] == "/welcome/cloud"
+    step = client.get("/welcome/cloud")
+    assert 'data-step="cloud"' in step.text
+    assert (
+        _post(client, "/settings/cloud/connect", driver="google_drive", welcome="1").status_code
+        == 303
+    )
+    waiting = client.get("/welcome/cloud")
+    assert "ABCD-EFGH" in waiting.text and "https://www.google.com/device" in waiting.text
+    assert client.get("/welcome/cloud").headers["location"] == "/"  # signed in: on to Home
+    assert fresh.instance.cloud.connected()
+    sync = fresh.instance.histories()["sync"].latest
+    assert sync is not None and sync.status.value == "succeeded"
+    google = fake_google(fresh.instance)
+    assert google.folder(fresh.instance.keys.vault_id) is not None
     home = client.get("/")
     assert home.status_code == 200
     assert "alex-laptop" in home.text and "alex" in home.text
@@ -193,8 +207,9 @@ def test_claiming_the_instance(fresh: Site) -> None:
     assert (fresh.state / "storage" / HEADER_NAME).is_file()
     assert instance.settings.storage.path == fresh.state / "storage"
     with instance.store.session() as session:
-        (event,) = session.list_events(0, 10)
-    assert event.actor == "setup"
+        events = session.list_events(0, 10)
+    assert [e.actor for e in events if e.kind == "setup"] == ["setup"]
+    assert any("connected Google Drive" in e.summary for e in events)
     assert _post(fresh.client(), "/setup", token="ANY").status_code  # noqa: S106 - not a secret == 404
 
 
@@ -211,8 +226,7 @@ def test_setup_applies_the_user_rules(
     fresh: Site, name: str, password: str, again: str, message: str
 ) -> None:
     client = _start(fresh)
-    _post(client, "/setup/choose", mode="new")
-    _post(client, "/setup/machine", name="alex-laptop", storage="")
+    _post(client, "/setup/machine", name="alex-laptop")
     response = _post(client, "/setup/user", username=name, password=password, password2=again)
     assert response.status_code == 400
     assert message in response.text
@@ -262,7 +276,7 @@ def test_existing_vault_means_no_setup(site: Site) -> None:
     assert response.headers["location"] == "/login"
 
 
-# ── CFG-001, CFG-002 ────────────────────────────────────────────────────────
+# ── CFG-001 ─────────────────────────────────────────────────────────────────
 @pytest.mark.spec("CFG-001.b")
 def test_abandoned_wizard_writes_nothing(fresh: Site) -> None:
     client = _start(fresh)
@@ -283,10 +297,8 @@ def test_abandoned_wizard_writes_nothing(fresh: Site) -> None:
 @pytest.mark.parametrize(
     ("path", "data"),
     [
-        ("/setup/machine", {"name": "x", "storage": ""}),
         ("/setup/user", {"username": "alex", "password": PASSWORD, "password2": PASSWORD}),
         ("/setup/confirm", {"last_group": "ABCD"}),
-        ("/setup/restore", {"folder": "/backup", "recovery_key": "ABCD"}),
     ],
 )
 def test_steps_cannot_be_skipped(fresh: Site, path: str, data: dict[str, str]) -> None:
@@ -295,24 +307,20 @@ def test_steps_cannot_be_skipped(fresh: Site, path: str, data: dict[str, str]) -
     assert without_cookie.status_code == 303
     assert without_cookie.headers["location"] == "/setup"
     client = _start(fresh)
-    early = _post(client, path, **data)  # still on the choice step
+    early = _post(client, path, **data)  # still on the machine step
     assert early.status_code == 303
-    assert 'data-step="choose"' in client.get("/setup").text
+    assert 'data-step="machine"' in client.get("/setup").text
     assert _state_files(fresh) <= {"setup.json"}
     assert not fresh.instance.claimed()
 
 
-@pytest.mark.spec("CFG-002.a")
-def test_setup_or_restore_is_offered(fresh: Site) -> None:
+def test_no_restore_choice_until_cloud_sharing(fresh: Site) -> None:
+    """CFG-002 is removed; restoring from cloud storage arrives with `cloud-sharing-lease`."""
     client = _start(fresh)
-    page = client.get("/setup")
-    assert "Set up a new instance" in page.text
-    assert "Restore from a backup" in page.text
-    _post(client, "/setup/choose", mode="restore")
-    assert 'data-step="restore"' in client.get("/setup").text
-    _post(client, "/setup/back")
-    _post(client, "/setup/choose", mode="new")
-    assert 'data-step="machine"' in client.get("/setup").text
+    page = client.get("/setup").text
+    assert 'data-step="machine"' in page
+    assert "Restore from a backup" not in page
+    assert _post(client, "/setup/restore", folder="/backup").status_code in (404, 405)
 
 
 def test_going_back_keeps_entries_but_not_keys(fresh: Site) -> None:
@@ -324,7 +332,7 @@ def test_going_back_keeps_entries_but_not_keys(fresh: Site) -> None:
     assert PASSWORD not in page.text
     _post(client, "/setup/back")
     assert 'value="kitchen-pc"' in client.get("/setup").text
-    _post(client, "/setup/machine", name="kitchen-pc", storage="")
+    _post(client, "/setup/machine", name="kitchen-pc")
     _post(client, "/setup/user", username="alex", password=PASSWORD, password2=PASSWORD)
     assert _sheet_key(client.get("/setup").text) != first  # a new vault, a new key
 
@@ -337,7 +345,7 @@ def test_sheet_contents(fresh: Site) -> None:
     page = client.get("/setup").text
     assert "alex-laptop" in page
     assert fresh.clock().strftime("%Y-%m-%d") in page
-    assert "To restore from a backup" in page and "Restore from a backup" in page
+    assert "To restore from cloud storage" in page
     assert re.fullmatch(r"[0-9a-f]{32}", text(one(page, "[data-testid=sheet-vault]")))
     assert all(group in page for group in key.split("-"))
     css = client.get("/static/app.css").text
@@ -374,14 +382,13 @@ def test_the_sheet_is_not_kept(fresh: Site) -> None:
 
 
 @pytest.mark.spec("STO-002.b")
-def test_wizard_refuses_an_unusable_storage_folder(fresh: Site, tmp_path: Path) -> None:
-    repo = tmp_path / "repo"
-    (repo / ".git").mkdir(parents=True)
+def test_wizard_has_no_storage_folder(fresh: Site, tmp_path: Path) -> None:
     client = _start(fresh)
-    _post(client, "/setup/choose", mode="new")
-    response = _post(client, "/setup/machine", name="alex-laptop", storage=str(repo / "data"))
+    page = client.get("/setup").text
+    assert 'name="storage"' not in page
+    response = _post(client, "/setup/machine", name="alex-laptop", storage=str(tmp_path / "data"))
     assert response.status_code == 400
-    assert "git worktree" in response.text
-    response = _post(client, "/setup/machine", name="alex-laptop", storage="relative")
-    assert "not an absolute path" in response.text
+    assert "always keeps its data in its own volume" in response.text
     assert _state_files(fresh) <= {"setup.json"}
+    ok = _post(client, "/setup/machine", name="alex-laptop", storage=str(fresh.state / "storage"))
+    assert ok.status_code == 303

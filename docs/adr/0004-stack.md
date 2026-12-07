@@ -37,3 +37,10 @@ Struck-through values describe the code until the Phase 1.5 changes land.
 ## Amendment (2026-12-06, change `document-archive`)
 - **OCR:** OCRmyPDF with Tesseract (`nld`, `eng`), from the image's Debian packages, run as a command behind the
   `OcrEngine` port (ADR 0015). It is not a Python dependency of the app.
+
+
+## Amendment (2026-12-07, change `storage-drivers-sync`)
+- **Cloud storage:** Google's official Python client (`google-api-python-client`, `google-auth`,
+  `google-auth-httplib2`) for the `google_drive` driver, and the official Proton Drive CLI, a standalone binary
+  pinned in the image, for `proton_drive` (ADR 0017).
+- **restic is removed** from the image and the dev container, with the backup target (ADR 0003 is superseded).

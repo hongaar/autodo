@@ -202,7 +202,9 @@ def check_runtime(text: str) -> list[str]:
         _words(health.args.split("CMD", 1)[-1].strip())
     ):
         problems.append("no HEALTHCHECK runs `autodo healthcheck`")
-    problems.extend(_check_restic(runtime))
+    problems.extend(_check_pinned_download(runtime, PROTON_CLI))
+    if any("restic" in i.args for i in runtime.instructions if i.keyword == "RUN"):
+        problems.append("restic is installed; it was removed with the backup target (CTR-009.b)")
     return problems
 
 
@@ -230,30 +232,33 @@ def check_version_label(text: str) -> list[str]:
     return problems
 
 
-def _check_restic(stage: Stage) -> list[str]:
-    """restic is downloaded at an exact version and checked against a SHA-256 (CTR-001.b)."""
+PROTON_CLI = "proton-drive"
+
+
+def _check_pinned_download(stage: Stage, tool: str) -> list[str]:
+    """``tool`` is downloaded at an exact version and checked against a SHA-256 (CTR-009.b)."""
     values: dict[str, str] = {}
     for ins in stage.instructions:
         if ins.keyword in ("ARG", "ENV"):
             values.update(_assignments(ins.args))
-    runs = [i for i in stage.instructions if i.keyword == "RUN" and "restic" in i.args]
+    runs = [i for i in stage.instructions if i.keyword == "RUN" and tool in i.args]
     if not runs:
-        return ["restic is not installed"]
+        return [f"{tool} is not installed"]
     problems: list[str] = []
     for ins in runs:
         text = ins.args
         for name, value in values.items():
             text = text.replace(f"${{{name}}}", value).replace(f"${name}", value)
-        if "restic" not in text or "http" not in text:
+        if tool not in text or "http" not in text:
             continue
         if not SEMVER.search(text):
-            problems.append(f"line {ins.line}: the restic download names no exact version")
+            problems.append(f"line {ins.line}: the {tool} download names no exact version")
         if not ("sha256sum" in text and SHA256.search(text) and re.search(r"(-c|--check)\b", text)):
             problems.append(
-                f"line {ins.line}: the restic download is not checked against a SHA-256"
+                f"line {ins.line}: the {tool} download is not checked against a SHA-256"
             )
     if not problems and not any("http" in i.args for i in runs):
-        problems.append("restic is not downloaded at a pinned version")
+        problems.append(f"{tool} is not downloaded at a pinned version")
     return problems
 
 

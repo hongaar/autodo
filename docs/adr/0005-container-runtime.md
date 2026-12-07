@@ -96,3 +96,9 @@ Option 3.
     only: production still uses a single `run` command.
 - **`/shared`** becomes one option for a storage backend (`sync_folder`, ADR 0007 amendment). Native cloud
   drivers need no mount.
+
+
+## Amendment (2026-12-07, change `storage-drivers-sync`)
+- **Storage contract:** `/state` is the only mount. `/backup` and `/shared` are gone; a leftover mount is
+  ignored. `/inbox` stays reserved for the file inbox (step 9). The launcher passes no host path.
+- **Image:** the Proton Drive CLI replaces restic, pinned by version and checksum (CTR-009, ADR 0017).
