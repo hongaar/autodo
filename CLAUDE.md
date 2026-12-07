@@ -50,20 +50,24 @@ Agents create, update, label and close them on their own; no need to ask first.
     household or business is recorded, in the repo or in issues (ADR 0014)
 - **Keep issues thin.** An issue holds the deliverables checklist and links. The detail lives in the OpenSpec
   change. Name the change id in the step issue.
-- **Update issue status at every step of progress, not only at the end.** "Issue status" means:
-  - the issue's checklist ticks
-  - its open or closed state
-  - the change id and PR links in its body
-
-  Update the status of the step issue, and of any spike or backlog issue the work touches, whenever:
+- **Keep issues current as you go.** Update the step issue on every bit of progress, not only at the end, and
+  do the same for any spike or backlog issue the work touches. Do this when:
   - a change is proposed (name its id)
   - a change is approved
   - a change is implemented or archived (tick its item and link the PR)
   - CI goes green
   - a PR is merged: tick "merged", and close the issue if that finished it
 
-  Before ending a turn, check that every touched issue's status matches reality. A stale tick, or an issue still
-  open after the PR that finished it has merged, is a bug.
+  Each update covers **all of the issue's metadata**:
+  - the body: checklist ticks, the change id, and links to PRs and commits
+  - the title
+  - the labels
+  - the sub-issue links
+  - the **issue status**: open, or closed with `state_reason` `completed` or `not_planned`
+
+  Set the issue status explicitly. Close a step or spike the moment its last item is done, and reopen an issue if
+  that work is reverted. Before ending a turn, check that every touched issue's metadata and status match
+  reality. A stale tick, a wrong label, or an issue still open after the PR that finished it has merged, is a bug.
 - **Close the loop.** When a change is archived, tick its item on the step issue and link the commit or PR. Close
   a spike once its findings are written up, and a step once all its changes are merged. During the alpha the
   restore drill doesn't gate steps. From the first stable release a step also needs a passing backup/restore
