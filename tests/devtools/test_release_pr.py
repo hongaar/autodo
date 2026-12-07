@@ -218,7 +218,7 @@ def test_promotion_opens_its_own_pull_request(tmp_path: Path) -> None:
     _commit(root, "feat: a thing")
     gh = FakeGh(root)
 
-    sync_release_prs(root, REPO, promote=True, day=DAY, run=gh)
+    sync_release_prs(root, REPO, day=DAY, run=gh)
 
     assert sorted(gh.pushed) == ["HEAD:refs/heads/release/next", "HEAD:refs/heads/release/promote"]
     assert "create release/promote" in gh.kinds() and "dispatch release/promote" in gh.kinds()
@@ -244,11 +244,12 @@ def test_an_open_promotion_is_rebuilt_on_each_push(tmp_path: Path) -> None:
 @pytest.mark.spec("REL-013.b")
 def test_nothing_to_promote(tmp_path: Path) -> None:
     root = _repo(tmp_path, "1.3.0", STABLE_123)
-    gh = FakeGh(root)
+    gh = FakeGh(root, {"release/promote": 9})
 
-    lines = sync_release_prs(root, REPO, promote=True, day=DAY, run=gh)
+    lines = sync_release_prs(root, REPO, day=DAY, run=gh)
 
-    assert gh.pushed == [] and gh.kinds() == []
+    assert gh.pushed == []
+    assert gh.kinds() == ["close 9"]
     assert any("not a release candidate" in line for line in lines)
 
 
@@ -262,7 +263,7 @@ def test_only_release_branches_are_pushed_and_ci_runs_on_each(tmp_path: Path) ->
     _commit(root, "feat: a thing")
     gh = FakeGh(root)
 
-    sync_release_prs(root, REPO, promote=True, day=DAY, run=gh)
+    sync_release_prs(root, REPO, day=DAY, run=gh)
 
     branches = {p.removeprefix("HEAD:refs/heads/") for p in gh.pushed}
     assert branches <= {"release/next", "release/promote"}

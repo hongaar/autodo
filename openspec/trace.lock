@@ -3348,26 +3348,26 @@
     "REL-013.a": {
       "tests": {
         "tests/devtools/test_release_pr.py::test_an_open_promotion_is_rebuilt_on_each_push": "e3b0b775e4ac53a4",
-        "tests/devtools/test_release_pr.py::test_promotion_opens_its_own_pull_request": "e366609f52fb5d3d"
+        "tests/devtools/test_release_pr.py::test_promotion_opens_its_own_pull_request": "87604b91f80d84fb"
       },
-      "text": "2cc3be36f8a2c71a"
+      "text": "83ba188072bfa284"
     },
     "REL-013.b": {
       "tests": {
-        "tests/devtools/test_release_pr.py::test_nothing_to_promote": "8b49ff6044f787d6"
+        "tests/devtools/test_release_pr.py::test_nothing_to_promote": "097f4047647747ef"
       },
-      "text": "8ccb2248f55e34fa"
+      "text": "e111f56c505904da"
     },
     "REL-014.a": {
       "tests": {
-        "tests/devtools/test_release_pr.py::test_only_release_branches_are_pushed_and_ci_runs_on_each": "4870787bf389141f",
+        "tests/devtools/test_release_pr.py::test_only_release_branches_are_pushed_and_ci_runs_on_each": "0b6cf38788e332da",
+        "tests/devtools/test_release_pr_workflow.py::test_a_manual_run_stays_possible": "394009d79a995749",
         "tests/devtools/test_release_pr_workflow.py::test_ci_must_accept_workflow_dispatch": "2693417723233183",
         "tests/devtools/test_release_pr_workflow.py::test_only_sync_prs_pushes": "51241db74a884edd",
         "tests/devtools/test_release_pr_workflow.py::test_other_triggers_fail": "35fdf7b86db83798",
-        "tests/devtools/test_release_pr_workflow.py::test_promote_must_be_a_boolean_input": "e133c193c2a34f8f",
         "tests/devtools/test_release_pr_workflow.py::test_the_release_pr_workflow_passes": "35ed8eb4d9f34249"
       },
-      "text": "394ae57dfc92a36b"
+      "text": "178f54d116195207"
     },
     "REL-014.b": {
       "tests": {

@@ -2,9 +2,9 @@
 #
 # On every push to main, `tools.release sync-prs` rebuilds branch release/next as main plus one release commit
 # (version bump and changelog section, the commit `tools.release prepare` makes) and opens, updates or closes its
-# pull request. Run it by hand with `promote` to open release/promote, which makes the current release candidate
-# stable; later pushes keep that one up to date until it is merged or closed. Merging either pull request changes
-# the version on main, and release.yml publishes it.
+# pull request. While main is at a release candidate it does the same for release/promote, which makes that
+# candidate stable, and closes it otherwise. Merging either pull request changes the version on main, and
+# release.yml publishes it. A manual run rebuilds both.
 #
 # Pushes made with github.token start no workflows, so sync-prs starts ci.yml on each branch it pushes through
 # workflow_dispatch, the one event that token may trigger; that run reports the required checks. It force-pushes
@@ -16,11 +16,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      promote:
-        description: Open a pull request that makes the current release candidate stable
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -48,5 +43,4 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           PYTHONPATH: src
-          PROMOTE: ${{ inputs.promote && '--promote' || '' }}
-        run: python3 -m tools.release sync-prs $PROMOTE
+        run: python3 -m tools.release sync-prs

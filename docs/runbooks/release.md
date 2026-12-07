@@ -66,9 +66,10 @@ uv run python -m tools.release plan --promote   # what a promotion would release
 Read the changelog section in the pull request. **Fix the wording in the fragments on `main`**, in a normal
 pull request: `release/next` is rebuilt on every push, so edits on it are lost.
 
-**Promoting a candidate:** run the `release-pr` workflow by hand (Actions → release-pr → Run workflow) with
-`promote` ticked. It opens a second pull request from `release/promote` for the stable version, and keeps it up
-to date on later pushes until you merge or close it.
+**Promoting a candidate:** while the version on `main` is a release candidate, the workflow also keeps a
+second pull request ready, from `release/promote`, that makes that candidate stable. Merging it is the promotion.
+When `main` is no longer at a candidate (the promotion was merged, or a stable release came out), the workflow
+closes it. Running the `release-pr` workflow by hand rebuilds both pull requests.
 
 **Repository setting:** Settings → Actions → General → "Allow GitHub Actions to create and approve pull
 requests" must be on. Without it the workflow pushes the branch but can't open the pull request.

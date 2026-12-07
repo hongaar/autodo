@@ -8,8 +8,8 @@
   ``--promote`` turns the current release candidate into its stable version (REL-011).
 - ``next``: print the version ``prepare`` would derive, and change nothing.
 - ``plan [--promote]``: say whether there is something to release, and which version (REL-012).
-- ``sync-prs [--promote]``: rebuild ``release/next`` (and ``release/promote``) and keep their pull
-  requests up to date; run by ``.github/workflows/release-pr.yml`` (REL-012 to REL-014).
+- ``sync-prs``: rebuild ``release/next``, and ``release/promote`` while ``main`` is at a release
+  candidate, and keep their pull requests in step; run by ``release-pr.yml`` (REL-012 to REL-014).
 - ``notes <version>``: print that version's changelog section (the GitHub Release notes).
 - ``release-json <version> <digest>``: print the release's ``release.json`` asset.
 - ``version``: print the version in ``pyproject.toml``.
@@ -504,21 +504,19 @@ def sync_release_prs(
     root: Path,
     repo: str,
     *,
-    promote: bool = False,
     day: date | None = None,
     run: Run | None = None,
 ) -> list[str]:
-    """Rebuild ``release/next``, and ``release/promote`` when asked or while its pull request is
-    open, as ``HEAD`` plus one release commit; open, update or close their pull requests; start
-    CI on each branch pushed (REL-012 to REL-014). Returns what it did, one line each."""
+    """Rebuild ``release/next`` with what is unreleased (REL-012), and ``release/promote`` while
+    ``HEAD`` is at a release candidate (REL-013), each as ``HEAD`` plus one release commit; open,
+    update or close their pull requests; start CI on each branch pushed (REL-014). Returns what it
+    did, one line each."""
     run = run or _runner(root)
     if run(["git", "status", "--porcelain"]).strip():
         raise ReleaseError("the working tree has uncommitted changes")
     start = run(["git", "rev-parse", "HEAD"]).strip()
     pulls = {branch: _open_pull(run, repo, branch) for branch in (NEXT_BRANCH, PROMOTE_BRANCH)}
-    targets = [(NEXT_BRANCH, False)]
-    if promote or pulls[PROMOTE_BRANCH] is not None:
-        targets.append((PROMOTE_BRANCH, True))
+    targets = [(NEXT_BRANCH, False), (PROMOTE_BRANCH, True)]
     done: list[str] = []
     for branch, promoting in targets:
         run(["git", "switch", "-q", "--detach", start])

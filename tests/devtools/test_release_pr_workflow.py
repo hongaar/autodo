@@ -49,10 +49,10 @@ def test_other_triggers_fail(tmp_path: Path, trigger: str) -> None:
 
 
 @pytest.mark.spec("REL-014.a")
-def test_promote_must_be_a_boolean_input(tmp_path: Path) -> None:
+def test_a_manual_run_stays_possible(tmp_path: Path) -> None:
     workflow = _load(RELEASE_PR)
-    workflow[True]["workflow_dispatch"] = {}
-    assert any("promote" in p for p in _check(tmp_path, workflow))
+    del workflow[True]["workflow_dispatch"]
+    assert any("trigger" in p for p in _check(tmp_path, workflow))
 
 
 @pytest.mark.spec("REL-014.a")

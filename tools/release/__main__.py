@@ -28,7 +28,7 @@ from tools.release import (
 ROOT = Path(__file__).resolve().parents[2]
 USAGE = (
     "usage: python -m tools.release check-changelog | prepare [--promote | <version>] | next"
-    " | plan [--promote] | sync-prs [--promote]"
+    " | plan [--promote] | sync-prs"
     " | notes <version>"
     " | release-json <version> <digest> | version | channel <version>"
     " | channel-tags <version> | previous <version>"
@@ -54,11 +54,11 @@ def main(argv: list[str], root: Path = ROOT) -> int:
             print(f"version={plan.version or ''}")
             print(f"reason={plan.reason}")
             return 0
-        if command == "sync-prs" and not plain:
+        if command == "sync-prs" and not rest:
             repo = os.environ.get("GITHUB_REPOSITORY", "")
             if "/" not in repo:
                 raise ReleaseError("set GITHUB_REPOSITORY to owner/name")
-            for line in sync_release_prs(root, repo, promote=promote):
+            for line in sync_release_prs(root, repo):
                 print(line)
             return 0
         if command == "next" and not rest:

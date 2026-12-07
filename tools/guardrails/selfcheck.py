@@ -575,14 +575,8 @@ def check_release_pr_workflow(path: Path, ci: Path) -> list[str]:
     triggers = cast(dict[str, Any], workflow.get("on", workflow.get(True, {})) or {})
     if _triggers(workflow) != {"push", "workflow_dispatch"}:
         problems.append(f"{path}: must trigger on push to main and workflow_dispatch only")
-    else:
-        if cast(dict[str, Any], triggers.get("push") or {}).get("branches") != ["main"]:
-            problems.append(f"{path}: push must be limited to the main branch")
-        dispatch = cast(dict[str, Any], triggers.get("workflow_dispatch") or {})
-        inputs = cast(dict[str, Any], dispatch.get("inputs") or {})
-        promote = cast(dict[str, Any], inputs.get("promote") or {})
-        if promote.get("type") != "boolean":
-            problems.append(f"{path}: workflow_dispatch needs a boolean 'promote' input")
+    elif cast(dict[str, Any], triggers.get("push") or {}).get("branches") != ["main"]:
+        problems.append(f"{path}: push must be limited to the main branch")
 
     if workflow.get("permissions") != {"contents": "read"}:
         problems.append(f"{path}: top-level permissions must be exactly 'contents: read'")

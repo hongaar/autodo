@@ -54,7 +54,8 @@ Constraints from the constitution:
 - Amended by change `release-pr`: nobody runs `prepare` any more. After each push to `main`, the `release-pr`
   workflow keeps one release pull request (`release/next`) up to date with everything unreleased and the
   derived version, and starts CI on it through `workflow_dispatch`. Merging it releases, so the owner still
-  decides when. A manual run with `promote` opens the promotion pull request (specs REL-012 to REL-014).
+  decides when. While `main` is at a release candidate, a promotion pull request (`release/promote`) is kept
+  ready the same way, and closed otherwise (specs REL-012 to REL-014; change `promotion-pr-always-ready`).
   Rejected: semantic-release and release-please (changelogs from commit messages, see below), and a bot
   token stored as a secret.
 - At release, `tools.release` folds the fragments into `CHANGELOG.md` under the new version and deletes them.
