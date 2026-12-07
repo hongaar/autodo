@@ -76,7 +76,7 @@ Probe results on `wslc` 3.0.5 (Windows 11, WSL 3.0.5; spike #42, owner's machine
 - **No real `wslc`:**
   - CI has no WSL 3. The real-runtime check is a manual Windows step in the release checklist:
     `scripts/launcher-e2e.ps1`, the PowerShell twin of `scripts/launcher-e2e`, run with `AUTODO_INSTANCE=autodo-test`.
-  - It is recorded on #94 before the change is archived.
+  - It installs a published image, so it runs on the first `next` release that contains this change (#115).
 - **App side:** pytest with the existing test IMAP server and a fake HTTP model runtime. The UI source address
   is set via the test client's client address. Name resolution is injected.
 

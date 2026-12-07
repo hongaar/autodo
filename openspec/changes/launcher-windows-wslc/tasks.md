@@ -17,7 +17,8 @@
       `LCH-002` to `LCH-014` test passes on the twin (`LCH-016.a`).
 - [x] 3.3 CI: a `windows-latest` job runs the twin tests under Windows PowerShell 5.1, plus the
       PSScriptAnalyzer 5.1 syntax check.
-- [ ] 3.4 `scripts/launcher-e2e.ps1` for the manual check against real `wslc` (written). Record its run on #94.
+- [x] 3.4 `scripts/launcher-e2e.ps1` for the manual check against real `wslc`. It needs a published image with
+      this change, so the run is tracked in #115 (first `next` release with #110).
 
 ## 4. Host services in the app
 - [x] 4.1 Tests for `CON-013.a`, `CON-013.b` and `CON-014.a`, then `core/hostservices.py`, the `HostProbe` port
