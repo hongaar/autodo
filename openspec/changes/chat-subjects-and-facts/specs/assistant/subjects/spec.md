@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: SBJ-010 Finding a subject by name
-The read tool `subject.find` SHALL take a text and optionally a kind, and SHALL return at most 20 subjects that are not merged, in the call's scope, its ancestors or its descendants, whose name or an alias contains the text, ignoring case, and whose kind name equals the kind, ignoring case, when one is given. Each result SHALL give the subject's id, name, kind and scope. Because tool inputs are restored before a tool runs (RED-002), a placeholder of a known subject SHALL find that subject.
+The read tool `subject.find` SHALL return at most 20 subjects of the instance that are not merged whose name or an alias contains a text, and whose kind name equals a kind when one is given, both ignoring case. Each result SHALL give the subject's id, name, kind and scope; subjects of the call's scope SHALL come first. A placeholder of a known subject SHALL find that subject (RED-007).
 
 #### Scenario: SBJ-010.a Finding a subject by name or alias
 - **GIVEN** in `Household` the subjects `Family car` of kind `car` with the alias `my car`, and `Car insurance` of kind `policy`
@@ -13,7 +13,7 @@ The read tool `subject.find` SHALL take a text and optionally a kind, and SHALL 
 - **WHEN** a user sends `remove the test fact from my car`
 - **THEN** both calls SHALL run with the text `my car` and return `my car` with its id
 
-#### Scenario: SBJ-010.c Only nearby scopes
-- **GIVEN** the subject `Office van` of kind `car` in `Example BV`, a scope beside `Household`
+#### Scenario: SBJ-010.c Subjects in other scopes are found too
+- **GIVEN** the subject `Office van` of kind `car` in `Example BV`, a scope beside `Household`, and the subject `Van insurance` of kind `policy` in `Household`
 - **WHEN** `subject.find` is called for `Household` with the text `van`
-- **THEN** the result SHALL be empty
+- **THEN** the result SHALL list `Van insurance` first, then `Office van` with scope `Example BV`

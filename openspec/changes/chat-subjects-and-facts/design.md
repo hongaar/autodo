@@ -15,15 +15,16 @@ hits away from ordinary text.
 
 ### D2 Subjects in the chat context, with ids
 
-`chat.respond` gets a `Subjects` section after the scope context: one line per live subject of the scope, its
-ancestors and its descendants, as `- <name> (<kind>, subject <id>)`, nearest scope first and by name, at most 50,
+`chat.respond` gets a `Subjects` section after the scope context: one line per live subject of the instance
+(owner's answer Q48), as `- <name> (<kind>, <scope>, subject <id>)`: the conversation's scope first, then its
+ancestors nearest first, then the rest by scope and name, at most 50,
 and left out first when the context is over budget. On a cloud call the name becomes its placeholder, so the model
 sees `[CAR_1] (car, subject 12)` and never needs to ask for an id. Ids are local row numbers.
 
 ### D3 `subject.find`
 
 Read tool, input `text` (1 to 200 characters) and optional `kind`. Matches, ignoring case, any subject whose name
-or an alias contains the text, in the same scopes as D2; `kind` must equal the kind name, ignoring case. Returns at
+or an alias contains the text, in every scope of the instance, the call's scope first; `kind` must equal the kind name, ignoring case. Returns at
 most 20 `{id, name, kind, scope}`. Merged subjects are not returned (their names are aliases of the survivor).
 The input arrives restored (D1), so `[CAR_1]` or `CAR_1` searches for `my car`.
 
@@ -40,11 +41,13 @@ Both `internal` acting tools on the assistant's executor (design D1 of the assis
   call's scope; source `assistant`, confidence 1, never sensitive (a text that looks sensitive is flagged by the
   existing check, MEM-004.b, and then refused: chat does not store sensitive facts). Default `act`, like
   `subject.create`. Inverse: deletes the fact.
-- `fact.remove`: input `fact_id`. Refuses a sensitive fact, a rule, and a fact outside the scopes of D2. Removes it
+- `fact.remove`: input `fact_id`. Refuses a sensitive fact and a rule; a fact in any scope is accepted (Q48). Removes it
   the way the memory page deletes; the inverse puts it back with its anchor, key, source, confidence and pin.
   Default `act_with_undo`, so a removal shows on the briefing with an undo button.
 
-The executor already records the reason (the reply) and the episode on undo.
+The executor already records the reason (the reply) and the episode on undo. As with the other chat tools
+(`subject.merge`, `subject.move_scope`), autonomy is that of the conversation's scope, also when the fact or
+subject lives in another scope.
 
 ### D6 Plain replies
 

@@ -20,18 +20,18 @@ work everywhere the real name would.
   without brackets (`CAR_1`), as a whole word, in the reply and in every tool input. Text that only looks like a
   placeholder is still left alone.
 - **Subjects in the chat context (CHT-016, new):** the `chat.respond` request lists the subjects of the
-  conversation's scope, its ancestors and its descendants, each with its kind and id, so a hidden subject's
+  instance (conversation's scope first), each with its kind, scope and id, so a hidden subject's
   placeholder sits next to its id.
 - **Plain replies (CHT-015, new):** the instructions tell the model to answer in plain language and never mention
   tools, ids or placeholders; the eval set holds a case with a known subject for each core chat tool.
 - **`subject.find` (SBJ-010, new):** a read tool that finds subjects by name or alias, optionally by kind, in the
-  same scopes as the context. Tool inputs are restored first, so `[CAR_1]` finds `my car`.
+  whole instance, the conversation's scope first. Tool inputs are restored first, so `[CAR_1]` finds `my car`.
 - **`memory.search` (MEM-009, new):** each result says whether it is a fact or a rule, gives its id, and for a
   subject's fact the subject's id and name. Subject facts are searched too.
 - **`fact.add` (MEM-010, new):** an `internal` acting tool, default `act`, that adds a non-sensitive fact to the
   scope or a subject; undo deletes it.
 - **`fact.remove` (MEM-011, new):** an `internal` acting tool, default `act_with_undo`, that removes a
-  non-sensitive fact in nearby scopes; undo restores it. Both tools follow autonomy and the action log.
+  non-sensitive fact in any scope; undo restores it. Both tools follow autonomy and the action log.
 - **Evals (MSC-008, new):** an eval case may list known values; it then runs twice, with and without them
   hidden, and counts as correct only when both runs match.
 - **Copy (tweak, no spec change):** the help line of *Hide names first* stops saying names are hidden by the
@@ -63,12 +63,12 @@ None.
 | CHT-016.a | Subjects in the chat context |
 | SBJ-010.a | Finding a subject by name or alias |
 | SBJ-010.b | A placeholder finds the subject it hides |
-| SBJ-010.c | Only nearby scopes |
+| SBJ-010.c | Subjects in other scopes are found too |
 | MEM-009.a | Search results name their subject |
 | MEM-010.a | Adding a fact from chat |
 | MEM-010.b | Sensitive text is refused |
 | MEM-011.a | Removing a fact from chat, and undoing it |
-| MEM-011.b | Sensitive facts, rules and far scopes are refused |
+| MEM-011.b | Sensitive facts and rules are refused, other scopes are not |
 | MEM-011.c | Removing follows autonomy |
 | MSC-008.a | A case with known values runs with and without them |
 

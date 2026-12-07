@@ -21,17 +21,17 @@ The read tool `memory.search` SHALL search the non-sensitive facts and the rules
 - **THEN** the call SHALL be refused with nothing stored, and the refusal SHALL go back to the model as an error (CHT-003)
 
 ### Requirement: MEM-011 Removing a fact from chat
-`fact.remove` SHALL be an `internal` acting tool, default `act_with_undo`, that follows autonomy (AUT-004) and is logged and undoable (ACT-005). It SHALL take a fact id and delete that fact. It SHALL refuse a sensitive fact, anything that is not a fact, and a fact outside the call's scope, its ancestors and its descendants. Its inverse SHALL restore the fact as it was, anchor and pin included.
+`fact.remove` SHALL be an `internal` acting tool, default `act_with_undo`, that follows autonomy (AUT-004) and is logged and undoable (ACT-005). It SHALL take a fact id and delete that fact. It SHALL accept a fact in any scope of the instance, and SHALL refuse a sensitive fact and anything that is not a fact. Its inverse SHALL restore the fact as it was, anchor and pin included.
 
 #### Scenario: MEM-011.a Removing a fact from chat, and undoing it
 - **GIVEN** the subject `Family car` in `Household` with the pinned fact `test`, and a fake model that calls `fact.remove` with its id and replies `I removed it`
 - **WHEN** a user sends a message in a `Household` conversation, and then undoes the action from the briefing
 - **THEN** the fact SHALL first be gone from the page of `Family car` with the action applied and offered for undo, and after the undo SHALL be back, pinned and anchored to `Family car`
 
-#### Scenario: MEM-011.b Sensitive facts, rules and far scopes are refused
-- **GIVEN** a sensitive fact and a rule in `Household`, and a fact in `Example BV`, a scope beside `Household`
+#### Scenario: MEM-011.b Sensitive facts and rules are refused, other scopes are not
+- **GIVEN** a sensitive fact and a rule in `Household`, and the fact `Parking at the back` in `Example BV`, a scope beside `Household`
 - **WHEN** `fact.remove` is called for `Household` with each id
-- **THEN** each call SHALL be refused with nothing changed
+- **THEN** the calls for the sensitive fact and the rule SHALL be refused with nothing changed, and `Parking at the back` SHALL be removed
 
 #### Scenario: MEM-011.c Removing follows autonomy
 - **GIVEN** `fact.remove` at `suggest` in `Household` and a fact in `Household`

@@ -5,8 +5,8 @@
 
 ## 2. Chat context and plain replies
 
-- [ ] 2.1 Test tagged `CHT-016.a`: the cloud request lists nearby subjects with kind and id, placeholders for names
-- [ ] 2.2 Add the subjects section to the `chat.respond` context (scope, ancestors, descendants; at most 50; cut first)
+- [ ] 2.1 Test tagged `CHT-016.a`: the cloud request lists the instance's subjects with kind, scope and id, placeholders for names
+- [ ] 2.2 Add the subjects section to the `chat.respond` context (whole instance, own scope first; at most 50; cut first)
 - [ ] 2.3 Test tagged `CHT-015.a`; plain-language guidance in `CHAT_RESPOND.instructions`
 
 ## 3. Tools
