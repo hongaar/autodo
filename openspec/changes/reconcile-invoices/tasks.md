@@ -8,7 +8,7 @@
 
 - [ ] 2.1 Tests REC-002.a, REC-002.b, REC-003.a for candidates (core unit tests plus an integration test through import)
 - [ ] 2.2 Core candidate and counterparty functions in `core/reconciliation`
-- [ ] 2.3 Tests REC-004.a to REC-004.c and REC-005.a to REC-005.d: the tool, the matcher, the hooks after import and filing, and undo
+- [ ] 2.3 Tests REC-004.a to REC-004.c and REC-005.a to REC-005.e: the tool, the matcher, the hooks after import and filing, and undo
 - [ ] 2.4 The `reconciliation.match` tool, the `reconciliation.unique` matcher, and the hooks in the ledger and archive services
 
 ## 3. Status and pages

@@ -31,11 +31,11 @@ unrelated debit.
 
 ### Confirmation by the `reconciliation.unique` matcher
 A link is confirmed without a user only when the pair is the only candidate of both ends and the
-counterparty names agree. The owner asked for sane, somewhat fuzzy defaults, so the fuzziness is in the names,
-not in the amounts. Names are normalised (casefold, accents folded, punctuation dropped, legal-form words such
-as `bv`, `nv`, `vof`, `ltd`, `gmbh` and `inc` dropped). They agree when one name's words are a subset of the
-other's in any order (`Plumbing Example` against `EXAMPLE PLUMBING B.V.`), or when one name without spaces
-contains the other (`EXAMPLEPLUMBING` against `Example Plumbing`). Everything else is `proposed`.
+counterparty names agree. The owner chose small, OCR-like fuzziness. Names are normalised: casefold, accents
+folded, legal-form words (`bv`, `nv`, `vof`, `ltd`, `gmbh`, `inc`, …) dropped, then every non-alphanumeric
+character dropped. They agree when they are equal or at Levenshtein distance 1 (`examp1eplumbing` against
+`exampleplumbing`). Word order matters, so `Plumbing Example` does not agree with `Example Plumbing`. Bigger
+differences leave the link `proposed`.
 
 Amounts stay exact. A different amount is usually a different invoice or a partial payment. A tolerance would
 mostly add false candidates, such as bank fees or a neighbouring invoice. Partial and combined payments are

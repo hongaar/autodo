@@ -39,7 +39,7 @@ None. The ledger and archive specs are unchanged. Their pages gain the links and
 | REC-002.a, REC-002.b | added |
 | REC-003.a | added |
 | REC-004.a, REC-004.b, REC-004.c | added |
-| REC-005.a, REC-005.b, REC-005.c, REC-005.d | added |
+| REC-005.a, REC-005.b, REC-005.c, REC-005.d, REC-005.e | added |
 | REC-006.a, REC-006.b, REC-006.c | added |
 | REC-007.a, REC-007.b | added |
 | REC-008.a, REC-008.b | added |
