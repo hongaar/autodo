@@ -104,9 +104,9 @@ Every change to a living spec SHALL come with a changelog fragment `changelog.d/
 `scripts/upgrade-test <old-image> <new-image>` SHALL prove, using only throwaway containers and volumes and synthetic data, that state written by the old image opens in the new image, and that the old image then refuses the upgraded state. The release workflow SHALL run it against the previous release's image, and SHALL skip it with a logged reason only when no earlier release exists.
 
 #### Scenario: REL-006.a State written by the old image opens in the new one
-- **GIVEN** an instance claimed with the old image, with a scope, a fact and a successful backup
+- **GIVEN** an instance claimed with the old image, with a scope and a fact
 - **WHEN** the new image starts on the same volume
-- **THEN** it SHALL turn healthy, the same user SHALL log in, the scope and fact SHALL be present, and a new backup SHALL succeed
+- **THEN** it SHALL turn healthy, the same user SHALL log in, and the scope and fact SHALL be present
 
 #### Scenario: REL-006.b The old image refuses the upgraded state
 - **WHEN** the old image starts again on the upgraded volume

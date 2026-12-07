@@ -6,21 +6,6 @@ Runs a whole autodo instance as one container (ADR 0005): the production image c
 
 ## Requirements
 
-### Requirement: CTR-001 Production image contract
-The `runtime` stage of the `Containerfile` SHALL build on the digest-pinned base, run `tini` as PID 1 and the non-root uid 10001, expose only port 8443, set `AUTODO_DATA_DIR=/state`, run `autodo run`, declare a `HEALTHCHECK` with `autodo healthcheck` and no `VOLUME`. It SHALL include restic at a pinned, checksum-verified version, and SHALL contain no development tools, no secret store and no secret in its environment or build arguments.
-
-#### Scenario: CTR-001.a Runtime stage contract
-- **WHEN** the image contract check inspects the `runtime` stage
-- **THEN** it SHALL pass only if the base is pinned by digest, the entrypoint is `tini`, the user is uid 10001, the only exposed port is 8443, `AUTODO_DATA_DIR` is `/state`, the command is `autodo run`, a `HEALTHCHECK` runs `autodo healthcheck`, and no `VOLUME` is declared, and it SHALL name each rule that is broken
-
-#### Scenario: CTR-001.b restic is pinned and verified
-- **WHEN** the `runtime` stage installs restic
-- **THEN** the download SHALL name an exact version, and the build SHALL fail when the file's SHA-256 does not match the checksum written in the `Containerfile`
-
-#### Scenario: CTR-001.c No development tools or secrets
-- **WHEN** the image contract check inspects the `runtime` stage
-- **THEN** it SHALL fail when the stage installs or copies in uv, Node, git, a compiler, `pass` or GnuPG, or sets an `ENV` or `ARG` whose name contains `PASSWORD`, `SECRET`, `TOKEN` or `KEY`, naming the line
-
 ### Requirement: CTR-002 `autodo run` starts the instance
 `autodo run` SHALL check the storage (CTR-003), prepare TLS (CTR-004) and the setup token (CTR-008), and then, in one process, serve the dashboard over HTTPS on port 8443 on every container interface and run the scheduler (CTR-006). It SHALL log to standard output, including the URL `https://localhost:8443/` and the SHA-256 fingerprint of the instance CA. On `SIGTERM` it SHALL stop within 10 seconds and exit 0.
 
@@ -34,7 +19,7 @@ The `runtime` stage of the `Containerfile` SHALL build on the digest-pinned base
 - **THEN** it SHALL stop accepting connections, stop the scheduler as in CTR-006.c, and exit 0 within 10 seconds
 
 ### Requirement: CTR-003 Storage checks at start
-Before doing anything else, `autodo run` SHALL refuse to start, exit non-zero and write nothing when `/state` is not a separate mount, when the app user cannot create and remove a file in it, or when `/state`, or `/backup` or `/shared` if either is mounted, lies inside a git worktree (a `.git` entry in it or in any parent directory visible to the container). The error SHALL name the path, the reason and how to fix the run command.
+Before doing anything else, `autodo run` SHALL refuse to start, exit non-zero and write nothing when `/state` is not a separate mount, when the app user cannot create and remove a file in it, or when `/state` lies inside a git worktree (a `.git` entry in it or in any parent directory visible to the container). The error SHALL name the path, the reason and how to fix the run command.
 
 #### Scenario: CTR-003.a `/state` is not a mount
 - **WHEN** `autodo run` starts and `/state` is part of the container's own filesystem rather than a mount
@@ -45,12 +30,12 @@ Before doing anything else, `autodo run` SHALL refuse to start, exit non-zero an
 - **THEN** it SHALL exit non-zero, naming the uid it runs as and the owner of `/state`
 
 #### Scenario: CTR-003.c Data inside a git worktree
-- **WHEN** `/state`, a mounted `/backup` or a mounted `/shared` contains a `.git` entry, or a parent directory visible in the container does
+- **WHEN** `/state` contains a `.git` entry, or a parent directory visible in the container does
 - **THEN** it SHALL exit non-zero, naming the path and the worktree, and create nothing
 
 #### Scenario: CTR-003.d Valid storage
-- **WHEN** `/state` is a writable mount outside any worktree, and `/backup` and `/shared` are each either absent or mounted outside any worktree
-- **THEN** the start-up SHALL continue
+- **WHEN** `/state` is a writable mount outside any worktree, whether or not a leftover `/backup` or `/shared` is mounted
+- **THEN** the start-up SHALL continue, and nothing SHALL be read from or written to `/backup` or `/shared`
 
 ### Requirement: CTR-004 The instance's own certificate authority
 On start, `autodo run` SHALL make sure `/state/tls` holds a CA, created once and then kept, and a server certificate signed by it for `localhost`, `127.0.0.1`, `::1` and every host name set on the settings page (CFG-003), valid for at most 397 days and reissued when under 30 days remain or the names change. Private keys SHALL be owner-readable only and never served. A `/tls` page without login SHALL show the CA fingerprint, trust instructions per OS, and the CA as PEM and DER.
@@ -88,31 +73,31 @@ LAN access SHALL be off by default and SHALL be switched on the settings page (C
 - **THEN** the first SHALL be handled normally and the second SHALL get `403 Forbidden`; and without `AUTODO_RUNTIME=wslc`, a request from `169.254.73.254` SHALL get `403 Forbidden`
 
 ### Requirement: CTR-006 In-process scheduler
-While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `backup` 24 hours, `backup-check` 7 days, `drill` 30 days, `mail-sweep` per MIN-002. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.
+While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `sync` 15 minutes while cloud storage is connected, `drill` 30 days, `mail-sweep` per MIN-002. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.
 
 #### Scenario: CTR-006.a Jobs run on schedule
-- **GIVEN** an unlocked instance whose clock is advanced in steps
-- **WHEN** 24 hours pass after the latest `backup` run started, and 7 days pass after the latest `backup-check` run started
+- **GIVEN** an unlocked instance with cloud storage connected whose clock is advanced in steps
+- **WHEN** 15 minutes pass after the latest `sync` run started, and 30 days pass after the latest `drill` run started
 - **THEN** each job SHALL start once, and its run SHALL be recorded with actor `job:<name>` as in JOB-001
 
 #### Scenario: CTR-006.b Catch-up after a stop
-- **GIVEN** the latest `backup` run started 3 days ago, the latest `drill` run 10 days ago, and `backup-check` has never run
+- **GIVEN** cloud storage is connected, the latest `sync` run started 3 days ago, and `drill` has never run
 - **WHEN** the instance starts and a user logs in
-- **THEN** `backup` and `backup-check` SHALL each start once within 2 minutes of the login, and `drill` SHALL NOT start until 30 days after its latest run
+- **THEN** `sync` and `drill` SHALL each start once within 2 minutes of the login
 
 #### Scenario: CTR-006.c Shutdown interrupts a running job
-- **GIVEN** a `backup` run is in progress
+- **GIVEN** a `sync` run is in progress
 - **WHEN** the instance receives `SIGTERM`
-- **THEN** no other job SHALL start, the backup SHALL be stopped, its run SHALL be recorded as `failed` with `interrupted by shutdown`, and the process SHALL exit within 10 seconds
+- **THEN** no other job SHALL start, the sync SHALL be stopped without publishing a partial generation, its run SHALL be recorded as `failed` with `interrupted by shutdown`, and the process SHALL exit within 10 seconds
 
 #### Scenario: CTR-006.d No secret store in the container
-- **WHEN** the scheduler starts `backup`, `backup-check` or `drill` on an unlocked instance
-- **THEN** restic SHALL get its password from the vault (VLT-004), and no other secret store SHALL be consulted
+- **WHEN** the scheduler starts `sync` or `drill` on an unlocked instance with Proton Drive connected
+- **THEN** the driver SHALL get its session from the vault (STO-014), and no other secret store SHALL be consulted
 
 #### Scenario: CTR-006.e Nothing runs while locked
-- **GIVEN** an instance that has restarted and where nobody has logged in, with `backup` overdue
+- **GIVEN** an instance with cloud storage connected that has restarted and where nobody has logged in, with `sync` overdue
 - **WHEN** 26 hours pass
-- **THEN** no job SHALL start, no restic command SHALL run, and nothing SHALL be written to the database or the storage backend
+- **THEN** no job SHALL start, no cloud storage call SHALL be made, and nothing SHALL be written to the database or the storage backend
 
 #### Scenario: CTR-006.f The mail sweep runs every 15 minutes
 - **GIVEN** an unlocked instance with a mail connection and the default sweep interval, whose clock is advanced in steps
@@ -164,3 +149,18 @@ While the instance has no vault, each start of `autodo run` SHALL print a new ra
 - **GIVEN** a `/state` whose storage backend already holds a vault
 - **WHEN** `autodo run` starts
 - **THEN** no setup token SHALL be printed, `/setup` SHALL answer `404`, and pages SHALL redirect to the login page as in USR-005
+
+### Requirement: CTR-009 Production image contract
+The `runtime` stage of the `Containerfile` SHALL build on the digest-pinned base, run `tini` as PID 1 and the non-root uid 10001, expose only port 8443, set `AUTODO_DATA_DIR=/state`, run `autodo run`, declare a `HEALTHCHECK` with `autodo healthcheck` and no `VOLUME`. It SHALL include the Proton Drive CLI at a pinned, checksum-verified version, and SHALL contain no restic, no development tools, no secret store and no secret in its environment or build arguments.
+
+#### Scenario: CTR-009.a Runtime stage contract
+- **WHEN** the image contract check inspects the `runtime` stage
+- **THEN** it SHALL pass only if the base is pinned by digest, the entrypoint is `tini`, the user is uid 10001, the only exposed port is 8443, `AUTODO_DATA_DIR` is `/state`, the command is `autodo run`, a `HEALTHCHECK` runs `autodo healthcheck`, and no `VOLUME` is declared, and it SHALL name each rule that is broken
+
+#### Scenario: CTR-009.b The Proton Drive CLI is pinned and verified
+- **WHEN** the `runtime` stage installs the Proton Drive CLI
+- **THEN** the download SHALL name an exact version, the build SHALL fail when the file's SHA-256 does not match the checksum written in the `Containerfile`, and the stage SHALL not install restic
+
+#### Scenario: CTR-009.c No development tools or secrets
+- **WHEN** the image contract check inspects the `runtime` stage
+- **THEN** it SHALL fail when the stage installs or copies in uv, Node, git, a compiler, `pass` or GnuPG, or sets an `ENV` or `ARG` whose name contains `PASSWORD`, `SECRET`, `TOKEN` or `KEY`, naming the line
