@@ -1966,6 +1966,41 @@
       },
       "text": "f80cad749616fb32"
     },
+    "LCH-013.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_signature.py::test_identity_matches_the_install_page": "6793d50d084f2d0b",
+        "tests/contract/launcher/test_launcher_signature.py::test_install_script_passes_through_to_the_check": "3b0ca9d7d15c6cdf",
+        "tests/contract/launcher/test_launcher_signature.py::test_install_verifies_the_digest_before_pulling_it": "2ef75e97c27ff616"
+      },
+      "text": "f999d1f8f2d5d9e9"
+    },
+    "LCH-013.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_signature.py::test_failed_check_stops_install": "02f53f3e6e2d7078"
+      },
+      "text": "5a654cb1dcfbee46"
+    },
+    "LCH-013.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_signature.py::test_failed_check_stops_upgrade": "68c063024c377599",
+        "tests/contract/launcher/test_launcher_signature.py::test_upgrade_checks_only_the_new_digest": "9985f279953cd255"
+      },
+      "text": "7df4915b4843f56d"
+    },
+    "LCH-013.d": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_signature.py::test_check_and_rollback_do_not_verify": "e3926dbb940924c9",
+        "tests/contract/launcher/test_launcher_signature.py::test_no_cosign_no_change": "767c90425868b3b4"
+      },
+      "text": "c00dbba8d0622b99"
+    },
+    "LCH-014.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_signature.py::test_explicit_override": "cd4dc4b365fa9230",
+        "tests/contract/launcher/test_launcher_signature.py::test_override_is_for_one_command_only": "0d313cc977c8976b"
+      },
+      "text": "22ede88ff920827a"
+    },
     "LED-008.a": {
       "tests": {
         "tests/integration/test_ledger.py::test_first_import_places_the_account_in_the_chosen_scope": "d586343df544e507"
