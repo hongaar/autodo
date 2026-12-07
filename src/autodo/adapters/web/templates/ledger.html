@@ -10,7 +10,7 @@
     <label class="field-x"><span class="label-text">Area for a new account</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(tree, None, "Choose an area") }}</select></label>
     <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Import</button>
   </form>
-  <p class="hint m-0">An account the ledger already knows keeps its area. Entries already imported are skipped. Imported transactions are matched to open invoices and receipts: <a href="/ledger/reconcile" data-reconcile-link>review matches</a>.</p>
+  <p class="hint m-0">An account the ledger already knows keeps its area. Entries already imported are skipped. Imported transactions are matched to open invoices and receipts: <a href="/ledger/reconcile" data-reconcile-link>review matches</a>. An area that enables the vat module gets its <a href="/ledger/vat" data-vat-link>VAT returns</a> prepared here.</p>
   {% if imported %}
   <ul class="rows" data-testid="imported">
     {% for a in imported.accounts %}

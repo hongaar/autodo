@@ -1,6 +1,6 @@
 """Filing documents from mail: fields, idempotence, undo, contracts, pages (documents/archive).
 
-ARC-001.a, ARC-002.a/b, ARC-003.a/b/c, ARC-004.a, ARC-005.a/b, MIN-010.c.
+ARC-001.a, ARC-002.a/b, ARC-003.a/b/c, ARC-004.a, ARC-005.a/b, ARC-013.a/b, MIN-010.c.
 """
 
 from __future__ import annotations
@@ -162,6 +162,45 @@ def test_the_eval_set_covers_every_type(s: ArchiveSite) -> None:
     outcome = s.t.rig.llm.run_evals("alex", local.id)
     assert outcome.status is JobStatus.SUCCEEDED, outcome.message
     assert "document.extract_fields" in outcome.message, outcome.message
+
+
+# ── VAT lines in the extraction (ARC-013) ───────────────────────────────────
+SALE = {
+    **INVOICE,
+    "amount": "121.00",
+    "direction": "sales",
+    "vat_lines": [{"rate": "21%", "kind": "domestic", "net": "100.00", "vat": "21.00"}],
+}
+
+
+@pytest.mark.spec("ARC-013.a")
+def test_direction_and_vat_lines_from_the_answer(s: ArchiveSite) -> None:
+    s.t.places["Sale"] = s.t.bv
+    found = s.file("Sale", "invoice-2027-101.pdf", pdf("Invoice 2027-101", "Total 121.00"), SALE)
+    assert found.scope_id == s.t.bv
+    with s.t.instance.store.session() as session:
+        kept = session.extracted_vat(found.item_id)
+    assert kept == {
+        "direction": "sales",
+        "lines": [{"rate_bp": 2100, "kind": "domestic", "net": 10000, "vat": 2100}],
+    }
+    (request,) = s.t.file_requests
+    assert "Dutch BV, quarterly BTW" in request["scope_context"]
+
+
+@pytest.mark.spec("ARC-013.b")
+def test_the_eval_set_covers_every_vat_kind() -> None:
+    cases = packaged_eval_set("document.extract_fields")
+    assert cases is not None
+    for direction in ("sales", "purchase"):
+        for kind in ("domestic", "reverse charge", "EU", "outside EU"):
+            found = [
+                c
+                for c in cases
+                if c.expect.get("direction") == direction
+                and any(line["kind"] == kind for line in c.expect.get("vat_lines") or [])
+            ]
+            assert len(found) >= 2, (direction, kind)
 
 
 # ── contracts (ARC-004) ─────────────────────────────────────────────────────

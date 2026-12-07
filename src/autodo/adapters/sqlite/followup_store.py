@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -296,11 +297,13 @@ class FollowupStoreMixin:
         by: Attribution,
         folder_id: int | None = None,
         ocr_sha: str | None = None,
+        vat: dict[str, Any] | None = None,
     ) -> None:
         self.c.execute(
             insert(t.document).values(
                 folder_id=folder_id,
                 ocr_sha=ocr_sha,
+                extracted_vat=None if vat is None else json.dumps(vat, sort_keys=True),
                 item_id=item_id,
                 title=fields.title,
                 doc_type=fields.doc_type,
@@ -322,6 +325,15 @@ class FollowupStoreMixin:
                 updated_by=by.actor,
             )
         )
+
+    def extracted_vat(self, item_id: int) -> dict[str, Any] | None:
+        """The direction and VAT lines the extraction gave for a document (ARC-013)."""
+        row = self.c.execute(
+            select(t.document.c.extracted_vat).where(t.document.c.item_id == item_id)
+        ).first()
+        if row is None or row[0] is None:
+            return None
+        return dict(json.loads(str(row[0])))
 
     def document_for(self, source_item: int, file_key: str) -> int | None:
         """The document filed from this file of this item, if any (ARC-002.a)."""
