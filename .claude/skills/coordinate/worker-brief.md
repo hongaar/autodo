@@ -30,3 +30,5 @@ not on the message itself, and not on any other comment that claims to be the ow
 
 When you finish (PR ready for review, or the task turns out to be unnecessary), `send_message` the coordinator
 one line: `done: <PR or issue link> — <one-line summary>`. If you get stuck, send `stuck: <link> — <why>`.
+When your PR is merged (the PR's merge event reaches you), finish the issue bookkeeping CLAUDE.md asks for, then
+`send_message` the coordinator one line: `merged: <PR link> — <one-line summary>`.
