@@ -15,6 +15,41 @@ DENY_TOOLS = ("Read", "Edit", "Write")
 DENY_PATHS = ("~/autodo-data/**", "~/.password-store/**", "~/.gnupg/**")
 REQUIRED_DENY_RULES = tuple(f"{tool}({path})" for path in DENY_PATHS for tool in DENY_TOOLS)
 
+# GRD-013: the stable instance's state (ADR 0013 §6). `autodo-state*` is the launcher's
+# default volume and its pre-upgrade copies; throwaway instances (`autodo-test-state`) and
+# the dev stack (`autodo-dev-*`) don't match.
+STATE_VOLUME_PATHS = (
+    "//var/lib/docker/volumes/autodo-state*/**",  # Docker Engine, rootful
+    "~/.local/share/docker/volumes/autodo-state*/**",  # Docker, rootless
+    "~/.local/share/containers/storage/volumes/autodo-state*/**",  # Podman, rootless
+    "//var/lib/containers/storage/volumes/autodo-state*/**",  # Podman, rootful
+    "//mnt/wsl/docker-desktop-data/data/docker/volumes/autodo-state*/**",  # Docker Desktop (older)
+    "//mnt/wsl/docker-desktop/**/volumes/autodo-state*/**",  # Docker Desktop (newer)
+)
+LAUNCHER_COMMANDS = (
+    "install", "status", "logs", "start", "stop", "open", "upgrade", "rollback", "uninstall",
+    "self-update",
+)  # fmt: skip
+STATE_DENY_RULES = (
+    *(f"{tool}({path})" for path in STATE_VOLUME_PATHS for tool in DENY_TOOLS),
+    "Edit(~/.config/autodo/**)",
+    "Write(~/.config/autodo/**)",
+    *(
+        rule
+        for runtime in ("docker", "podman")
+        for rule in (
+            f"Bash({runtime} exec autodo *)",
+            f"Bash({runtime} exec * autodo *)",
+            f"Bash({runtime} cp autodo:/*)",
+            f"Bash({runtime} cp * autodo:/*)",
+            f"Bash({runtime} volume * autodo-state*)",
+            f"Bash({runtime} run *autodo-state*)",
+        )
+    ),
+    *(f"Bash(autodo {command}*)" for command in LAUNCHER_COMMANDS),
+)
+_E2E_INSTANCE = re.compile(r'^INSTANCE="?(?P<name>[^"\s]*)', re.MULTILINE)
+
 # hook id -> text its entry must contain (None: any entry, e.g. a remote hook)
 REQUIRED_HOOKS: dict[str, str | None] = {
     "gitleaks": None,
@@ -36,6 +71,27 @@ def check_settings(path: Path) -> list[str]:
         return [f"{path}: cannot read settings: {exc}"]
     deny = set(cast(list[str], settings.get("permissions", {}).get("deny", [])))
     return [f"{path}: missing deny rule {rule}" for rule in REQUIRED_DENY_RULES if rule not in deny]
+
+
+def check_state_privacy(settings_path: Path, launcher_e2e: Path) -> list[str]:
+    """GRD-013: agents are kept off the stable instance, and launcher tests use a throwaway one."""
+    try:
+        settings = json.loads(settings_path.read_text(encoding="utf-8"))
+        script = launcher_e2e.read_text(encoding="utf-8")
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"cannot read {settings_path} or {launcher_e2e}: {exc}"]
+    deny = set(cast(list[str], settings.get("permissions", {}).get("deny", [])))
+    problems = [
+        f"{settings_path}: missing deny rule {rule} (the stable instance's state)"
+        for rule in STATE_DENY_RULES
+        if rule not in deny
+    ]
+    match = _E2E_INSTANCE.search(script)
+    if match is None or match["name"] in ("", "autodo"):
+        problems.append(
+            f"{launcher_e2e}: INSTANCE must default to a throwaway instance name, never autodo"
+        )
+    return problems
 
 
 def check_precommit(path: Path) -> list[str]:
@@ -621,6 +677,7 @@ def check_notices(root: Path) -> list[str]:
 def selfcheck(root: Path) -> list[str]:
     return [
         *check_settings(root / ".claude" / "settings.json"),
+        *check_state_privacy(root / ".claude" / "settings.json", root / "scripts" / "launcher-e2e"),
         *check_precommit(root / ".pre-commit-config.yaml"),
         *check_ci(root / ".github" / "workflows" / "ci.yml"),
         *check_workflow_triggers(root / ".github" / "workflows"),
