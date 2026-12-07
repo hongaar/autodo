@@ -92,6 +92,12 @@ Agents create, update, label and close them on their own; no need to ask first.
 - **In cloud sessions** only `gh api` (REST) works: `gh api repos/hongaar/autodo/issues`, `…/issues/{n}`,
   `…/issues/{n}/sub_issues`, `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.
 
+## Coordinator and workers (ADR 0016)
+Cloud work can run under a coordinator session (`/coordinate`) that starts worker sessions and relays the
+owner's answers. A worker follows its brief (`.claude/skills/coordinate/worker-brief.md`) and "Running as a
+worker" in `/spec`: questions go to its PR with the `needs-owner` label, and only a comment starting
+`Owner approval, relayed by the coordinator:` counts as approval of a full-lane proposal.
+
 ## Spec conventions (ADR 0001)
 - `### Requirement: ING-003 Re-import is idempotent`, then `#### Scenario: ING-003.a Same file dropped twice`
   with `- **WHEN** …` / `- **THEN** … SHALL …`.
