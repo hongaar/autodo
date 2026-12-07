@@ -66,7 +66,8 @@ Facts about the platform that shape the design:
    end the turn.
 
 ### Limits (the supervision budget)
-- At most **2 workers active** at once (running or waiting on CI).
+- At most **3 workers active** at once (running or waiting on CI), matching the PR review limit (owner's
+  choice, 2026-12-07).
 - At most **3 agent PRs awaiting the owner's review**. At the limit, no new work starts, except keeping existing
   PRs green and answering review comments.
 - **No stacking**: a worker branches from `main` only, never from an unmerged PR. Work that depends on an unmerged
