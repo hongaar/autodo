@@ -41,7 +41,9 @@ Facts about the platform that shape the design:
 4. **Workers are separate cloud sessions**, one per OpenSpec change (or tweak, or spike), each on its own
    `claude/<topic>` branch and PR. A worker runs the normal flow (`/spec`, the gate, archive) and **subscribes to
    its own PR**, so it fixes its own CI and review comments. The coordinator does not subscribe to worker PRs; it
-   reads their state when it reconciles.
+   reads their state when it reconciles. A worker messages the coordinator when its PR is ready (`done:`), when
+   it is stuck (`stuck:`) and when its PR is merged (`merged:`), so the coordinator can clean up and start the
+   next item without waiting for the hourly wake.
 5. **The rules live in a committed skill**, `.claude/skills/coordinate/SKILL.md`, plus a short worker brief
    template the coordinator sends as each worker's first prompt. Changing the way of working means changing the
    skill.
@@ -67,8 +69,8 @@ Facts about the platform that shape the design:
   PR waits.
 - At most **1 full-lane proposal awaiting approval** at a time.
 - Open PRs count toward the limits whoever opened them, including the owner's and manually started agents',
-  since they all compete for the same review attention. *(Builder's call to refine; the default is "all open
-  non-draft PRs on the repo".)*
+  since they all compete for the same review attention. Release PRs (head branch `release/*`, opened by the
+  release workflow) don't count: they are kept open by design and need no review slot.
 
 The limits live in the skill as named numbers, so the owner can change them in one place.
 
