@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.5 (2026-12-07, change `launcher-windows-wslc`).** These principles override any spec, design, task
+**Version 1.6 (2026-12-07, change `storage-drivers-sync`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -9,9 +9,10 @@ autodo runs only on the users' own machines, as a single container image on a lo
 (ADR 0005). Each user may run their own instance. The UI listens on localhost by default. LAN access is an
 opt-in setting per instance, over HTTPS with a per-user login. The UI is never exposed to the internet, and
 there is no hosted autodo backend. Outbound traffic goes only to the hosts that the configured connections
-declare: LLM providers, storage backends, mail and API sources. Each adapter declares its hosts, and its HTTP
-client refuses every other host. Anything autodo stores outside the instance's own state (a storage backend,
-a backup target, an export) is encrypted by the app vault first.
+declare: LLM providers, cloud storage, mail and API sources. Each adapter declares its hosts, and its HTTP
+client refuses every other host, also for a helper program it runs. Anything autodo stores outside the
+instance's own state (its cloud storage) is encrypted by the app vault first, except the vault header, which
+holds only wrapped keys.
 
 The project website (autodo.now) and the image registry only distribute releases. They are not a hosted
 backend: they hold no user data, and the app never calls them. The app makes no update checks or telemetry
@@ -73,18 +74,23 @@ Use it only when no API or export works. It is:
 It never automates DigiD. The UI shows which sources send screenshots to an external LLM.
 
 ## P8 Recoverable by design
-- Data is backed up encrypted, daily whenever the instance holding the write lease (P15) is running, to a
-  backup target that the user chooses and that is separate from the storage backend.
-- The UI warns prominently when the last successful backup is older than 48 hours.
-- Recovery is "install the image → restore the backup from the UI with the recovery key → run", following
-  [runbooks/restore.md](runbooks/restore.md). An encrypted export and import is available in the UI as well.
-- An automated restore drill runs monthly.
+- Data lives in the instance's container volume. A cloud storage driver, chosen by the user, keeps an
+  encrypted copy of it in the user's own cloud storage: the vault header, the objects and database
+  generations. This copy is the only backup and restore path; there is no separate backup target and no
+  export or import.
+- Cloud storage is optional but strongly recommended. Without it, setup and the UI warn clearly that losing
+  the computer or its volume loses the data.
+- The instance holding the write lease (P15) syncs whenever it runs, at least daily. The UI warns prominently
+  when the last successful sync is older than 48 hours.
+- Recovery is "install the image → restore from cloud storage in the UI with the recovery key → run",
+  following [runbooks/restore.md](runbooks/restore.md).
+- An automated restore drill runs monthly and downloads from the cloud storage.
 - During the alpha, restores are not drilled by hand and the drill does not gate roadmap steps. The alpha
   ends when the owner declares the first stable release by publishing tag `v1.0.0` on the `stable` channel.
   Release candidates (`v1.0.0-rc.N` on `next`) are still alpha.
 - From `v1.0.0`, a manual drill from a clean environment runs quarterly. A roadmap step is
-  complete only when an automated test in the gate proves that a backup holding the step's data restores
-  completely, and while the latest drill has not failed.
+  complete only when an automated test in the gate proves that a generation holding the step's data restores
+  completely from a cloud storage copy, and while the latest drill has not failed.
 
 ## P9 Specs are the source of truth
 Every behaviour change starts as an OpenSpec change. Every scenario has at least one automated test tagged with
@@ -116,11 +122,12 @@ Lint and type gates: ruff, plus pyright strict on `core/` and `ports/`. CI must 
 
 ## P13 Retention
 Business records (invoices, bank statements, ledgers) are kept for at least 7 years, the Dutch fiscal
-*bewaarplicht*. Backup retention honours this.
+*bewaarplicht*. The history kept in cloud storage honours this: a yearly generation is kept for 8 years, and
+objects that a kept generation refers to are never deleted.
 
 ## P14 Self-contained, configured in the UI
 - Everything autodo runs lives in its container image. The host provides only the container runtime, plus
-  optional services the app reaches over declared local endpoints: a sync client's folder, a local LLM runtime
+  optional services the app reaches over declared local endpoints: a local LLM runtime
   (Ollama, LM Studio), mail bridges. Connections that depend on a host service are tied to that machine.
 - The one host-side helper is the `autodo` launcher: a POSIX shell script and its PowerShell twin for Windows.
   It only drives the container runtime to install, start, stop, upgrade, roll back and remove the app. It keeps its own settings file and

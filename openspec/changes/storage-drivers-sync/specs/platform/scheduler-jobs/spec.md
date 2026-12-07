@@ -1,0 +1,46 @@
+## MODIFIED Requirements
+
+### Requirement: JOB-001 Job runs are recorded
+The jobs SHALL be `sync` (STO-008), `drill` (STO-011), `memory-update` (MEM-005), `mail-sweep` (MIN-002) and `deadlines` (TSK-003, TSK-005). Each run, whether the scheduler (CTR-006) or a user (JOB-005) started it, SHALL be recorded with the job name, actor `job:<name>`, the instance, the user who started it if any, start and finish times in UTC, status (`succeeded`, `failed` or `skipped`) and a message. Records the job creates SHALL carry the same actor.
+
+#### Scenario: JOB-001.a A successful run
+- **WHEN** a `sync` run that publishes a generation completes
+- **THEN** a `succeeded` run SHALL be recorded with a summary message naming the generation, actor `job:sync` and the instance
+
+#### Scenario: JOB-001.b A failed run
+- **WHEN** a job fails, for example because the cloud storage provider cannot be reached
+- **THEN** a `failed` run SHALL be recorded with the error message
+
+#### Scenario: JOB-001.c Locked secret store
+- **GIVEN** the instance has restarted and nobody has logged in, so the vault is locked
+- **WHEN** a job is due
+- **THEN** it SHALL not run and no run SHALL be recorded, and it SHALL run once after the next login as in CTR-006.b
+
+### Requirement: JOB-002 No overlapping runs
+Only one run of a given job SHALL execute at a time.
+
+#### Scenario: JOB-002.a A second run is skipped
+- **GIVEN** a run of `sync` is in progress
+- **WHEN** the scheduler or a user starts `sync` again
+- **THEN** a `skipped` run SHALL be recorded saying another run is in progress, and nothing else SHALL happen
+
+### Requirement: JOB-004 Failed jobs are shown on the dashboard
+Home SHALL show a warning for each job whose latest recorded run failed, with the job name, the time and the message, linking to the page where it can be fixed: the job's settings page when it has one, else the job on the health page. The health indicator on every dashboard page SHALL count failed jobs; pages other than Home SHALL NOT repeat the warnings.
+
+#### Scenario: JOB-004.a Failed job warning
+- **GIVEN** the latest `ingest` run failed and the latest `sync` run succeeded
+- **WHEN** a user opens Home
+- **THEN** a warning SHALL name `ingest` with its failure time and message, and no job warning SHALL name `sync`; the health indicator on every dashboard page SHALL count the failed job
+
+#### Scenario: JOB-004.b Each warning links to its fix
+- **GIVEN** the latest `drill` run failed and the latest model test run failed
+- **WHEN** a user opens Home
+- **THEN** the `drill` warning SHALL link to the `Cloud storage` page and the model test warning SHALL link to the model scores page, not to the `Cloud storage` page
+
+### Requirement: JOB-005 Starting a job from the UI
+A logged-in user SHALL be able to start any job from the health page. The page SHALL show each job's latest run and the next time it is due.
+
+#### Scenario: JOB-005.a Back up now
+- **GIVEN** a logged-in user `alex` and connected cloud storage
+- **WHEN** `alex` starts `sync` from the health page
+- **THEN** a `sync` run SHALL start, its record SHALL carry actor `job:sync` and name `alex` as the user who started it, the page SHALL show it as running and then with its outcome, and the next scheduled run SHALL be counted from this run's start
