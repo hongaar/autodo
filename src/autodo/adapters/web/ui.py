@@ -513,7 +513,9 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Change what it knows",
         "Adds, changes or removes a fact, a rule or an area's description.",
     ),
-    "memory.search": ("Look up what it knows", "Searches the facts and rules of an area."),
+    "fact.add": ("Note a fact", "About an area or a person or thing. Undo removes it."),
+    "fact.remove": ("Forget a fact", "Removes a fact it knows. Undo brings it back."),
+    "memory.search": ("Look up what it knows", "Searches the facts and rules of every area."),
     "scope.set_charter": (
         "Rewrite an area's description",
         "Saves a new version; earlier versions are kept.",
@@ -527,6 +529,7 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Move a person or thing to another area",
         "What it knows about them moves along.",
     ),
+    "subject.find": ("Find a person or thing", "By name or another name, in every area."),
     "subject.read": (
         "Look up a person or thing",
         "Reads their name, facts and who or what they relate to.",
@@ -866,8 +869,8 @@ HELP: Mapping[str, Help] = {
     ),
     "profile": Help(
         "Hide names first (local redaction)",
-        "Before anything goes to cloud AI, an AI on this computer hides names, addresses and "
-        "amounts.",
+        "When it's on, an AI on this computer hides names, addresses and amounts before "
+        "anything goes to cloud AI.",
         "Account and ID numbers are always hidden, and so are the people and things you know. "
         "Hiding names first also hides the rest of the personal details in the text, but needs an "
         "AI model on this computer and takes a little longer.",

@@ -82,6 +82,11 @@ After = Callable[[Call, Mapping[str, Any]], None]
 """Runs once an applied run is committed, outside its session, with the run's result: a tool
 asks for follow-up actions here, each under its own autonomy (ARC-004)."""
 
+ScopeOf = Callable[[Any, Mapping[str, Any], int], int]
+"""The scope a call acts in, from its inputs, the store session and the asking scope: its
+autonomy level and its action are that scope's (MEM-012). Raises ``ActionRefused`` when the
+inputs name nothing that exists."""
+
 
 @dataclass(frozen=True, slots=True)
 class Tool:
@@ -100,6 +105,8 @@ class Tool:
     always_ask: bool = False
     """Never applied without a user's approval, whatever the level (``autonomy.raise``)."""
     after: After | None = None
+    scope_of: ScopeOf | None = None
+    """When set, the call acts in the scope it gives instead of the asking scope (MEM-012)."""
 
     @property
     def acting(self) -> bool:

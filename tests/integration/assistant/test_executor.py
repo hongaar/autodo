@@ -92,7 +92,7 @@ def test_read_tools_leave_out_sensitive_facts(rig: Rig) -> None:
     rig.instance.scopes.add_fact("alex", household.id, "Bin day is Tuesday")
     level(rig, household.id, "example.tag", "off")
     found = svc(rig).read("memory.search", household.id, {"text": "is"}, ASSISTANT)
-    assert "Bin day is Tuesday" in found["results"]
+    assert "Bin day is Tuesday" in [r["text"] for r in found["results"]]
     assert "Alarm code is 4321" not in str(found)
 
 

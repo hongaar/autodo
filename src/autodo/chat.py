@@ -16,7 +16,13 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, cast
 
 from autodo.adapters.sqlite.store import SqliteSession
-from autodo.core.assistant.chat import CHAT_RESPOND, MAX_MESSAGE, MAX_REQUESTS, STOPPED
+from autodo.core.assistant.chat import (
+    CHAT_RESPOND,
+    MAX_MESSAGE,
+    MAX_REQUESTS,
+    STOPPED,
+    SUBJECTS_HEADING,
+)
 from autodo.core.assistant.tools import InvalidInput, Level
 from autodo.core.llm.router import Answered, GatewayError
 from autodo.core.llm.workloads import ALLOWED_CLASSES
@@ -255,13 +261,26 @@ class ChatService:
         # A model switched off keeps its name here, so the conversation still says which it is.
         return next((c.name for c in self.instance.llm.connections() if c.id == model_id), None)
 
+    def _context(self, scope_id: int, budget: int) -> str:
+        """The scope's effective context, then the subjects chat sees while they fit (CHT-016)."""
+        context = self.instance.scopes.context(scope_id, budget).text
+        lines: list[str] = []
+        for s in self.instance.subjects.chat_subjects(scope_id):
+            line = f"- {s['name']} ({s['kind']}, {s['scope']}, subject {s['id']})"
+            if tokens("\n".join([context, SUBJECTS_HEADING, *lines, line])) > budget:
+                break
+            lines.append(line)
+        if not lines:
+            return context
+        return "\n\n".join(p for p in (context, "\n".join([SUBJECTS_HEADING, *lines])) if p)
+
     def _answer(
         self, found: Conversation, messages: list[ChatMessage], pending: ChatMessage, emit: Emit
     ) -> None:
         scope_id = found.scope_id
         actor = f"user:{found.user}"
         budget = CHAT_RESPOND.context_tokens // 2
-        context = self.instance.scopes.context(scope_id, budget).text
+        context = self._context(scope_id, budget)
         history = self._history([m for m in messages if m.state != WAITING or m is pending], budget)
         tools = self.offered(scope_id)
         offered = {t["name"] for t in tools}

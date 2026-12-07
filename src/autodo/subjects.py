@@ -22,7 +22,7 @@ from autodo.core.assistant.subjects import (
     check_name,
     label_for,
 )
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, ScopeOf, Tool
 from autodo.core.llm.redaction import KnownValue
 from autodo.core.llm.workloads import PER_MILLE
 from autodo.core.memory.items import MemoryRejected, check_text, sensitivity
@@ -35,6 +35,7 @@ from autodo.core.scopes.context import (
 )
 from autodo.ports.assistant import ASSISTANT, Action, Link, Subject
 from autodo.ports.scopes import (
+    SCOPE_ANCHOR,
     SUBJECT_ANCHOR,
     Fact,
     Item,
@@ -50,6 +51,8 @@ if TYPE_CHECKING:
 
 RECENT = timedelta(days=7)
 NO_SUCH_SUBJECT = "there is no such subject"
+CHAT_SENSITIVE = "a sensitive fact can only be added on the memory page"
+CHAT_SUBJECTS, FIND_LIMIT, SEARCH_LIMIT = 50, 20, 50
 
 
 @dataclass(frozen=True, slots=True)
@@ -673,20 +676,175 @@ class SubjectService:
             "id": subject.item_id,
             "name": subject.name,
             "kind": subject.kind,
-            "facts": [f.text for f in shown.facts],
+            "facts": [{"id": f.item_id, "text": f.text} for f in shown.facts],
             "related": [{"name": r.name, "kind": r.kind, "link": r.link} for r in shown.related],
         }
 
+    def _scope_order(self, session: SqliteSession, scope_id: int) -> dict[int, tuple[int, str]]:
+        """Every scope, ranked: the asking scope, its ancestors nearest first, then by name."""
+        names = {sc.id: sc.name for sc in session.list_scopes()}
+        near = list(reversed(self.instance.scopes.path(scope_id)))
+        rank = {sid: (i, "") for i, sid in enumerate(near)}
+        for sid, name in names.items():
+            rank.setdefault(sid, (len(near), name.casefold()))
+        return rank
+
+    def chat_subjects(self, scope_id: int) -> list[dict[str, Any]]:
+        """The subjects chat sees, nearest scope first (CHT-016)."""
+        with self._session() as session:
+            rank = self._scope_order(session, scope_id)
+            names = {sc.id: sc.name for sc in session.list_scopes()}
+            found = sorted(
+                session.subjects(),
+                key=lambda sb: (rank.get(sb.scope_id, (len(rank), "")), sb.name.casefold()),
+            )
+        return [
+            {
+                "id": sb.item_id,
+                "name": sb.name,
+                "kind": sb.kind,
+                "scope": names.get(sb.scope_id, ""),
+            }
+            for sb in found[:CHAT_SUBJECTS]
+        ]
+
+    def _find_subjects(self, call: Call) -> dict[str, Any]:
+        """Subjects by name or alias, and kind, in every scope; the asking scope first (SBJ-010)."""
+        session: SqliteSession = call.session
+        text = " ".join(str(call.inputs["text"]).split()).casefold()
+        kind = " ".join(str(call.inputs.get("kind") or "").split()).casefold()
+        rank = self._scope_order(session, call.scope_id)
+        names = {sc.id: sc.name for sc in session.list_scopes()}
+        found = [
+            sb
+            for sb in session.subjects()
+            if any(text in n.casefold() for n in (sb.name, *sb.aliases))
+            and (not kind or sb.kind.casefold() == kind)
+        ]
+        found.sort(key=lambda sb: (rank.get(sb.scope_id, (len(rank), "")), sb.name.casefold()))
+        return {
+            "results": [
+                {
+                    "id": sb.item_id,
+                    "name": sb.name,
+                    "kind": sb.kind,
+                    "scope": names.get(sb.scope_id, ""),
+                }
+                for sb in found[:FIND_LIMIT]
+            ]
+        }
+
     def _search_memory(self, call: Call) -> dict[str, Any]:
-        """Memory search for a scope and its ancestors; sensitive facts never load (AUT-002)."""
+        """Memory search in every scope, nearest first; sensitive facts never load (MEM-009)."""
         session: SqliteSession = call.session
         text = str(call.inputs["text"]).casefold()
-        ids = self.instance.scopes.path(call.scope_id)
-        facts = session.facts(ids, include_sensitive=False)
-        rules = session.rules(ids)
-        found = [f.text for f in facts if text in f.text.casefold()]
-        found += [r.text for r in rules if text in r.text.casefold()]
-        return {"results": found[:50]}
+        rank = self._scope_order(session, call.scope_id)
+        ids = list(rank)
+        names = {sc.id: sc.name for sc in session.list_scopes()}
+        subjects = {sb.item_id: sb for sb in session.subjects()}
+        found: list[tuple[tuple[int, str], dict[str, Any]]] = []
+        for f in session.facts(ids, include_sensitive=False):
+            if text not in f.text.casefold():
+                continue
+            entry: dict[str, Any] = {
+                "type": "fact",
+                "id": f.item_id,
+                "text": f.text,
+                "scope": names.get(f.scope_id, ""),
+            }
+            owner = subjects.get(f.anchor_id) if f.anchor_kind == SUBJECT_ANCHOR else None
+            if owner is not None:
+                entry["subject"] = {"id": owner.item_id, "name": owner.name}
+            found.append((rank[f.scope_id], entry))
+        for r in session.rules(ids):
+            if text in r.text.casefold():
+                entry = {
+                    "type": "rule",
+                    "id": r.item_id,
+                    "text": r.text,
+                    "scope": names.get(r.scope_id, ""),
+                }
+                found.append((rank[r.scope_id], entry))
+        found.sort(key=lambda pair: pair[0])
+        return {"results": [entry for _rank, entry in found[:SEARCH_LIMIT]]}
+
+    # ── facts from chat (MEM-010, MEM-011, MEM-012) ─────────────────────────
+    def _fact_add_scope(
+        self, session: SqliteSession, inputs: Mapping[str, Any], scope_id: int
+    ) -> int:
+        """Where ``fact.add`` acts: its subject's scope, else the asking scope (MEM-012)."""
+        text = str(inputs.get("text") or "")
+        key = str(inputs.get("key") or "")
+        declared = self.key(key) if key else None
+        if sensitivity(text, bool(declared and (declared.sensitive or declared.always_sensitive))):
+            raise ActionRefused(CHAT_SENSITIVE)
+        if "subject_id" not in inputs:
+            return scope_id
+        try:
+            live = session.live_subject(int(inputs["subject_id"]))
+        except SubjectMissing:
+            raise ActionRefused(NO_SUCH_SUBJECT) from None
+        found = session.get_subject(live)
+        if found is None:
+            raise ActionRefused(NO_SUCH_SUBJECT)
+        return found.scope_id
+
+    def _run_fact_add(self, call: Call) -> dict[str, Any]:
+        session: SqliteSession = call.session
+        text = str(call.inputs.get("text") or "")
+        key = str(call.inputs.get("key") or "") or None
+        value = str(call.inputs.get("value") or "")
+        source = "assistant" if call.actor == ASSISTANT else Source.USER.value
+        if "subject_id" in call.inputs:
+            item_id = self._store_fact(
+                session, call.at, int(call.inputs["subject_id"]), text, key, value, False, source
+            )
+        else:
+            if key:
+                raise ActionRefused("a fact with a key belongs to a subject")
+            try:
+                text = check_text(text)
+            except MemoryRejected as exc:
+                raise ActionRefused(str(exc)) from None
+            item_id = session.add_item(
+                call.scope_id, FACT, title_of(text), source, call.actor, call.at
+            )
+            session.add_fact(
+                item_id, text, PER_MILLE, False, None, call.at, SCOPE_ANCHOR, call.scope_id
+            )
+        fact = session.get_fact(item_id)
+        if fact is None or fact.sensitive:
+            raise ActionRefused(CHAT_SENSITIVE)
+        return {"item_id": item_id, "facts": [item_id] if key else []}
+
+    @staticmethod
+    def _undo_fact_add(call: Call, result: Mapping[str, Any]) -> None:
+        call.session.delete_item(int(result["item_id"]), call.at.at)
+
+    @staticmethod
+    def _fact_remove_scope(
+        session: SqliteSession, inputs: Mapping[str, Any], _scope_id: int
+    ) -> int:
+        """Where ``fact.remove`` acts: the fact's own scope (MEM-011, MEM-012)."""
+        fact = session.get_fact(int(inputs["fact_id"]))
+        if fact is None:
+            raise ActionRefused("there is no such fact")
+        if fact.sensitive:
+            raise ActionRefused("a sensitive fact can only be removed on the memory page")
+        return fact.scope_id
+
+    @staticmethod
+    def _run_fact_remove(call: Call) -> dict[str, Any]:
+        session: SqliteSession = call.session
+        fact = session.get_fact(int(call.inputs["fact_id"]))
+        if fact is None or fact.sensitive:
+            raise ActionRefused("there is no such fact")
+        session.delete_item(fact.item_id, call.at.at)
+        return {"item_id": fact.item_id, "text": fact.text}
+
+    @staticmethod
+    def _undo_fact_remove(call: Call, result: Mapping[str, Any]) -> None:
+        call.session.restore_item(int(result["item_id"]))
 
     def core_tools(self) -> list[Tool]:
         obj = "object"
@@ -711,6 +869,8 @@ class SubjectService:
             inverse: Callable[[Call, Mapping[str, Any]], None],
             describe: Callable[[Call], str],
             after: Callable[[Call, Mapping[str, Any]], None] | None = None,
+            default_level: Level = Level.ACT,
+            scope_of: ScopeOf | None = None,
         ) -> Tool:
             return Tool(
                 name,
@@ -719,10 +879,11 @@ class SubjectService:
                 Kind.ACT,
                 run,
                 effect=Effect.INTERNAL,
-                default_level=Level.ACT,
+                default_level=default_level,
                 inverse=inverse,
                 describe=describe,
                 after=after,
+                scope_of=scope_of,
             )
 
         def read(name: str, description: str, schema: dict[str, Any], run: Any) -> Tool:
@@ -737,13 +898,27 @@ class SubjectService:
         return [
             read(
                 "memory.search",
-                "Searches the facts and rules of the scope and its ancestors for a text.",
+                "Searches the facts and rules of every area for a text. Each result says whether "
+                "it is a fact or a rule, its id and area, and the subject a fact is about.",
                 {"properties": {"text": {"type": "string", "minLength": 1}}, "required": ["text"]},
                 self._search_memory,
             ),
             read(
+                "subject.find",
+                "Finds subjects (people, houses, cars and other things) by name or alias, "
+                "optionally of one kind. Returns their ids, names, kinds and areas.",
+                {
+                    "properties": {
+                        "text": {"type": "string", "minLength": 1, "maxLength": 200},
+                        "kind": {"type": "string", "minLength": 1, "maxLength": 40},
+                    },
+                    "required": ["text"],
+                },
+                self._find_subjects,
+            ),
+            read(
                 "subject.read",
-                "Reads a subject: its name, kind, facts and related subjects.",
+                "Reads a subject: its name, kind, facts with their ids, and related subjects.",
                 {"properties": {"subject_id": item_id}, "required": ["subject_id"]},
                 self._read_subject,
             ),
@@ -788,6 +963,34 @@ class SubjectService:
                 describe=lambda c: (
                     f"move subject {c.inputs['subject_id']} to scope {c.inputs['scope_id']}"
                 ),
+            ),
+            act(
+                "fact.add",
+                "Adds a fact to the area, or to a subject when subject_id is given.",
+                {
+                    "properties": {
+                        "text": {"type": "string", "minLength": 1, "maxLength": 1000},
+                        "subject_id": item_id,
+                        "key": {"type": "string"},
+                        "value": {"type": "string"},
+                    },
+                    "required": ["text"],
+                },
+                run=self._run_fact_add,
+                inverse=self._undo_fact_add,
+                describe=lambda c: f"add the fact “{c.inputs.get('text', '')}”",
+                after=self._after_facts,
+                scope_of=self._fact_add_scope,
+            ),
+            act(
+                "fact.remove",
+                "Removes a fact by its id, as found with memory.search or subject.read.",
+                {"properties": {"fact_id": item_id}, "required": ["fact_id"]},
+                run=self._run_fact_remove,
+                inverse=self._undo_fact_remove,
+                describe=lambda c: f"remove fact {c.inputs['fact_id']}",
+                default_level=Level.ACT_WITH_UNDO,
+                scope_of=self._fact_remove_scope,
             ),
             act(
                 "link.create",

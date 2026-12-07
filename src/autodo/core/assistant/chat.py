@@ -1,4 +1,4 @@
-"""The ``chat.respond`` workload and the tool loop's limits (CHT-002, CHT-003, design D7).
+"""The ``chat.respond`` workload and the tool loop's limits (CHT-002, CHT-003, CHT-015, design D7).
 
 Tool use rides on structured output: the request lists the tools, and the answer lists the
 calls. Core runs them, so every provider the gateway supports can chat.
@@ -18,6 +18,7 @@ from autodo.core.llm.workloads import (
 MAX_REQUESTS = 4
 STOPPED = "The assistant stopped here: it reached the limit of 4 requests for one message."
 MAX_MESSAGE = 4000
+SUBJECTS_HEADING = "Subjects you know (name, kind, area, id):"
 
 CHAT_RESPOND = Workload(
     name="chat.respond",
@@ -30,7 +31,12 @@ CHAT_RESPOND = Workload(
         "context and the conversation. You may call the listed tools: give each call as "
         '{"tool": name, "input": {...}} in tool_calls. Results of read tools come back in '
         "tool_results in the next request. Acting tools follow the user's autonomy settings and "
-        "may only be proposed. Give a short reply in reply. Leave tool_calls empty when done."
+        "may only be proposed. Give a short reply in reply. Leave tool_calls empty when done. "
+        "The context lists the subjects you know with their ids; use those ids in tool calls, "
+        "and find others with subject.find. Names may appear as placeholders such as [CAR_1]: "
+        "use them as the names they stand for. "
+        "Write the reply in plain, everyday language for someone who is not technical: refer "
+        "to things by their names, and never mention tool names, ids or placeholders."
     ),
     input_schema={
         "type": "object",
