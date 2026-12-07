@@ -7,6 +7,9 @@
   and open the release pull request. Without a version, the fragments decide it (REL-010);
   ``--promote`` turns the current release candidate into its stable version (REL-011).
 - ``next``: print the version ``prepare`` would derive, and change nothing.
+- ``plan [--promote]``: say whether there is something to release, and which version (REL-012).
+- ``sync-prs [--promote]``: rebuild ``release/next`` (and ``release/promote``) and keep their pull
+  requests up to date; run by ``.github/workflows/release-pr.yml`` (REL-012 to REL-014).
 - ``notes <version>``: print that version's changelog section (the GitHub Release notes).
 - ``release-json <version> <digest>``: print the release's ``release.json`` asset.
 - ``version``: print the version in ``pyproject.toml``.
@@ -328,6 +331,47 @@ def _runner(root: Path) -> Run:
     return run
 
 
+def _checked_fragments(root: Path, version: Version) -> tuple[list[Fragment], list[Fragment]]:
+    """Every fragment and the user-visible ones, after the checks every release passes."""
+    current = current_version(root)
+    if current is not None and not current < version:
+        raise ReleaseError(f"{version} is not newer than the current version {current}")
+    fragments, problems = read_fragments(root)
+    if problems:
+        raise ReleaseError("fix the changelog fragments first:\n" + "\n".join(problems))
+    visible = [f for f in fragments if f.type != "internal"]
+    if version.is_stable and not visible:
+        raise ReleaseError("nothing to tell: no user-visible fragment since the last release")
+    return fragments, visible
+
+
+def _write_release(
+    root: Path,
+    version: Version,
+    fragments: Sequence[Fragment],
+    visible: Sequence[Fragment],
+    day: date,
+) -> None:
+    """The release commit's changes: the version, the changelog section, and for a stable version
+    the fragments consumed (REL-004)."""
+    set_version(root, version)
+    changelog = root / CHANGELOG
+    text = changelog.read_text(encoding="utf-8") if changelog.is_file() else "# Changelog\n"
+    changelog.write_text(
+        updated_changelog(text, version, render_section(version, visible, day)), encoding="utf-8"
+    )
+    if version.is_stable:
+        for fragment in fragments:
+            fragment.path.unlink()
+
+
+def _commit_release(root: Path, version: Version, day: date, run: Run) -> None:
+    fragments, visible = _checked_fragments(root, version)
+    _write_release(root, version, fragments, visible, day)
+    run(["git", "add", "-A"])
+    run(["git", "commit", "-q", "-m", f"chore(release): v{version}"])
+
+
 def prepare(
     root: Path,
     target: str | None = None,
@@ -357,30 +401,11 @@ def prepare(
         != run(["git", "rev-parse", "origin/main"]).strip()
     ):
         raise ReleaseError("main is not up to date with origin/main: pull first")
-    current = current_version(root)
-    if current is not None and not current < version:
-        raise ReleaseError(f"{version} is not newer than the current version {current}")
-    fragments, problems = read_fragments(root)
-    if problems:
-        raise ReleaseError("fix the changelog fragments first:\n" + "\n".join(problems))
-    visible = [f for f in fragments if f.type != "internal"]
-    if version.is_stable and not visible:
-        raise ReleaseError("nothing to tell: no user-visible fragment since the last release")
+    _checked_fragments(root, version)
 
     release_branch = f"release/v{version}"
     run(["git", "switch", "-c", release_branch])
-    set_version(root, version)
-    changelog = root / CHANGELOG
-    text = changelog.read_text(encoding="utf-8") if changelog.is_file() else "# Changelog\n"
-    changelog.write_text(
-        updated_changelog(text, version, render_section(version, visible, day or date.today())),
-        encoding="utf-8",
-    )
-    if version.is_stable:
-        for fragment in fragments:
-            fragment.path.unlink()
-    run(["git", "add", "-A"])
-    run(["git", "commit", "-m", f"chore(release): v{version}"])
+    _commit_release(root, version, day or date.today(), run)
     run(["git", "push", "-u", "origin", release_branch])
     notes = release_notes(root, version)
     url = run(
@@ -399,3 +424,126 @@ def prepare(
         ]
     )
     return url.strip()
+
+
+# ── the standing release pull request (REL-012 to REL-014) ──────────────────
+
+NEXT_BRANCH = "release/next"
+PROMOTE_BRANCH = "release/promote"
+CI_WORKFLOW = "ci.yml"
+
+
+@dataclass(frozen=True)
+class Plan:
+    """What to release: a version, or ``None`` with the reason there is nothing."""
+
+    version: Version | None
+    reason: str
+
+
+def _last_version_commit(run: Run) -> str | None:
+    """The newest commit that changed the version line in ``pyproject.toml``."""
+    found = run(["git", "log", "-1", "--format=%H", "-G", "^version = ", "--", PYPROJECT]).strip()
+    return found or None
+
+
+def unreleased_fragments(root: Path, run: Run | None = None) -> list[Fragment]:
+    """Fragments added or changed after the last version change (REL-012). Measured from that
+    commit rather than a tag: the tag appears only at the end of the release run."""
+    run = run or _runner(root)
+    base = _last_version_commit(run)
+    if base is None:
+        paths = fragment_paths(root)
+    else:
+        names = run(
+            ["git", "diff", "--name-only", "--diff-filter=AM", base, "HEAD", "--", FRAGMENTS]
+        ).split()
+        paths = sorted(root / n for n in names if n.endswith(".md") and not n.endswith(README))
+    found: list[Fragment] = []
+    for path in paths:
+        fragment, _ = parse_fragment(path)
+        if fragment is not None:
+            found.append(fragment)
+    return found
+
+
+def plan_release(root: Path, *, promote: bool = False, run: Run | None = None) -> Plan:
+    """The release the release pull request should hold (REL-012), or the promotion (REL-011)."""
+    run = run or _runner(root)
+    if promote:
+        try:
+            return Plan(promoted_version(root), "promote the current release candidate")
+        except ReleaseError as exc:
+            return Plan(None, str(exc))
+    visible = [f for f in unreleased_fragments(root, run) if f.type != "internal"]
+    if not visible:
+        since = current_version(root) or "the start"
+        return Plan(None, f"nothing user-visible to release since {since}")
+    names = ", ".join(f.path.stem for f in visible)
+    return Plan(next_version(root), f"unreleased: {names}")
+
+
+def _open_pull(run: Run, repo: str, branch: str) -> int | None:
+    owner = repo.split("/", 1)[0]
+    found = json.loads(
+        run(["gh", "api", f"repos/{repo}/pulls?state=open&head={owner}:{branch}"]) or "[]"
+    )
+    return int(found[0]["number"]) if found else None
+
+
+def _pull_body(root: Path, version: Version, branch: str) -> str:
+    kind = "promotes the current release candidate to" if branch == PROMOTE_BRANCH else "releases"
+    return (
+        f"Merging this {kind} **v{version}** ({version.channel}).\n\n"
+        f"This pull request is rebuilt on every push to `main`: fix the wording in the fragments "
+        f"under `{FRAGMENTS}/` on `main`, not on this branch.\n\n{release_notes(root, version)}"
+    )
+
+
+def sync_release_prs(
+    root: Path,
+    repo: str,
+    *,
+    promote: bool = False,
+    day: date | None = None,
+    run: Run | None = None,
+) -> list[str]:
+    """Rebuild ``release/next``, and ``release/promote`` when asked or while its pull request is
+    open, as ``HEAD`` plus one release commit; open, update or close their pull requests; start
+    CI on each branch pushed (REL-012 to REL-014). Returns what it did, one line each."""
+    run = run or _runner(root)
+    if run(["git", "status", "--porcelain"]).strip():
+        raise ReleaseError("the working tree has uncommitted changes")
+    start = run(["git", "rev-parse", "HEAD"]).strip()
+    pulls = {branch: _open_pull(run, repo, branch) for branch in (NEXT_BRANCH, PROMOTE_BRANCH)}
+    targets = [(NEXT_BRANCH, False)]
+    if promote or pulls[PROMOTE_BRANCH] is not None:
+        targets.append((PROMOTE_BRANCH, True))
+    done: list[str] = []
+    for branch, promoting in targets:
+        run(["git", "switch", "-q", "--detach", start])
+        plan = plan_release(root, promote=promoting, run=run)
+        number = pulls[branch]
+        if plan.version is None:
+            done.append(f"{branch}: {plan.reason}")
+            if number is not None:
+                close = ["-X", "PATCH", f"repos/{repo}/pulls/{number}", "-f", "state=closed"]
+                run(["gh", "api", *close, "--jq", ".html_url"])
+                done.append(f"{branch}: closed pull request {number}")
+            continue
+        version = plan.version
+        _commit_release(root, version, day or date.today(), run)
+        run(["git", "push", "--force", "origin", f"HEAD:refs/heads/{branch}"])
+        title = f"chore(release): v{version}"
+        body = _pull_body(root, version, branch)
+        fields = ["-f", f"title={title}", "-f", f"body={body}"]
+        if number is None:
+            target = [f"repos/{repo}/pulls", "-f", f"head={branch}", "-f", "base=main"]
+        else:
+            target = ["-X", "PATCH", f"repos/{repo}/pulls/{number}"]
+        url = run(["gh", "api", *target, *fields, "--jq", ".html_url"])
+        dispatch = f"repos/{repo}/actions/workflows/{CI_WORKFLOW}/dispatches"
+        run(["gh", "api", "-X", "POST", dispatch, "-f", f"ref={branch}"])
+        done.append(f"{branch}: v{version} ({plan.reason}) {url.strip()}")
+    run(["git", "switch", "-q", "--detach", start])
+    return done

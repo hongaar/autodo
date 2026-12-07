@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from datetime import date
@@ -16,15 +17,18 @@ from tools.release import (
     check_changelog,
     current_version,
     next_version,
+    plan_release,
     prepare,
     previous_release,
     release_json,
     release_notes,
+    sync_release_prs,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 USAGE = (
     "usage: python -m tools.release check-changelog | prepare [--promote | <version>] | next"
+    " | plan [--promote] | sync-prs [--promote]"
     " | notes <version>"
     " | release-json <version> <digest> | version | channel <version>"
     " | channel-tags <version> | previous <version>"
@@ -43,6 +47,19 @@ def main(argv: list[str], root: Path = ROOT) -> int:
             return 1 if problems else 0
         if command == "prepare" and len(plain) <= 1:
             print(prepare(root, plain[0] if plain else None, promote=promote))
+            return 0
+        if command == "plan" and not plain:
+            plan = plan_release(root, promote=promote)
+            print(f"release={'true' if plan.version else 'false'}")
+            print(f"version={plan.version or ''}")
+            print(f"reason={plan.reason}")
+            return 0
+        if command == "sync-prs" and not plain:
+            repo = os.environ.get("GITHUB_REPOSITORY", "")
+            if "/" not in repo:
+                raise ReleaseError("set GITHUB_REPOSITORY to owner/name")
+            for line in sync_release_prs(root, repo, promote=promote):
+                print(line)
             return 0
         if command == "next" and not rest:
             print(next_version(root))
