@@ -47,7 +47,7 @@ The tool `reconciliation.match` (effect `internal`, default `act_with_undo`) SHA
 - **THEN** the link SHALL no longer exist, and the invoice SHALL be `open`
 
 ### Requirement: REC-005 The reconciliation.unique matcher
-The matcher `reconciliation.unique` SHALL confirm a `pays` link when the pair is the only candidate of both its transaction and its document, and the counterparty names agree: after folding case and dropping everything but letters and digits, one contains the other. Every other link that a run creates SHALL stay `proposed`.
+The matcher `reconciliation.unique` SHALL confirm a `pays` link when the pair is the only candidate of both its ends and the counterparty names agree. Names SHALL agree, ignoring case, accents, punctuation and legal-form words such as `B.V.` or `GmbH`, when the words of one are all among the other's in any order, or when one without spaces contains the other. Every other link that a run creates SHALL stay `proposed`.
 
 #### Scenario: REC-005.a A unique match with the same counterparty is confirmed
 - **GIVEN** an invoice of `Example Plumbing` for `123.45` `EUR` dated `2027-01-20` in `Household`
@@ -63,6 +63,11 @@ The matcher `reconciliation.unique` SHALL confirm a `pays` link when the pair is
 - **GIVEN** an invoice of `Example Plumbing` for `123.45` `EUR` dated `2027-01-20`
 - **WHEN** a debit of `-123.45` `EUR` to `Example Grocer` booked `2027-02-03` is imported
 - **THEN** the transaction SHALL have one `proposed` `pays` link to the invoice
+
+#### Scenario: REC-005.d Word order and legal forms don't matter
+- **GIVEN** an invoice of `Plumbing Example` for `75.00` `EUR` dated `2027-03-01`
+- **WHEN** a debit of `-75.00` `EUR` to `Example Plumbing B.V.` booked `2027-03-10` is imported
+- **THEN** the transaction SHALL have a confirmed `pays` link to the invoice
 
 ### Requirement: REC-006 Payment status
 An invoice or receipt with an amount SHALL be `open` when no live transaction has a confirmed `pays` link to it, `partly paid` when the sum of those transactions' amounts without their signs is less than its amount, and `paid` otherwise, computed in integer minor units. A transaction that was removed, for example by undoing its import (LED-014), SHALL NOT count.

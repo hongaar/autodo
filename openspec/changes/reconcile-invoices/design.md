@@ -31,8 +31,15 @@ unrelated debit.
 
 ### Confirmation by the `reconciliation.unique` matcher
 A link is confirmed without a user only when the pair is the only candidate of both ends and the
-counterparty names agree after normalisation (casefold, letters and digits only, containment either way:
-`EXAMPLE PLUMBING B.V.` → `exampleplumbingbv` contains `exampleplumbing`). Everything else is `proposed`. The
+counterparty names agree. The owner asked for sane, somewhat fuzzy defaults, so the fuzziness is in the names,
+not in the amounts. Names are normalised (casefold, accents folded, punctuation dropped, legal-form words such
+as `bv`, `nv`, `vof`, `ltd`, `gmbh` and `inc` dropped). They agree when one name's words are a subset of the
+other's in any order (`Plumbing Example` against `EXAMPLE PLUMBING B.V.`), or when one name without spaces
+contains the other (`EXAMPLEPLUMBING` against `Example Plumbing`). Everything else is `proposed`.
+
+Amounts stay exact. A different amount is usually a different invoice or a partial payment. A tolerance would
+mostly add false candidates, such as bank fees or a neighbouring invoice. Partial and combined payments are
+linked by hand (REC-009). An amount tolerance for proposals only is a possible follow-up. The
 whole run is one undoable action, so a wrong confirmation is undone from the log, or the link is removed on
 the item page.
 
