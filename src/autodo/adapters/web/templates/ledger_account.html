@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ a.iban }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([("Ledger", "/ledger")]) }}{% endblock %}
+{% block content %}
+<div class="vstack" data-account="{{ a.iban }}">
+<p class="m-0"><span class="chip">{{ scope }}</span> {% if a.balance_minor is not none %}Balance <span data-balance>{{ a.currency }} {{ money(a.balance_minor, a.currency) }}</span> on {{ a.balance_on.isoformat() }}{% else %}No balance yet{% endif %}</p>
+<form method="get" action="/ledger/accounts/{{ a.id }}" class="row items-end flex-wrap" data-transaction-filter>
+  <label class="field-x"><span class="label-text">From</span><input name="start" type="date" class="input w-44" value="{{ start }}"></label>
+  <label class="field-x"><span class="label-text">To</span><input name="end" type="date" class="input w-44" value="{{ end }}"></label>
+  <label class="field-x grow"><span class="label-text">Text</span><input name="q" class="input wide" maxlength="100" value="{{ q }}"></label>
+  <button type="submit" class="btn">{{ ui.icon("search") }}Show</button>
+</form>
+<section class="panel"><div class="panel-body py-2">
+{% if rows %}
+<ul class="rows transactions">
+  {% for t in rows %}
+  <li class="document-row" data-transaction="{{ t.item_id }}"><div class="row-main">
+    <a class="row-title text-base-content" href="/ledger/transactions/{{ t.item_id }}" data-counterparty>{{ t.counterparty or t.description }}</a>
+    <span class="row-meta">{{ t.booked.isoformat() }} · <span data-amount>{{ t.currency }} {{ money(t.amount_minor, t.currency) }}</span>{% if t.counterparty %} · {{ t.description }}{% endif %}</span>
+  </div></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted m-0 py-2" data-testid="nothing">No transactions here.</p>
+{% endif %}
+</div></section>
+</div>
+{% endblock %}

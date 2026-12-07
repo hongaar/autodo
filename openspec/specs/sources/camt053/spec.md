@@ -1,4 +1,11 @@
-## ADDED Requirements
+# sources/camt053 Specification
+
+## Purpose
+
+The CAMT.053 statement-file source (ISO 20022 `camt.053.001.02` and later): reads accounts, balances and booked
+entries from any bank's export, refuses malformed and unsafe XML, and has no network access (P1, P6).
+
+## Requirements
 
 ### Requirement: SCM-001 Reading CAMT.053 statement files
 The CAMT.053 source SHALL read `camt.053.001.02` and later files. For each statement in a file it SHALL return the account's IBAN and currency, the statement id and period, the opening and closing booked balances, and each booked entry with its dates, amount, direction, counterparty, description and the bank's entry reference where given. Entries that are not booked SHALL be left out. It SHALL declare its name and version, with no network access or external effects.

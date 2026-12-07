@@ -23,6 +23,7 @@ from sqlcipher3 import dbapi2  # pyright: ignore[reportMissingTypeStubs]
 from autodo.adapters.sqlite import tables as t
 from autodo.adapters.sqlite.assistant_store import AssistantStoreMixin
 from autodo.adapters.sqlite.followup_store import FollowupStoreMixin
+from autodo.adapters.sqlite.ledger_store import LedgerStoreMixin
 from autodo.adapters.sqlite.mail_store import MailStoreMixin
 from autodo.adapters.sqlite.scope_store import ScopeStoreMixin
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
@@ -147,7 +148,9 @@ def _user(row: Row[Any]) -> UserRecord:
     )
 
 
-class SqliteSession(ScopeStoreMixin, AssistantStoreMixin, MailStoreMixin, FollowupStoreMixin):
+class SqliteSession(
+    ScopeStoreMixin, AssistantStoreMixin, MailStoreMixin, FollowupStoreMixin, LedgerStoreMixin
+):
     def __init__(self, connection: Connection) -> None:
         self.c = connection
 

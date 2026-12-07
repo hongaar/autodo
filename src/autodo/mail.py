@@ -1244,12 +1244,31 @@ class MailService:
                     mail.item_id, "body", name, "text/plain", body.encode(), source, text=body
                 )
             )
+        self._import_statements(mail, raw, scope_id, why, calls)
         archive = self.instance.archive
         for f in files:
             state, _ = archive.file(ACTOR, scope_id, f, why, calls)
             if state is Filed.WAITING:
                 return LATER
         return FINISHED
+
+    def _import_statements(
+        self, mail: MailRecord, raw: bytes, scope_id: int, why: str, calls: tuple[str, ...]
+    ) -> None:
+        """Each XML attachment the ledger reads as a bank statement is imported (MTR-014)."""
+        ledger = self.instance.ledger
+        for a in parse.attachments(raw):
+            name = (a.filename or "").lower()
+            if "xml" not in a.mime.lower() and not name.endswith((".xml", ".053")):
+                continue
+            got = parse.attachment(raw, a.index)
+            if got is None:
+                continue
+            name = a.filename or "statement.xml"
+            action_id = ledger.from_mail(scope_id, mail.item_id, name, got[1], why, calls)
+            if action_id is not None:
+                with self._session() as session:
+                    session.link_mail_action(action_id, mail.item_id)
 
     # ── follow-up done: the mail is completed (MTR-012) ─────────────────────
     def todo_changed(self, todo_id: int, closed: bool) -> None:

@@ -1,4 +1,13 @@
-## ADDED Requirements
+# ledger/accounts-ledger Specification
+
+## Purpose
+
+Bank accounts per scope (constitution P11) and their transactions, imported from statement files: amounts
+in integer minor units with an ISO 4217 currency (P10), never duplicated on re-import and each traceable to
+its file (P4), with statements that must add up. Every import, by upload or from mail, runs through one tool
+that can be undone; the files themselves are kept (P13). The ledger moves no money (P3).
+
+## Requirements
 
 ### Requirement: LED-008 Bank accounts belong to a scope
 A bank account SHALL be identified by its IBAN and currency, and SHALL belong to exactly one scope (P11). The `ledger` module SHALL be declared. The first import of a statement for an account that is not yet known SHALL place the account in the scope the user chose for that import. Every later import for that account SHALL use the account's scope, whatever scope is chosen. Every transaction SHALL be an item of kind `transaction` in its account's scope.
@@ -85,7 +94,7 @@ The ledger pages SHALL offer an upload form for a statement file with a scope to
 - **THEN** only the transactions from `Example Plumbing` SHALL be listed
 
 ### Requirement: LED-014 The ledger.import_statement tool
-The `ledger` module SHALL declare the tool `ledger.import_statement` with effect class `internal` and default level `act_with_undo`, and every import SHALL run through it: an upload as an action of the user, a mail attachment (MTR-014) as an action of the assistant with a link `imported_from` to the mail. Its inverse SHALL remove the transactions the import added, and the account if the import created it; the raw file SHALL stay (P13).
+The `ledger` module SHALL declare the tool `ledger.import_statement` with effect class `internal` and default level `act_with_undo`, and every import SHALL run through it: an upload as an action of the user, a mail attachment (MTR-014) as an action of the assistant, shown on the mail and keeping the mail as its source. Its inverse SHALL remove the transactions the import added, and the account if the import created it; the raw file SHALL stay (P13).
 
 #### Scenario: LED-014.a Undoing an import
 - **GIVEN** a statement file with 3 new entries imported by `ledger.import_statement`, for an account that existed before

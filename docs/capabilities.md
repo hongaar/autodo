@@ -42,15 +42,15 @@ creates or changes the capability.
 | `assistant/chat` | CHT | living | 4 |
 | `assistant/briefing` | BRF | living | 4 |
 | `mail/imap-source` | MIN | living | 5 |
-| `mail/triage` | MTR | living | 5 |
+| `mail/triage` | MTR | living | 5, 7 (statements from mail) |
 | `mail/mailbox-actions` | MBX | living | 5 |
 | `tasks/todos` | TDO | living | 5 (from mail), 6 |
 | `tasks/deadlines` | TSK | living | 6 |
 | `tasks/calendar-export` | CAL | living | 6 |
 | `documents/archive` | ARC | living | 5 (minimal), 6 |
 | `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
-| `ledger/accounts-ledger` | LED | planned | 1 (spec retired), 8 (new requirements) |
-| `sources/camt053` | SCM | planned | 7 (change `ledger-camt053`) |
+| `ledger/accounts-ledger` | LED | living | 1 (spec retired), 7 (change `ledger-camt053`) |
+| `sources/camt053` | SCM | living | 7 (change `ledger-camt053`) |
 | `accounting/vat-reporting` | VAT | planned | 8 |
 | `finance/net-worth` | NW | planned | 8 |
 | `platform/releases` | REL | living | 5b (ADR 0013) |

@@ -184,6 +184,7 @@ def test_every_page_within_two_clicks(site: Site, ids: Ids) -> None:
         f"/mail/{ids.mail}": "/mail",
         f"/todos/{ids.todo}": "/todos",
         f"/documents/{ids.document}": "/documents",
+        f"/ledger/transactions/{ids.transaction}": f"/ledger/accounts/{ids.account}",
         f"/actions/{ids.action}": "/actions",
         f"/subjects/{ids.subject}": "/subjects",
         f"/conversations/{ids.conversation}": "/conversations",
