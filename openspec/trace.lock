@@ -3506,6 +3506,18 @@
       },
       "text": "586ad80a029cf0e6"
     },
+    "REL-015.a": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_a_release_candidate_tells_only_what_is_new": "39941f5fdf388191"
+      },
+      "text": "44123f19b1010f2f"
+    },
+    "REL-015.b": {
+      "tests": {
+        "tests/devtools/test_release_pr.py::test_a_promotion_tells_everything_its_candidates_released": "32838aacef30ba75"
+      },
+      "text": "10c77626f0cb4bd5"
+    },
     "SBJ-001.a": {
       "tests": {
         "tests/integration/assistant/test_subjects.py::test_a_user_creates_a_subject": "fc7c176276abdc16"

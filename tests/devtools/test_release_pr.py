@@ -273,3 +273,48 @@ def test_only_release_branches_are_pushed_and_ci_runs_on_each(tmp_path: Path) ->
         endpoint = next(a for a in call[2:] if a.startswith("repos/"))
         if endpoint.endswith("/dispatches"):
             assert endpoint == f"repos/{REPO}/actions/workflows/ci.yml/dispatches"
+
+
+# ── REL-015 ─────────────────────────────────────────────────────────────────
+
+
+def _section(changelog: str, version: str) -> str:
+    start = changelog.index(f"## {version} ")
+    end = changelog.find("\n## ", start)
+    return changelog[start : end if end != -1 else None]
+
+
+@pytest.mark.spec("REL-015.a")
+def test_a_release_candidate_tells_only_what_is_new(tmp_path: Path) -> None:
+    rc1 = "# Changelog\n\n## 1.0.0-rc.1 (2027-01-05)\n"
+    root = _repo(tmp_path, "1.0.0-rc.1", rc1, {"a-folders": "new", "a-launcher": "new"})
+    _fragment(root, "a-ledger", "new")
+    _commit(root, "feat: a ledger")
+
+    sync_release_prs(root, REPO, day=DAY, run=FakeGh(root))
+
+    section = _section(_branch_file(root, "release/next", "CHANGELOG.md"), "1.0.0-rc.2")
+    assert "Something about a-ledger." in section
+    assert "a-folders" not in section and "a-launcher" not in section
+
+
+@pytest.mark.spec("REL-015.b")
+def test_a_promotion_tells_everything_its_candidates_released(tmp_path: Path) -> None:
+    rc1 = "# Changelog\n\n## 1.0.0-rc.1 (2027-01-05)\n"
+    root = _repo(tmp_path, "1.0.0-rc.1", rc1, {"a-folders": "new", "a-launcher": "new"})
+    _fragment(root, "a-ledger", "new")
+    _commit(root, "feat: a ledger")
+    rc2 = rc1.replace("# Changelog\n\n", "# Changelog\n\n## 1.0.0-rc.2 (2027-01-07)\n\n")
+    _set_version(root, "1.0.0-rc.2", rc2)
+    _commit(root, "chore(release): v1.0.0-rc.2")
+    _fragment(root, "a-fix", "fixed")
+    _commit(root, "fix: a fix")
+
+    sync_release_prs(root, REPO, day=DAY, run=FakeGh(root))
+
+    changelog = _branch_file(root, "release/promote", "CHANGELOG.md")
+    section = _section(changelog, "1.0.0")
+    for name in ("a-folders", "a-launcher", "a-ledger", "a-fix"):
+        assert changelog.count(f"Something about {name}.") == 1
+        assert f"Something about {name}." in section
+    assert "## 1.0.0-rc" not in changelog
