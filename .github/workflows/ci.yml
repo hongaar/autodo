@@ -27,6 +27,16 @@ jobs:
         with:
           fetch-depth: 0  # the changelog gate compares the branch with main (REL-003)
 
+      # REL-016: a release branch must be the one commit release-pr.yml would build on the base branch's head.
+      # GitHub's "Update branch" makes a stale release pull request up to date without rebuilding that commit.
+      - if: startsWith(github.head_ref || github.ref_name, 'release/')
+        env:
+          PYTHONPATH: src
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE: origin/${{ github.base_ref || 'main' }}
+        run: python3 -m tools.release check-branch "$HEAD_SHA" "$BASE" "$BRANCH"
+
       # The dev image is built with BuildKit and its layers are cached in the GitHub Actions cache, so a run
       # only rebuilds the layers whose inputs changed (usually just the project source). Same image as
       # `scripts/dev build`: the Containerfile's dev stage, tagged autodo-dev, with the runner's UID.

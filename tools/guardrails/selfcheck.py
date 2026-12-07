@@ -615,11 +615,12 @@ def check_release_workflow(path: Path) -> list[str]:
 
 RELEASE_PR_WRITES = {"contents", "pull-requests", "actions"}
 SYNC_PRS = "tools.release sync-prs"
+CHECK_BRANCH = "tools.release check-branch"
 
 
 def check_release_pr_workflow(path: Path, ci: Path) -> list[str]:
-    """REL-014.a/b: release-pr.yml's triggers, permissions and the one command that pushes; ci.yml
-    can be started by it."""
+    """REL-014.a/b, REL-016.d: release-pr.yml's triggers, permissions and the one command that
+    pushes; ci.yml can be started by it and checks the release branches."""
     try:
         text = path.read_text(encoding="utf-8")
         workflow = cast(dict[Any, Any], yaml.safe_load(text) or {})
@@ -664,7 +665,23 @@ def check_release_pr_workflow(path: Path, ci: Path) -> list[str]:
 
     if "workflow_dispatch" not in _triggers(ci_workflow):
         problems.append(f"{ci}: must accept workflow_dispatch, so release-pr.yml can start it")
+    problems.extend(_check_release_branch_step(ci, ci_workflow))
     return problems
+
+
+def _check_release_branch_step(ci: Path, workflow: dict[Any, Any]) -> list[str]:
+    """REL-016.d: the required gate job checks release branches, in pull requests (head_ref) and in
+    the manual runs release-pr.yml starts (ref_name)."""
+    jobs = cast(dict[str, dict[str, Any]], workflow.get("jobs", {}) or {})
+    steps = cast(list[dict[str, Any]], (jobs.get("gate") or {}).get("steps", []) or [])
+    for step in steps:
+        if CHECK_BRANCH not in str(step.get("run", "")):
+            continue
+        condition = str(step.get("if", ""))
+        if "'release/'" in condition and all(r in condition for r in ("head_ref", "ref_name")):
+            return []
+        return [f"{ci}: the '{CHECK_BRANCH}' step must run on branches under release/ only"]
+    return [f"{ci}: the gate job must run '{CHECK_BRANCH}' on release branches"]
 
 
 def check_notices(root: Path) -> list[str]:

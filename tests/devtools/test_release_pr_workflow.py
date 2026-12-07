@@ -1,4 +1,5 @@
-"""The release pull request workflow's shape and permissions (spec REL-014.a, REL-014.b)."""
+"""The release pull request workflow's shape and permissions, and the release-branch check in CI
+(spec REL-014.a, REL-014.b, REL-016.d)."""
 
 from __future__ import annotations
 
@@ -35,7 +36,7 @@ def _job(workflow: dict[Any, Any]) -> dict[str, Any]:
     return workflow["jobs"]["release-pr"]
 
 
-@pytest.mark.spec("REL-014.a", "REL-014.b")
+@pytest.mark.spec("REL-014.a", "REL-014.b", "REL-016.d")
 def test_the_release_pr_workflow_passes() -> None:
     assert check_release_pr_workflow(RELEASE_PR, CI) == []
 
@@ -89,3 +90,30 @@ def test_wider_top_level_permissions_and_secrets_fail(tmp_path: Path) -> None:
     problems = _check(tmp_path, workflow)
     assert any("top-level" in p for p in problems)
     assert any("secrets" in p for p in problems)
+
+
+def _gate_steps(ci: dict[Any, Any]) -> list[dict[str, Any]]:
+    return ci["jobs"]["gate"]["steps"]
+
+
+@pytest.mark.spec("REL-016.d")
+def test_ci_must_check_release_branches(tmp_path: Path) -> None:
+    ci = _load(CI)
+    ci["jobs"]["gate"]["steps"] = [
+        s for s in _gate_steps(ci) if "check-branch" not in str(s.get("run", ""))
+    ]
+    assert any("check-branch" in p for p in _check(tmp_path, _load(RELEASE_PR), ci))
+
+
+@pytest.mark.spec("REL-016.d")
+@pytest.mark.parametrize(
+    "condition",
+    ["", "startsWith(github.ref_name, 'release/')", "startsWith(github.head_ref, 'release/')"],
+)
+def test_the_release_branch_check_covers_pull_requests_and_manual_runs(
+    tmp_path: Path, condition: str
+) -> None:
+    ci = _load(CI)
+    step = next(s for s in _gate_steps(ci) if "check-branch" in str(s.get("run", "")))
+    step["if"] = condition
+    assert any("release/" in p for p in _check(tmp_path, _load(RELEASE_PR), ci))
