@@ -60,6 +60,10 @@ the picture from scratch each time. Don't trust memory of earlier passes.
 3. **Relay**: apply the owner's answers given in this chat since the last pass (see "Relaying").
 4. **Clean up**: archive worker sessions whose PR is merged or closed (`archive_session`). Tick the step
    issue's checklist item and link the PR if the worker didn't (CLAUDE.md, "Close the loop").
+   Then check each of your workers' open PRs for being behind `main` (`mergeable_state` is `behind` in
+   `…/pulls/{n}`, or `behind_by` > 0 in `…/compare/<head>...main`). `send_message` each such worker: `main moved:
+   merge it into <PR link> and keep CI green.` Do this also as soon as a `merged:` message arrives, without
+   waiting for the rest of the pass. Workers update their own branches; you never push to them.
 5. **Schedule**: if the mode is active and the limits allow, pick the next item and start a worker (see "Picking
    work").
 6. **Report**: write the digest if the owner is here or something new needs them. Otherwise end the turn without
@@ -68,7 +72,8 @@ the picture from scratch each time. Don't trust memory of earlier passes.
 ## Picking work
 
 Candidates, in this order:
-1. Fixes to open PRs from your own workers: red CI, review comments. These don't count as new work. Nudge the
+1. Fixes to open PRs from your own workers: red CI, review comments, a branch behind `main`. These don't count
+   as new work. Nudge the
    PR's worker; if the worker is archived or failed, start a fresh worker on that branch.
 2. The next unchecked deliverable of the current step, in roadmap #1 order.
 3. Spikes that unblock the current or next step.

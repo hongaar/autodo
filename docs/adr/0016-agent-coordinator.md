@@ -40,7 +40,10 @@ Facts about the platform that shape the design:
    could take over. Its chat holds only the conversation with the owner.
 4. **Workers are separate cloud sessions**, one per OpenSpec change (or tweak, or spike), each on its own
    `claude/<topic>` branch and PR. A worker runs the normal flow (`/spec`, the gate, archive) and **subscribes to
-   its own PR**, so it fixes its own CI and review comments. The coordinator does not subscribe to worker PRs; it
+   its own PR**, so it fixes its own CI and review comments. It also **keeps its branch up to date with `main`**
+   (the `main` ruleset requires up-to-date branches, and merge queue isn't available for a user-owned repo): it
+   merges `main` into its branch whenever it falls behind, never rebases or force-pushes, and keeps CI green
+   after (owner's choice, 2026-12-07, so the owner no longer updates branches by hand when another PR merges). The coordinator does not subscribe to worker PRs; it
    reads their state when it reconciles. A worker messages the coordinator when its PR is ready (`done:`), when
    it is stuck (`stuck:`) and when its PR is merged (`merged:`), so the coordinator can clean up and start the
    next item without waiting for the hourly wake.
@@ -56,7 +59,8 @@ Facts about the platform that shape the design:
    stays red after the worker gave up.
 3. **Relay**: the owner's answers since the last pass go to the waiting worker (see "Decisions").
 4. **Clean up**: archive worker sessions whose PR merged or closed; tick items on step issues as CLAUDE.md
-   "Close the loop" describes, if the worker didn't.
+   "Close the loop" describes, if the worker didn't. Nudge each worker whose open PR is behind `main`; do this too as
+   soon as a worker reports `merged:`, since a worker isn't told when `main` moves.
 5. **Schedule**: if the limits allow, pick the next item and start a worker (see "Picking work").
 6. **Report**: if the owner is present, or something now needs them, write the digest. Otherwise stay silent and
    end the turn.
