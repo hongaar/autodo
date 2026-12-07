@@ -228,6 +228,7 @@ def followup_pages(ids: Ids) -> list[str]:
         "/ledger",
         f"/ledger/accounts/{ids.account}",
         f"/ledger/transactions/{ids.transaction}",
+        "/ledger/reconcile",
     ]
 
 

@@ -12,7 +12,7 @@ goes to the first that recognises it (LED-015): nothing here knows CAMT.053 or M
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Generator, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
@@ -79,6 +79,18 @@ class LedgerService:
     def __init__(self, instance: Instance, sources: Sequence[StatementSource]) -> None:
         self.instance = instance
         self.sources = tuple(sources)
+        self.listeners: list[Callable[[list[int]], None]] = []
+
+    def listen(self, listener: Callable[[list[int]], None]) -> None:
+        """Hear of the transactions an applied import added (reconciliation, REC-004)."""
+        self.listeners.append(listener)
+
+    def _after(self, call: Call, result: Mapping[str, Any]) -> None:
+        raw: list[Any] = list(result.get("added") or [])
+        added = [int(i) for i in raw]
+        if added:
+            for listener in self.listeners:
+                listener(added)
 
     @contextmanager
     def _session(self) -> Generator[SqliteSession]:
@@ -185,6 +197,7 @@ class LedgerService:
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo,
             describe=lambda call: f"Import the bank statement {call.inputs.get('filename', '')}",
+            after=self._after,
         )
 
     def _import(self, call: Call) -> dict[str, Any]:

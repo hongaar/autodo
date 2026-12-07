@@ -8,6 +8,42 @@
   {% if t.counterparty or t.counterparty_iban %}<p class="m-0">{{ "To" if t.amount_minor < 0 else "From" }} {{ t.counterparty or "" }}{% if t.counterparty_iban %} <span class="muted">{{ t.counterparty_iban }}</span>{% endif %}</p>{% endif %}
   <p class="m-0">{{ t.description }}</p>
 </div></section>
+<section class="panel" data-testid="pays"><div class="panel-body vstack">
+  <h2 class="section-title">Pays</h2>
+  {% if paid.confirmed %}
+  <ul class="rows">
+    {% for link, d in paid.confirmed %}
+    <li class="document-row" data-pays="{{ d.item_id }}"><div class="row-main">
+      <a class="row-title text-base-content" href="/documents/{{ d.item_id }}" data-pays-title>{{ d.title }}</a>
+      <span class="row-meta"><span class="chip">{{ d.doc_type }}</span>{% if d.date %} · {{ d.date.isoformat() }}{% endif %}{% if d.counterparty %} · {{ d.counterparty }}{% endif %}{% if d.amount_minor is not none %} · {{ d.currency }} {{ money(d.amount_minor, d.currency) }}{% endif %} · {{ names.get(d.scope_id, "?") }}{% if link.matcher %} · matched automatically{% elif link.created_by != "assistant" %} · linked by {{ link.created_by.removeprefix("user:") }}{% endif %}</span>
+    </div></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted m-0" data-testid="pays-nothing">Not linked to an invoice or receipt.</p>
+  {% endif %}
+  {% if paid.proposed %}
+  <p class="m-0 font-medium">Proposed matches</p>
+  <ul class="rows">
+    {% for link, d in paid.proposed %}
+    <li class="document-row" data-proposed-pays="{{ d.item_id }}"><div class="row-main">
+      <a class="row-title text-base-content" href="/documents/{{ d.item_id }}">{{ d.title }}</a>
+      <span class="row-meta">{% if d.date %}{{ d.date.isoformat() }} · {% endif %}{% if d.counterparty %}{{ d.counterparty }} · {% endif %}{{ d.currency }} {{ money(d.amount_minor, d.currency) }}</span>
+    </div>
+    <div class="row">
+      <form method="post" action="/ledger/reconcile/{{ link.id }}/confirm" data-confirm-match><input type="hidden" name="transaction" value="{{ t.item_id }}"><button type="submit" class="btn btn-sm btn-primary">{{ ui.icon("check") }}Confirm</button></form>
+      <form method="post" action="/ledger/reconcile/{{ link.id }}/dismiss" data-dismiss-match><input type="hidden" name="transaction" value="{{ t.item_id }}"><button type="submit" class="btn btn-sm">{{ ui.icon("x") }}Dismiss</button></form>
+    </div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if paid.choices %}
+  <form method="post" action="/ledger/transactions/{{ t.item_id }}/pays" class="row items-end flex-wrap" data-link-document>
+    <label class="field-x grow"><span class="label-text">Link to an invoice or receipt</span><select name="document" class="select wide" required><option value="">Choose a document</option>{% for d in paid.choices %}<option value="{{ d.item_id }}">{{ d.title }}{% if d.date %} ({{ d.date.isoformat() }}){% endif %} · {{ d.currency }} {{ money(d.amount_minor, d.currency) }} · {{ names.get(d.scope_id, "?") }}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn btn-sm">{{ ui.icon("link") }}Link</button>
+  </form>
+  {% endif %}
+</div></section>
 <details class="tech" data-testid="source" open><summary>Where it came from</summary><div class="tech-body">
   <span>File</span><span><a href="/ledger/transactions/{{ t.item_id }}/file" download data-download>{{ ui.icon("file-text") }}<span data-filename>{{ trace.filename }}</span></a></span>
   <span>Statement</span><span data-statement>{{ trace.statement_id }}</span>

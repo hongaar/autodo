@@ -901,3 +901,14 @@ Index(
     unique=True,
 )
 Index("ix_bank_transaction_booked", bank_transaction.c.account_id, bank_transaction.c.booked)
+
+# ── reconciliation (accounting/reconciliation) ─────────────────────────────
+reconciliation_dismissed = Table(
+    "reconciliation_dismissed",
+    metadata,
+    Column("transaction_item", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("document_item", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("dismissed_at", Text, nullable=False),
+    Column("dismissed_by", Text, nullable=False),
+    sqlite_strict=True,
+)
