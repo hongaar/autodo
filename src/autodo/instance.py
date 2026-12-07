@@ -54,6 +54,7 @@ if TYPE_CHECKING:
     from autodo.ports.mail import MailSource
     from autodo.ports.ocr import OcrEngine
     from autodo.ports.text import TextExtractor
+    from autodo.reconciliation import ReconciliationService
     from autodo.scopes import ScopeService
     from autodo.subjects import SubjectService
     from autodo.todos import TodoService
@@ -494,6 +495,12 @@ class Instance:
         from autodo.ledger import LedgerService
 
         return LedgerService(self, (Camt053Source(), Mt940Source()))
+
+    @service
+    def reconciliation(self) -> ReconciliationService:
+        from autodo.reconciliation import ReconciliationService
+
+        return ReconciliationService(self)
 
     @service
     def scopes(self) -> ScopeService:

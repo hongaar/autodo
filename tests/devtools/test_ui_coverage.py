@@ -217,7 +217,8 @@ NEW_PAGES = {
     "/deadlines": "Todos › Deadlines (TSK-002); Home's upcoming deadlines",
     "/ledger": "Ledger (sidebar, Your things): import a statement, accounts per area (LED-013)",
     "/ledger/accounts/{raw}": "Ledger › an account: its transactions with filters (LED-013.c)",
-    "/ledger/transactions/{raw}": "Ledger › an account › a transaction: where it came from (LED-011)",
+    "/ledger/transactions/{raw}": "Ledger › an account › a transaction: what it pays, where it came from (LED-011, REC-007)",
+    "/ledger/reconcile": "Ledger › review matches: proposed matches and open invoices per area (REC-008)",
 }
 NOT_PAGES = {
     "/login": "Login card, unchanged",
@@ -318,6 +319,9 @@ ACTIONS: dict[str, str] = {
     "/documents/folders": "Documents, an area chosen › Folders (create, rename, move, remove)",
     "/documents/{raw}/{verb}": "A document › Move, Supersedes, Remove",
     "/ledger": "Ledger › Import a statement (LED-013.a)",
+    "/ledger/reconcile": "Ledger › review matches › Find matches (REC-008)",
+    "/ledger/reconcile/{raw}/{verb}": "Ledger › review matches, and a transaction › Confirm, Dismiss (REC-008)",
+    "/ledger/transactions/{raw}/pays": "A transaction › Link to an invoice or receipt (REC-009)",
 }
 
 # ── settings and form fields, per template ───────────────────────────────────
@@ -432,6 +436,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     "document.html": ("A document", {}),
     "ledger.html": ("Ledger › Import a statement", {}),
     "ledger_account.html": ("Ledger › an account, filters", {}),
+    "ledger_transaction.html": ("A transaction › Pays: confirm, dismiss, link", {}),
+    "reconcile.html": ("Ledger › review matches", {}),
 }
 
 
