@@ -3724,21 +3724,21 @@
     },
     "REL-006.a": {
       "tests": {
-        "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "68134857f769b2c9"
+        "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "9ab3e8a284687433"
       },
       "text": "52ceb9bc566d62ec"
     },
     "REL-006.b": {
       "tests": {
         "tests/integration/test_upgrade_script.py::test_an_old_image_that_serves_the_upgraded_state_fails": "c34f0ce7622210c6",
-        "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "68134857f769b2c9"
+        "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "9ab3e8a284687433"
       },
       "text": "6ab0c308ceea0a0d"
     },
     "REL-006.c": {
       "tests": {
         "tests/integration/test_upgrade_script.py::test_a_failed_run_leaves_nothing_behind": "c96934e0b226f597",
-        "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "68134857f769b2c9"
+        "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "9ab3e8a284687433"
       },
       "text": "11fb4256fa55053f"
     },
