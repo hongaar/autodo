@@ -3,9 +3,12 @@
 The roadmap is tracked in GitHub issues, so it can be followed and discussed there (owner decision, 2026-12-02):
 **issue #1, "Roadmap: autodo as a personal admin assistant"**, with its sub-issues.
 
-- **Steps** (#3, #4, #34, #93, #94 and #95, label `step`): each step lists what it delivers as a checklist.
+- **Steps** (#3, #4, #34, #93, #94 and #95): the sub-issues of #1. Each step lists what it delivers as a checklist.
 - **Spikes** (label `spike`): sub-issues of the step that needs them.
-- **Backlog** (#10, label `backlog`): accepted ideas that are not scheduled yet.
+- **Backlog** (#10): its sub-issues, with status Backlog, are accepted ideas that are not scheduled yet.
+
+Sub-issue links and the issue status carry this structure; there are no `step` or `backlog` labels. The status
+mirrors the owner's project board: Todo is the queue of what to work on next (see ADR 0016).
 
 The alpha was developed in a private repository that is now archived. Issues refer to its closed issues and
 pull requests as `alpha#n`; they are not public.
