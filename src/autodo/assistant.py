@@ -307,6 +307,9 @@ class AssistantService:
         user = actor != ASSISTANT
         if not reason and not user:
             raise ActionRefused(REASON_REQUIRED)
+        if tool.scope_of is not None:
+            with self._session() as session:
+                scope_id = tool.scope_of(session, inputs, scope_id)
         scope = self.instance.scopes.scope(scope_id)
         level = Level.ACT if user else self.level(tool, scope_id).level
         if level is Level.OFF:

@@ -295,7 +295,7 @@
     },
     "AUT-002.a": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_read_tools_leave_out_sensitive_facts": "c04aad9b8cfe4829"
+        "tests/integration/assistant/test_executor.py::test_read_tools_leave_out_sensitive_facts": "f0888a50caef739b"
       },
       "text": "38c0e3aba16f1f18"
     },
@@ -913,6 +913,18 @@
         "tests/e2e/test_assistant_browser.py::test_send_again_in_the_panel": "8a124bd2ca7b9662"
       },
       "text": "b0c3b7d5f8ebf7f3"
+    },
+    "CHT-015.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_the_instructions_ask_for_plain_replies": "3fa81eae7e9d03b0"
+      },
+      "text": "23d8e1fecb04599d"
+    },
+    "CHT-016.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_subjects_in_the_chat_context": "38a8c22f7c2b4729"
+      },
+      "text": "26b17f3633b6d5b5"
     },
     "CON-001.a": {
       "tests": {
@@ -2827,6 +2839,48 @@
       },
       "text": "e01183e4d5b29bea"
     },
+    "MEM-009.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_search_results_name_their_subject": "8864622ba774d406"
+      },
+      "text": "092a713f5260e25a"
+    },
+    "MEM-010.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_adding_a_fact_from_chat": "0b5abf7a6339f704"
+      },
+      "text": "58d8ab0b3dafa5e0"
+    },
+    "MEM-010.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_sensitive_text_is_refused": "970e0e179825d789"
+      },
+      "text": "7d2a9b35722f5677"
+    },
+    "MEM-011.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_removing_a_fact_from_chat_and_undoing_it": "de58ca09dcf7df4b"
+      },
+      "text": "f66a71322c723aa9"
+    },
+    "MEM-011.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_sensitive_facts_and_rules_are_refused_other_scopes_are_not": "06d37403e2150e3a"
+      },
+      "text": "6727b3e4c5d5050b"
+    },
+    "MEM-011.c": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_removing_follows_autonomy": "e0ff5b801b127e42"
+      },
+      "text": "7223094cbd00f6a3"
+    },
+    "MEM-012.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_the_facts_scope_decides": "412760a51fc1ee22"
+      },
+      "text": "922eeef74538306d"
+    },
     "MIN-001.a": {
       "tests": {
         "tests/contract/test_imap_contract.py::test_reading_sends_only_allowed_commands_and_changes_no_flags": "d79dc3e9c76c4f5c",
@@ -3116,6 +3170,12 @@
         "tests/integration/llm/test_feedback.py::test_personal_cases_follow_the_policy": "c250f7f1382f2a32"
       },
       "text": "58815a57457af1cc"
+    },
+    "MSC-008.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_a_case_with_known_values_runs_with_and_without_them": "452e88a9bfd7f0da"
+      },
+      "text": "d69b8287860b6141"
     },
     "MTR-001.a": {
       "tests": {
@@ -3545,6 +3605,18 @@
         "tests/integration/scopes/test_scope_redaction.py::test_locked_workloads_cannot_be_overridden": "881d0560c219ba25"
       },
       "text": "050c586902dd5654"
+    },
+    "RED-007.a": {
+      "tests": {
+        "tests/unit/test_llm_redaction.py::test_bare_placeholders_are_restored": "68fff828b44da018"
+      },
+      "text": "3565e541841f4426"
+    },
+    "RED-007.b": {
+      "tests": {
+        "tests/unit/test_llm_redaction.py::test_bare_look_alikes_are_left_alone": "569ce92ba73ec579"
+      },
+      "text": "70e41050acb3f23e"
     },
     "REL-001.a": {
       "tests": {
@@ -3976,6 +4048,24 @@
         "tests/integration/assistant/test_subjects.py::test_identifying_values_are_replaced": "3d80f6036b222350"
       },
       "text": "fcecda4b508d45c3"
+    },
+    "SBJ-010.a": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_finding_a_subject_by_name_or_alias": "24e9dbd11577b8f6"
+      },
+      "text": "8e99d29ba3b9c749"
+    },
+    "SBJ-010.b": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_a_placeholder_finds_the_subject_it_hides": "f486d69a5c3025c1"
+      },
+      "text": "c0d4d8d7212fbd6f"
+    },
+    "SBJ-010.c": {
+      "tests": {
+        "tests/integration/assistant/test_chat_subjects.py::test_subjects_in_other_scopes_are_found_too": "1cb7b98b8b241cb8"
+      },
+      "text": "39824e3bb50f8e13"
     },
     "SCM-001.a": {
       "tests": {
