@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[3]
 LAUNCHER = ROOT / "launcher" / "autodo"
 INSTALLER = ROOT / "launcher" / "install.sh"
 FAKE = Path(__file__).with_name("fake_runtime.py")
-HIDDEN = {"docker", "podman", "curl", "wget", "xdg-open", "wslview", "explorer.exe", "dockerd"}
+HIDDEN = {"cosign", "docker", "podman", "curl", "wget", "xdg-open", "wslview", "explorer.exe", "dockerd"}
 SHELL = shutil.which("dash") or "/bin/sh"
 IMAGE = "ghcr.io/hongaar/autodo"
 
@@ -73,6 +73,19 @@ class Host:
             wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE}" {name} "$@"\n')
             wrapper.chmod(0o755)
         return self
+
+    def cosign(self) -> Host:
+        """Put a fake cosign on PATH; it logs to the same call log, prefixed ``cosign``."""
+        return self.runtime("cosign")
+
+    def cosign_calls(self) -> list[list[str]]:
+        return [c for c in self.named_calls() if c[0] == "cosign"]
+
+    def named_calls(self) -> list[list[str]]:
+        """Every logged call with the program name first, in order."""
+        if not self.log.exists():
+            return []
+        return [json.loads(line) for line in self.log.read_text().splitlines()]
 
     def releases(self, *records: tuple[str, str]) -> Host:
         self.records = [record(v, c) for v, c in records]

@@ -1,6 +1,6 @@
-"""A fake docker/podman for the launcher contract tests (platform/launcher, design D11).
+"""A fake docker/podman (and cosign) for the launcher contract tests (platform/launcher, design D11).
 
-Called as ``fake_runtime.py <name> <args…>`` by a ``docker`` or ``podman`` wrapper on ``PATH``. It
+Called as ``fake_runtime.py <name> <args…>`` by a ``docker``, ``podman`` or ``cosign`` wrapper on ``PATH``. It
 keeps a small JSON world in ``$FAKE_WORLD`` and appends every invocation, as a JSON list, to
 ``$FAKE_LOG``. Volumes hold a list of the images that ran on them, so tests can see which state a
 volume holds after copies and restores. Nothing real is touched.
@@ -26,6 +26,7 @@ def load(path: Path) -> dict[str, Any]:
     world.setdefault("containers", {})
     world.setdefault("volumes", {})
     world.setdefault("token", "fake-setup-token")
+    world.setdefault("cosign_fails", [])
     return world
 
 
@@ -123,7 +124,22 @@ def main(argv: list[str]) -> int:
     return code
 
 
+def cosign(world: dict[str, Any], args: list[str]) -> int:
+    """``cosign verify <ref> …``: fails for refs containing an entry of ``cosign_fails``."""
+    if not args or args[0] != "verify":
+        print(f"fake cosign: unsupported command {args}", file=sys.stderr)
+        return 2
+    target = next(a for a in args[1:] if not a.startswith("-") and "@" in a)
+    if any(bad in target for bad in world["cosign_fails"]):
+        print("Error: no matching signatures", file=sys.stderr)
+        return 1
+    print(f"Verification for {target} --")
+    return 0
+
+
 def dispatch(world: dict[str, Any], name: str, args: list[str]) -> int:
+    if name == "cosign":
+        return cosign(world, args)
     cmd = args[0] if args else ""
     rest = args[1:]
     containers: dict[str, Any] = world["containers"]
