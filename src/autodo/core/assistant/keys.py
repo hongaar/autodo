@@ -10,6 +10,7 @@ from enum import StrEnum
 KEY_NAME = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 MONEY = re.compile(r"^([A-Z]{3}) (-?\d+)$")
 NOT_SENSITIVE_IDENTIFIER = "identifier"
+LABEL_MAX = 60
 
 
 class ValueType(StrEnum):
@@ -34,6 +35,12 @@ class FactKey:
     lead_days: int | None = None
     """The deadline rule: the date is due this many days ahead (BRF-004); ``None`` for none."""
     module: str = "core"
+    label: str | None = None
+    """A name for people to read, 1 to 60 characters (SBJ-002), used in deadline todos (TSK-004)."""
+
+    @property
+    def shown(self) -> str:
+        return self.label or self.name
 
     @property
     def always_sensitive(self) -> bool:
@@ -45,6 +52,8 @@ def check_key(key: FactKey) -> None:
         raise KeyRejected(f"the key {key.name} needs a lowercase dotted name")
     if key.always_sensitive and not key.sensitive:
         raise KeyRejected(f"the key {key.name} holds identifiers, which are always sensitive")
+    if key.label is not None and not 1 <= len(key.label.strip()) <= LABEL_MAX:
+        raise KeyRejected(f"the key {key.name} needs a label of 1 to {LABEL_MAX} characters")
     if key.lead_days is not None and (key.value_type is not ValueType.DATE or key.lead_days < 0):
         raise KeyRejected(f"the key {key.name} has a deadline rule but is not a date")
 

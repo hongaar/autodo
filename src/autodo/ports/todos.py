@@ -6,6 +6,26 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
 
+DEFAULT_LEAD_DAYS = 7
+
+
+class RepeatUnit(StrEnum):
+    DAY = "day"
+    WEEK = "week"
+    MONTH = "month"
+    YEAR = "year"
+
+
+@dataclass(frozen=True, slots=True)
+class Repeat:
+    """A todo repeats every ``every`` ``unit`` s, counted from ``start`` (TDO-007)."""
+
+    unit: RepeatUnit
+    every: int
+    start: date
+    n: int = 0
+    """Which todo of the series this is: the first is 0."""
+
 
 class TodoState(StrEnum):
     OPEN = "open"
@@ -26,6 +46,12 @@ class Todo:
     call_id: str | None
     created_at: datetime
     closed_at: datetime | None = None
+    lead_days: int = DEFAULT_LEAD_DAYS
+    """How many days before its due date the todo comes up (TDO-006)."""
+    repeat: Repeat | None = None
+    next_todo: int | None = None
+    """The next todo of its series, created when this one was marked done (TDO-008)."""
+    updated_at: datetime | None = None
 
     @property
     def closed(self) -> bool:

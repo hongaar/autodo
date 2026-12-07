@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Smoke-test the runtime image (container-runtime design 10): it starts on a named volume, turns
-# healthy, answers /healthz over its own CA, logs a setup token, and stops cleanly within 10 s.
+# healthy, answers /healthz over its own CA, logs a setup token, has local OCR, and stops cleanly
+# within 10 s.
 #
 #   scripts/smoke [image]          default image: autodo:local
 #
@@ -47,6 +48,14 @@ echo "smoke: /healthz ok over the instance CA, from the host through the port pu
 
 "$RUNTIME" logs "$NAME" 2>&1 | grep -q '^setup token: ' || fail "no setup token in the log"
 echo "smoke: setup token logged"
+
+# Local OCR is in the image (ADR 0015): OCRmyPDF runs, and Tesseract has the Dutch and English models.
+"$RUNTIME" exec "$NAME" ocrmypdf --version >/dev/null || fail "ocrmypdf does not run"
+langs=$("$RUNTIME" exec "$NAME" tesseract --list-langs 2>&1)
+if ! grep -qx nld <<<"$langs" || ! grep -qx eng <<<"$langs"; then
+  fail "Tesseract lacks nld or eng: $langs"
+fi
+echo "smoke: OCR present (ocrmypdf, tesseract nld and eng)"
 
 started=$(date +%s)
 "$RUNTIME" stop -t 10 "$NAME" >/dev/null

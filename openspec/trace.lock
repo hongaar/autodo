@@ -107,6 +107,12 @@
       },
       "text": "e8a5c54a16b02ec8"
     },
+    "ARC-002.c": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_undo_also_removes_a_folder_the_filing_created": "ac816d63380d3168"
+      },
+      "text": "377f57a63ad22fe1"
+    },
     "ARC-003.a": {
       "tests": {
         "tests/integration/test_archive.py::test_fields_from_the_answer": "679a17f15afa47db"
@@ -125,11 +131,17 @@
       },
       "text": "3907bebbdcd96375"
     },
+    "ARC-003.d": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_folder_and_supersedes_are_kept_only_if_valid": "27c33c02587c6441"
+      },
+      "text": "5acb7e9073380845"
+    },
     "ARC-004.a": {
       "tests": {
-        "tests/integration/test_archive.py::test_a_contract_with_an_end_date": "c1a3485e57aac8b7"
+        "tests/integration/test_archive.py::test_a_contract_with_an_end_date": "aa3d58b9ae85a855"
       },
-      "text": "7f3b6c5577e94d53"
+      "text": "8ea849ba3984723a"
     },
     "ARC-005.a": {
       "tests": {
@@ -142,6 +154,114 @@
         "tests/integration/test_archive.py::test_correcting_a_field": "8043c9b0634062cb"
       },
       "text": "076abf2961047e6f"
+    },
+    "ARC-006.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_users_manage_folders": "3b2c2a4b4939da31"
+      },
+      "text": "2f215dd47788b55d"
+    },
+    "ARC-006.b": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_folder_that_holds_anything_is_not_removed": "dff3da00d6f33641"
+      },
+      "text": "a50dcb1b9e471325"
+    },
+    "ARC-007.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_bootstrap_in_an_empty_scope": "3fc08e2968774d9a"
+      },
+      "text": "fc78a3273495154f"
+    },
+    "ARC-007.b": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_no_bootstrap_where_folders_exist": "ceb77202d03fe1cf"
+      },
+      "text": "d9894a4e5b23e86c"
+    },
+    "ARC-008.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_filing_into_an_existing_folder": "501906af294af5c7"
+      },
+      "text": "b0899aa677b36ff5"
+    },
+    "ARC-008.b": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_extending_with_a_new_folder": "776b276d82175c81"
+      },
+      "text": "e5d99ac29ec85019"
+    },
+    "ARC-008.c": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_moving_a_document_is_a_correction": "f24cb325e5f6686f"
+      },
+      "text": "a08a511472e02d1e"
+    },
+    "ARC-009.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_document_about_a_subject_goes_to_its_folder": "07023fa57247cc44"
+      },
+      "text": "949a1463cb2093a8"
+    },
+    "ARC-009.b": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_subject_folder_follows_a_merge": "7a2b51a83a67ea7a"
+      },
+      "text": "de876af425b18585"
+    },
+    "ARC-010.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_scanned_pdf_is_read_by_ocr": "3a03569e5a3d9349"
+      },
+      "text": "0f4ee6caf9cf1588"
+    },
+    "ARC-010.b": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_photo_is_read_by_ocr": "75a09231a372c39f"
+      },
+      "text": "92588577ac389960"
+    },
+    "ARC-010.c": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_ocr_failure_files_without_text": "4efb855952e78902"
+      },
+      "text": "d5da7f308e6a6724"
+    },
+    "ARC-011.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_renewed_contract_supersedes_the_old_one": "746b7432e8839642"
+      },
+      "text": "4245ceec3509c27d"
+    },
+    "ARC-011.b": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_user_clears_a_supersedes_link": "c097213e5b0a9ee3"
+      },
+      "text": "4a45c34ae9e16819"
+    },
+    "ARC-011.c": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_superseded_documents_are_hidden": "396f76dbad534391"
+      },
+      "text": "3de3ee0270b5edba"
+    },
+    "ARC-012.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_keep_until_of_a_business_record": "2d2a7b0ef149bb4a"
+      },
+      "text": "658fa75a01c0535b"
+    },
+    "ARC-012.b": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_removing_a_business_record_too_early_is_refused": "b3b692ceb3d460e8"
+      },
+      "text": "a0d9517411f5f513"
+    },
+    "ARC-012.c": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_removing_a_letter_and_undoing_it": "77cb52769312816a"
+      },
+      "text": "9435d846e5c32285"
     },
     "AUT-001.a": {
       "tests": {
@@ -417,15 +537,21 @@
     },
     "BRF-004.a": {
       "tests": {
-        "tests/integration/assistant/test_briefing.py::test_deadlines_within_and_outside_the_lead_time": "8dd262a1f1515c8a"
+        "tests/integration/assistant/test_briefing.py::test_deadlines_within_and_outside_the_lead_time": "1ab02a38207e7474"
       },
       "text": "b984d81aa7fd4243"
     },
     "BRF-004.b": {
       "tests": {
-        "tests/integration/test_todos.py::test_todos_that_are_due": "e0fffb52c467c016"
+        "tests/integration/test_todos.py::test_todos_that_are_due": "e130312a17b002b2"
       },
-      "text": "3429cf59759f3d70"
+      "text": "884322dc1948eca0"
+    },
+    "BRF-004.c": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_a_deadline_with_a_todo_is_listed_once": "2d37f6a7ca2885d7"
+      },
+      "text": "e45a38483e7287ff"
     },
     "BRF-005.a": {
       "tests": {
@@ -439,6 +565,60 @@
         "tests/integration/web/test_ui_rehaul.py::test_deciding_on_home": "ea9f6c63541e8ca3"
       },
       "text": "9ee73dbfd6523b52"
+    },
+    "CAL-001.a": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_turning_the_feed_on": "45834f4f47a3c2ff"
+      },
+      "text": "56990d91433ba50e"
+    },
+    "CAL-001.b": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_a_new_url_replaces_the_old_one": "0582392cd9abd22e"
+      },
+      "text": "6f4a4e9ef8e5c3b0"
+    },
+    "CAL-001.c": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_off_and_unknown_tokens": "eabd4304769f9ac2"
+      },
+      "text": "027cc8fa6825c689"
+    },
+    "CAL-002.a": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_fetched_without_a_login": "b4204340d2de8853"
+      },
+      "text": "076f81a24d8e7a6e"
+    },
+    "CAL-002.b": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_foreign_clients_and_other_methods": "26bdbb475f6ba5f0"
+      },
+      "text": "53d3155e02f85f36"
+    },
+    "CAL-003.a": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_todos_and_deadlines_become_events": "17ed8698141d3f6e"
+      },
+      "text": "aa78945bbcca7a66"
+    },
+    "CAL-003.b": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_sensitive_and_duplicate_deadlines_are_left_out": "a56a555dca6367c2"
+      },
+      "text": "023cea8b90b11d3a"
+    },
+    "CAL-003.c": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_chosen_scopes": "c84fb7bf9b2fa7be"
+      },
+      "text": "cd6ee75205ac4e44"
+    },
+    "CAL-004.a": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_download_for_import": "7c8f90129af70bad"
+      },
+      "text": "0d6ac702d80a5633"
     },
     "CFG-001.a": {
       "tests": {
@@ -1045,14 +1225,14 @@
     },
     "CTR-006.a": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_intervals": "1ef233064bf04d5b",
-        "tests/integration/test_scheduler.py::test_jobs_run_on_schedule": "9d2fbcb7dd2ed4c4"
+        "tests/integration/test_scheduler.py::test_intervals": "531147abdd062ba1",
+        "tests/integration/test_scheduler.py::test_jobs_run_on_schedule": "526fac6c4bea6a87"
       },
       "text": "60ae51ff62c966a8"
     },
     "CTR-006.b": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_catch_up_after_a_stop_starts_after_the_login": "0817cf256eea9d96"
+        "tests/integration/test_scheduler.py::test_catch_up_after_a_stop_starts_after_the_login": "258d1de724db5b11"
       },
       "text": "160482b990633d2f"
     },
@@ -2642,7 +2822,7 @@
     },
     "MTR-002.a": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_the_models_get_the_summary_only": "1db02f8df9d1e637"
+        "tests/integration/test_mail_triage.py::test_the_models_get_the_summary_only": "b5b77f8f6b8bda2c"
       },
       "text": "36f4206c0ab7e57c"
     },
@@ -2768,6 +2948,12 @@
         "tests/integration/test_mail_followups.py::test_noise_is_not_filed": "50000ca8d662726b"
       },
       "text": "f1205e457c72d926"
+    },
+    "MTR-011.c": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_an_image_attachment_is_filed_with_its_ocr_text": "06841539cf0f8d82"
+      },
+      "text": "6ac8eb3462f7946f"
     },
     "MTR-012.a": {
       "tests": {
@@ -3143,15 +3329,15 @@
     },
     "SBJ-001.b": {
       "tests": {
-        "tests/integration/assistant/test_subjects.py::test_kind_names_carry_no_behaviour": "3b256b325f42b051"
+        "tests/integration/assistant/test_subjects.py::test_kind_names_carry_no_behaviour": "0de81143a0cfa888"
       },
       "text": "84ef5d4aade4e7d3"
     },
     "SBJ-002.a": {
       "tests": {
-        "tests/integration/web/test_assistant_pages.py::test_keys_are_listed": "9cb321e0f40a6570"
+        "tests/integration/web/test_assistant_pages.py::test_keys_are_listed": "47382c1a001118a6"
       },
-      "text": "ab12fd27b5bed1c5"
+      "text": "476247b03c70d4f2"
     },
     "SBJ-002.b": {
       "tests": {
@@ -3652,6 +3838,18 @@
       },
       "text": "58e8a8f28dff873e"
     },
+    "TDO-004.b": {
+      "tests": {
+        "tests/integration/test_archive.py::test_the_contract_is_shown_inline": "748cba404b479272"
+      },
+      "text": "d375f666e3e8b906"
+    },
+    "TDO-004.c": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_the_deadline_is_shown_inline": "a2c95180d7a91b4c"
+      },
+      "text": "566b9ee915b1b221"
+    },
     "TDO-005.a": {
       "tests": {
         "tests/integration/test_todos.py::test_dismissing_an_assistants_todo": "f3d8b72a05b1855a"
@@ -3663,6 +3861,90 @@
         "tests/integration/test_todos.py::test_editing_an_assistants_todo": "beb24658b5407d24"
       },
       "text": "96ead323a0d266b8"
+    },
+    "TDO-006.a": {
+      "tests": {
+        "tests/integration/test_todos.py::test_a_todo_with_a_lead_time": "6592e24b2e9707af"
+      },
+      "text": "0227091dd9ec3415"
+    },
+    "TDO-006.b": {
+      "tests": {
+        "tests/integration/test_todos.py::test_invalid_lead_times_are_refused": "d9bf51e812e909b9"
+      },
+      "text": "36094f90daee414f"
+    },
+    "TDO-007.a": {
+      "tests": {
+        "tests/integration/test_todos.py::test_marking_done_creates_the_next_one": "204917a6b910293a"
+      },
+      "text": "a5468a214c07e43d"
+    },
+    "TDO-007.b": {
+      "tests": {
+        "tests/integration/test_todos.py::test_the_day_of_the_month_is_kept": "eaf59dfb5ad61b47"
+      },
+      "text": "36b6c3f78582c0b3"
+    },
+    "TDO-008.a": {
+      "tests": {
+        "tests/integration/test_todos.py::test_dismissing_ends_the_series": "a4ff93d4ea48791b"
+      },
+      "text": "5746fc11b0e489f8"
+    },
+    "TDO-008.b": {
+      "tests": {
+        "tests/integration/test_todos.py::test_reopening_takes_back_the_next_one": "f6163c472b6e4d3c"
+      },
+      "text": "821ccce039952c9a"
+    },
+    "TSK-001.a": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_states_of_deadlines": "6d085f070d7eeb46"
+      },
+      "text": "8e3603d6ccff460a"
+    },
+    "TSK-001.b": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_kind_names_carry_no_behaviour": "b73e954781ff9d92"
+      },
+      "text": "4150e26a6b0b1e42"
+    },
+    "TSK-002.a": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_the_deadlines_page": "278636ef51e64875"
+      },
+      "text": "58b4d0e85eab3255"
+    },
+    "TSK-003.a": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_the_todo_is_created_once": "e8346d3a9b907c69"
+      },
+      "text": "a345fe845d7a7bfa"
+    },
+    "TSK-003.b": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_an_undone_deadline_todo_stays_undone": "b8d935953fc42630"
+      },
+      "text": "8fb44d50e84f43ee"
+    },
+    "TSK-004.a": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_titles_from_the_label_and_the_anchor": "b8fa24207eb0c89b"
+      },
+      "text": "4faeaa445365c9d1"
+    },
+    "TSK-005.a": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_renewing_settles_the_todo": "5c237a255d12ba11"
+      },
+      "text": "29b86d92dd101b53"
+    },
+    "TSK-005.b": {
+      "tests": {
+        "tests/integration/web/test_deadlines_calendar.py::test_undoing_reopens_it": "002ba90608b10a0d"
+      },
+      "text": "55408c727efdb2af"
     },
     "UIX-001.a": {
       "tests": {

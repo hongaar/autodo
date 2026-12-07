@@ -9,6 +9,9 @@
   <form method="post" action="/todos/{{ t.item_id }}" class="vstack" data-todo-edit>
     <label class="field-x"><span class="label-text">Title</span><input name="title" class="input wide" maxlength="200" required value="{{ t.title }}"></label>
     <label class="field-x"><span class="label-text">Due (optional)</span><input name="due" type="date" class="input w-44" value="{{ t.due.isoformat() if t.due else '' }}"></label>
+    {% set f = {"lead_days": t.lead_days if t.due else "", "repeat": t.repeat.unit.value if t.repeat else "", "every": t.repeat.every if t.repeat else 1} %}
+    <div class="row items-end flex-wrap">{% include "_todo_timing.html" %}</div>
+    {% if v.comes_up %}<p class="hint m-0" data-comes-up>Reminds you {{ t.lead_days }} day{{ "" if t.lead_days == 1 else "s" }} ahead, on {{ v.comes_up.isoformat() }}.</p>{% endif %}
     <label class="field-x"><span class="label-text">Notes</span><textarea name="notes" class="textarea wide" rows="3" maxlength="4000">{{ t.notes }}</textarea></label>
     <div class="row"><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
   </form>
@@ -29,6 +32,9 @@
   <p class="hint m-0">{{ f.sender }}{% if f.sent %} · {{ f.sent }}{% endif %} · {{ f.scope }}</p>
   {% elif f.item.kind == "document" %}
   <p class="m-0">{{ ui.icon("file-text") }} <a href="/documents/{{ f.item.id }}" data-followed-title>{{ f.item.title }}</a> <span class="chip">{{ f.scope }}</span></p>
+  <p class="hint m-0"><span data-followed-type>{{ f.doc_type }}</span>{% if f.sent %} · <span data-followed-date>{{ f.sent }}</span>{% endif %}</p>
+  {% elif f.item.kind == "fact" %}
+  <p class="m-0">{{ ui.icon("history") }} {% if f.anchor_id %}<a href="/subjects/{{ f.anchor_id }}" data-followed-anchor>{{ f.anchor }}</a>{% else %}<span data-followed-anchor>{{ f.anchor }}</span>{% endif %}: <a href="/items/{{ f.item.id }}" data-followed-title>{{ f.label }}</a>{% if f.value %} <span data-followed-date>{{ f.value }}</span>{% endif %} <span class="chip">{{ f.scope }}</span></p>
   {% else %}
   <p class="m-0"><a href="/items/{{ f.item.id }}" data-followed-title>{{ f.item.title }}</a> <span class="chip">{{ f.scope }}</span></p>
   {% endif %}

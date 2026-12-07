@@ -12,9 +12,8 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, overload
 
 from autodo import running_version
 from autodo.adapters.locks import job_lock
@@ -30,7 +29,7 @@ from autodo.adapters.storage.local_dir import DRIVER as LOCAL_DIR
 from autodo.adapters.storage.local_dir import LocalDir
 from autodo.core import auth
 from autodo.core.jobs import INTERRUPTED, JobFailed, JobOutcome, JobRunner
-from autodo.core.scheduler import INTERVALS, SWEEP_JOB
+from autodo.core.scheduler import DEADLINES_JOB, INTERVALS, SWEEP_JOB
 from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
 from autodo.ports.jobs import JobHistory
 from autodo.ports.lease import PermanentLease
@@ -43,19 +42,55 @@ if TYPE_CHECKING:
     from autodo.assistant import AssistantService
     from autodo.backups import BackupService
     from autodo.briefing import BriefingService
+    from autodo.calendar_feed import CalendarService
     from autodo.chat import ChatService
     from autodo.core.llm.evals import EvalSets
     from autodo.core.scopes.modules import Module
+    from autodo.deadlines import DeadlineService
     from autodo.llm import LlmService
     from autodo.mail import MailService
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
+    from autodo.ports.ocr import OcrEngine
     from autodo.ports.text import TextExtractor
     from autodo.scopes import ScopeService
     from autodo.subjects import SubjectService
     from autodo.todos import TodoService
 
 log = logging.getLogger(__name__)
+
+
+class service[T]:
+    """A service built once per instance, also when several threads ask at once.
+
+    ``functools.cached_property`` builds twice under a race: the scheduler's jobs and web
+    requests reach the same service together, and a second ``AssistantService`` registers its
+    modules again. The build runs under the instance's service lock (re-entrant, since one
+    service builds others).
+    """
+
+    def __init__(self, build: Callable[[Any], T]) -> None:
+        self.build = build
+        self.name = build.__name__
+
+    def __set_name__(self, owner: type, name: str) -> None:
+        self.name = name
+
+    @overload
+    def __get__(self, obj: None, owner: type | None = None) -> service[T]: ...
+    @overload
+    def __get__(self, obj: object, owner: type | None = None) -> T: ...
+    def __get__(self, obj: object | None, owner: type | None = None) -> T | service[T]:
+        if obj is None:
+            return self
+        found: dict[str, Any] = obj.__dict__
+        if self.name in found:
+            return found[self.name]
+        with found["_service_lock"]:
+            if self.name not in found:
+                found[self.name] = self.build(obj)
+            return found[self.name]
+
 
 Clock = Callable[[], datetime]
 LOGIN_KEY = "login:"
@@ -108,6 +143,8 @@ class Options:
     mail_source: MailSource | None = None
     """Reads mail servers; ``None`` means IMAP with the system's CAs (mail-source)."""
     text_extractor: TextExtractor | None = None
+    ocr_engine: OcrEngine | None = None
+    """Reads scans and photos; ``None`` means OCRmyPDF and Tesseract (ADR 0015)."""
     """Reads the text of filed files; ``None`` means PDFs with ``pypdf`` (documents/archive)."""
 
 
@@ -120,6 +157,7 @@ class Instance:
         self.sessions = Sessions(clock)
         self.lease = PermanentLease()
         self._lock = threading.RLock()
+        self._service_lock = threading.RLock()
         self._settings: InstanceSettings | None = load_settings(self.paths)
         self._backend: StorageBackend | None = None
         self._vault: Vault | None = None
@@ -394,13 +432,13 @@ class Instance:
         return False
 
     # ── jobs (JOB-001, JOB-005) ─────────────────────────────────────────────
-    @cached_property
+    @service
     def backups(self) -> BackupService:
         from autodo.backups import BackupService
 
         return BackupService(self)
 
-    @cached_property
+    @service
     def llm(self) -> LlmService:
         from autodo.adapters.llm.factory import SdkFactory
         from autodo.core.llm.evals import packaged_eval_set
@@ -414,51 +452,65 @@ class Instance:
             o.llm_rng,
         )
 
-    @cached_property
+    @service
     def mail(self) -> MailService:
         from autodo.adapters.mail.imap import ImapSource
         from autodo.mail import MailService
 
         return MailService(self, self.options.mail_source or ImapSource())
 
-    @cached_property
+    @service
     def todos(self) -> TodoService:
         from autodo.todos import TodoService
 
         return TodoService(self)
 
-    @cached_property
+    @service
+    def deadlines(self) -> DeadlineService:
+        from autodo.deadlines import DeadlineService
+
+        return DeadlineService(self)
+
+    @service
+    def calendar(self) -> CalendarService:
+        from autodo.calendar_feed import CalendarService
+
+        return CalendarService(self)
+
+    @service
     def archive(self) -> ArchiveService:
+        from autodo.adapters.ocr.ocrmypdf import OcrMyPdf
         from autodo.adapters.text.pdf import PdfText
         from autodo.archive import ArchiveService
 
-        return ArchiveService(self, self.options.text_extractor or PdfText())
+        o = self.options
+        return ArchiveService(self, o.text_extractor or PdfText(), o.ocr_engine or OcrMyPdf())
 
-    @cached_property
+    @service
     def scopes(self) -> ScopeService:
         from autodo.scopes import ScopeService
 
         return ScopeService(self)
 
-    @cached_property
+    @service
     def subjects(self) -> SubjectService:
         from autodo.subjects import SubjectService
 
         return SubjectService(self)
 
-    @cached_property
+    @service
     def assistant(self) -> AssistantService:
         from autodo.assistant import AssistantService
 
         return AssistantService(self)
 
-    @cached_property
+    @service
     def chat(self) -> ChatService:
         from autodo.chat import ChatService
 
         return ChatService(self)
 
-    @cached_property
+    @service
     def briefing(self) -> BriefingService:
         from autodo.briefing import BriefingService
 
@@ -489,6 +541,8 @@ class Instance:
             work = self.scopes.run_memory_update
         elif job == SWEEP_JOB:
             work = self.mail.sweep
+        elif job == DEADLINES_JOB:
+            work = self.deadlines.check
         else:
             work = self.backups.work(job)
 

@@ -5,12 +5,12 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Row, delete, insert, select, update
+from sqlalchemy import Row, delete, func, insert, select, update
 
 from autodo.adapters.sqlite import tables as t
-from autodo.ports.archive import Document, DocumentFields
+from autodo.ports.archive import Document, DocumentFields, Folder
 from autodo.ports.store import Attribution
-from autodo.ports.todos import Todo, TodoState
+from autodo.ports.todos import DEFAULT_LEAD_DAYS, Repeat, RepeatUnit, Todo, TodoState
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -32,6 +32,15 @@ def _iso(value: date | None) -> str | None:
     return None if value is None else value.isoformat()
 
 
+def _repeat(m: Any) -> Repeat | None:
+    start = _day(m["series_start"])
+    if m["repeat_unit"] is None or start is None:
+        return None
+    return Repeat(
+        RepeatUnit(str(m["repeat_unit"])), int(m["repeat_every"]), start, int(m["series_n"])
+    )
+
+
 def _todo(row: Row[Any]) -> Todo:
     m = row._mapping  # pyright: ignore[reportPrivateUsage]
     created = _dt(m["created_at"])
@@ -47,7 +56,22 @@ def _todo(row: Row[Any]) -> Todo:
         m["call_id"],
         created,
         _dt(m["closed_at"]),
+        int(m["lead_days"]),
+        _repeat(m),
+        m["next_todo"],
+        _dt(m["updated_at"]),
     )
+
+
+def _repeat_values(repeat: Repeat | None) -> dict[str, Any]:
+    if repeat is None:
+        return {"repeat_unit": None, "repeat_every": None, "series_start": None, "series_n": 0}
+    return {
+        "repeat_unit": repeat.unit.value,
+        "repeat_every": repeat.every,
+        "series_start": repeat.start.isoformat(),
+        "series_n": repeat.n,
+    }
 
 
 def _document(row: Row[Any]) -> Document:
@@ -74,7 +98,18 @@ def _document(row: Row[Any]) -> Document:
         m["call_id"],
         m["model"],
         created,
+        m["folder_id"],
+        m["ocr_sha"],
     )
+
+
+def _new_id(result: Any) -> int:
+    return int(result.inserted_primary_key[0])
+
+
+def _folder(row: Row[Any]) -> Folder:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return Folder(int(m["id"]), int(m["scope_id"]), m["parent_id"], m["name"], m["subject_id"])
 
 
 class FollowupStoreMixin:
@@ -101,6 +136,8 @@ class FollowupStoreMixin:
         source: str,
         call_id: str | None,
         by: Attribution,
+        lead_days: int = DEFAULT_LEAD_DAYS,
+        repeat: Repeat | None = None,
     ) -> None:
         self.c.execute(
             insert(t.todo).values(
@@ -113,6 +150,8 @@ class FollowupStoreMixin:
                 call_id=call_id,
                 updated_at=_ts(by.at),
                 updated_by=by.actor,
+                lead_days=lead_days,
+                **_repeat_values(repeat),
             )
         )
 
@@ -127,7 +166,14 @@ class FollowupStoreMixin:
         return [_todo(r) for r in self.c.execute(query.order_by(t.todo.c.item_id))]
 
     def edit_todo(
-        self, item_id: int, title: str, notes: str | None, due: date | None, by: Attribution
+        self,
+        item_id: int,
+        title: str,
+        notes: str | None,
+        due: date | None,
+        by: Attribution,
+        lead_days: int = DEFAULT_LEAD_DAYS,
+        repeat: Repeat | None = None,
     ) -> None:
         self.c.execute(
             update(t.todo)
@@ -138,6 +184,8 @@ class FollowupStoreMixin:
                 due=_iso(due),
                 updated_at=_ts(by.at),
                 updated_by=by.actor,
+                lead_days=lead_days,
+                **_repeat_values(repeat),
             )
         )
         self.c.execute(update(t.item).where(t.item.c.id == item_id).values(title=title))
@@ -153,6 +201,75 @@ class FollowupStoreMixin:
                 updated_at=_ts(by.at),
                 updated_by=by.actor,
             )
+        )
+
+    def set_next_todo(self, item_id: int, next_todo: int | None) -> None:
+        self.c.execute(
+            update(t.todo).where(t.todo.c.item_id == item_id).values(next_todo=next_todo)
+        )
+
+    # ── deadline todos (TSK-003) ────────────────────────────────────────────
+    def deadline_todos(self) -> dict[int, int | None]:
+        """Every fact that got a deadline todo, with that todo (``None`` once it is gone)."""
+        rows = self.c.execute(select(t.deadline_todo.c.fact_id, t.deadline_todo.c.todo_id))
+        return {int(r[0]): r[1] for r in rows}
+
+    def add_deadline_todo(
+        self, fact_id: int, todo_id: int | None, action_id: int | None, at: datetime
+    ) -> None:
+        self.c.execute(
+            insert(t.deadline_todo).values(
+                fact_id=fact_id, todo_id=todo_id, action_id=action_id, created_at=_ts(at)
+            )
+        )
+
+    def settled_deadlines(self) -> set[int]:
+        """The facts whose deadline todo was already settled once (TSK-005)."""
+        d = t.deadline_todo
+        rows = self.c.execute(select(d.c.fact_id).where(d.c.settled_action_id.is_not(None)))
+        return {int(r[0]) for r in rows}
+
+    def settle_deadline(self, fact_id: int, action_id: int) -> None:
+        self.c.execute(
+            update(t.deadline_todo)
+            .where(t.deadline_todo.c.fact_id == fact_id)
+            .values(settled_action_id=action_id)
+        )
+
+    # ── calendar feeds (CAL-001, CAL-002) ───────────────────────────────────
+    def calendar_feed(self, user: str) -> Row[Any] | None:
+        return self.c.execute(
+            select(t.calendar_feed).where(t.calendar_feed.c.user_name == user)
+        ).first()
+
+    def calendar_feed_by_hash(self, token_hash: str) -> Row[Any] | None:
+        return self.c.execute(
+            select(t.calendar_feed).where(t.calendar_feed.c.token_hash == token_hash)
+        ).first()
+
+    def set_calendar_feed(
+        self, user: str, token_hash: str | None, scope_ids: str | None, at: datetime
+    ) -> None:
+        self.c.execute(delete(t.calendar_feed).where(t.calendar_feed.c.user_name == user))
+        if token_hash is not None:
+            self.c.execute(
+                insert(t.calendar_feed).values(
+                    user_name=user, token_hash=token_hash, scope_ids=scope_ids, created_at=_ts(at)
+                )
+            )
+
+    def set_calendar_scopes(self, user: str, scope_ids: str | None) -> None:
+        self.c.execute(
+            update(t.calendar_feed)
+            .where(t.calendar_feed.c.user_name == user)
+            .values(scope_ids=scope_ids)
+        )
+
+    def calendar_fetched(self, user: str, at: datetime, client: str | None) -> None:
+        self.c.execute(
+            update(t.calendar_feed)
+            .where(t.calendar_feed.c.user_name == user)
+            .values(last_fetch_at=_ts(at), last_fetch_client=client)
         )
 
     # ── documents (ARC) ─────────────────────────────────────────────────────
@@ -177,9 +294,13 @@ class FollowupStoreMixin:
         call_id: str | None,
         model: str | None,
         by: Attribution,
+        folder_id: int | None = None,
+        ocr_sha: str | None = None,
     ) -> None:
         self.c.execute(
             insert(t.document).values(
+                folder_id=folder_id,
+                ocr_sha=ocr_sha,
                 item_id=item_id,
                 title=fields.title,
                 doc_type=fields.doc_type,
@@ -266,6 +387,94 @@ class FollowupStoreMixin:
             select(t.document.c.fact_item).where(t.document.c.item_id == item_id)
         ).first()
         return None if row is None or row[0] is None else int(row[0])
+
+    # ── folders (ARC-006) ───────────────────────────────────────────────────
+    def folders(self, scope_id: int) -> list[Folder]:
+        rows = self.c.execute(
+            select(t.folder).where(t.folder.c.scope_id == scope_id).order_by(t.folder.c.id)
+        )
+        return [_folder(r) for r in rows]
+
+    def get_folder(self, folder_id: int) -> Folder | None:
+        row = self.c.execute(select(t.folder).where(t.folder.c.id == folder_id)).first()
+        return None if row is None else _folder(row)
+
+    def add_folder(
+        self,
+        scope_id: int,
+        parent_id: int | None,
+        name: str | None,
+        subject_id: int | None,
+        by: Attribution,
+    ) -> int:
+        result = self.c.execute(
+            insert(t.folder).values(
+                scope_id=scope_id,
+                parent_id=parent_id,
+                name=name,
+                subject_id=subject_id,
+                created_at=_ts(by.at),
+                created_by=by.actor,
+            )
+        )
+        return _new_id(result)
+
+    def rename_folder(self, folder_id: int, name: str) -> None:
+        self.c.execute(update(t.folder).where(t.folder.c.id == folder_id).values(name=name))
+
+    def move_folder(self, folder_id: int, parent_id: int | None) -> None:
+        self.c.execute(
+            update(t.folder).where(t.folder.c.id == folder_id).values(parent_id=parent_id)
+        )
+
+    def remove_folders(self, folder_ids: list[int]) -> None:
+        """Remove folders, deepest first; their documents go back to the root."""
+        if not folder_ids:
+            return
+        self.c.execute(
+            update(t.document).where(t.document.c.folder_id.in_(folder_ids)).values(folder_id=None)
+        )
+        for folder_id in reversed(folder_ids):
+            self.c.execute(delete(t.folder).where(t.folder.c.id == folder_id))
+
+    def folder_documents(self, folder_id: int) -> int:
+        """How many listed documents sit directly in the folder."""
+        query = (
+            select(func.count())
+            .select_from(t.document)
+            .join(t.item, t.item.c.id == t.document.c.item_id)
+            .where(t.document.c.folder_id == folder_id, t.item.c.deleted_at.is_(None))
+        )
+        return int(self.c.execute(query).scalar_one())
+
+    def set_document_folder(self, item_id: int, folder_id: int | None) -> None:
+        self.c.execute(
+            update(t.document).where(t.document.c.item_id == item_id).values(folder_id=folder_id)
+        )
+
+    def supersedes_pairs(self) -> list[tuple[int, int]]:
+        """``(newer, older)`` for every ``supersedes`` link between listed documents (ARC-011)."""
+        newer, older = t.item.alias("newer"), t.item.alias("older")
+        k = t.link.c
+        rows = self.c.execute(
+            select(k.from_item, k.to_item)
+            .join(newer, newer.c.id == k.from_item)
+            .join(older, older.c.id == k.to_item)
+            .where(
+                k.type == "supersedes",
+                newer.c.deleted_at.is_(None),
+                older.c.deleted_at.is_(None),
+            )
+            .order_by(k.id)
+        )
+        return [(int(r[0]), int(r[1])) for r in rows]
+
+    def set_fact_replaced(self, item_id: int, replaced_by: int | None) -> None:
+        self.c.execute(
+            update(t.memory_fact)
+            .where(t.memory_fact.c.item_id == item_id)
+            .values(replaced_by=replaced_by)
+        )
 
     def remove_document(self, item_id: int) -> None:
         """The row goes, so the file can be filed again; the item stays soft-deleted (ARC-002.b)."""

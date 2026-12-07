@@ -109,8 +109,8 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
 | `LlmProvider` | `openai_compatible` (OpenAI, Ollama, LM Studio, OpenRouter, Mistral, vLLM), `anthropic`, `fake`, `record_replay` (step 2); each behind a host-guarded HTTP client |
 | `MailSource` / mailbox actions | `imap` (Proton Bridge first), later `gmail_api`, `msgraph` |
 | `SourceAdapter` (files, APIs) | file inbox, `abn_amro_camt053` (returns in step 7), bank APIs later |
-| `CalendarSink` | `ics_feed` (LAN) |
-| `OcrEngine` | `ocrmypdf` |
+| `CalendarSink` | `ics_feed`: a personal feed URL per user on the app's own HTTPS server (localhost, LAN when enabled), and a download (step 6) |
+| `OcrEngine` | `ocrmypdf` (the Debian package, run as a command; ADR 0015) |
 | `BackupTarget` | `restic` (any restic backend, or a folder in a sync folder) |
 | `SecretStore` | `vault` (ADR 0006) |
 | `Scheduler` | `in_process` |

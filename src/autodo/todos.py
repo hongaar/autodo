@@ -21,15 +21,20 @@ from autodo.core.scopes.modules import Module
 from autodo.core.todos import rules
 from autodo.core.todos.rules import (
     CREATE,
+    DONE,
     FOLLOWS_UP,
     TODO_KIND,
     TodoRejected,
+    check_every,
+    check_lead,
     check_notes,
+    check_repeat,
     check_title,
+    nth_due,
     parse_due,
 )
 from autodo.ports.scopes import Item, Outcome
-from autodo.ports.todos import Todo, TodoState
+from autodo.ports.todos import DEFAULT_LEAD_DAYS, Repeat, RepeatUnit, Todo, TodoState
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -54,6 +59,47 @@ class Followed:
     scope: str
     sender: str | None = None
     sent: str | None = None
+    doc_type: str | None = None
+    anchor: str | None = None
+    """For a fact: its subject's or scope's name."""
+    anchor_id: int | None = None
+    """For a fact about a subject: the subject."""
+    label: str | None = None
+    """For a fact: its key's label, or the key."""
+    value: str | None = None
+    """For a fact with a date: the date; never the value of a sensitive fact."""
+
+
+@dataclass(frozen=True, slots=True)
+class TodoInput:
+    """What a user enters for a todo, checked (TDO-001, TDO-006, TDO-007)."""
+
+    title: str
+    due: date | None
+    notes: str | None
+    lead_days: int
+    unit: RepeatUnit | None
+    every: int
+
+
+def check_input(
+    title: str,
+    due: str,
+    notes: str,
+    lead: str | int | None,
+    unit: str | None,
+    every: str | int | None,
+) -> TodoInput:
+    try:
+        clean = check_title(title)
+        when = parse_due(due)
+        text = check_notes(notes)
+        days = check_lead(lead, when)
+        repeat = check_repeat(unit, every, when)
+        times = check_every(every) if repeat is not None else 1
+    except TodoRejected as exc:
+        raise ActionRefused(str(exc)) from None
+    return TodoInput(clean, when, text, days, repeat, times)
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +108,7 @@ class TodoView:
     scope: str
     followed: list[Followed]
     overdue: bool
+    comes_up: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,22 +183,57 @@ class TodoService:
                 other = session.get_item(link.to_item)
                 if other is None or other.deleted_at is not None:
                     continue
-                mail = session.get_mail(other.id) if other.kind == "mail" else None
-                if mail is not None:
-                    when = mail.sent_at or mail.internal_date
-                    followed.append(
-                        Followed(
-                            other,
-                            names.get(other.scope_id, "?"),
-                            mail.sender,
-                            when.date().isoformat() if when else None,
-                        )
-                    )
-                else:
-                    followed.append(Followed(other, names.get(other.scope_id, "?")))
+                followed.append(self._followed(session, other, names))
         return TodoView(
-            found, names.get(found.scope_id, "?"), followed, rules.overdue(found, self.today())
+            found,
+            names.get(found.scope_id, "?"),
+            followed,
+            rules.overdue(found, self.today()),
+            rules.comes_up(found),
         )
+
+    def _followed(self, session: SqliteSession, other: Item, names: Mapping[int, str]) -> Followed:
+        """How a followed item is shown inline: mail, document or fact (TDO-004)."""
+        scope = names.get(other.scope_id, "?")
+        if other.kind == "mail":
+            mail = session.get_mail(other.id)
+            if mail is not None:
+                when = mail.sent_at or mail.internal_date
+                return Followed(
+                    other, scope, mail.sender, when.date().isoformat() if when else None
+                )
+        if other.kind == "document":
+            doc = session.get_document(other.id)
+            if doc is not None:
+                return Followed(
+                    other,
+                    scope,
+                    doc_type=doc.doc_type,
+                    sent=doc.date.isoformat() if doc.date else None,
+                )
+        if other.kind == "fact":
+            fact = session.get_fact(other.id)
+            if fact is not None:
+                return self._fact_followed(session, other, fact, scope, names)
+        return Followed(other, scope)
+
+    def _fact_followed(
+        self, session: SqliteSession, other: Item, fact: Any, scope: str, names: Mapping[int, str]
+    ) -> Followed:
+        from autodo.ports.scopes import SUBJECT_ANCHOR
+
+        key = self.instance.assistant.keys.get(fact.fact_key or "")
+        label = (key.label or key.name) if key is not None else fact.fact_key
+        anchor_id: int | None = None
+        if fact.anchor_kind == SUBJECT_ANCHOR:
+            subject = session.get_item(fact.anchor_id)
+            anchor, anchor_id = (subject.title if subject else "?"), fact.anchor_id
+        else:
+            anchor = names.get(fact.anchor_id, scope)
+        shown = None
+        if key is not None and key.value_type.value == "date" and not fact.sensitive:
+            shown = fact.value
+        return Followed(other, scope, anchor=anchor, anchor_id=anchor_id, label=label, value=shown)
 
     def following(self, item_id: int) -> list[Todo]:
         """The live todos that follow up ``item_id`` (MTR-012)."""
@@ -173,34 +255,65 @@ class TodoService:
             ]
 
     # ── users' changes (TDO-001, TDO-002, TDO-005) ──────────────────────────
-    def add(self, by: str, scope_id: int, title: str, due: str = "", notes: str = "") -> int:
-        try:
-            clean = check_title(title)
-            when = parse_due(due)
-            text = check_notes(notes)
-        except TodoRejected as exc:
-            raise ActionRefused(str(exc)) from None
+    def add(
+        self,
+        by: str,
+        scope_id: int,
+        title: str,
+        due: str = "",
+        notes: str = "",
+        lead: str | int | None = None,
+        repeat: str | None = None,
+        every: str | int | None = None,
+    ) -> int:
+        new = check_input(title, due, notes, lead, repeat, every)
         self.instance.scopes.scope(scope_id)
         at = self._at(f"user:{by}")
+        series = (
+            Repeat(new.unit, new.every, new.due)
+            if new.unit is not None and new.due is not None
+            else None
+        )
         with self._session() as session:
-            item_id = session.add_item(scope_id, TODO_KIND, clean, USER, at.actor, at)
-            session.add_todo(item_id, clean, text, when, USER, None, at)
-            session.add_event(at, "todo", f"{by} added the todo “{clean}”", str(item_id))
+            item_id = session.add_item(scope_id, TODO_KIND, new.title, USER, at.actor, at)
+            session.add_todo(
+                item_id, new.title, new.notes, new.due, USER, None, at, new.lead_days, series
+            )
+            session.add_event(at, "todo", f"{by} added the todo “{new.title}”", str(item_id))
         return item_id
 
-    def edit(self, by: str, item_id: int, title: str, due: str = "", notes: str = "") -> None:
+    def edit(
+        self,
+        by: str,
+        item_id: int,
+        title: str,
+        due: str = "",
+        notes: str = "",
+        lead: str | int | None = None,
+        repeat: str | None = None,
+        every: str | int | None = None,
+    ) -> None:
         found = self.todo(item_id)
-        try:
-            clean = check_title(title)
-            when = parse_due(due)
-            text = check_notes(notes)
-        except TodoRejected as exc:
-            raise ActionRefused(str(exc)) from None
-        if (clean, when, text) == (found.title, found.due, found.notes):
+        new = check_input(title, due, notes, lead, repeat, every)
+        clean, when, text = new.title, new.due, new.notes
+        series = found.repeat
+        old_rule = (series.unit, series.every) if series is not None else None
+        new_rule = (new.unit, new.every) if new.unit is not None else None
+        if new_rule is None or when is None:
+            series = None
+        elif old_rule != new_rule or when != found.due or series is None:
+            series = Repeat(new_rule[0], new_rule[1], when)
+        if (clean, when, text, new.lead_days, series) == (
+            found.title,
+            found.due,
+            found.notes,
+            found.lead_days,
+            found.repeat,
+        ):
             return
         at = self._at(f"user:{by}")
         with self._session() as session:
-            session.edit_todo(item_id, clean, text, when, at)
+            session.edit_todo(item_id, clean, text, when, at, new.lead_days, series)
             session.add_event(
                 at,
                 "todo",
@@ -218,12 +331,70 @@ class TodoService:
         at = self._at(f"user:{by}")
         words = {TodoState.DONE: "marked done", TodoState.OPEN: "reopened"}
         with self._session() as session:
-            session.set_todo_state(item_id, state, at)
+            self.change_state(session, found, state, at)
             word = words.get(state, "dismissed")
             session.add_event(at, "todo", f"{by} {word} the todo “{found.title}”", str(item_id))
             if state is TodoState.DISMISSED:
                 self._corrected(session, found, by, at, Outcome.REJECTED, None)
         self._tell(item_id, state is not TodoState.OPEN)
+
+    def change_state(
+        self, session: SqliteSession, found: Todo, state: TodoState, at: Attribution
+    ) -> None:
+        """Change a todo's state and keep its series going or take it back (TDO-007, TDO-008)."""
+        session.set_todo_state(found.item_id, state, at)
+        if state is TodoState.DONE and found.repeat is not None:
+            self._next(session, found, at)
+        elif state is TodoState.OPEN and found.next_todo is not None:
+            self._take_back(session, found, at)
+
+    def _next(self, session: SqliteSession, found: Todo, at: Attribution) -> None:
+        """Marking a repeating todo done creates the next todo of its series (TDO-007)."""
+        assert found.repeat is not None  # noqa: S101 - only called for a repeating todo
+        n = found.repeat.n + 1
+        due = nth_due(found.repeat, n)
+        series = Repeat(found.repeat.unit, found.repeat.every, found.repeat.start, n)
+        item_id = session.add_item(
+            found.scope_id, TODO_KIND, found.title, found.source, at.actor, at
+        )
+        session.add_todo(
+            item_id,
+            found.title,
+            found.notes,
+            due,
+            found.source,
+            found.call_id,
+            at,
+            found.lead_days,
+            series,
+        )
+        for link in session.links_of(found.item_id):
+            if link.type == FOLLOWS_UP and link.from_item == found.item_id:
+                session.add_link(item_id, link.to_item, FOLLOWS_UP, 1000, CONFIRMED, at)
+        session.set_next_todo(found.item_id, item_id)
+        session.add_event(
+            at, "todo", f"the next “{found.title}” is due {due.isoformat()}", str(item_id)
+        )
+
+    def _take_back(self, session: SqliteSession, found: Todo, at: Attribution) -> None:
+        """Reopening removes the next todo of the series if no one touched it (TDO-008)."""
+        assert found.next_todo is not None  # noqa: S101 - only called with a next todo
+        following = session.get_todo(found.next_todo)
+        session.set_next_todo(found.item_id, None)
+        if following is None or following.state is not TodoState.OPEN:
+            return
+        if following.updated_at is not None and following.updated_at != following.created_at:
+            return
+        for link in session.links_of(following.item_id):
+            session.remove_link(link.id)
+        session.delete_item(following.item_id, at.at)
+        session.add_event(
+            at,
+            "todo",
+            f"the next “{following.title}”, due "
+            f"{following.due.isoformat() if following.due else 'none'}, was taken back",
+            str(following.item_id),
+        )
 
     def _corrected(
         self,
@@ -268,7 +439,7 @@ class TodoService:
         return Module(
             "todos",
             DESCRIPTION,
-            tools=(self._tool(),),
+            tools=(self._tool(), self._done_tool()),
             link_types=(
                 LinkType(FOLLOWS_UP, "The todo follows up the other item.", (TODO_KIND,), None),
             ),
@@ -281,16 +452,19 @@ class TodoService:
             title = check_title(str(inputs["title"]))
             due = parse_due(str(inputs.get("due") or ""))
             notes = check_notes(str(inputs.get("notes") or ""))
+            lead = check_lead(inputs.get("lead_days"), due) if due else DEFAULT_LEAD_DAYS
         except TodoRejected as exc:
             raise ActionRefused(str(exc)) from None
         source = str(inputs.get("source") or USER)
         call_id = inputs.get("call_id")
         item_id = session.add_item(call.scope_id, TODO_KIND, title, source, call.actor, call.at)
         session.add_todo(
-            item_id, title, notes, due, source, str(call_id) if call_id else None, call.at
+            item_id, title, notes, due, source, str(call_id) if call_id else None, call.at, lead
         )
-        target = inputs.get("follows_up")
-        if isinstance(target, int):
+        raw: object = inputs.get("follows_up")
+        many: list[object] = list(raw) if isinstance(raw, list) else [raw]  # pyright: ignore[reportUnknownArgumentType]
+        targets = [t for t in many if isinstance(t, int)]
+        for target in targets:
             other = session.get_item(target)
             if other is None or other.deleted_at is not None:
                 raise ActionRefused("there is no such item to follow up")
@@ -310,6 +484,49 @@ class TodoService:
             session.remove_link(link.id)
         session.delete_item(item_id, call.at.at)
 
+    def _mark_done(self, call: Call) -> dict[str, Any]:
+        """``todo.done``: an open todo becomes done (TSK-005)."""
+        session: SqliteSession = call.session
+        found = session.get_todo(int(call.inputs["todo_id"]))
+        if found is None:
+            raise ActionRefused("there is no such todo")
+        if found.state is not TodoState.OPEN:
+            raise ActionRefused("the todo is not open")
+        self.change_state(session, found, TodoState.DONE, call.at)
+        return {"item_id": found.item_id, "todo_id": found.item_id}
+
+    def _reopen(self, call: Call, result: Mapping[str, Any]) -> None:
+        session: SqliteSession = call.session
+        found = session.get_todo(int(result["todo_id"]))
+        if found is not None and found.state is TodoState.DONE:
+            self.change_state(session, found, TodoState.OPEN, call.at)
+
+    def _done_still_applies(self, call: Call) -> str | None:
+        with self._session() as session:
+            found = session.get_todo(int(call.inputs["todo_id"]))
+        if found is None or found.state is not TodoState.OPEN:
+            return "the todo is no longer open"
+        return None
+
+    def _done_tool(self) -> Tool:
+        return Tool(
+            DONE,
+            "Marks an open todo done.",
+            {
+                "type": "object",
+                "properties": {"todo_id": {"type": "integer"}},
+                "required": ["todo_id"],
+                "additionalProperties": False,
+            },
+            Kind.ACT,
+            self._mark_done,
+            effect=Effect.INTERNAL,
+            default_level=Level.ACT_WITH_UNDO,
+            inverse=self._reopen,
+            describe=lambda call: f"Mark todo {call.inputs.get('todo_id')} done",
+            still_applies=self._done_still_applies,
+        )
+
     @staticmethod
     def _describe(call: Call) -> str:
         due = call.inputs.get("due")
@@ -325,7 +542,13 @@ class TodoService:
                     "title": {"type": "string", "minLength": 1, "maxLength": rules.TITLE_MAX},
                     "due": {"type": "string"},
                     "notes": {"type": "string"},
-                    "follows_up": {"type": "integer"},
+                    "lead_days": {"type": "integer", "minimum": 0, "maximum": rules.LEAD_MAX},
+                    "follows_up": {
+                        "anyOf": [
+                            {"type": "integer"},
+                            {"type": "array", "items": {"type": "integer"}, "maxItems": 5},
+                        ]
+                    },
                     "source": {"type": "string"},
                     "call_id": {"type": "string"},
                 },

@@ -33,7 +33,7 @@ TEXT_LIMIT = 4000
 BODY_KEY = "body"
 CONTRACT_END = "contract.end_date"
 CONTRACT_LEAD_DAYS = 60
-RENEWAL_TITLE = "Decide on renewal: {title}"
+RENEWAL_LABEL = "Decide on renewal"
 AMOUNT = re.compile(r"^\d{1,12}(\.\d{1,2})?$")
 CURRENCY = re.compile(r"^[A-Z]{3}$")
 TITLE_MAX = 200
@@ -45,7 +45,13 @@ class FieldRejected(Exception):
     """A field value that breaks ARC-001. The message names the field and is user-facing."""
 
 
-CONTRACT_KEY = FactKey(CONTRACT_END, ValueType.DATE, lead_days=CONTRACT_LEAD_DAYS, module="archive")
+CONTRACT_KEY = FactKey(
+    CONTRACT_END,
+    ValueType.DATE,
+    lead_days=CONTRACT_LEAD_DAYS,
+    module="archive",
+    label=RENEWAL_LABEL,
+)
 
 
 def minor_units(amount: str, currency: str) -> int:
@@ -121,6 +127,10 @@ def fields_dict(f: DocumentFields) -> dict[str, Any]:
 class Extracted:
     fields: DocumentFields
     review: str | None
+    folder: str = ""
+    """The answered folder path, resolved against the tree when filed (ARC-008)."""
+    supersedes: int | None = None
+    """The earlier document the answer says this one supersedes (ARC-011)."""
 
 
 def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
@@ -129,9 +139,12 @@ def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
     if confidence < threshold_pm:
         return Extracted(DocumentFields(), LOW_CONFIDENCE)
     try:
-        return Extracted(check_fields(output), None)
+        found = check_fields(output)
     except FieldRejected as exc:
         return Extracted(DocumentFields(), str(exc))
+    raw = output.get("supersedes")
+    supersedes = raw if isinstance(raw, int) and not isinstance(raw, bool) else None
+    return Extracted(found, None, str(output.get("folder") or "")[:400], supersedes)
 
 
 _SUMMARY = {
@@ -155,7 +168,11 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
         "statement, policy, letter or other. Give a short title, its date (YYYY-MM-DD), the "
         "counterparty (the company or person it is from), the amount as a decimal like 123.45 "
         "with a three-letter currency for invoices and receipts, and for contracts the date the "
-        "contract ends or renews. Leave a field empty when the document doesn't say."
+        "contract ends or renews. Leave a field empty when the document doesn't say. "
+        "Choose the folder it belongs in from `folders` (paths like `Insurance / Car`); you may "
+        "name one new folder under an existing one, or leave it empty. When the document "
+        "replaces one of the `earlier` documents (a renewed contract or policy, a newer "
+        "version), give that document's id as `supersedes`."
     ),
     input_schema={
         "type": "object",
@@ -171,6 +188,20 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
                 "required": ["name", "type", "text"],
             },
             "scope_context": {"type": "string"},
+            "folders": {"type": "array", "items": {"type": "string"}},
+            "earlier": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "integer"},
+                        "title": {"type": "string"},
+                        "type": {"type": "string"},
+                        "date": {"type": "string"},
+                    },
+                    "required": ["id", "title", "type", "date"],
+                },
+            },
         },
         "required": ["source", "file", "scope_context"],
         "additionalProperties": False,
@@ -184,6 +215,8 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
             "amount": {"type": "string"},
             "currency": {"type": "string"},
             "end_date": {"type": "string"},
+            "folder": {"type": "string"},
+            "supersedes": {"type": "integer"},
         },
         ["type", "title"],
     ),
@@ -194,5 +227,47 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
     context_tokens=2000,
     min_quality_pm=800,
     eval_fields=("type", "amount", "currency", "end_date"),
-    correction_fields=("type", "title", "date", "counterparty", "amount", "currency", "end_date"),
+    correction_fields=(
+        "type",
+        "title",
+        "date",
+        "counterparty",
+        "amount",
+        "currency",
+        "end_date",
+        "folder",
+    ),
+)
+
+TAXONOMY_MIN, TAXONOMY_MAX = 3, 12
+
+ARCHIVE_TAXONOMY = Workload(
+    name="archive.taxonomy",
+    description="Proposes the top-level folders of an area's archive when it has none yet.",
+    instructions=(
+        "An area of someone's admin is about to get its first filed document, and its archive "
+        "has no folders yet. Propose 3 to 12 short top-level folder names that suit what the "
+        "area is about, as described in `scope_context`. Use plain names without slashes, "
+        "in the language of the description. The document types it will hold are listed in "
+        "`types`."
+    ),
+    input_schema={
+        "type": "object",
+        "properties": {
+            "scope_context": {"type": "string"},
+            "types": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["scope_context", "types"],
+        "additionalProperties": False,
+    },
+    output_schema=confidence_schema(
+        {"folders": {"type": "array", "items": {"type": "string"}}}, ["folders"]
+    ),
+    profile=Profile.IDENTIFIERS_AND_ENTITIES,
+    default_policy=Policy(
+        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.SEND
+    ),
+    context_tokens=1000,
+    min_quality_pm=800,
+    eval_fields=("folders",),
 )

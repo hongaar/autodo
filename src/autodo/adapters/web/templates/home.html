@@ -100,7 +100,7 @@
     {% if row.todo is defined %}
     <li class="deadline list-row-x" data-deadline="todo" data-todo="{{ row.todo.item_id }}" data-overdue="{{ row.overdue|lower }}"><span class="grow">{{ ui.icon("list-checks") }} <a href="/todos/{{ row.todo.item_id }}">{{ row.todo.title }}</a></span> <span>{{ row.todo.due.isoformat() }}</span>{% if row.overdue %} {{ ui.status("fail", "Overdue") }}{% endif %} <span class="chip">{{ row.scope }}</span></li>
     {% else %}{% set d = row.deadline %}
-    <li class="deadline list-row-x" data-deadline="fact" data-overdue="{{ d.overdue|lower }}"><span class="grow">{% if d.subject_id %}<a href="/subjects/{{ d.subject_id }}">{{ d.subject_name }}</a>{% else %}{{ d.subject_name }}{% endif %}: {{ d.key }}</span> <span>{{ d.due.isoformat() }}</span>{% if d.overdue %} {{ ui.status("fail", "Overdue") }}{% endif %} <span class="chip">{{ row.scope }}</span></li>
+    <li class="deadline list-row-x" data-deadline="fact" data-overdue="{{ d.overdue|lower }}"><span class="grow">{% if d.subject_id %}<a href="/subjects/{{ d.subject_id }}">{{ d.subject_name }}</a>{% else %}{{ d.subject_name }}{% endif %}: {{ d.label }}</span> <span>{{ d.due.isoformat() }}</span>{% if d.overdue %} {{ ui.status("fail", "Overdue") }}{% endif %} <span class="chip">{{ row.scope }}</span></li>
     {% endif %}
   {% if loop.last %}</ul>{% endif %}{% endfor %}
 </div></section>

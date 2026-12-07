@@ -762,9 +762,40 @@ todo = Table(
     Column("closed_at", Text),
     Column("updated_at", Text, nullable=False),
     Column("updated_by", Text, nullable=False),
+    Column("lead_days", Integer, nullable=False, server_default=text("7")),
+    Column("repeat_unit", Text),
+    Column("repeat_every", Integer),
+    Column("series_start", Text),
+    Column("series_n", Integer, nullable=False, server_default=text("0")),
+    Column("next_todo", Integer),
     sqlite_strict=True,
 )
 Index("ix_todo_state_due", todo.c.state, todo.c.due)
+
+# ── deadlines and calendar feeds (todos-deadlines) ──────────────────────────
+deadline_todo = Table(
+    "deadline_todo",
+    metadata,
+    Column("fact_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("todo_id", Integer),
+    Column("action_id", Integer),
+    Column("settled_action_id", Integer),
+    Column("created_at", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+calendar_feed = Table(
+    "calendar_feed",
+    metadata,
+    Column("user_name", Text, primary_key=True),
+    Column("token_hash", Text, nullable=False),
+    Column("scope_ids", Text),
+    Column("created_at", Text, nullable=False),
+    Column("last_fetch_at", Text),
+    Column("last_fetch_client", Text),
+    sqlite_strict=True,
+)
+Index("ux_calendar_feed_token", calendar_feed.c.token_hash, unique=True)
 
 document = Table(
     "document",
@@ -789,6 +820,23 @@ document = Table(
     Column("fact_item", Integer, ForeignKey("item.id")),
     Column("updated_at", Text, nullable=False),
     Column("updated_by", Text, nullable=False),
+    Column("folder_id", Integer),
+    Column("ocr_sha", Text),
     sqlite_strict=True,
 )
 Index("ux_document_file", document.c.source_item, document.c.file_key, unique=True)
+
+folder = Table(
+    "folder",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("parent_id", Integer, ForeignKey("folder.id")),
+    Column("name", Text),
+    Column("subject_id", Integer, ForeignKey("item.id")),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_folder_scope", folder.c.scope_id)
+Index("ux_folder_subject", folder.c.scope_id, folder.c.subject_id, unique=True)

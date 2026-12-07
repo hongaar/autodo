@@ -92,8 +92,9 @@ def test_the_models_get_the_summary_only(t: Triaged) -> None:
     assert mail["text"] == "a" * 2000
     assert mail["attachments"] == [{"name": "invoice-2027-001.pdf", "type": "application/pdf"}]
     sent = "\n".join(r.input_json for r in t.rig.factory.models["local-a"].received)
-    # scope.assign, mail.triage and filing the PDF (MTR-011): none gets more than the summary
-    assert len(t.rig.factory.models["local-a"].received) == 3
+    # scope.assign, mail.triage, the archive's first folders (ARC-007) and filing the PDF
+    # (MTR-011): none gets more than the summary
+    assert len(t.rig.factory.models["local-a"].received) == 4
     for absent in ("BEYOND", "<img", "<html", "tracker.example.com", "synthetic-attachment"):
         assert absent not in sent
     assert "invoice-2027-001.pdf" in sent

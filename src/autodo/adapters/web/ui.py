@@ -247,6 +247,7 @@ _SIDEBAR_PREFIXES = {
     "/proposals": "proposals",
     "/mail": "mail",
     "/todos": "todos",
+    "/deadlines": "todos",
     "/documents": "documents",
     "/subjects": "subjects",
     "/items": "subjects",
@@ -389,9 +390,14 @@ WORKLOAD_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Answer in chat",
         "Answers your messages in chat, and acts only within what the area allows.",
     ),
+    "archive.taxonomy": (
+        "Suggest an area's first folders",
+        "Proposes top-level document folders from the area's description, once.",
+    ),
     "document.extract_fields": (
         "Read a document's fields",
-        "Finds its type, title, date, who it is from, the amount and the end date.",
+        "Finds its type, title, date, who it is from, the amount, the end date, its folder and "
+        "what it replaces.",
     ),
     "mail.extract_actions": (
         "Find todos in mail",
@@ -428,7 +434,19 @@ WORKLOADS: Mapping[str, str] = {k: v[0] for k, v in WORKLOAD_GLOSSARY.items()}
 TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
     "archive.file": (
         "File a document",
-        "Keeps one file of an item as a document, with the details read from it.",
+        "Keeps one file of an item as a document in a folder, with the details read from it.",
+    ),
+    "archive.folders": (
+        "Create an area's first folders",
+        "When an area's archive has no folders yet. Undo removes them.",
+    ),
+    "archive.remove": (
+        "Remove a document",
+        "Business records stay until their keep-until date. Undo brings it back.",
+    ),
+    "archive.supersede": (
+        "Mark a document as replacing another",
+        "The older one is hidden from the list but kept.",
     ),
     "autonomy.raise": (
         "Ask for more freedom",
@@ -469,6 +487,7 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Reads their name, facts and who or what they relate to.",
     ),
     "todo.create": ("Add a todo", "Optionally with a due date and what it follows up."),
+    "todo.done": ("Mark a todo done", "For example when a deadline's date was renewed."),
 }
 """A plain label and a one-line description for every tool (UIX-003.c, design D7)."""
 
@@ -503,6 +522,7 @@ JOBS: Mapping[str, str] = {
     "restore-drill": "Test restore",
     "memory-update": "Learn from what happened",
     "mail-sweep": "Fetch new mail",
+    "deadlines": "Turn deadlines into todos",
     "evals": "Model tests",
     "llm.evals": "Model tests",
 }

@@ -21,8 +21,10 @@ FROM ghcr.io/astral-sh/uv@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8
 FROM base AS dev
 ARG UID=1000
 
+# OCR (ADR 0015): OCRmyPDF with Tesseract's Dutch and English models, as in the runtime image.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git restic ca-certificates libatomic1 \
+      ocrmypdf tesseract-ocr-nld tesseract-ocr-eng \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=uv /uv /uvx /usr/local/bin/
@@ -106,9 +108,15 @@ LABEL org.opencontainers.image.title="autodo" \
       org.opencontainers.image.version="${AUTODO_VERSION}" \
       org.opencontainers.image.source="https://github.com/hongaar/autodo" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
+# Local OCR (ADR 0015): Debian's OCRmyPDF, which brings Tesseract and Ghostscript, with Tesseract's
+# Dutch and English models. It runs with Debian's own Python, outside the app's environment.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tini ca-certificates \
- && rm -rf /var/lib/apt/lists/*
+      ocrmypdf tesseract-ocr-nld tesseract-ocr-eng \
+ && rm -rf /var/lib/apt/lists/* \
+ && ocrmypdf --version \
+ && tesseract --list-langs | grep -qx nld \
+ && tesseract --list-langs | grep -qx eng
 
 # restic, pinned by version and verified against the checksum published with the release.
 ARG RESTIC_VERSION=0.20.0

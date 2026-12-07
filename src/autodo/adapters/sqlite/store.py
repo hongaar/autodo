@@ -202,6 +202,7 @@ class SqliteSession(ScopeStoreMixin, AssistantStoreMixin, MailStoreMixin, Follow
         return [_user(r) for r in self.c.execute(select(t.app_user).order_by(t.app_user.c.name))]
 
     def remove_user(self, name: str) -> None:
+        self.c.execute(delete(t.calendar_feed).where(t.calendar_feed.c.user_name == name))
         self.c.execute(delete(t.app_user).where(t.app_user.c.name == name))
 
     def set_theme(self, name: str, theme: str | None, by: Attribution) -> None:

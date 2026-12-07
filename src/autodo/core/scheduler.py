@@ -12,7 +12,10 @@ INTERVALS: dict[str, timedelta] = {
     "backup-check": timedelta(days=7),
     "drill": timedelta(days=30),
     "memory-update": timedelta(hours=24),
+    "deadlines": timedelta(hours=24),
 }
+DEADLINES_JOB = "deadlines"
+"""Gives deadlines that came up their todo, and settles replaced ones (TSK-003, TSK-005)."""
 SWEEP_JOB = "mail-sweep"
 """Its interval is a setting (MIN-002.b), and it is due only while there is a mailbox."""
 CATCH_UP_DELAY = timedelta(seconds=60)

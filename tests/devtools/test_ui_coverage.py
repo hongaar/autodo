@@ -214,6 +214,7 @@ NEW_PAGES = {
     "/assistant": "Assistant (sidebar): what it did, what was sent to AI services, what it may do, what it knows, which AI it uses",
     "/settings/computer": "Settings › This computer › Name and home network (the old /settings content)",
     "/scopes/{raw}/settings": "Area › Settings tab: description, features, what the assistant may do here, Advanced (privacy filter, name and place)",
+    "/deadlines": "Todos › Deadlines (TSK-002); Home's upcoming deadlines",
 }
 NOT_PAGES = {
     "/login": "Login card, unchanged",
@@ -229,6 +230,9 @@ NOT_PAGES = {
     "/chat/history": "Chat panel history",
     "/mail/{raw}/attachments/{index}": "File download",
     "/documents/{raw}/file": "File download",
+    "/documents/{raw}/ocr": "File download: a document › With OCR text (ARC-010)",
+    "/calendar/{name}": "Calendar feed for calendar apps, by its URL (CAL-002)",
+    "/todos.ics": "Calendar download: Todos › Download calendar, Your account › Your calendar (CAL-004)",
 }
 
 # ── actions: POST routes ──────────────────────────────────────────────────────
@@ -253,6 +257,8 @@ ACTIONS: dict[str, str] = {
     "/users/{name}/password": "Settings › Who can log in, the person's row",
     "/users/{name}/remove": "Settings › Who can log in, the person's row (asks first)",
     "/account/theme": "User menu and Your account",
+    "/account/calendar": "Your account › Your calendar: turn on, new URL, turn off (CAL-001)",
+    "/account/calendar/areas": "Your account › Your calendar › Areas (CAL-003)",
     "/account/password": "Your account",
     "/jobs/{job}/run": "System status, the job's row",
     "/connections": "AI models › Add an AI model",
@@ -305,6 +311,8 @@ ACTIONS: dict[str, str] = {
     "/todos/{raw}": "A todo › Save",
     "/todos/{raw}/state": "Todos row and a todo (done, reopen, dismiss)",
     "/documents/{raw}": "A document › Save",
+    "/documents/folders": "Documents, an area chosen › Folders (create, rename, move, remove)",
+    "/documents/{raw}/{verb}": "A document › Move, Supersedes, Remove",
 }
 
 # ── settings and form fields, per template ───────────────────────────────────
@@ -412,6 +420,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     ),
     "assistant_settings.html": ("Assistant › How it earns trust", {}),
     "todos.html": ("Todos", {}),
+    "_todo_timing.html": ("Todos › Add › Reminder and repeat, and a todo, at first sight", {}),
+    "deadlines.html": ("Todos › Deadlines, filters", {}),
     "todo.html": ("A todo", {}),
     "documents.html": ("Documents, filters", {}),
     "document.html": ("A document", {}),

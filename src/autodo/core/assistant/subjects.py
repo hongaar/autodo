@@ -1,4 +1,4 @@
-"""Subjects: kind names, redaction labels and deadlines (SBJ, BRF-004, ADR 0011).
+"""Subjects: kind names and redaction labels (SBJ, ADR 0011). Deadlines: ``core/todos/deadlines``.
 
 No behaviour depends on a subject kind's name. The only use of the name is the redaction label,
 which is derived from it without branching (SBJ-009).
@@ -7,11 +7,6 @@ which is derived from it without branching (SBJ-009).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
-from dataclasses import dataclass
-from datetime import date, timedelta
-
-from autodo.core.assistant.keys import FactKey
 
 LABEL = re.compile(r"^[A-Z][A-Z0-9]{0,23}$")
 FALLBACK_LABEL = "SUBJECT"
@@ -40,48 +35,3 @@ def label_for(kind: str) -> str:
     """The redaction label of a kind: uppercase letters and digits only, else ``SUBJECT``."""
     label = re.sub(r"[^A-Z0-9]", "", kind.upper())
     return label if LABEL.match(label) else FALLBACK_LABEL
-
-
-@dataclass(frozen=True, slots=True)
-class KeyedValue:
-    """A current fact with a well-known key, as the deadline list sees it."""
-
-    fact_id: int
-    subject_id: int | None
-    subject_name: str
-    scope_id: int
-    key: str
-    value: str
-
-
-@dataclass(frozen=True, slots=True)
-class Deadline:
-    fact_id: int
-    subject_id: int | None
-    subject_name: str
-    scope_id: int
-    key: str
-    due: date
-    overdue: bool
-
-
-def deadlines(
-    values: Iterable[KeyedValue], keys: dict[str, FactKey], today: date
-) -> list[Deadline]:
-    """Dates whose lead time has started, by date; past dates are overdue (BRF-004)."""
-    found: list[Deadline] = []
-    for v in values:
-        key = keys.get(v.key)
-        if key is None or key.lead_days is None:
-            continue
-        try:
-            due = date.fromisoformat(v.value)
-        except ValueError:
-            continue
-        if due - timedelta(days=key.lead_days) <= today:
-            found.append(
-                Deadline(
-                    v.fact_id, v.subject_id, v.subject_name, v.scope_id, v.key, due, due < today
-                )
-            )
-    return sorted(found, key=lambda d: (d.due, d.subject_name, d.fact_id))

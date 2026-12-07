@@ -109,11 +109,11 @@ restic encrypts before anything leaves the machine, so the provider only ever st
 - **restic-native backends:** SFTP to a NAS, S3-compatible storage, Backblaze B2 or a `rest-server`. restic talks to
   them itself, so the backup connection declares their hosts and the credentials go in the vault.
 
-## OCR (Phase 3, picked by ADR)
-Everything runs locally. Candidate: **OCRmyPDF** with **Tesseract** and the `nld` and `eng` language packs, from
-the distro packages in WSL. It adds a text layer to scanned PDFs (PDF/A output), deskews and rotates pages, and
-leaves born-digital PDFs alone. Photos (JPEG/PNG/HEIC) are converted to PDF first. The ADR should compare it with
-a local-model OCR path on Ollama, judged on a synthetic set of Dutch letters.
+## OCR (ADR 0015)
+Everything runs locally, inside the container: **OCRmyPDF** with **Tesseract** and the `nld` and `eng` language
+packs, from the image's Debian packages. It adds a text layer to scanned PDFs and leaves pages that already have
+text alone. JPEG and PNG photos become a one-page PDF first; HEIC isn't supported yet. The OCRed PDF is kept next
+to the original, which never changes. A vision model on a host runtime could become a second engine later.
 
 Scanning hardware is up to the user. Anything that can write PDFs into `inbox/scans/` works: a scanner's
 scan-to-folder (SMB share on the Windows host), or a phone-scan app that saves into a folder the Windows host

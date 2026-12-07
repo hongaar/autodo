@@ -104,9 +104,11 @@ After sorting, each mail check also follows up what it sorted:
   within 7 days show on Home under **Upcoming deadlines**. When the model is unsure, the todos wait under
   **Waiting for you** instead. When the last todo of an `action` mail is done or dismissed, the mail is marked
   read and moved to the completed folder (if tidying is on), through the usual mailbox actions.
-- **Filing.** PDFs of `fyi`, `action` and `document` mail are filed on **Documents** (AI task **Read a
-  document's fields**): type, title, date, sender, amount and, for contracts, end date. A `document` mail's other
-  attachments are filed too, without fields until OCR exists, and a `document` mail without a PDF files its text.
+- **Filing.** PDFs, JPEGs and PNGs attached to `fyi`, `action` and `document` mail are filed on **Documents**
+  (AI task **Read a document's fields**): type, title, date, sender, amount and, for contracts, end date. Scans
+  and photos are read by local OCR first; images shown inside the mail's text, such as logos, are not filed. A
+  `document` mail's other attachments are filed without text, and a `document` mail without such a file files its
+  text. Each document goes into a folder of its area (see the archive below).
   An unsure answer files the document as `other`, marked **needs review**. A contract with an end date becomes a
   deadline 60 days ahead and a todo **Decide on renewal**. Invoices are marked **finance candidate**.
 - **Corrections teach the assistant.** Changing a mail's category, dismissing or editing a todo the assistant

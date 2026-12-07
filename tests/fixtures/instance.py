@@ -39,6 +39,10 @@ class Claimed:
 
 
 def options(**kwargs: object) -> Options:
+    """Test options: a fake OCR engine unless a test brings its own (ARC-010)."""
+    from tests.fixtures.ocr import FakeOcr
+
+    kwargs.setdefault("ocr_engine", FakeOcr())
     return Options(kdf=FAST_KDF, **kwargs)  # type: ignore[arg-type]
 
 
