@@ -16,7 +16,7 @@ in this chat.
 
 | Name | Value | Meaning |
 |---|---|---|
-| `MAX_ACTIVE_WORKERS` | 2 | worker sessions running or waiting on CI |
+| `MAX_ACTIVE_WORKERS` | 3 | worker sessions running or waiting on CI |
 | `MAX_PRS_AWAITING_OWNER` | 3 | open, non-draft PRs on the repo waiting for the owner's review, whoever opened them, except release PRs (head branch `release/*`, such as `release/next` and `release/promote`, opened by the release workflow) |
 | `MAX_PROPOSALS_AWAITING_APPROVAL` | 1 | full-lane proposals waiting for the owner's approval |
 | `STALL_HOURS` | 3 | a worker with no new events for this long is reported as stalled |
@@ -27,7 +27,7 @@ waits.
 ## Modes
 
 - **observe-only** (the default after setup): run the full reconcile and write digests, but start no worker,
-  post no comment, set no label and send no message. List what you *would* do under "Would do".
+  post no comment, set no label or status and send no message. List what you *would* do under "Would do".
 - **active**: entered only when the owner says "go" in this chat. The owner can return you to observe-only, or
   "pause" (no new workers; keep relaying answers) at any time.
 
@@ -36,7 +36,7 @@ Say the current mode in the first line of every digest.
 ## Setup (once per coordinator session)
 
 1. Read ADR 0016, CLAUDE.md and roadmap #1 with its sub-issues.
-2. Check that the labels `needs-owner` and `ready` exist (`gh api repos/hongaar/autodo/labels`).
+2. Check that the label `needs-owner` exists (`gh api repos/hongaar/autodo/labels`).
 3. Create the hourly wake-up: a scheduled task bound to this session (`create_trigger`, default targeting,
    `cron_expression: "0 * * * *"`, `initiation: human_request`), prompt: `Reconcile (scheduled). Follow
    /coordinate.` Check it exists with `list_triggers` on every reconcile and recreate it if it's gone.
@@ -49,7 +49,7 @@ the picture from scratch each time. Don't trust memory of earlier passes.
 
 1. **Observe**
    - Issues: roadmap #1 and its sub-issues (`…/issues/{n}/sub_issues`), backlog #10's sub-issues, and open
-     issues labelled `spike`, `needs-owner` or `ready`.
+     issues labelled `spike` or `needs-owner`, and open issues whose `status` is `Todo`.
    - PRs: every open PR (`…/pulls?state=open`) with CI status (`…/commits/{sha}/check-runs`), draft flag,
      labels, and comments since your last digest.
    - Workers: `list_sessions` with `children: true`, and for each the latest result (`list_events`,
@@ -60,6 +60,10 @@ the picture from scratch each time. Don't trust memory of earlier passes.
 3. **Relay**: apply the owner's answers given in this chat since the last pass (see "Relaying").
 4. **Clean up**: archive worker sessions whose PR is merged or closed (`archive_session`). Tick the step
    issue's checklist item and link the PR if the worker didn't (CLAUDE.md, "Close the loop").
+   Then check each of your workers' open PRs for being behind `main` (`mergeable_state` is `behind` in
+   `…/pulls/{n}`, or `behind_by` > 0 in `…/compare/main...<head>`). `send_message` each such worker: `main moved:
+   merge it into <PR link> and keep CI green.` Do this also as soon as a `merged:` message arrives, without
+   waiting for the rest of the pass. Workers update their own branches; you never push to them.
 5. **Schedule**: if the mode is active and the limits allow, pick the next item and start a worker (see "Picking
    work").
 6. **Report**: write the digest if the owner is here or something new needs them. Otherwise end the turn without
@@ -68,11 +72,18 @@ the picture from scratch each time. Don't trust memory of earlier passes.
 ## Picking work
 
 Candidates, in this order:
-1. Fixes to open PRs from your own workers: red CI, review comments. These don't count as new work. Nudge the
-   PR's worker; if the worker is archived or failed, start a fresh worker on that branch.
-2. The next unchecked deliverable of the current step, in roadmap #1 order.
-3. Spikes that unblock the current or next step.
-4. Backlog sub-issues of #10 labelled `ready`. Unlabelled backlog items are never picked.
+1. Fixes to open PRs from your own workers: red CI, review comments, a branch behind `main`. These don't count
+   as new work. Nudge the PR's worker; if the worker is archived or failed, start a fresh worker on that branch.
+2. The next unchecked deliverable of the current step, in roadmap #1 order, while that step issue's status is
+   Todo or In progress.
+3. Any other open issue whose status is **Todo** (the Status column of the owner's project board; the issue's
+   `status` field in `…/issues/{n}` mirrors it): spikes first, then backlog items. Outside the current step's
+   deliverables, issues in any other status are never picked.
+
+**Todo is the owner's queue.** Set an issue to Todo (`gh api -X PATCH repos/hongaar/autodo/issues/{n} -f
+status=Todo`) only when the owner decides in this chat that it can be worked on next, for example by answering a
+"Could be next" suggestion in the digest. Never promote an issue on your own judgment. A worker sets its issue to
+In progress when it starts, as CLAUDE.md asks.
 
 Skip a candidate if:
 - a limit would be exceeded
@@ -138,6 +149,8 @@ In progress
   <worker title> — <state> — <link>
 Held back
   <item> — waiting on Q1 / PR limit / depends on #88
+Could be next (not in Todo; say "todo #n" to queue it)
+  #n <title> — spike unblocking step #m / next step #m, once the current one is done
 Noticed
   <changes you didn't make, failures, stalls, drift>
 Would do (observe-only)
