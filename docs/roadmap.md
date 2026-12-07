@@ -3,7 +3,7 @@
 The roadmap is tracked in GitHub issues, so it can be followed and discussed there (owner decision, 2026-12-02):
 **issue #1, "Roadmap: autodo as a personal admin assistant"**, with its sub-issues.
 
-- **Steps** (#2–#6, #34, #94 and #95, label `step`): each step lists what it delivers as a checklist.
+- **Steps** (#3, #4, #34, #93, #94 and #95, label `step`): each step lists what it delivers as a checklist.
 - **Spikes** (label `spike`): sub-issues of the step that needs them.
 - **Backlog** (#10, label `backlog`): accepted ideas that are not scheduled yet.
 
