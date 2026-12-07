@@ -277,6 +277,486 @@
       "expect": {
         "type": "other"
       }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Trading <billing@example.com>",
+          "subject": "Invoice 2027-101",
+          "date": "2027-02-01T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-101.pdf",
+          "type": "application/pdf",
+          "text": "Example Trading BV\nInvoice 2027-101\nTo: Example Garden Centre, Utrecht\nGarden tools: EUR 1000.00\nVAT 21%: EUR 210.00\nTotal: EUR 1210.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "1210.00",
+        "currency": "EUR",
+        "direction": "sales",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "domestic",
+            "net": "1000.00",
+            "vat": "210.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Trading <billing@example.com>",
+          "subject": "Invoice 2027-102",
+          "date": "2027-02-02T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-102.pdf",
+          "type": "application/pdf",
+          "text": "Example Trading BV\nInvoice 2027-102\nTo: Example Bookshop, Leiden\nGardening books: EUR 200.00\nVAT 9%: EUR 18.00\nTotal: EUR 218.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "218.00",
+        "currency": "EUR",
+        "direction": "sales",
+        "vat_lines": [
+          {
+            "rate": "9%",
+            "kind": "domestic",
+            "net": "200.00",
+            "vat": "18.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Trading <billing@example.com>",
+          "subject": "Invoice 2027-103",
+          "date": "2027-02-03T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-103.pdf",
+          "type": "application/pdf",
+          "text": "Example Trading BV\nInvoice 2027-103\nTo: Example Bouw BV, Delft\nInstallation work as subcontractor: EUR 250.00\nVAT reverse-charged (btw verlegd)\nTotal: EUR 250.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "250.00",
+        "currency": "EUR",
+        "direction": "sales",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "reverse charge",
+            "net": "250.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Trading <billing@example.com>",
+          "subject": "Invoice 2027-104",
+          "date": "2027-02-04T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-104.pdf",
+          "type": "application/pdf",
+          "text": "Example Trading BV\nInvoice 2027-104\nTo: Example Gartenbau GmbH, Berlin, Germany\nVAT ID of the customer given; intra-community supply, 0% VAT\nGarden tools: EUR 800.00\nTotal: EUR 800.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "800.00",
+        "currency": "EUR",
+        "direction": "sales",
+        "vat_lines": [
+          {
+            "rate": "0%",
+            "kind": "EU",
+            "net": "800.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Trading <billing@example.com>",
+          "subject": "Invoice 2027-105",
+          "date": "2027-02-05T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-105.pdf",
+          "type": "application/pdf",
+          "text": "Example Trading BV\nInvoice 2027-105\nTo: Example Jardin SARL, Lyon, France\nIntra-community supply, VAT 0%\nHedge trimmers: EUR 300.00\nTotal: EUR 300.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "300.00",
+        "currency": "EUR",
+        "direction": "sales",
+        "vat_lines": [
+          {
+            "rate": "0%",
+            "kind": "EU",
+            "net": "300.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Trading <billing@example.com>",
+          "subject": "Invoice 2027-106",
+          "date": "2027-02-06T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-106.pdf",
+          "type": "application/pdf",
+          "text": "Example Trading BV\nInvoice 2027-106\nTo: Example Garden Inc., Toronto, Canada\nExport, 0% VAT\nGarden tools: EUR 400.00\nTotal: EUR 400.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "400.00",
+        "currency": "EUR",
+        "direction": "sales",
+        "vat_lines": [
+          {
+            "rate": "0%",
+            "kind": "outside EU",
+            "net": "400.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Trading <billing@example.com>",
+          "subject": "Invoice 2027-107",
+          "date": "2027-02-07T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-107.pdf",
+          "type": "application/pdf",
+          "text": "Example Trading BV\nInvoice 2027-107\nTo: Example Tools Ltd, Oslo, Norway\nExport outside the EU, 0% VAT\nSpades: EUR 150.00\nTotal: EUR 150.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "150.00",
+        "currency": "EUR",
+        "direction": "sales",
+        "vat_lines": [
+          {
+            "rate": "0%",
+            "kind": "outside EU",
+            "net": "150.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Trading <billing@example.com>",
+          "subject": "Invoice 2027-108",
+          "date": "2027-02-08T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-108.pdf",
+          "type": "application/pdf",
+          "text": "Example Trading BV\nInvoice 2027-108\nTo: Example Hoveniers BV, Gouda\nSubcontracted garden work, VAT reverse-charged (btw verlegd)\nTotal: EUR 500.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "500.00",
+        "currency": "EUR",
+        "direction": "sales",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "reverse charge",
+            "net": "500.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Office Supplies <invoices@example.com>",
+          "subject": "Your invoice 5501",
+          "date": "2027-02-09T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-5501.pdf",
+          "type": "application/pdf",
+          "text": "Example Office Supplies BV\nInvoice 5501\nTo: Example Trading BV\nPrinter paper: EUR 100.00\nVAT 21%: EUR 21.00\nTotal: EUR 121.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "121.00",
+        "currency": "EUR",
+        "direction": "purchase",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "domestic",
+            "net": "100.00",
+            "vat": "21.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Catering <invoices@example.com>",
+          "subject": "Your invoice 77",
+          "date": "2027-02-10T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-77.pdf",
+          "type": "application/pdf",
+          "text": "Example Catering\nInvoice 77\nTo: Example Trading BV\nLunch for the team: EUR 50.00\nVAT 9%: EUR 4.50\nTotal: EUR 54.50"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "54.50",
+        "currency": "EUR",
+        "direction": "purchase",
+        "vat_lines": [
+          {
+            "rate": "9%",
+            "kind": "domestic",
+            "net": "50.00",
+            "vat": "4.50"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Installers <invoices@example.com>",
+          "subject": "Invoice 2027-12",
+          "date": "2027-02-11T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-12.pdf",
+          "type": "application/pdf",
+          "text": "Example Installers BV\nInvoice 2027-12\nTo: Example Trading BV\nShop fitting as subcontractor: EUR 1000.00\nVAT reverse-charged to you (btw verlegd)\nTotal: EUR 1000.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "1000.00",
+        "currency": "EUR",
+        "direction": "purchase",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "reverse charge",
+            "net": "1000.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Staffing <invoices@example.com>",
+          "subject": "Invoice 3302",
+          "date": "2027-02-12T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-3302.pdf",
+          "type": "application/pdf",
+          "text": "Example Staffing BV\nInvoice 3302\nTo: Example Trading BV\nTemporary staff, VAT shifted to the customer (btw verlegd)\nTotal: EUR 600.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "600.00",
+        "currency": "EUR",
+        "direction": "purchase",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "reverse charge",
+            "net": "600.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Werkzeug <rechnung@example.com>",
+          "subject": "Rechnung 9001",
+          "date": "2027-02-13T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "rechnung-9001.pdf",
+          "type": "application/pdf",
+          "text": "Example Werkzeug GmbH, Hamburg, Germany\nInvoice 9001\nTo: Example Trading BV, Netherlands\nIntra-community supply, reverse charge\nRakes: EUR 500.00\nTotal: EUR 500.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "500.00",
+        "currency": "EUR",
+        "direction": "purchase",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "EU",
+            "net": "500.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Outils <factures@example.com>",
+          "subject": "Facture 451",
+          "date": "2027-02-14T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "facture-451.pdf",
+          "type": "application/pdf",
+          "text": "Example Outils SAS, Lille, France\nInvoice 451\nTo: Example Trading BV, Netherlands\nIntra-community, VAT reverse-charged\nShears: EUR 250.00\nTotal: EUR 250.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "250.00",
+        "currency": "EUR",
+        "direction": "purchase",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "EU",
+            "net": "250.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Cloud <billing@example.com>",
+          "subject": "Invoice US-88",
+          "date": "2027-02-15T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-us-88.pdf",
+          "type": "application/pdf",
+          "text": "Example Cloud Inc., Seattle, USA\nInvoice US-88\nTo: Example Trading BV, Netherlands\nWeb shop hosting: EUR 300.00\nNo VAT charged; reverse charge applies\nTotal: EUR 300.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "300.00",
+        "currency": "EUR",
+        "direction": "purchase",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "outside EU",
+            "net": "300.00",
+            "vat": "0.00"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Design <billing@example.com>",
+          "subject": "Invoice CH-12",
+          "date": "2027-02-16T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-ch-12.pdf",
+          "type": "application/pdf",
+          "text": "Example Design AG, Zurich, Switzerland\nInvoice CH-12\nTo: Example Trading BV, Netherlands\nLogo design service: EUR 200.00\nNo VAT charged\nTotal: EUR 200.00"
+        },
+        "scope_context": "## Scope 2: Scope B\nCharter: Example Trading BV, a small Dutch company selling garden tools; quarterly BTW."
+      },
+      "expect": {
+        "type": "invoice",
+        "amount": "200.00",
+        "currency": "EUR",
+        "direction": "purchase",
+        "vat_lines": [
+          {
+            "rate": "21%",
+            "kind": "outside EU",
+            "net": "200.00",
+            "vat": "0.00"
+          }
+        ]
+      }
     }
   ]
 }

@@ -231,6 +231,7 @@ def create_web_app(context: WebContext) -> FastAPI:
         mail_pages,
         runtime_routes,
         scope_pages,
+        vat_pages,
         wizard,
     )
 
@@ -279,6 +280,7 @@ def create_web_app(context: WebContext) -> FastAPI:
     mail_pages.routes(app, web)
     followup_pages.routes(app, web)
     ledger_pages.routes(app, web)
+    vat_pages.routes(app, web)
     scope_pages.routes(app, web)
     assistant_pages.routes(app, web)
     if runtime is not None:

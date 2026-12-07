@@ -469,6 +469,11 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Dismiss a proposed match",
         "Removes a proposed match of a payment and an invoice; it is not proposed again.",
     ),
+    "vat.set_lines": (
+        "Set an invoice's VAT lines",
+        "Records whether it is a sale or a purchase and its VAT per rate, for the VAT return."
+        " Undo restores the lines it had before.",
+    ),
     "autonomy.raise": (
         "Ask for more freedom",
         "Suggests that it may do a kind of action with less asking.",
@@ -517,6 +522,7 @@ FEATURES: Mapping[str, str] = {
     "todo": "Todos",
     "archive": "Documents",
     "ledger": "Ledger",
+    "vat": "VAT returns",
     "subject": "People and things",
     "link": "People and things",
     "memory": "What it knows",
@@ -530,6 +536,7 @@ MODULE_PAGES: Mapping[str, tuple[str, str]] = {
     "todos": ("Todos", "/todos"),
     "archive": ("Documents", "/documents"),
     "ledger": ("Ledger", "/ledger"),
+    "vat": ("VAT returns", "/ledger/vat"),
 }
 """A module's feature name and its list page (design D7: a module is a *feature*)."""
 

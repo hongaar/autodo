@@ -397,6 +397,7 @@ class ArchiveService:
         found = DocumentFields()
         review: str | None
         folder, supersedes = "", None
+        vat: dict[str, Any] | None = None
         call_id: str | None = None
         model: str | None = None
         try:
@@ -408,7 +409,7 @@ class ArchiveService:
                 return Filed.WAITING, None
             got = interpret(outcome.output, gateway.policy(DOCUMENT_EXTRACT_FIELDS).threshold_pm)
             found, review = got.fields, got.review
-            folder, supersedes = got.folder, got.supersedes
+            folder, supersedes, vat = got.folder, got.supersedes, got.vat
             call_id, model = outcome.call_id, outcome.connection
             with self._session() as session:
                 session.keep_input(
@@ -435,6 +436,8 @@ class ArchiveService:
             inputs["subjects"] = subjects
         if review is not None:
             inputs["review"] = review
+        if vat is not None:
+            inputs["vat"] = vat
         if call_id is not None:
             inputs["call_id"] = call_id
             inputs["model"] = model or ""
@@ -524,6 +527,7 @@ class ArchiveService:
             call.at,
             folder_id=folder_id,
             ocr_sha=str(i["ocr_sha"]) if i.get("ocr_sha") else None,
+            vat=dict(i["vat"]) if isinstance(i.get("vat"), dict) else None,
         )
         self.instance.assistant.link_types.check(
             FILED_FROM, DOCUMENT_KIND, source.kind, item_id == source_item
@@ -788,6 +792,7 @@ class ArchiveService:
                     "supersedes": {"type": "integer"},
                     "subjects": {"type": "array", "items": {"type": "integer"}},
                     "review": {"type": "string"},
+                    "vat": {"type": "object"},
                     "call_id": {"type": "string"},
                     "model": {"type": "string"},
                 },

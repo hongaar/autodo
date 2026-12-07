@@ -47,13 +47,13 @@ creates or changes the capability.
 | `tasks/todos` | TDO | living | 5 (from mail), 6 |
 | `tasks/deadlines` | TSK | living | 6 |
 | `tasks/calendar-export` | CAL | living | 6 |
-| `documents/archive` | ARC | living | 5 (minimal), 6 |
+| `documents/archive` | ARC | living | 5 (minimal), 6, 7 (VAT lines in the extraction) |
 | `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
 | `ledger/accounts-ledger` | LED | living | 1 (spec retired), 7 (changes `ledger-camt053`, `ledger-mt940`) |
 | `sources/camt053` | SCM | living | 7 (change `ledger-camt053`) |
 | `sources/mt940` | SMT | living | 7 (change `ledger-mt940`) |
 | `accounting/reconciliation` | REC | living | 7 (change `reconcile-invoices`) |
-| `accounting/vat-reporting` | VAT | planned | 8 |
+| `accounting/vat-reporting` | VAT | living | 7 (change `vat-return`) |
 | `finance/net-worth` | NW | planned | 8 |
 | `platform/releases` | REL | living | 5b (ADR 0013) |
 | `platform/launcher` | LCH | living | 5b (ADR 0013) |

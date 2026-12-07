@@ -9,16 +9,21 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.archive import ActionRefused as DocumentRefused
-from autodo.core.archive.fields import DOC_TYPES, amount_text
+from autodo.core.archive.fields import DOC_TYPES, FieldRejected, amount_text, signed_minor
 from autodo.core.assistant.tools import InvalidInput
 from autodo.core.ledger.money import to_text
 from autodo.core.reconciliation import Status
+from autodo.core.vat import Kind as VatKind
+from autodo.core.vat import Line, parse_rate, rate_text
+from autodo.core.vat import money as vat_money
 from autodo.ports.todos import TodoState
 from autodo.scopes import ActionRefused as ScopeRefused
 from autodo.todos import ActionRefused as TodoRefused
+from autodo.vat import ActionRefused as VatRefused
 
 FINANCE = "finance"
 OPEN = "open"
+VAT_ROWS = 4
 UNSORTED_KEY = "unsorted"
 _STATES = {"done": TodoState.DONE, "open": TodoState.OPEN, "dismiss": TodoState.DISMISSED}
 
@@ -305,6 +310,11 @@ def routes(app: FastAPI, web: Web) -> None:
             amount=amount_text,
             money=to_text,
             payments=instance.reconciliation.payments(view.document),
+            vat=instance.vat.document_vat(view.document),
+            vat_money=vat_money,
+            rate_text=rate_text,
+            vat_kinds=[k.value for k in VatKind],
+            vat_rows=VAT_ROWS,
             **values,
         )
 
@@ -342,6 +352,32 @@ def routes(app: FastAPI, web: Web) -> None:
         except DocumentRefused as exc:
             return document_page(request, who, item_id, 400, message=sentence(str(exc)))
         return document_page(request, who, item_id, notice="Saved.")
+
+    @app.post("/documents/{raw}/vat")
+    async def edit_vat(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
+    ) -> Response:
+        """A user's own VAT lines for an invoice or receipt (VAT-015)."""
+        item_id = number(raw)
+        form = await request.form()
+        lines: list[Line] = []
+        try:
+            for n in range(VAT_ROWS):
+                net = str(form.get(f"net_{n}") or "").strip()
+                if not net:
+                    continue
+                lines.append(
+                    Line(
+                        parse_rate(str(form.get(f"rate_{n}") or "")),
+                        VatKind(str(form.get(f"kind_{n}") or VatKind.DOMESTIC.value)),
+                        signed_minor(net),
+                        signed_minor(str(form.get(f"vat_{n}") or "0").strip() or "0"),
+                    )
+                )
+            instance.vat.edit(who.user_name, item_id, str(form.get("direction") or ""), lines)
+        except (ValueError, DocumentRefused, VatRefused, FieldRejected) as exc:
+            return document_page(request, who, item_id, 400, message=sentence(str(exc)))
+        return document_page(request, who, item_id, notice="VAT lines saved.")
 
     @app.post("/documents/{raw}/{verb}")
     def change_document(  # pyright: ignore[reportUnusedFunction]
