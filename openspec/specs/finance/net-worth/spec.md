@@ -1,4 +1,10 @@
-## ADDED Requirements
+# finance/net-worth Specification
+
+## Purpose
+
+What a scope owns and owes on a date: the ledger's bank balances plus holdings a user adds by hand (assets, liabilities and pensions), each with dated valuations in integer minor units (P10) that are never edited, only corrected by a new valuation (P4). Totals are per currency and nothing is converted. Pensions show their expected yearly payout apart from the totals. Every number links to its source, every write is an undoable action (P16), and nothing moves money (P3) or calls a model.
+
+## Requirements
 
 ### Requirement: NW-001 Holdings belong to a scope
 The `net_worth` module SHALL be declared. A user SHALL be able to add a holding with a name, a kind (`asset`, `liability` or `pension`), an ISO 4217 currency and a scope. A holding SHALL be an item of kind `holding` in exactly one scope (P11). A name that is empty or longer than 120 characters, an unknown kind, or a currency code that is not in ISO 4217 SHALL be refused. Adding a holding moves no money (P3).

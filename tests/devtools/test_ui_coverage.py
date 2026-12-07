@@ -219,6 +219,8 @@ NEW_PAGES = {
     "/ledger/accounts/{raw}": "Ledger › an account: its transactions with filters (LED-013.c)",
     "/ledger/transactions/{raw}": "Ledger › an account › a transaction: what it pays, where it came from (LED-011, REC-007)",
     "/ledger/reconcile": "Ledger › review matches: proposed matches and open invoices per area (REC-008)",
+    "/net-worth": "Net worth (sidebar, Your things): totals per currency on a date, bank accounts, what you own and owe, pensions, per area or all (NW-003 to NW-006)",
+    "/net-worth/holdings/{raw}": "Net worth › a holding: its values, who recorded them and their documents (NW-002, NW-008)",
 }
 NOT_PAGES = {
     "/login": "Login card, unchanged",
@@ -239,6 +241,7 @@ NOT_PAGES = {
     "/calendar/{name}": "Calendar feed for calendar apps, by its URL (CAL-002)",
     "/todos.ics": "Calendar download: Todos › Download calendar, Your account › Your calendar (CAL-004)",
     "/ledger/transactions/{raw}/file": "File download: a transaction › its statement file (LED-011.a)",
+    "/ledger/statements/{raw}/file": "File download: Net worth › a bank account's statement file (NW-008.a)",
 }
 
 # ── actions: POST routes ──────────────────────────────────────────────────────
@@ -323,6 +326,8 @@ ACTIONS: dict[str, str] = {
     "/ledger/reconcile": "Ledger › review matches › Find matches (REC-008)",
     "/ledger/reconcile/{raw}/{verb}": "Ledger › review matches, and a transaction › Confirm, Dismiss (REC-008)",
     "/ledger/transactions/{raw}/pays": "A transaction › Link to an invoice or receipt (REC-009)",
+    "/net-worth": "Net worth › Add something you own or owe (NW-001)",
+    "/net-worth/holdings/{raw}": "Net worth › a holding › Record a value (NW-002, NW-006)",
 }
 
 # ── settings and form fields, per template ───────────────────────────────────
@@ -439,6 +444,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     "ledger_account.html": ("Ledger › an account, filters", {}),
     "ledger_transaction.html": ("A transaction › Pays: confirm, dismiss, link", {}),
     "reconcile.html": ("Ledger › review matches", {}),
+    "net_worth.html": ("Net worth › area and date filter, Add something you own or owe", {}),
+    "net_worth_holding.html": ("Net worth › a holding › Record a value", {}),
 }
 
 
