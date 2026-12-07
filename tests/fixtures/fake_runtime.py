@@ -89,7 +89,7 @@ def _stop(name: str) -> None:
 
 
 def run(args: list[str]) -> int:
-    name, port, image, mounts = "", "", "", {}
+    name, port, image, mounts, once = "", "", "", {}, False
     while args:
         flag = args.pop(0)
         if flag == "--name":
@@ -99,10 +99,18 @@ def run(args: list[str]) -> int:
         elif flag == "-v":
             volume, target = args.pop(0).split(":", 1)
             mounts[target] = _volume(volume)
+        elif flag in ("--user", "--entrypoint"):
+            args.pop(0)
+        elif flag == "--rm":
+            once = True
         elif flag == "-d":
             continue
         else:
             image = flag
+            break  # the rest is the command
+    if once:
+        # The one-off `chown` of a volume: the fake's volumes are folders this user already owns.
+        return 0 if image in VERSIONS and all(m.is_dir() for m in mounts.values()) else 1
     box = _box(name)
     shutil.rmtree(box, ignore_errors=True)
     (box / "mnt").mkdir(parents=True)
