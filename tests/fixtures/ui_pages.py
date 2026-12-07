@@ -49,6 +49,7 @@ class Ids:
     document: int
     account: int
     transaction: int
+    holding: int
 
 
 def populate(instance: Instance) -> Ids:
@@ -83,6 +84,7 @@ def populate(instance: Instance) -> Ids:
     mailbox, mail = _mail(instance, household)
     todo, document = _followups(instance, household, mail)
     account, transaction = _ledger(instance, example_bv)
+    holding = _net_worth(instance, household)
     _vat(instance, example_bv, mail)
     return Ids(
         household,
@@ -99,6 +101,7 @@ def populate(instance: Instance) -> Ids:
         document,
         account,
         transaction,
+        holding,
     )
 
 
@@ -108,6 +111,18 @@ def _ledger(instance: Instance, example_bv: int) -> tuple[int, int]:
     account = done.accounts[0].account_id
     first = instance.ledger.transactions(account)[0]
     return account, first.item_id
+
+
+def _net_worth(instance: Instance, household: int) -> int:
+    """A savings account with a value and a pension in ``Household``, by ``alex`` (NW-001)."""
+    service = instance.net_worth
+    savings = service.add_holding("alex", household, "Example Savings", "asset", "EUR")
+    service.record("alex", savings, "2026-11-30", "EUR", "5000.00")
+    pension = service.add_holding("alex", household, "Example Pension Fund", "pension", "EUR")
+    service.record(
+        "alex", pension, "2026-11-30", "EUR", payout="12000.00", payout_from="2055-07-01"
+    )
+    return savings
 
 
 def _vat(instance: Instance, example_bv: int, mail: int) -> None:
@@ -270,6 +285,8 @@ def followup_pages(ids: Ids) -> list[str]:
         f"/ledger/accounts/{ids.account}",
         f"/ledger/transactions/{ids.transaction}",
         "/ledger/reconcile",
+        "/net-worth",
+        f"/net-worth/holdings/{ids.holding}",
         "/ledger/vat",
     ]
 
@@ -298,6 +315,7 @@ NOT_PAGES = {
     "/calendar/{name}",  # the calendar feed, for calendar apps (CAL-002)
     "/todos.ics",  # the calendar download (CAL-004)
     "/ledger/transactions/{raw}/file",  # a statement file download (LED-011.a)
+    "/ledger/statements/{raw}/file",  # a statement file download (NW-008.a)
     "/ledger/vat.csv",  # a VAT return download (VAT-014)
 }
 
@@ -319,6 +337,7 @@ TEMPLATES = {
     "/documents/{raw}": "/documents/",
     "/ledger/accounts/{raw}": "/ledger/accounts/",
     "/ledger/transactions/{raw}": "/ledger/transactions/",
+    "/net-worth/holdings/{raw}": "/net-worth/holdings/",
 }
 
 

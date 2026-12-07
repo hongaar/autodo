@@ -58,6 +58,13 @@ THINGS: tuple[NavLink, ...] = (
         keywords="bank accounts transactions statements balance money camt mt940",
     ),
     NavLink(
+        "net_worth",
+        "Net worth",
+        "/net-worth",
+        "activity",
+        keywords="assets liabilities owe own mortgage savings investments pensions wealth",
+    ),
+    NavLink(
         "subjects",
         "People and things",
         "/subjects",
@@ -257,6 +264,7 @@ _SIDEBAR_PREFIXES = {
     "/deadlines": "todos",
     "/documents": "documents",
     "/ledger": "ledger",
+    "/net-worth": "net_worth",
     "/subjects": "subjects",
     "/items": "subjects",
     "/scopes": "scopes",
@@ -460,6 +468,14 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Import a bank statement",
         "Adds a statement file's new transactions to the ledger. Undo takes them out again.",
     ),
+    "net_worth.add_holding": (
+        "Add an asset, a debt or a pension",
+        "Adds it to an area's net worth. Undo takes it out again once its values are undone.",
+    ),
+    "net_worth.record_valuation": (
+        "Record a value",
+        "Notes what something is worth, or what is owed, on a date. Undo takes the value out.",
+    ),
     "reconciliation.match": (
         "Match payments to invoices",
         "Links bank transactions to the invoices and receipts with the same amount. Undo"
@@ -522,6 +538,7 @@ FEATURES: Mapping[str, str] = {
     "todo": "Todos",
     "archive": "Documents",
     "ledger": "Ledger",
+    "net_worth": "Net worth",
     "vat": "VAT returns",
     "subject": "People and things",
     "link": "People and things",
@@ -536,6 +553,7 @@ MODULE_PAGES: Mapping[str, tuple[str, str]] = {
     "todos": ("Todos", "/todos"),
     "archive": ("Documents", "/documents"),
     "ledger": ("Ledger", "/ledger"),
+    "net_worth": ("Net worth", "/net-worth"),
     "vat": ("VAT returns", "/ledger/vat"),
 }
 """A module's feature name and its list page (design D7: a module is a *feature*)."""

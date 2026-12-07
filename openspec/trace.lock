@@ -3294,6 +3294,107 @@
       },
       "text": "104d77c681291b0f"
     },
+    "NW-001.a": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_a_holding_needs_a_name_a_kind_and_a_currency": "493e75161532d531",
+        "tests/integration/test_net_worth.py::test_adding_a_holding": "5c7ad532dbff6c2d",
+        "tests/integration/web/test_net_worth_pages.py::test_adding_a_holding_on_the_page": "03768b0f9bb69a83"
+      },
+      "text": "7cdd2fd997d4ec0c"
+    },
+    "NW-002.a": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_the_value_on_a_date": "1ae1f921160aeb1d",
+        "tests/unit/test_net_worth_rules.py::test_the_latest_valuation_on_or_before_the_date_holds": "4b25d6915c8e15cd"
+      },
+      "text": "992a16ca3f8168c0"
+    },
+    "NW-002.b": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_a_correction_is_a_new_valuation": "613816924fe92c99",
+        "tests/integration/web/test_net_worth_pages.py::test_recording_values_on_the_holding_page": "3a36d413b94c26c9",
+        "tests/unit/test_net_worth_rules.py::test_the_last_recorded_wins_a_tie": "8a3d1f313f2d7f80"
+      },
+      "text": "1e147cfecacc6f46"
+    },
+    "NW-002.c": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_valuations_that_are_refused": "7e1752a0a5bcdb47"
+      },
+      "text": "af5d19054854a8bc"
+    },
+    "NW-003.a": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_a_negative_balance_counts_as_a_liability": "e32f2da960510fcf",
+        "tests/integration/test_net_worth.py::test_statements_of_an_undone_import_do_not_count": "9141245679787da5",
+        "tests/integration/test_net_worth.py::test_the_balance_on_a_date": "bf091a0ae7e5f37f"
+      },
+      "text": "f3f58e0fb8d1b6a9"
+    },
+    "NW-003.b": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_an_account_without_a_balance_yet": "3d833766477d6636"
+      },
+      "text": "f23de22dd69a338d"
+    },
+    "NW-004.a": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_totals_in_two_currencies": "a2701d7f762a9248",
+        "tests/integration/web/test_net_worth_pages.py::test_totals_in_two_currencies_on_the_page": "93ddf5a6246cf130"
+      },
+      "text": "233dc46c47d18643"
+    },
+    "NW-004.b": {
+      "tests": {
+        "tests/unit/test_net_worth_rules.py::test_a_liability_counts_negative": "c2e97fa7d2e678ca",
+        "tests/unit/test_net_worth_rules.py::test_no_float_in_the_net_worth_rules": "da9bb2523b85e1e5",
+        "tests/unit/test_net_worth_rules.py::test_totals_are_exact": "589bc7cb6a1914ed"
+      },
+      "text": "9536f1a56dd00199"
+    },
+    "NW-005.a": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_a_scope_with_its_descendants": "f6111d19012ebcc4",
+        "tests/integration/test_net_worth.py::test_an_unknown_scope_is_refused": "6be0395b35a3d777",
+        "tests/integration/web/test_net_worth_pages.py::test_the_page_names_the_scopes_it_includes": "e0272ef4f17fead1"
+      },
+      "text": "5924587d80a11a43"
+    },
+    "NW-006.a": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_a_pension_needs_its_payout_and_start": "898a3922be0989de",
+        "tests/integration/test_net_worth.py::test_pensions_are_shown_apart": "ed28cd62664770b4",
+        "tests/integration/web/test_net_worth_pages.py::test_pensions_on_the_page": "27c496311e982584"
+      },
+      "text": "c55d40dd066b867e"
+    },
+    "NW-007.a": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_the_tools_are_declared_internal_and_undoable": "3b75cb4ba11492a6",
+        "tests/integration/test_net_worth.py::test_undoing_a_valuation": "49b1a3e2a3c8afaa"
+      },
+      "text": "92b5960d67248b70"
+    },
+    "NW-007.b": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_undoing_a_holding": "5613d1e53d568e14"
+      },
+      "text": "7970f639106aea9e"
+    },
+    "NW-008.a": {
+      "tests": {
+        "tests/integration/web/test_net_worth_pages.py::test_from_a_number_to_its_source": "cb722beaa3a9e17d"
+      },
+      "text": "ced9648b887968eb"
+    },
+    "NW-008.b": {
+      "tests": {
+        "tests/integration/test_net_worth.py::test_stale_values_are_marked": "cb1e45e7c13a767f",
+        "tests/integration/web/test_net_worth_pages.py::test_stale_values_are_marked_on_the_page": "fddff4cdc228854e",
+        "tests/unit/test_net_worth_rules.py::test_stale_after_365_days": "aa5d54984e4686d4"
+      },
+      "text": "4591673f215159a6"
+    },
     "REC-001.a": {
       "tests": {
         "tests/integration/test_reconciliation.py::test_only_invoices_and_receipts_in_the_same_currency_are_paid": "88b1252e98c19bf8"

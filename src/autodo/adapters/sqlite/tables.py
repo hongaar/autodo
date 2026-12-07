@@ -914,6 +914,35 @@ reconciliation_dismissed = Table(
     sqlite_strict=True,
 )
 
+# ── net worth (finance/net-worth) ──────────────────────────────────────────
+holding = Table(
+    "holding",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("kind", Text, nullable=False),
+    Column("currency", Text, nullable=False),
+    sqlite_strict=True,
+)
+
+valuation = Table(
+    "valuation",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("holding_id", Integer, ForeignKey("holding.item_id"), nullable=False),
+    Column("on_date", Text, nullable=False),
+    Column("amount_minor", Integer),
+    Column("payout_minor", Integer),
+    Column("payout_from", Text),
+    Column("note", Text, nullable=False),
+    Column("document_id", Integer, ForeignKey("item.id")),
+    Column("recorded_at", Text, nullable=False),
+    Column("recorded_by", Text, nullable=False),
+    Column("deleted_at", Text),
+    sqlite_strict=True,
+)
+Index("ix_valuation_holding", valuation.c.holding_id, valuation.c.on_date)
+
+
 # ── VAT returns (vat-return) ────────────────────────────────────────────────
 vat_document = Table(
     "vat_document",

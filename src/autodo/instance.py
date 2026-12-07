@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from autodo.ledger import LedgerService
     from autodo.llm import LlmService
     from autodo.mail import MailService
+    from autodo.net_worth import NetWorthService
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
     from autodo.ports.ocr import OcrEngine
@@ -496,6 +497,12 @@ class Instance:
         from autodo.ledger import LedgerService
 
         return LedgerService(self, (Camt053Source(), Mt940Source()))
+
+    @service
+    def net_worth(self) -> NetWorthService:
+        from autodo.net_worth import NetWorthService
+
+        return NetWorthService(self)
 
     @service
     def reconciliation(self) -> ReconciliationService:
