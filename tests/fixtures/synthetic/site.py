@@ -59,4 +59,6 @@ def write_launcher(directory: Path) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "install.sh").write_text("#!/bin/sh\n# synthetic installer stub\necho install\n")
     (directory / "autodo").write_text("#!/bin/sh\n# synthetic launcher stub\necho autodo\n")
+    (directory / "install.ps1").write_text("# synthetic Windows installer stub\n'install'\n")
+    (directory / "autodo.ps1").write_text("# synthetic Windows launcher stub\n'autodo'\n")
     return directory

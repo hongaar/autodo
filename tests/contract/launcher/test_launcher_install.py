@@ -9,6 +9,9 @@ import pytest
 
 from tests.contract.launcher.conftest import IMAGE, Host, digest, mutating, ref
 
+# Every test here that takes ``host`` also runs against the PowerShell twin on ``wslc``.
+pytestmark = [pytest.mark.spec("LCH-016.a")]
+
 
 def _mode(path: object) -> int:
     from pathlib import Path
@@ -18,11 +21,12 @@ def _mode(path: object) -> int:
 
 # ── LCH-001 installer ───────────────────────────────────────────────────────
 @pytest.mark.spec("LCH-001.a")
-def test_fresh_install_from_the_site(host: Host) -> None:
+def test_fresh_install_from_the_site(sh_host: Host) -> None:
+    host = sh_host
     host.runtime("docker").releases(("1.0.0", "stable"), ("1.1.0-rc.1", "next"))
     result = host.install_script("--channel", "next")
     assert result.returncode == 0, result.stderr
-    installed = host.home / ".local" / "bin" / "autodo"
+    installed = host.launcher_path
     assert installed.read_bytes() == (host.site / "autodo").read_bytes()
     assert _mode(installed) == 0o755
     assert "not on your PATH" in result.stdout
@@ -31,19 +35,21 @@ def test_fresh_install_from_the_site(host: Host) -> None:
 
 
 @pytest.mark.spec("LCH-001.b")
-def test_checksum_mismatch_installs_nothing(host: Host) -> None:
+def test_checksum_mismatch_installs_nothing(sh_host: Host) -> None:
+    host = sh_host
     host.runtime("docker").releases(("1.0.0", "stable"))
     wrong = hashlib.sha256(b"something else").hexdigest()
     host.publish(sums=f"{wrong}  autodo\n")
     result = host.install_script()
     assert result.returncode != 0
     assert "did not match its checksum" in result.stderr
-    assert not (host.home / ".local" / "bin" / "autodo").exists()
+    assert not (host.launcher_path).exists()
     assert host.calls() == [["info"]]
 
 
 @pytest.mark.spec("LCH-001.c")
-def test_no_container_runtime(host: Host) -> None:
+def test_no_container_runtime(sh_host: Host) -> None:
+    host = sh_host
     host.releases(("1.0.0", "stable"))
     result = host.install_script()
     assert result.returncode != 0
@@ -53,7 +59,8 @@ def test_no_container_runtime(host: Host) -> None:
 
 
 @pytest.mark.spec("LCH-001.c")
-def test_a_runtime_that_does_not_answer_counts_as_none(host: Host) -> None:
+def test_a_runtime_that_does_not_answer_counts_as_none(sh_host: Host) -> None:
+    host = sh_host
     host.runtime("docker").releases(("1.0.0", "stable"))
     host.set(info_fails=["docker"])
     result = host.install_script()
@@ -63,7 +70,8 @@ def test_a_runtime_that_does_not_answer_counts_as_none(host: Host) -> None:
 
 
 @pytest.mark.spec("LCH-001.d")
-def test_macos_is_not_supported_yet(host: Host) -> None:
+def test_macos_is_not_supported_yet(sh_host: Host) -> None:
+    host = sh_host
     host.runtime("docker").releases(("1.0.0", "stable"))
     uname = host.bin / "uname"
     uname.write_text("#!/bin/sh\necho Darwin\n")
@@ -93,7 +101,7 @@ def test_default_install(host: Host) -> None:
     assert "https://localhost:8443/" in result.stdout
     assert "setup token: fake-setup-token" in result.stdout
     settings = host.settings()
-    assert settings["runtime"] == "docker"
+    assert settings["runtime"] == host.runtime_name
     assert settings["channel"] == "stable"
     assert settings["port"] == "8443"
     assert settings["lan"] == "0"
@@ -222,7 +230,7 @@ def test_other_commands_leave_a_foreign_container_alone(
         "content": [],
     }
     host.set(**world)
-    settings = host.home / ".config" / "autodo" / "autodo-test.env"
+    settings = host.settings_path("autodo-test")
     settings.write_text(
         settings.read_text()
         .replace("previous_version=\n", "previous_version=1.0.0\n")
@@ -267,8 +275,9 @@ def test_reinstall_reuses_its_own_volume(installed: Host) -> None:
     ],
 )
 def test_runtime_choice(
-    host: Host, present: tuple[str, ...], env: dict[str, str], fails: list[str], chosen: str
+    sh_host: Host, present: tuple[str, ...], env: dict[str, str], fails: list[str], chosen: str
 ) -> None:
+    host = sh_host
     host.runtime(*present).releases(("1.0.0", "stable"))
     host.set(info_fails=fails)
     result = host.run("install", **env)
@@ -282,7 +291,8 @@ def test_runtime_choice(
 
 
 @pytest.mark.spec("LCH-012.a")
-def test_podman_reboot_note(host: Host) -> None:
+def test_podman_reboot_note(sh_host: Host) -> None:
+    host = sh_host
     host.runtime("podman").releases(("1.0.0", "stable"))
     result = host.run("install")
     assert result.returncode == 0, result.stderr

@@ -9,6 +9,9 @@ import pytest
 
 from tests.contract.launcher.conftest import Host, digest, mutating, ref
 
+# Every test here that takes ``host`` also runs against the PowerShell twin on ``wslc``.
+pytestmark = [pytest.mark.spec("LCH-016.a")]
+
 # ── LCH-004 everyday commands ───────────────────────────────────────────────
 
 
@@ -61,6 +64,8 @@ def test_start_stop_and_logs(installed: Host) -> None:
     ],
 )
 def test_open(installed: Host, env: dict[str, str], opener: str) -> None:
+    if installed.ps and opener != "xdg-open":
+        pytest.skip("WSL2 openers are the POSIX launcher's; the twin uses the default browser")
     opened = installed.tmp / "opened"
     script = installed.bin / opener
     script.write_text(f'#!/bin/sh\necho "$@" > "{opened}"\n')
@@ -267,7 +272,7 @@ def test_nothing_to_roll_back_to(installed: Host) -> None:
 
 # ── LCH-008 uninstall ───────────────────────────────────────────────────────
 def _launcher_installed(host: Host) -> None:
-    target = host.home / ".local" / "bin" / "autodo"
+    target = host.launcher_path
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(host.launcher)
 
@@ -282,17 +287,17 @@ def test_uninstall_keeps_the_data(installed: Host) -> None:
     assert ref("1.0.0") not in world["images"]
     assert "autodo-state" in world["volumes"]
     assert not any(c[:2] == ["volume", "rm"] for c in installed.calls())
-    assert not (installed.home / ".config" / "autodo" / "autodo.env").exists()
-    assert not (installed.home / ".local" / "bin" / "autodo").exists()
+    assert not (installed.settings_path("autodo")).exists()
+    assert not (installed.launcher_path).exists()
     assert "autodo-state" in result.stdout
 
 
 @pytest.mark.spec("LCH-008.a")
 def test_the_launcher_stays_while_another_instance_uses_it(installed: Host) -> None:
     _launcher_installed(installed)
-    (installed.home / ".config" / "autodo" / "autodo-second.env").write_text("runtime=docker\n")
+    (installed.settings_path("autodo-second")).write_text("runtime=docker\n")
     assert installed.run("uninstall").returncode == 0
-    assert (installed.home / ".local" / "bin" / "autodo").exists()
+    assert (installed.launcher_path).exists()
 
 
 @pytest.mark.spec("LCH-008.b")
@@ -321,7 +326,7 @@ def test_purge_refused(installed: Host, answer: str | None) -> None:
     assert result.returncode != 0
     assert "nothing was removed" in result.stderr
     assert mutating(installed.calls()) == []
-    assert (installed.home / ".config" / "autodo" / "autodo.env").exists()
+    assert (installed.settings_path("autodo")).exists()
 
 
 # ── LCH-009 self-update ─────────────────────────────────────────────────────
@@ -331,9 +336,10 @@ def test_new_launcher(installed: Host) -> None:
     installed.publish(launcher=installed.launcher + b"# a newer launcher\n")
     result = installed.run("self-update")
     assert result.returncode == 0, result.stderr
-    target = installed.home / ".local" / "bin" / "autodo"
-    assert target.read_bytes() == (installed.site / "autodo").read_bytes()
-    assert stat.S_IMODE(target.stat().st_mode) == 0o755
+    target = installed.launcher_path
+    assert target.read_bytes() == (installed.site / installed.launcher_name).read_bytes()
+    if not installed.ps:
+        assert stat.S_IMODE(target.stat().st_mode) == 0o755
     assert installed.calls() == []
 
 
@@ -341,13 +347,17 @@ def test_new_launcher(installed: Host) -> None:
 @pytest.mark.parametrize("sums", ["wrong", "missing"])
 def test_self_update_checksum_mismatch(installed: Host, sums: str) -> None:
     _launcher_installed(installed)
-    current = (installed.home / ".local" / "bin" / "autodo").read_bytes()
-    text = f"{hashlib.sha256(b'other').hexdigest()}  autodo\n" if sums == "wrong" else ""
+    current = (installed.launcher_path).read_bytes()
+    text = (
+        f"{hashlib.sha256(b'other').hexdigest()}  {installed.launcher_name}\n"
+        if sums == "wrong"
+        else ""
+    )
     installed.publish(launcher=current + b"# tampered\n", sums=text)
     result = installed.run("self-update")
     assert result.returncode != 0
     assert "does not match its checksum" in result.stderr
-    assert (installed.home / ".local" / "bin" / "autodo").read_bytes() == current
+    assert (installed.launcher_path).read_bytes() == current
 
 
 # ── LCH-010 settings file ───────────────────────────────────────────────────
@@ -356,7 +366,7 @@ def test_settings_are_parsed_never_run(host: Host) -> None:
     host.runtime("docker").releases(("1.0.0", "stable"))
     assert host.run("install", AUTODO_INSTANCE="autodo-test").returncode == 0
     pwned = host.tmp / "pwned"
-    path = host.home / ".config" / "autodo" / "autodo-test.env"
+    path = host.settings_path("autodo-test")
     path.write_text(
         path.read_text().replace("backup=\n", f"backup=$(touch {pwned})\n")
         + "x=1\n`touch "
@@ -375,7 +385,7 @@ def test_settings_are_parsed_never_run(host: Host) -> None:
 
 @pytest.mark.spec("LCH-010.a")
 def test_settings_hold_no_secret(installed: Host) -> None:
-    text = (installed.home / ".config" / "autodo" / "autodo.env").read_text()
+    text = (installed.settings_path("autodo")).read_text()
     assert "fake-setup-token" not in text
     keys = {line.split("=", 1)[0] for line in text.splitlines() if not line.startswith("#")}
     assert keys == {

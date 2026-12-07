@@ -19,7 +19,8 @@ import pytest
 # Tests read and write local times (restic keeps snapshots by local day), so they run in UTC on
 # every machine and in every xdist worker, whatever the host's timezone is.
 os.environ["TZ"] = "UTC"
-time.tzset()
+if hasattr(time, "tzset"):  # not on Windows (the launcher twin's CI job)
+    time.tzset()
 
 # Slow tests (restic, a real browser) are left out of the fast gate (`tools.gate --fast`).
 SLOW_PATHS = (

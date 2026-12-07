@@ -1,8 +1,12 @@
-"""A fake docker, podman and cosign for the launcher contract tests (platform/launcher, D11).
+"""A fake docker, podman, wslc and cosign for the launcher contract tests (platform/launcher, D11).
 
-Called as ``fake_runtime.py <name> <args…>`` by a ``docker``, ``podman`` or ``cosign`` wrapper
-on ``PATH``. It keeps a small JSON world in ``$FAKE_WORLD`` and appends every invocation, as a
-JSON list, to ``$FAKE_LOG``. Volumes hold a list of the images that ran on them, so tests can see
+Called as ``fake_runtime.py <name> <args…>`` by a ``docker``, ``podman``, ``wslc`` or ``cosign``
+wrapper on ``PATH``. As ``wslc`` it behaves as ``wslc`` 3.0.5 does (launcher-windows-wslc, design
+D3): restart policies ``no`` and ``always`` only, ``--format`` only ``json`` or ``table``, JSON from
+``inspect``, no ``--add-host``, and ``remove``/``rmi`` instead of ``rm``/``image rm``.
+
+It keeps a small JSON world in ``$FAKE_WORLD`` and appends every invocation, as a JSON list, to
+``$FAKE_LOG``. Volumes hold a list of the images that ran on them, so tests can see
 which state a volume holds after copies and restores. Nothing real is touched.
 """
 
@@ -10,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -69,10 +74,24 @@ VALUE_FLAGS = {
     "--entrypoint",
     "--user",
     "--network",
+    "--add-host",
 }
 
+WSLC_COMMANDS = {"version", "pull", "inspect", "rmi", "volume", "run", "start", "stop", "remove",
+                 "logs", "exec"}  # fmt: skip
+_DRIVE = re.compile(r"^[A-Za-z]:[\\/]")
 
-def run(world: dict[str, Any], args: list[str]) -> int:
+
+def mount(spec: str) -> tuple[str, str]:
+    """``source:target[:mode]`` with a Windows drive letter allowed in the source."""
+    drive = ""
+    if _DRIVE.match(spec):
+        drive, spec = spec[:2], spec[2:]
+    source, target = spec.split(":")[:2]
+    return drive + source, target
+
+
+def run(world: dict[str, Any], args: list[str], name: str = "docker") -> int:
     flags: dict[str, list[str]] = {}
     i = 0
     while i < len(args) and args[i].startswith("-"):
@@ -83,12 +102,29 @@ def run(world: dict[str, Any], args: list[str]) -> int:
             flags.setdefault(args[i], []).append("")
             i += 1
     image, command = args[i], args[i + 1 :]
+    if name == "wslc":
+        if "--add-host" in flags:
+            print(
+                "Option name was not recognized for the current command: '--add-host'",
+                file=sys.stderr,
+            )
+            return 1
+        bad = [r for r in flags.get("--restart", []) if r not in ("no", "always")]
+        if bad:
+            policy = bad[0]
+            message = f"Restart policy '{policy}' is not supported."
+            print(f"{message} Supported values are no and always.", file=sys.stderr)
+            return 1
     if image not in world["images"]:
         print(f"Error: image {image} not present", file=sys.stderr)
         return 125
-    mounts = {m.split(":")[1]: m.split(":")[0] for m in flags.get("-v", [])}
+    mounts = {mount(m)[1]: mount(m)[0] for m in flags.get("-v", [])}
     for source in mounts.values():
-        if not source.startswith("/") and source not in world["volumes"]:
+        if (
+            not source.startswith("/")
+            and not _DRIVE.match(source)
+            and source not in world["volumes"]
+        ):
             world["volumes"][source] = {"labels": {}, "content": []}
     if "--rm" in flags:
         if "/from" in mounts and "/to" in mounts and command[:1] == ["-c"]:
@@ -137,9 +173,63 @@ def cosign(world: dict[str, Any], args: list[str]) -> int:
     return 0
 
 
+def _json(value: object) -> int:
+    print(json.dumps(value))
+    return 0
+
+
+def wslc(world: dict[str, Any], args: list[str]) -> int:
+    """What ``wslc`` 3.0.5 does differently; everything else is as docker (dispatch)."""
+    cmd, rest = (args[0] if args else ""), args[1:]
+    if cmd not in WSLC_COMMANDS:
+        print(f"Unrecognized command: '{cmd}'", file=sys.stderr)
+        return 2
+    fmt = _option(rest, "--format")
+    if fmt and fmt not in ("json", "table"):
+        print(f"Invalid format value: {fmt} is not a recognized format type.", file=sys.stderr)
+        return 1
+    if cmd == "version":
+        print("wslc 3.0.5.0")
+        return 0
+    if cmd == "inspect":
+        target, kind = rest[-1], _option(rest, "--type") or "container"
+        if kind == "image":
+            if target not in world["images"]:
+                print(f"Object not found: {target}\n[]")
+                return 1
+            return _json([{"Id": "sha256:" + "0" * 64, "RepoDigests": [target]}])
+        box = world["containers"].get(target)
+        if box is None:
+            print(f"Object not found: {target}\n[]")
+            return 1
+        state = {"Status": box["status"], "Running": box["status"] == "running"}
+        return _json([{"Name": "/" + target, "Config": {"Labels": box["labels"]}, "State": state}])
+    if cmd == "volume" and rest[:1] == ["inspect"]:
+        target = rest[-1]
+        if target not in world["volumes"]:
+            print(f"Object not found: {target}\n[]")
+            return 1
+        return _json([{"Name": target, "Labels": world["volumes"][target]["labels"] or None}])
+    if cmd == "volume" and rest[:1] == ["ls"]:
+        if "-q" not in rest:
+            print("fake wslc: the launcher lists volume names with -q", file=sys.stderr)
+            return 2
+        rest = [a for a in rest if a != "-q"]
+        return dispatch(world, "docker", ["volume", *rest])
+    if cmd == "remove":
+        return dispatch(world, "docker", ["rm", *rest])
+    if cmd == "rmi":
+        return dispatch(world, "docker", ["image", "rm", *rest])
+    if cmd == "run":
+        return run(world, rest, "wslc")
+    return dispatch(world, "docker", args)
+
+
 def dispatch(world: dict[str, Any], name: str, args: list[str]) -> int:
     if name == "cosign":
         return cosign(world, args)
+    if name == "wslc":
+        return wslc(world, args)
     cmd = args[0] if args else ""
     rest = args[1:]
     containers: dict[str, Any] = world["containers"]
@@ -185,7 +275,7 @@ def dispatch(world: dict[str, Any], name: str, args: list[str]) -> int:
             return 0
         return 2
     if cmd == "run":
-        return run(world, rest)
+        return run(world, rest, name)
     if cmd in {"inspect", "start", "stop", "rm", "logs", "exec"}:
         target = rest[0] if cmd == "exec" else rest[-1]
         if target not in containers:
