@@ -25,6 +25,8 @@ class LinkType:
     """The item kinds allowed at the start; ``None`` allows any."""
     to_kinds: tuple[str, ...] | None = None
     module: str = "core"
+    allows: Callable[[int, int, Any], str | None] | None = None
+    """``allows(from_item, to_item, session)``: ``None``, or why a module refuses the link."""
 
 
 @dataclass(frozen=True, slots=True)

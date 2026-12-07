@@ -14,7 +14,7 @@ document, what it linked and the folders it made, never an object (P13).
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Generator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
@@ -144,6 +144,11 @@ class ArchiveService:
         self.instance = instance
         self.extractor = extractor
         self.ocr = ocr
+        self.listeners: list[Callable[[int], None]] = []
+
+    def listen(self, listener: Callable[[int], None]) -> None:
+        """Hear of each document a filing added (reconciliation, REC-004)."""
+        self.listeners.append(listener)
 
     @contextmanager
     def _session(self) -> Generator[SqliteSession]:
@@ -575,8 +580,15 @@ class ArchiveService:
 
     def _after(self, call: Call, result: Mapping[str, Any]) -> None:
         """A filed contract with an end date is a deadline; it gets its todo there (ARC-004).
-        A replaced contract fact settles the old one's todo (ARC-011, TSK-005)."""
-        if result.get("existing") or not (result.get("fact_id") or result.get("replaced_fact")):
+        A replaced contract fact settles the old one's todo (ARC-011, TSK-005). Listeners hear
+        of the new document (REC-004)."""
+        if result.get("existing"):
+            return
+        document = result.get("document_id")
+        if isinstance(document, int):
+            for listener in self.listeners:
+                listener(document)
+        if not (result.get("fact_id") or result.get("replaced_fact")):
             return
         self.instance.deadlines.check()
 

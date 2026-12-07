@@ -1,17 +1,20 @@
-"""The ledger pages: upload a statement, accounts per area, transactions (LED-011, LED-013)."""
+"""The ledger pages: upload a statement, accounts per area, transactions (LED-011, LED-013),
+and matching transactions to invoices (REC-007 to REC-009)."""
 
 from datetime import date
 from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.core.ledger.money import to_text
 from autodo.ledger import MAX_FILE, LedgerRejected, StatementError
+from autodo.reconciliation import ActionRefused as ReconcileRefused
 from autodo.scopes import ActionRefused as ScopeRefused
+from autodo.subjects import ActionRefused as LinkRefused
 
 
 def routes(app: FastAPI, web: Web) -> None:
@@ -97,11 +100,10 @@ def routes(app: FastAPI, web: Web) -> None:
             money=to_text,
         )
 
-    @app.get("/ledger/transactions/{raw}")
-    def transaction(  # pyright: ignore[reportUnusedFunction]
-        request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
+    def transaction_page(
+        request: Request, who: Viewer, item_id: int, code: int = 200, **values: object
     ) -> Response:
-        found = instance.ledger.transaction(number(raw))
+        found = instance.ledger.transaction(item_id)
         if found is None:
             raise StarletteHTTPException(404)
         tx, trace = found
@@ -113,13 +115,117 @@ def routes(app: FastAPI, web: Web) -> None:
         return web.render(
             request,
             "ledger_transaction.html",
+            code,
             viewer=who,
             t=tx,
             trace=trace,
             source=source,
             scope=names.get(tx.scope_id, "?"),
+            names=names,
+            paid=instance.reconciliation.paid_by(tx.item_id),
             money=to_text,
+            **values,
         )
+
+    @app.get("/ledger/transactions/{raw}")
+    def transaction(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
+    ) -> Response:
+        return transaction_page(request, who, number(raw))
+
+    @app.post("/ledger/transactions/{raw}/pays")
+    def pays(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        raw: str,
+        document: Annotated[str, Form()] = "",
+    ) -> Response:
+        item_id = number(raw)
+        if not document.isdigit():
+            return transaction_page(request, who, item_id, 400, message="Choose a document.")
+        try:
+            instance.reconciliation.link(who.user_name, item_id, int(document))
+        except (LinkRefused, ReconcileRefused) as exc:
+            return transaction_page(request, who, item_id, 400, message=sentence(str(exc)))
+        return transaction_page(request, who, item_id, notice="Linked.")
+
+    # ── reconciliation (REC-008) ────────────────────────────────────────────
+    def reconcile_page(
+        request: Request, who: Viewer, scope: int | None, code: int = 200, **values: object
+    ) -> Response:
+        names = {s.id: s.name for s in instance.scopes.scopes()}
+        if scope is None or scope not in names:
+            scope = next(iter(sorted(names, key=lambda i: names[i])), None)
+        review = instance.reconciliation.review(scope) if scope is not None else None
+        return web.render(
+            request,
+            "reconcile.html",
+            code,
+            viewer=who,
+            scope=scope,
+            names=names,
+            tree=instance.scopes.tree(),
+            review=review,
+            money=to_text,
+            **values,
+        )
+
+    def scope_number(raw: str) -> int | None:
+        return int(raw) if raw.isdigit() else None
+
+    @app.get("/ledger/reconcile")
+    def reconcile(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)], scope: str = ""
+    ) -> Response:
+        return reconcile_page(request, who, scope_number(scope))
+
+    @app.post("/ledger/reconcile")
+    def find_matches(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        scope: Annotated[str, Form()] = "",
+    ) -> Response:
+        scope_id = scope_number(scope)
+        if scope_id is None:
+            raise StarletteHTTPException(400)
+        try:
+            made = instance.reconciliation.find_matches(who.user_name, scope_id)
+        except (ScopeRefused, ReconcileRefused) as exc:
+            return reconcile_page(request, who, scope_id, 400, message=sentence(str(exc)))
+        notice = "No new matches found." if made == 0 else f"Found {made} new matches."
+        if made == 1:
+            notice = "Found 1 new match."
+        return reconcile_page(request, who, scope_id, notice=notice)
+
+    @app.post("/ledger/reconcile/{raw}/{verb}")
+    def decide(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        raw: str,
+        verb: str,
+        scope: Annotated[str, Form()] = "",
+        transaction: Annotated[str, Form()] = "",
+    ) -> Response:
+        link_id = number(raw)
+        rec = instance.reconciliation
+        try:
+            if verb == "confirm":
+                rec.confirm(who.user_name, link_id)
+            elif verb == "dismiss":
+                rec.dismiss(who.user_name, link_id)
+            else:
+                raise StarletteHTTPException(404)
+        except (LinkRefused, ReconcileRefused) as exc:
+            if transaction.isdigit():
+                return transaction_page(
+                    request, who, int(transaction), 400, message=sentence(str(exc))
+                )
+            return reconcile_page(
+                request, who, scope_number(scope), 400, message=sentence(str(exc))
+            )
+        if transaction.isdigit():
+            return RedirectResponse(f"/ledger/transactions/{transaction}", status_code=303)
+        return RedirectResponse(f"/ledger/reconcile?scope={scope}", status_code=303)
 
     @app.get("/ledger/transactions/{raw}/file")
     def original(  # pyright: ignore[reportUnusedFunction]

@@ -11,11 +11,14 @@ from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.archive import ActionRefused as DocumentRefused
 from autodo.core.archive.fields import DOC_TYPES, amount_text
 from autodo.core.assistant.tools import InvalidInput
+from autodo.core.ledger.money import to_text
+from autodo.core.reconciliation import Status
 from autodo.ports.todos import TodoState
 from autodo.scopes import ActionRefused as ScopeRefused
 from autodo.todos import ActionRefused as TodoRefused
 
 FINANCE = "finance"
+OPEN = "open"
 UNSORTED_KEY = "unsorted"
 _STATES = {"done": TodoState.DONE, "open": TodoState.OPEN, "dismiss": TodoState.DISMISSED}
 
@@ -200,6 +203,7 @@ def routes(app: FastAPI, web: Web) -> None:
         **values: object,
     ) -> Response:
         scope_id = scope_filter(scope)
+        unpaid = type == OPEN
         finance = type == FINANCE
         doc_type = type if type in DOC_TYPES else None
         folders = instance.archive.folder_rows(scope_id) if scope_id is not None else []
@@ -213,13 +217,18 @@ def routes(app: FastAPI, web: Web) -> None:
             unsorted,
             superseded == "1",
         )
+        statuses = instance.reconciliation.statuses(found.documents)
+        documents = found.documents
+        if unpaid:
+            documents = [d for d in documents if statuses.get(d.item_id) is Status.OPEN]
         names = {s.id: s.name for s in instance.scopes.scopes()}
         return web.render(
             request,
             "documents.html",
             code,
             viewer=who,
-            documents=found.documents,
+            documents=documents,
+            statuses=statuses,
             paths=found.paths,
             superseded_ids=found.superseded,
             keep=found.keep,
@@ -230,7 +239,7 @@ def routes(app: FastAPI, web: Web) -> None:
             folder=folder_id,
             unsorted=unsorted,
             show_superseded=superseded == "1",
-            chosen=type if (finance or doc_type) else "",
+            chosen=type if (finance or unpaid or doc_type) else "",
             types=DOC_TYPES,
             amount=amount_text,
             **values,
@@ -294,6 +303,8 @@ def routes(app: FastAPI, web: Web) -> None:
             v=view,
             types=DOC_TYPES,
             amount=amount_text,
+            money=to_text,
+            payments=instance.reconciliation.payments(view.document),
             **values,
         )
 
