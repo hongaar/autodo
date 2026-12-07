@@ -67,8 +67,8 @@ Facts about the platform that shape the design:
   PR waits.
 - At most **1 full-lane proposal awaiting approval** at a time.
 - Open PRs count toward the limits whoever opened them, including the owner's and manually started agents',
-  since they all compete for the same review attention. *(Builder's call to refine; the default is "all open
-  non-draft PRs on the repo".)*
+  since they all compete for the same review attention. Release PRs (head branch `release/*`, opened by the
+  release workflow) don't count: they are kept open by design and need no review slot.
 
 The limits live in the skill as named numbers, so the owner can change them in one place.
 

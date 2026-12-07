@@ -17,7 +17,7 @@ in this chat.
 | Name | Value | Meaning |
 |---|---|---|
 | `MAX_ACTIVE_WORKERS` | 2 | worker sessions running or waiting on CI |
-| `MAX_PRS_AWAITING_OWNER` | 3 | open, non-draft PRs on the repo waiting for the owner's review, whoever opened them |
+| `MAX_PRS_AWAITING_OWNER` | 3 | open, non-draft PRs on the repo waiting for the owner's review, whoever opened them, except release PRs (head branch `release/*`, such as `release/next` and `release/promote`, opened by the release workflow) |
 | `MAX_PROPOSALS_AWAITING_APPROVAL` | 1 | full-lane proposals waiting for the owner's approval |
 | `STALL_HOURS` | 3 | a worker with no new events for this long is reported as stalled |
 
