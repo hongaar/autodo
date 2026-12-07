@@ -79,6 +79,8 @@ Merging the release pull request publishes the release. `.github/workflows/relea
 4. **sign** signs the digest with keyless cosign, then attaches an SPDX SBOM and build provenance
 5. **publish** adds the channel tags, pushes the git tag `v<version>`, and creates the GitHub Release. The
    Release has the changelog section as its notes and a `release.json` asset
+6. **site** redeploys autodo.now through `site.yml`, so the changelog page and `releases.json` list the new
+   release. To redeploy without a release (copy edits), run the `site` workflow by hand
 
 If a run fails before **publish**, fix the problem in a normal pull request. The next push to `main` releases
 the same version again, because the tag doesn't exist yet. You can also rerun the workflow by hand
