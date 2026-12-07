@@ -69,6 +69,12 @@ uv run python -m tools.release plan --promote   # what a promotion would release
 - Pushes made with the workflow token start no workflows, so it starts `ci.yml` on the branch itself
   (`workflow_dispatch`). That run reports the required checks.
 
+**Don't use "Update branch" on a release pull request.** After another pull request merges, the release pull
+request is out of date and can't be merged until the workflow has rebuilt it, usually within a minute. Updating
+it by hand (merge or rebase) would keep a version and changelog section worked out for the old `main`, so CI
+fails it on purpose (spec REL-016): the branch must be exactly the release commit the workflow would build on
+the current `main`. If the workflow didn't run, run `release-pr` by hand.
+
 Read the changelog section in the pull request. **Fix the wording in the fragments on `main`**, in a normal
 pull request: `release/next` is rebuilt on every push, so edits on it are lost.
 

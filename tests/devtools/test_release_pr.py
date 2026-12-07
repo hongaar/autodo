@@ -1,5 +1,5 @@
 """The standing release pull request: what is unreleased, the plan, and keeping the release branches
-and their pull requests up to date (spec REL-011, REL-012, REL-013, REL-014)."""
+and their pull requests up to date, and refusing a stale release branch (spec REL-011 to REL-016)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import pytest
 from autodo.core.release import Version
 from tools.release import (
     _runner,  # pyright: ignore[reportPrivateUsage]
+    check_release_branch,
     plan_release,
     sync_release_prs,
 )
@@ -318,3 +319,86 @@ def test_a_promotion_tells_everything_its_candidates_released(tmp_path: Path) ->
         assert changelog.count(f"Something about {name}.") == 1
         assert f"Something about {name}." in section
     assert "## 1.0.0-rc" not in changelog
+
+
+# ── REL-016 ─────────────────────────────────────────────────────────────────
+
+
+def _built(root: Path) -> str:
+    """Build release/next on main's head, as the workflow does, and return its head commit."""
+    sync_release_prs(root, REPO, day=DAY, run=FakeGh(root))
+    _git(root, "fetch", "-q", "origin", "release/next")
+    return _git(root, "rev-parse", "FETCH_HEAD").strip()
+
+
+def _head(root: Path) -> str:
+    return _git(root, "rev-parse", "HEAD").strip()
+
+
+@pytest.mark.spec("REL-016.a")
+def test_a_freshly_built_release_branch_passes(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "1.2.3", STABLE_123)
+    _fragment(root, "a-fix", "fixed")
+    _commit(root, "fix: a fix")
+    head = _built(root)
+
+    assert check_release_branch(root, head, _head(root), "release/next") == []
+
+
+@pytest.mark.spec("REL-016.a")
+def test_a_freshly_built_promotion_branch_passes(tmp_path: Path) -> None:
+    rc1 = STABLE_123.replace("## 1.2.3", "## 2.0.0-rc.1 (2027-01-05)\n\n## 1.2.3")
+    root = _repo(tmp_path, "2.0.0-rc.1", rc1, {"a-break": "heads-up"})
+    _fragment(root, "a-break", "heads-up", BREAKING)
+    _commit(root, "feat: break")
+    sync_release_prs(root, REPO, day=DAY, run=FakeGh(root))
+    _git(root, "fetch", "-q", "origin", "release/promote")
+    head = _git(root, "rev-parse", "FETCH_HEAD").strip()
+
+    assert check_release_branch(root, head, _head(root), "release/promote") == []
+
+
+@pytest.mark.spec("REL-016.b")
+def test_a_release_branch_updated_by_merging_main_fails(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "1.2.3", STABLE_123)
+    _fragment(root, "a-fix", "fixed")
+    _commit(root, "fix: a fix")
+    stale = _built(root)
+    _fragment(root, "a-thing", "new")
+    _commit(root, "feat: a thing")
+    base = _head(root)
+    _git(root, "switch", "-q", "--detach", stale)
+    _git(root, "merge", "-q", "--no-edit", "main")
+
+    problems = check_release_branch(root, _head(root), base, "release/next")
+
+    assert problems and any("rebuild" in p for p in problems)
+
+
+@pytest.mark.spec("REL-016.b")
+def test_a_release_branch_behind_main_fails(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "1.2.3", STABLE_123)
+    _fragment(root, "a-fix", "fixed")
+    _commit(root, "fix: a fix")
+    stale = _built(root)
+    _fragment(root, "a-thing", "new")
+    _commit(root, "feat: a thing")
+
+    assert check_release_branch(root, stale, _head(root), "release/next")
+
+
+@pytest.mark.spec("REL-016.c")
+def test_a_release_commit_rebased_onto_a_newer_main_fails(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "1.2.3", STABLE_123)
+    _fragment(root, "a-fix", "fixed")
+    _commit(root, "fix: a fix")
+    stale = _built(root)
+    _fragment(root, "a-thing", "new")
+    _commit(root, "feat: a thing")
+    base = _head(root)
+    _git(root, "switch", "-q", "--detach", base)
+    _git(root, "cherry-pick", stale)
+
+    problems = check_release_branch(root, _head(root), base, "release/next")
+
+    assert problems and any("1.3.0" in p for p in problems)

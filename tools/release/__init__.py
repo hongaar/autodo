@@ -11,6 +11,8 @@ REL-015).
 - ``plan [--promote]``: say whether there is something to release, and which version (REL-012).
 - ``sync-prs``: rebuild ``release/next``, and ``release/promote`` while ``main`` is at a release
   candidate, and keep their pull requests in step; run by ``release-pr.yml`` (REL-012 to REL-014).
+- ``check-branch <head> <base> <branch>``: fail unless release branch ``<branch>`` at ``<head>`` is
+  the release commit the workflow would build on ``<base>``; run by ``ci.yml`` (REL-016).
 - ``notes <version>``: print that version's changelog section (the GitHub Release notes).
 - ``release-json <version> <digest>``: print the release's ``release.json`` asset.
 - ``version``: print the version in ``pyproject.toml``.
@@ -25,6 +27,7 @@ import hashlib
 import json
 import re
 import subprocess
+import tempfile
 import tomllib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -366,7 +369,7 @@ def _write_release(
             fragment.path.unlink()
 
 
-def _commit_release(root: Path, version: Version, day: date, run: Run) -> None:
+def _stage_release(root: Path, version: Version, day: date, run: Run) -> None:
     fragments, visible = _checked_fragments(root, version)
     if not version.is_stable:
         # A candidate keeps every fragment, but tells only what is new since the last release;
@@ -375,6 +378,10 @@ def _commit_release(root: Path, version: Version, day: date, run: Run) -> None:
         visible = [f for f in visible if f.path in new]
     _write_release(root, version, fragments, visible, day)
     run(["git", "add", "-A"])
+
+
+def _commit_release(root: Path, version: Version, day: date, run: Run) -> None:
+    _stage_release(root, version, day, run)
     run(["git", "commit", "-q", "-m", f"chore(release): v{version}"])
 
 
@@ -551,3 +558,63 @@ def sync_release_prs(
         done.append(f"{branch}: v{version} ({plan.reason}) {url.strip()}")
     run(["git", "switch", "-q", "--detach", start])
     return done
+
+
+# ── a stale release branch fails CI (REL-016) ───────────────────────────────
+
+_RELEASE_SUBJECT = re.compile(r"\Achore\(release\): v(?P<version>\S+)\Z")
+_SECTION_DAY = re.compile(r"^## (?P<version>\S+) \((?P<day>\d{4}-\d{2}-\d{2})\)", re.MULTILINE)
+REBUILD = "rebuild it: run the release-pr workflow"
+
+
+def check_release_branch(
+    root: Path, head: str, base: str, branch: str, run: Run | None = None
+) -> list[str]:
+    """Problems with release branch ``branch`` at ``head``, against base branch head ``base``: it
+    must be one release commit on ``base`` whose tree is the one the release-PR workflow would
+    build there (REL-016). GitHub's "Update branch" makes a stale branch up to date without
+    rebuilding its release commit; this refuses that branch."""
+    run = run or _runner(root)
+    where = f"{branch} at {head[:12]}"
+    parents = run(["git", "rev-list", "--parents", "-n", "1", head]).split()[1:]
+    base_sha = run(["git", "rev-parse", f"{base}^{{commit}}"]).strip()
+    if parents != [base_sha]:
+        return [f"{where} is not one release commit on the base branch's head: {REBUILD}"]
+    subject = run(["git", "log", "-1", "--format=%s", head]).strip()
+    match = _RELEASE_SUBJECT.match(subject)
+    claimed = parse_or_none(match["version"]) if match else None
+    if claimed is None:
+        return [f"{where}: '{subject}' is not a release commit 'chore(release): v<version>'"]
+    days = {
+        m["version"]: m["day"]
+        for m in _SECTION_DAY.finditer(run(["git", "show", f"{head}:{CHANGELOG}"]))
+    }
+    if str(claimed) not in days:
+        return [f"{where}: {CHANGELOG} has no dated section for {claimed}: {REBUILD}"]
+    day = date.fromisoformat(days[str(claimed)])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp) / "tree"
+        run(["git", "worktree", "add", "-q", "--detach", str(tree), base_sha])
+        try:
+            at = _runner(tree)
+            if branch == NEXT_BRANCH:
+                plan = plan_release(tree, run=at)
+            elif branch == PROMOTE_BRANCH:
+                plan = plan_release(tree, promote=True, run=at)
+            else:
+                plan = Plan(claimed, "the version in the release commit")
+            if plan.version is None:
+                return [f"{where}: the base branch has nothing to release ({plan.reason})"]
+            if plan.version != claimed:
+                return [f"{where} releases v{claimed}, but the base branch makes v{plan.version}: {REBUILD}"]
+            try:
+                _stage_release(tree, plan.version, day, at)
+            except ReleaseError as exc:
+                return [f"{where}: {exc}"]
+            expected = at(["git", "write-tree"]).strip()
+        finally:
+            run(["git", "worktree", "remove", "--force", str(tree)])
+    if expected != run(["git", "rev-parse", f"{head}^{{tree}}"]).strip():
+        return [f"{where} differs from the release commit the workflow would build: {REBUILD}"]
+    return []

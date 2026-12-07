@@ -15,6 +15,7 @@ from tools.release import (
     branch_changes,
     channel_tags,
     check_changelog,
+    check_release_branch,
     current_version,
     next_version,
     plan_release,
@@ -28,7 +29,7 @@ from tools.release import (
 ROOT = Path(__file__).resolve().parents[2]
 USAGE = (
     "usage: python -m tools.release check-changelog | prepare [--promote | <version>] | next"
-    " | plan [--promote] | sync-prs"
+    " | plan [--promote] | sync-prs | check-branch <head> <base> <branch>"
     " | notes <version>"
     " | release-json <version> <digest> | version | channel <version>"
     " | channel-tags <version> | previous <version>"
@@ -61,6 +62,11 @@ def main(argv: list[str], root: Path = ROOT) -> int:
             for line in sync_release_prs(root, repo):
                 print(line)
             return 0
+        if command == "check-branch" and len(rest) == 3:
+            problems = check_release_branch(root, *rest)
+            for problem in problems:
+                print(problem, file=sys.stderr)
+            return 1 if problems else 0
         if command == "next" and not rest:
             print(next_version(root))
             return 0
