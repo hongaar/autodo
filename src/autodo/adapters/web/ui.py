@@ -505,6 +505,10 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
         "Ask for more freedom",
         "Suggests that it may do a kind of action with less asking.",
     ),
+    "inbox.archive": (
+        "Tidy the inbox folder",
+        "Moves a picked-up file to the archive folder inside it. Undo moves it back.",
+    ),
     "link.create": ("Link two things", "Notes that one thing is about or belongs to another."),
     "link.remove": ("Remove a link", "Removes a link between two things."),
     "mail.create_mailbox": (

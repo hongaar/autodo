@@ -1031,3 +1031,27 @@ Index(
     fx_rate.c.rate,
     unique=True,
 )
+
+# ── the file inbox (ingestion/file-inbox) ───────────────────────────────────
+inbox_file = Table(
+    "inbox_file",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("origin", Text, nullable=False),
+    Column("path", Text),
+    Column("uploaded_by", Text),
+    Column("size", Integer, nullable=False),
+    Column("modified", Text),
+    Column("sha256", Text, nullable=False),
+    Column("mime", Text, nullable=False),
+    Column("received_at", Text, nullable=False),
+    Column("detect", Integer, nullable=False),
+    Column("state", Text, nullable=False),
+    Column("reason", Text),
+    Column("duplicate_of", Integer, ForeignKey("item.id")),
+    Column("action_id", Integer),
+    sqlite_strict=True,
+)
+Index("ix_inbox_file_sha", inbox_file.c.sha256)
+Index("ix_inbox_file_path", inbox_file.c.path)
