@@ -205,7 +205,7 @@
     {
       "input": {
         "mail": {
-          "from": "Basisschool Voorbeeld <info@school.example.com>",
+          "from": "Basisschool Voorbeeld <school@example.com>",
           "to": "Alex Example <alex@example.com>",
           "cc": "",
           "subject": "Toestemmingsformulier schoolreisje",

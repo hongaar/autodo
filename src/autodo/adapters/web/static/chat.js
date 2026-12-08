@@ -5,7 +5,7 @@
 "use strict";
 
 (function () {
-  const TEXTS = JSON.parse(document.documentElement.dataset.texts || "{}");
+  const TEXTS = JSON.parse((document.querySelector("meta[name=autodo-texts]") || {}).content || "{}");
   // A text in the page's language (LNG-002); fields such as {name} are filled in.
   function T(key, fields) {
     let s = TEXTS[key] || key;

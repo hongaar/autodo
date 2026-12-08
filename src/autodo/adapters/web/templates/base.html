@@ -1,7 +1,8 @@
 {% import "ui.html" as ui %}<!doctype html>
-<html lang="{{ lang or 'en' }}" data-texts="{{ js_texts() }}"{% if viewer and viewer.theme %} data-theme="autodo-{{ viewer.theme }}"{% endif %}>
+<html lang="{{ lang or 'en' }}"{% if viewer and viewer.theme %} data-theme="autodo-{{ viewer.theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
+  <meta name="autodo-texts" content="{{ js_texts() }}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ t("ui.brand") }}{% endblock %} · {{ t("ui.brand") }}</title>
   <link rel="stylesheet" href="/static/app.css">

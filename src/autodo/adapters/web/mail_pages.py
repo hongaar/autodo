@@ -88,7 +88,7 @@ def routes(app: FastAPI, web: Web) -> None:
         connections = mail.connections()
         return web.render(
             request,
-            "mail_notice.html",
+            "mailboxes.html",
             code,
             viewer=who,
             connections=connections,
