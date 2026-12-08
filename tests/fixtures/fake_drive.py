@@ -61,6 +61,13 @@ class FakeGoogle:
         assert found is not None
         return {f.name: f.content for f in self.files.values() if found.id in f.parents}
 
+    def drop(self, vault_id: str, name: str, content: bytes) -> None:
+        """Put a file in the vault folder as a user would, in the Drive app."""
+        found = self.folder(vault_id)
+        assert found is not None
+        made = DriveFile(next(self.ids), name, "application/octet-stream", [found.id], content)
+        self.files[made.id] = made
+
     def http(self) -> FakeHttp:
         return FakeHttp(self)
 

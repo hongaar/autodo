@@ -11,6 +11,7 @@ import random
 import socket
 import threading
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -225,3 +226,31 @@ def test_proton_folder_refuses_names_outside_it(tmp_path: Path) -> None:
         with pytest.raises(InvalidName):
             backend.get(name)
     assert len(proton.calls()) == before
+
+
+@pytest.mark.spec("STO-016.b")
+def test_proton_inbox_takes_any_name_and_only_moves(tmp_path: Path) -> None:
+    proton = FakeProton(tmp_path)
+    backend = proton_folder(proton)
+    inbox = proton.folder() / "inbox"
+    assert inbox.is_dir()  # created on connect
+    (inbox / "bank").mkdir()
+    (inbox / "Scan 12 March.PDF").write_bytes(b"%PDF-1.4 synthetic scan")
+    (inbox / "bank" / "Statement Q1.xml").write_bytes(b"<synthetic statement/>")
+    before = len(proton.calls())
+    listed = backend.inbox_list()
+    assert [(e.path, e.size) for e in listed] == [
+        ("Scan 12 March.PDF", 23),
+        ("bank/Statement Q1.xml", 22),
+    ]
+    assert backend.inbox_get("Scan 12 March.PDF") == b"%PDF-1.4 synthetic scan"
+    assert backend.inbox_get("bank/Statement Q1.xml") == b"<synthetic statement/>"
+    backend.inbox_move("bank/Statement Q1.xml", "archive/bank/Statement Q1.xml")
+    assert (
+        inbox / "archive" / "bank" / "Statement Q1.xml"
+    ).read_bytes() == b"<synthetic statement/>"
+    assert not (inbox / "bank" / "Statement Q1.xml").exists()
+    commands = [" ".join(cast(list[str], call["argv"])[:2]) for call in proton.calls()[before:]]
+    assert commands.count("filesystem move") == 1
+    assert not {"filesystem upload", "filesystem trash", "filesystem delete"} & set(commands)
+    assert backend.inbox_location() == f"/autodo/{VAULT}/inbox in Proton Drive"
