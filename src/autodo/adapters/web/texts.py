@@ -4771,4 +4771,119 @@ TEXTS: dict[str, tuple[str, str]] = {
         "{machine} made changes last; tick the box to take over the write lease from it",
         "{machine} heeft het laatst wijzigingen gemaakt; vink het vakje aan om het schrijfslot over te nemen",
     ),
+    # ── core texts: lease, health, warnings, interview (#157) ───────────────
+    "msg.lease.single": (
+        "this instance holds the write lease (single instance)",
+        "deze instantie heeft het schrijfslot (enige instantie)",
+    ),
+    "msg.warning.no_cloud": (
+        "Your data exists only on this computer. Connect cloud storage so that losing this computer or its autodo volume doesn't lose it.",
+        "Je gegevens staan alleen op deze computer. Koppel cloudopslag, zodat je ze niet kwijtraakt als deze computer of zijn autodo-volume verloren gaat.",
+    ),
+    "msg.warning.never_synced": (
+        "Nothing has been synced to cloud storage yet.",
+        "Er is nog niets naar cloudopslag gesynchroniseerd.",
+    ),
+    "msg.warning.sync_old": (
+        "The last successful sync to cloud storage was at {at}, {hours} hours ago.",
+        "De laatste geslaagde synchronisatie naar cloudopslag was op {at}, {hours} uur geleden.",
+    ),
+    "msg.warning.job_failed": (
+        "Job {job} failed at {at}: {message}",
+        "{job} is mislukt op {at}: {message}",
+    ),
+    "msg.health.no_cloud": (
+        "no cloud storage is connected, so the data exists only on this computer",
+        "er is geen cloudopslag gekoppeld, dus de gegevens staan alleen op deze computer",
+    ),
+    "msg.health.connect_cloud": (
+        "connect it under Settings, Cloud storage (/settings/cloud)",
+        "koppel het via Instellingen, Cloudopslag (/settings/cloud)",
+    ),
+    "msg.health.never_synced": (
+        "nothing has been synced yet",
+        "er is nog niets gesynchroniseerd",
+    ),
+    "msg.health.start_sync": ("start the sync", "start de synchronisatie"),
+    "msg.health.cloud_page": (
+        "start it on the Cloud storage page (/settings/cloud)",
+        "start hem op de pagina Cloudopslag (/settings/cloud)",
+    ),
+    "msg.health.sync_old": (
+        "the last successful sync was at {at}, {hours} hours ago",
+        "de laatste geslaagde synchronisatie was op {at}, {hours} uur geleden",
+    ),
+    "msg.health.check_sync": (
+        "start the sync and check its latest run",
+        "start de synchronisatie en bekijk de laatste uitvoering",
+    ),
+    "msg.health.last_sync": ("last sync {at}", "laatste synchronisatie {at}"),
+    "msg.health.no_job_failed": (
+        "no job's latest run failed",
+        "bij geen enkele taak is de laatste uitvoering mislukt",
+    ),
+    "msg.health.job_failed": (
+        "{job} failed at {at}: {message}",
+        "{job} is mislukt op {at}: {message}",
+    ),
+    "msg.health.fix_jobs": (
+        "fix the cause shown, then start {jobs} again",
+        "los de getoonde oorzaak op en start daarna {jobs} opnieuw",
+    ),
+    "msg.health.no_filesystem": (
+        "no filesystem could be measured",
+        "er kon geen bestandssysteem worden gemeten",
+    ),
+    "msg.health.free": ("{path}: {free} free ({percent}%)", "{path}: {free} vrij ({percent}%)"),
+    "msg.health.free_space": (
+        "free space on that filesystem",
+        "maak ruimte vrij op dat bestandssysteem",
+    ),
+    "msg.health.runs_out": (
+        "the database and sync fail when it runs out",
+        "de database en de synchronisatie werken niet meer als de ruimte op is",
+    ),
+    "msg.health.where": ("stored in {location} ({driver})", "opgeslagen in {location} ({driver})"),
+    "msg.health.mirrored": (
+        "{location}, mirrored to {label} ({driver})",
+        "{location}, gespiegeld naar {label} ({driver})",
+    ),
+    "msg.health.storage_problem": (
+        "stored in {location} ({driver}): {problem}",
+        "opgeslagen in {location} ({driver}): {problem}",
+    ),
+    "msg.health.read_back": (
+        "an object read back differently than it was written",
+        "een object werd anders teruggelezen dan het was geschreven",
+    ),
+    "msg.health.cannot_write": (
+        "it cannot be written: {kind}: {error}",
+        "er kan niet naar worden geschreven: {kind}: {error}",
+    ),
+    "msg.health.other_vault": (
+        "its vault header belongs to another vault",
+        "de kluiskop hoort bij een andere kluis",
+    ),
+    "msg.health.header_differs": (
+        "the {header} in {label} differs from this vault's",
+        "de {header} in {label} wijkt af van die van deze kluis",
+    ),
+    "msg.health.cannot_list": (
+        "{label} can't be listed: {kind}: {error}",
+        "de inhoud van {label} kan niet worden opgevraagd: {kind}: {error}",
+    ),
+    "msg.health.sign_in_again": ("sign in again", "log opnieuw in"),
+    "msg.health.check_volume": (
+        "check the volume, or the cloud storage connection",
+        "controleer het volume of de koppeling met cloudopslag",
+    ),
+    "msg.health.crashed": (
+        "the check itself failed: {error}",
+        "de controle zelf is mislukt: {error}",
+    ),
+    "msg.health.report_bug": ("report this as a bug", "meld dit als fout"),
+    "msg.interview.no_draft": (
+        "I could not draft a charter yet: {reason}",
+        "Ik kon nog geen beschrijving opstellen: {reason}",
+    ),
 }

@@ -17,6 +17,8 @@ from typing import Any
 from autodo.adapters.web import formats, i18n
 from autodo.adapters.web.i18n import L, text, textn
 from autodo.adapters.web.markdown import render as markdown_render
+from autodo.core.health import RUN_FROM_HEALTH, HealthReport, Status
+from autodo.core.scopes.workloads import INTERVIEW
 
 
 def _find_words(name: L, synonyms: L | None) -> str:
@@ -916,8 +918,24 @@ def warning_fix(kind: str, job: str = "") -> tuple[str, str]:
 def warning_text(kind: str, text: str, job: str = "") -> str:
     """A failed job named in words, with its name for searching: "Model tests (llm.evals) …"."""
     if kind == "job" and job and text.startswith(f"Job {job} "):  # text-ok: core's words
-        return f"{job_label(job)} ({job})" + text[len(f"Job {job}") :]  # text-ok
+        named = f"{job_label(job)} ({job})"
+        found = i18n.message_key(text)
+        if found is not None and i18n.current() != i18n.DEFAULT:
+            key, fields = found
+            return i18n.text(key, **{**fields, "job": named})
+        return named + text[len(f"Job {job}") :]  # text-ok
     return i18n.message(text)
+
+
+def health_indicator(report: HealthReport) -> str:
+    """``OK``, or the warning and failure counts in words, for the header's status button."""
+    warn, fail = report.count(Status.WARN), report.count(Status.FAIL)
+    if not warn and not fail:
+        return text("health.status_ok")
+    parts = ([textn("health.warnings", warn)] if warn else []) + (
+        [textn("health.failures", fail)] if fail else []
+    )
+    return ", ".join(parts)
 
 
 def mail_state(raw: str | None) -> str:
@@ -1250,13 +1268,41 @@ def job_result(status: str, running: bool = False) -> tuple[str, str]:
     )
 
 
-def lines(text: str) -> list[str]:
-    """A core summary or hint (parts joined with "; ") as separate sentences, without repeats."""
+def core_part(english: str) -> str:
+    """One part of a core summary or hint in the current language: a known ``msg.*`` text, with
+    its fields translated too when they are known texts themselves (a lease or a storage problem
+    inside a storage summary); anything else as it is (LNG-002)."""
+    found = i18n.message_key(english)
+    if found is None or i18n.current() == i18n.DEFAULT:
+        return english
+    key, fields = found
+    return text(key, **{name: core_part(value) for name, value in fields.items()})
+
+
+def chat_reply(raw: str) -> str:
+    """A reply the assistant stored in English without a model, in the current language: the
+    onboarding interview's questions and its could-not-draft notice (CHT-005, LNG-002). Replies a
+    model wrote are shown as they are."""
+    if i18n.current() == i18n.DEFAULT:
+        return raw
+    for key, question in INTERVIEW:
+        if raw == question:
+            return text(f"interview.{key}")
+    found = i18n.message_key(raw)
+    if found is not None and found[0].startswith("msg.interview."):
+        return core_part(raw)
+    return raw
+
+
+def lines(raw: str) -> list[str]:
+    """A core summary or hint (parts joined with "; ") as separate sentences in the current
+    language, without repeats. The pointer to the health page is left out: it is shown there."""
     seen: list[str] = []
-    for part in plain(text).split("; "):
+    for part in plain(raw).split("; "):
         part = part.strip().rstrip(".")
-        if not part:
+        if not part or part == RUN_FROM_HEALTH:
             continue
+        part = core_part(part)
         sentence = part[0].upper() + part[1:] + "."
         if sentence not in seen:
             seen.append(sentence)
@@ -1360,10 +1406,12 @@ def install(env: object) -> None:
         slug=slug,
         workload_description=workload_description,
         markdown=markdown_render,
+        chat_reply=chat_reply,
         workload_label=workload_label,
         job_label=job_label,
         warning_fix=warning_fix,
         warning_text=warning_text,
+        health_indicator=health_indicator,
         source_label=source_label,
         mail_state=mail_state,
         actor_label=actor_label,

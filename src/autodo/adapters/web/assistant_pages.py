@@ -425,7 +425,9 @@ def routes(app: FastAPI, web: Web) -> None:
             label = ui.tool_label(event.data.get("tool", ""), event.data.get("description", ""))
             return Event(event.kind, {**event.data, "label": label})
         if event.kind == "reply":
-            return Event(event.kind, {**event.data, "html": str(render(event.data["text"]))})
+            return Event(
+                event.kind, {**event.data, "html": str(render(ui.chat_reply(event.data["text"])))}
+            )
         return event
 
     @app.get("/chat/stream/{raw}")
