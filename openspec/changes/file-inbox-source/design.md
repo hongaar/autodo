@@ -10,7 +10,7 @@ recognises statement files by content (LED-015) and places unknown accounts in a
 Goals: one intake for files that do not come by mail, two ways in (upload and a cloud folder), the same routing
 as mail attachments, nothing new leaving the machine.
 
-Non-goals: tidying the user's inbox folder (moving or deleting picked-up files), a Google Drive folder inbox,
+Non-goals: deleting picked-up files, a Google Drive folder inbox (backlog),
 watching a folder on the host (P14: the host provides only the container runtime), e-mailing files in, and
 browser-automation downloads into the inbox (P7, later step).
 
@@ -25,14 +25,15 @@ scope; folder files go through `scope.assign`.
 *Alternatives:* upload page only (simplest, works for everyone, but misses the "drop it in my drive" flow the
 step asks for); folder only (would leave Google Drive users and users without cloud storage with no way in).
 
-### D2 The folder: a real `inbox` subfolder, read only, Proton Drive only
+### D2 The folder: a real `inbox` subfolder with an `archive` inside it, Proton Drive only
 - Port: a new optional ability `inbox` on `StorageBackend` capabilities, with `inbox_list()` returning
-  `(path, size, modified)` and `inbox_get(path)`. Paths are checked to stay inside the inbox folder, but are
-  not held to the object-name rules (users name files `Scan 12 March.PDF`). There is no write method, so the
-  read-only rule (INB-003.b) is structural, and the contract suite proves no write reaches the provider.
+  `(path, size, modified)`, `inbox_get(path)` and `inbox_move(src, dst)`. Paths are checked to stay inside the
+  inbox folder, but are not held to the object-name rules (users name files `Scan 12 March.PDF`). There is no
+  put or delete method, so "never delete" is structural, and the contract suite proves only moves reach the
+  provider.
 - `proton_drive`: objects are stored flat in `/my-files/autodo/<vault id>` (`/` as `~`). The inbox is a real
   folder `/my-files/autodo/<vault id>/inbox` created on connect, listed recursively with the CLI's folder
-  listing and read with its download command, through the existing allowlisted proxy (STO-013.b) and vault
+  listing, read with its download command and moved with its move command, through the existing allowlisted proxy (STO-013.b) and vault
   session (STO-014).
 - `google_drive`: the `drive.file` scope (STO-015) only shows files autodo created or the user opened with
   autodo, so files a user drags into the folder in the Drive web app are invisible. Widening to
@@ -41,14 +42,30 @@ step asks for); folder only (would leave Google Drive users and users without cl
   form (INB-003.c). A Google Picker flow could lift this later (backlog).
 - `local_dir`: no ability; there is nothing a user can reach inside the container's volume.
 
-### D3 autodo never touches what the user put in the folder
-Deleting or moving a picked-up file would be an external effect on the user's own files (P3: delete is
-irreversible and needs approval per action). Instead each pickup is remembered by `(path, sha256)` in the
-database, the page shows what was taken, and the user clears the folder themselves. Content already taken under
-another path is a duplicate (INB-001.b), so tidying into subfolders does not reimport anything.
+### D3 Picked-up files move to `inbox/archive` (owner's answer: archive, never delete)
+A delete is irreversible and would need approval per action (P3), so autodo never deletes. Once the raw object
+is stored, the `inbox` module requests `inbox.archive` (`external_reversible`, default `act_with_undo`): a
+move to the same relative path under `inbox/archive`, with ` (2)`, ` (3)` before the extension on a clash. Its
+inverse moves the file back to its original path. The archive stays inside the inbox so the user finds it next
+to the files they dropped; the sweep skips it. Every pickup is also remembered by `(path, sha256)`, so a file
+that stays in place (autonomy `suggest` waiting, or `off`) or is moved back by undo is not taken again.
+Content already taken under another path is a duplicate (INB-001.b) and is archived too.
 
-### D4 Scope of a folder file
-`scope.assign` (SCP-007) from the inbox's default scope, chosen on the `File inbox` page (stored as a setting,
+*Default level:* the `mail.move` family starts at `suggest`, but there every move acts on a mailbox the user
+reads daily. Here the move is the whole point of the inbox, stays inside autodo's own folder and can be undone,
+so `act_with_undo` is the default; a scope can lower it.
+
+### D4 Detecting a file's scope
+The owner asked whether the area can be detected from the file and what autodo knows about each area. That is
+what `scope.assign` (SCP-007) does today for mail: the request lists every scope with its effective context
+(SCP-005), which is the charter, rules and non-sensitive facts of the scope and its ancestors, and the model
+picks the best fit with a confidence. For files the item summary is the name, type, size and first 2000
+characters of locally extracted text. So folder files, and uploads with `Detect automatically` (the form's
+default), are detected this way. The default scope only holds a file the model is unsure about, marked `needs
+review`; moving it is a correction that `scope.assign` learns from (SCP-006.b, MEM-003). Once #129 adds the
+global default scope, the inbox default becomes that scope.
+
+It runs from the inbox's default scope, chosen on the `File inbox` page (stored as a setting,
 audited). Until one is chosen the sweep is skipped (INB-003.d): there is no implicit "first scope". The
 request uses the same workload and threshold as mail; its summary is the file's name, type, size and the first
 2000 characters of locally extracted text (OCR for images and scanned PDFs, ARC-010). Statements send no

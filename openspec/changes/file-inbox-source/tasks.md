@@ -1,8 +1,8 @@
 ## 1. Storage: the inbox ability
 
-- [ ] 1.1 Port: `inbox` capability, `inbox_list` and `inbox_get`, path checks; object names under `inbox/` refused
+- [ ] 1.1 Port: `inbox` capability, `inbox_list`, `inbox_get` and `inbox_move`, path checks; object names under `inbox/` refused
 - [ ] 1.2 Contract suite: inbox checks for drivers with the ability (`STO-016.a`); fake Proton CLI with an inbox folder (`STO-016.b`)
-- [ ] 1.3 `proton_drive`: create `inbox` on connect, list recursively, download by path
+- [ ] 1.3 `proton_drive`: create `inbox` on connect, list recursively, download and move by path
 
 ## 2. Intake
 
@@ -13,9 +13,10 @@
 
 ## 3. Ways in
 
-- [ ] 3.1 Tests `INB-002.a`, `INB-002.b`: upload form, 50 MB limit
+- [ ] 3.1 Tests `INB-002.a` to `INB-002.c`: upload form, `Detect automatically`, 50 MB limit
 - [ ] 3.2 Tests `INB-003.a` to `INB-003.d`: `inbox-sweep` job; default scope setting
 - [ ] 3.3 `JOB-001` job list and `CTR-006.g` schedule test
+- [ ] 3.4 Tests `INB-007.a` to `INB-007.d`: `inbox.archive` tool, inverse, name clashes, autonomy
 
 ## 4. Pages
 

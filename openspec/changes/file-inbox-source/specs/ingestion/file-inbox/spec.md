@@ -13,7 +13,7 @@ The `inbox` module SHALL be declared. Each file that comes in SHALL be kept as a
 - **THEN** both SHALL be listed as duplicates of `letter-2027-03.pdf`, there SHALL still be one document for that content, and no `scope.assign` or `document.extract_fields` call SHALL be made for them
 
 ### Requirement: INB-002 Uploading files
-The `File inbox` page SHALL let a logged-in user upload one or more files at once into a scope they choose. An upload SHALL be an action of that user, placed in the chosen scope without `scope.assign`. A file larger than 50 MB SHALL be refused with a reason naming the limit, and nothing of it SHALL be stored.
+The `File inbox` page SHALL let a logged-in user upload one or more files at once, choosing `Detect automatically` (the default) or a scope. With a chosen scope the files SHALL be placed there without `scope.assign`; with `Detect automatically` each SHALL be placed as in INB-004. An upload SHALL be an action of that user. A file larger than 50 MB SHALL be refused with a reason naming the limit, and nothing of it SHALL be stored.
 
 #### Scenario: INB-002.a Uploading files into a scope
 - **GIVEN** the scopes `Household` and `Example BV`
@@ -24,18 +24,23 @@ The `File inbox` page SHALL let a logged-in user upload one or more files at onc
 - **WHEN** a user uploads a file of 50 MB plus one byte together with a small PDF
 - **THEN** the large file SHALL be refused with a reason naming the 50 MB limit, no object or item SHALL exist for it, and the small PDF SHALL be received
 
+#### Scenario: INB-002.c Detecting the scope of an upload
+- **GIVEN** the default scope `Household` and a fake model that places the next file in `Example BV` with confidence `0.9`
+- **WHEN** `alex` uploads `quote-2027-014.pdf` with `Detect automatically`
+- **THEN** a `scope.assign` call SHALL be made for it, the file SHALL belong to `Example BV`, and the upload SHALL be attributed to `alex`
+
 ### Requirement: INB-003 The inbox folder
-While cloud storage with the `inbox` ability (STO-016) is connected and the inbox has a default scope, the `inbox-sweep` job SHALL take each file in the vault folder's `inbox` folder, at any depth, whose path and sha256 it has not taken before. autodo SHALL NOT write, move, rename or delete anything in that folder. Without the ability or a default scope, the sweep SHALL read nothing and record a `skipped` run saying why.
+While cloud storage with the `inbox` ability (STO-016) is connected and the inbox has a default scope, the `inbox-sweep` job SHALL take each file in the vault folder's `inbox` folder, at any depth except under `inbox/archive`, whose path and sha256 it has not taken before, and then archive it (INB-007). autodo SHALL NOT delete anything in that folder. Without the ability or a default scope, the sweep SHALL read nothing and record a `skipped` run saying why.
 
 #### Scenario: INB-003.a Files in the folder are picked up
 - **GIVEN** Proton Drive is connected, the default scope is `Household`, and the inbox folder holds `Scan 12 March.PDF` and `bank/Statement Q1.xml`
 - **WHEN** `inbox-sweep` runs
 - **THEN** both files SHALL be `inbox_file` items with origin `cloud folder` and their paths, and the run SHALL be `succeeded` with a message naming 2 new files
 
-#### Scenario: INB-003.b The folder is only read
-- **GIVEN** a swept inbox folder holding `Scan 12 March.PDF`
-- **WHEN** `inbox-sweep` runs again, then the file is replaced with other content and `inbox-sweep` runs once more
-- **THEN** the second run SHALL take nothing, the third SHALL take the new content as a new file, and the driver SHALL have received no put, delete, move or rename for any name in the inbox folder
+#### Scenario: INB-003.b Known files and the archive are not taken again
+- **GIVEN** a swept inbox folder whose `Scan 12 March.PDF` stayed in place because `inbox.archive` is `off`, and a file in `inbox/archive`
+- **WHEN** `inbox-sweep` runs again, then `Scan 12 March.PDF` is replaced with other content and `inbox-sweep` runs once more
+- **THEN** the second run SHALL take nothing, the third SHALL take the new content as a new file, the file in `inbox/archive` SHALL never be taken, and the driver SHALL have received no delete
 
 #### Scenario: INB-003.c No folder without the ability
 - **GIVEN** Google Drive is connected
@@ -47,8 +52,8 @@ While cloud storage with the `inbox` ability (STO-016) is connected and the inbo
 - **WHEN** `inbox-sweep` runs
 - **THEN** it SHALL read nothing from the inbox folder and record a `skipped` run saying a default scope must be chosen on the `File inbox` page
 
-### Requirement: INB-004 Placing a folder file
-A file taken from the inbox folder SHALL first be stored in the inbox's default scope and then placed with `scope.assign` (SCP-007). The request SHALL carry only the file's name, type and size, and for a file that is not a statement the first 2000 characters of its text, read locally (with OCR for scans and photos, ARC-010). It SHALL NOT carry the file's bytes, and a statement's request SHALL carry no text. Redaction (RED) and the egress log (LLM-009) SHALL apply as for every call.
+### Requirement: INB-004 Detecting a file's scope
+A folder file, or an upload with `Detect automatically`, SHALL be stored in the inbox's default scope and placed with `scope.assign` (SCP-007) against every scope's effective context. The request SHALL carry only the file's name, type and size and, unless it is a statement, the first 2000 characters of its text, read locally (OCR for scans and photos, ARC-010), never its bytes. Redaction (RED) and the egress log (LLM-009) SHALL apply.
 
 #### Scenario: INB-004.a A folder file is placed by scope.assign
 - **GIVEN** the default scope `Household` and a fake model that places the next file in `Example BV` with confidence `0.9`
@@ -89,7 +94,7 @@ A file that a statement source reads (LED-015) SHALL be requested as `ledger.imp
 - **THEN** the file SHALL be `waiting` and no document SHALL exist after the first run, and one document SHALL exist after the second
 
 ### Requirement: INB-006 The File inbox page
-The `File inbox` page SHALL list inbox files newest first with name, origin, scope, state (`waiting`, `filed`, `imported`, `needs review`, `failed` or `duplicate`) and a link to what each became. It SHALL say where the inbox folder is or why there is none, and set the default scope. Documents and Ledger SHALL link to it with `Add files`. The `Cloud storage` page and the setup wizard's cloud step SHALL name the inbox folder when the driver has the `inbox` ability.
+The `File inbox` page SHALL list inbox files newest first with name, origin, scope, state (`waiting`, `filed`, `imported`, `needs review`, `failed` or `duplicate`) and a link to what each became. It SHALL say where the folder and its archive are, or why there is none, and set the default scope. Documents and Ledger SHALL link to it with `Add files`. The `Cloud storage` page and the setup wizard's cloud step SHALL name the inbox folder when the driver has the `inbox` ability.
 
 #### Scenario: INB-006.a The page lists what came in
 - **GIVEN** an uploaded PDF that was filed, a folder statement that was imported and a duplicate upload
@@ -99,4 +104,27 @@ The `File inbox` page SHALL list inbox files newest first with name, origin, sco
 #### Scenario: INB-006.b Where the inbox folder is
 - **GIVEN** Proton Drive is connected for the vault `v-123`
 - **WHEN** a user opens the `File inbox` page and the `Cloud storage` page, and another user finishes the setup wizard's cloud storage step with Proton Drive
-- **THEN** each SHALL show the inbox folder `/autodo/v-123/inbox` in Proton Drive
+- **THEN** each SHALL show the inbox folder `/autodo/v-123/inbox` in Proton Drive, and the `File inbox` page SHALL say that picked-up files move to `/autodo/v-123/inbox/archive`
+
+### Requirement: INB-007 Archiving picked-up files
+The `inbox` module SHALL declare the tool `inbox.archive` with effect class `external_reversible` and default level `act_with_undo`. Once a folder file is kept (INB-001), it SHALL be requested under the file's scope autonomy to move the file to the same relative path under `inbox/archive`, adding ` (2)`, ` (3)` and so on before the extension when that name is taken. Its inverse SHALL move the file back. Nothing in the folder SHALL ever be deleted.
+
+#### Scenario: INB-007.a A picked-up file is archived
+- **GIVEN** the inbox folder holds `bank/Statement Q1.xml`, and `inbox.archive` is at `act_with_undo`
+- **WHEN** `inbox-sweep` takes it
+- **THEN** it SHALL be at `inbox/archive/bank/Statement Q1.xml` and no longer at `inbox/bank/Statement Q1.xml`, the action log SHALL hold the move as an action of the assistant with undo, and the driver SHALL have received that move and no other write or delete
+
+#### Scenario: INB-007.b Undo moves the file back
+- **GIVEN** an archived file `Scan 12 March.PDF`
+- **WHEN** a user undoes the move, and `inbox-sweep` runs
+- **THEN** the file SHALL be back at `inbox/Scan 12 March.PDF`, and the sweep SHALL not take it or archive it again
+
+#### Scenario: INB-007.c A taken name gets a number
+- **GIVEN** `inbox/archive/scan.pdf` exists and the inbox folder holds another `scan.pdf`
+- **WHEN** `inbox-sweep` takes and archives it
+- **THEN** it SHALL be moved to `inbox/archive/scan (2).pdf`, and `inbox/archive/scan.pdf` SHALL be unchanged
+
+#### Scenario: INB-007.d Autonomy decides
+- **GIVEN** `inbox.archive` at `suggest` in `Household`, and at `off` in `Example BV`
+- **WHEN** `inbox-sweep` takes a file placed in each scope
+- **THEN** the `Household` file SHALL stay in place with a proposal in `Waiting for you`, and be archived once a user approves it, and the `Example BV` file SHALL stay in place with no proposal
