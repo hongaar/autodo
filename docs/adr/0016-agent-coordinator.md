@@ -3,6 +3,7 @@
 - Status: accepted 2026-12-07 (approval relayed through the coordinator chat, chosen by the owner)
 - Date: 2026-12-07
 - Amended 2026-12-07: picking from an ordered Todo queue (Q53 A, Q54 B), no sub-issues
+- Amended 2026-12-08: an intake session for owner input, and a Backlog ranking (Q84, Q85 B)
 
 ## Context
 Development happens in Claude Code cloud sessions that the owner starts and steers by hand, one per piece of
@@ -53,13 +54,14 @@ Facts about the platform that shape the design:
    skill.
 
 ### The reconcile pass (every wake)
-1. **Observe**: roadmap #1 and its steps, the Todo queue #133, open spikes, open PRs (author, CI, review state, draft), labels,
+1. **Observe**: roadmap #1 and its steps, the Todo queue #133, the Backlog ranking #149, open spikes, open PRs (author, CI, review state, draft), labels,
    and every child session's status and recent events. Notice changes the coordinator didn't make (owner edits,
    manually started agents, new issues, merged PRs).
 2. **Collect**: questions from workers, finished or failed sessions, PRs that became ready for review, CI that
    stays red after the worker gave up.
 3. **Relay**: the owner's answers since the last pass go to the waiting worker (see "Decisions").
-4. **Clean up**: archive worker sessions whose PR merged or closed; tick items on step issues as CLAUDE.md
+4. **Clean up**: archive worker sessions whose PR merged or closed (never the intake session; restart it if
+   it is gone); tick items on step issues as CLAUDE.md
    "Close the loop" describes, if the worker didn't. Nudge each worker whose open PR is behind `main`; do this too as
    soon as a worker reports `merged:`, since a worker isn't told when `main` moves.
 5. **Schedule**: if the limits allow, pick the next item and start a worker (see "Picking work").
@@ -118,6 +120,30 @@ start; list it in the digest as "could start once you decide X".
 If nothing passes, the coordinator **halts**: it keeps waking hourly to observe, but starts nothing and says
 so in the digest.
 
+### The intake session (Q84, 2026-12-08)
+The owner drops bugs, ideas and feature requests into one long-running cloud session titled `autodo intake`,
+which they talk to directly. It keeps that stream out of the coordinator chat and out of worker sessions.
+- **It only keeps issues.** For each piece of input it searches existing issues, open and recently closed, then
+  files a new thin issue (status Backlog, label `bug` or `spike` where they apply), updates an overlapping one (a
+  comment or a body edit), or closes one as Not planned or Duplicate with a comment. It never writes code or opens
+  PRs, makes no product or lane decisions, asks the owner directly when something is unclear, and turns any real
+  data into synthetic examples (P2).
+- **It tells the coordinator** one line per change: `intake: new #n (bug) — …`, `intake: updated #n — …`,
+  `intake: closed #n as duplicate of #m`.
+- **The coordinator** puts urgent items (anything that breaks `main`, CI or setup) into the Todo queue itself, and
+  lists everything else in its next digest with a proposed place. Nothing else moves to Todo without the owner's
+  word.
+- **It is not a worker**: it doesn't count toward the worker limit. The coordinator never archives it, and
+  restarts it if it is gone. Its rules are in `.claude/skills/coordinate/intake-brief.md`.
+
+### The Backlog ranking (Q85 B, 2026-12-08)
+A second pinned issue, "Backlog ranking" (#149), in the Todo queue's format: an ordered list of the open Backlog
+issues between markers, most wanted first. The coordinator keeps it ranked for the owner, adds new Backlog issues
+where they belong, and takes its "could be next" suggestions from the top. The owner can reorder it at any time,
+and their order wins. Issues that move to Todo or further, or close, drop off on their own: a second job in
+`todo-queue.yml` (`tools.backlog_ranking`) prunes the list every ten minutes. It needs only REST, so it runs with
+`github.token` when `TODO_QUEUE_TOKEN` isn't set. It doesn't add issues: placing them is a ranking decision.
+
 ### Decisions: how questions reach the owner and answers go back
 - A worker that needs the owner **posts the question as a comment on its PR** (or the issue, before a PR
   exists), adds the label `needs-owner`, sends the coordinator a short `send_message` nudge with a link, and ends
@@ -148,6 +174,7 @@ so in the digest.
 Short, in this order:
 1. **Needs you**: questions and approvals (`Q` handles), then PRs ready to merge, oldest first.
 2. **Done since last time**: merged or ready PRs, closed issues, one line each with links.
+   **Intake**: issues the intake session filed, changed or closed, each with a proposed place.
 3. **In progress**: each active worker, its item and state.
 4. **Halted or held back**, and why (limits, waiting on Qn, nothing independent).
 5. **Noticed**: changes made outside the coordinator, failures, drift.
