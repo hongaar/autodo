@@ -34,5 +34,5 @@ def test_prune_does_not_add_new_backlog_issues() -> None:
 def test_workflow_runs_the_ranking_job_on_the_ranking_issue() -> None:
     workflow = (ROOT / ".github/workflows/todo-queue.yml").read_text(encoding="utf-8")
     assert "python3 -m tools.backlog_ranking" in workflow
-    assert 'RANKING_ISSUE: "149"' in workflow
+    assert "contains(github.event.issue.labels.*.name, 'backlog-ranking')" in workflow
     assert "issues: write" in workflow
