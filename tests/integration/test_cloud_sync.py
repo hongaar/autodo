@@ -1,4 +1,4 @@
-"""Cloud storage on a real instance: connecting, sync, retention, drill (platform/storage-backends).
+"""Cloud storage on a real instance: connecting, sync, retention (platform/storage-backends).
 
 Google Drive is an in-memory fake of its API; Proton Drive a fake of its CLI. Synthetic only.
 """
@@ -320,45 +320,6 @@ def test_consistent_copy_while_the_instance_writes(
     assert found.row_counts["app_user"] == 1
     leftovers = [p for p in instance.paths.staging.rglob("*") if p.is_file()]
     assert leftovers == []
-
-
-# ── the drill (STO-011) ─────────────────────────────────────────────────────
-@pytest.mark.spec("STO-011.a")
-def test_a_successful_drill(cloudy: Claimed, google: FakeGoogle) -> None:
-    instance = cloudy.instance
-    ObjectStore(instance.backend, instance.keys).put(OBJECT)
-    connect_google(instance)
-    instance.run_job("sync")
-    outcome = instance.run_job("drill")
-    assert outcome.status is JobStatus.SUCCEEDED, outcome.message
-    assert "verified" in outcome.message and "generation 1" in outcome.message
-    assert not any(instance.paths.staging.iterdir())
-
-
-@pytest.mark.spec("STO-011.b")
-def test_a_damaged_cloud_copy_fails_the_drill(cloudy: Claimed, google: FakeGoogle) -> None:
-    instance = cloudy.instance
-    sha = ObjectStore(instance.backend, instance.keys).put(OBJECT)
-    connect_google(instance)
-    instance.run_job("sync")
-    name = objects.object_name(instance.keys, sha)
-    folder = google.folder(instance.keys.vault_id)
-    assert folder is not None
-    for f in google.files.values():
-        if f.name == name:
-            f.content = f.content[:-1] + bytes([f.content[-1] ^ 1])
-    outcome = instance.run_job("drill")
-    assert outcome.status is JobStatus.FAILED
-    assert name in outcome.message
-    assert not any(instance.paths.staging.iterdir())
-
-
-@pytest.mark.spec("STO-011.c")
-def test_drill_without_cloud_storage(cloudy: Claimed) -> None:
-    outcome = cloudy.instance.run_job("drill")
-    assert outcome.status is JobStatus.FAILED
-    assert "no cloud storage is connected" in outcome.message
-    assert "Cloud storage" in outcome.message
 
 
 # ── Proton Drive end to end, through its CLI ────────────────────────────────

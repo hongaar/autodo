@@ -159,8 +159,8 @@ like this computer. So publish on `127.0.0.1` whenever LAN access is off.
 | Stop / start | `docker stop autodo` (clean within 10 s) / `docker start autodo`, then log in |
 | Upgrade | `autodo upgrade` with the launcher. By hand: rebuild the image, then `docker rm -f autodo` and run the same `docker run` command; the volume stays |
 
-Jobs run while the container runs and the vault is unlocked: `backup` daily, `backup-check` weekly, `drill`
-monthly.
+Jobs run while the container runs and the vault is unlocked: `sync` every 15 minutes while cloud storage is
+connected, and the others as listed on the **System status** page.
 
 ## 8. Known limits
 

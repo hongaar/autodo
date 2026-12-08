@@ -274,7 +274,7 @@ ACTIONS: dict[str, str] = {
     "/settings/updates/check": "Settings › This computer › Name and home network › Updates: Check now (REL-019.d)",
     "/release-notice/dismiss": "Home › autodo X is available › Got it (REL-020.b)",
     "/settings/cloud/disconnect": "Settings › Safety › Cloud storage (asks first)",
-    "/settings/cloud/run/{job}": "Settings › Safety › Cloud storage: Sync now, Run a restore drill",
+    "/settings/cloud/run/{job}": "Settings › Safety › Cloud storage: Sync now",
     "/settings/recovery-key": "Settings › Safety › Cloud storage › Recovery key",
     "/settings/recovery-key/confirm": "Recovery sheet, unchanged",
     "/users": "Settings › Who can log in › Add a person",

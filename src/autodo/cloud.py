@@ -1,4 +1,4 @@
-"""Cloud storage: connecting a driver, the ``sync`` and ``drill`` jobs, and the cloud header copy.
+"""Cloud storage: connecting a driver, the ``sync`` job, and the cloud header copy.
 
 Spec platform/storage-backends STO-004 to STO-015, design D1 and D6 to D8 of change
 `storage-drivers-sync`. The local store (``/state/storage``) stays the working store; the cloud
@@ -39,7 +39,7 @@ from autodo.adapters.sqlite.backup_copy import (
 )
 from autodo.adapters.state import CloudSettings, write_atomic
 from autodo.core import generations, objects, redaction
-from autodo.core.generations import GenerationId, Manifest, Observed
+from autodo.core.generations import GenerationId, Manifest
 from autodo.core.jobs import INTERRUPTED, JobFailed
 from autodo.ports.cloud import (
     CloudDriver,
@@ -264,9 +264,9 @@ class CloudService:
 
     # ── jobs ────────────────────────────────────────────────────────────────
     def work(self, job: str, interrupted: Callable[[], bool]) -> Callable[[], str]:
-        if job == "sync":
-            return lambda: self.sync(interrupted)
-        return self.drill
+        if job != "sync":
+            raise ValueError(f"unknown job {job}")
+        return lambda: self.sync(interrupted)
 
     def _digest(self, name: str, blob: bytes) -> str:
         found = self._digests.get(name)
@@ -374,54 +374,3 @@ class CloudService:
             f"published generation {gen.seq}: {sum(manifest.row_counts.values())} rows, "
             f"{len(listed)} objects ({uploaded} uploaded), to {self.label()}"
         )
-
-    def drill(self) -> str:
-        """Download the newest generation and its objects and verify them (STO-011)."""
-        instance = self.instance
-        keys = instance.keys
-        backend = self.backend()
-        scratch = instance.paths.staging / f"drill-{secrets.token_hex(6)}"
-        scratch.mkdir(mode=0o700, parents=True)
-        try:
-            try:
-                names = backend.list()
-                gen = generations.newest(names, instance.instance_id) or generations.newest(names)
-                if gen is None:
-                    raise JobFailed("cloud storage holds no complete generation to check yet")
-                manifest = self._read_manifest(backend, gen)
-                database = scratch / "autodo.db"
-                try:
-                    blob = backend.get(gen.database)
-                    database.write_bytes(objects.decrypt(keys, gen.database, blob))
-                except (ObjectMissing, InvalidTag):
-                    database.unlink(missing_ok=True)
-                observed_objects: dict[str, str | None] = {}
-                for name in manifest.objects:
-                    try:
-                        content = objects.decrypt(keys, name, backend.get(name))
-                        observed_objects[name] = hashlib.sha256(content).hexdigest()
-                    except (ObjectMissing, InvalidTag):
-                        observed_objects[name] = None
-            except SignInExpired as exc:
-                raise JobFailed(f"{exc} (Settings, Cloud storage)") from None
-            except StorageError as exc:
-                raise JobFailed(str(exc)) from None
-            if database.is_file():
-                check = integrity(database, keys.db)
-                observed = Observed(
-                    integrity=check,
-                    database_sha256=sha256_file(database),
-                    row_counts=row_counts(database, keys.db) if check == "ok" else {},
-                    objects=observed_objects,
-                )
-            else:
-                observed = Observed("missing", None, {}, observed_objects)
-            problems = generations.compare(manifest, observed)
-            if problems:
-                raise JobFailed(f"generation {gen.seq} does not verify: " + "; ".join(problems))
-            return (
-                f"downloaded generation {gen.seq} from {self.label()} and verified it: "
-                f"{sum(manifest.row_counts.values())} rows, {len(manifest.objects)} objects"
-            )
-        finally:
-            shutil.rmtree(scratch, ignore_errors=True)

@@ -33,7 +33,8 @@ needed a mount, a sync client on the host and a second copy of the data that dri
   to the provider's version history. An object is removed from the cloud only when the newest generation does
   not list it and the local store no longer holds it.
 - **Drill:** monthly, the `drill` job downloads the newest generation and its objects from the cloud and
-  verifies them against the manifest.
+  verifies them against the manifest. *Removed 2026-12-08 (change `remove-restore-drill`, #153); bringing a
+  drill back is #154.*
 - **Restore** from cloud storage comes with the next change, `cloud-sharing-lease`, together with joining
   (owner answer Q40).
 - **Credentials** are sealed with the vault's `cloud` purpose key in `/state/cloud/credentials.enc`; the chosen
