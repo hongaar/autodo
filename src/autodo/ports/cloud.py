@@ -70,3 +70,10 @@ class CloudDriver(Protocol):
     def folder(self, vault_id: str) -> str:
         """The folder's name as the user sees it in their cloud storage."""
         ...
+
+
+def inbox_folder(driver: CloudDriver, vault_id: str) -> str | None:
+    """Where a driver with the ``inbox`` ability keeps the inbox folder, as the user sees it in
+    their cloud storage; ``None`` for a driver without it (STO-016)."""
+    method = getattr(driver, "inbox_folder", None)
+    return str(method(vault_id)) if callable(method) else None

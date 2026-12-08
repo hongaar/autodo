@@ -149,8 +149,7 @@ def test_folder_layout(cloudy: Claimed, google: FakeGoogle) -> None:
     store.put(OBJECT)
     store.put(b"second synthetic object")
     connect_google(instance)
-    folder = instance.cloud.backend()
-    folder.put("inbox/dropped", b"left alone")
+    google.drop(instance.keys.vault_id, "inbox/dropped", b"left alone")
     assert instance.run_job("sync").status is JobStatus.SUCCEEDED
     names = sorted(files(google, instance))
     me = generations.instance_prefix(instance.instance_id)

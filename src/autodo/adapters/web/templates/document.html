@@ -46,7 +46,7 @@
   </form>
 </div></section>
 <details class="tech" data-testid="source" open><summary>{{ t("document.source") }}</summary><div class="tech-body">
-  <span>{{ t("document.filed_from") }}</span><span>{% if v.source %}{% if v.source.kind == "mail" %}<a href="/mail/{{ v.source.id }}" data-source-link>{{ v.source.title or t("document.no_subject") }}</a>{% else %}<a href="/items/{{ v.source.id }}" data-source-link>{{ v.source.title }}</a>{% endif %} ({{ v.source_scope }}){% else %}{{ t("document.removed") }}{% endif %}</span>
+  <span>{{ t("document.filed_from") }}</span><span>{% if v.source %}{% if v.source.kind == "mail" %}<a href="/mail/{{ v.source.id }}" data-source-link>{{ v.source.title or t("document.no_subject") }}</a>{% elif v.source.kind == "inbox_file" %}<a href="/inbox#file-{{ v.source.id }}" data-source-link>{{ v.source.title }}</a> {{ t("document.from_inbox") }}{% else %}<a href="/items/{{ v.source.id }}" data-source-link>{{ v.source.title }}</a>{% endif %} ({{ v.source_scope }}){% else %}{{ t("document.removed") }}{% endif %}</span>
   <span>{{ t("document.filed") }}</span><span>{{ when(d.created_at) }}</span>
   <span>{{ t("document.size") }}</span><span>{{ t("document.bytes", n=d.size) }}</span>
 </div></details>

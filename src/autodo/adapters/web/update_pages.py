@@ -53,6 +53,7 @@ def routes(app: FastAPI, web: Web) -> None:
             "welcome_updates.html",
             viewer=who,
             host=instance.release_check.host,
+            inbox_folder=instance.inbox.location(),
         )
 
     @app.post("/welcome/updates")

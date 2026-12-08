@@ -2,7 +2,10 @@
 {% block title %}{{ t("ledger.title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
+<div class="row items-start justify-between flex-wrap gap-2">
 {{ ui.page_intro(t("ledger.intro")) }}
+<a href="/inbox" class="btn" data-add-files>{{ ui.icon("plus") }}{{ t("ledger.add_files") }}</a>
+</div>
 <section class="panel" id="upload"><div class="panel-body vstack">
   <h2 class="section-title">{{ t("ledger.import_title") }}</h2>
   <form method="post" action="/ledger" enctype="multipart/form-data" class="row items-end flex-wrap" data-statement-upload>

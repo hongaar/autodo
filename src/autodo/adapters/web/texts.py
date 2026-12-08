@@ -87,8 +87,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     "nav.documents": ("Documents", "Documenten"),
     "nav.documents_keywords": (
-        "archive invoices contracts letters receipts files",
-        "archief facturen contracten brieven bonnen bestanden",
+        "archive invoices contracts letters receipts files inbox upload scans",
+        "archief facturen contracten brieven bonnen bestanden inbox uploaden scans",
     ),
     "nav.ledger": ("Ledger", "Grootboek"),
     "nav.ledger_keywords": (
@@ -465,6 +465,11 @@ TEXTS: dict[str, tuple[str, str]] = {
     "glossary.tool.autonomy.raise.desc": (
         "Suggests that it may do a kind of action with less asking.",
         "Stelt voor dat hij een soort actie met minder vragen mag doen.",
+    ),
+    "glossary.tool.inbox.archive.label": ("Tidy the inbox folder", "De inboxmap opruimen"),
+    "glossary.tool.inbox.archive.desc": (
+        "Moves a picked-up file to the archive folder inside it. Undo moves it back.",
+        "Verplaatst een opgehaald bestand naar de archiefmap erin. Ongedaan maken zet het terug.",
     ),
     "glossary.tool.link.create.label": ("Link two things", "Twee dingen koppelen"),
     "glossary.tool.link.create.desc": (
@@ -1677,6 +1682,15 @@ TEXTS: dict[str, tuple[str, str]] = {
     "cloud.no_drill": ("No restore drill yet.", "Nog geen hersteloefening."),
     "cloud.sync_now": ("Sync now", "Nu synchroniseren"),
     "cloud.run_drill": ("Run a restore drill", "Hersteloefening doen"),
+    "cloud.file_inbox": ("file inbox", "bestandeninbox"),
+    "cloud.inbox_folder": (
+        "Files you put in {folder} go to the {link}.",
+        "Bestanden die je in {folder} zet, gaan naar de {link}.",
+    ),
+    "cloud.no_inbox_folder": (
+        "{name} has no inbox folder: add files on the {link} page.",
+        "{name} heeft geen inboxmap: voeg bestanden toe op de pagina {link}.",
+    ),
     "cloud.one_driver": (
         "One cloud storage at a time: to switch, disconnect this one first.",
         "Eén cloudopslag tegelijk: ontkoppel eerst deze om te wisselen.",
@@ -3202,9 +3216,10 @@ TEXTS: dict[str, tuple[str, str]] = {
     "vat_document.kind.outside_eu": ("outside EU", "buiten de EU"),
     # ── ledger.html ──
     "ledger.title": ("Ledger", "Grootboek"),
+    "ledger.add_files": ("Add files", "Bestanden toevoegen"),
     "ledger.intro": (
-        "Bank accounts and their transactions, from the statement files your bank lets you download (CAMT.053 or MT940). Use one format per account: the same payment in both formats is imported twice. Statements attached to mail are imported too.",
-        "Bankrekeningen en hun transacties, uit de afschriftbestanden die je bij je bank kunt downloaden (CAMT.053 of MT940). Gebruik één formaat per rekening: dezelfde betaling in beide formaten wordt twee keer geïmporteerd. Afschriften in de bijlage van mail worden ook geïmporteerd.",
+        "Bank accounts and their transactions, from the statement files your bank lets you download (CAMT.053 or MT940). Use one format per account: the same payment in both formats is imported twice. Statements attached to mail or added to the file inbox are imported too.",
+        "Bankrekeningen en hun transacties, uit de afschriftbestanden die je bij je bank kunt downloaden (CAMT.053 of MT940). Gebruik één formaat per rekening: dezelfde betaling in beide formaten wordt twee keer geïmporteerd. Afschriften in de bijlage van mail of in de bestandeninbox worden ook geïmporteerd.",
     ),
     "ledger.import_title": ("Import a statement", "Afschrift importeren"),
     "ledger.statement_file": (
@@ -3284,6 +3299,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "ledger_transaction.by": ("By", "Door"),
     "ledger_transaction.read_by": ("Read by", "Gelezen door"),
     "ledger_transaction.from_mail": ("From mail", "Uit mail"),
+    "ledger_transaction.from_inbox": ("From the file inbox", "Uit de bestandeninbox"),
     "ledger_transaction.no_subject": ("(no subject)", "(geen onderwerp)"),
     "ledger_transaction.removed": ("removed", "verwijderd"),
     "ledger_transaction.bank_reference": ("Bank reference", "Bankreferentie"),
@@ -3309,9 +3325,10 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     # ── documents.html ──
     "documents.title": ("Documents", "Documenten"),
+    "documents.add_files": ("Add files", "Bestanden toevoegen"),
     "documents.intro": (
-        "Invoices, contracts, letters and other documents the assistant filed from mail, in folders per area, with the fields it found.",
-        "Facturen, contracten, brieven en andere documenten die de assistent uit mail heeft gearchiveerd, in mappen per gebied, met de velden die hij vond.",
+        "Invoices, contracts, letters and other documents the assistant filed from mail and the file inbox, in folders per area, with the fields it found.",
+        "Facturen, contracten, brieven en andere documenten die de assistent uit mail en de bestandeninbox heeft gearchiveerd, in mappen per gebied, met de velden die hij vond.",
     ),
     "documents.area": ("Area", "Gebied"),
     "documents.all_areas": ("All areas", "Alle gebieden"),
@@ -3392,6 +3409,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "document.filed_from": ("Filed from", "Gearchiveerd uit"),
     "document.no_subject": ("(no subject)", "(geen onderwerp)"),
     "document.removed": ("removed", "verwijderd"),
+    "document.from_inbox": ("(file inbox)", "(bestandeninbox)"),
     "document.filed": ("Filed", "Gearchiveerd"),
     "document.size": ("Size", "Grootte"),
     "document.bytes": ("{n} bytes", "{n} bytes"),
@@ -3614,6 +3632,101 @@ TEXTS: dict[str, tuple[str, str]] = {
     "mail_item.location_value": (
         "{mailbox}, UIDVALIDITY {uidvalidity}, UID {uid}",
         "{mailbox}, UIDVALIDITY {uidvalidity}, UID {uid}",
+    ),
+    # ── inbox.html, inbox_pages.py (file inbox, merged from main) ──
+    "inbox.title": ("File inbox", "Bestandeninbox"),
+    "inbox.documents": ("Documents", "Documenten"),
+    "inbox.intro": (
+        "Letters, scans, contracts, receipts and bank statements that don't come by mail. Add them here or drop them in the inbox folder in your cloud storage. Statements go to the ledger; everything else is filed with your documents.",
+        "Brieven, scans, contracten, bonnen en bankafschriften die niet per mail komen. Voeg ze hier toe of zet ze in de inboxmap in je cloudopslag. Afschriften gaan naar het grootboek; al het andere wordt bij je documenten gearchiveerd.",
+    ),
+    "inbox.add_files": ("Add files", "Bestanden toevoegen"),
+    "inbox.files_label": ("Files (up to 50 MB each)", "Bestanden (tot 50 MB per stuk)"),
+    "inbox.area": ("Area", "Gebied"),
+    "inbox.detect": ("Detect automatically", "Automatisch bepalen"),
+    "inbox.detect_hint": (
+        "With {detect}, the assistant reads the start of each file and picks the area whose description fits best. When it is unsure, the file goes to the default area below and is marked for review.",
+        "Met {detect} leest de assistent het begin van elk bestand en kiest het gebied waarvan de beschrijving het best past. Twijfelt hij, dan gaat het bestand naar het standaardgebied hieronder en wordt het gemarkeerd om na te kijken.",
+    ),
+    "inbox.folder": ("Inbox folder", "Inboxmap"),
+    "inbox.ready": ("Ready", "Klaar"),
+    "inbox.folder_ready": (
+        "Put files in {folder}. autodo picks them up every 15 minutes and then moves each one to {archive}. Nothing there is ever deleted.",
+        "Zet bestanden in {folder}. autodo haalt ze elke 15 minuten op en verplaatst ze daarna naar {archive}. Daar wordt nooit iets verwijderd.",
+    ),
+    "inbox.no_folder": ("No folder", "Geen map"),
+    "inbox.use_form": (
+        "Use the form above to add files.",
+        "Gebruik het formulier hierboven om bestanden toe te voegen.",
+    ),
+    "inbox.default_area": ("Default area", "Standaardgebied"),
+    "inbox.choose_area": ("Choose an area", "Kies een gebied"),
+    "inbox.default_hint": (
+        "Files from the folder start here, and so do uploads the assistant can't place.",
+        "Bestanden uit de map komen hier eerst, net als uploads die de assistent niet kan plaatsen.",
+    ),
+    "inbox.not_read_yet": (
+        "The folder is not read until you choose one.",
+        "De map wordt pas gelezen als je er een kiest.",
+    ),
+    "inbox.came_in": ("What came in", "Wat er binnenkwam"),
+    "inbox.uploaded_by": ("uploaded by {name}", "geüpload door {name}"),
+    "inbox.from_folder": ("from the inbox folder ({path})", "uit de inboxmap ({path})"),
+    "inbox.empty_title": ("Nothing in the inbox yet", "Nog niets in de inbox"),
+    "inbox.empty_body": (
+        "Add a file above, or drop one in the inbox folder.",
+        "Voeg hierboven een bestand toe, of zet er een in de inboxmap.",
+    ),
+    "inbox.state.waiting": ("waiting", "wacht"),
+    "inbox.state.filed": ("filed", "gearchiveerd"),
+    "inbox.state.imported": ("imported", "geïmporteerd"),
+    "inbox.state.needs_review": ("needs review", "nakijken"),
+    "inbox.state.failed": ("failed", "mislukt"),
+    "inbox.state.duplicate": ("duplicate", "dubbel"),
+    "inbox.outcome.earlier": ("the earlier file", "het eerdere bestand"),
+    "inbox.outcome.account": ("the account", "de rekening"),
+    "inbox.choose_files": (
+        "Choose one or more files to add.",
+        "Kies een of meer bestanden om toe te voegen.",
+    ),
+    "inbox.choose_default": ("Choose a default area.", "Kies een standaardgebied."),
+    "inbox.received.one": ("{n} file was received.", "{n} bestand is ontvangen."),
+    "inbox.received.other": ("{n} files were received.", "{n} bestanden zijn ontvangen."),
+    "inbox.not_added": ("{name} was not added: {why}.", "{name} is niet toegevoegd: {why}."),
+    "welcome_updates.inbox_title": ("Cloud storage is connected", "Cloudopslag is gekoppeld"),
+    "welcome_updates.inbox_body": (
+        "Files you put in {folder} go to the file inbox: autodo files them with your documents, or imports them into the ledger when they are bank statements.",
+        "Bestanden die je in {folder} zet, gaan naar de bestandeninbox: autodo archiveert ze bij je documenten, of importeert ze in het grootboek als het bankafschriften zijn.",
+    ),
+    # ── refusals: inbox.py ──
+    "msg.inbox.no_default": (
+        "choose a default scope on the File inbox page first",
+        "kies eerst een standaardgebied op de pagina Bestandeninbox",
+    ),
+    "msg.inbox.no_folder": (
+        "the connected cloud storage has no inbox folder",
+        "de gekoppelde cloudopslag heeft geen inboxmap",
+    ),
+    "msg.inbox.no_folder_google": (
+        "the connected cloud storage has no inbox folder: Google Drive shows autodo only the files it created, so add files with the upload form",
+        "de gekoppelde cloudopslag heeft geen inboxmap: Google Drive laat autodo alleen de bestanden zien die het zelf maakte, dus voeg bestanden toe met het uploadformulier",
+    ),
+    "msg.inbox.not_connected": (
+        "no cloud storage with an inbox folder is connected",
+        "er is geen cloudopslag met een inboxmap gekoppeld",
+    ),
+    "msg.inbox.too_large": (
+        "it is larger than the 50 MB limit",
+        "het is groter dan de limiet van 50 MB",
+    ),
+    "msg.inbox.detect_needs_default": (
+        "to detect its scope, choose a default scope on the File inbox page first",
+        "om het gebied te bepalen, kies eerst een standaardgebied op de pagina Bestandeninbox",
+    ),
+    "msg.inbox.not_recorded": ("{name} could not be recorded", "{name} kon niet worden vastgelegd"),
+    "msg.inbox.gone": (
+        "{path} is no longer in the inbox folder",
+        "{path} staat niet meer in de inboxmap",
     ),
     # ══ refusals from core (msg.*), shown in Dutch through i18n.message() ───────
     # ── refusals: assistant_pages.py ──

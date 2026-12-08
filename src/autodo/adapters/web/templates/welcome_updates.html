@@ -2,6 +2,12 @@
 {% block title %}{{ t("welcome_updates.title") }}{% endblock %}
 {% block content %}
 <div class="vstack" data-step="updates">
+{% if inbox_folder %}
+<section id="inbox" class="panel"><div class="panel-body vstack">
+  <h2 class="section-title">{{ t("welcome_updates.inbox_title") }}</h2>
+  {% set folder %}<code>{{ inbox_folder }}</code>{% endset %}<p class="m-0" data-testid="inbox-folder">{{ t("welcome_updates.inbox_body", folder=folder) }}</p>
+</div></section>
+{% endif %}
 <section id="updates" class="panel"><div class="panel-body vstack">
   <h2 class="section-title">{{ t("welcome_updates.heading") }}</h2>
   {% set upgrade %}<code>{{ "autodo upgrade" }}</code>{% endset %}

@@ -323,6 +323,7 @@ _SIDEBAR_PREFIXES = {
     "/todos": "todos",
     "/deadlines": "todos",
     "/documents": "documents",
+    "/inbox": "documents",
     "/ledger": "ledger",
     "/net-worth": "net_worth",
     "/subjects": "subjects",
@@ -579,6 +580,10 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = _pairs(
         "autonomy.raise": (
             L("glossary.tool.autonomy.raise.label"),
             L("glossary.tool.autonomy.raise.desc"),
+        ),
+        "inbox.archive": (
+            L("glossary.tool.inbox.archive.label"),
+            L("glossary.tool.inbox.archive.desc"),
         ),
         "link.create": (
             L("glossary.tool.link.create.label"),

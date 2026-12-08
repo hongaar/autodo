@@ -12,6 +12,7 @@ JOBS = (
     "drill",
     "memory-update",
     "mail-sweep",
+    "inbox-sweep",
     "deadlines",
     "fx-rates-fetch",
     "release-check",

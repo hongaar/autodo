@@ -35,6 +35,8 @@ from autodo.core.scheduler import (
     DEADLINES_JOB,
     FX_INTERVAL,
     FX_JOB,
+    INBOX_INTERVAL,
+    INBOX_JOB,
     INTERVALS,
     RELEASE_INTERVAL,
     RELEASE_JOB,
@@ -59,6 +61,7 @@ if TYPE_CHECKING:
     from autodo.core.scopes.modules import Module
     from autodo.deadlines import DeadlineService
     from autodo.fx_rates import FxRateService
+    from autodo.inbox import InboxService
     from autodo.ledger import LedgerService
     from autodo.llm import LlmService
     from autodo.mail import MailService
@@ -548,6 +551,12 @@ class Instance:
         return LedgerService(self, (Camt053Source(), Mt940Source()))
 
     @service
+    def inbox(self) -> InboxService:
+        from autodo.inbox import InboxService
+
+        return InboxService(self)
+
+    @service
     def net_worth(self) -> NetWorthService:
         from autodo.net_worth import NetWorthService
 
@@ -623,6 +632,8 @@ class Instance:
             intervals.update(CLOUD_INTERVALS)
         if self.unlocked and self.mail.sweeps():
             intervals[SWEEP_JOB] = timedelta(minutes=self.mail.interval())
+        if self.unlocked and self.inbox.sweeps():
+            intervals[INBOX_JOB] = INBOX_INTERVAL
         if self.unlocked and self.fx_rates.enabled():
             intervals[FX_JOB] = FX_INTERVAL
         if self.unlocked and self.release_check.enabled():
@@ -648,6 +659,11 @@ class Instance:
             work = self.fx_rates.fetch
         elif job == RELEASE_JOB:
             work = self.release_check.check
+        elif job == INBOX_JOB:
+
+            def work() -> str:
+                return self.inbox.sweep(interrupted)
+
         else:
             work = self.cloud.work(job, interrupted)
 

@@ -63,6 +63,7 @@ REFUSALS = frozenset(
         "KeyRejected",
         "Refused",
         "DeclarationRejected",
+        "InboxRefused",
     }
 )
 """Exceptions whose message is shown to people (their docstrings say "user-facing")."""
@@ -202,6 +203,36 @@ def _template_of(node: ast.expr, constants: dict[str, str]) -> str | None:
     return None
 
 
+def _constants(tree: ast.Module) -> dict[str, str]:
+    return {
+        target.id: node.value.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and isinstance(node.value, ast.Constant)
+        and isinstance(node.value.value, str)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+
+
+def core_strings() -> set[str]:
+    """The shape of every string and f-string outside the web adapter: a ``msg.*`` key whose
+    English is one of them is in use, also when it reaches the page another way than a raise
+    (a refusal reason kept on a record, a constant shown through ``message()``)."""
+    found: set[str] = set()
+    for path in sorted(SRC.rglob("*.py")):
+        if WEB in path.parents:
+            continue
+        tree = ast.parse(path.read_text())
+        constants = _constants(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant | ast.JoinedStr):
+                text = _template_of(node, constants)
+                if text and LETTERS.search(text):
+                    found.add(_shape(text))
+    return found
+
+
 def refusal_messages() -> dict[str, list[tuple[str, int]]]:
     """The English refusals raised in ``src/autodo``, with ``{}`` for each value."""
     found: dict[str, list[tuple[str, int]]] = {}
@@ -251,6 +282,7 @@ def table_problems(
             problems.append(Problem(file, line, f"key {key!r} is not in texts.py"))
     messages = refusal_messages()
     shapes = {_shape(m) for m in messages}
+    strings = core_strings()
     for key, pair in sorted(texts.items()):
         english, dutch = pair
         if not english.strip() or not dutch.strip():
@@ -262,7 +294,7 @@ def table_problems(
             problems.append(Problem(table, 0, f"key {key!r} has a Dutch field English lacks"))
         if key in used:
             continue
-        if key.startswith("msg.") and _shape(english) in shapes:
+        if key.startswith("msg.") and (_shape(english) in shapes or _shape(english) in strings):
             continue
         problems.append(Problem(table, 0, f"key {key!r} is not used"))
     known = {_shape(english) for key, (english, _) in texts.items() if key.startswith("msg.")}

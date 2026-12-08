@@ -25,6 +25,7 @@ from autodo.adapters.sqlite import tables as t
 from autodo.adapters.sqlite.assistant_store import AssistantStoreMixin
 from autodo.adapters.sqlite.followup_store import FollowupStoreMixin
 from autodo.adapters.sqlite.fx_store import FxStoreMixin
+from autodo.adapters.sqlite.inbox_store import InboxStoreMixin
 from autodo.adapters.sqlite.ledger_store import LedgerStoreMixin
 from autodo.adapters.sqlite.mail_store import MailStoreMixin
 from autodo.adapters.sqlite.net_worth_store import NetWorthStoreMixin
@@ -163,6 +164,7 @@ class SqliteSession(
     NetWorthStoreMixin,
     FxStoreMixin,
     VatStoreMixin,
+    InboxStoreMixin,
 ):
     def __init__(self, connection: Connection) -> None:
         self.c = connection

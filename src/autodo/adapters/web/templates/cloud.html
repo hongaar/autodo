@@ -12,6 +12,7 @@
     <form method="post" action="/settings/cloud/run/sync" class="inline"><button type="submit" class="btn">{{ ui.icon("refresh-cw") }}{{ t("cloud.sync_now") }}</button></form>
     <form method="post" action="/settings/cloud/run/drill" class="inline"><button type="submit" class="btn">{{ t("cloud.run_drill") }}</button></form>
   </div>
+  {% if inbox_folder %}{% set folder_code %}<code>{{ inbox_folder }}</code>{% endset %}{% set inbox_link %}<a href="/inbox">{{ t("cloud.file_inbox") }}</a>{% endset %}<p class="m-0" data-testid="inbox-folder">{{ t("cloud.inbox_folder", folder=folder_code, link=inbox_link) }}</p>{% elif connected %}{% set inbox_link %}<a href="/inbox">{{ t("cloud.file_inbox") }}</a>{% endset %}<p class="muted m-0" data-testid="no-inbox-folder">{{ t("cloud.no_inbox_folder", name=label, link=inbox_link) }}</p>{% endif %}
   <p class="muted m-0" data-testid="one-driver">{{ t("cloud.one_driver") }}</p>
   {% if confirm_disconnect %}
   <div class="alert alert-warning alert-soft" role="alert" data-testid="confirm-disconnect"><span>{{ t("cloud.disconnect_title", name=label) }} {{ t("cloud.disconnect_body") }}</span>

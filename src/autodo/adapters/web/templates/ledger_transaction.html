@@ -51,7 +51,7 @@
   <span>{{ t("ledger_transaction.imported") }}</span><span data-imported-at>{{ when(trace.imported_at) }}</span>
   <span>{{ t("ledger_transaction.by") }}</span><span data-imported-by>{{ trace.imported_by.removeprefix("user:") }}</span>
   <span>{{ t("ledger_transaction.read_by") }}</span><span data-adapter>{{ trace.adapter }} ({{ trace.adapter_version }})</span>
-  {% if trace.source_item is not none %}<span>{{ t("ledger_transaction.from_mail") }}</span><span>{% if source %}<a href="/mail/{{ source.id }}" data-source-link>{{ source.title or t("ledger_transaction.no_subject") }}</a>{% else %}{{ t("ledger_transaction.removed") }}{% endif %}</span>{% endif %}
+  {% if trace.source_item is not none %}{% if source and source.kind == "inbox_file" %}<span>{{ t("ledger_transaction.from_inbox") }}</span><span><a href="/inbox#file-{{ source.id }}" data-source-link>{{ source.title }}</a></span>{% else %}<span>{{ t("ledger_transaction.from_mail") }}</span><span>{% if source %}<a href="/mail/{{ source.id }}" data-source-link>{{ source.title or t("ledger_transaction.no_subject") }}</a>{% else %}{{ t("ledger_transaction.removed") }}{% endif %}</span>{% endif %}{% endif %}
   {% if tx.bank_ref %}<span>{{ t("ledger_transaction.bank_reference") }}</span><span>{{ tx.bank_ref }}</span>{% endif %}
 </div></details>
 </div>

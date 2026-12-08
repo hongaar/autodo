@@ -8,10 +8,11 @@ from pathlib import Path
 import pytest
 
 from autodo.adapters.storage.local_dir import LocalDir
-from autodo.ports.storage import Capabilities, ObjectInfo, StorageBackend
+from autodo.ports.storage import Capabilities, ObjectInfo, StorageBackend, inbox_of
 from tests.contract.storage_contract import (
     check_atomic_puts,
     check_basic_operations,
+    check_inbox,
     check_unsafe_names,
 )
 from tests.fixtures.cloud import FakeProton, google_folder, proton_folder
@@ -33,6 +34,24 @@ def test_registered_drivers_pass(driver: str, tmp_path: Path) -> None:
     check_basic_operations(backend)
     check_unsafe_names(backend)
     check_atomic_puts(backend, rounds=ROUNDS.get(driver, 200))
+
+
+@pytest.mark.spec("STO-016.a")
+@pytest.mark.parametrize("driver", sorted(DRIVERS))
+def test_drivers_with_the_inbox_ability_pass(driver: str, tmp_path: Path) -> None:
+    backend = DRIVERS[driver](tmp_path)
+    if driver != "proton_drive":
+        assert inbox_of(backend) is None  # google_drive (STO-015) and local_dir have none
+        return
+    proton = FakeProton(tmp_path / "inbox-proton")
+    backend = proton_folder(proton)
+
+    def drop(path: str, data: bytes) -> None:
+        target = proton.folder() / "inbox" / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+
+    check_inbox(backend, drop, lambda: len(proton.calls()))
 
 
 @pytest.mark.spec("STO-001.c")
