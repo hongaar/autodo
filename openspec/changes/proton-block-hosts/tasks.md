@@ -1,8 +1,8 @@
 # Tasks: proton-block-hosts
 
 ## 1. Block-storage hosts
-- [ ] 1.1 Test tagged `STO-013.d`: through the driver's proxy, `fra-storage.proton.me` and `zrh-storage.proton.me` are tunnelled; `fra-storage.proton.me.example.com`, `a.fra-storage.proton.me` and `account.proton.me` are refused and logged
-- [ ] 1.2 Allow a declared host pattern in `Allowlist` and declare `<label>-storage.proton.me` in the `proton_drive` driver
+- [ ] 1.1 Test tagged `STO-013.d`: through the driver's proxy, `fra-storage.proton.me` and `zrh-storage.proton.me` are tunnelled; `ams-storage.proton.me`, `fra-storage.proton.me.example.com` and `account.proton.me` are refused and logged
+- [ ] 1.2 List `fra-storage.proton.me` and `zrh-storage.proton.me` in the driver's `BLOCK_HOSTS`
 
 ## 2. Readable errors
 - [ ] 2.1 Test tagged `STO-013.e`: a fake CLI that tries an undeclared host and fails with a stack trace gives an error naming the host and no stack trace; a failure without a refused host shows only the last line

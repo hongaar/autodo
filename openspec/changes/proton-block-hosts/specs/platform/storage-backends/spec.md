@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: STO-013 Cloud drivers reach only their declared hosts and folder
-Each cloud driver SHALL declare the hosts it talks to, either by name or, where its provider hands out hosts per region, as a pattern of exactly one extra DNS label inside a fixed name in the provider's own domain. All its network traffic, including that of a helper program it runs, SHALL be refused for any other host. A driver SHALL read and write only inside its own vault folder.
+Each cloud driver SHALL declare the hosts it talks to, and all its network traffic, including that of a helper program it runs, SHALL be refused for any other host. A driver SHALL read and write only inside its own vault folder.
 
 #### Scenario: STO-013.a Google Drive hosts
 - **WHEN** the `google_drive` driver's HTTP client is asked to reach a host other than `oauth2.googleapis.com` and `www.googleapis.com`
@@ -17,7 +17,7 @@ Each cloud driver SHALL declare the hosts it talks to, either by name or, where 
 - **THEN** it SHALL refuse before contacting the provider
 
 #### Scenario: STO-013.d Proton block-storage hosts
-- **WHEN** the `proton_drive` driver's proxy is asked to connect on port 443 to `drive-api.proton.me`, `fra-storage.proton.me`, `zrh-storage.proton.me`, `fra-storage.proton.me.example.com`, `a.fra-storage.proton.me` and `account.proton.me`
+- **WHEN** the `proton_drive` driver's proxy is asked to connect on port 443 to `drive-api.proton.me`, `fra-storage.proton.me`, `zrh-storage.proton.me`, `ams-storage.proton.me`, `fra-storage.proton.me.example.com` and `account.proton.me`
 - **THEN** the first three SHALL be tunnelled, and the others SHALL be refused and logged with the host
 
 #### Scenario: STO-013.e A refused host is named in the error
