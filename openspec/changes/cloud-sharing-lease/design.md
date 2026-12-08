@@ -87,16 +87,21 @@ objects, and, in setup, a listing of the account's autodo folders and downloads 
 - A holder that sleeps and wakes past the time to live after a takeover makes a fork. That's ADR 0007's accepted
   cost; SHR-008 handles it.
 - A large archive makes joining slow. The wizard shows progress per object; it doesn't try to be lazy (D3).
-- Sharing works only for instances signed in to the **same cloud account** (Q1).
+- Sharing works only for instances signed in to the **same cloud account** (Q75 A, spike #146).
 
-## Open questions for the owner
-- **Q1 Sharing across two cloud accounts.** With `drive.file`, Google shows an app only the files it created for
-  that account, and the Proton CLI has no "shared with me" listing we've verified. Options: **A** (recommended):
-  this change supports instances signed in to the same cloud account, the UI says so, and a spike is filed for
-  folders shared between accounts. **B**: build shared folders now (Google Picker, which needs a browser API key
-  and another host, plus unverified Proton support).
-- **Q2 Heartbeat cost on Proton Drive.** One CLI run per minute while holding. Options: **A** (recommended):
-  keep D4 for both drivers. **B**: Proton heartbeat every 3 minutes with a 20-minute time to live.
-- **Q3 Only a fresh instance uses existing data.** Options: **A** (recommended): setup only; an instance that
-  already has its own data can't switch vaults (it would have to be removed and set up again). **B**: add
-  "Replace this computer's data with a vault from cloud storage" to the `Cloud storage` page.
+### D10 Replacing this computer's data (SHR-011)
+The page reuses the wizard's unlock and staged download (D7) with the already connected credentials. The new
+vault, database and local store are verified in a staging folder in `/state`, then swapped in under the
+database lock; the old vault, database, local store, sealed credentials and lease loop are removed only after
+the swap. Instance settings in `/state` (name in `instance.json`, LAN access, host names, release check) stay.
+The instance gets a new instance identifier in the new vault, as a joining one does, and the cloud credentials
+are sealed again under the new vault's `cloud` key. "Changes in no cloud copy" means: no cloud storage, or the
+database or objects differ from this instance's newest complete generation (the same comparison as STO-008.b).
+After the swap every session ends, and users log in with the new vault's accounts.
+
+## Owner answers (PR #145)
+- **Q75 (Q1) A:** sharing only between instances signed in to the same cloud account; the UI says so. Spike
+  #146 investigates sharing between accounts.
+- **Q76 (Q2) A:** the same timings for both drivers (D4).
+- **Q77 (Q3) B:** an instance with its own data can switch to another vault from the `Cloud storage` page
+  (SHR-011, D10).

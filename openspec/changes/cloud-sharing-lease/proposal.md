@@ -18,6 +18,9 @@ the second half of step 7c (#95, #142), and it unblocks sharing between laptops.
   each instance they descend from, so descent survives the "newest generation only" retention.
 - **Forks** (SHR-008): two branches neither of which descends from the other stop changes on every instance; a
   user picks one, the other is set aside and kept until a user deletes it. Nothing is merged.
+- **Replacing this computer's data** (SHR-011, owner answer Q77 B): the `Cloud storage` page can switch an
+  instance that already has data to another vault of the same account, with a confirmation that says whether
+  local changes are in no cloud copy. Nothing changes until the new data is verified.
 - **Tied connections** (SHR-010): used only on their own instance while it holds the lease; elsewhere
   `not reachable here`, removable after confirmation.
 - `platform/storage-backends`: MODIFIED STO-003 (the permanent lease only without cloud storage), STO-007 (lease
@@ -31,7 +34,7 @@ the second half of step 7c (#95, #142), and it unblocks sharing between laptops.
 
 | Capability | Added | Modified | Removed |
 |---|---|---|---|
-| `platform/shared-data` (new, living) | SHR-001.a–f, SHR-002.a–c, SHR-003.a–b, SHR-004.a–b, SHR-005.a–b, SHR-006.a–b, SHR-007.a–b, SHR-008.a–c, SHR-009.a, SHR-010.a–b | | |
+| `platform/shared-data` (new, living) | SHR-001.a–f, SHR-002.a–c, SHR-003.a–b, SHR-004.a–b, SHR-005.a–b, SHR-006.a–b, SHR-007.a–b, SHR-008.a–c, SHR-009.a, SHR-010.a–b, SHR-011.a–d | | |
 | `platform/storage-backends` | STO-003.b, STO-008.d, STO-009.b, STO-012.c | STO-003.a, STO-007.a | |
 | `platform/settings-ui` | CFG-006.d | CFG-001.a, CFG-001.b | |
 
@@ -44,7 +47,8 @@ scenarios keep their wording.
 - **P15 One writer at a time:** implemented as ADR 0007 describes. Each instance writes only its own files,
   objects excepted (SHR-009); forks are shown and never merged, and no branch is deleted without a user's
   explicit choice (SHR-008).
-- **P1 Local runtime:** no new outbound host. The lease, restore and joining use the connected driver's declared
+- **P1 Local runtime:** no new outbound host. Sharing is between instances signed in to the same cloud account
+  (owner answer Q75 A); sharing across accounts is spike #146. The lease, restore and joining use the connected driver's declared
   hosts only. Lease state and requests are encrypted by the vault; the provider sees only one more small file
   per instance and how often it changes.
 - **P2, P5:** no real data; nothing goes to an LLM.

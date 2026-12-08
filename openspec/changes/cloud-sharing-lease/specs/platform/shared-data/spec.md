@@ -152,3 +152,25 @@ A connection tied to one instance (CON-004, mail connections) SHALL be used only
 - **GIVEN** `alex-laptop` is a reader and holds the only tied mail connection
 - **WHEN** `mail-sweep` is due on `alex-laptop`, and on the holder `sam-laptop`
 - **THEN** neither instance SHALL sweep that connection, and once `alex-laptop` holds the lease its next due run SHALL sweep it
+
+### Requirement: SHR-011 Replacing this computer's data with a vault from cloud storage
+The `Cloud storage` page SHALL offer `Replace this computer's data with a vault from cloud storage`: pick another vault folder of the connected account, unlock it as in SHR-001 and confirm. The instance SHALL then use that vault as if it had joined it, keeping only its own settings in `/state`. The confirmation SHALL say whether local changes are in no cloud copy. The old cloud folder SHALL be left untouched, and the old data SHALL not change until the new data is verified.
+
+#### Scenario: SHR-011.a Switching to another vault
+- **GIVEN** an instance `alex-laptop` syncing its own vault to a fake Google Drive account that also holds the folder of another vault with the user `sam`
+- **WHEN** a user picks that other folder, unlocks it as `sam` and confirms the replacement
+- **THEN** `alex-laptop` SHALL show the other vault's data after `sam` logs in, keep its LAN access and release check settings, follow the lease of the other vault, and leave the old vault's cloud folder unchanged, and the other vault's audit log SHALL record that `alex-laptop` replaced its data
+
+#### Scenario: SHR-011.b Data that no cloud copy holds
+- **GIVEN** an instance with a change that is in no generation in the cloud folder
+- **WHEN** a user asks to replace its data without ticking `I understand this computer's changes since <time> are lost`, and then with it ticked
+- **THEN** the first attempt SHALL be refused naming the missing acknowledgement and change nothing, and the second SHALL replace the data
+
+#### Scenario: SHR-011.c A failed replacement keeps the old data
+- **GIVEN** the chosen vault's newest generation lists an object that was altered
+- **WHEN** a user unlocks it and confirms the replacement
+- **THEN** the page SHALL say the cloud copy does not verify and name the object, the instance SHALL keep its own vault, database, local store and cloud sign-in, and the user SHALL stay logged in
+
+#### Scenario: SHR-011.d Only another vault can be picked
+- **WHEN** a user opens the replacement on an instance whose account holds only this instance's own vault folder
+- **THEN** the page SHALL say there is no other vault in this account, and offer nothing to pick

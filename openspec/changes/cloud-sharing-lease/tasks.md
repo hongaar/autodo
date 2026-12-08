@@ -24,6 +24,9 @@
 - [ ] 5.1 Wizard first choice; sign-in, vault folder list, unlock by login or recovery key, staged download and verification, nothing kept on failure. Tests tagged `SHR-001.b`, `SHR-001.c`, `SHR-001.d`, `SHR-001.f`, `CFG-001.b`, `CFG-001.c`
 - [ ] 5.2 Browser test of the restore round trip (P8) and of a fresh setup with the new first step. Tests tagged `SHR-001.a`, `CFG-001.a`
 
+## 5b. Replacing this computer's data
+- [ ] 5b.1 `Cloud storage` page action: pick another vault, unlock, acknowledgement for changes in no cloud copy, staged download, swap. Tests tagged `SHR-011.a`, `SHR-011.b`, `SHR-011.c`, `SHR-011.d`
+
 ## 6. Pages and warnings
 - [ ] 6.1 `Cloud storage` page: lease, instances, branches, actions; health page lease text. Tests tagged `STO-003.b`, `CFG-006.d` (and `CFG-006.a`–`c` still passing)
 - [ ] 6.2 Reader staleness warning. Test tagged `STO-012.c`
