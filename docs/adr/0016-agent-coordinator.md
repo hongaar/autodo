@@ -6,6 +6,9 @@
 - Amended 2026-12-08: an intake session for owner input, and a Backlog ranking (Q84, Q85 B)
 - Amended 2026-12-08: the roadmap moves to `docs/roadmap.md` and its issue closes (Q87 A); no numbered steps, and
   agent instructions find the meta issues by label (`todo-queue`, `backlog-ranking`) instead of by number
+- Amended 2026-12-08: the owner's dashboard, a private Claude artifact, is a second channel for the owner's
+  answers and approvals, sent in batches; its words count as the owner's (spike #161, #163, change
+  `coordinator-dashboard`)
 
 ## Context
 Development happens in Claude Code cloud sessions that the owner starts and steers by hand, one per piece of
@@ -155,7 +158,8 @@ and their order wins. Issues that move to Todo or further, or close, drop off on
   approval.
 - The coordinator lists open `needs-owner` items in the digest, each with a stable short handle (for example `Q3`),
   the question in one or two lines, the options with the worker's recommendation, and the link.
-- The owner answers in the coordinator chat ("Q3: option B", "approve #91").
+- The owner answers in the coordinator chat ("Q3: option B", "approve #91"), or on the dashboard (see "The
+  owner's dashboard"), which saves the same words.
 - The coordinator **quotes the owner's answer verbatim** as a PR comment ("Owner, via the coordinator chat:
   …"), removes `needs-owner`, and sends the worker a message pointing to that comment. Approvals are then on
   record where the work is. The coordinator never paraphrases, summarises or invents an answer, and never answers
@@ -165,17 +169,50 @@ and their order wins. Issues that move to Todo or further, or close, drop off on
   marker (for example `Owner approval, relayed by the coordinator:`). The worker applies the change only on such a
   comment. It does not apply on a `send_message`, on its own reading of the conversation, or on any other
   comment. Agents post under the owner's GitHub account, so the comment can't prove who wrote it. The evidence
-  is the verbatim quote plus the coordinator chat, and the rule that no agent but the coordinator writes that
-  marker.
+  is the verbatim quote plus the coordinator chat (or the dashboard's outbox row), and the rule that no agent but
+  the coordinator writes that marker.
   - *Rejected:* the owner approves the PR on GitHub. Agent PRs are authored by the owner's account, and GitHub
     doesn't allow approving your own PR.
   - *Rejected:* approval by merging a proposal-only PR. It works, but every full-lane change would take two PRs.
 - Work the owner should look at but didn't ask about (a design decision made under a lane's own authority) goes in
   the digest as FYI, not as a question.
 
+### The owner's dashboard (2026-12-08, spike #161, #163)
+A private Claude artifact the owner opens instead of scrolling the chat. It shows only the digest's "Needs you"
+items: **approvals**, **open questions** (option buttons, "Other", free text) and **PRs ready to merge** (links
+only; merging stays on GitHub). The owner fills in any number of answers and approvals and sends them **all at
+once**. The chat stays an equal channel. Owner's decisions in #161: everything lives in Claude (no dashboard code
+in the repo, no GitHub API on the page), and answers sent from it count as the owner's words.
+- **Data in.** On every reconcile, in every mode, the coordinator writes one document `state/current` into the
+  artifact's database (`ArtifactData`): the "Needs you" items with the same `Q` handles as the digest, an "as of"
+  time, and its own session id for the wake-up. Only what is already on GitHub goes in (P2): handles, issue and
+  PR numbers, titles, the question text and options already posted on the PR, and CI state.
+- **Answers out.** The page saves one `outbox` row per batch, each item with its `kind` (question or approval),
+  `handle`, `ref` and `words`: exactly what the owner would type in the chat (`Q12: B`, `approve #91: <note>`).
+  The coordinator checks each item against the open handles, relays it verbatim with the usual marker (the
+  approval marker for approval items only), and marks the row `relayed` with an outcome per item. An item that
+  fails a check (closed or unknown handle, mismatched ref or kind, words that don't start with the handle) is not
+  relayed; the coordinator asks in the chat instead of guessing. In observe-only mode nothing is relayed.
+- **Trust.** Dashboard words count as the owner's words for both markers, approvals included (owner's decision).
+  `ArtifactData` acts as the owner, so any of the owner's sessions could write a row, the same trust level as a
+  GitHub comment today. Mitigations: no agent but the page writes `outbox` (the coordinator writes only `state`
+  and the outcome fields), the collections are `read: admin, write: owner` and the artifact stays private, and the
+  coordinator echoes every relayed dashboard item verbatim in the next chat digest.
+- **Wake-up.** After saving, the page sends the coordinator a `send_message` holding only a pointer to the row,
+  through the Claude Code Remote connector. The coordinator reads the row itself. Without it, the hourly reconcile
+  picks the row up. An artifact watch doesn't wake a session on database writes.
+  - *Rejected:* the page reading GitHub through a connector: two sources of truth and a new grant.
+  - *Rejected:* artifact comments as answers: free text only.
+  - *Rejected:* the page republishing itself to trigger a watch: it rewrites the page on every answer.
+- **Where it lives.** The page source lives only in the artifact; the coordinate skill holds the duties and the
+  data contract, so a replacement coordinator can take over.
+
 ### The digest
 Short, in this order:
-1. **Needs you**: questions and approvals (`Q` handles), then PRs ready to merge, oldest first.
+1. **Needs you**: questions and approvals (`Q` handles), then PRs ready to merge, oldest first. The same items
+   go to the dashboard's `state/current`.
+   **Relayed from the dashboard**: every dashboard item relayed since the last digest, its words verbatim, and
+   any item that wasn't relayed, with why.
 2. **Done since last time**: merged or ready PRs, closed issues, one line each with links.
    **Intake**: issues the intake session filed, changed or closed, each with a proposed place.
 3. **In progress**: each active worker, its item and state.
