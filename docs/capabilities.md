@@ -49,6 +49,7 @@ creates or changes the capability.
 | `tasks/calendar-export` | CAL | living | 6 |
 | `documents/archive` | ARC | living | 5 (minimal), 6, 7 (VAT lines in the extraction) |
 | `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
+| `ingestion/file-inbox` | INB | planned | 9 (change `file-inbox-source`) |
 | `ledger/accounts-ledger` | LED | living | 1 (spec retired), 7 (changes `ledger-camt053`, `ledger-mt940`) |
 | `sources/camt053` | SCM | living | 7 (change `ledger-camt053`) |
 | `sources/mt940` | SMT | living | 7 (change `ledger-mt940`) |
