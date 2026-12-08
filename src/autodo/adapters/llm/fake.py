@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
 from autodo.ports.llm import (
     Connection,
+    EmbedAnswer,
+    EmbedRequest,
     LlmProvider,
     ModelAnswer,
     ModelRequest,
@@ -37,6 +42,27 @@ def request_body(request: ModelRequest) -> bytes:
     ).encode()
 
 
+Embedder = Callable[[str], "tuple[float, ...] | list[float]"]
+WORD = re.compile(r"\w+")
+DIMENSIONS = 32
+
+
+def word_vector(text: str) -> tuple[float, ...]:
+    """A deterministic bag-of-words vector: texts sharing words are close (tests only)."""
+    vector = [0.0] * DIMENSIONS
+    for word in WORD.findall(text.lower()):
+        digest = hashlib.sha256(word.encode()).digest()
+        vector[digest[0] % DIMENSIONS] += 1.0
+    norm = math.sqrt(sum(x * x for x in vector)) or 1.0
+    return tuple(x / norm for x in vector)
+
+
+def embed_body(request: EmbedRequest) -> bytes:
+    return json.dumps(
+        {"workload": request.workload, "texts": list(request.texts)}, sort_keys=True
+    ).encode()
+
+
 @dataclass
 class FakeModel:
     """Answers in order; the last answer repeats. Records every request it received."""
@@ -46,6 +72,10 @@ class FakeModel:
     tokens_out: int = 20
     latency_ms: int = 5
     received: list[ModelRequest] = field(default_factory=list[ModelRequest])
+    embedder: Embedder | None = None
+    """Turns a text into a vector; ``None`` uses :func:`word_vector`."""
+    embedded: list[EmbedRequest] = field(default_factory=list[EmbedRequest])
+    embed_failure: ProviderFailure | None = None
 
     def complete(self, request: ModelRequest) -> ModelAnswer:
         self.received.append(request)
@@ -63,6 +93,19 @@ class FakeModel:
         return ModelAnswer(
             text, self.tokens_in, self.tokens_out, self.latency_ms, request_body(request)
         )
+
+    def embed(self, request: EmbedRequest) -> EmbedAnswer:
+        self.embedded.append(request)
+        if self.embed_failure is not None:
+            self.embed_failure.body = embed_body(request)
+            raise self.embed_failure
+        make = self.embedder or word_vector
+        vectors = tuple(tuple(float(x) for x in make(t)) for t in request.texts)
+        tokens = sum(len(WORD.findall(t)) for t in request.texts)
+        return EmbedAnswer(vectors, tokens, self.latency_ms, embed_body(request))
+
+    def embedded_texts(self) -> list[str]:
+        return [t for r in self.embedded for t in r.texts]
 
     def received_text(self) -> str:
         return "\n".join(r.instructions + "\n" + r.input_json for r in self.received)

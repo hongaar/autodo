@@ -14,6 +14,7 @@ document, what it linked and the folders it made, never an object (P13).
 from __future__ import annotations
 
 import dataclasses
+import logging
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -64,6 +65,7 @@ if TYPE_CHECKING:
     from autodo.ports.ocr import OcrEngine
     from autodo.ports.store import Attribution
 
+log = logging.getLogger(__name__)
 DESCRIPTION = (
     "Archive: documents filed from mail in folders, with their type, date, counterparty and amount."
 )
@@ -970,6 +972,19 @@ class ArchiveService:
     def content(self, item_id: int) -> tuple[Document, bytes]:
         found = self.document(item_id)
         return found, self._objects().get(found.object_sha)
+
+    def searchable_text(self, doc: Document) -> str:
+        """A filed document's text for the search index, read locally without OCR: from its
+        OCRed copy when it has one, else from the file (SRH-001, design D4)."""
+        try:
+            if doc.ocr_sha is not None:
+                return (
+                    self.extractor.text(self._objects().get(doc.ocr_sha), "application/pdf") or ""
+                )
+            return self.extractor.text(self._objects().get(doc.object_sha), doc.mime) or ""
+        except Exception:  # a missing object or an unreadable file is not searchable
+            log.warning("the text of document %s could not be read for search", doc.item_id)
+            return ""
 
     def ocr_content(self, item_id: int) -> tuple[Document, bytes]:
         found = self.document(item_id)

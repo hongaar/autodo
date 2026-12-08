@@ -53,6 +53,20 @@ def openai_reply(content: str, tokens_in: int = 12, tokens_out: int = 7) -> Repl
     )
 
 
+def embeddings_reply(*vectors: list[float], tokens_in: int = 9) -> Reply:
+    """An OpenAI embeddings answer (LLM-019)."""
+    return Reply(
+        body={
+            "object": "list",
+            "model": "test-embed",
+            "data": [
+                {"object": "embedding", "index": i, "embedding": v} for i, v in enumerate(vectors)
+            ],
+            "usage": {"prompt_tokens": tokens_in, "total_tokens": tokens_in},
+        }
+    )
+
+
 def anthropic_reply(
     answer: Any = None, text: str | None = None, tokens_in: int = 12, tokens_out: int = 7
 ) -> Reply:

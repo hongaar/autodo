@@ -17,6 +17,8 @@ import openai
 
 from autodo.adapters.llm.http import HostGuard, guarded_client
 from autodo.ports.llm import (
+    EmbedAnswer,
+    EmbedRequest,
     HostRefused,
     ModelAnswer,
     ModelRequest,
@@ -162,6 +164,35 @@ class OpenAICompatible:
             truncated=choice.finish_reason == "length",
         )
 
+    def embed(self, request: EmbedRequest) -> EmbedAnswer:
+        """Vectors from ``/embeddings`` (LLM-019); floats, not the SDK's base64 default."""
+        response, ms = _call(
+            self.guard,
+            lambda: self.client.embeddings.create(
+                model=self.model, input=list(request.texts), encoding_format="float"
+            ),
+            (openai.APIConnectionError,),
+            openai.APIStatusError,
+        )
+        data = getattr(response, "data", None)
+        if not data:
+            raise _no_output(self.guard, ms, self.hint)
+        if len(data) != len(request.texts):
+            raise ProviderError(
+                f"the answer held {len(data)} vectors for {len(request.texts)} texts",
+                self.guard.last_body,
+                ms,
+            )
+        ordered = sorted(data, key=lambda d: int(getattr(d, "index", 0)))
+        vectors = tuple(tuple(float(x) for x in d.embedding) for d in ordered)
+        usage = getattr(response, "usage", None)
+        return EmbedAnswer(
+            vectors,
+            int(usage.prompt_tokens) if usage else 0,
+            ms,
+            self.guard.last_body or b"",
+        )
+
 
 class AnthropicProvider:
     """The Anthropic messages API; one forced tool carries the output schema."""
@@ -239,3 +270,7 @@ class AnthropicProvider:
             self.guard.last_body or b"",
             truncated=response.stop_reason == "max_tokens",
         )
+
+    def embed(self, request: EmbedRequest) -> EmbedAnswer:
+        """Anthropic has no embeddings API (CON-015.b)."""
+        raise ProviderError("this kind of connection cannot make vectors")

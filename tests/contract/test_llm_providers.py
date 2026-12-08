@@ -20,7 +20,14 @@ from autodo.adapters.llm.fake import FakeModel
 from autodo.adapters.llm.http import HostGuard
 from autodo.adapters.llm.record_replay import ReplayProvider, cassette_key
 from autodo.adapters.llm.sdk import AnthropicProvider, OpenAICompatible
-from autodo.ports.llm import HostRefused, LlmProvider, NoCassette, ProviderError, Unreachable
+from autodo.ports.llm import (
+    EmbedRequest,
+    HostRefused,
+    LlmProvider,
+    NoCassette,
+    ProviderError,
+    Unreachable,
+)
 from tests.contract.llm_provider_contract import (
     ANSWER,
     ERROR_BODY,
@@ -30,7 +37,13 @@ from tests.contract.llm_provider_contract import (
     Harness,
     run_contract,
 )
-from tests.fixtures.llm_servers import Reply, anthropic_reply, api_server, openai_reply
+from tests.fixtures.llm_servers import (
+    Reply,
+    anthropic_reply,
+    api_server,
+    embeddings_reply,
+    openai_reply,
+)
 
 CASSETTES = Path(__file__).parents[1] / "fixtures" / "synthetic" / "llm" / "cassettes"
 OTHER = "https://other.example.net/v1/next"
@@ -344,3 +357,55 @@ def test_recording_needs_the_opt_in(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert provider.path(REQUEST).exists()
     monkeypatch.delenv("AUTODO_LLM_RECORD")
     assert json.loads(provider.complete(REQUEST).text) == ANSWER
+
+
+# ── embeddings (LLM-019, CON-015) ─────────────────────────────────────────
+EMBED = EmbedRequest("index.embed", ("A first synthetic text.", "A second synthetic text."))
+
+
+@pytest.mark.spec("LLM-019.a")
+def test_openai_compatible_embeds_at_the_embeddings_path() -> None:
+    with api_server(embeddings_reply([0.1, 0.2, 0.3], [0.3, 0.2, 0.1], tokens_in=17)) as server:
+        provider = OpenAICompatible(server.url + "/v1", "embed-local", None, 5)
+        answer = provider.embed(EMBED)
+    sent = server.received[0]
+    assert sent.path == "/v1/embeddings"
+    assert sent.json["model"] == "embed-local"
+    assert sent.json["input"] == list(EMBED.texts)
+    assert sent.json["encoding_format"] == "float"
+    assert [list(v) for v in answer.vectors] == [
+        pytest.approx([0.1, 0.2, 0.3]),
+        pytest.approx([0.3, 0.2, 0.1]),
+    ]
+    assert answer.tokens_in == 17
+    assert answer.body == sent.body
+
+
+@pytest.mark.spec("LLM-019.b")
+def test_too_few_vectors_is_a_provider_error() -> None:
+    three = EmbedRequest("index.embed", ("one", "two", "three"))
+    with api_server(embeddings_reply([0.1], [0.2])) as server:
+        provider = OpenAICompatible(server.url + "/v1", "embed-local", None, 5)
+        with pytest.raises(ProviderError) as error:
+            provider.embed(three)
+    assert str(error.value) == "the answer held 2 vectors for 3 texts"
+
+
+@pytest.mark.spec("CON-015.b")
+def test_anthropic_cannot_embed() -> None:
+    provider = AnthropicProvider("https://api.example.com", "large-1", "sk-test-key", 5)
+    with pytest.raises(ProviderError):
+        provider.embed(EMBED)
+
+
+def test_the_doubles_embed(tmp_path: Path) -> None:
+    fake = FakeModel()
+    got = fake.embed(EMBED)
+    assert len(got.vectors) == 2 and got.body
+    replay = ReplayProvider(tmp_path, "openai_compatible", "embed-local")
+    with pytest.raises(NoCassette):
+        replay.embed(EMBED)
+    replay.embed_path(EMBED).write_text(
+        json.dumps({"answer": {"vectors": [[1.0, 0.0], [0.0, 1.0]], "tokens_in": 4}})
+    )
+    assert replay.embed(EMBED).vectors == ((1.0, 0.0), (0.0, 1.0))

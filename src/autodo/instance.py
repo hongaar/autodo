@@ -40,6 +40,9 @@ from autodo.core.scheduler import (
     INTERVALS,
     RELEASE_INTERVAL,
     RELEASE_JOB,
+    SEARCH_EMBED_INTERVAL,
+    SEARCH_EMBED_JOB,
+    SEARCH_REINDEX_JOB,
     SWEEP_JOB,
 )
 from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
@@ -75,6 +78,7 @@ if TYPE_CHECKING:
     from autodo.reconciliation import ReconciliationService
     from autodo.release_check import ReleaseCheckService
     from autodo.scopes import ScopeService
+    from autodo.search import SearchService
     from autodo.sharing import SharingService
     from autodo.subjects import SubjectService
     from autodo.todos import TodoService
@@ -647,6 +651,12 @@ class Instance:
         return SubjectService(self)
 
     @service
+    def search(self) -> SearchService:
+        from autodo.search import SearchService
+
+        return SearchService(self)
+
+    @service
     def assistant(self) -> AssistantService:
         from autodo.assistant import AssistantService
 
@@ -685,6 +695,8 @@ class Instance:
             intervals[INBOX_JOB] = INBOX_INTERVAL
         if self.unlocked and self.fx_rates.enabled():
             intervals[FX_JOB] = FX_INTERVAL
+        if self.unlocked and self.search.embeds():
+            intervals[SEARCH_EMBED_JOB] = SEARCH_EMBED_INTERVAL
         if self.unlocked and self.release_check.enabled():
             # once at every start, then daily (REL-019)
             started = self.release_check.checked_since_start
@@ -709,6 +721,13 @@ class Instance:
             work = self.deadlines.check
         elif job == FX_JOB:
             work = self.fx_rates.fetch
+        elif job == SEARCH_REINDEX_JOB:
+            work = self.search.reindex
+        elif job == SEARCH_EMBED_JOB:
+
+            def work() -> str:
+                return self.search.embed(interrupted)
+
         elif job == RELEASE_JOB:
             work = self.release_check.check
         elif job == INBOX_JOB:

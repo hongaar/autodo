@@ -15,6 +15,8 @@ JOBS = (
     "deadlines",
     "fx-rates-fetch",
     "release-check",
+    "search-reindex",
+    "search-embed",
 )
 
 RETIRED_JOBS = frozenset({"drill", "restore-drill"})

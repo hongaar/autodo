@@ -46,6 +46,15 @@
       .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })
       .map(function (x) { return x[2]; })
       .slice(0, 12);
+    // Once text is typed, the last result searches everything for it (UIX-011, SRH-005).
+    const typed = input.value.trim();
+    if (typed) {
+      shown.push({
+        label: T("jump.search_everything", { text: typed }),
+        where: "",
+        href: "/search?q=" + encodeURIComponent(typed),
+      });
+    }
     active = Math.min(active, Math.max(shown.length - 1, 0));
     list.replaceChildren();
     if (!shown.length) {

@@ -43,6 +43,7 @@ from autodo.core.llm.workloads import (
 from autodo.ports.llm import (
     Attempt,
     Connection,
+    EmbedRequest,
     Judgement,
     LlmStore,
     ModelAnswer,
@@ -190,6 +191,26 @@ class Waiting:
 Outcome = Answered | Waiting
 
 
+@dataclass(frozen=True, slots=True)
+class Embedded:
+    """Vectors from one model for every text of a call (LLM-018)."""
+
+    call_id: str
+    vectors: tuple[tuple[float, ...], ...]
+    connection: str
+    connection_id: int
+    model: str
+    model_class: ModelClass
+
+    @property
+    def model_key(self) -> str:
+        """Which model made the vectors; vectors of different keys are never compared."""
+        return f"{self.connection_id}:{self.model}"
+
+
+Embedding = Embedded | Waiting
+
+
 def month_start(at: datetime) -> datetime:
     at = at.astimezone(UTC)
     return datetime(at.year, at.month, 1, tzinfo=UTC)
@@ -308,14 +329,21 @@ class Gateway:
         return [c for c in connections if c.enabled and c.usable_on(here)]
 
     def candidates(
-        self, workload: str, classes: tuple[ModelClass, ...], only: int | None = None
+        self,
+        workload: str,
+        classes: tuple[ModelClass, ...],
+        only: int | None = None,
+        embedding: bool = False,
     ) -> dict[ModelClass, list[Connection]]:
-        """Usable connections per class, best measured first (LLM-003)."""
+        """Usable connections per class, best measured first (LLM-003). Embedding connections
+        serve embedding workloads only, and only they do (LLM-018)."""
         with self.store.session() as session:
             evals = session.latest_eval_results()
         by_class: dict[ModelClass, list[Connection]] = {c: [] for c in classes}
         for connection in self.usable():
             if only is not None and connection.id != only:
+                continue
+            if connection.embedding != embedding:
                 continue
             if connection.model_class in by_class:
                 by_class[connection.model_class].append(connection)
@@ -366,6 +394,8 @@ class Gateway:
         workload = self.registry.get(workload_name)
         if workload is None:
             raise GatewayError("unknown workload", workload_name)
+        if workload.embedding:
+            raise GatewayError("invalid input", f"{workload_name} makes vectors; use embed")
         errors = sorted(
             Draft202012Validator(workload.input_schema).iter_errors(data),  # pyright: ignore[reportUnknownMemberType]
             key=lambda e: list(e.path),
@@ -399,6 +429,125 @@ class Gateway:
             return outcome
         finally:
             self._record(call)
+
+    def embed(
+        self,
+        workload_name: str,
+        texts: Sequence[str],
+        actor: str,
+        *,
+        scope: int | None = None,
+        timeout_s: float | None = None,
+    ) -> Embedding:
+        """Vectors for every text from one embedding model (LLM-018, LLM-019).
+
+        Candidates, failover, waiting, budgets, redaction and the egress log are those of
+        :meth:`call`; there is no confidence, escalation or judge.
+        """
+        workload = self.registry.get(workload_name)
+        if workload is None:
+            raise GatewayError("unknown workload", workload_name)
+        if not workload.embedding:
+            raise GatewayError("invalid input", f"{workload_name} does not make vectors")
+        data: dict[str, Any] = {"texts": list(texts)}
+        errors = sorted(
+            Draft202012Validator(workload.input_schema).iter_errors(data),  # pyright: ignore[reportUnknownMemberType]
+            key=lambda e: list(e.path),
+        )
+        if errors:
+            raise GatewayError("invalid input", errors[0].message)
+        try:
+            always = list(self.known_values()) if self.known_values is not None else []
+            checked = check_known(always)
+        except KnownValueRejected as exc:
+            raise GatewayError("invalid input", str(exc)) from None
+        policy = self.policy(workload)
+        profile = None
+        if scope is not None and self.scope_profile is not None:
+            profile = self.scope_profile(workload.name, scope)
+        call = _Call(workload, policy, data, actor, known=checked, profile=profile)
+        try:
+            return self._route_embed(call, timeout_s)
+        finally:
+            self._record(call)
+
+    def _route_embed(self, call: _Call, timeout_s: float | None) -> Embedding:
+        workload, policy = call.workload, call.policy
+        by_class = self.candidates(workload.name, policy.classes, embedding=True)
+        blocked: str | None = None
+        for model_class in policy.classes:
+            members = by_class[model_class]
+            if not members:
+                continue
+            if model_class is not ModelClass.LOCAL:
+                if self.budget_reached(workload.name, policy):
+                    blocked = BUDGET_REACHED
+                    break
+                if not self._prepare_cloud(call):
+                    blocked = NO_LOCAL_REDACTION
+                    break
+            for connection in members:
+                texts: list[str] = list(call.data["texts"])
+                if not connection.is_local:
+                    redactor = call.redactor
+                    if redactor is None:
+                        raise RuntimeError("a cloud request before the input was redacted")
+                    texts = [redactor.redact(t) for t in texts]
+                tried, vectors = self._embed_attempt(
+                    connection, EmbedRequest(workload.name, tuple(texts)), timeout_s
+                )
+                call.tried.append(tried)
+                if vectors is not None:
+                    return Embedded(
+                        call.call_id,
+                        vectors,
+                        connection.name,
+                        connection.id,
+                        connection.model,
+                        connection.model_class,
+                    )
+        reason = blocked or NO_MODEL
+        with self.store.session() as session:
+            session.add_wait(
+                call.call_id, workload.name, reason, call.actor, self.instance_id(), self.clock()
+            )
+        detail = explain_no_redaction(call.no_redaction) if blocked == NO_LOCAL_REDACTION else ""
+        return Waiting(call.call_id, reason, detail)
+
+    def _embed_attempt(
+        self, connection: Connection, request: EmbedRequest, timeout_s: float | None = None
+    ) -> tuple[_Tried, tuple[tuple[float, ...], ...] | None]:
+        """One embedding request; a failure moves on to the next model (LLM-005, LLM-019.b)."""
+        timeout = timeout_s if timeout_s is not None else TIMEOUTS[connection.model_class]
+        provider = self.factory.provider(connection, timeout)
+        try:
+            answer = provider.embed(request)
+        except ProviderFailure as exc:
+            tried = _Tried(
+                connection,
+                UNREACHABLE,
+                body=exc.body,
+                latency_ms=exc.duration_ms,
+                error=str(exc),
+            )
+            return tried, None
+        tried = _Tried(
+            connection,
+            ACCEPTED,
+            schema_valid=True,
+            latency_ms=answer.duration_ms,
+            tokens_in=answer.tokens_in,
+            body=answer.body,
+        )
+        lengths = {len(v) for v in answer.vectors}
+        if len(answer.vectors) != len(request.texts) or len(lengths) != 1 or 0 in lengths:
+            tried.outcome = INVALID
+            tried.schema_valid = False
+            tried.error = (
+                f"the answer held {len(answer.vectors)} vectors for {len(request.texts)} texts"
+            )
+            return tried, None
+        return tried, answer.vectors
 
     def _route(self, call: _Call, only: int | None) -> Outcome:
         workload, policy = call.workload, call.policy
@@ -591,7 +740,16 @@ class Gateway:
 
     # ── connection test (CON-005) ──────────────────────────────────────────
     def probe(self, connection: Connection, actor: str) -> tuple[bool, str]:
-        """One minimal request; whether the model answered, and how (CON-005)."""
+        """One minimal request; whether the model answered, and how (CON-005, CON-015)."""
+        if connection.embedding:
+            tried, vectors = self._embed_attempt(
+                connection, EmbedRequest(PROBE_WORKLOAD, ("A short test text.",))
+            )
+            call = _Call(PROBE, PROBE.default_policy, {}, actor)
+            self._store_attempts(call, [tried], PROBE_WORKLOAD, ())
+            if vectors is None:
+                return False, tried.error or "the model did not answer"
+            return True, f"answered in {tried.latency_ms} ms, vector length {len(vectors[0])}"
         request = ModelRequest(
             PROBE_WORKLOAD,
             'Reply with {"ok": true, "confidence": 1}.',

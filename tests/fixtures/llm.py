@@ -106,10 +106,20 @@ class Rig:
         price_out: str = "",
         key: str = "",
         kind: str = "openai_compatible",
+        embedding: bool = False,
     ) -> Connection:
         url = LOCAL_URL if model_class == "local" else f"https://{name}.example.com/v1"
         return self.llm.add_connection(
-            "alex", name, kind, url, f"{name}-model", model_class, key, price_in, price_out
+            "alex",
+            name,
+            kind,
+            url,
+            f"{name}-model",
+            model_class,
+            key,
+            price_in,
+            price_out,
+            embedding,
         )
 
     def policy(
@@ -176,3 +186,7 @@ def make_rig(state: Path, defaults: bool = True, **options: Any) -> Rig:
         rig.policy(SUMMARY.name, "local_first")
         rig.llm.set_policy("alex", SUMMARY.name, "")
     return rig
+
+
+MESSAGE_TEXTS = ("A first synthetic text.", "A second synthetic text.", "A third one.")
+"""Three texts for an embedding call (LLM-018)."""

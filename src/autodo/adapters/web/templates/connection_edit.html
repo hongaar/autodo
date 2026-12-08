@@ -6,6 +6,7 @@
 <form method="post" action="/connections/{{ c.id }}" class="edit-connection vstack">
   <label class="field-x"><span class="label-text">{{ t("mailboxes.name") }}</span><input name="name" class="input" value="{{ c.name }}" required></label>
   {% call ui.field("model", "edit-model") %}<input id="edit-model" name="model" class="input" value="{{ c.model }}" required>{% endcall %}
+  <div class="vstack gap-1"><label class="row items-center"><input id="edit-embedding" type="checkbox" class="checkbox checkbox-sm" name="embedding" value="on"{% if c.embedding %} checked{% endif %}> {{ t("connections.embedding") }}</label><p class="hint m-0">{{ t("connections.embedding_hint") }}</p></div>
   {% call ui.field("model_class", "edit-class") %}<select id="edit-class" name="model_class" class="select w-72">{% for k in classes %}<option value="{{ k }}"{% if c.model_class.value == k %} selected{% endif %}>{{ class_label(k) }}</option>{% endfor %}</select>{% endcall %}
   {% call ui.field("api_key", "edit-key", hint="") %}
   <input id="edit-key" name="api_key" type="password" autocomplete="off" class="input" placeholder="{% if c.api_key %}{{ t("connection_edit.key_placeholder") }}{% else %}{{ t("connection_edit.no_key_saved") }}{% endif %}">

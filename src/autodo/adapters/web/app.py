@@ -314,6 +314,7 @@ def create_web_app(context: WebContext) -> FastAPI:
         net_worth_pages,
         runtime_routes,
         scope_pages,
+        search_pages,
         update_pages,
         vat_pages,
         wizard,
@@ -400,6 +401,7 @@ def create_web_app(context: WebContext) -> FastAPI:
     update_pages.routes(app, web)
     vat_pages.routes(app, web)
     scope_pages.routes(app, web)
+    search_pages.routes(app, web)
     assistant_pages.routes(app, web)
     if runtime is not None:
         wizard.routes(app, web, runtime.setup)

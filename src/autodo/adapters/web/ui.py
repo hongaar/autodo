@@ -349,6 +349,7 @@ _SECTION_PREFIXES = (
     ("/whats-new", "settings", "health"),
     ("/tls", "settings", "tls"),
     ("/jump", "settings", "jump"),
+    ("/search", "settings", "jump"),
     ("/assistant", "assistant", "home"),
     ("/actions", "assistant", "actions"),
     ("/egress", "assistant", "egress"),
@@ -512,6 +513,10 @@ WORKLOAD_GLOSSARY: Mapping[str, tuple[str, str]] = _pairs(
             L("glossary.workload.redact.entities.label"),
             L("glossary.workload.redact.entities.desc"),
         ),
+        "index.embed": (
+            L("glossary.workload.index.embed.label"),
+            L("glossary.workload.index.embed.desc"),
+        ),
         "scope.assign": (
             L("glossary.workload.scope.assign.label"),
             L("glossary.workload.scope.assign.desc"),
@@ -622,6 +627,10 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = _pairs(
             L("glossary.tool.memory.search.label"),
             L("glossary.tool.memory.search.desc"),
         ),
+        "search.find": (
+            L("glossary.tool.search.find.label"),
+            L("glossary.tool.search.find.desc"),
+        ),
         "scope.set_charter": (
             L("glossary.tool.scope.set_charter.label"),
             L("glossary.tool.scope.set_charter.desc"),
@@ -667,6 +676,7 @@ FEATURES: Mapping[str, str] = _labels(
         "link": L("nav.subjects"),
         "memory": L("nav.group.knows"),
         "scope": L("nav.group.knows"),
+        "search": L("nav.group.knows"),
         "autonomy": L("glossary.feature.autonomy"),
     }
 )
@@ -699,6 +709,8 @@ JOBS: Mapping[str, str] = _labels(
         "deadlines": L("glossary.job.deadlines"),
         "fx-rates-fetch": L("glossary.job.fx_rates_fetch"),
         "release-check": L("glossary.job.release_check"),
+        "search-reindex": L("glossary.job.search_reindex"),
+        "search-embed": L("glossary.job.search_embed"),
         "evals": L("glossary.job.evals"),
         "llm.evals": L("glossary.job.evals"),
     }

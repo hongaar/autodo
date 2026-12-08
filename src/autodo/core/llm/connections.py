@@ -15,6 +15,7 @@ from autodo.ports.llm import ConnectionFields, ModelClass, ProviderKind
 
 HOST_GATEWAY_NAMES = frozenset({"localhost", "host.containers.internal", "host.docker.internal"})
 NAME_MAX = 64
+CANNOT_EMBED = "this kind of connection cannot be used for searching by meaning"
 
 
 class ConnectionRejected(Exception):
@@ -51,8 +52,9 @@ def check_connection(
     model_class: str,
     price_in: str,
     price_out: str,
+    embedding: bool = False,
 ) -> ConnectionFields:
-    """A user's connection form, validated (CON-001.c)."""
+    """A user's connection form, validated (CON-001.c, CON-015.b)."""
     name = name.strip()
     if not name or len(name) > NAME_MAX or not name.isprintable():
         raise ConnectionRejected(f"the name must be 1 to {NAME_MAX} printable characters")
@@ -64,6 +66,8 @@ def check_connection(
         chosen_class = ModelClass(model_class)
     except ValueError:
         raise ConnectionRejected("choose local, cloud_small or cloud_large") from None
+    if embedding and chosen_kind is not ProviderKind.OPENAI_COMPATIBLE:
+        raise ConnectionRejected(CANNOT_EMBED)
     model = model.strip()
     if not model:
         raise ConnectionRejected("the model id is required")
@@ -98,4 +102,5 @@ def check_connection(
         model_class=chosen_class,
         price_in_micro=_price(price_in, "input"),
         price_out_micro=_price(price_out, "output"),
+        embedding=embedding,
     )
