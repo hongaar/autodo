@@ -1,4 +1,10 @@
-## ADDED Requirements
+# finance/fx-rates Specification
+
+## Purpose
+
+Exchange rates for converting amounts between currencies: the ECB's euro reference rates, fetched only while the user has switched the exchange rates connection on, from one declared host (P1) and with no instance data in the request (P2). Every fetch is recorded with its answer as received (P4), every rate is stored as the exact published decimal with its source and date, and a conversion goes through the euro with one rounding step and names the rates it used (P10). Nothing moves money (P3) or calls a model.
+
+## Requirements
 
 ### Requirement: FX-001 The exchange rates connection is opt-in
 The connections page SHALL offer an exchange rates connection to the ECB, off by default, with no credentials. While it is off, autodo SHALL send no request for exchange rates to any host. While it is on, it SHALL declare the host `data-api.ecb.europa.eu`, listed with the connection (CON-002). Switching it SHALL be recorded in the audit log. Switching it off SHALL keep the stored rates.

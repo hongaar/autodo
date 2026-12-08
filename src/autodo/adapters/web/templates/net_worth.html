@@ -21,7 +21,7 @@
 {%- endmacro %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("What you own and what you owe, on a date: bank balances from the ledger, and the values you record for savings, investments, property, loans and pensions. Totals are per currency; nothing is converted. Pensions are shown apart and not counted.") }}
+{{ ui.page_intro("What you own and what you owe, on a date: bank balances from the ledger, and the values you record for savings, investments, property, loans and pensions. Totals are per currency; with exchange rates switched on, a converted total follows. Pensions are shown apart and not counted.") }}
 <form method="get" action="/net-worth" class="row items-end flex-wrap" data-net-worth-filter>
   <label class="field-x"><span class="label-text">Area</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, page.scope_id, "All areas") }}</select></label>
   <label class="field-x"><span class="label-text">On</span><input name="on" type="date" class="input w-44" value="{{ page.day.isoformat() }}"></label>
@@ -39,6 +39,14 @@
     </div></li>
     {% endfor %}
   </ul>
+  {% if page.converted %}{% set c = page.converted %}
+  <div class="vstack" data-converted="{{ c.currency }}">
+    <p class="m-0"><span class="row-title">Together in {{ c.currency }} <span data-net>{{ money(c.net, c.currency) }}</span></span> <span class="row-meta">own <span data-assets>{{ money(c.assets, c.currency) }}</span> · owe <span data-liabilities>{{ money(c.liabilities, c.currency) }}</span></span></p>
+    {% if c.rates %}<p class="hint m-0">Converted with {% for r in c.rates %}<span data-rate="{{ r.currency }}">1 EUR = <span data-rate-value>{{ r.rate }}</span> {{ r.currency }} on <span data-rate-on>{{ r.on.isoformat() }}</span> (<span data-rate-source>{{ r.source }}</span>)</span>{{ "; " if not loop.last }}{% endfor %}. <a href="/exchange-rates">Exchange rates</a></p>{% endif %}
+  </div>
+  {% elif page.unconverted %}
+  <p class="muted m-0" data-no-conversion>No converted total: {% for reason in page.unconverted %}<span data-reason>{{ reason }}</span>{{ "; " if not loop.last }}{% endfor %}. <a href="/exchange-rates">Exchange rates</a></p>
+  {% endif %}
   {% else %}
   <p class="muted m-0" data-testid="nothing">Nothing to count yet. Import a bank statement in the ledger, or add what you own or owe below.</p>
   {% endif %}

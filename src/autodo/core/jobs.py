@@ -20,6 +20,10 @@ class JobFailed(Exception):
     """A job could not do its work. The message is user-facing."""
 
 
+class JobSkipped(Exception):
+    """The job had nothing it may do, for example while its connection is off (FX-001.a)."""
+
+
 class LockBusy(Exception):
     """Another run of the same job holds the lock."""
 
@@ -77,6 +81,8 @@ class JobRunner:
     def _execute(job: str, work: Callable[[], str]) -> JobOutcome:
         try:
             return JobOutcome(JobStatus.SUCCEEDED, redact(work()))
+        except JobSkipped as exc:
+            return JobOutcome(JobStatus.SKIPPED, redact(str(exc)))
         except JobFailed as exc:
             return JobOutcome(JobStatus.FAILED, redact(str(exc)))
         except Exception as exc:
