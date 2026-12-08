@@ -2,8 +2,8 @@
 
 Pure rules, no I/O. A holding's value on a date is its latest valuation dated on or before that
 date, the one recorded last winning a tie (NW-002). Totals are kept per currency in integer minor
-units and never converted (NW-004, constitution P10). Pensions are shown apart and never counted in
-the totals (NW-006).
+units here; a converted total is computed apart, from exchange rates (NW-004, NW-009, P10).
+Pensions are shown apart and never counted in the totals (NW-006).
 """
 
 from __future__ import annotations

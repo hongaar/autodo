@@ -30,7 +30,14 @@ from autodo.adapters.storage.local_dir import DRIVER as LOCAL_DIR
 from autodo.adapters.storage.local_dir import LocalDir
 from autodo.core import auth
 from autodo.core.jobs import INTERRUPTED, JobFailed, JobOutcome, JobRunner
-from autodo.core.scheduler import CLOUD_INTERVALS, DEADLINES_JOB, INTERVALS, SWEEP_JOB
+from autodo.core.scheduler import (
+    CLOUD_INTERVALS,
+    DEADLINES_JOB,
+    FX_INTERVAL,
+    FX_JOB,
+    INTERVALS,
+    SWEEP_JOB,
+)
 from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
 from autodo.ports.cloud import CloudDriver
 from autodo.ports.jobs import JobHistory
@@ -49,10 +56,12 @@ if TYPE_CHECKING:
     from autodo.core.llm.evals import EvalSets
     from autodo.core.scopes.modules import Module
     from autodo.deadlines import DeadlineService
+    from autodo.fx_rates import FxRateService
     from autodo.ledger import LedgerService
     from autodo.llm import LlmService
     from autodo.mail import MailService
     from autodo.net_worth import NetWorthService
+    from autodo.ports.fx_rates import RateSource
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
     from autodo.ports.ocr import OcrEngine
@@ -148,6 +157,8 @@ class Options:
     mail_source: MailSource | None = None
     """Reads mail servers; ``None`` means IMAP with the system's CAs (mail-source)."""
     text_extractor: TextExtractor | None = None
+    fx_source: RateSource | None = None
+    """Fetches exchange rates; ``None`` means the ECB data API (FX-002)."""
     ocr_engine: OcrEngine | None = None
     """Reads scans and photos; ``None`` means OCRmyPDF and Tesseract (ADR 0015)."""
     """Reads the text of filed files; ``None`` means PDFs with ``pypdf`` (documents/archive)."""
@@ -514,6 +525,13 @@ class Instance:
         return NetWorthService(self)
 
     @service
+    def fx_rates(self) -> FxRateService:
+        from autodo.adapters.fx.ecb import EcbRates
+        from autodo.fx_rates import FxRateService
+
+        return FxRateService(self, self.options.fx_source or EcbRates())
+
+    @service
     def reconciliation(self) -> ReconciliationService:
         from autodo.reconciliation import ReconciliationService
 
@@ -569,6 +587,8 @@ class Instance:
             intervals.update(CLOUD_INTERVALS)
         if self.unlocked and self.mail.sweeps():
             intervals[SWEEP_JOB] = timedelta(minutes=self.mail.interval())
+        if self.unlocked and self.fx_rates.enabled():
+            intervals[FX_JOB] = FX_INTERVAL
         return intervals
 
     def run_job(
@@ -584,6 +604,8 @@ class Instance:
             work = self.mail.sweep
         elif job == DEADLINES_JOB:
             work = self.deadlines.check
+        elif job == FX_JOB:
+            work = self.fx_rates.fetch
         else:
             work = self.cloud.work(job, interrupted)
 

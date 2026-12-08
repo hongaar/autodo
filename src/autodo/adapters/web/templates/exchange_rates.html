@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Exchange rates{% endblock %}
+{% block content %}
+<div class="vstack">
+{{ ui.page_intro("Euro reference rates from the European Central Bank, so Net worth can show one total in a currency you choose. Off until you switch it on. When on, autodo fetches every currency's rates once a day from " ~ host ~ " and sends nothing about you.") }}
+<section class="panel" id="exchange-rates" data-fx-connection data-enabled="{{ 'true' if enabled else 'false' }}"><div class="panel-body vstack">
+  <h2 class="section-title">{{ label }}</h2>
+  <div class="row items-center flex-wrap">
+    {% if enabled %}{{ ui.status("ok", "On") }}{% else %}{{ ui.status("none", "Off") }}{% endif %}
+    <form method="post" action="/exchange-rates/enabled" class="inline" data-testid="fx-switch"><input type="hidden" name="enabled" value="{{ '' if enabled else 'on' }}"><button type="submit" class="btn btn-sm" aria-pressed="{{ 'true' if enabled else 'false' }}">{{ ui.icon("power") }}{{ "Switch off" if enabled else "Switch on" }}</button></form>
+    {% if enabled %}<form method="post" action="/jobs/{{ job }}/run" class="inline"><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}Fetch now</button></form>{% endif %}
+  </div>
+  {{ ui.tech([("Address", host), ("Credentials", "none"), ("Binding", "portable")]) }}
+  <form method="post" action="/exchange-rates/currency" class="row items-end flex-wrap" data-reporting-currency>
+    <label class="field-x"><span class="label-text">Show converted totals in</span><select name="currency" class="select w-40">{% for c in currencies %}<option value="{{ c }}"{% if c == reporting %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn">{{ ui.icon("check") }}Save</button>
+  </form>
+</div></section>
+<section class="panel" data-section="rates"><div class="panel-body vstack">
+  <h2 class="section-title">Latest rates</h2>
+  {% if rates %}
+  <ul class="rows">
+    {% for r in rates %}<li class="document-row" data-rate="{{ r.currency }}"><div class="row-main"><span class="row-title">1 EUR = <span data-rate-value>{{ r.rate }}</span> {{ r.currency }}</span><span class="row-meta">on <span data-rate-on>{{ r.on.isoformat() }}</span> · <span data-rate-source>{{ r.source }}</span></span></div></li>{% endfor %}
+  </ul>
+  {% else %}<p class="muted m-0" data-testid="no-rates">No rates yet.{% if enabled %} They arrive with the next fetch.{% endif %}</p>{% endif %}
+</div></section>
+<section class="panel" data-section="fetches"><div class="panel-body vstack">
+  <h2 class="section-title">Fetches</h2>
+  {% if fetches %}
+  <ul class="rows">
+    {% for f in fetches %}<li class="document-row" data-fetch="{{ f.id }}" data-ok="{{ 'true' if f.ok else 'false' }}"><div class="row-main">
+      <span class="row-title">{{ when(f.started_at) }}</span>
+      <span class="row-meta">{% if f.ok %}added <span data-added>{{ f.added }}</span> {{ "rate" if f.added == 1 else "rates" }}{% if f.start %} from {{ f.start.isoformat() }}{% endif %}{% if f.end %} to {{ f.end.isoformat() }}{% endif %} · <a href="/exchange-rates/fetches/{{ f.id }}/response" download data-response>{{ ui.icon("file-text") }}the answer as received</a>{% else %}<span data-reason>failed: {{ f.reason }}</span>{% endif %}</span>
+    </div><span>{% if f.ok %}{{ ui.status("ok", "Fetched") }}{% else %}{{ ui.status("fail", "Failed") }}{% endif %}</span></li>{% endfor %}
+  </ul>
+  {% else %}<p class="muted m-0">Nothing fetched yet.</p>{% endif %}
+</div></section>
+</div>
+{% endblock %}

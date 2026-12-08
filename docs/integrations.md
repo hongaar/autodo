@@ -120,6 +120,16 @@ Scanning hardware is up to the user. Anything that can write PDFs into `inbox/sc
 scan-to-folder (SMB share on the Windows host), or a phone-scan app that saves into a folder the Windows host
 syncs. Avoid scan apps that upload to their own cloud first (P1).
 
+## Exchange rates (ECB, change `fx-rates`)
+- **Host:** `data-api.ecb.europa.eu`, HTTPS GET only, no key and no account. The adapter (`adapters/fx/ecb.py`) refuses
+  any other host and any redirect away from it (P1).
+- **Request:** `/service/data/EXR/D..EUR.SP00.A?startPeriod=<date>&format=csvdata&detail=dataonly`. The empty
+  currency dimension asks for every currency, so a request reveals nothing about the instance's holdings (P2).
+- **Data:** euro reference rates (`1 EUR = r X`) for about 30 currencies, one per TARGET working day, published at
+  about 16:00 CET. The first fetch takes the whole history since 1999-01-04 (a few MB). Later fetches start 7 days
+  before the latest stored date.
+- **Opt-in:** off by default; switched on under Connections › Exchange rates.
+
 ## Calendars (Phase 6)
 | Calendar | Subscribe by URL | Import `.ics` | Write API | Fit |
 |---|---|---|---|---|

@@ -13,6 +13,7 @@ from autodo.adapters.web.presets import BY_KEY, OTHER, PRESETS
 from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import DEFAULT_CURRENCY, money_text
 from autodo.core.llm.workloads import ALL_TASKS, RECOMMENDED, ratio_text
+from autodo.fx_rates import LABEL as FX_LABEL
 from autodo.llm import NOT_HERE, ActionRefused, policy_fields, settings_fields
 from autodo.ports.llm import CLASS_ORDER, CLOUD_CLASSES, Connection, ProviderKind
 
@@ -82,6 +83,9 @@ def routes(app: FastAPI, web: Web) -> None:
         hosts: dict[str, list[str]] = {}
         for c in connections:
             hosts.setdefault(c.host, []).append(c.name)
+        fx = instance.fx_rates
+        if fx.enabled():
+            hosts.setdefault(fx.host, []).append(FX_LABEL)  # CON-002.c, FX-001.b
         return web.render(
             request,
             "connections.html",
@@ -96,6 +100,9 @@ def routes(app: FastAPI, web: Web) -> None:
             currency=llm.currency(),
             not_here=NOT_HERE,
             mail_connections=instance.mail.connections(),
+            fx_enabled=fx.enabled(),
+            fx_host=fx.host,
+            fx_label=FX_LABEL,
             instance_id=instance.instance_id,
             errors=values.pop("errors", {}),
             form=values.pop("form", {}),

@@ -231,6 +231,7 @@ def create_web_app(context: WebContext) -> FastAPI:
         auth,
         cloud_pages,
         followup_pages,
+        fx_pages,
         ledger_pages,
         llm_pages,
         mail_pages,
@@ -288,6 +289,7 @@ def create_web_app(context: WebContext) -> FastAPI:
     followup_pages.routes(app, web)
     ledger_pages.routes(app, web)
     net_worth_pages.routes(app, web)
+    fx_pages.routes(app, web)
     vat_pages.routes(app, web)
     scope_pages.routes(app, web)
     assistant_pages.routes(app, web)

@@ -287,6 +287,7 @@ def followup_pages(ids: Ids) -> list[str]:
         "/ledger/reconcile",
         "/net-worth",
         f"/net-worth/holdings/{ids.holding}",
+        "/exchange-rates",
         "/ledger/vat",
     ]
 
@@ -319,6 +320,7 @@ NOT_PAGES = {
     "/ledger/transactions/{raw}/file",  # a statement file download (LED-011.a)
     "/ledger/statements/{raw}/file",  # a statement file download (NW-008.a)
     "/ledger/vat.csv",  # a VAT return download (VAT-014)
+    "/exchange-rates/fetches/{raw}/response",  # a fetch's answer as received (FX-003.a)
 }
 
 # Templated routes and the inventory entry that stands for each.

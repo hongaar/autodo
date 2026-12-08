@@ -130,6 +130,13 @@ SETTINGS_GROUPS: tuple[tuple[str, tuple[NavLink, ...]], ...] = (
                 "server",
                 keywords="imap proton bridge gmail mail connection password backfill interval",
             ),
+            NavLink(
+                "exchange_rates",
+                "Exchange rates",
+                "/exchange-rates",
+                "refresh-cw",
+                keywords="ecb currency currencies convert exchange rates reporting currency euro",
+            ),
         ),
     ),
     (
@@ -283,6 +290,7 @@ _SECTION_PREFIXES = (
     ("/users", "settings", "users"),
     ("/connections", "settings", "connections"),
     ("/mailboxes", "settings", "mailboxes"),
+    ("/exchange-rates", "settings", "exchange_rates"),
     ("/audit", "settings", "audit"),
     ("/health", "settings", "health"),
     ("/whats-new", "settings", "health"),
@@ -576,6 +584,7 @@ JOBS: Mapping[str, str] = {
     "memory-update": "Learn from what happened",
     "mail-sweep": "Fetch new mail",
     "deadlines": "Turn deadlines into todos",
+    "fx-rates-fetch": "Fetch exchange rates",
     "evals": "Model tests",
     "llm.evals": "Model tests",
 }
@@ -586,6 +595,7 @@ _JOB_FIX: Mapping[str, tuple[str, str]] = {
     "drill": ("/settings/cloud", "Fix this"),
     "llm.evals": ("/scores", "See model tests"),
     "mail-sweep": ("/mailboxes", "Check your mailboxes"),
+    "fx-rates-fetch": ("/exchange-rates", "Check exchange rates"),
 }
 SOURCES: Mapping[str, str] = {
     "user": "You added it",

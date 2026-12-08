@@ -28,7 +28,9 @@ def test_migrations_match_the_table_definitions(tmp_path: Path) -> None:
                 }
                 expected = {
                     col.name: (
-                        "INTEGER" if col.type.__class__.__name__ == "Integer" else "TEXT",
+                        {"Integer": "INTEGER", "LargeBinary": "BLOB"}.get(
+                            col.type.__class__.__name__, "TEXT"
+                        ),
                         not col.nullable and not col.primary_key,
                         bool(col.primary_key),
                     )

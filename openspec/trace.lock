@@ -1308,6 +1308,100 @@
       },
       "text": "9c1b697b36b9a30f"
     },
+    "FX-001.a": {
+      "tests": {
+        "tests/integration/test_fx_rates.py::test_off_by_default": "37e4bf79298a16c5",
+        "tests/integration/web/test_fx_pages.py::test_the_connection_is_off_on_the_pages": "d673f19ca78eec96"
+      },
+      "text": "18e8daa0da3a3904"
+    },
+    "FX-001.b": {
+      "tests": {
+        "tests/integration/test_fx_rates.py::test_switching_it_on": "ee16082b191141fb",
+        "tests/integration/web/test_fx_pages.py::test_switching_it_on_lists_the_host": "b7641cd02a6f703c"
+      },
+      "text": "118c3285476668e0"
+    },
+    "FX-002.a": {
+      "tests": {
+        "tests/contract/test_ecb_rates.py::test_another_host_is_refused": "63b230def15304eb"
+      },
+      "text": "cde2ea1687e906cf"
+    },
+    "FX-002.b": {
+      "tests": {
+        "tests/contract/test_ecb_rates.py::test_a_redirect_is_refused": "27400f4f13773942",
+        "tests/integration/test_fx_rates.py::test_a_redirect_fails_the_run": "cc4ae3935eeec83c"
+      },
+      "text": "64683674ec523e9b"
+    },
+    "FX-002.c": {
+      "tests": {
+        "tests/contract/test_ecb_rates.py::test_a_request_asks_for_every_currency_and_a_start_date_only": "a3ccf0fbd73e62cf",
+        "tests/integration/test_fx_rates.py::test_requests_carry_no_instance_data": "6144773fe1e6f738"
+      },
+      "text": "637cad6cfa334af7"
+    },
+    "FX-003.a": {
+      "tests": {
+        "tests/integration/test_fx_rates.py::test_a_fetch_is_recorded": "bd69dbc209035a2b",
+        "tests/integration/web/test_fx_pages.py::test_the_page_lists_the_rates_and_the_fetch": "7aaed4c81ab4ed78"
+      },
+      "text": "2c1d9a11ca607b76"
+    },
+    "FX-003.b": {
+      "tests": {
+        "tests/integration/test_fx_rates.py::test_fetching_again_adds_nothing": "8abd91870df6b7dd"
+      },
+      "text": "661cd7b8831b45ce"
+    },
+    "FX-004.a": {
+      "tests": {
+        "tests/integration/test_fx_rates.py::test_a_failed_fetch_keeps_the_rates": "a6cf81425e861b80"
+      },
+      "text": "d3a57ac3dfa17fab"
+    },
+    "FX-005.a": {
+      "tests": {
+        "tests/contract/test_ecb_rates.py::test_rates_are_read_exactly": "f728befcee9467ad",
+        "tests/integration/test_fx_rates.py::test_rates_are_stored_exactly": "d530fda55fe1d1e3",
+        "tests/integration/web/test_fx_pages.py::test_rates_are_shown_exactly": "ed9c3ac88f355e8c"
+      },
+      "text": "b2524e31bdd297a0"
+    },
+    "FX-005.b": {
+      "tests": {
+        "tests/integration/test_fx_rates.py::test_a_republished_rate": "15f4a69098b0420d"
+      },
+      "text": "3b5179359fa822c9"
+    },
+    "FX-006.a": {
+      "tests": {
+        "tests/unit/test_fx_rules.py::test_converting_through_the_euro": "47046eea0c2815e0"
+      },
+      "text": "706a7df50db6bf3e"
+    },
+    "FX-006.b": {
+      "tests": {
+        "tests/unit/test_fx_rules.py::test_conversions_are_exact": "6ef9964f5586e299",
+        "tests/unit/test_fx_rules.py::test_euro_to_euro_is_unchanged": "a6b9e302422ee9a9"
+      },
+      "text": "c59032608803c3cc"
+    },
+    "FX-007.a": {
+      "tests": {
+        "tests/unit/test_fx_rules.py::test_no_usable_rate": "82b99219fbaedf56",
+        "tests/unit/test_fx_rules.py::test_the_later_fetch_wins_a_tie": "878f722cd45b649f"
+      },
+      "text": "92ddcf19966d6f38"
+    },
+    "FX-008.a": {
+      "tests": {
+        "tests/integration/test_fx_rates.py::test_setting_the_reporting_currency": "af4a08f25e5d631e",
+        "tests/integration/web/test_fx_pages.py::test_setting_the_reporting_currency_on_the_page": "6e5d0e8d6668659c"
+      },
+      "text": "f4a43895ae83c47a"
+    },
     "GRD-001.a": {
       "tests": {
         "tests/devtools/test_guardrails.py::test_valid_iban_outside_fixtures_is_rejected": "1d1e4f05c6f034fb"
@@ -3277,10 +3371,12 @@
     },
     "NW-004.a": {
       "tests": {
+        "tests/integration/test_fx_rates.py::test_no_converted_total_while_the_connection_is_off": "3efdd44b2a16aced",
         "tests/integration/test_net_worth.py::test_totals_in_two_currencies": "a2701d7f762a9248",
+        "tests/integration/web/test_fx_pages.py::test_no_converted_total_on_the_page_while_off": "b181387e57070171",
         "tests/integration/web/test_net_worth_pages.py::test_totals_in_two_currencies_on_the_page": "93ddf5a6246cf130"
       },
-      "text": "233dc46c47d18643"
+      "text": "2f96b7c5095f0719"
     },
     "NW-004.b": {
       "tests": {
@@ -3332,6 +3428,20 @@
         "tests/unit/test_net_worth_rules.py::test_stale_after_365_days": "aa5d54984e4686d4"
       },
       "text": "4591673f215159a6"
+    },
+    "NW-009.a": {
+      "tests": {
+        "tests/integration/test_fx_rates.py::test_a_converted_total": "e231546d2e3bc9bf",
+        "tests/integration/web/test_fx_pages.py::test_a_converted_total_on_the_page": "3c571d234f7ce7ab"
+      },
+      "text": "08bf5b8c876104e3"
+    },
+    "NW-009.b": {
+      "tests": {
+        "tests/integration/test_fx_rates.py::test_a_currency_without_a_usable_rate": "e33cc21296093d3f",
+        "tests/integration/web/test_fx_pages.py::test_a_currency_without_a_usable_rate_on_the_page": "0c514c9f3b3817e2"
+      },
+      "text": "ff1c4f9220ef00f9"
     },
     "REC-001.a": {
       "tests": {
