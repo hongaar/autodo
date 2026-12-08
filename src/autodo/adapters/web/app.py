@@ -22,7 +22,7 @@ from autodo import running_version
 from autodo.adapters.net.hostprobe import SocketHostProbe
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
-from autodo.adapters.web import ui
+from autodo.adapters.web import formats, i18n, ui
 from autodo.adapters.web.security import CallNext, forbidden, security_middleware
 from autodo.core.generations import Warning as StatusWarning
 from autodo.core.generations import warnings as status_warnings
@@ -36,6 +36,8 @@ HEALTH_MAX_AGE = timedelta(minutes=5)
 COOKIE = "__Host-autodo_session"
 UNCLAIMED_PATHS = ("/setup", "/healthz", "/tls")
 """Paths an unclaimed instance serves instead of redirecting to ``/setup`` (CTR-008.b)."""
+LANGUAGE_COOKIE = "__Host-autodo_language"
+"""The wizard's language choice until the instance is set up (CFG-001, LNG-001.c)."""
 PUBLIC_PATHS = ("/login", "/recovery", *UNCLAIMED_PATHS)
 """Paths that need no session (USR-005)."""
 
@@ -127,7 +129,27 @@ class Web:
     def instance(self) -> Instance:
         return self.context.instance
 
+    def language(self, request: Request) -> str:
+        """The language of this request: the instance's, or before setup the wizard's choice,
+        else the browser's (LNG-001)."""
+        if self.instance.claimed():
+            return self.instance.language()
+        chosen = request.cookies.get(LANGUAGE_COOKIE)
+        if chosen in i18n.LANGUAGES:
+            return chosen
+        return i18n.from_accept_language(request.headers.get("accept-language"))
+
     def render(self, request: Request, name: str, code: int = 200, **values: Any) -> HTMLResponse:
+        i18n.use(self.language(request))
+        values["lang"] = i18n.current()
+        for name in ("message", "notice"):
+            if isinstance(values.get(name), str) and not hasattr(values[name], "__html__"):
+                values[name] = i18n.message(values[name])
+        if isinstance(values.get("errors"), dict):
+            values["errors"] = {
+                k: i18n.message(v) if isinstance(v, str) and not hasattr(v, "__html__") else v
+                for k, v in values["errors"].items()
+            }
         values.setdefault("viewer", None)
         values.setdefault("message", None)
         values.setdefault("errors", {})
@@ -244,6 +266,8 @@ def create_web_app(context: WebContext) -> FastAPI:
     )
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    templates = Jinja2Templates(directory=HERE / "templates")
+    web = Web(context, templates)
     instance = context.instance
     runtime = context.runtime
 
@@ -256,6 +280,11 @@ def create_web_app(context: WebContext) -> FastAPI:
 
     app.middleware("http")(security_middleware)
 
+    @app.middleware("http")
+    async def language(request: Request, call_next: CallNext) -> Response:  # pyright: ignore[reportUnusedFunction]
+        i18n.use(web.language(request))
+        return await call_next(request)
+
     if runtime is not None:
 
         @app.middleware("http")
@@ -266,11 +295,13 @@ def create_web_app(context: WebContext) -> FastAPI:
             return await call_next(request)
 
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-    templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.globals["host_encryption_advice"] = HOST_ENCRYPTION_ADVICE  # pyright: ignore[reportUnknownMemberType]
     templates.env.globals["app_version"] = running_version()  # pyright: ignore[reportUnknownMemberType]
     ui.install(templates.env)
-    web = Web(context, templates)
+    formats.install(templates.env)
+    templates.env.globals.update(  # pyright: ignore[reportUnknownMemberType]
+        t=i18n.t, tn=i18n.tn, js_texts=i18n.js_texts, LANGUAGE_NAMES=i18n.LANGUAGE_NAMES
+    )
 
     @app.exception_handler(LoginRequired)
     async def _login_required(_request: Request, _exc: LoginRequired) -> Response:  # pyright: ignore[reportUnusedFunction]

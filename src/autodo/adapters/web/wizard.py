@@ -19,7 +19,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo import setup
 from autodo.adapters.setup_token import SetupToken, Verdict
-from autodo.adapters.web.app import Web, logged_in
+from autodo.adapters.web import i18n
+from autodo.adapters.web.app import LANGUAGE_COOKIE, Web, logged_in
 from autodo.core import auth, vault
 from autodo.core.vault import NewVault
 
@@ -36,6 +37,8 @@ class Wizard:
     name: str = ""
     storage: str = ""
     user: str = ""
+    language: str = ""
+    """The language chosen on the first step; empty until then (CFG-001.d)."""
     new: NewVault | None = None
     created: datetime | None = None
 
@@ -62,7 +65,11 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
     def page(
         request: Request, wizard: Wizard, code: int = 200, message: str | None = None
     ) -> Response:
-        values: dict[str, object] = {"wizard": wizard, "message": message}
+        values: dict[str, object] = {
+            "wizard": wizard,
+            "message": message,
+            "language": wizard.language or web.language(request),
+        }
         if wizard.step == "sheet" and wizard.new is not None:
             values["sheet"] = sheet(wizard.new, wizard.name, wizard.created)
         return web.render(request, f"setup_{wizard.step}.html", code, **values)
@@ -117,6 +124,7 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         request: Request,
         name: Annotated[str, Form()] = "",
         storage: Annotated[str, Form()] = "",
+        language: Annotated[str, Form()] = "",
     ) -> Response:
         gone()
         found = step_of(request, "machine")
@@ -124,13 +132,23 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
             return back_to_start()
         wizard = found[1]
         wizard.name, wizard.storage = name, storage
+        wizard.language = language if language in i18n.LANGUAGES else web.language(request)
         try:
             wizard.name = auth.check_instance_name(name)
             setup.storage_folder(instance, storage)
         except (auth.Rejected, setup.SetupRejected) as exc:
             return page(request, wizard, 400, str(exc))
         wizard.step = "user"
-        return back_to_start()
+        response = back_to_start()
+        response.set_cookie(
+            LANGUAGE_COOKIE,
+            wizard.language,
+            path="/",
+            secure=True,
+            httponly=True,
+            samesite="strict",
+        )
+        return response
 
     @app.post("/setup/user")
     def user(  # pyright: ignore[reportUnusedFunction]
@@ -168,7 +186,7 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
             return page(request, wizard, 400, WRONG_GROUP)
         try:
             folder = setup.storage_folder(instance, wizard.storage)
-            setup.commit(instance, new, wizard.name, wizard.user, folder)
+            setup.commit(instance, new, wizard.name, wizard.user, folder, wizard.language or "en")
         except setup.SetupRejected as exc:
             wizard.step = "machine"
             wizard.new = None
@@ -178,9 +196,8 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         token.clear()
         session = instance.sessions.start(wizard.user)
         response = logged_in(session, "/welcome/cloud")
-        response.delete_cookie(
-            WIZARD_COOKIE, path="/", secure=True, httponly=True, samesite="strict"
-        )
+        for cookie in (WIZARD_COOKIE, LANGUAGE_COOKIE):
+            response.delete_cookie(cookie, path="/", secure=True, httponly=True, samesite="strict")
         return response
 
 

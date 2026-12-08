@@ -9,6 +9,9 @@
     {% call ui.field("instance_name", "instance-name", errors.get("name")) %}
     <input id="instance-name" name="name" class="input wide" value="{{ name_input or viewer.instance_name }}" maxlength="64" required aria-describedby="instance-name-hint">
     {% endcall %}
+    <label class="field-x"><span class="label-text">{{ t("language.label") }}</span><select id="language" class="select wide" name="language" data-testid="language" aria-describedby="language-hint">{% for code, name in LANGUAGE_NAMES.items() %}<option value="{{ code }}"{% if code == settings.language %} selected{% endif %} lang="{{ code }}">{{ name }}</option>{% endfor %}</select></label>
+    <p id="language-hint" class="muted m-0 hint">{{ t("language.hint") }}</p>
+    {% if errors.get("language") %}<p class="text-error m-0" role="alert">{{ errors.get("language") }}</p>{% endif %}
     {% call ui.field("lan", "lan") %}
     <label class="row"><input id="lan" type="checkbox" class="toggle toggle-primary" name="lan"{% if settings.lan %} checked{% endif %}><span>Allow phones and laptops on my home network</span></label>
     {% endcall %}

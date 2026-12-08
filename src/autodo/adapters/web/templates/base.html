@@ -1,5 +1,5 @@
 {% import "ui.html" as ui %}<!doctype html>
-<html lang="en"{% if viewer and viewer.theme %} data-theme="autodo-{{ viewer.theme }}"{% endif %}>
+<html lang="{{ lang or 'en' }}" data-texts="{{ js_texts() }}"{% if viewer and viewer.theme %} data-theme="autodo-{{ viewer.theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -59,6 +59,8 @@ ignore = ["S603", "S607"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+"src/autodo/adapters/web/texts.py" = ["E501"]
+"src/autodo/adapters/web/texts_parts/**" = ["E501"]
 
 # ── pyright ─────────────────────────────────────────────────────────────
 [tool.pyright]

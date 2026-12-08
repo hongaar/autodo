@@ -249,13 +249,22 @@ def routes(app: FastAPI, web: Web) -> None:
         name: Annotated[str, Form()] = "",
         lan: Annotated[str, Form()] = "",
         hostnames: Annotated[str, Form()] = "",
+        language: Annotated[str, Form()] = "",
     ) -> Response:
         try:
             instance.rename(who.user_name, name)
+            if language:
+                instance.set_language(who.user_name, language)
             restart = instance.set_web(who.user_name, lan == "on", hostnames)
         except ActionRefused as exc:
             text = str(exc)
-            key = "name" if "instance name" in text else "hostnames"
+            key = (
+                "name"
+                if "instance name" in text
+                else "language"
+                if "Nederlands" in text  # text-ok
+                else "hostnames"
+            )
             return settings_page(
                 request,
                 who,

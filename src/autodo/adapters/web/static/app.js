@@ -3,6 +3,13 @@
 "use strict";
 
 (function () {
+  const TEXTS = JSON.parse(document.documentElement.dataset.texts || "{}");
+  // A text in the page's language (LNG-002); fields such as {name} are filled in.
+  function T(key, fields) {
+    let s = TEXTS[key] || key;
+    for (const k in fields || {}) s = s.split("{" + k + "}").join(fields[k]);
+    return s;
+  }
   // ── Quick jump (UIX-011) ─────────────────────────────────────────────────
   const dialog = document.getElementById("jump-dialog");
   const input = document.getElementById("jump-input");
@@ -44,7 +51,7 @@
     if (!shown.length) {
       const none = document.createElement("li");
       none.className = "muted px-3 py-2 text-sm";
-      none.textContent = "Nothing found. Try another word.";
+      none.textContent = T("jump.nothing_found");
       list.appendChild(none);
       input.removeAttribute("aria-activedescendant");
       return;
