@@ -13,8 +13,8 @@ It runs the official Proton Drive CLI, one call at a time:
 from __future__ import annotations
 
 import json
-import re
 import os
+import re
 import shutil
 import subprocess
 import tempfile

@@ -83,7 +83,7 @@ def test_healthy_backend_with_cloud_storage(claimed: Claimed) -> None:
     result = HealthService(instance).run().results[0]
     assert result.status is Status.OK, result.summary
     assert "local_dir" in result.summary and "google_drive" in result.summary
-    assert "this instance holds the write lease (single instance)" in result.summary
+    assert result.summary.endswith("this instance holds the write lease")
 
 
 @pytest.mark.spec("HLT-008.b")

@@ -1,10 +1,11 @@
 """The write lease on a shared cloud folder: pure rules, no I/O (platform/shared-data, ADR 0007).
 
-Change `cloud-sharing-lease`, design D1, D2, D4 and D8. Each instance keeps one encrypted lease file
-in its own folder, ``instances/<id>/lease.json.enc``, and writes no other instance's files (P15).
+Change `cloud-sharing-lease`, design D1, D2, D4 and D8. Each instance keeps one encrypted lease
+file in its own folder, ``instances/<id>/lease.json.enc``, and writes no other instance's files
+(P15).
 
-- **Claims** (SHR-002): an instance stores ``claiming``, waits :data:`SETTLE`, and wins unless another
-  instance holds the lease with a live heartbeat or has an earlier live claim.
+- **Claims** (SHR-002): an instance stores ``claiming``, waits :data:`SETTLE`, and wins unless
+  another instance holds the lease with a live heartbeat or has an earlier live claim.
 - **Liveness** (SHR-006): a heartbeat older than :data:`TTL` is stale.
 - **Descent** (SHR-007): every manifest names, per instance, the newest generation it contains (a
   version vector). A generation descends from another when its vector is at least as high
@@ -143,9 +144,12 @@ def wins(mine: LeaseRecord, others: Iterable[LeaseRecord], now: datetime) -> boo
             continue
         if other.state is State.HELD:
             return False
-        if other.state is State.CLAIMING and other.claimed_at is not None:
-            if _claim_key(other) < _claim_key(mine):
-                return False
+        if (
+            other.state is State.CLAIMING
+            and other.claimed_at is not None
+            and _claim_key(other) < _claim_key(mine)
+        ):
+            return False
     return True
 
 

@@ -161,6 +161,7 @@ def test_folder_layout(cloudy: Claimed, google: FakeGoogle) -> None:
             generations.VAULT_HEADER,
             *instance.backend.list(objects.PREFIX),
             f"{me}instance.json.enc",
+            f"{me}lease.json.enc",
             gen.database,
             gen.manifest,
             "inbox/dropped",
