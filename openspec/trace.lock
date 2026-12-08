@@ -523,6 +523,12 @@
       },
       "text": "e4522c109b9241d1"
     },
+    "CFG-001.d": {
+      "tests": {
+        "tests/integration/web/test_language_pages.py::test_choosing_dutch_in_the_wizard": "2b3a95fa0c180380"
+      },
+      "text": "a40cbc3790723005"
+    },
     "CFG-003.a": {
       "tests": {
         "tests/integration/web/test_users_settings.py::test_lan_access_from_the_ui": "a63f4c6987d7ee74"
@@ -540,6 +546,12 @@
         "tests/integration/web/test_users_settings.py::test_invalid_values_are_refused": "e67a58705fdcda69"
       },
       "text": "07be00a456c00302"
+    },
+    "CFG-003.d": {
+      "tests": {
+        "tests/integration/web/test_language_pages.py::test_changing_the_language": "365f1a49d64caa82"
+      },
+      "text": "221bd13586d0c6bf"
     },
     "CFG-005.a": {
       "tests": {
@@ -2555,6 +2567,102 @@
       },
       "text": "c2340b202f185691"
     },
+    "LNG-001.a": {
+      "tests": {
+        "tests/integration/web/test_language_pages.py::test_existing_instances_stay_english": "f9f424fd3d07a8a3"
+      },
+      "text": "8e8846f5b8aad84f"
+    },
+    "LNG-001.b": {
+      "tests": {
+        "tests/e2e/test_language_browser.py::test_a_dutch_instance_is_dutch_everywhere": "31cef38147083b68"
+      },
+      "text": "deeb95fb9029f72f"
+    },
+    "LNG-001.c": {
+      "tests": {
+        "tests/integration/web/test_language_pages.py::test_the_wizard_follows_the_browser_until_a_language_is_chosen": "da2c59f56a861acc"
+      },
+      "text": "7ceab8c2182ddf62"
+    },
+    "LNG-002.a": {
+      "tests": {
+        "tests/devtools/test_ui_texts.py::test_every_text_comes_from_the_table": "8ef8f3a6888361bf",
+        "tests/devtools/test_ui_texts.py::test_the_check_finds_missing_and_unused_keys": "0e9ac03f94dc750f",
+        "tests/devtools/test_ui_texts.py::test_the_check_finds_text_written_in_place": "b5509dc03fa52ddf"
+      },
+      "text": "3aa89b7abafe8374"
+    },
+    "LNG-002.b": {
+      "tests": {
+        "tests/e2e/test_language_browser.py::test_no_english_on_a_dutch_page": "3d273596fcd523d8"
+      },
+      "text": "8bd2124cdedcaf01"
+    },
+    "LNG-002.c": {
+      "tests": {
+        "tests/integration/web/test_ledger_pages.py::test_dutch_formats_on_a_transaction": "4d44843deb59d750",
+        "tests/unit/test_formats.py::test_dutch_formats": "37efff8d4cf950ea",
+        "tests/unit/test_formats.py::test_english_formats_are_unchanged": "b8ec1170004ceb99"
+      },
+      "text": "e61fbfb16aa328bf"
+    },
+    "LNG-002.d": {
+      "tests": {
+        "tests/integration/web/test_language_pages.py::test_messages_after_an_action_are_translated": "061bfafb7d2753b1"
+      },
+      "text": "901808751557b28b"
+    },
+    "LNG-003.a": {
+      "tests": {
+        "tests/integration/llm/test_language.py::test_the_language_sentence_goes_through_the_egress_log": "af7ed07724abcfca",
+        "tests/integration/llm/test_language.py::test_the_language_travels_with_the_request": "0898fc10b7f4a97f"
+      },
+      "text": "dfeb7f56df7e158b"
+    },
+    "LNG-003.b": {
+      "tests": {
+        "tests/integration/llm/test_language.py::test_a_language_change_keeps_stored_texts": "b8ca3dd919cc4279"
+      },
+      "text": "569b2f663703bdfb"
+    },
+    "LNG-004.a": {
+      "tests": {
+        "tests/integration/llm/test_language.py::test_dutch_cases_exist": "c5272aea10ee4d25"
+      },
+      "text": "c1a1c2986983557b"
+    },
+    "LNG-004.b": {
+      "tests": {
+        "tests/integration/llm/test_language.py::test_accuracy_per_language": "64c1583bcbdc0ee1",
+        "tests/integration/web/test_llm_pages.py::test_the_scoreboard_shows_accuracy_per_language": "ce9ccf6641a72edd"
+      },
+      "text": "d5efcecb4eb416c3"
+    },
+    "LNG-004.c": {
+      "tests": {
+        "tests/integration/llm/test_language.py::test_eval_runs_respect_the_mode_in_every_language": "b37ac394a20573ab"
+      },
+      "text": "8eb85ac652b91699"
+    },
+    "LNG-005.a": {
+      "tests": {
+        "tests/e2e/test_language_browser.py::test_jumping_in_dutch": "6330c445a4f4b025"
+      },
+      "text": "ddcde45057d9f6e8"
+    },
+    "LNG-006.a": {
+      "tests": {
+        "tests/e2e/test_language_browser.py::test_accessibility_in_dutch": "dcfc5229507b9bcd"
+      },
+      "text": "04a15c0372c2ec9f"
+    },
+    "LNG-006.b": {
+      "tests": {
+        "tests/e2e/test_language_browser.py::test_design_rules_in_dutch": "3f4808084716ddde"
+      },
+      "text": "17b72b92bb0cc3dd"
+    },
     "LNK-001.a": {
       "tests": {
         "tests/integration/assistant/test_subjects.py::test_link_types_are_checked": "8f58639dc4015f11"
@@ -3175,7 +3283,7 @@
     },
     "MTR-003.b": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_the_eval_set_covers_every_category": "913572ce3de556fd"
+        "tests/integration/test_mail_triage.py::test_the_eval_set_covers_every_category": "09bac6ce4c32de80"
       },
       "text": "940619e6026249c3"
     },

@@ -113,7 +113,7 @@ def test_the_eval_set_covers_every_category(t: Triaged) -> None:
     (local,) = t.rig.llm.connections()
     outcome = t.rig.llm.run_evals("alex", local.id)
     assert outcome.status is JobStatus.SUCCEEDED, outcome.message
-    assert "mail.triage" in outcome.message and "over 12 cases" in outcome.message
+    assert "mail.triage" in outcome.message and "over 16 cases" in outcome.message
 
 
 # ── unsure or waiting (MTR-004) ─────────────────────────────────────────────

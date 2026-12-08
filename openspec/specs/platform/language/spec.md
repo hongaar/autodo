@@ -1,4 +1,10 @@
-## ADDED Requirements
+# platform/language Specification
+
+## Purpose
+
+Gives each instance one language, Nederlands or English, that the web UI and the assistant both follow: every visible text comes from one table with an English and a Dutch text, dates and amounts use the language's format, and workloads that write for people are told the language. Eval sets cover Dutch so models are scored on Dutch mail too.
+
+## Requirements
 
 ### Requirement: LNG-001 One language per instance
 Each instance SHALL have one language, `Nederlands` (`nl`) or `English` (`en`), stored in its settings in `/state`; settings without one SHALL mean English. The login page, every page behind it and the recovery sheet SHALL be served in it, with a matching `lang` attribute. Pages before the wizard's language choice SHALL follow the browser's `Accept-Language`: Dutch when it prefers `nl`, otherwise English.
