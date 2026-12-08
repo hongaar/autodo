@@ -10,7 +10,7 @@ recognises statement files by content (LED-015) and places unknown accounts in a
 Goals: one intake for files that do not come by mail, two ways in (upload and a cloud folder), the same routing
 as mail attachments, nothing new leaving the machine.
 
-Non-goals: deleting picked-up files, a Google Drive folder inbox (backlog),
+Non-goals: deleting picked-up files, a Google Drive folder inbox (#143),
 watching a folder on the host (P14: the host provides only the container runtime), e-mailing files in, and
 browser-automation downloads into the inbox (P7, later step).
 
@@ -39,7 +39,7 @@ step asks for); folder only (would leave Google Drive users and users without cl
   autodo, so files a user drags into the folder in the Drive web app are invisible. Widening to
   `drive.readonly` is a restricted scope that needs Google's security review and goes against STO-015's
   least-privilege choice. So Google Drive has no `inbox` ability; the page says why and points to the upload
-  form (INB-003.c). A Google Picker flow could lift this later (backlog).
+  form (INB-003.c). Google Drive support is backlog item #143.
 - `local_dir`: no ability; there is nothing a user can reach inside the container's volume.
 
 ### D3 Picked-up files move to `inbox/archive` (owner's answer: archive, never delete)
