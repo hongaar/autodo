@@ -4689,6 +4689,19 @@
       },
       "text": "0f3937653d372b22"
     },
+    "SCP-009.a": {
+      "tests": {
+        "tests/integration/scopes/test_scope_assign.py::test_only_a_subject_identifies_the_scope": "b35decb25e7a47b5",
+        "tests/integration/scopes/test_scope_assign.py::test_subjects_before_redaction": "a66cc772ec504f46"
+      },
+      "text": "74b4c1e998dd0241"
+    },
+    "SCP-009.b": {
+      "tests": {
+        "tests/integration/scopes/test_scope_assign.py::test_over_budget_aliases_and_then_the_newest_subjects_go_first": "5119d6ae553ff19b"
+      },
+      "text": "91c635b6ca29037e"
+    },
     "SHR-001.a": {
       "tests": {
         "tests/integration/test_restore.py::test_restoring_a_lost_instance_with_the_recovery_key": "2a40d839558ca8b7",
@@ -4858,14 +4871,14 @@
     "SHR-011.a": {
       "tests": {
         "tests/integration/test_restore.py::test_switching_to_another_vault": "86d3c52765b7bb04",
-        "tests/integration/web/test_sharing_pages.py::test_replacing_from_the_page": "7e8b6ecf53c21985"
+        "tests/integration/web/test_sharing_pages.py::test_replacing_from_the_page": "00ebb87a8ab5f9f2"
       },
       "text": "4735c85918217d81"
     },
     "SHR-011.b": {
       "tests": {
         "tests/integration/test_restore.py::test_changes_no_cloud_copy_holds_are_named": "9dd7e2cff1cc2520",
-        "tests/integration/web/test_sharing_pages.py::test_replacing_from_the_page": "7e8b6ecf53c21985"
+        "tests/integration/web/test_sharing_pages.py::test_replacing_from_the_page": "00ebb87a8ab5f9f2"
       },
       "text": "84ea44c093fae7f0"
     },

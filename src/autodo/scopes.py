@@ -28,7 +28,16 @@ from autodo.core.memory.items import (
     sensitivity,
 )
 from autodo.core.scopes import tree
-from autodo.core.scopes.context import ContextScope, EffectiveContext, Entry, build
+from autodo.core.scopes.context import (
+    ContextScope,
+    EffectiveContext,
+    Entry,
+    ScopeSubject,
+    build,
+    fit_scope_subjects,
+    render_scope_subjects,
+    tokens,
+)
 from autodo.core.scopes.modules import EnabledModules, ModuleRegistry, effective_modules
 from autodo.core.scopes.workloads import INTERVIEW, SCOPE_ASSIGN, SCOPE_DRAFT_CHARTER
 from autodo.ports.assistant import Subject
@@ -368,6 +377,23 @@ class ScopeService:
             scopes = self.context_scopes(session, ids)
         return build(scopes, SCOPE_ASSIGN.context_tokens if budget is None else budget)
 
+    def assign_context(self, scope_id: int, budget: int) -> str:
+        """A scope's context for ``scope.assign``: its effective context, then its subjects.
+
+        The subjects take at most half of ``budget`` (SCP-009); never their facts (SBJ-004).
+        """
+        with self._session() as session:
+            found = [
+                ScopeSubject(s.name, s.kind, s.created_at, s.aliases)
+                for s in session.subjects()
+                if s.scope_id == scope_id
+            ]
+        block = render_scope_subjects(fit_scope_subjects(found, budget // 2))
+        if not block:
+            return self.context(scope_id, budget).text
+        rest = max(0, budget - tokens(f"\n\n{block}"))
+        return f"{self.context(scope_id, rest).text}\n\n{block}"
+
     def preview(self, scope_id: int, workload: str) -> EffectiveContext:
         declared = self.instance.llm.registry.get(workload)
         if declared is None:
@@ -435,7 +461,7 @@ class ScopeService:
         data = {
             "item": text,
             "default_scope": default_scope,
-            "scopes": [{"id": s.id, "context": self.context(s.id, budget).text} for s in scopes],
+            "scopes": [{"id": s.id, "context": self.assign_context(s.id, budget)} for s in scopes],
         }
         threshold = self.instance.llm.gateway.policy(SCOPE_ASSIGN).threshold_pm
         review: str | None = None

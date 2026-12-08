@@ -100,6 +100,44 @@ def build(path: list[ContextScope], budget: int) -> EffectiveContext:
     return EffectiveContext(scopes, tuple(left), budget)
 
 
+# ── the subjects a scope administers, for scope.assign (SCP-009) ────────────
+@dataclass(frozen=True, slots=True)
+class ScopeSubject:
+    """A subject as ``scope.assign`` sees it: name, kind and aliases, never its facts."""
+
+    name: str
+    kind: str
+    created_at: datetime
+    aliases: tuple[str, ...] = ()
+
+
+def render_scope_subjects(subjects: tuple[ScopeSubject, ...]) -> str:
+    if not subjects:
+        return ""
+    lines = ["Subjects:"]
+    for s in subjects:
+        also = f"; also: {', '.join(s.aliases)}" if s.aliases else ""
+        lines.append(f"- {s.name} ({s.kind}{also})")
+    return "\n".join(lines)
+
+
+def fit_scope_subjects(subjects: list[ScopeSubject], budget: int) -> tuple[ScopeSubject, ...]:
+    """Fit ``subjects`` into ``budget`` tokens: aliases go first, then the newest subjects."""
+    chosen = tuple(sorted(subjects, key=lambda s: s.created_at))
+
+    def over() -> bool:
+        return tokens(render_scope_subjects(chosen)) > budget
+
+    for index in reversed(range(len(chosen))):
+        if not over():
+            break
+        if chosen[index].aliases:
+            chosen = (*chosen[:index], replace(chosen[index], aliases=()), *chosen[index + 1 :])
+    while chosen and over():
+        chosen = chosen[:-1]
+    return chosen
+
+
 # ── items and their subjects (SBJ-008, assistant-core design D6) ────────────
 @dataclass(frozen=True, slots=True)
 class Related:

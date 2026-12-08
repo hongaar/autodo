@@ -139,6 +139,29 @@
       "expect": {
         "scope_id": 1
       }
+    },
+    {
+      "input": {
+        "item": "Notice from the municipality: the waste levy for Example Lane 7 for 2027 is due.",
+        "default_scope": 1,
+        "scopes": [
+          {
+            "id": 1,
+            "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\n\nSubjects:\n- Example Car (car)"
+          },
+          {
+            "id": 2,
+            "context": "## Scope 2: Scope B\nCharter: Example BV, a Dutch private limited company; quarterly BTW; trades as Example Trading.\n\nSubjects:\n- Example Lane 7 (property; also: the warehouse)"
+          },
+          {
+            "id": 3,
+            "context": "## Scope 3: Scope C\nCharter: Allotment garden plot 12 in the Voorbeeld garden association."
+          }
+        ]
+      },
+      "expect": {
+        "scope_id": 2
+      }
     }
   ]
 }
