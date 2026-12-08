@@ -28,14 +28,16 @@
   {% endfor %}
 </ul>
 </div></section>
-<details class="tech" data-testid="tech"><summary>Addresses in use</summary>
-<ul class="hosts tech-body m-0 list-none p-0">
-{% for host, names in hosts %}<li data-host="{{ host }}">{{ host }}: {{ names | join(", ") }}</li>{% endfor %}
-</ul></details>
 {% else %}
 {% call ui.empty("bot", "No AI model yet", "The assistant needs an AI model before it can do anything. Add one that runs on this computer for the most privacy, or an online one for the best answers.") %}
 <a href="#add" class="btn btn-primary">{{ ui.icon("plus") }}Add your first AI model</a>
 {% endcall %}
+{% endif %}
+{% if hosts %}
+<details class="tech" data-testid="tech"><summary>Addresses in use</summary>
+<ul class="hosts tech-body m-0 list-none p-0">
+{% for host, names in hosts %}<li data-host="{{ host }}">{{ host }}: {{ names | join(", ") }}</li>{% endfor %}
+</ul></details>
 {% endif %}
 
 {% if mail_connections %}

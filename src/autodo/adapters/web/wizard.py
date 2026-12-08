@@ -1,10 +1,10 @@
-"""The setup wizard: token, machine, first user, recovery sheet, then cloud storage (CFG-001).
+"""The setup wizard: token, machine, user, recovery sheet, cloud storage, updates (CFG-001).
 
 Wizard state lives in memory, keyed by a cookie that is issued once the setup token is accepted.
 A post that doesn't match the current step is sent back to it and stores nothing (CFG-001.c).
 Nothing is written to ``/state`` until the recovery sheet is confirmed (CFG-001.b). The fifth
 step, cloud storage, runs logged in at ``/welcome/cloud`` (cloud_pages), since connecting needs
-the vault.
+the vault; the updates step follows at ``/welcome/updates`` (update_pages, REL-017).
 """
 
 import secrets

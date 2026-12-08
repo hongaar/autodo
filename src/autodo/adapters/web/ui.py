@@ -585,6 +585,7 @@ JOBS: Mapping[str, str] = {
     "mail-sweep": "Fetch new mail",
     "deadlines": "Turn deadlines into todos",
     "fx-rates-fetch": "Fetch exchange rates",
+    "release-check": "Check for a new release",
     "evals": "Model tests",
     "llm.evals": "Model tests",
 }
@@ -596,6 +597,7 @@ _JOB_FIX: Mapping[str, tuple[str, str]] = {
     "llm.evals": ("/scores", "See model tests"),
     "mail-sweep": ("/mailboxes", "Check your mailboxes"),
     "fx-rates-fetch": ("/exchange-rates", "Check exchange rates"),
+    "release-check": ("/settings/computer#updates", "See the release check"),
 }
 SOURCES: Mapping[str, str] = {
     "user": "You added it",

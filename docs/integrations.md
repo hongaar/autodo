@@ -130,6 +130,15 @@ syncs. Avoid scan apps that upload to their own cloud first (P1).
   before the latest stored date.
 - **Opt-in:** off by default; switched on under Connections › Exchange rates.
 
+## Release check (autodo.now, change `release-check`)
+- **Host:** `autodo.now`, HTTPS GET only. The adapter (`adapters/net/release_feed.py`) refuses any other host
+  and any redirect (P1).
+- **Request:** `/releases.json`, the file the launcher reads too (WWW-005). No query string, no cookie, and the
+  fixed `User-Agent: autodo` without a version, so the site learns nothing about the instance. 10 s timeout,
+  at most 64 KiB.
+- **When:** at start and daily while on, and on Check now under Settings › Name and home network › Updates.
+- **Asked once:** the setup wizard's updates step (Keep on preselected). Nothing is sent before it is answered.
+
 ## Calendars (Phase 6)
 | Calendar | Subscribe by URL | Import `.ics` | Write API | Fit |
 |---|---|---|---|---|

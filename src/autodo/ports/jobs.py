@@ -7,7 +7,15 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Protocol
 
-JOBS = ("sync", "drill", "memory-update", "mail-sweep", "deadlines", "fx-rates-fetch")
+JOBS = (
+    "sync",
+    "drill",
+    "memory-update",
+    "mail-sweep",
+    "deadlines",
+    "fx-rates-fetch",
+    "release-check",
+)
 
 
 class JobStatus(StrEnum):

@@ -39,10 +39,14 @@ class Claimed:
 
 
 def options(**kwargs: object) -> Options:
-    """Test options: a fake OCR engine unless a test brings its own (ARC-010)."""
+    """Test options: a fake OCR engine and release feed unless a test brings its own (ARC-010)."""
     from tests.fixtures.ocr import FakeOcr
 
     kwargs.setdefault("ocr_engine", FakeOcr())
+    if "release_feed" not in kwargs:  # never autodo.now itself (REL-018, constitution P1)
+        from tests.fixtures.releases import Network, feed, releases_json
+
+        kwargs["release_feed"] = feed(Network().serve(releases_json()))
     if "cloud_drivers" not in kwargs:
         from tests.fixtures.cloud import default_drivers
 

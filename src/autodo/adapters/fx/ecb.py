@@ -1,6 +1,7 @@
 """Euro reference rates from the ECB data API (finance/fx-rates, FX-002, FX-003).
 
-One host, ``data-api.ecb.europa.eu``, over HTTPS. Every request goes through :class:`OneHost`,
+One host, ``data-api.ecb.europa.eu``, over HTTPS. Every request goes through :class:`OneHost`
+(:mod:`autodo.adapters.net.onehost`),
 which refuses any other host and any redirect away from it before a byte is sent (constitution
 P1). A request asks for every currency (``D..EUR``) and a start date, nothing else: no amount, no
 currency taken from the instance, no cookie or credential (FX-002.c, P2). Rates are read from the
@@ -17,6 +18,8 @@ from decimal import Decimal, InvalidOperation
 
 import httpx2 as httpx
 
+from autodo.adapters.net.onehost import OneHost as _OneHost
+from autodo.adapters.net.onehost import Refused
 from autodo.ports.fx_rates import Fetched, FetchFailed
 
 HOST = "data-api.ecb.europa.eu"
@@ -29,35 +32,11 @@ VERSION = "ecb-csv-1"
 CODE = re.compile(r"^[A-Z]{3}$")
 
 
-class Refused(Exception):
-    def __init__(self, host: str) -> None:
-        self.host = host
-        super().__init__(f"refused a request to {host}: only {HOST} is declared")
-
-
-class OneHost(httpx.BaseTransport):
-    """Sends only to the declared host over HTTPS, and never follows a redirect elsewhere."""
+class OneHost(_OneHost):
+    """The shared one-host transport, declaring the ECB's host."""
 
     def __init__(self, inner: httpx.BaseTransport | None = None, host: str = HOST) -> None:
-        self.host = host
-        self.inner = inner or httpx.HTTPTransport()
-
-    def _check(self, url: httpx.URL) -> None:
-        if url.scheme != "https" or url.host != self.host or url.port not in (None, 443):
-            raise Refused(url.host or str(url))
-
-    def handle_request(self, request: httpx.Request) -> httpx.Response:
-        self._check(request.url)
-        response = self.inner.handle_request(request)
-        if response.is_redirect:
-            target = request.url.join(response.headers.get("location", ""))
-            if target.host != self.host:
-                response.close()
-                raise Refused(target.host or str(target))
-        return response  # a redirect is never followed: its status fails the fetch
-
-    def close(self) -> None:
-        self.inner.close()
+        super().__init__(host, inner)
 
 
 def client(inner: httpx.BaseTransport | None = None, timeout_s: float = 120) -> httpx.Client:
@@ -122,3 +101,6 @@ class EcbRates:
             raise FetchFailed(f"the ECB answered with HTTP status {response.status_code}")
         body = response.content
         return Fetched(body, start, parse(body))
+
+
+__all__ = ["HOST", "EcbRates", "OneHost", "Refused", "client", "parse"]

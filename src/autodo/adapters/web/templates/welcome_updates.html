@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Set up: updates{% endblock %}
+{% block content %}
+<div class="vstack" data-step="updates">
+<section id="updates" class="panel"><div class="panel-body vstack">
+  <h2 class="section-title">Hear about new releases</h2>
+  <p class="m-0">autodo can ask {{ host }} once a day which version is newest, and tell you on Home when a newer one is out. It sends nothing about you, this computer or your data, and never installs anything itself: you upgrade with <code>autodo upgrade</code> when it suits you.</p>
+  <form method="post" action="/welcome/updates" class="vstack" data-testid="release-check-answer">
+    <fieldset class="vstack">
+      <legend class="label-text">Check for new releases</legend>
+      <label class="row"><input type="radio" class="radio" name="check" value="on" checked data-choice="on"><span>Keep on</span></label>
+      <label class="row"><input type="radio" class="radio" name="check" value="off" data-choice="off"><span>Turn off</span></label>
+    </fieldset>
+    <div><button type="submit" class="btn btn-primary">Continue</button></div>
+  </form>
+  <p class="hint m-0">You can change this later under Settings › Name and home network.</p>
+</div></section>
+</div>
+{% endblock %}
