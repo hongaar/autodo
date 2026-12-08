@@ -3,7 +3,7 @@
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Form, Request
@@ -13,6 +13,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from autodo import running_version
 from autodo.adapters.web import ui, update_pages
 from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.formats import when
+from autodo.adapters.web.i18n import text
 from autodo.adapters.web.wizard import sheet_for
 from autodo.assistant import NUMBERS, RAISE_TOOL
 from autodo.assistant import ActionRefused as Refused
@@ -20,18 +22,15 @@ from autodo.calendar_feed import FeedRefused
 from autodo.core import auth
 from autodo.core.health import Status
 from autodo.core.vault import Header, group_matches
-from autodo.instance import REMOVED_USER_NOTE, ActionRefused
+from autodo.instance import ActionRefused
 from autodo.ports.assistant import State
 from autodo.ports.jobs import JOBS, JobHistory
 from autodo.whats_new import bundled_changelog, releases, unseen
 
 AUDIT_PAGE = 50
 HOME_PROPOSALS = 5
-WRONG_GROUP = "That is not the last group of the recovery key. Check the sheet and try again."
-
-
-def _when(at: datetime | None) -> str:
-    return "never" if at is None else at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+WRONG_GROUP = text("sheet.wrong_group")
+"""In English, as imported; the page looks the text up per request."""
 
 
 @dataclass(frozen=True)
@@ -51,16 +50,16 @@ def _job_rows(histories: dict[str, JobHistory], intervals: Mapping[str, timedelt
         latest = h.latest
         interval = intervals.get(job)
         if interval is None:
-            due = "when there is something to do"
+            due = text("health.due_on_demand")
         elif h.latest_start is None:
-            due = "as soon as possible"
+            due = text("health.due_asap")
         else:
-            due = _when(h.latest_start + interval)
+            due = when(h.latest_start + interval)
         rows.append(
             JobRow(
                 job,
                 h.running is not None,
-                _when(None if latest is None else latest.finished_at or latest.started_at),
+                when(None if latest is None else latest.finished_at or latest.started_at),
                 "" if latest is None else latest.status.value,
                 "" if latest is None else latest.message,
                 due,
@@ -133,24 +132,24 @@ def routes(app: FastAPI, web: Web) -> None:
         steps = [
             (
                 "model",
-                "Add an AI model",
+                text("admin.step_model"),
                 bool(instance.llm.connections()),
                 "/connections#add",
-                "The assistant needs one before it can do anything.",
+                text("admin.step_model_why"),
             ),
             (
                 "area",
-                "Create an area",
+                text("admin.step_area"),
                 bool(instance.scopes.scopes()),
                 "/scopes#new-scope",
-                "For example your household or your business.",
+                text("admin.step_area_why"),
             ),
             (
                 "cloud",
-                "Connect cloud storage",
+                text("admin.step_cloud"),
                 instance.cloud.connected(),
                 "/settings/cloud#cloud",
-                "So you can get everything back when this computer breaks.",
+                text("admin.step_cloud_why"),
             ),
         ]
         if all(done for _, _, done, _, _ in steps):
@@ -159,10 +158,10 @@ def routes(app: FastAPI, web: Web) -> None:
             steps.append(
                 (
                     "mailbox",
-                    "Connect a mailbox",
+                    text("admin.step_mailbox"),
                     bool(instance.mail.connections()),
                     "/mailboxes#add",
-                    "The assistant sorts new mail and suggests what to do with it.",
+                    text("admin.step_mailbox_why"),
                 )
             )
         return steps
@@ -176,8 +175,11 @@ def routes(app: FastAPI, web: Web) -> None:
             [view] = instance.assistant.views([instance.assistant.action(int(number))])
         except (Refused, ValueError):
             return None
-        done = {"approve": "Approved", "reject": "Rejected", "undo": "Undone"}[verb]
-        return f"{done}: {view.description}."
+        if verb == "approve":
+            return text("admin.decided_approved", what=view.description)
+        if verb == "reject":
+            return text("admin.decided_rejected", what=view.description)
+        return text("admin.decided_undone", what=view.description)
 
     # ── settings (CFG-003, CFG-004, STO-003, STO-004) ───────────────────────
     def settings_page(
@@ -216,7 +218,7 @@ def routes(app: FastAPI, web: Web) -> None:
             connections=instance.llm.connections(),
             mailboxes=instance.mail.health_rows(),
             cloud=instance.cloud.label() if instance.cloud.connected() else None,
-            last_sync=None if last is None else _when(last.finished_at or last.started_at),
+            last_sync=None if last is None else last.finished_at or last.started_at,
             release_enabled=instance.release_check.enabled(),
             release_checked=instance.release_check.result().checked_at,
         )
@@ -227,11 +229,8 @@ def routes(app: FastAPI, web: Web) -> None:
     ) -> Response:  # pyright: ignore[reportUnusedFunction]
         name = instance.instance_name()
         notices = {
-            "instance": f"Saved. This computer is called {name}.",
-            "restart": (
-                f"Saved. This computer is called {name}. "
-                "The new addresses are used after a restart."
-            ),
+            "instance": text("settings.saved_name", name=name),
+            "restart": text("settings.saved_restart", name=name),
         }
         return settings_page(request, who, notice=notices.get(saved))
 
@@ -239,7 +238,7 @@ def routes(app: FastAPI, web: Web) -> None:
     def assistant_settings(
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], saved: str = ""
     ) -> Response:  # pyright: ignore[reportUnusedFunction]
-        notice = "Saved." if saved else None
+        notice = text("common.saved") if saved else None
         return settings_page(request, who, template="assistant_settings.html", notice=notice)
 
     @app.post("/settings/instance")
@@ -249,18 +248,27 @@ def routes(app: FastAPI, web: Web) -> None:
         name: Annotated[str, Form()] = "",
         lan: Annotated[str, Form()] = "",
         hostnames: Annotated[str, Form()] = "",
+        language: Annotated[str, Form()] = "",
     ) -> Response:
         try:
             instance.rename(who.user_name, name)
+            if language:
+                instance.set_language(who.user_name, language)
             restart = instance.set_web(who.user_name, lan == "on", hostnames)
         except ActionRefused as exc:
-            text = str(exc)
-            key = "name" if "instance name" in text else "hostnames"
+            problem = str(exc)
+            key = (
+                "name"
+                if "instance name" in problem
+                else "language"
+                if "Nederlands" in problem  # text-ok
+                else "hostnames"
+            )
             return settings_page(
                 request,
                 who,
                 400,
-                errors={key: sentence(text)},
+                errors={key: sentence(problem)},
                 name_input=name,
                 hostnames=hostnames,
             )
@@ -317,7 +325,7 @@ def routes(app: FastAPI, web: Web) -> None:
         if found is None:
             raise StarletteHTTPException(404)
         if not group_matches(found.key, last_group):
-            return recovery_sheet(request, who, 400, WRONG_GROUP)
+            return recovery_sheet(request, who, 400, text("sheet.wrong_group"))
         instance.replace_recovery_key(who.user_name, found.header)
         with lock:
             pending.pop(who.token, None)
@@ -331,7 +339,7 @@ def routes(app: FastAPI, web: Web) -> None:
             code,
             viewer=who,
             users=instance.users(),
-            note=REMOVED_USER_NOTE,
+            note=text("users.removed_note"),
             **values,
         )
 
@@ -351,10 +359,7 @@ def routes(app: FastAPI, web: Web) -> None:
         try:
             auth.check_user_name(username.strip())
         except auth.Rejected:
-            errors["username"] = (
-                "Use 1 to 32 lowercase letters, digits or hyphens, starting with a letter or "
-                "digit, for example sam or alex-2."
-            )
+            errors["username"] = text("users.user_name_rule")
         try:
             auth.check_new_password(password, password2)
         except auth.Rejected as exc:
@@ -366,7 +371,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 errors["username"] = sentence(str(exc))
         if errors:
             return users_page(request, who, 400, errors=errors, form={"username": username})
-        return users_page(request, who, notice=f"Added {username.strip()}. They can log in now.")
+        return users_page(request, who, notice=text("users.added_notice", name=username.strip()))
 
     @app.post("/users/{name}/password")
     def set_password(  # pyright: ignore[reportUnusedFunction]
@@ -380,7 +385,7 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.set_password(who.user_name, name, password, password2, keep=who.token)
         except ActionRefused as exc:
             return users_page(request, who, 400, message=sentence(str(exc)), editing=name)
-        return users_page(request, who, notice=f"Set a new password for {name}.")
+        return users_page(request, who, notice=text("users.password_notice", name=name))
 
     @app.post("/users/{name}/remove")
     def remove_user(  # pyright: ignore[reportUnusedFunction]
@@ -393,10 +398,9 @@ def routes(app: FastAPI, web: Web) -> None:
             return web.confirm(
                 request,
                 who,
-                f"Remove {name}?",
-                f"{name} will no longer be able to log in, and is logged out everywhere right "
-                "away. Everything they did stays in the activity list. " + REMOVED_USER_NOTE,
-                f"Remove {name}",
+                text("users.remove_title", name=name),
+                text("users.remove_confirm_body", name=name, note=text("users.removed_note")),
+                text("users.remove_ok", name=name),
                 "/users",
             )
         try:
@@ -405,7 +409,7 @@ def routes(app: FastAPI, web: Web) -> None:
             return users_page(request, who, 400, message=sentence(str(exc)))
         if name == who.user_name:
             return back("/login")
-        return users_page(request, who, notice=f"Removed {name}.")
+        return users_page(request, who, notice=text("users.removed_notice", name=name))
 
     # ── your account (UIX-006) ──────────────────────────────────────────────
     def account_page(request: Request, who: Viewer, code: int = 200, **values: object) -> Response:
@@ -425,10 +429,10 @@ def routes(app: FastAPI, web: Web) -> None:
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], saved: str = ""
     ) -> Response:
         notices = {
-            "theme": "Appearance saved.",
-            "password": "Your password is changed.",
-            "calendar-off": "The calendar feed is off. Its URL no longer works.",
-            "calendar-areas": "The calendar feed's areas are saved.",
+            "theme": text("account.saved_theme"),
+            "password": text("account.saved_password"),
+            "calendar-off": text("account.saved_calendar_off"),
+            "calendar-areas": text("account.saved_calendar_areas"),
         }
         return account_page(request, who, notice=notices.get(saved))
 
@@ -460,7 +464,7 @@ def routes(app: FastAPI, web: Web) -> None:
             raise StarletteHTTPException(400)
         token = instance.calendar.new_url(who.user_name)
         url = f"{str(request.base_url).rstrip('/')}/calendar/{token}.ics"
-        return account_page(request, who, calendar_url=url, notice="Copy the calendar URL now.")
+        return account_page(request, who, calendar_url=url, notice=text("account.copy_url_notice"))
 
     @app.post("/account/calendar/areas")
     def calendar_feed_areas(  # pyright: ignore[reportUnusedFunction]

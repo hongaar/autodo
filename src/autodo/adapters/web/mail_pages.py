@@ -7,8 +7,10 @@ from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from autodo.adapters.web import ui
+from autodo.adapters.web import formats, ui
 from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.followup_pages import doc_type_label
+from autodo.adapters.web.i18n import L, text, textn
 from autodo.adapters.web.presets import MAIL_PRESET, MAIL_PRESETS
 from autodo.core.hostservices import find_host
 from autodo.core.mail.rules import LABEL_MODES, SWEEP_MAX, SWEEP_MIN, TidyFields, size_text
@@ -16,21 +18,29 @@ from autodo.core.mail.triage import CATEGORIES
 from autodo.mail import NOT_HERE, PAGE, SWEEP_JOB, ActionRefused, TestResult
 from autodo.ports.mail import MailConnectionRecord
 
-CHECKING = "Checking for new mail. Reload the page in a moment to see what arrived."
+CHECKING = L("mail.checking")
+CATEGORY_LABELS = {
+    "noise": L("mail.category.noise"),
+    "fyi": L("mail.category.fyi"),
+    "action": L("mail.category.action"),
+    "document": L("mail.category.document"),
+}
 _FIELDS = ("name", "host", "port", "security", "user", "scope_id")
+
+
+def category_label(category: str) -> str:
+    """A triage category (``fyi``) in the instance language."""
+    return str(CATEGORY_LABELS.get(category, category))
 
 
 def _hint(result: TestResult) -> str:
     """What to try next after a failed test (CON-010)."""
     if result.state == "login failed":
-        return "Check the user name and password. For Proton Bridge, use the password Bridge shows."
+        return text("mail_notice.hint.login")
     if result.state == "not reachable":
-        return (
-            "The mail server isn't answering. If it's a mail bridge on this computer, such as "
-            "Proton Bridge, check that it is running and logged in."
-        )
+        return text("mail_notice.hint.not_reachable")
     if result.certificate is not None:
-        return "Compare the fingerprint with the one your server or bridge shows, then trust it."
+        return text("mail_notice.hint.certificate")
     return ""
 
 
@@ -183,13 +193,14 @@ def routes(app: FastAPI, web: Web) -> None:
                 tidy,
             )
         except ActionRefused as exc:
-            text = sentence(str(exc))
-            return mailboxes_page(request, who, 400, errors={_field_error(text): text}, form=form)
+            problem = sentence(str(exc))
+            return mailboxes_page(
+                request, who, 400, errors={_field_error(problem): problem}, form=form
+            )
         return mailboxes_page(
             request,
             who,
-            notice=f"Added {added.name}. Use Test to check that it answers. "
-            "Only mail that arrives from now on is fetched, unless you import older mail.",
+            notice=text("mail_notice.added", name=added.name),
         )
 
     @app.post("/mailboxes/interval")
@@ -201,9 +212,9 @@ def routes(app: FastAPI, web: Web) -> None:
         try:
             value = instance.mail.set_interval(who.user_name, minutes)
         except ActionRefused as exc:
-            text = sentence(str(exc))
-            return mailboxes_page(request, who, 400, errors={"interval": text})
-        return mailboxes_page(request, who, notice=f"Mail is checked every {value} minutes.")
+            problem = sentence(str(exc))
+            return mailboxes_page(request, who, 400, errors={"interval": problem})
+        return mailboxes_page(request, who, notice=text("mail_notice.interval_set", n=value))
 
     def edit_page(
         request: Request,
@@ -288,8 +299,12 @@ def routes(app: FastAPI, web: Web) -> None:
             )
         except ActionRefused as exc:
             return edit_page(request, who, found, 400, tidy_message=sentence(str(exc)))
-        state = "on" if tidy == "on" else "off"
-        return mailboxes_page(request, who, notice=f"Tidying is {state} for {found.name}.")
+        notice = (
+            text("mail_notice.tidy_on", name=found.name)
+            if tidy == "on"
+            else text("mail_notice.tidy_off", name=found.name)
+        )
+        return mailboxes_page(request, who, notice=notice)
 
     @app.post("/mailboxes/{raw}/test")
     def test_mailbox(  # pyright: ignore[reportUnusedFunction]
@@ -317,9 +332,7 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.mail.trust_certificate(who.user_name, found.id, fingerprint)
         except ActionRefused as exc:
             return mailboxes_page(request, who, 400, message=sentence(str(exc)))
-        return mailboxes_page(
-            request, who, notice=f"{found.name} now trusts this certificate. Test it again."
-        )
+        return mailboxes_page(request, who, notice=text("mail_notice.trusted", name=found.name))
 
     @app.post("/mailboxes/{raw}/remove")
     def remove_mailbox(  # pyright: ignore[reportUnusedFunction]
@@ -334,19 +347,25 @@ def routes(app: FastAPI, web: Web) -> None:
         except ActionRefused:
             raise StarletteHTTPException(404) from None
         if confirm != "yes":
-            body = "New mail is no longer fetched from it. Mail imported so far stays."
+            body = text("mail_notice.remove_body")
             if not mail.here(found):
                 with instance.store.session() as session:
-                    tied = session.instance_name(found.tied_instance_id) or "another computer"
+                    tied = session.instance_name(found.tied_instance_id)
                 body = (
-                    f"It is tied to {tied}, which reads it; that computer stops reading it too. "
+                    text("mail_notice.remove_tied", computer=tied or text("lease.another_computer"))
+                    + " "
                     + body
                 )
             return web.confirm(
-                request, who, f"Remove {found.name}?", body, "Remove mailbox", "/mailboxes"
+                request,
+                who,
+                text("mail_notice.remove_title", name=found.name),
+                body,
+                text("mail_notice.remove_button"),
+                "/mailboxes",
             )
         mail.remove_connection(who.user_name, found.id)
-        return mailboxes_page(request, who, notice=f"Removed {found.name}. Its mail stays.")
+        return mailboxes_page(request, who, notice=text("mail_notice.removed", name=found.name))
 
     @app.post("/mailboxes/{raw}/backfill")
     def backfill(  # pyright: ignore[reportUnusedFunction]
@@ -362,13 +381,15 @@ def routes(app: FastAPI, web: Web) -> None:
         try:
             if confirm == "yes":
                 done = mail.confirm_backfill(who.user_name, found.id, days, tidy == "on")
-                also = " and tidied" if tidy == "on" else ""
-                return mailboxes_page(
-                    request,
-                    who,
-                    notice=f"{found.name}: {done.text} from the last {done.days} days will be "
-                    f"imported{also} by the next mail check.",
+                what = textn(
+                    "mail_notice.messages", done.count, size=formats.number(size_text(done.size))
                 )
+                notice = (
+                    text("mail_notice.backfill_tidied", name=found.name, what=what, n=done.days)
+                    if tidy == "on"
+                    else text("mail_notice.backfill", name=found.name, what=what, n=done.days)
+                )
+                return mailboxes_page(request, who, notice=notice)
             estimate = mail.estimate(found.id, days)
         except ActionRefused as exc:
             return mailboxes_page(request, who, 400, message=sentence(str(exc)))
@@ -426,7 +447,8 @@ def routes(app: FastAPI, web: Web) -> None:
             categories=CATEGORIES,
             triages=mail.triages([m.item_id for m in rows]),
             handling=handling,
-            notice=CHECKING if checking else None,
+            category_label=category_label,
+            notice=str(CHECKING) if checking else None,
         )
 
     @app.post("/mail/check")
@@ -461,6 +483,8 @@ def routes(app: FastAPI, web: Web) -> None:
             v=view,
             size=size_text,
             categories=CATEGORIES,
+            category_label=category_label,
+            doc_type_label=doc_type_label,
             describe={a.id: assistant.describe(a) for a in view.actions},
             **values,
         )
@@ -478,7 +502,12 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.mail.set_category(who.user_name, item_id, category)
         except ActionRefused as exc:
             return item_page(request, who, item_id, 400, message=sentence(str(exc)))
-        return item_page(request, who, item_id, notice=f"The category is now {category}.")
+        return item_page(
+            request,
+            who,
+            item_id,
+            notice=text("mail_item.category_set", category=category_label(category)),
+        )
 
     @app.post("/mail/{raw}/proposals")
     def decide_all(  # pyright: ignore[reportUnusedFunction]
@@ -495,8 +524,12 @@ def routes(app: FastAPI, web: Web) -> None:
             count = instance.mail.decide_all(who.user_name, item_id, decision == "approve")
         except ActionRefused as exc:
             return item_page(request, who, item_id, 400, message=sentence(str(exc)))
-        word = "Approved" if decision == "approve" else "Rejected"
-        return item_page(request, who, item_id, notice=f"{word} {count} proposals.")
+        notice = (
+            text("mail_item.approved_all", n=count)
+            if decision == "approve"
+            else text("mail_item.rejected_all", n=count)
+        )
+        return item_page(request, who, item_id, notice=notice)
 
     @app.get("/mail/{raw}/attachments/{index}")
     def attachment(  # pyright: ignore[reportUnusedFunction]

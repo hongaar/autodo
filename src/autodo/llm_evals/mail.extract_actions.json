@@ -201,6 +201,94 @@
           }
         ]
       }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Basisschool Voorbeeld <school@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Toestemmingsformulier schoolreisje",
+          "date": "2027-02-01T09:00:00+00:00",
+          "attachments": [],
+          "text": "Wil je het ondertekende toestemmingsformulier uiterlijk 10 maart 2027 inleveren?"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-03-10"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Voorbeeld Administratie <kantoor@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Btw-aangifte eerste kwartaal",
+          "date": "2027-02-01T09:00:00+00:00",
+          "attachments": [],
+          "text": "Je btw-aangifte over het eerste kwartaal moet uiterlijk 30 april 2027 zijn ingediend."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-04-30"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Voorbeeld Water <klantenservice@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Meterstand doorgeven",
+          "date": "2027-02-01T09:00:00+00:00",
+          "attachments": [],
+          "text": "Wil je de meterstand van de watermeter voor 1 juli 2027 aan ons doorgeven?"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-07-01"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Tandartspraktijk Voorbeeld <praktijk@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Controle-afspraak maken",
+          "date": "2027-02-01T09:00:00+00:00",
+          "attachments": [],
+          "text": "Het is tijd voor je jaarlijkse controle. Bel ons om een afspraak te maken."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": ""
+          }
+        ]
+      },
+      "language": "nl"
     }
   ]
 }

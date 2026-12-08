@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Set up: existing data{% endblock %}
-{% block card_heading %}Your autodo data{% endblock %}
+{% block title %}{{ t("existing.title") }}{% endblock %}
+{% block card_heading %}{{ t("existing.folder_heading") }}{% endblock %}
 {% block content %}
 <section class="vstack login setup" data-step="folder">
   {% if vaults %}
   <form method="post" action="/setup/folder" class="vstack">
-    <fieldset class="vstack" data-testid="vaults"><legend class="label-text">Data to use</legend>
-      {% for v in vaults %}<label class="row"><input type="radio" class="radio" name="vault" value="{{ v }}"{% if wizard.vault_id == v or loop.length == 1 %} checked{% endif %} required><span>autodo data <code>{{ v[:8] }}</code></span></label>{% endfor %}
+    <fieldset class="vstack" data-testid="vaults"><legend class="label-text">{{ t("existing.data_to_use") }}</legend>
+      {% for v in vaults %}<label class="row"><input type="radio" class="radio" name="vault" value="{{ v }}"{% if wizard.vault_id == v or loop.length == 1 %} checked{% endif %} required><span>{{ t("existing.vault", id=v[:8]) }}</span></label>{% endfor %}
     </fieldset>
-    <button type="submit" class="btn btn-primary">Continue</button>
+    <button type="submit" class="btn btn-primary">{{ t("common.continue") }}</button>
   </form>
   {% else %}
-  <p class="m-0" data-testid="no-vault">This cloud storage account holds no autodo data.</p>
-  <form method="post" action="/setup/existing" class="vstack"><input type="hidden" name="choice" value="fresh"><button type="submit" class="btn btn-primary">Start fresh</button></form>
-  <p class="muted m-0">Starting fresh keeps this sign-in, so a copy of your new data is kept in this cloud storage.</p>
+  <p class="m-0" data-testid="no-vault">{{ t("existing.no_vault") }}</p>
+  <form method="post" action="/setup/existing" class="vstack"><input type="hidden" name="choice" value="fresh"><button type="submit" class="btn btn-primary">{{ t("setup_machine.start_fresh") }}</button></form>
+  <p class="muted m-0">{{ t("existing.keeps_sign_in") }}</p>
   {% endif %}
   {% include "_setup_back.html" %}
 </section>

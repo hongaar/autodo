@@ -1,13 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Your new recovery sheet{% endblock %}
+{% block title %}{{ t("recovery_sheet.title") }}{% endblock %}
 {% block content %}
 <section class="vstack setup" data-step="sheet">
-  <p class="no-print m-0">Print this page or copy the key by hand, then type its last group. Until you
-    confirm, the old recovery key keeps working.</p>
+  <p class="no-print m-0">{{ t("recovery_sheet.intro") }}</p>
   {% include "_sheet.html" %}
   <form method="post" action="/settings/recovery-key/confirm" class="vstack no-print">
-    <label class="field-x"><span class="label-text">Last group of the recovery key</span><input class="input wide" name="last_group" autocomplete="off" spellcheck="false" required></label>
-    <button type="submit" class="btn btn-primary">I have saved the new recovery sheet</button>
+    <label class="field-x"><span class="label-text">{{ t("sheet.last_group") }}</span><input class="input wide" name="last_group" autocomplete="off" spellcheck="false" required></label>
+    <button type="submit" class="btn btn-primary">{{ t("recovery_sheet.confirm") }}</button>
   </form>
 </section>
 {% endblock %}

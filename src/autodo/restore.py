@@ -259,9 +259,8 @@ class Source:
             except StorageError as exc:
                 raise RestoreFailed(f"{self.driver.label} could not be read: {exc}") from None
             if fetched.problems:
-                raise RestoreFailed(
-                    "the cloud copy does not verify: " + "; ".join(fetched.problems)
-                )
+                problems = "; ".join(fetched.problems)
+                raise RestoreFailed(f"the cloud copy does not verify: {problems}")
             store = LocalDir(staging / "storage")
             store.put(HEADER_NAME, unlocked.header)
             for name, path in fetched.objects.items():
@@ -278,7 +277,9 @@ class Source:
         return staging
 
     # ── committing ──────────────────────────────────────────────────────────
-    def commit_fresh(self, unlocked: Unlocked, staging: Path, machine: str) -> None:
+    def commit_fresh(
+        self, unlocked: Unlocked, staging: Path, machine: str, language: str = "en"
+    ) -> None:
         """Put the staged data in place on a fresh instance (SHR-001, CFG-001)."""
         instance = self.instance
         paths = instance.paths
@@ -298,6 +299,7 @@ class Source:
                 StorageSettings(LOCAL_DIR, storage),
                 cloud=CloudSettings(self.driver.name, self.account),
                 written_by_version=running_version(),
+                language=language,
             )
             save_settings(paths, settings)
             instance.reload()

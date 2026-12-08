@@ -7,7 +7,7 @@
     {% for k, v in hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     <input type="hidden" name="confirm" value="yes">
     <button type="submit" class="btn btn-error">{{ ok }}</button>
-    <a href="{{ cancel }}" class="btn">Cancel</a>
+    <a href="{{ cancel }}" class="btn">{{ t("common.cancel") }}</a>
   </form>
 </div></section>
 {% endblock %}

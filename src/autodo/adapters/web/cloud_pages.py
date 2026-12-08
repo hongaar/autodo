@@ -5,12 +5,14 @@ While a sign-in is in progress the page reloads itself every few seconds and ask
 whether it finished; once it did, the first ``sync`` run starts (STO-006.a, STO-006.b).
 """
 
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse, Response
 
 from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.i18n import text
 from autodo.cloud import CloudRefused
 from autodo.core.jobs import JobFailed
 from autodo.ports.storage import StorageError
@@ -21,13 +23,6 @@ WELCOME = "/welcome/cloud"
 NEXT_STEP = "/welcome/updates"
 """The wizard's step after cloud storage (CFG-001, REL-017.a)."""
 PAGE = "/settings/cloud"
-ACKNOWLEDGEMENT = (
-    "I understand that without cloud storage, my data is lost if this computer or its autodo "
-    "volume is lost"
-)
-MISSING_ACKNOWLEDGEMENT = (
-    "Tick the box to confirm you understand the risk, or connect cloud storage."
-)
 
 
 def routes(app: FastAPI, web: Web) -> None:
@@ -59,12 +54,12 @@ def routes(app: FastAPI, web: Web) -> None:
     def back(path: str) -> Response:
         return RedirectResponse(path, status_code=303)
 
-    def last(job: str) -> str | None:
+    def last(job: str) -> datetime | None:
         history = instance.histories().get(job)
         run = None if history is None else history.last_success
         if run is None:
             return None
-        return (run.finished_at or run.started_at).strftime("%Y-%m-%d %H:%M UTC")
+        return run.finished_at or run.started_at
 
     def start_sync(who: Viewer) -> None:
         user = f"user:{who.user_name}"
@@ -87,7 +82,7 @@ def routes(app: FastAPI, web: Web) -> None:
                     start_sync(who)
                     if welcome:
                         return back(NEXT_STEP)
-                    done = f"{cloud.label()} is connected. The first sync has started."
+                    done = text("cloud.connected_notice", name=cloud.label())
                     values["notice"] = values.get("notice") or done
                     pending = None
             except CloudRefused as exc:
@@ -114,7 +109,7 @@ def routes(app: FastAPI, web: Web) -> None:
             lease=instance.lease.describe(),
             last_sync=last("sync"),
             last_drill=last("drill"),
-            acknowledgement=ACKNOWLEDGEMENT,
+            acknowledgement=text("cloud.acknowledgement"),
             message=message,
             **values,
         )
@@ -124,9 +119,9 @@ def routes(app: FastAPI, web: Web) -> None:
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], saved: str = ""
     ) -> Response:
         notices = {
-            "recovery": "The new recovery key is in use. The old one no longer works.",
-            "started-sync": "The sync has started.",
-            "started-drill": "The restore drill has started.",
+            "recovery": text("cloud.recovery_notice"),
+            "started-sync": text("cloud.sync_started"),
+            "started-drill": text("cloud.drill_started"),
         }
         return page(request, who, notice=notices.get(saved))
 
@@ -174,7 +169,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 who,
                 400,
                 welcome=True,
-                errors={"understood": MISSING_ACKNOWLEDGEMENT},
+                errors={"understood": text("cloud.missing_acknowledgement")},
             )
         instance.cloud.cancel()
         instance.cloud.skip(who.user_name)
@@ -196,7 +191,7 @@ def routes(app: FastAPI, web: Web) -> None:
         return page(
             request,
             who,
-            notice=f"{label} is disconnected. Nothing in its folder was deleted.",
+            notice=text("cloud.disconnected_notice", name=label),
         )
 
     @app.post("/settings/cloud/run/{job}")
@@ -237,11 +232,11 @@ def routes(app: FastAPI, web: Web) -> None:
         if not instance.cloud.connected():
             return back(PAGE)
         notices = {
-            "release": "This computer released the write lease. It is read-only now.",
-            "request": "Your request was sent. This page shows when the lease is yours.",
-            "withdraw": "Your request was withdrawn.",
-            "hand-over": "The write lease was handed over. This computer is read-only now.",
-            "take-over": "This computer is taking the write lease. This takes half a minute.",
+            "release": text("lease.notice.released"),
+            "request": text("lease.notice.requested"),
+            "withdraw": text("lease.notice.withdrawn"),
+            "hand-over": text("lease.notice.handed_over"),
+            "take-over": text("lease.notice.taking_over"),
         }
         if action not in notices:
             return back(PAGE)
@@ -277,10 +272,10 @@ def routes(app: FastAPI, web: Web) -> None:
         try:
             if action == "pick":
                 sharing.resolve(who.user_name, stem)
-                done = "The branch you picked is the data now. The other one was set aside."
+                done = text("lease.notice.picked")
             else:
                 sharing.delete_set_aside(who.user_name, stem)
-                done = "The set-aside branch was deleted."
+                done = text("lease.notice.set_aside_deleted")
         except (LeaseRefused, JobFailed, StorageError) as exc:
             return page(request, who, 400, message=sentence(str(exc)))
         web.latest_health.clear()
@@ -292,7 +287,7 @@ def routes(app: FastAPI, web: Web) -> None:
         driver = cloud.driver()
         settings = cloud.settings()
         if driver is None or settings is None or not cloud.connected():
-            raise RestoreFailed("connect cloud storage first")
+            raise RestoreFailed(text("replace.connect_first"))
         try:
             credentials = cloud.credentials()
         except JobFailed as exc:
@@ -340,13 +335,13 @@ def routes(app: FastAPI, web: Web) -> None:
                 request,
                 who,
                 400,
-                errors={"understood": "Tick the box to confirm that these changes are lost."},
+                errors={"understood": text("replace.tick_box")},
                 **values,
             )
         try:
             found = source()
             if vault not in found.vaults(exclude=instance.keys.vault_id):
-                raise RestoreFailed("pick one of the other autodo data folders in this account")
+                raise RestoreFailed(text("replace.pick_other"))
             unlocked = found.unlock(
                 vault,
                 username.strip(),

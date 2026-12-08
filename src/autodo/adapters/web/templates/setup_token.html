@@ -1,14 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Set up{% endblock %}
-{% block card_heading %}Set up autodo{% endblock %}
+{% block title %}{{ t("setup.title") }}{% endblock %}
+{% block card_heading %}{{ t("setup.heading") }}{% endblock %}
 {% block content %}
 <section class="vstack login setup" data-step="token">
-  <p class="m-0">Enter the setup token from the container log (<code>docker logs autodo</code>).</p>
+  {% set docker_logs %}<code>{{ "docker logs autodo" }}</code>{% endset %}
+  <p class="m-0">{{ t("setup_token.intro", command=docker_logs) }}</p>
   <form method="post" action="/setup" class="vstack">
-    <label class="field-x"><span class="label-text">Setup token</span><input class="input wide" name="token" autocomplete="off" spellcheck="false" required autofocus></label>
-    <button type="submit" class="btn btn-primary">Continue</button>
+    <label class="field-x"><span class="label-text">{{ t("setup.token") }}</span><input class="input wide" name="token" autocomplete="off" spellcheck="false" required autofocus></label>
+    <button type="submit" class="btn btn-primary">{{ t("common.continue") }}</button>
   </form>
-  <p class="muted m-0">Your browser warns about the certificate until you trust this instance's
-    certificate authority: see <a href="/tls">Trust this instance</a>.</p>
+  {% set trust %}<a href="/tls">{{ t("setup.trust_link") }}</a>{% endset %}
+  <p class="muted m-0">{{ t("setup.certificate_warning", link=trust) }}</p>
 </section>
 {% endblock %}

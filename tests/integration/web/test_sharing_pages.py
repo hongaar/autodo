@@ -336,7 +336,7 @@ def test_replacing_from_the_page(p: Pair, other: Any) -> None:
     add_todo(p.alex, "synthetic change in no cloud copy")
     client = logged_in(p, p.alex, "alex")
     page = client.get("/settings/cloud/replace").text
-    assert "I understand this computer's changes since" in page
+    assert "I understand this computer&#39;s changes since" in page
     data = {"vault": other.keys.vault_id, "username": "kim", "password": PASSWORD}
     refused = post(client, "/settings/cloud/replace", **data)
     assert refused.status_code == 400 and "Tick the box" in refused.text

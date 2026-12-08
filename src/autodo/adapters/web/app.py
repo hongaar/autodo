@@ -22,12 +22,12 @@ from autodo import running_version
 from autodo.adapters.net.hostprobe import SocketHostProbe
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
-from autodo.adapters.web import ui
+from autodo.adapters.web import formats, i18n, ui
 from autodo.adapters.web.security import CallNext, forbidden, security_middleware
 from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import Warning as StatusWarning
 from autodo.core.generations import warnings as status_warnings
-from autodo.core.health import HOST_ENCRYPTION_ADVICE, HealthReport
+from autodo.core.health import HealthReport
 from autodo.instance import Instance, Locked
 from autodo.ports.hostservices import HostProbe
 from autodo.ports.scopes import Scope
@@ -37,6 +37,8 @@ HEALTH_MAX_AGE = timedelta(minutes=5)
 COOKIE = "__Host-autodo_session"
 UNCLAIMED_PATHS = ("/setup", "/healthz", "/tls")
 """Paths an unclaimed instance serves instead of redirecting to ``/setup`` (CTR-008.b)."""
+LANGUAGE_COOKIE = "__Host-autodo_language"
+"""The wizard's language choice until the instance is set up (CFG-001, LNG-001.c)."""
 PUBLIC_PATHS = ("/login", "/recovery", *UNCLAIMED_PATHS)
 """Paths that need no session (USR-005)."""
 READER_PATHS = (
@@ -146,7 +148,27 @@ class Web:
     def instance(self) -> Instance:
         return self.context.instance
 
+    def language(self, request: Request) -> str:
+        """The language of this request: the instance's, or before setup the wizard's choice,
+        else the browser's (LNG-001)."""
+        if self.instance.claimed():
+            return self.instance.language()
+        chosen = request.cookies.get(LANGUAGE_COOKIE)
+        if chosen in i18n.LANGUAGES:
+            return chosen
+        return i18n.from_accept_language(request.headers.get("accept-language"))
+
     def render(self, request: Request, name: str, code: int = 200, **values: Any) -> HTMLResponse:
+        i18n.use(self.language(request))
+        values["lang"] = i18n.current()
+        for slot in ("message", "notice"):
+            if isinstance(values.get(slot), str) and not hasattr(values[slot], "__html__"):
+                values[slot] = i18n.message(values[slot])
+        if isinstance(values.get("errors"), dict):
+            values["errors"] = {
+                k: i18n.message(v) if isinstance(v, str) and not hasattr(v, "__html__") else v
+                for k, v in values["errors"].items()
+            }
         values.setdefault("viewer", None)
         values.setdefault("message", None)
         values.setdefault("errors", {})
@@ -252,8 +274,8 @@ class Web:
             request = sharing.handover_request()
             asks = None
             if request is not None:
-                who = request.handover_by or request.user or "Someone"
-                asks = f"{who} on {request.machine} asks to make changes."
+                who = request.handover_by or request.user or i18n.text("lease.someone")
+                asks = i18n.text("lease.asks", who=who, machine=request.machine)
             return None, asks, alerts
         alerts = tuple(a for a in alerts if a.kind != "sync")
         newest = sharing.newest()
@@ -263,12 +285,12 @@ class Web:
             alerts = (
                 StatusWarning(
                     "sync",
-                    f"The newest data from {machine} is more than 48 hours old: it was last "
-                    f"published at {at.strftime('%Y-%m-%d %H:%M UTC')}.",
+                    i18n.text("lease.newest_old", machine=machine, at=formats.when(at)),
                 ),
                 *alerts,
             )
-        return sharing.banner(), None, alerts
+        banner = sharing.banner()
+        return None if banner is None else i18n.message(banner), None, alerts
 
 
 def logged_in(token: str, to: str = "/") -> Response:
@@ -298,6 +320,8 @@ def create_web_app(context: WebContext) -> FastAPI:
     )
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    templates = Jinja2Templates(directory=HERE / "templates")
+    web = Web(context, templates)
     instance = context.instance
     runtime = context.runtime
 
@@ -310,6 +334,11 @@ def create_web_app(context: WebContext) -> FastAPI:
 
     app.middleware("http")(security_middleware)
 
+    @app.middleware("http")
+    async def language(request: Request, call_next: CallNext) -> Response:  # pyright: ignore[reportUnusedFunction]
+        i18n.use(web.language(request))
+        return await call_next(request)
+
     if runtime is not None:
 
         @app.middleware("http")
@@ -320,11 +349,13 @@ def create_web_app(context: WebContext) -> FastAPI:
             return await call_next(request)
 
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-    templates = Jinja2Templates(directory=HERE / "templates")
-    templates.env.globals["host_encryption_advice"] = HOST_ENCRYPTION_ADVICE  # pyright: ignore[reportUnknownMemberType]
+    templates.env.globals["host_encryption_advice"] = i18n.L("app.host_encryption_advice")  # pyright: ignore[reportUnknownMemberType]
     templates.env.globals["app_version"] = running_version()  # pyright: ignore[reportUnknownMemberType]
     ui.install(templates.env)
-    web = Web(context, templates)
+    formats.install(templates.env)
+    templates.env.globals.update(  # pyright: ignore[reportUnknownMemberType]
+        t=i18n.t, tn=i18n.tn, js_texts=i18n.js_texts, LANGUAGE_NAMES=i18n.LANGUAGE_NAMES
+    )
 
     @app.middleware("http")
     async def read_only(request: Request, call_next: CallNext) -> Response:  # pyright: ignore[reportUnusedFunction]

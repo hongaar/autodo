@@ -81,6 +81,7 @@ MEMORY_UPDATE = Workload(
     ),
     context_tokens=6000,
     min_quality_pm=700,
+    writes_for_people=True,
 )
 
 

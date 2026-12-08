@@ -1,35 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Sent to AI services{% endblock %}
+{% block title %}{{ t("assistant.sent_title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Every request that left this computer for an AI model, newest first. The text itself is never stored here; a fingerprint identifies exactly what was sent.") }}
+{{ ui.page_intro(t("egress.intro")) }}
 <form method="get" action="/egress" class="filters row flex-wrap items-end">
-  <label class="field-x"><span class="label-text">AI task</span><select name="workload" class="select select-sm"><option value="">All</option>{% for w in workloads %}<option value="{{ w }}"{% if workload == w %} selected{% endif %}>{{ workload_label(w) }}</option>{% endfor %}</select></label>
-  <label class="field-x"><span class="label-text">AI model</span><select name="connection" class="select select-sm"><option value="">All</option>{% for c in connections %}<option value="{{ c.id }}"{% if connection == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
-  <button type="submit" class="btn btn-sm">Filter</button>
+  <label class="field-x"><span class="label-text">{{ t("action.ai_task") }}</span><select name="workload" class="select select-sm"><option value="">{{ t("egress.all") }}</option>{% for w in workloads %}<option value="{{ w }}"{% if workload == w %} selected{% endif %}>{{ workload_label(w) }}</option>{% endfor %}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("egress.ai_model") }}</span><select name="connection" class="select select-sm"><option value="">{{ t("egress.all") }}</option>{% for c in connections %}<option value="{{ c.id }}"{% if connection == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+  <button type="submit" class="btn btn-sm">{{ t("egress.filter") }}</button>
 </form>
 <div class="panel table-wrap" tabindex="0">
 <table class="table-x egress">
-  <thead><tr><th>When</th><th>Who</th><th>AI model</th><th>AI task</th><th>Cost ({{ currency }})</th><th>Result</th><th>Names hidden</th><th><span class="sr-only">Details</span></th></tr></thead>
+  <thead><tr><th>{{ t("egress.when") }}</th><th>{{ t("action.who") }}</th><th>{{ t("egress.ai_model") }}</th><th>{{ t("action.ai_task") }}</th><th>{{ t("egress.cost", currency=currency) }}</th><th>{{ t("action.result") }}</th><th>{{ t("egress.names_hidden") }}</th><th><span class="sr-only">{{ t("egress.details") }}</span></th></tr></thead>
   <tbody>
   {% for a in rows %}
   <tr class="egress-row" data-connection="{{ a.connection_name }}" data-workload="{{ a.workload }}">
     <td class="whitespace-nowrap">{{ when(a.at) }}</td>
     <td>{{ actor_label(a.actor) }}</td>
-    <td>{{ a.connection_name }}{% if a.connection_id in removed %} <span class="muted">removed</span>{% endif %}<br><span class="muted text-sm">{{ a.host }}</span></td>
+    <td>{{ a.connection_name }}{% if a.connection_id in removed %} <span class="muted">{{ t("egress.removed") }}</span>{% endif %}<br><span class="muted text-sm">{{ a.host }}</span></td>
     <td>{{ workload_label(a.workload) }}</td>
-    <td class="cost">{{ money(a.cost_micro) }}</td>
-    <td class="outcome">{% set ok = a.schema_valid or a.outcome not in ("unreachable", "invalid") %}{% if ok %}{{ ui.status("ok", "ok") }}{% else %}{{ ui.status("fail", a.outcome) }}{% endif %}</td>
-    <td class="entities">{% if a.entities_redacted is sameas false %}{{ ui.status("warn", "No: names were not hidden") }}{% elif a.entities_redacted %}Yes{% else %}–{% endif %}</td>
-    <td>{{ ui.tech([("AI task", a.workload), ("Model", a.model), ("Computer", a.instance_id), ("Fields sent", a.fields | join(", ")), ("Fingerprint (SHA-256)", a.body_sha256), ("Tokens", a.tokens_in ~ " in, " ~ a.tokens_out ~ " out"), ("Duration", a.latency_ms ~ " ms")]) }}</td>
+    <td class="cost">{{ decimal(money(a.cost_micro)) }}</td>
+    <td class="outcome">{% set ok = a.schema_valid or a.outcome not in ("unreachable", "invalid") %}{% if ok %}{{ ui.status("ok", t("egress.ok")) }}{% else %}{{ ui.status("fail", a.outcome) }}{% endif %}</td>
+    <td class="entities">{% if a.entities_redacted is sameas false %}{{ ui.status("warn", t("egress.not_hidden")) }}{% elif a.entities_redacted %}{{ t("common.yes") }}{% else %}–{% endif %}</td>
+    <td>{{ ui.tech([(t("action.ai_task"), a.workload), (t("action.model"), a.model), (t("egress.computer"), a.instance_id), (t("egress.fields_sent"), a.fields | join(", ")), (t("egress.fingerprint"), a.body_sha256), (t("egress.tokens"), t("egress.tokens_value", tokens_in=a.tokens_in, tokens_out=a.tokens_out)), (t("egress.duration"), t("scores.ms", n=a.latency_ms))]) }}</td>
   </tr>
   {% else %}
-  <tr><td colspan="8" class="muted">Nothing has left this computer yet.</td></tr>
+  <tr><td colspan="8" class="muted">{{ t("egress.empty") }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
-<p class="row m-0">{% if newer %}<a class="btn btn-sm" href="/egress?page={{ newer }}&workload={{ workload }}&connection={{ connection or '' }}">Newer</a>{% endif %}
-{% if older %}<a class="btn btn-sm" href="/egress?page={{ older }}&workload={{ workload }}&connection={{ connection or '' }}">Older</a>{% endif %}</p>
+<p class="row m-0">{% if newer %}<a class="btn btn-sm" href="/egress?page={{ newer }}&workload={{ workload }}&connection={{ connection or '' }}">{{ t("egress.newer") }}</a>{% endif %}
+{% if older %}<a class="btn btn-sm" href="/egress?page={{ older }}&workload={{ workload }}&connection={{ connection or '' }}">{{ t("actions.older") }}</a>{% endif %}</p>
 </div>
 {% endblock %}

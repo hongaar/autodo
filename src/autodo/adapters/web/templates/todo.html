@@ -1,38 +1,38 @@
 {% extends "base.html" %}
 {% block title %}{{ v.todo.title }}{% endblock %}
-{% block crumbs %}{{ ui.crumbs([("Todos", "/todos")]) }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("todos.title"), "/todos")]) }}{% endblock %}
 {% block content %}
-{% set t = v.todo %}
-<div class="vstack max-w-4xl" data-todo="{{ t.item_id }}" data-state="{{ t.state.value }}">
+{% set todo = v.todo %}
+<div class="vstack max-w-4xl" data-todo="{{ todo.item_id }}" data-state="{{ todo.state.value }}">
 <section class="panel"><div class="panel-body vstack">
-  <p class="m-0"><span class="chip" data-state-chip>{{ t.state.value }}</span>{% if v.overdue %} {{ ui.status("fail", "Overdue") }}{% endif %} <span class="chip">{{ v.scope }}</span>{% if t.source != "user" %} <span class="chip" data-source="{{ t.source }}">from {{ workload_label(t.source) }}</span>{% endif %}</p>
-  <form method="post" action="/todos/{{ t.item_id }}" class="vstack" data-todo-edit>
-    <label class="field-x"><span class="label-text">Title</span><input name="title" class="input wide" maxlength="200" required value="{{ t.title }}"></label>
-    <label class="field-x"><span class="label-text">Due (optional)</span><input name="due" type="date" class="input w-44" value="{{ t.due.isoformat() if t.due else '' }}"></label>
-    {% set f = {"lead_days": t.lead_days if t.due else "", "repeat": t.repeat.unit.value if t.repeat else "", "every": t.repeat.every if t.repeat else 1} %}
+  <p class="m-0"><span class="chip" data-state-chip>{% if todo.state.value == "open" %}{{ t("todos.state.open") }}{% elif todo.state.value == "done" %}{{ t("todos.state.done") }}{% elif todo.state.value == "dismissed" %}{{ t("todos.state.dismissed") }}{% else %}{{ todo.state.value }}{% endif %}</span>{% if v.overdue %} {{ ui.status("fail", t("todos.overdue")) }}{% endif %} <span class="chip">{{ v.scope }}</span>{% if todo.source != "user" %} <span class="chip" data-source="{{ todo.source }}">{{ t("todos.from_source", source=workload_label(todo.source)) }}</span>{% endif %}</p>
+  <form method="post" action="/todos/{{ todo.item_id }}" class="vstack" data-todo-edit>
+    <label class="field-x"><span class="label-text">{{ t("todos.title_label") }}</span><input name="title" class="input wide" maxlength="200" required value="{{ todo.title }}"></label>
+    <label class="field-x"><span class="label-text">{{ t("todos.due_optional") }}</span><input name="due" type="date" class="input w-44" value="{{ todo.due.isoformat() if todo.due else '' }}"></label>
+    {% set f = {"lead_days": todo.lead_days if todo.due else "", "repeat": todo.repeat.unit.value if todo.repeat else "", "every": todo.repeat.every if todo.repeat else 1} %}
     <div class="row items-end flex-wrap">{% include "_todo_timing.html" %}</div>
-    {% if v.comes_up %}<p class="hint m-0" data-comes-up>Reminds you {{ t.lead_days }} day{{ "" if t.lead_days == 1 else "s" }} ahead, on {{ v.comes_up.isoformat() }}.</p>{% endif %}
-    <label class="field-x"><span class="label-text">Notes</span><textarea name="notes" class="textarea wide" rows="3" maxlength="4000">{{ t.notes }}</textarea></label>
-    <div class="row"><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
+    {% if v.comes_up %}<p class="hint m-0" data-comes-up>{{ tn("todo.reminds", todo.lead_days, on=day(v.comes_up)) }}</p>{% endif %}
+    <label class="field-x"><span class="label-text">{{ t("todo.notes") }}</span><textarea name="notes" class="textarea wide" rows="3" maxlength="4000">{{ todo.notes or "" }}</textarea></label>
+    <div class="row"><button type="submit" class="btn btn-primary btn-sm">{{ t("common.save") }}</button></div>
   </form>
   <div class="row">
-    {% if t.state.value == "open" %}
-    <form method="post" action="/todos/{{ t.item_id }}/state"><input type="hidden" name="to" value="done"><button type="submit" class="btn btn-sm" data-done>{{ ui.icon("check") }}Mark done</button></form>
-    <form method="post" action="/todos/{{ t.item_id }}/state"><input type="hidden" name="to" value="dismiss"><button type="submit" class="btn btn-sm btn-ghost" data-dismiss-todo>{{ ui.icon("x") }}Dismiss</button></form>
+    {% if todo.state.value == "open" %}
+    <form method="post" action="/todos/{{ todo.item_id }}/state"><input type="hidden" name="to" value="done"><button type="submit" class="btn btn-sm" data-done>{{ ui.icon("check") }}{{ t("todo.mark_done") }}</button></form>
+    <form method="post" action="/todos/{{ todo.item_id }}/state"><input type="hidden" name="to" value="dismiss"><button type="submit" class="btn btn-sm btn-ghost" data-dismiss-todo>{{ ui.icon("x") }}{{ t("todo.dismiss") }}</button></form>
     {% else %}
-    <form method="post" action="/todos/{{ t.item_id }}/state"><input type="hidden" name="to" value="open"><button type="submit" class="btn btn-sm" data-reopen>Reopen</button></form>
+    <form method="post" action="/todos/{{ todo.item_id }}/state"><input type="hidden" name="to" value="open"><button type="submit" class="btn btn-sm" data-reopen>{{ t("todo.reopen") }}</button></form>
     {% endif %}
   </div>
 </div></section>
 {% for f in v.followed %}
 <section class="panel" data-followed="{{ f.item.id }}"><div class="panel-body vstack">
-  <h2 class="section-title">Follows up</h2>
+  <h2 class="section-title">{{ t("todo.follows_up") }}</h2>
   {% if f.item.kind == "mail" %}
-  <p class="m-0">{{ ui.icon("mail") }} <a href="/mail/{{ f.item.id }}" data-followed-title>{{ f.item.title or "(no subject)" }}</a></p>
+  <p class="m-0">{{ ui.icon("mail") }} <a href="/mail/{{ f.item.id }}" data-followed-title>{{ f.item.title or t("todo.no_subject") }}</a></p>
   <p class="hint m-0">{{ f.sender }}{% if f.sent %} · {{ f.sent }}{% endif %} · {{ f.scope }}</p>
   {% elif f.item.kind == "document" %}
   <p class="m-0">{{ ui.icon("file-text") }} <a href="/documents/{{ f.item.id }}" data-followed-title>{{ f.item.title }}</a> <span class="chip">{{ f.scope }}</span></p>
-  <p class="hint m-0"><span data-followed-type>{{ f.doc_type }}</span>{% if f.sent %} · <span data-followed-date>{{ f.sent }}</span>{% endif %}</p>
+  <p class="hint m-0"><span data-followed-type>{{ doc_type_label(f.doc_type) }}</span>{% if f.sent %} · <span data-followed-date>{{ f.sent }}</span>{% endif %}</p>
   {% elif f.item.kind == "fact" %}
   <p class="m-0">{{ ui.icon("history") }} {% if f.anchor_id %}<a href="/subjects/{{ f.anchor_id }}" data-followed-anchor>{{ f.anchor }}</a>{% else %}<span data-followed-anchor>{{ f.anchor }}</span>{% endif %}: <a href="/items/{{ f.item.id }}" data-followed-title>{{ f.label }}</a>{% if f.value %} <span data-followed-date>{{ f.value }}</span>{% endif %} <span class="chip">{{ f.scope }}</span></p>
   {% else %}

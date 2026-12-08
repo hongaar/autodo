@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import statistics
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from importlib import resources
 from typing import Any
@@ -24,6 +24,8 @@ class EvalCase:
     expect: dict[str, Any]
     known: tuple[KnownValue, ...] = ()
     """Known values the case runs with and without (MSC-008)."""
+    language: str = "en"
+    """The language of the case's input; it runs with that language's sentence (LNG-004)."""
 
 
 EvalSets = Callable[[str], list[EvalCase] | None]
@@ -40,6 +42,7 @@ def packaged_eval_set(workload: str) -> list[EvalCase] | None:
             dict(c["input"]),
             dict(c["expect"]),
             tuple(KnownValue(str(k["label"]), str(k["text"])) for k in c.get("known", [])),
+            str(c.get("language", "en")),
         )
         for c in data["cases"]
     ]
@@ -87,6 +90,7 @@ class CaseScore:
     valid: bool
     correct: bool
     latency_ms: int
+    language: str = "en"
 
 
 def _run_once(
@@ -99,7 +103,13 @@ def _run_once(
 ) -> CaseScore:
     try:
         outcome = gateway.call(
-            workload.name, case.input, actor, only=connection_id, judge=False, known=known
+            workload.name,
+            case.input,
+            actor,
+            only=connection_id,
+            judge=False,
+            known=known,
+            language=case.language,
         )
     except GatewayError:
         return CaseScore(False, False, 0)
@@ -114,13 +124,26 @@ def run_case(
     """One case; with known values it runs hidden and not, and both must match (MSC-008)."""
     first = _run_once(gateway, workload, case, connection_id, actor, case.known)
     if not case.known:
-        return first
+        return replace(first, language=case.language)
     second = _run_once(gateway, workload, case, connection_id, actor, ())
     return CaseScore(
         first.valid and second.valid,
         first.correct and second.correct,
         max(first.latency_ms, second.latency_ms),
+        case.language,
     )
+
+
+def _accuracy(scores: list[CaseScore]) -> int:
+    return round(PER_MILLE * sum(s.correct for s in scores) / len(scores)) if scores else 0
+
+
+def by_language(scores: list[CaseScore]) -> tuple[tuple[str, int], ...]:
+    """Accuracy per language when the cases are in more than one (LNG-004.b)."""
+    languages = sorted({s.language for s in scores})
+    if len(languages) < 2:
+        return ()
+    return tuple((lang, _accuracy([s for s in scores if s.language == lang])) for lang in languages)
 
 
 def score(connection_id: int, workload: str, scores: list[CaseScore], at: datetime) -> EvalResult:
@@ -134,6 +157,7 @@ def score(connection_id: int, workload: str, scores: list[CaseScore], at: dateti
         schema_valid_pm=round(PER_MILLE * sum(s.valid for s in scores) / cases) if cases else 0,
         median_latency_ms=round(statistics.median(latencies)) if latencies else 0,
         at=at,
+        accuracy_by_language=by_language(scores),
     )
 
 

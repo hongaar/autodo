@@ -1,57 +1,57 @@
 {% extends "base.html" %}
 {% block title %}{{ s.subject.name }}{% endblock %}
-{% block crumbs %}{{ ui.crumbs([("People and things", "/subjects")]) }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("subjects.title"), "/subjects")]) }}{% endblock %}
 {% block content %}
 <div class="vstack">
 <section class="panel"><div class="panel-body">
 <dl class="subject facts-list" data-subject="{{ s.subject.item_id }}">
-  <dt>What is it?</dt><dd class="kind">{{ s.subject.kind }}</dd>
-  <dt>Area</dt><dd class="scope">{{ s.scope }}</dd>
-  {% if s.subject.aliases %}<dt>Also known as</dt><dd>{{ s.subject.aliases|join(", ") }}</dd>{% endif %}
-  <dt>Added</dt><dd>{{ actor_label(s.subject.created_by) }}, {{ when(s.subject.created_at) }}</dd>
-  {% if s.subject.merged_into %}<dt>Merged into</dt><dd><a href="/subjects/{{ s.subject.merged_into }}">this person or thing</a></dd>{% endif %}
+  <dt>{{ t("subjects.what_is_it") }}</dt><dd class="kind">{{ s.subject.kind }}</dd>
+  <dt>{{ t("action.area") }}</dt><dd class="scope">{{ s.scope }}</dd>
+  {% if s.subject.aliases %}<dt>{{ t("subject.aliases") }}</dt><dd>{{ s.subject.aliases|join(", ") }}</dd>{% endif %}
+  <dt>{{ t("subject.added") }}</dt><dd>{{ actor_label(s.subject.created_by) }}, {{ when(s.subject.created_at) }}</dd>
+  {% if s.subject.merged_into %}<dt>{{ t("subject.merged_into") }}</dt><dd><a href="/subjects/{{ s.subject.merged_into }}">{{ t("subject.this_one") }}</a></dd>{% endif %}
 </dl>
 </div></section>
 
 <section class="subject-facts panel"><div class="panel-body">
-  <h2 class="section-title">Facts</h2>
+  <h2 class="section-title">{{ t("memory.facts") }}</h2>
   <ul class="rows">
     {% for f in s.facts %}
     <li class="fact" data-item="{{ f.item_id }}" data-key="{{ f.fact_key or '' }}">
-      <div class="row-main"><span class="row-title text">{% if f.fact_key %}<a href="/keys#key-{{ f.fact_key }}" class="fact-key">{{ f.fact_key }}</a>: <span class="value">{{ f.value }}</span>{% if f.text and f.text != f.value %} <span class="font-normal">· {{ f.text }}</span>{% endif %}{% else %}{{ f.text }}{% endif %}{% if f.sensitive %} <span class="tag sensitive chip">{{ ui.icon("lock") }}private</span>{% endif %}</span>
-        <span class="row-meta">{{ source_label(f.source) }} · since {{ when(f.created_at) }}</span></div>
+      <div class="row-main"><span class="row-title text">{% if f.fact_key %}<a href="/keys#key-{{ f.fact_key }}" class="fact-key">{{ f.fact_key }}</a>: <span class="value">{{ f.value }}</span>{% if f.text and f.text != f.value %} <span class="font-normal">· {{ f.text }}</span>{% endif %}{% else %}{{ f.text }}{% endif %}{% if f.sensitive %} <span class="tag sensitive chip">{{ ui.icon("lock") }}{{ t("memory.private") }}</span>{% endif %}</span>
+        <span class="row-meta">{{ source_label(f.source) }} · {{ t("subject.since", when=when(f.created_at)) }}</span></div>
     </li>
     {% else %}
-    <li class="muted">No facts yet.</li>
+    <li class="muted">{{ t("subject.no_facts") }}</li>
     {% endfor %}
   </ul>
   {% if s.history %}
-  <details class="advanced" data-testid="advanced"><summary>{{ ui.icon("chevron-down", "chev") }}Earlier values</summary>
-  <ul class="fact-history advanced-body m-0 list-disc space-y-1 pl-5">{% for f in s.history %}<li>{{ f.fact_key }}: {{ f.value or f.text }} <span class="muted">until replaced, {{ when(f.updated_at) }}</span></li>{% endfor %}</ul></details>
+  <details class="advanced" data-testid="advanced"><summary>{{ ui.icon("chevron-down", "chev") }}{{ t("subject.earlier_values") }}</summary>
+  <ul class="fact-history advanced-body m-0 list-disc space-y-1 pl-5">{% for f in s.history %}<li>{{ f.fact_key }}: {{ f.value or f.text }} <span class="muted">{{ t("subject.until_replaced", when=when(f.updated_at)) }}</span></li>{% endfor %}</ul></details>
   {% endif %}
   <form method="post" action="/subjects/{{ s.subject.item_id }}/facts" class="add-fact row flex-wrap items-end">
-    <label class="field-x grow"><span class="label-text">New fact</span><input name="text" class="input wide" maxlength="1000"></label>
-    <label class="field-x"><span class="label-text">Type (optional, <a href="/keys">which types</a>)</span><select name="key" class="select"><option value="">None</option>{% for k in keys %}<option value="{{ k.name }}">{{ k.name }}</option>{% endfor %}</select></label>
-    <label class="field-x"><span class="label-text">Value</span><input name="value" class="input w-40" maxlength="200"></label>
-    <label class="row pb-2"><input type="checkbox" class="checkbox checkbox-sm" name="sensitive" value="1"> Private</label>
-    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Add fact</button>
+    <label class="field-x grow"><span class="label-text">{{ t("memory.new_fact") }}</span><input name="text" class="input wide" maxlength="1000"></label>
+    <label class="field-x">{% set types_link %}<a href="/keys">{{ t("subject.which_types") }}</a>{% endset %}<span class="label-text">{{ t("subject.type_label", link=types_link) }}</span><select name="key" class="select"><option value="">{{ t("subject.no_type") }}</option>{% for k in keys %}<option value="{{ k.name }}">{{ k.name }}</option>{% endfor %}</select></label>
+    <label class="field-x"><span class="label-text">{{ t("subject.value") }}</span><input name="value" class="input w-40" maxlength="200"></label>
+    <label class="row pb-2"><input type="checkbox" class="checkbox checkbox-sm" name="sensitive" value="1"> {{ t("memory.private_box") }}</label>
+    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("memory.add_fact") }}</button>
   </form>
 </div></section>
 
 {% set here = "/subjects/" ~ s.subject.item_id %}
 {% include "_links.html" %}
 
-{% call ui.advanced(summary="Merge or move") %}
+{% call ui.advanced(summary=t("subject.merge_or_move")) %}
 <section class="subject-change vstack">
   {% if others %}
   <form method="post" action="/subjects/{{ s.subject.item_id }}/merge" class="merge row items-end">
-    <label class="field-x"><span class="label-text">Merge into</span><select name="into" class="select select-sm">{% for o in others %}<option value="{{ o.item_id }}">{{ o.name }} ({{ o.kind }})</option>{% endfor %}</select></label>
-    <button type="submit" class="btn btn-sm">Merge</button>
+    <label class="field-x"><span class="label-text">{{ t("subject.merge_into") }}</span><select name="into" class="select select-sm">{% for o in others %}<option value="{{ o.item_id }}">{{ o.name }} ({{ o.kind }})</option>{% endfor %}</select></label>
+    <button type="submit" class="btn btn-sm">{{ t("subject.merge") }}</button>
   </form>
   {% endif %}
   <form method="post" action="/subjects/{{ s.subject.item_id }}/move" class="move row items-end">
-    <label class="field-x"><span class="label-text">Move to</span><select name="scope_id" class="select select-sm">{{ ui.scope_options(tree, s.subject.scope_id) }}</select></label>
-    <button type="submit" class="btn btn-sm">Move</button>
+    <label class="field-x"><span class="label-text">{{ t("subject.move_to") }}</span><select name="scope_id" class="select select-sm">{{ ui.scope_options(tree, s.subject.scope_id) }}</select></label>
+    <button type="submit" class="btn btn-sm">{{ t("memory.move") }}</button>
   </form>
 </section>
 {% endcall %}

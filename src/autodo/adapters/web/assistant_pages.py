@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from autodo.adapters.web import ui
+from autodo.adapters.web import i18n, ui
 from autodo.adapters.web.app import Viewer, Web
 from autodo.adapters.web.markdown import render
 from autodo.assistant import ActionRefused, InvalidInput
@@ -278,9 +278,9 @@ def routes(app: FastAPI, web: Web) -> None:
             return web.confirm(
                 request,
                 who,
-                "Remove this link?",
-                "The two stay, but are no longer shown as related.",
-                "Remove link",
+                i18n.text("links.remove_title"),
+                i18n.text("links.remove_body"),
+                i18n.text("links.remove_ok"),
                 safe(back_to, "/subjects"),
                 {"back_to": back_to} if back_to else None,
             )
@@ -468,9 +468,8 @@ def routes(app: FastAPI, web: Web) -> None:
         """Messages to start a new chat with, and whether to offer the interview (CHT-014)."""
         if scope_id is None:
             return [], False
-        return ["What needs my attention?", "Summarize this week"], not instance.scopes.charter(
-            scope_id
-        )
+        offered = [i18n.text("chat.suggest_attention"), i18n.text("chat.suggest_week")]
+        return offered, not instance.scopes.charter(scope_id)
 
     def chat_body(who: Viewer, conversation_id: int | None, scope: str) -> dict[str, Any]:
         """What the chat body shows: a conversation, or a new chat in a scope (CHT-008, CHT-009).
@@ -510,15 +509,15 @@ def routes(app: FastAPI, web: Web) -> None:
         }
 
     def history_groups(who: Viewer, q: str) -> list[tuple[str, list[Any]]]:
-        """The user's conversations, newest first, by Today and Earlier (CHT-009)."""
+        """The user's conversations, newest first, by today and earlier (CHT-009)."""
         views = instance.chat.conversations(who.user_name)
         wanted = q.strip().casefold()
         if wanted:
             views = [v for v in views if wanted in v.conversation.title.casefold()]
         today = web.context.clock().date()
-        groups: dict[str, list[Any]] = {"Today": [], "Earlier": []}
+        groups: dict[str, list[Any]] = {"today": [], "earlier": []}
         for v in views:
-            key = "Today" if v.conversation.created_at.date() == today else "Earlier"
+            key = "today" if v.conversation.created_at.date() == today else "earlier"
             groups[key].append(v)
         return [(k, g) for k, g in groups.items() if g]
 

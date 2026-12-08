@@ -201,3 +201,20 @@ def test_a_file_in_no_supported_format(p: Pages) -> None:
     assert response.status_code == 400
     assert "CAMT.053" in response.text and "MT940" in response.text
     assert p.instance.ledger.accounts() == []
+
+
+@pytest.mark.spec("LNG-002.c")
+def test_dutch_formats_on_a_transaction(p: Pages) -> None:
+    p.upload(
+        camt053(Statement(entries=[Entry("-1234.56", "2026-12-08", "Example Shop", ref="NL1")])),
+        p.t.bv,
+    )
+    p.instance.set_language("alex", "nl")
+    (tx,) = [t for t in p.instance.ledger.transactions(p.account_id()) if t.bank_ref == "NL1"]
+    assert tx.amount_minor == -123456
+    page = p.client.get(f"/ledger/transactions/{tx.item_id}").text
+    assert text(one(page, "[data-amount]")) == "€ -1.234,56"
+    assert "8 december 2026" in text(one(page, "main"))
+    p.instance.set_language("alex", "en")
+    english = p.client.get(f"/ledger/transactions/{tx.item_id}").text
+    assert text(one(english, "[data-amount]")) == "EUR -1234.56"

@@ -14,7 +14,7 @@ import contextlib
 import secrets
 import threading
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import FastAPI, Form, Request
@@ -23,7 +23,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo import setup
 from autodo.adapters.setup_token import SetupToken, Verdict
-from autodo.adapters.web.app import Web, logged_in, sentence
+from autodo.adapters.web import i18n
+from autodo.adapters.web.app import LANGUAGE_COOKIE, Web, logged_in, sentence
 from autodo.cloud import CloudRefused
 from autodo.core import auth, vault
 from autodo.core.vault import NewVault
@@ -31,9 +32,10 @@ from autodo.ports.cloud import SignedIn, SignIn, SignInFailed
 from autodo.restore import RestoreFailed, Source
 
 WIZARD_COOKIE = "__Host-autodo_setup"
-SETUP_INVALID = "That setup token is not valid. Use the latest one in the container log."
-SETUP_LOCKED = "Too many wrong setup tokens. Try again later."
-WRONG_GROUP = "That is not the last group of the recovery key. Check the sheet and try again."
+SETUP_INVALID = i18n.text("setup_token.invalid")
+SETUP_LOCKED = i18n.text("setup_token.locked")
+WRONG_GROUP = i18n.text("sheet.wrong_group")
+"""The refusals in English, as imported; the pages look them up per request."""
 STEPS = ("machine", "user", "sheet")
 
 
@@ -43,6 +45,8 @@ class Wizard:
     name: str = ""
     storage: str = ""
     user: str = ""
+    language: str = ""
+    """The language chosen on the first step; empty until then (CFG-001.d)."""
     new: NewVault | None = None
     created: datetime | None = None
     existing: bool = False
@@ -75,7 +79,11 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
     def page(
         request: Request, wizard: Wizard, code: int = 200, message: str | None = None
     ) -> Response:
-        values: dict[str, object] = {"wizard": wizard, "message": message}
+        values: dict[str, object] = {
+            "wizard": wizard,
+            "message": message,
+            "language": wizard.language or web.language(request),
+        }
         if wizard.step == "sheet" and wizard.new is not None:
             values["sheet"] = sheet(wizard.new, wizard.name, wizard.created)
         if wizard.step == "cloud":
@@ -137,9 +145,13 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         gone()
         verdict = token.verify(token_text)
         if verdict is Verdict.LOCKED:
-            return web.render(request, "setup_token.html", 429, message=SETUP_LOCKED)
+            return web.render(
+                request, "setup_token.html", 429, message=i18n.text("setup_token.locked")
+            )
         if verdict is not Verdict.ACCEPTED:
-            return web.render(request, "setup_token.html", 401, message=SETUP_INVALID)
+            return web.render(
+                request, "setup_token.html", 401, message=i18n.text("setup_token.invalid")
+            )
         key = secrets.token_urlsafe(32)
         with lock:
             wizards.clear()  # one wizard at a time
@@ -201,7 +213,7 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         wizard = found[1]
         chosen = instance.cloud.drivers.get(driver)
         if chosen is None:
-            return page(request, wizard, 400, "Choose Proton Drive or Google Drive.")
+            return page(request, wizard, 400, i18n.text("existing.choose_driver"))
         try:
             wizard.sign_in = chosen.start_sign_in()
         except SignInFailed as exc:
@@ -221,7 +233,7 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         except RestoreFailed as exc:
             return page(request, wizard, 400, sentence(str(exc)))
         if vault_id not in vaults:
-            return page(request, wizard, 400, "Pick the autodo data to use.")
+            return page(request, wizard, 400, i18n.text("existing.pick_data"))
         wizard.vault_id = vault_id
         wizard.step = "machine"
         return back_to_start()
@@ -255,11 +267,10 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
             )
             if unlocked.recovery and unlocked.holder is not None and takeover != "on":
                 raise RestoreFailed(
-                    f"{unlocked.holder.machine} made changes last; tick the box to take over "
-                    "the write lease from it"
+                    i18n.text("existing.take_over_box", machine=unlocked.holder.machine)
                 )
             staging = found_source.stage(unlocked, new_password)
-            found_source.commit_fresh(unlocked, staging, wizard.name)
+            found_source.commit_fresh(unlocked, staging, wizard.name, wizard.language or "en")
         except RestoreFailed as exc:
             return page(request, wizard, 400, sentence(str(exc)))
         except CloudRefused as exc:  # pragma: no cover - the driver refused a later call
@@ -279,6 +290,7 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         request: Request,
         name: Annotated[str, Form()] = "",
         storage: Annotated[str, Form()] = "",
+        language: Annotated[str, Form()] = "",
     ) -> Response:
         gone()
         found = step_of(request, "machine")
@@ -286,13 +298,23 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
             return back_to_start()
         wizard = found[1]
         wizard.name, wizard.storage = name, storage
+        wizard.language = language if language in i18n.LANGUAGES else web.language(request)
         try:
             wizard.name = auth.check_instance_name(name)
             setup.storage_folder(instance, storage)
         except (auth.Rejected, setup.SetupRejected) as exc:
             return page(request, wizard, 400, str(exc))
         wizard.step = "unlock" if wizard.existing and wizard.vault_id else "user"
-        return back_to_start()
+        response = back_to_start()
+        response.set_cookie(
+            LANGUAGE_COOKIE,
+            wizard.language,
+            path="/",
+            secure=True,
+            httponly=True,
+            samesite="strict",
+        )
+        return response
 
     @app.post("/setup/user")
     def user(  # pyright: ignore[reportUnusedFunction]
@@ -327,10 +349,10 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         new = wizard.new
         assert new is not None  # noqa: S101 - checked above
         if not vault.group_matches(new.recovery_key, last_group):
-            return page(request, wizard, 400, WRONG_GROUP)
+            return page(request, wizard, 400, i18n.text("sheet.wrong_group"))
         try:
             folder = setup.storage_folder(instance, wizard.storage)
-            setup.commit(instance, new, wizard.name, wizard.user, folder)
+            setup.commit(instance, new, wizard.name, wizard.user, folder, wizard.language or "en")
         except setup.SetupRejected as exc:
             wizard.step = "machine"
             wizard.new = None
@@ -344,9 +366,8 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         token.clear()
         session = instance.sessions.start(wizard.user)
         response = logged_in(session, "/welcome/cloud")
-        response.delete_cookie(
-            WIZARD_COOKIE, path="/", secure=True, httponly=True, samesite="strict"
-        )
+        for cookie in (WIZARD_COOKIE, LANGUAGE_COOKIE):
+            response.delete_cookie(cookie, path="/", secure=True, httponly=True, samesite="strict")
         return response
 
 
@@ -357,7 +378,7 @@ class Sheet:
     groups: tuple[str, ...]
     instance_name: str
     vault_id: str
-    created: str
+    created: date
 
 
 def sheet(new: NewVault, name: str, created: datetime | None) -> Sheet:
@@ -365,9 +386,9 @@ def sheet(new: NewVault, name: str, created: datetime | None) -> Sheet:
         tuple(new.recovery_key.split("-")),
         name,
         new.header.vault_id,
-        (created or datetime.now()).strftime("%Y-%m-%d"),
+        (created or datetime.now()).date(),
     )
 
 
 def sheet_for(recovery_key: str, name: str, vault_id: str, created: datetime) -> Sheet:
-    return Sheet(tuple(recovery_key.split("-")), name, vault_id, created.strftime("%Y-%m-%d"))
+    return Sheet(tuple(recovery_key.split("-")), name, vault_id, created.date())

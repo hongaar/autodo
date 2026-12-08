@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Net worth{% endblock %}
+{% block title %}{{ t("net_worth.title") }}{% endblock %}
 {% macro line_row(l) -%}
 <li class="document-row" data-line="{{ l.name }}" data-kind="{{ l.kind }}"{% if l.stale %} data-stale{% endif %}><div class="row-main">
   {% if l.kind == "account" %}<a class="row-title text-base-content" href="/ledger/accounts/{{ l.id }}" data-source-link>{{ l.name }}</a>{% else %}<a class="row-title text-base-content" href="/net-worth/holdings/{{ l.id }}" data-source-link>{{ l.name }}</a>{% endif %}
   <span class="row-meta"><span class="chip">{{ l.scope }}</span>
   {% if l.kind == "pension" %}
-    {% if l.payout_minor is not none %}<span data-payout>{{ l.currency }} {{ money(l.payout_minor, l.currency) }}</span> a year from <span data-payout-from>{{ l.payout_from.isoformat() }}</span>{% if l.minor is not none %} · capital <span data-capital>{{ l.currency }} {{ money(l.minor, l.currency) }}</span>{% endif %} · as of {{ l.on.isoformat() }}{% else %}<span data-no-value>no value</span>{% endif %}
-  {% elif l.minor is not none %}<span data-value>{{ l.currency }} {{ money(l.minor, l.currency) }}</span> on <span data-on>{{ l.on.isoformat() }}</span>
-  {% else %}<span data-no-value>{{ "no balance" if l.kind == "account" else "no value" }}</span>{% endif %}
-  {% if l.stale %}<span class="chip chip-warn" data-testid="stale">stale</span>{% endif %}
+    {% if l.payout_minor is not none %}{% set payout %}<span data-payout>{{ amount(l.payout_minor, l.currency) }}</span>{% endset %}{% set payout_from %}<span data-payout-from>{{ day(l.payout_from) }}</span>{% endset %}{{ t("net_worth.payout", payout=payout, on=payout_from) }}{% if l.minor is not none %}{% set capital %}<span data-capital>{{ amount(l.minor, l.currency) }}</span>{% endset %}{{ t("net_worth.capital", capital=capital) }}{% endif %}{{ t("net_worth.as_of", on=day(l.on)) }}{% else %}<span data-no-value>{{ t("net_worth.no_value") }}</span>{% endif %}
+  {% elif l.minor is not none %}{% set value %}<span data-value>{{ amount(l.minor, l.currency) }}</span>{% endset %}{% set on %}<span data-on>{{ day(l.on) }}</span>{% endset %}{{ t("net_worth.value_on", value=value, on=on) }}
+  {% else %}<span data-no-value>{% if l.kind == "account" %}{{ t("net_worth.no_balance") }}{% else %}{{ t("net_worth.no_value") }}{% endif %}</span>{% endif %}
+  {% if l.stale %}<span class="chip chip-warn" data-testid="stale">{{ t("net_worth.stale") }}</span>{% endif %}
   {% if l.kind == "account" and l.statement_row is not none %} · <a href="/ledger/statements/{{ l.statement_row }}/file" download data-statement-file>{{ ui.icon("file-text") }}{{ l.filename }}</a>{% endif %}
   </span>
 </div></li>
@@ -21,53 +21,53 @@
 {%- endmacro %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("What you own and what you owe, on a date: bank balances from the ledger, and the values you record for savings, investments, property, loans and pensions. Totals are per currency; with exchange rates switched on, a converted total follows. Pensions are shown apart and not counted.") }}
+{{ ui.page_intro(t("net_worth.intro")) }}
 <form method="get" action="/net-worth" class="row items-end flex-wrap" data-net-worth-filter>
-  <label class="field-x"><span class="label-text">Area</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, page.scope_id, "All areas") }}</select></label>
-  <label class="field-x"><span class="label-text">On</span><input name="on" type="date" class="input w-44" value="{{ page.day.isoformat() }}"></label>
-  <button type="submit" class="btn">{{ ui.icon("search") }}Show</button>
+  <label class="field-x"><span class="label-text">{{ t("net_worth.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, page.scope_id, t("net_worth.all_areas")) }}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("net_worth.on") }}</span><input name="on" type="date" class="input w-44" value="{{ page.day.isoformat() }}"></label>
+  <button type="submit" class="btn">{{ ui.icon("search") }}{{ t("net_worth.show") }}</button>
 </form>
-<p class="muted m-0" data-included>Includes {{ page.included|join(", ") }}.</p>
+<p class="muted m-0" data-included>{{ t("net_worth.includes", areas=page.included|join(", ")) }}</p>
 <section class="panel" data-section="totals"><div class="panel-body vstack">
-  <h2 class="section-title">Net worth on {{ page.day.isoformat() }}</h2>
+  <h2 class="section-title">{{ t("net_worth.on_day", on=day(page.day)) }}</h2>
   {% if page.totals %}
   <ul class="rows">
-    {% for t in page.totals %}
-    <li class="document-row" data-total="{{ t.currency }}"><div class="row-main">
-      <span class="row-title">{{ t.currency }} <span data-net>{{ money(t.net, t.currency) }}</span></span>
-      <span class="row-meta">own <span data-assets>{{ money(t.assets, t.currency) }}</span> · owe <span data-liabilities>{{ money(t.liabilities, t.currency) }}</span></span>
+    {% for total in page.totals %}
+    <li class="document-row" data-total="{{ total.currency }}"><div class="row-main">
+      <span class="row-title">{{ total.currency }} <span data-net>{{ decimal(money(total.net, total.currency)) }}</span></span>
+      {% set own %}<span data-assets>{{ decimal(money(total.assets, total.currency)) }}</span>{% endset %}{% set owe %}<span data-liabilities>{{ decimal(money(total.liabilities, total.currency)) }}</span>{% endset %}<span class="row-meta">{{ t("net_worth.own_owe", own=own, owe=owe) }}</span>
     </div></li>
     {% endfor %}
   </ul>
   {% if page.converted %}{% set c = page.converted %}
   <div class="vstack" data-converted="{{ c.currency }}">
-    <p class="m-0"><span class="row-title">Together in {{ c.currency }} <span data-net>{{ money(c.net, c.currency) }}</span></span> <span class="row-meta">own <span data-assets>{{ money(c.assets, c.currency) }}</span> · owe <span data-liabilities>{{ money(c.liabilities, c.currency) }}</span></span></p>
-    {% if c.rates %}<p class="hint m-0">Converted with {% for r in c.rates %}<span data-rate="{{ r.currency }}">1 EUR = <span data-rate-value>{{ r.rate }}</span> {{ r.currency }} on <span data-rate-on>{{ r.on.isoformat() }}</span> (<span data-rate-source>{{ r.source }}</span>)</span>{{ "; " if not loop.last }}{% endfor %}. <a href="/exchange-rates">Exchange rates</a></p>{% endif %}
+    {% set net %}<span data-net>{{ decimal(money(c.net, c.currency)) }}</span>{% endset %}{% set own %}<span data-assets>{{ decimal(money(c.assets, c.currency)) }}</span>{% endset %}{% set owe %}<span data-liabilities>{{ decimal(money(c.liabilities, c.currency)) }}</span>{% endset %}<p class="m-0"><span class="row-title">{{ t("net_worth.together_in", currency=c.currency, net=net) }}</span> <span class="row-meta">{{ t("net_worth.own_owe", own=own, owe=owe) }}</span></p>
+    {% if c.rates %}{% set rates %}{% for r in c.rates %}{% set value %}<span data-rate-value>{{ number(r.rate) }}</span>{% endset %}{% set on %}<span data-rate-on>{{ day(r.on) }}</span>{% endset %}{% set source %}<span data-rate-source>{{ r.source }}</span>{% endset %}<span data-rate="{{ r.currency }}">{{ t("net_worth.rate", value=value, currency=r.currency, on=on, source=source) }}</span>{{ "; " if not loop.last }}{% endfor %}{% endset %}<p class="hint m-0">{{ t("net_worth.converted_with", rates=rates) }} <a href="/exchange-rates">{{ t("net_worth.exchange_rates") }}</a></p>{% endif %}
   </div>
   {% elif page.unconverted %}
-  <p class="muted m-0" data-no-conversion>No converted total: {% for reason in page.unconverted %}<span data-reason>{{ reason }}</span>{{ "; " if not loop.last }}{% endfor %}. <a href="/exchange-rates">Exchange rates</a></p>
+  {% set reasons %}{% for reason in page.unconverted %}<span data-reason>{{ reason }}</span>{{ "; " if not loop.last }}{% endfor %}{% endset %}<p class="muted m-0" data-no-conversion>{{ t("net_worth.no_conversion", reasons=reasons) }} <a href="/exchange-rates">{{ t("net_worth.exchange_rates") }}</a></p>
   {% endif %}
   {% else %}
-  <p class="muted m-0" data-testid="nothing">Nothing to count yet. Import a bank statement in the ledger, or add what you own or owe below.</p>
+  <p class="muted m-0" data-testid="nothing">{{ t("net_worth.nothing") }}</p>
   {% endif %}
 </div></section>
-{{ section("Bank accounts", "accounts", page.accounts, "No bank accounts here. Import a statement in the ledger.") }}
-{{ section("What you own", "assets", page.assets, "Nothing added yet.") }}
-{{ section("What you owe", "liabilities", page.liabilities, "Nothing added yet.") }}
+{{ section(t("net_worth.accounts"), "accounts", page.accounts, t("net_worth.no_accounts")) }}
+{{ section(t("net_worth.assets"), "assets", page.assets, t("net_worth.nothing_added")) }}
+{{ section(t("net_worth.liabilities"), "liabilities", page.liabilities, t("net_worth.nothing_added")) }}
 <section class="panel" data-section="pensions"><div class="panel-body vstack">
-  <h2 class="section-title">Pensions</h2>
-  <p class="hint m-0">Not counted in the net worth above.</p>
-  {% if page.pensions %}<ul class="rows">{% for l in page.pensions %}{{ line_row(l) }}{% endfor %}</ul>{% else %}<p class="muted m-0">No pensions added yet.</p>{% endif %}
-  {% for currency, minor in page.payouts %}<p class="m-0" data-payout-total="{{ currency }}">Together <span data-payout-sum>{{ currency }} {{ money(minor, currency) }}</span> a year</p>{% endfor %}
+  <h2 class="section-title">{{ t("net_worth.pensions") }}</h2>
+  <p class="hint m-0">{{ t("net_worth.pensions_hint") }}</p>
+  {% if page.pensions %}<ul class="rows">{% for l in page.pensions %}{{ line_row(l) }}{% endfor %}</ul>{% else %}<p class="muted m-0">{{ t("net_worth.no_pensions") }}</p>{% endif %}
+  {% for currency, minor in page.payouts %}<p class="m-0" data-payout-total="{{ currency }}">{% set sum %}<span data-payout-sum>{{ amount(minor, currency) }}</span>{% endset %}{{ t("net_worth.payout_total", sum=sum) }}</p>{% endfor %}
 </div></section>
 <section class="panel" id="add"><div class="panel-body vstack">
-  <h2 class="section-title">Add something you own or owe</h2>
+  <h2 class="section-title">{{ t("net_worth.add_title") }}</h2>
   <form method="post" action="/net-worth" class="row items-end flex-wrap" data-add-holding>
-    <label class="field-x grow"><span class="label-text">Name</span><input name="name" class="input wide" maxlength="120" required placeholder="Savings account, house, mortgage, pension fund"></label>
-    <label class="field-x"><span class="label-text">What is it?</span><select name="kind" class="select w-60" required>{% for k, label in kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
-    <label class="field-x"><span class="label-text">Currency</span><input name="currency" class="input w-24" maxlength="3" value="EUR" required></label>
-    <label class="field-x"><span class="label-text">Area</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(tree, page.scope_id, "Choose an area") }}</select></label>
-    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Add</button>
+    <label class="field-x grow"><span class="label-text">{{ t("net_worth.name") }}</span><input name="name" class="input wide" maxlength="120" required placeholder="{{ t("net_worth.name_placeholder") }}"></label>
+    <label class="field-x"><span class="label-text">{{ t("net_worth.kind") }}</span><select name="kind" class="select w-60" required>{% for k, label in kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+    <label class="field-x"><span class="label-text">{{ t("net_worth.currency") }}</span><input name="currency" class="input w-24" maxlength="3" value="EUR" required></label>
+    <label class="field-x"><span class="label-text">{{ t("net_worth.area") }}</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(tree, page.scope_id, t("net_worth.choose_area")) }}</select></label>
+    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("common.add") }}</button>
   </form>
 </div></section>
 </div>

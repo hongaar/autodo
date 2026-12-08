@@ -1,26 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Who can log in{% endblock %}
+{% block title %}{{ t("users.title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Everyone who can log in to autodo on this computer. Everyone sees the same things; the activity list shows who did what.") }}
+{{ ui.page_intro(t("users.intro")) }}
 <div class="panel table-wrap" tabindex="0">
 <table class="table-x users">
-  <thead><tr><th>Name</th><th>Added</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <thead><tr><th>{{ t("users.name") }}</th><th>{{ t("users.added") }}</th><th><span class="sr-only">{{ t("users.actions") }}</span></th></tr></thead>
   <tbody>
   {% for user in users %}
   <tr class="user-row" data-user="{{ user.name }}">
-    <td class="font-medium">{{ user.name }}{% if user.name == viewer.user_name %} <span class="chip">you</span>{% endif %}</td>
-    <td class="muted">{{ user.created_at.strftime('%Y-%m-%d %H:%M UTC') }} by {{ actor_label(user.created_by) }} <span class="hint">({{ user.created_by }})</span></td>
+    <td class="font-medium">{{ user.name }}{% if user.name == viewer.user_name %} <span class="chip">{{ t("users.you") }}</span>{% endif %}</td>
+    <td class="muted">{{ t("users.added_by", when=day(user.created_at) ~ user.created_at.strftime(" %H:%M UTC"), who=actor_label(user.created_by)) }} <span class="hint">({{ user.created_by }})</span></td>
     <td class="text-right">
       <details class="dropdown dropdown-end inline-block"{% if editing == user.name %} open{% endif %}>
-        <summary class="btn btn-sm btn-ghost">{{ ui.icon("key-round") }}New password</summary>
+        <summary class="btn btn-sm btn-ghost">{{ ui.icon("key-round") }}{{ t("users.new_password") }}</summary>
         <form method="post" action="/users/{{ user.name }}/password" class="dropdown-content z-20 mt-2 flex w-72 flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-3 shadow-lg text-left">
-          <label class="field-x"><span class="label-text">New password for {{ user.name }}</span><input name="password" type="password" autocomplete="new-password" class="input input-sm" required></label>
-          <label class="field-x"><span class="label-text">Again</span><input name="password2" type="password" autocomplete="new-password" class="input input-sm" required></label>
-          <button type="submit" class="btn btn-primary btn-sm">Set password</button>
+          <label class="field-x"><span class="label-text">{{ t("users.new_password_for", name=user.name) }}</span><input name="password" type="password" autocomplete="new-password" class="input input-sm" required></label>
+          <label class="field-x"><span class="label-text">{{ t("users.again") }}</span><input name="password2" type="password" autocomplete="new-password" class="input input-sm" required></label>
+          <button type="submit" class="btn btn-primary btn-sm">{{ t("users.set_password") }}</button>
         </form>
       </details>
-      {{ ui.confirm_form("/users/" ~ user.name ~ "/remove", "Remove", "Remove " ~ user.name ~ "?", user.name ~ " can no longer log in and is logged out everywhere. " ~ note, "Remove " ~ user.name) }}
+      {{ ui.confirm_form("/users/" ~ user.name ~ "/remove", t("common.remove"), t("users.remove_title", name=user.name), t("users.remove_body", name=user.name, note=note), t("users.remove_ok", name=user.name)) }}
     </td>
   </tr>
   {% endfor %}
@@ -29,19 +29,19 @@
 </div>
 
 <section class="panel" id="add"><div class="panel-body">
-  <h2 class="section-title">Add a person</h2>
+  <h2 class="section-title">{{ t("users.add_heading") }}</h2>
   {{ ui.errors_summary(errors) }}
   <form method="post" action="/users" class="add-user vstack">
-    {% call ui.field("username", "new-username", errors.get("username"), label="User name", hint="Lowercase letters, digits or hyphens, for example sam.") %}
+    {% call ui.field("username", "new-username", errors.get("username"), label=t("auth.user_name"), hint=t("users.user_name_hint")) %}
     <input id="new-username" name="username" autocomplete="off" class="input wide" value="{{ form.username if form else '' }}" required{% if errors.get('username') %} aria-invalid="true" aria-describedby="new-username-error"{% endif %}>
     {% endcall %}
-    {% call ui.field("password", "new-password", errors.get("password"), label="Password", hint="At least 12 characters.") %}
+    {% call ui.field("password", "new-password", errors.get("password"), label=t("auth.password"), hint=t("users.password_hint")) %}
     <input id="new-password" name="password" type="password" autocomplete="new-password" class="input wide" required{% if errors.get('password') %} aria-invalid="true" aria-describedby="new-password-error"{% endif %}>
     {% endcall %}
-    {% call ui.field("password2", "new-password2", label="Password again", hint="") %}
+    {% call ui.field("password2", "new-password2", label=t("auth.password_again"), hint="") %}
     <input id="new-password2" name="password2" type="password" autocomplete="new-password" class="input wide" required>
     {% endcall %}
-    <div><button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Add person</button></div>
+    <div><button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("users.add_person") }}</button></div>
   </form>
 </div></section>
 </div>

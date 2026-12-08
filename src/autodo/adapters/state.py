@@ -94,6 +94,8 @@ class InstanceSettings:
     lan: bool = False
     hostnames: tuple[str, ...] = field(default_factory=tuple[str, ...])
     cloud: CloudSettings | None = None
+    language: str = "en"
+    """The instance language, ``en`` or ``nl`` (LNG-001); settings without one mean English."""
     written_by_version: str | None = None
     """The version of the last image that started on this state (REL-007). Readable while the
     vault is locked, so a start can refuse state from a newer version before touching it."""
@@ -104,6 +106,7 @@ class InstanceSettings:
             "storage": {"driver": self.storage.driver, "path": str(self.storage.path)},
             "lan": self.lan,
             "hostnames": list(self.hostnames),
+            "language": self.language,
         }
         if self.cloud is not None:
             body["cloud"] = {"driver": self.cloud.driver, "account": self.cloud.account}
@@ -126,6 +129,7 @@ class InstanceSettings:
                 if cloud
                 else None
             ),
+            language=str(body.get("language") or "en"),
             written_by_version=(
                 str(body["written_by_version"]) if body.get("written_by_version") else None
             ),
