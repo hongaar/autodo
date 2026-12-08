@@ -7,6 +7,11 @@ The roadmap is tracked in GitHub issues, so it can be followed and discussed the
   checklist, and the spikes it needs.
 - **Spikes** (label `spike`): their body says `Part of #n` for the step that needs them.
 - **Backlog**: open issues with status Backlog are accepted ideas that are not scheduled yet.
+- **Backlog ranking** (#149, pinned): the Backlog issues in the order the owner wants them, top first, in the same
+  format as the Todo queue. The coordinator keeps it ranked and adds new Backlog issues, and proposes in its digest
+  what could move to the Todo queue; the owner decides. Issues that leave Backlog drop off on their own (ADR 0016).
+- **Intake**: the owner drops bugs, ideas and feature requests into one cloud session, `autodo intake`, which
+  files, updates or closes issues and tells the coordinator. It writes no code (ADR 0016).
 - **Todo queue** (#133, pinned): the ordered list of what to work on next, top first. Every issue in it has status
   Todo. The coordinator takes the top item, and may reorder the queue to prioritize (ADR 0016). A GitHub Action
   keeps the list and the Todo column of the owner's project board in step both ways, so the owner can reorder by
