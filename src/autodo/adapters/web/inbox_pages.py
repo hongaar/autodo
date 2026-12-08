@@ -70,7 +70,8 @@ def routes(app: FastAPI, web: Web) -> None:
             received = instance.inbox.upload(who.user_name, read, chosen)
         except ScopeRefused as exc:
             return page(request, who, 400, message=sentence(str(exc)))
-        return page(request, who, received=received, **_notice(received))
+        notice, message = _notice(received)
+        return page(request, who, received=received, notice=notice, message=message)
 
     @app.post(f"{PAGE}/default-scope")
     def default_scope(  # pyright: ignore[reportUnusedFunction]
@@ -87,13 +88,11 @@ def routes(app: FastAPI, web: Web) -> None:
         return RedirectResponse(f"{PAGE}#folder", status_code=303)
 
 
-def _notice(received: list[Received]) -> dict[str, object]:
+def _notice(received: list[Received]) -> tuple[str | None, str | None]:
+    """What the page says after an upload: how many files came in, and which were refused."""
     taken = [r for r in received if r.item_id is not None]
     refused = [r for r in received if r.refused is not None]
-    values: dict[str, object] = {}
-    if taken:
-        n = len(taken)
-        values["notice"] = f"{n} {'file was' if n == 1 else 'files were'} received."
-    if refused:
-        values["message"] = " ".join(f"{r.name} was not added: {r.refused}." for r in refused)
-    return values
+    n = len(taken)
+    notice = f"{n} {'file was' if n == 1 else 'files were'} received." if taken else None
+    message = " ".join(f"{r.name} was not added: {r.refused}." for r in refused) or None
+    return notice, message
