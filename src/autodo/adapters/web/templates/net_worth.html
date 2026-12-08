@@ -45,7 +45,7 @@
     {% if c.rates %}{% set rates %}{% for r in c.rates %}{% set value %}<span data-rate-value>{{ number(r.rate) }}</span>{% endset %}{% set on %}<span data-rate-on>{{ day(r.on) }}</span>{% endset %}{% set source %}<span data-rate-source>{{ r.source }}</span>{% endset %}<span data-rate="{{ r.currency }}">{{ t("net_worth.rate", value=value, currency=r.currency, on=on, source=source) }}</span>{{ "; " if not loop.last }}{% endfor %}{% endset %}<p class="hint m-0">{{ t("net_worth.converted_with", rates=rates) }} <a href="/exchange-rates">{{ t("net_worth.exchange_rates") }}</a></p>{% endif %}
   </div>
   {% elif page.unconverted %}
-  {% set reasons %}{% for reason in page.unconverted %}<span data-reason>{{ reason }}</span>{{ "; " if not loop.last }}{% endfor %}{% endset %}<p class="muted m-0" data-no-conversion>{{ t("net_worth.no_conversion", reasons=reasons) }} <a href="/exchange-rates">{{ t("net_worth.exchange_rates") }}</a></p>
+  {% set reasons %}{% for reason in page.unconverted %}<span data-reason>{{ core_text(reason) }}</span>{{ "; " if not loop.last }}{% endfor %}{% endset %}<p class="muted m-0" data-no-conversion>{{ t("net_worth.no_conversion", reasons=reasons) }} <a href="/exchange-rates">{{ t("net_worth.exchange_rates") }}</a></p>
   {% endif %}
   {% else %}
   <p class="muted m-0" data-testid="nothing">{{ t("net_worth.nothing") }}</p>

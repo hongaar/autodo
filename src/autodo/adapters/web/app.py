@@ -22,7 +22,7 @@ from autodo import running_version
 from autodo.adapters.net.hostprobe import SocketHostProbe
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
-from autodo.adapters.web import formats, i18n, ui
+from autodo.adapters.web import core_texts, formats, i18n, ui
 from autodo.adapters.web.security import CallNext, forbidden, security_middleware
 from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import Warning as StatusWarning
@@ -354,6 +354,7 @@ def create_web_app(context: WebContext) -> FastAPI:
     templates.env.globals["app_version"] = running_version()  # pyright: ignore[reportUnknownMemberType]
     ui.install(templates.env)
     formats.install(templates.env)
+    core_texts.install(templates.env)
     templates.env.globals.update(  # pyright: ignore[reportUnknownMemberType]
         t=i18n.t, tn=i18n.tn, js_texts=i18n.js_texts, LANGUAGE_NAMES=i18n.LANGUAGE_NAMES
     )
