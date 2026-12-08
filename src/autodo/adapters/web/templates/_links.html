@@ -1,27 +1,27 @@
 {# The links of an item in both directions (LNK-004); expects ``p`` (an ItemPage) and ``here``. #}
 {% macro href(r) %}{{ '/subjects/' if r.other.kind == 'subject' else '/items/' }}{{ r.other.id }}{% endmacro %}
-{% macro remove(r) %}{{ ui.confirm_form("/links/" ~ r.link.id ~ "/remove", "Remove", "Remove this link?", "The two stay, but are no longer shown as related.", "Remove link", {"back_to": here}, "btn btn-ghost btn-sm") }}{% endmacro %}
+{% macro remove(r) %}{{ ui.confirm_form("/links/" ~ r.link.id ~ "/remove", t("common.remove"), t("links.remove_title"), t("links.remove_body"), t("links.remove_ok"), {"back_to": here}, "btn btn-ghost btn-sm") }}{% endmacro %}
 <section class="links-of panel" id="links"><div class="panel-body">
-  <h2 class="section-title">Related</h2>
-  {% if not p.outgoing and not p.incoming %}<p class="muted m-0">Nothing related yet.</p>{% endif %}
+  <h2 class="section-title">{{ t("links.related") }}</h2>
+  {% if not p.outgoing and not p.incoming %}<p class="muted m-0">{{ t("links.none") }}</p>{% endif %}
   {% for type, rows in p.outgoing.items() %}
   <h3 class="link-type m-0 text-sm font-semibold">{{ type|replace("_", " ")|capitalize }}</h3>
   <ul class="outgoing m-0 list-none p-0" data-type="{{ type }}">{% for r in rows %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow"><a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ r.other_scope }}</span></span>
     {{ remove(r) }}</li>{% endfor %}</ul>
   {% endfor %}
   {% for type, rows in p.incoming.items() %}
-  <h3 class="link-type m-0 text-sm font-semibold">{{ type|replace("_", " ")|capitalize }} this</h3>
+  <h3 class="link-type m-0 text-sm font-semibold">{{ t("links.incoming", type=type|replace("_", " ")|capitalize) }}</h3>
   <ul class="incoming m-0 list-none p-0" data-type="{{ type }}">{% for r in rows %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow"><a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ r.other_scope }}</span></span>
     {{ remove(r) }}</li>{% endfor %}</ul>
   {% endfor %}
   {% if p.proposed %}
-  <h3 class="m-0 text-sm font-semibold">Suggested by the assistant</h3>
-  <ul class="proposed-links m-0 list-none p-0">{% for r in p.proposed %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow">{{ r.link.type|replace("_", " ")|capitalize }}: <a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ r.other_scope }}, {{ ratio(r.link.confidence_pm) }} sure</span></span>
-    <form method="post" action="/links/{{ r.link.id }}/confirm" class="inline"><input type="hidden" name="back_to" value="{{ here }}"><button type="submit" class="btn btn-primary btn-sm">Confirm</button></form>
+  <h3 class="m-0 text-sm font-semibold">{{ t("links.suggested") }}</h3>
+  <ul class="proposed-links m-0 list-none p-0">{% for r in p.proposed %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow">{{ r.link.type|replace("_", " ")|capitalize }}: <a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ t("links.scope_sure", scope=r.other_scope, ratio=number(ratio(r.link.confidence_pm))) }}</span></span>
+    <form method="post" action="/links/{{ r.link.id }}/confirm" class="inline"><input type="hidden" name="back_to" value="{{ here }}"><button type="submit" class="btn btn-primary btn-sm">{{ t("links.confirm") }}</button></form>
     {{ remove(r) }}</li>{% endfor %}</ul>
   {% endif %}
 </div></section>
 <section class="item-actions panel"><div class="panel-body">
-  <h2 class="section-title">What the assistant did with it</h2>
-  {% for a in p.actions %}{% if loop.first %}<ul class="m-0 list-disc space-y-1 pl-5">{% endif %}<li><a href="/actions/{{ a.id }}">{{ tool_label(a.tool) }}</a> {{ state_label(a.state)|lower }} <span class="muted">{{ when(a.created_at) }}, {{ actor_label(a.actor) }}</span></li>{% if loop.last %}</ul>{% endif %}{% else %}<p class="muted m-0">Nothing yet.</p>{% endfor %}
+  <h2 class="section-title">{{ t("links.did_with_it") }}</h2>
+  {% for a in p.actions %}{% if loop.first %}<ul class="m-0 list-disc space-y-1 pl-5">{% endif %}<li><a href="/actions/{{ a.id }}">{{ tool_label(a.tool) }}</a> {{ state_label(a.state)|lower }} <span class="muted">{{ when(a.created_at) }}, {{ actor_label(a.actor) }}</span></li>{% if loop.last %}</ul>{% endif %}{% else %}<p class="muted m-0">{{ t("assistant.nothing_yet") }}</p>{% endfor %}
 </div></section>

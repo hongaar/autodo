@@ -1,19 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Set up: updates{% endblock %}
+{% block title %}{{ t("welcome_updates.title") }}{% endblock %}
 {% block content %}
 <div class="vstack" data-step="updates">
 <section id="updates" class="panel"><div class="panel-body vstack">
-  <h2 class="section-title">Hear about new releases</h2>
-  <p class="m-0">autodo can ask {{ host }} once a day which version is newest, and tell you on Home when a newer one is out. It sends nothing about you, this computer or your data, and never installs anything itself: you upgrade with <code>autodo upgrade</code> when it suits you.</p>
+  <h2 class="section-title">{{ t("welcome_updates.heading") }}</h2>
+  {% set upgrade %}<code>{{ "autodo upgrade" }}</code>{% endset %}
+  <p class="m-0">{{ t("welcome_updates.intro", host=host, command=upgrade) }}</p>
   <form method="post" action="/welcome/updates" class="vstack" data-testid="release-check-answer">
     <fieldset class="vstack">
-      <legend class="label-text">Check for new releases</legend>
-      <label class="row"><input type="radio" class="radio" name="check" value="on" checked data-choice="on"><span>Keep on</span></label>
-      <label class="row"><input type="radio" class="radio" name="check" value="off" data-choice="off"><span>Turn off</span></label>
+      <legend class="label-text">{{ t("welcome_updates.legend") }}</legend>
+      <label class="row"><input type="radio" class="radio" name="check" value="on" checked data-choice="on"><span>{{ t("welcome_updates.keep_on") }}</span></label>
+      <label class="row"><input type="radio" class="radio" name="check" value="off" data-choice="off"><span>{{ t("welcome_updates.turn_off") }}</span></label>
     </fieldset>
-    <div><button type="submit" class="btn btn-primary">Continue</button></div>
+    <div><button type="submit" class="btn btn-primary">{{ t("common.continue") }}</button></div>
   </form>
-  <p class="hint m-0">You can change this later under Settings › Name and home network.</p>
+  <p class="hint m-0">{{ t("welcome_updates.change_later") }}</p>
 </div></section>
 </div>
 {% endblock %}

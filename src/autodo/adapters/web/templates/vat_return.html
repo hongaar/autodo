@@ -1,43 +1,43 @@
 {% extends "base.html" %}
-{% block title %}VAT return{% endblock %}
-{% block crumbs %}{{ ui.crumbs([("Ledger", "/ledger")]) }}{% endblock %}
+{% block title %}{{ t("vat_return.title") }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("vat_return.ledger"), "/ledger")]) }}{% endblock %}
 {% block content %}
 <div class="vstack max-w-5xl">
-{{ ui.page_intro("The VAT (BTW) return of an area, prepared from its invoices, receipts and bank transactions, with an explanation of every box. An area files returns when it enables the vat module on its own page; its sub-areas count along.") }}
-<p class="m-0" data-not-filed>{{ ui.icon("info") }}autodo prepares this return; it does not file it. Check it, then enter the whole-euro figures in the return yourself or hand the CSV to your administrator.</p>
+{{ ui.page_intro(t("vat_return.intro")) }}
+<p class="m-0" data-not-filed>{{ ui.icon("info") }}{{ t("vat_return.not_filed") }}</p>
 {% if not filers %}
-{{ ui.empty("file-text", "No area files VAT returns yet", "Enable the vat module on an area's page to prepare its returns here.") }}
+{{ ui.empty("file-text", t("vat_return.no_filers"), t("vat_return.no_filers_hint")) }}
 {% else %}
 <form method="get" action="/ledger/vat" class="row items-end flex-wrap" data-vat-choose>
-  <label class="field-x"><span class="label-text">Area</span><select name="scope" class="select w-60">{% for f in filers %}<option value="{{ f.scope.id }}"{% if f.scope.id == filer.scope.id %} selected{% endif %}>{{ f.scope.name }}</option>{% endfor %}</select></label>
-  <label class="field-x"><span class="label-text">Period</span><select name="period" class="select w-60">{% for p in periods %}<option value="{{ p.key }}"{% if p.key == prepared.period.key %} selected{% endif %}>{{ p.label }}</option>{% endfor %}</select></label>
-  <button type="submit" class="btn">{{ ui.icon("search") }}Show</button>
+  <label class="field-x"><span class="label-text">{{ t("vat_return.area") }}</span><select name="scope" class="select w-60">{% for f in filers %}<option value="{{ f.scope.id }}"{% if f.scope.id == filer.scope.id %} selected{% endif %}>{{ f.scope.name }}</option>{% endfor %}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("vat_return.period") }}</span><select name="period" class="select w-60">{% for p in periods %}<option value="{{ p.key }}"{% if p.key == prepared.period.key %} selected{% endif %}>{{ p.label }}</option>{% endfor %}</select></label>
+  <button type="submit" class="btn">{{ ui.icon("search") }}{{ t("vat_return.show") }}</button>
 </form>
 {% set r = prepared.result %}
 <section class="panel" data-vat-return="{{ prepared.period.key }}"><div class="panel-body vstack">
   <div class="row items-center justify-between flex-wrap">
     <h2 class="section-title m-0">{{ filer.scope.name }}, {{ prepared.period.label }}</h2>
     <div class="row items-center">
-      {% if prepared.incomplete %}<span class="chip" data-incomplete>incomplete</span>{% else %}<span class="chip" data-complete>complete</span>{% endif %}
-      <a class="btn btn-sm" href="/ledger/vat.csv?scope={{ filer.scope.id }}&period={{ prepared.period.key }}" download data-vat-csv>{{ ui.icon("file-text") }}CSV</a>
+      {% if prepared.incomplete %}<span class="chip" data-incomplete>{{ t("vat_return.incomplete") }}</span>{% else %}<span class="chip" data-complete>{{ t("vat_return.complete") }}</span>{% endif %}
+      <a class="btn btn-sm" href="/ledger/vat.csv?scope={{ filer.scope.id }}&period={{ prepared.period.key }}" download data-vat-csv>{{ ui.icon("file-text") }}{{ t("vat_return.csv") }}</a>
     </div>
   </div>
-  <p class="muted m-0" data-covers>Covers {{ filer.covered|map(attribute="name")|join(", ") }}. Invoices and receipts count in the period of their date.</p>
+  <p class="muted m-0" data-covers>{{ t("vat_return.covers", areas=filer.covered|map(attribute="name")|join(", ")) }}</p>
   <ul class="rows">
     {% for code in codes %}{% set b = r[code] %}
     <li class="document-row" data-box="{{ code }}"><div class="row-main vstack">
       <div class="row items-baseline justify-between flex-wrap">
         <span class="row-title"><strong>{{ code }}</strong> {{ b.label }}</span>
-        <span class="row-meta">{% if b.net_whole is not none %}net <span data-box-net>{{ b.net_whole }}</span>{% endif %}{% if b.net_whole is not none and b.vat_whole is not none %} · {% endif %}{% if b.vat_whole is not none %}VAT <span data-box-vat>{{ b.vat_whole }}</span>{% endif %}</span>
+        <span class="row-meta">{% if b.net_whole is not none %}{% set net %}<span data-box-net>{{ number(b.net_whole) }}</span>{% endset %}{{ t("vat.net", amount=net) }}{% endif %}{% if b.net_whole is not none and b.vat_whole is not none %} · {% endif %}{% if b.vat_whole is not none %}{% set vat %}<span data-box-vat>{{ number(b.vat_whole) }}</span>{% endset %}{{ t("vat.vat", amount=vat) }}{% endif %}</span>
       </div>
-      <details data-explain="{{ code }}"><summary class="muted">Why</summary><div class="vstack">
-        <p class="m-0" data-explain-what>{{ code }} covers {{ b.label[:1]|lower }}{{ b.label[1:] }}.</p>
+      <details data-explain="{{ code }}"><summary class="muted">{{ t("vat_return.why") }}</summary><div class="vstack">
+        <p class="m-0" data-explain-what>{{ t("vat_return.box_covers", code=code, label=b.label[:1]|lower ~ b.label[1:]) }}</p>
         {% for c in b.contributions %}
-        <p class="m-0" data-contribution{% if c.document %}="{{ c.document.item_id }}"{% endif %}>{% if c.document %}{{ c.document.doc_date.isoformat() }} <a href="/documents/{{ c.document.item_id }}">{{ c.document.title }}</a>{% if c.document.counterparty %}, {{ c.document.counterparty }}{% endif %}{% if c.rate_bp is not none %}, {{ rate_text(c.rate_bp) }}{% endif %}: {% endif %}{% if code in turnover %}net <span data-contribution-net>{{ vat_money(c.net) }}</span>{% if code in due %}, {% endif %}{% endif %}{% if code not in turnover or code in due %}VAT <span data-contribution-vat>{{ vat_money(c.vat) }}</span>{% endif %}{% if c.computation %} <span class="muted" data-computation>({{ c.computation }})</span>{% endif %}{% if c.note %} <span class="muted" data-contribution-note>{{ c.note }}</span>{% endif %}</p>
+        <p class="m-0" data-contribution{% if c.document %}="{{ c.document.item_id }}"{% endif %}>{% if c.document %}{{ day(c.document.doc_date) }} <a href="/documents/{{ c.document.item_id }}">{{ c.document.title }}</a>{% if c.document.counterparty %}, {{ c.document.counterparty }}{% endif %}{% if c.rate_bp is not none %}, {{ number(rate_text(c.rate_bp)) }}{% endif %}: {% endif %}{% if code in turnover %}{% set net %}<span data-contribution-net>{{ decimal(vat_money(c.net)) }}</span>{% endset %}{{ t("vat.net", amount=net) }}{% if code in due %}, {% endif %}{% endif %}{% if code not in turnover or code in due %}{% set vat %}<span data-contribution-vat>{{ decimal(vat_money(c.vat)) }}</span>{% endset %}{{ t("vat.vat", amount=vat) }}{% endif %}{% if c.computation %} <span class="muted" data-computation>({{ c.computation }})</span>{% endif %}{% if c.note %} <span class="muted" data-contribution-note>{{ c.note }}</span>{% endif %}</p>
         {% endfor %}
-        {% if code in turnover or code == "5b" %}<p class="m-0 muted" data-exact>Exact: {% if b.net is not none %}net {{ vat_money(b.net) }}{% endif %}{% if b.net is not none and b.vat is not none %}, {% endif %}{% if b.vat is not none %}VAT {{ vat_money(b.vat) }}{% endif %}.</p>{% endif %}
-        {% for line in b.rounding %}<p class="m-0 muted" data-rounding>{{ line|capitalize }}, in your favour.</p>{% endfor %}
-        {% if code == "5a" %}<p class="m-0 muted">The sum of the whole-euro VAT of 1a to 4b.</p>{% endif %}
+        {% if code in turnover or code == "5b" %}<p class="m-0 muted" data-exact>{% set exact %}{% if b.net is not none %}{{ t("vat.net", amount=decimal(vat_money(b.net))) }}{% endif %}{% if b.net is not none and b.vat is not none %}, {% endif %}{% if b.vat is not none %}{{ t("vat.vat", amount=decimal(vat_money(b.vat))) }}{% endif %}{% endset %}{{ t("vat_return.exact", amounts=exact) }}</p>{% endif %}
+        {% for line in b.rounding %}<p class="m-0 muted" data-rounding>{{ t("vat_return.rounding", line=line|capitalize) }}</p>{% endfor %}
+        {% if code == "5a" %}<p class="m-0 muted">{{ t("vat_return.sum_5a") }}</p>{% endif %}
         {% if b.note %}<p class="m-0" data-box-note>{{ b.note }}</p>{% endif %}
       </div></details>
     </div></li>
@@ -46,42 +46,42 @@
 </div></section>
 {% if prepared.attention %}
 <section class="panel" data-attention><div class="panel-body vstack">
-  <h2 class="section-title m-0">Needs attention</h2>
-  <p class="muted m-0">These invoices and receipts are not counted until they are fixed.</p>
+  <h2 class="section-title m-0">{{ t("vat_return.attention") }}</h2>
+  <p class="muted m-0">{{ t("vat_return.attention_hint") }}</p>
   <ul class="rows">
     {% for a in prepared.attention %}<li class="document-row" data-attention-item="{{ a.document.item_id }}"><div class="row-main"><a class="row-title text-base-content" href="/documents/{{ a.document.item_id }}">{{ a.document.title }}</a><span class="row-meta" data-attention-reason>{{ a.reason|capitalize }}</span></div></li>{% endfor %}
   </ul>
 </div></section>
 {% endif %}
 <section class="panel" data-unlinked><div class="panel-body vstack">
-  <h2 class="section-title m-0">Payments without an invoice or receipt</h2>
+  <h2 class="section-title m-0">{{ t("vat_return.unlinked") }}</h2>
   {% if prepared.unlinked %}
-  <p class="muted m-0">Bank transactions of the period that pay no invoice or receipt. Bank costs and private payments have no document; for the others, file the invoice or <a href="/ledger/reconcile?scope={{ filer.scope.id }}">match it</a>.</p>
+  {% set link %}<a href="/ledger/reconcile?scope={{ filer.scope.id }}">{{ t("vat_return.match_it") }}</a>{% endset %}<p class="muted m-0">{{ t("vat_return.unlinked_hint", link=link) }}</p>
   <ul class="rows">
-    {% for t in prepared.unlinked %}<li class="document-row" data-unlinked-item="{{ t.item_id }}"><div class="row-main"><a class="row-title text-base-content" href="/ledger/transactions/{{ t.item_id }}">{{ t.counterparty or t.description }}</a><span class="row-meta">{{ t.booked.isoformat() }} · {{ t.currency }} <span data-unlinked-amount>{{ money(t.amount_minor, t.currency) }}</span></span></div></li>{% endfor %}
+    {% for tx in prepared.unlinked %}<li class="document-row" data-unlinked-item="{{ tx.item_id }}"><div class="row-main"><a class="row-title text-base-content" href="/ledger/transactions/{{ tx.item_id }}">{{ tx.counterparty or tx.description }}</a><span class="row-meta">{{ day(tx.booked) }} · {{ tx.currency }} <span data-unlinked-amount>{{ decimal(money(tx.amount_minor, tx.currency)) }}</span></span></div></li>{% endfor %}
   </ul>
-  {% else %}<p class="muted m-0" data-no-unlinked>Every bank transaction of the period pays an invoice or receipt.</p>{% endif %}
+  {% else %}<p class="muted m-0" data-no-unlinked>{{ t("vat_return.no_unlinked") }}</p>{% endif %}
 </div></section>
 <section class="panel"><div class="panel-body vstack">
-  <h2 class="section-title m-0">Entries for {{ prepared.period.label }}</h2>
+  <h2 class="section-title m-0">{{ t("vat_return.entries", period=prepared.period.label) }}</h2>
   <form method="post" action="/ledger/vat/entries" class="row items-end flex-wrap" data-entry="1d">
     <input type="hidden" name="scope" value="{{ filer.scope.id }}"><input type="hidden" name="period" value="{{ prepared.period.key }}"><input type="hidden" name="box" value="1d">
-    <label class="field-x"><span class="label-text">Private use (1d), net</span><input name="net" class="input w-32" inputmode="decimal" required></label>
-    <label class="field-x"><span class="label-text">VAT</span><input name="vat" class="input w-32" inputmode="decimal" required></label>
-    <button type="submit" class="btn btn-sm">Save</button>
+    <label class="field-x"><span class="label-text">{{ t("vat_return.private_use") }}</span><input name="net" class="input w-32" inputmode="decimal" required></label>
+    <label class="field-x"><span class="label-text">{{ t("vat_return.vat") }}</span><input name="vat" class="input w-32" inputmode="decimal" required></label>
+    <button type="submit" class="btn btn-sm">{{ t("common.save") }}</button>
   </form>
   <form method="post" action="/ledger/vat/entries" class="row items-end flex-wrap" data-entry="5d">
     <input type="hidden" name="scope" value="{{ filer.scope.id }}"><input type="hidden" name="period" value="{{ prepared.period.key }}"><input type="hidden" name="box" value="5d">
-    <label class="field-x"><span class="label-text">Small business scheme reduction (5d)</span><input name="vat" class="input w-32" inputmode="decimal" required></label>
-    <button type="submit" class="btn btn-sm">Save</button>
+    <label class="field-x"><span class="label-text">{{ t("vat_return.kor") }}</span><input name="vat" class="input w-32" inputmode="decimal" required></label>
+    <button type="submit" class="btn btn-sm">{{ t("common.save") }}</button>
   </form>
-  <p class="hint m-0">autodo doesn't work out whether the small business scheme applies; a reduction is capped at 5c. The latest entry counts.</p>
+  <p class="hint m-0">{{ t("vat_return.kor_hint") }}</p>
 </div></section>
 <section class="panel"><div class="panel-body">
   <form method="post" action="/ledger/vat/period" class="row items-end" data-vat-length>
     <input type="hidden" name="scope" value="{{ filer.scope.id }}">
-    <label class="field-x"><span class="label-text">{{ filer.scope.name }} files per</span><select name="length" class="select w-44">{% for l in lengths %}<option value="{{ l }}"{% if l == filer.length.value %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
-    <button type="submit" class="btn btn-sm">Save</button>
+    <label class="field-x"><span class="label-text">{{ t("vat_return.files_per", area=filer.scope.name) }}</span><select name="length" class="select w-44">{% for l in lengths %}<option value="{{ l }}"{% if l == filer.length.value %} selected{% endif %}>{% if l == "month" %}{{ t("vat_return.length.month") }}{% elif l == "quarter" %}{{ t("vat_return.length.quarter") }}{% elif l == "year" %}{{ t("vat_return.length.year") }}{% else %}{{ l }}{% endif %}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn btn-sm">{{ t("common.save") }}</button>
   </form>
 </div></section>
 {% endif %}

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Name and home network{% endblock %}
+{% block title %}{{ t("settings.title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
 {{ ui.errors_summary(errors) }}
 <section id="instance" class="panel"><div class="panel-body">
-  <h2 class="section-title">This computer</h2>
+  <h2 class="section-title">{{ t("settings.this_computer") }}</h2>
   <form method="post" action="/settings/instance" class="vstack">
     {% call ui.field("instance_name", "instance-name", errors.get("name")) %}
     <input id="instance-name" name="name" class="input wide" value="{{ name_input or viewer.instance_name }}" maxlength="64" required aria-describedby="instance-name-hint">
@@ -13,63 +13,67 @@
     <p id="language-hint" class="muted m-0 hint">{{ t("language.hint") }}</p>
     {% if errors.get("language") %}<p class="text-error m-0" role="alert">{{ errors.get("language") }}</p>{% endif %}
     {% call ui.field("lan", "lan") %}
-    <label class="row"><input id="lan" type="checkbox" class="toggle toggle-primary" name="lan"{% if settings.lan %} checked{% endif %}><span>Allow phones and laptops on my home network</span></label>
+    <label class="row"><input id="lan" type="checkbox" class="toggle toggle-primary" name="lan"{% if settings.lan %} checked{% endif %}><span>{{ t("settings.lan") }}</span></label>
     {% endcall %}
     {% call ui.advanced(1 if hostnames else 0, open=("hostnames" in errors)) %}
       {% call ui.field("hostnames", "hostnames", errors.get("hostnames")) %}
       <textarea id="hostnames" name="hostnames" rows="3" class="textarea wide">{{ hostnames }}</textarea>
       {% endcall %}
     {% endcall %}
-    <div><button type="submit" class="btn btn-primary">Save</button></div>
+    <div><button type="submit" class="btn btn-primary">{{ t("common.save") }}</button></div>
   </form>
-  {{ ui.tech([("Instance id", settings.instance_id)]) }}
+  {{ ui.tech([(t("settings.instance_id"), settings.instance_id)]) }}
 </div></section>
 
 <section id="updates" class="panel" data-release-check data-enabled="{{ 'true' if release_enabled else 'false' }}"><div class="panel-body vstack">
-  <h2 class="section-title">Updates</h2>
-  <p class="muted m-0">While on, autodo asks {{ release_host }} once a day, and when it starts, which version is newest, and tells everyone on Home when a newer one is out. It sends nothing about you, this computer or your data, and never installs anything: you upgrade with <code>autodo upgrade</code>.</p>
+  <h2 class="section-title">{{ t("settings.updates") }}</h2>
+  {% set upgrade %}<code>{{ "autodo upgrade" }}</code>{% endset %}
+  <p class="muted m-0">{{ t("settings.updates_intro", host=release_host, command=upgrade) }}</p>
   <div class="row items-center flex-wrap">
-    {% if release_enabled %}{{ ui.status("ok", "On") }}{% else %}{{ ui.status("none", "Off") }}{% endif %}
-    <form method="post" action="/settings/updates" class="inline" data-testid="release-switch"><input type="hidden" name="enabled" value="{{ '' if release_enabled else 'on' }}"><button type="submit" class="btn btn-sm" aria-pressed="{{ 'true' if release_enabled else 'false' }}">{{ ui.icon("power") }}{{ "Switch off" if release_enabled else "Switch on" }}</button></form>
-    {% if release_enabled and not release_unreleased %}<form method="post" action="/settings/updates/check" class="inline" data-testid="release-check-now"><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}Check now</button></form>{% endif %}
+    {% if release_enabled %}{{ ui.status("ok", t("common.on")) }}{% else %}{{ ui.status("none", t("common.off")) }}{% endif %}
+    <form method="post" action="/settings/updates" class="inline" data-testid="release-switch"><input type="hidden" name="enabled" value="{{ '' if release_enabled else 'on' }}"><button type="submit" class="btn btn-sm" aria-pressed="{{ 'true' if release_enabled else 'false' }}">{{ ui.icon("power") }}{{ t("settings.switch_off") if release_enabled else t("settings.switch_on") }}</button></form>
+    {% if release_enabled and not release_unreleased %}<form method="post" action="/settings/updates/check" class="inline" data-testid="release-check-now"><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}{{ t("settings.check_now") }}</button></form>{% endif %}
   </div>
-  <p class="m-0" data-release-version>This is autodo {{ app_version }}.</p>
+  <p class="m-0" data-release-version>{{ t("settings.this_is", version=app_version) }}</p>
   {% if release_enabled %}
     {% if release_unreleased %}<p class="muted m-0" data-release-outcome="unreleased">{{ release_unreleased_reason }}</p>
-    {% elif not release_result.checked_at %}<p class="muted m-0" data-release-outcome="never">Not checked yet.</p>
+    {% elif not release_result.checked_at %}<p class="muted m-0" data-release-outcome="never">{{ t("settings.not_checked") }}</p>
     {% else %}
-      {% if not release_result.ok %}<p class="m-0" data-release-outcome="failed">{{ ui.status("fail", "Failed") }} The last check, {{ when(release_result.checked_at) }}, failed: <span data-reason>{{ release_result.reason }}</span></p>{% endif %}
-      {% if release_result.available %}<p class="m-0" data-release-available="{{ release_result.available }}">autodo {{ release_result.available }} is available. <a href="{{ release_result.changelog }}" rel="noopener">What changed</a></p>
-      {% elif release_result.ok %}<p class="m-0" data-release-outcome="up-to-date">{{ ui.status("ok", "Up to date") }} as of {{ when(release_result.checked_at) }}</p>{% endif %}
-      {% if release_result.ok and release_result.available %}<p class="muted m-0" data-release-outcome="ok">Checked {{ when(release_result.checked_at) }}.</p>{% endif %}
+      {% if not release_result.ok %}<p class="m-0" data-release-outcome="failed">{{ ui.status("fail", t("settings.failed")) }} {{ t("settings.last_check_failed", when=when(release_result.checked_at)) }} <span data-reason>{{ release_result.reason }}</span></p>{% endif %}
+      {% if release_result.available %}<p class="m-0" data-release-available="{{ release_result.available }}">{{ t("settings.available", version=release_result.available) }} <a href="{{ release_result.changelog }}" rel="noopener">{{ t("settings.what_changed") }}</a></p>
+      {% elif release_result.ok %}<p class="m-0" data-release-outcome="up-to-date">{{ ui.status("ok", t("settings.up_to_date")) }} {{ t("settings.as_of", when=when(release_result.checked_at)) }}</p>{% endif %}
+      {% if release_result.ok and release_result.available %}<p class="muted m-0" data-release-outcome="ok">{{ t("settings.checked", when=when(release_result.checked_at)) }}</p>{% endif %}
     {% endif %}
-  {% elif not release_answered %}<p class="muted m-0" data-release-outcome="unanswered">Nothing has been sent: no one has switched it on yet.</p>
+  {% elif not release_answered %}<p class="muted m-0" data-release-outcome="unanswered">{{ t("settings.nothing_sent") }}</p>
   {% endif %}
   <form method="post" action="/settings/updates/channel" class="row items-end flex-wrap" data-release-channel="{{ release_channel }}">
-    <label class="field-x"><span class="label-text">Follow</span><select name="channel" class="select w-56">
-      <option value="stable"{% if release_channel == "stable" %} selected{% endif %}>Stable releases</option>
-      <option value="next"{% if release_channel == "next" %} selected{% endif %}>Release candidates (next)</option>
+    <label class="field-x"><span class="label-text">{{ t("settings.follow") }}</span><select name="channel" class="select w-56">
+      <option value="stable"{% if release_channel == "stable" %} selected{% endif %}>{{ t("settings.stable") }}</option>
+      <option value="next"{% if release_channel == "next" %} selected{% endif %}>{{ t("settings.next") }}</option>
     </select></label>
-    <button type="submit" class="btn">{{ ui.icon("check") }}Save</button>
+    <button type="submit" class="btn">{{ ui.icon("check") }}{{ t("common.save") }}</button>
   </form>
-  <p class="hint m-0">This only chooses what autodo tells you about. <code>autodo upgrade</code> follows the channel you installed with; to switch it, see <a href="https://autodo.now/install/" rel="noopener">the install page</a>.</p>
-  {{ ui.tech([("Address", release_host), ("Credentials", "none"), ("Default channel", release_default_channel)]) }}
+  {% set install_page %}<a href="https://autodo.now/install/" rel="noopener">{{ t("settings.install_page") }}</a>{% endset %}
+  <p class="hint m-0">{{ t("settings.channel_hint", command=upgrade, link=install_page) }}</p>
+  {{ ui.tech([(t("settings.address"), release_host), (t("settings.credentials"), t("common.none")), (t("settings.default_channel"), release_default_channel)]) }}
 </div></section>
 
 <section id="storage" class="panel"><div class="panel-body">
-  <h2 class="section-title">Where your data is kept</h2>
-  <p class="muted m-0">Everything is stored encrypted in this computer's autodo volume, and only this computer writes to it. An encrypted copy can be kept in your <a href="/settings/cloud">cloud storage</a>.</p>
-  <details class="tech" data-testid="tech"><summary>Technical details</summary>
+  <h2 class="section-title">{{ t("settings.storage") }}</h2>
+  {% set cloud_link %}<a href="/settings/cloud">{{ t("settings.cloud_storage_link") }}</a>{% endset %}
+  <p class="muted m-0">{{ t("settings.storage_intro", link=cloud_link) }}</p>
+  <details class="tech" data-testid="tech"><summary>{{ t("settings.technical_details") }}</summary>
   <dl class="tech-body">
-    <dt>Driver</dt><dd class="storage-driver" data-testid="storage-driver">{{ storage.driver }}</dd>
-    <dt>Folder</dt><dd class="storage-folder"><code>{{ storage.describe() }}</code></dd>
-    <dt>Write lease</dt><dd class="lease">{{ lease }}</dd>
+    <dt>{{ t("settings.driver") }}</dt><dd class="storage-driver" data-testid="storage-driver">{{ storage.driver }}</dd>
+    <dt>{{ t("settings.folder") }}</dt><dd class="storage-folder"><code>{{ storage.describe() }}</code></dd>
+    <dt>{{ t("settings.write_lease") }}</dt><dd class="lease">{{ lease }}</dd>
   </dl></details>
 </div></section>
 <section id="about" class="panel"><div class="panel-body">
-  <h2 class="section-title">About</h2>
-  <p class="muted m-0">autodo's screens use daisyUI, Tailwind CSS, Lucide icons and the Inter font. <a href="/static/third-party-licences.txt">Their licences</a>.</p>
+  <h2 class="section-title">{{ t("settings.about") }}</h2>
+  <p class="muted m-0">{{ t("settings.about_text") }} <a href="/static/third-party-licences.txt">{{ t("settings.licences") }}</a>.</p>
 </div></section>
-<p class="muted m-0">Looking for backups? Keep a copy in <a href="/settings/cloud">Cloud storage</a>. Everything else is on <a href="/settings">Settings</a>.</p>
+{% set cloud_page %}<a href="/settings/cloud">{{ t("settings.cloud_storage_page") }}</a>{% endset %}{% set settings_page %}<a href="/settings">{{ t("settings.settings_page") }}</a>{% endset %}
+<p class="muted m-0">{{ t("settings.looking_for_backups", cloud=cloud_page, settings=settings_page) }}</p>
 </div>
 {% endblock %}

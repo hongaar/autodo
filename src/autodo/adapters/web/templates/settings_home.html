@@ -1,29 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Settings{% endblock %}
+{% block title %}{{ t("settings_home.title") }}{% endblock %}
 {% macro page(link) -%}
 <li class="settings-page" data-settings-page="{{ link.key }}"><div class="row-main"><a class="row-title" href="{{ link.href }}">{{ link.label }}</a><span class="row-meta" data-state>{{ caller() }}</span></div></li>
 {%- endmacro %}
 {% macro model_state(c) -%}
-{% if not c.enabled %}off{% elif c.last_test_at %}{% if c.last_test_ok %}reachable{% elif c.last_test_message.startswith("answered") %}answer not usable{% else %}not reachable{% endif %}{% else %}not tested yet{% endif %}
+{% if not c.enabled %}{{ t("settings_home.model_off") }}{% elif c.last_test_at %}{% if c.last_test_ok %}{{ t("settings_home.model_reachable") }}{% elif c.last_test_message.startswith("answered") %}{{ t("settings_home.model_unusable") }}{% else %}{{ t("settings_home.model_unreachable") }}{% endif %}{% else %}{{ t("settings_home.model_untested") }}{% endif %}
 {%- endmacro %}
 {% block content %}
 <div class="vstack" data-testid="settings-home">
-{{ ui.page_intro("Things you set up once and rarely change. What the assistant may do, and what was sent to AI services, are on the Assistant page.") }}
-<p class="m-0"><a href="/assistant" class="btn btn-sm" data-testid="to-assistant">{{ ui.icon("bot") }}Go to the Assistant</a></p>
+{{ ui.page_intro(t("settings_home.intro")) }}
+<p class="m-0"><a href="/assistant" class="btn btn-sm" data-testid="to-assistant">{{ ui.icon("bot") }}{{ t("settings_home.to_assistant") }}</a></p>
 {% for group, links in SETTINGS_GROUPS %}
 <section class="panel" data-settings-group="{{ group }}"><div class="panel-body">
   <h2 class="section-title">{{ group }}</h2>
   <ul class="rows">
   {% for link in links %}
-    {% if link.key == "account" %}{% call page(link) %}Appearance: {{ {"light": "light", "dark": "dark"}.get(viewer.theme or "", "matches your device") }}{% endcall %}
+    {% if link.key == "account" %}{% call page(link) %}{{ t("settings_home.appearance", theme={"light": t("settings_home.theme_light"), "dark": t("settings_home.theme_dark")}.get(viewer.theme or "", t("settings_home.theme_device"))) }}{% endcall %}
     {% elif link.key == "users" %}{% call page(link) %}{{ users | map(attribute="name") | join(", ") }}{% endcall %}
-    {% elif link.key == "connections" %}{% call page(link) %}{% for c in connections %}{{ c.name }} {{ model_state(c) }}{% if not loop.last %} · {% endif %}{% else %}None yet. The assistant needs one before it can do anything.{% endfor %}{% endcall %}
-    {% elif link.key == "mailboxes" %}{% call page(link) %}{% for r in mailboxes %}{{ r.connection.name }} {{ r.state }}{% if not loop.last %} · {% endif %}{% else %}None yet{% endfor %}{% endcall %}
-    {% elif link.key == "cloud" %}{% call page(link) %}{% if not cloud %}No cloud storage connected{% elif last_sync %}{{ cloud }} · last synced {{ last_sync }}{% else %}{{ cloud }} · not synced yet{% endif %}{% endcall %}
-    {% elif link.key == "audit" %}{% call page(link) %}Who changed what, and when{% endcall %}
-    {% elif link.key == "computer" %}{% call page(link) %}{{ viewer.instance_name }} · {% if settings.lan %}phones and laptops at home can open autodo{% else %}only this computer can open autodo{% endif %} · <span data-release-state>release check {% if release_enabled %}on{% if release_checked %}, last checked {{ when(release_checked) }}{% else %}, not checked yet{% endif %}{% else %}off{% endif %}</span>{% endcall %}
-    {% elif link.key == "tls" %}{% call page(link) %}For phones and laptops at home{% endcall %}
-    {% elif link.key == "health" %}{% call page(link) %}{% if viewer.health %}{% set st = viewer.health.status.value %}{{ ui.status(st, {"ok": "All good", "warn": "Needs attention", "fail": "Problem"}.get(st, st)) }}{% endif %}{% endcall %}
+    {% elif link.key == "connections" %}{% call page(link) %}{% for c in connections %}{{ c.name }} {{ model_state(c) }}{% if not loop.last %} · {% endif %}{% else %}{{ t("settings_home.no_models") }}{% endfor %}{% endcall %}
+    {% elif link.key == "mailboxes" %}{% call page(link) %}{% for r in mailboxes %}{{ r.connection.name }} {{ r.state }}{% if not loop.last %} · {% endif %}{% else %}{{ t("settings_home.no_mailboxes") }}{% endfor %}{% endcall %}
+    {% elif link.key == "cloud" %}{% call page(link) %}{% if not cloud %}{{ t("settings_home.no_cloud") }}{% elif last_sync %}{{ t("settings_home.cloud_synced", name=cloud, when=when(last_sync)) }}{% else %}{{ t("settings_home.cloud_not_synced", name=cloud) }}{% endif %}{% endcall %}
+    {% elif link.key == "audit" %}{% call page(link) %}{{ t("settings_home.audit") }}{% endcall %}
+    {% elif link.key == "computer" %}{% call page(link) %}{{ viewer.instance_name }} · {% if settings.lan %}{{ t("settings_home.lan_on") }}{% else %}{{ t("settings_home.lan_off") }}{% endif %} · <span data-release-state>{% if release_enabled %}{% if release_checked %}{{ t("settings_home.release_checked", when=when(release_checked)) }}{% else %}{{ t("settings_home.release_unchecked") }}{% endif %}{% else %}{{ t("settings_home.release_off") }}{% endif %}</span>{% endcall %}
+    {% elif link.key == "tls" %}{% call page(link) %}{{ t("settings_home.tls") }}{% endcall %}
+    {% elif link.key == "health" %}{% call page(link) %}{% if viewer.health %}{% set st = viewer.health.status.value %}{{ ui.status(st, {"ok": t("settings_home.health_ok"), "warn": t("settings_home.health_warn"), "fail": t("settings_home.health_fail")}.get(st, st)) }}{% endif %}{% endcall %}
     {% endif %}
   {% endfor %}
   </ul>

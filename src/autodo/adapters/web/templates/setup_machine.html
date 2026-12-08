@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Set up: this machine{% endblock %}
-{% block card_heading %}This machine{% endblock %}
+{% block title %}{{ t("setup_machine.title") }}{% endblock %}
+{% block card_heading %}{{ t("setup_machine.heading") }}{% endblock %}
 {% block content %}
 <section class="vstack login setup" data-step="machine">
   <form method="post" action="/setup/machine" class="vstack">
-    <label class="field-x"><span class="label-text">Name of this instance</span><input class="input wide" name="name" value="{{ wizard.name }}" maxlength="64" required autofocus></label>
+    <label class="field-x"><span class="label-text">{{ t("setup_machine.name") }}</span><input class="input wide" name="name" value="{{ wizard.name }}" maxlength="64" required autofocus></label>
     <label class="field-x"><span class="label-text">{{ t("language.label") }}</span><select class="select wide" name="language" data-testid="language" aria-describedby="language-hint">{% for code, name in LANGUAGE_NAMES.items() %}<option value="{{ code }}"{% if code == language %} selected{% endif %} lang="{{ code }}">{{ name }}</option>{% endfor %}</select></label>
     <p id="language-hint" class="muted m-0">{{ t("language.hint") }}</p>
-    <p class="muted m-0">autodo keeps its data encrypted in its own volume on this computer. After setup you can keep a copy in your cloud storage.</p>
-    <button type="submit" class="btn btn-primary">Continue</button>
+    <p class="muted m-0">{{ t("setup_machine.encrypted") }}</p>
+    <button type="submit" class="btn btn-primary">{{ t("common.continue") }}</button>
   </form>
 </section>
 {% endblock %}

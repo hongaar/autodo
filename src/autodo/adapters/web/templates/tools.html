@@ -1,18 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Every kind of action{% endblock %}
+{% block title %}{{ t("tools.title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Everything the assistant knows how to do, by feature. Looking things up never changes anything. For actions that change something, each area sets how far the assistant may go, in the area's settings.") }}
-{% set groups = {} %}{% for t in tools %}{% set _ = groups.setdefault(feature_of(t.name), []).append(t) %}{% endfor %}
+{{ ui.page_intro(t("tools.intro")) }}
+{% set groups = {} %}{% for tool in tools %}{% set _ = groups.setdefault(feature_of(tool.name), []).append(tool) %}{% endfor %}
 {% for feature, members in groups.items() %}
 <section class="panel" data-feature="{{ slug(feature) }}"><div class="panel-body">
 <h2 class="section-title">{{ feature }}</h2>
 <ul class="rows tools">
-  {% for t in members %}
-  <li class="tool" data-tool="{{ t.name }}">
-    <div class="row-main"><span class="row-title">{{ tool_label(t.name) }}</span>
-      <span class="row-meta">{{ tool_description(t.name) }}{% if tool_description(t.name) %} · {% endif %}<span class="kind">{% if t.acting %}{{ effect_label(t.effect) }}{% else %}Only looks things up{% endif %}</span>{% if t.acting %} · normally <span class="default">{{ level_label(t.default_level)|lower }}</span> · {{ "can be undone" if t.undoable else "can't be undone" }}{% endif %}</span></div>
-    <div class="w-full">{{ ui.tech([("Tool", t.name), ("Kind", t.kind.value), ("Effect", t.effect.value if t.effect else "–"), ("Default level", t.default_level.value if t.default_level else "–"), ("Module", t.module), ("Description", t.description)]) }}</div>
+  {% for tool in members %}
+  <li class="tool" data-tool="{{ tool.name }}">
+    <div class="row-main"><span class="row-title">{{ tool_label(tool.name) }}</span>
+      <span class="row-meta">{{ tool_description(tool.name) }}{% if tool_description(tool.name) %} · {% endif %}<span class="kind">{% if tool.acting %}{{ effect_label(tool.effect) }}{% else %}{{ t("tools.looks_up") }}{% endif %}</span>{% if tool.acting %} · {{ t("tools.normally") }} <span class="default">{{ level_label(tool.default_level)|lower }}</span> · {{ t("tools.undoable") if tool.undoable else t("tools.not_undoable") }}{% endif %}</span></div>
+    <div class="w-full">{{ ui.tech([(t("action.tech_tool"), tool.name), (t("tools.tech_kind"), tool.kind.value), (t("tools.tech_effect"), tool.effect.value if tool.effect else "–"), (t("tools.tech_default_level"), tool.default_level.value if tool.default_level else "–"), (t("tools.tech_module"), tool.module), (t("tools.tech_description"), tool.description)]) }}</div>
   </li>
   {% endfor %}
 </ul>

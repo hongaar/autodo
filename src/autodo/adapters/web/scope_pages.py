@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from autodo.adapters.web import i18n
 from autodo.adapters.web.app import Viewer, Web
 from autodo.core.llm.workloads import Profile
 from autodo.core.scopes.workloads import INTERVIEW, SCOPE_ASSIGN
@@ -140,7 +141,7 @@ def routes(app: FastAPI, web: Web) -> None:
         scope_id = number(raw)
         known(scope_id)
         return scope_page(
-            request, who, scope_id, open_group=open, notice="Saved." if saved else None
+            request, who, scope_id, open_group=open, notice=i18n.text("common.saved") if saved else None
         )
 
     @app.post("/scopes/{raw}/rename")
@@ -184,16 +185,16 @@ def routes(app: FastAPI, web: Web) -> None:
             return web.confirm(
                 request,
                 who,
-                f"Remove the area {name}?",
-                "Only an empty area can be removed: move or delete what is in it first.",
-                "Remove area",
+                i18n.text("scope_pages.remove_title", name=name),
+                i18n.text("scope_pages.remove_body"),
+                i18n.text("scope.remove_ok"),
                 f"/scopes/{scope_id}/settings",
             )
         try:
             instance.scopes.remove_scope(who.user_name, scope_id)
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
-        return scopes_page(request, who, notice="The area was removed.")
+        return scopes_page(request, who, notice=i18n.text("scope_pages.removed"))
 
     @app.post("/scopes/{raw}/charter")
     def charter(  # pyright: ignore[reportUnusedFunction]
@@ -320,7 +321,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 request,
                 who,
                 scope_id,
-                message=f"The draft is waiting: {result.waiting}. Your answers are kept below.",
+                message=i18n.text("scope_pages.draft_waiting", reason=i18n.message(result.waiting)),
                 answers=answers,
             )
         return scope_page(
@@ -329,7 +330,7 @@ def routes(app: FastAPI, web: Web) -> None:
             scope_id,
             draft=result.charter,
             onboarding=True,
-            notice="Here is a draft description. Edit it, then save it to keep it.",
+            notice=i18n.text("scope_pages.draft_ready"),
         )
 
     # ── memory (MEM) ────────────────────────────────────────────────────────
@@ -421,9 +422,9 @@ def routes(app: FastAPI, web: Web) -> None:
             return web.confirm(
                 request,
                 who,
-                "Delete this from memory?",
-                "The assistant forgets it. The activity list keeps a record that it was deleted.",
-                "Delete",
+                i18n.text("memory.delete_title"),
+                i18n.text("memory.delete_body"),
+                i18n.text("memory.delete"),
                 f"/scopes/{target}/memory",
                 {"back_to": back_to} if back_to else None,
             )

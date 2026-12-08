@@ -1,52 +1,54 @@
 {% extends "base.html" %}
-{% block title %}Security certificate{% endblock %}
+{% block title %}{{ t("tls.title") }}{% endblock %}
 {% block card_width %}max-w-2xl{% endblock %}
+{% macro tls_em(text) %}<em>{{ text }}</em>{% endmacro %}
 {% block content %}
+{% set pem %}<code>{{ "autodo-ca.pem" }}</code>{% endset %}
+{% set crt %}<code>{{ "autodo-ca.crt" }}</code>{% endset %}
 <section class="tls vstack">
-  <p class="m-0">To open autodo from another device without a browser warning, install this computer's certificate on that device once. It proves the connection really goes to this computer.</p>
-  <p class="m-0">Before you install it, check that this fingerprint matches the one in the container log:</p>
-  <p class="m-0"><code class="fingerprint" data-testid="fingerprint">SHA-256 {{ fingerprint }}</code></p>
-  <p class="m-0">Download: <a href="/tls/autodo-ca.pem" download>autodo-ca.pem</a> (Windows, macOS, Linux)
-    or <a href="/tls/autodo-ca.crt" download>autodo-ca.crt</a> (Android, iOS).</p>
+  <p class="m-0">{{ t("tls.intro") }}</p>
+  <p class="m-0">{{ t("tls.check_fingerprint") }}</p>
+  <p class="m-0"><code class="fingerprint" data-testid="fingerprint">{{ "SHA-256" }} {{ fingerprint }}</code></p>
+  {% set pem_link %}<a href="/tls/autodo-ca.pem" download>{{ "autodo-ca.pem" }}</a>{% endset %}
+  {% set crt_link %}<a href="/tls/autodo-ca.crt" download>{{ "autodo-ca.crt" }}</a>{% endset %}
+  <p class="m-0">{{ t("tls.download", pem=pem_link, crt=crt_link) }}</p>
 
-  <h2 class="section-title" id="windows">Windows</h2>
+  <h2 class="section-title" id="windows">{{ t("tls.windows") }}</h2>
   <ol class="m-0 list-decimal space-y-1 pl-5">
-    <li>Open the downloaded <code>autodo-ca.pem</code> and choose <em>Install Certificate…</em>.</li>
-    <li>Choose <em>Current User</em>, then <em>Place all certificates in the following store</em>, and pick
-      <em>Trusted Root Certification Authorities</em>.</li>
-    <li>Confirm the security warning after checking the fingerprint, then restart the browser.</li>
+    <li>{{ t("tls.windows_open", file=pem, button=tls_em(t("tls.windows_install"))) }}</li>
+    <li>{{ t("tls.windows_store", user=tls_em(t("tls.windows_current_user")), place=tls_em(t("tls.windows_place")), store=tls_em(t("tls.windows_root"))) }}</li>
+    <li>{{ t("tls.windows_confirm") }}</li>
   </ol>
 
-  <h2 class="section-title" id="macos">macOS</h2>
+  <h2 class="section-title" id="macos">{{ "macOS" }}</h2>
   <ol class="m-0 list-decimal space-y-1 pl-5">
-    <li>Open <code>autodo-ca.pem</code>; Keychain Access adds it to the <em>login</em> keychain.</li>
-    <li>Double-click the certificate, open <em>Trust</em>, and set <em>When using this certificate</em> to
-      <em>Always Trust</em>.</li>
+    <li>{{ t("tls.macos_open", file=pem, keychain=tls_em(t("tls.macos_login"))) }}</li>
+    <li>{{ t("tls.macos_trust", trust=tls_em(t("tls.macos_trust_section")), setting=tls_em(t("tls.macos_when_using")), value=tls_em(t("tls.macos_always_trust"))) }}</li>
   </ol>
 
-  <h2 class="section-title" id="linux">Linux</h2>
+  <h2 class="section-title" id="linux">{{ t("tls.linux") }}</h2>
   <ul class="m-0 list-disc space-y-1 pl-5">
-    <li>System-wide (Debian, Ubuntu): copy it to <code>/usr/local/share/ca-certificates/autodo-ca.crt</code>
-      and run <code>sudo update-ca-certificates</code>.</li>
-    <li>Firefox and Chromium keep their own store: import it under <em>Settings → Certificates → Authorities</em>
-      and allow it to identify websites.</li>
+    {% set ca_path %}<code>{{ "/usr/local/share/ca-certificates/autodo-ca.crt" }}</code>{% endset %}
+    {% set update %}<code>{{ "sudo update-ca-certificates" }}</code>{% endset %}
+    <li>{{ t("tls.linux_system", path=ca_path, command=update) }}</li>
+    <li>{{ t("tls.linux_browsers", where=tls_em(t("tls.linux_browsers_where"))) }}</li>
   </ul>
 
-  <h2 class="section-title" id="android">Android</h2>
+  <h2 class="section-title" id="android">{{ t("tls.android") }}</h2>
   <ol class="m-0 list-decimal space-y-1 pl-5">
-    <li>Download <code>autodo-ca.crt</code>.</li>
-    <li>Open <em>Settings → Security → Encryption &amp; credentials → Install a certificate → CA certificate</em>
-      and pick the file.</li>
+    <li>{{ t("tls.android_download", file=crt) }}</li>
+    <li>{{ t("tls.android_install", where=tls_em(t("tls.android_where"))) }}</li>
   </ol>
 
-  <h2 class="section-title" id="ios">iOS and iPadOS</h2>
+  <h2 class="section-title" id="ios">{{ t("tls.ios") }}</h2>
   <ol class="m-0 list-decimal space-y-1 pl-5">
-    <li>Open <code>/tls/autodo-ca.crt</code> in Safari and allow the profile download.</li>
-    <li>Install it under <em>Settings → General → VPN &amp; Device Management</em>.</li>
-    <li>Turn it on under <em>Settings → General → About → Certificate Trust Settings</em>.</li>
+    {% set crt_path %}<code>{{ "/tls/autodo-ca.crt" }}</code>{% endset %}
+    <li>{{ t("tls.ios_open", file=crt_path) }}</li>
+    <li>{{ t("tls.ios_install", where=tls_em(t("tls.ios_install_where"))) }}</li>
+    <li>{{ t("tls.ios_trust", where=tls_em(t("tls.ios_trust_where"))) }}</li>
   </ol>
 
-  <p class="muted m-0">The CA can only vouch for this instance's own certificate. Its private key stays in the
-    instance's <code>/state</code> volume and is never served.</p>
+  {% set state %}<code>{{ "/state" }}</code>{% endset %}
+  <p class="muted m-0">{{ t("tls.private_key", volume=state) }}</p>
 </section>
 {% endblock %}
