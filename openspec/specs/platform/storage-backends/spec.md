@@ -186,6 +186,17 @@ Each cloud driver SHALL declare the hosts it talks to, and all its network traff
 - **WHEN** a driver is asked to read, write, list or delete a name that resolves outside its vault folder
 - **THEN** it SHALL refuse before contacting the provider
 
+#### Scenario: STO-013.d Proton block-storage hosts
+- **WHEN** the `proton_drive` driver's proxy is asked to connect on port 443 to `drive-api.proton.me`, `fra-storage.proton.me`, `zrh-storage.proton.me`, `ams-storage.proton.me`, `fra-storage.proton.me.example.com` and `account.proton.me`
+- **THEN** the first three SHALL be tunnelled, and the others SHALL be refused and logged with the host
+
+#### Scenario: STO-013.e A refused host is named in the error
+- **GIVEN** a fake Proton Drive CLI that tries to connect to an undeclared host and then exits with a multi-line stack trace
+- **WHEN** the driver runs it
+- **THEN** the error SHALL say that Proton Drive needs a storage server autodo doesn't allow yet, naming that host, and SHALL NOT contain the stack trace
+- **AND WHEN** the CLI exits with a multi-line stack trace without any refused host
+- **THEN** the error SHALL contain only the last non-empty line of its output
+
 ### Requirement: STO-014 The Proton Drive session lives in the vault
 The `proton_drive` driver SHALL keep the CLI's session only in the vault. For each call it SHALL hand the session to the CLI in a fresh memory-backed folder readable by the app user only, store the session back into the vault after the call, and remove the folder, whether the call succeeds or fails.
 

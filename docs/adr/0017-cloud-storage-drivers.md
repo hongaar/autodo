@@ -44,8 +44,10 @@ needed a mount, a sync client on the host and a second copy of the data that dri
 - No host mount and no sync client are needed; the install is one volume.
 - The pinned Proton CLI must be updated before Proton turns off older clients (a cryptography change is
   planned for late 2026 or early 2027). A failing call shows as a failed `sync` and the 48-hour warning.
-- Proton's block-storage hosts are handed out by its API; until they are measured with a test account and
-  listed in the driver, the proxy refuses them and `proton_drive` uploads fail visibly.
+- Proton's block-storage hosts are handed out by its API, per region. The driver lists the ones observed,
+  `fra-storage.proton.me` and `zrh-storage.proton.me`, by name (change `proton-block-hosts`, owner answer Q90:
+  an exact list, not a pattern). Another region stays refused; the failed call names the host, and adding it
+  is a reviewed change.
 - Between this change and `cloud-sharing-lease`, a lost instance cannot be restored through the UI, although
   its data is safe in the cloud.
 - The cloud provider sees file counts, sizes and times, and a folder name containing the vault identifier.

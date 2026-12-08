@@ -202,6 +202,70 @@ def test_proton_cli_reaches_only_declared_hosts(
     upstream.close()
 
 
+@pytest.mark.spec("STO-013.d")
+def test_proton_block_storage_hosts_are_declared(caplog: pytest.LogCaptureFixture) -> None:
+    from autodo.adapters.storage.proton_drive import ProtonCli
+
+    upstream = socket.create_server(("127.0.0.1", 0))
+    reached: list[str] = []
+
+    def connect(host: str, port: int) -> socket.socket:
+        reached.append(host)
+        return socket.create_connection(upstream.getsockname()[:2])
+
+    def accept() -> None:
+        while True:
+            try:
+                upstream.accept()[0].close()
+            except OSError:
+                return
+
+    threading.Thread(target=accept, daemon=True).start()
+    allowed = ("drive-api.proton.me", "fra-storage.proton.me", "zrh-storage.proton.me")
+    refused = ("ams-storage.proton.me", "fra-storage.proton.me.example.com", "account.proton.me")
+    with ConnectProxy(ProtonCli().allowlist, connect) as proxy:
+        host, port = proxy.url.removeprefix("http://").split(":")
+        answers: dict[str, bytes] = {}
+        for name in (*allowed, *refused):
+            with socket.create_connection((host, int(port))) as sock:
+                sock.sendall(f"CONNECT {name}:443 HTTP/1.1\r\n\r\n".encode())
+                answers[name] = sock.recv(100)
+    upstream.close()
+    for name in allowed:
+        assert answers[name].startswith(b"HTTP/1.1 200"), name
+    for name in refused:
+        assert answers[name].startswith(b"HTTP/1.1 403"), name
+        assert f"undeclared host {name}:443" in caplog.text
+    assert reached == list(allowed)
+
+
+STACK = (
+    "file:///snapshot/cli/dist/index.js:1\n"
+    "    at downloadBlock (fileDownloader.ts:120:11)\n"
+    "    at async Promise.all (index 0)\n"
+    "Error: 1 item(s) failed to download\n\n"
+)
+
+
+@pytest.mark.spec("STO-013.e")
+def test_proton_refused_host_is_named_without_stack_trace(tmp_path: Path) -> None:
+    proton = FakeProton(tmp_path)
+    backend = proton_folder(proton)
+    (proton.state / "connect").write_text("blocks.example.com")
+    (proton.state / "crash").write_text(STACK)
+    with pytest.raises(StorageError) as refused:
+        backend.list()
+    message = str(refused.value)
+    assert "Proton Drive needs a storage server autodo doesn't allow yet" in message
+    assert "(blocks.example.com)" in message
+    assert "downloadBlock" not in message
+
+    (proton.state / "connect").unlink()
+    with pytest.raises(StorageError) as failed:
+        backend.list()
+    assert str(failed.value) == "the Proton Drive CLI failed: Error: 1 item(s) failed to download"
+
+
 @pytest.mark.spec("STO-013.b")
 def test_proxy_refuses_other_ports_and_plain_requests() -> None:
     with ConnectProxy(Allowlist(("drive-api.proton.me",), "test")) as proxy:

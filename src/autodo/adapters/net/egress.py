@@ -116,6 +116,8 @@ class ConnectProxy:
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
         self.refused: list[str] = []
+        self.undeclared: list[str] = []
+        """Hosts refused because they are not declared (not, say, because they were unreachable)."""
 
     @property
     def url(self) -> str:
@@ -183,6 +185,7 @@ class ConnectProxy:
                     host,
                     port_text,
                 )
+                self.undeclared.append(host)
                 self._refuse(client, "403 Forbidden", host)
                 return
             try:
