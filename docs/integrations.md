@@ -43,7 +43,7 @@ inbox, (3) the browser-fetch harness (read-only, opt-in, see constitution P7).
 
 ## Mailbox actions (constitution v1.0, P3 and P16)
 Mail is no longer read-only. The assistant may change the mailbox in the ways its adapter declares as
-`external_reversible` (ADR 0010). For IMAP (Proton Bridge first, roadmap step 5) the contract suite allows only:
+`external_reversible` (ADR 0010). For IMAP (Proton Bridge first) the contract suite allows only:
 - **Fetching without side effects:** `BODY.PEEK[]`, so fetching never sets `\Seen` by itself.
 - **`SELECT`** of a swept mailbox or a declared target, only in a writing session (reading keeps `EXAMINE`).
 - **`STORE`** of the declared flags (`\Seen` and declared keywords), as `±FLAGS.SILENT`.
@@ -96,7 +96,7 @@ Read from the source of `ProtonMail/proton-bridge` and `ProtonMail/gluon` (main 
   IMAP (decided 2026-12-04) and keys on Message-ID instead, since Bridge offers no `OBJECTID`.
 - **Headless:** `--cli` and `--noninteractive` exist; on Linux Bridge still needs `pass` or secret-service.
 
-## Other mail providers (roadmap step 10, verify each before its adapter spec)
+## Other mail providers (backlog, verify each before its adapter spec)
 Proton through Bridge stays the default. Other providers are adapters behind `MailSource`, with the same declared
 actions where the provider supports them:
 - **Generic IMAP** (Fastmail, a hosting provider's mailbox, and so on): the same adapter and contract as Proton

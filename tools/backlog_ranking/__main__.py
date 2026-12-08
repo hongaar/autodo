@@ -50,14 +50,28 @@ def open_backlog(repo: str) -> set[int]:
         page += 1
 
 
+def issue_with_label(repo: str, label: str) -> int:
+    """The one open issue labelled `label`: it is found by label, not by a fixed number."""
+    found: list[dict[str, Any]] = gh(f"repos/{repo}/issues?state=open&labels={label}&per_page=2")
+    issues = [item for item in found if not item.get("pull_request")]
+    if len(issues) != 1:
+        raise SystemExit(f"expected one open issue labelled {label}, found {len(issues)}")
+    return int(issues[0]["number"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python3 -m tools.backlog_ranking")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "hongaar/autodo"))
     parser.add_argument(
-        "--ranking-issue", type=int, default=int(os.environ.get("RANKING_ISSUE", "149"))
+        "--ranking-issue",
+        type=int,
+        default=int(os.environ["RANKING_ISSUE"]) if os.environ.get("RANKING_ISSUE") else None,
+        help="the ranking issue; default: the open issue labelled backlog-ranking",
     )
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.ranking_issue is None:
+        args.ranking_issue = issue_with_label(args.repo, "backlog-ranking")
 
     issue = gh(f"repos/{args.repo}/issues/{args.ranking_issue}")
     body = issue.get("body") or ""

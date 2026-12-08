@@ -4,6 +4,8 @@
 - Date: 2026-12-07
 - Amended 2026-12-07: picking from an ordered Todo queue (Q53 A, Q54 B), no sub-issues
 - Amended 2026-12-08: an intake session for owner input, and a Backlog ranking (Q84, Q85 B)
+- Amended 2026-12-08: the roadmap moves to `docs/roadmap.md` and its issue closes (Q87 A); no numbered steps, and
+  agent instructions find the meta issues by label (`todo-queue`, `backlog-ranking`) instead of by number
 
 ## Context
 Development happens in Claude Code cloud sessions that the owner starts and steers by hand, one per piece of
@@ -11,7 +13,7 @@ work. Coordinating them costs the owner more attention than the work they review
 waiting on what, relaying answers, noticing finished work, and choosing what to start next.
 
 The owner wants one long-running **coordinator** that:
-- pulls work from GitHub (the steps in `docs/roadmap.md`, spikes, backlog and the Todo queue), including issues and PRs the owner
+- pulls work from GitHub (the Todo queue, issues in progress, spikes and the backlog), including issues and PRs the owner
   changes by hand or through agents they start themselves
 - starts and steers **worker** sessions on that work
 - collects every question for the owner, gives a **digest** (what was done, what needs the owner) when the owner
@@ -54,14 +56,14 @@ Facts about the platform that shape the design:
    skill.
 
 ### The reconcile pass (every wake)
-1. **Observe**: the steps listed in `docs/roadmap.md`, the Todo queue #133, the Backlog ranking #149, open spikes, open PRs (author, CI, review state, draft), labels,
+1. **Observe**: the Todo queue, the Backlog ranking, issues in progress, open spikes, open PRs (author, CI, review state, draft), labels,
    and every child session's status and recent events. Notice changes the coordinator didn't make (owner edits,
    manually started agents, new issues, merged PRs).
 2. **Collect**: questions from workers, finished or failed sessions, PRs that became ready for review, CI that
    stays red after the worker gave up.
 3. **Relay**: the owner's answers since the last pass go to the waiting worker (see "Decisions").
 4. **Clean up**: archive worker sessions whose PR merged or closed (never the intake session; restart it if
-   it is gone); tick items on step issues as CLAUDE.md
+   it is gone); tick checklist items on issues as CLAUDE.md
    "Close the loop" describes, if the worker didn't. Nudge each worker whose open PR is behind `main`; do this too as
    soon as a worker reports `merged:`, since a worker isn't told when `main` moves.
 5. **Schedule**: if the limits allow, pick the next item and start a worker (see "Picking work").
@@ -85,9 +87,9 @@ The limits live in the skill as named numbers, so the owner can change them in o
 ### Picking work
 1. Fixes to open PRs (red CI, review comments, a branch behind `main`). These don't count as new work.
 2. **The top of the Todo queue**, skipping anything blocked or conflicting. Nothing else is picked
-   automatically. For a step, the work is its next unchecked deliverable.
+   automatically. For an issue with a deliverables checklist, the work is its next unchecked deliverable.
 
-**The Todo queue** (owner's choices Q53 A and Q54 B, 2026-12-07) is one pinned issue, "Todo queue" (#133), whose
+**The Todo queue** (owner's choices Q53 A and Q54 B, 2026-12-07) is one pinned issue, "Todo queue" (label `todo-queue`), whose
 body holds an ordered list of issue references, top first. That list is the source of truth that cloud sessions
 read and change over REST; every issue in it has status Todo.
 - **Synced with the board, both ways.** The workflow `todo-queue.yml` (`tools.todo_queue`) runs every ten
@@ -110,7 +112,7 @@ read and change over REST; every issue in it has status Todo.
   prioritize. It says so in its digest, with the reason. It adds work to the queue only on the owner's word in
   the coordinator chat, and drops nothing from it on its own judgment.
 - **Follow-ups go into the queue instead of jumping it** (replaces the earlier Q17 B rule). Workers add the
-  follow-ups they file at the bottom, unless told otherwise. A step with deliverables left after its PR merges
+  follow-ups they file at the bottom, unless told otherwise. An issue with deliverables left after its PR merges
   goes back to the bottom of the queue too.
 - **The board's column limits** (Todo 5, In progress 3) are visual only, not coordinator limits.
 
@@ -138,7 +140,7 @@ which they talk to directly. It keeps that stream out of the coordinator chat an
   restarts it if it is gone. Its rules are in `.claude/skills/coordinate/intake-brief.md`.
 
 ### The Backlog ranking (Q85 B, 2026-12-08)
-A second pinned issue, "Backlog ranking" (#149), in the Todo queue's format: an ordered list of the open Backlog
+A second pinned issue, "Backlog ranking" (label `backlog-ranking`), in the Todo queue's format: an ordered list of the open Backlog
 issues between markers, most wanted first. The coordinator keeps it ranked for the owner, adds new Backlog issues
 where they belong, and takes its "could be next" suggestions from the top. The owner can reorder it at any time,
 and their order wins. Issues that move to Todo or further, or close, drop off on their own: a second job in

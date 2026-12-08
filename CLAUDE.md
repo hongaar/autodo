@@ -39,30 +39,36 @@ always ask for more.
   UI tests find elements by `data-*`, role and text, never by class (see `docs/ui.md`).
 
 ## Work items live in GitHub issues
-The roadmap (how we work, the steps, key decisions) is [docs/roadmap.md](docs/roadmap.md). Steps, backlog and spikes
-are GitHub issues in `hongaar/autodo`, not files.
-Agents create, update, label and close them on their own; no need to ask first.
-- **Read** [docs/roadmap.md](docs/roadmap.md), the Todo queue #133 and the Backlog ranking #149 before picking up
-  work. Issue status and plain `#n` references carry the structure. There are no parent/sub-issue links (owner's
-  decision, 2026-12-07), so never create them, and there are no `step`, `backlog` or `ready` labels:
-  - steps are the issues listed under "Steps" in `docs/roadmap.md` (#3, #4, #34, #93, #94 and #95)
-  - backlog items are the open issues with status Backlog. The pinned Backlog ranking #149 lists them in the
-    order the owner wants them, top first. The coordinator keeps it ranked, and issues that leave Backlog drop off
-    on their own (ADR 0016)
-  - what to work on next is the Todo queue: the ordered list in #133, top first. Every issue in it has status
-    Todo. A GitHub Action keeps it in step with the Todo column of the project board (ADR 0016)
+How we work, and the key decisions behind the product, are in [docs/roadmap.md](docs/roadmap.md). The work items
+themselves (features, bugs, spikes, the backlog) are GitHub issues in `hongaar/autodo`, not files. Agents create,
+update, label and close them on their own; no need to ask first.
+- **Work is iterative.** There are no numbered steps or phases: what to do next is the top of the Todo queue,
+  and an issue is done when the PR that finishes it merges. A larger issue can hold a deliverables checklist
+  and land over several PRs.
+- **Find the meta issues by label, not by number.** Agent instructions don't hard-code issue numbers:
+  - the **Todo queue** is the open issue labelled `todo-queue`
+    (`gh api "repos/hongaar/autodo/issues?labels=todo-queue&state=open"`). Its body is the ordered list of what
+    to work on next, top first; every issue in it has status Todo. A GitHub Action keeps it in sync with the Todo
+    column of the project board (ADR 0016)
+  - the **Backlog ranking** is the open issue labelled `backlog-ranking`. It lists the open issues with status
+    Backlog in the order the owner wants them, top first. The coordinator keeps it ranked, and issues that leave
+    Backlog drop off on their own (ADR 0016)
+  - **spikes** are the issues labelled `spike`; release issues are labelled `roadmap`
+- **Read** [docs/roadmap.md](docs/roadmap.md), the Todo queue and the Backlog ranking before picking up work.
+  Issue status and plain `#n` references between issues carry the structure. There are no parent/sub-issue links
+  (owner's decision, 2026-12-07), so never create them, and there are no `step`, `backlog` or `ready` labels.
 - **Store** new work as issues, never as TODO comments or ad-hoc markdown. The owner's own bugs and ideas go
   through the intake session (`autodo intake`, ADR 0016), which files them:
   - an idea or follow-up becomes an issue with status Backlog (no label). A worker adds the follow-ups it files
-    to the bottom of the queue #133 unless told otherwise (see the worker brief). They don't jump the queue
-  - an investigation gets the `spike` label. Its body says `Part of #n` for the step that needs it, and that
-    step's body lists it
+    to the bottom of the Todo queue unless told otherwise (see the worker brief). They don't jump the queue
+  - an investigation gets the `spike` label. Its body says `Part of #n` for the issue that needs it, and that
+    issue's body lists it
   - an open product question gets the `spike` label too. autodo is a generic product: nothing specific to one
     household or business is recorded, in the repo or in issues (ADR 0014)
 - **Keep issues thin.** An issue holds the deliverables checklist and links. The detail lives in the OpenSpec
-  change. Name the change id in the step issue.
-- **Keep issues current as you go.** Update the step issue on every bit of progress, not only at the end, and
-  do the same for any spike or backlog issue the work touches. Do this when:
+  change. Name the change id in the issue.
+- **Keep issues current as you go.** Update the issue you work on at every bit of progress, not only at the end, and
+  do the same for any other issue the work touches. Do this when:
   - a change is proposed (name its id)
   - a change is approved
   - a change is implemented or archived (tick its item and link the PR)
@@ -73,18 +79,18 @@ Agents create, update, label and close them on their own; no need to ask first.
   - the body: checklist ticks, the change id, and links to PRs and commits
   - the title
   - the labels
-  - the references to related issues (`Part of #n`, the step's list of spikes)
+  - the references to related issues (`Part of #n`, the list of spikes an issue needs)
   - the issue status (below)
 - **Set the issue status explicitly on every update.** Issue statuses replace plain open and closed. GitHub
-  moves a status forward on its own only when an issue is assigned or a PR is linked with `Closes #n`. Step
-  PRs say `Part of #n`, so set the status yourself. List the statuses with
+  moves a status forward on its own only when an issue is assigned or a PR is linked with `Closes #n`. A PR that
+  delivers only part of an issue says `Part of #n`, so set the status yourself. List the statuses with
   `gh api repos/hongaar/autodo/planning-statuses`. Set one, on create or update, with
   `gh api -X PATCH repos/hongaar/autodo/issues/{n} -f status="In progress"`.
 
   | Status | Category | Use it when |
   |---|---|---|
   | Backlog | backlog, open | The issue is accepted but not scheduled. New issues start here. |
-  | Todo | planned, open | The issue is picked to be worked on next, for example a step whose dependencies are done. |
+  | Todo | planned, open | The issue is picked to be worked on next, for example one whose dependencies are done. |
   | In progress | started, open | Work has started: a change is proposed or being implemented, or a spike is being investigated. |
   | In review | started, open | A PR that finishes the issue is open and ready for review, or a proposal is waiting for approval. |
   | Done | completed, closed | The PR that finished the issue is merged, or a spike's findings are written up. |
@@ -95,10 +101,10 @@ Agents create, update, label and close them on their own; no need to ask first.
   the issue back to In progress. Before ending a turn, check that every touched issue's metadata and status
   match reality. A stale tick, a wrong label or status, or an issue still open after the PR that finished it
   has merged, is a bug.
-- **Close the loop.** When a change is archived, tick its item on the step issue and link the commit or PR. Close
-  a spike once its findings are written up, and a step once all its changes are merged (status Done). During the alpha the
-  restore drill doesn't gate steps. From the first stable release a step also needs a passing backup/restore
-  round-trip test in the gate and no failed drill (P8).
+- **Close the loop.** When a change is archived, tick its item on the issue and link the commit or PR. Close a
+  spike once its findings are written up, and an issue once all its changes are merged (status Done). During the
+  alpha the restore drill doesn't gate issues. From the first stable release, closing an issue that changes
+  stored data also needs a passing backup/restore round-trip test in the gate and no failed drill (P8).
 - **Never put real data in issues** (P2), only synthetic examples.
 - **In cloud sessions** only `gh api` (REST) works: `gh api repos/hongaar/autodo/issues`, `…/issues/{n}`,
   `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.
@@ -181,5 +187,5 @@ Work on branches. Use Conventional Commits. A commit that completes a spec chang
 - Never commit or push to `main`, and never force-push (`--force` or `--force-with-lease`). Merging stays with
   the owner.
 - If a push is rejected, fetch and merge the remote branch, then push again. Don't rewrite history.
-- A PR body links the issues it touches (`Closes #n` for a spike or backlog item it finishes, `Part of #n` for
-  a step).
+- A PR body links the issues it touches (`Closes #n` for an issue it finishes, `Part of #n` for an issue it
+  delivers only part of).

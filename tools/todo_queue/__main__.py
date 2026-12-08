@@ -80,11 +80,23 @@ def board_items(login: str, number: int, repo: str) -> tuple[str, list[tuple[int
         cursor = page["endCursor"]
 
 
+def issue_with_label(repo: str, label: str) -> int:
+    """The one open issue labelled `label`: it is found by label, not by a fixed number."""
+    found: list[dict[str, Any]] = gh(f"repos/{repo}/issues?state=open&labels={label}&per_page=2")
+    issues = [item for item in found if not item.get("pull_request")]
+    if len(issues) != 1:
+        raise SystemExit(f"expected one open issue labelled {label}, found {len(issues)}")
+    return int(issues[0]["number"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python3 -m tools.todo_queue")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "hongaar/autodo"))
     parser.add_argument(
-        "--queue-issue", type=int, default=int(os.environ.get("QUEUE_ISSUE", "133"))
+        "--queue-issue",
+        type=int,
+        default=int(os.environ["QUEUE_ISSUE"]) if os.environ.get("QUEUE_ISSUE") else None,
+        help="the queue issue; default: the open issue labelled todo-queue",
     )
     parser.add_argument("--project-owner", default=os.environ.get("PROJECT_OWNER", "hongaar"))
     parser.add_argument(
@@ -93,6 +105,8 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     repo = args.repo
+    if args.queue_issue is None:
+        args.queue_issue = issue_with_label(repo, "todo-queue")
 
     issue = gh(f"repos/{repo}/issues/{args.queue_issue}")
     queue, last = parse_body(issue.get("body") or "")
