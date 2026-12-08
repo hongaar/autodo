@@ -1023,7 +1023,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "base.appearance": ("Appearance", "Weergave"),
     "base.theme_light": ("Light", "Licht"),
     "base.theme_dark": ("Dark", "Donker"),
-    "base.theme_auto": ("Auto", "Auto"),
+    "base.theme_auto": ("Auto", "Automatisch"),
     "base.log_out": ("Log out", "Uitloggen"),
     "base.all_settings": ("All settings", "Alle instellingen"),
     "base.main_nav": ("Main", "Hoofdmenu"),
