@@ -45,10 +45,13 @@ Agents create, update, label and close them on their own; no need to ask first.
   the structure. There are no parent/sub-issue links (owner's decision, 2026-12-07), so never create them, and
   there are no `step`, `backlog` or `ready` labels:
   - steps are the issues listed under "Steps" in #1 (#3, #4, #34, #93, #94 and #95)
-  - backlog items are the open issues with status Backlog
+  - backlog items are the open issues with status Backlog. The pinned Backlog ranking #149 lists them in the
+    order the owner wants them, top first. The coordinator keeps it ranked, and issues that leave Backlog drop off
+    on their own (ADR 0016)
   - what to work on next is the Todo queue: the ordered list in #133, top first. Every issue in it has status
     Todo. A GitHub Action keeps it in step with the Todo column of the project board (ADR 0016)
-- **Store** new work as issues, never as TODO comments or ad-hoc markdown:
+- **Store** new work as issues, never as TODO comments or ad-hoc markdown. The owner's own bugs and ideas go
+  through the intake session (`autodo intake`, ADR 0016), which files them:
   - an idea or follow-up becomes an issue with status Backlog (no label). A worker adds the follow-ups it files
     to the bottom of the queue #133 unless told otherwise (see the worker brief). They don't jump the queue
   - an investigation gets the `spike` label. Its body says `Part of #n` for the step that needs it, and that
@@ -101,7 +104,8 @@ Agents create, update, label and close them on their own; no need to ask first.
 
 ## Coordinator and workers (ADR 0016)
 Cloud work can run under a coordinator session (`/coordinate`) that starts worker sessions and relays the
-owner's answers. A worker follows its brief (`.claude/skills/coordinate/worker-brief.md`) and "Running as a
+owner's answers. A separate intake session (`.claude/skills/coordinate/intake-brief.md`) turns the owner's bugs and
+ideas into issues and never writes code. A worker follows its brief (`.claude/skills/coordinate/worker-brief.md`) and "Running as a
 worker" in `/spec`: questions go to its PR with the `needs-owner` label, and only a comment starting
 `Owner approval, relayed by the coordinator:` counts as approval of a full-lane proposal.
 
