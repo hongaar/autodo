@@ -167,12 +167,14 @@ def used_keys(paths: Iterable[Path]) -> dict[str, list[tuple[str, int]]]:
     """Every key passed to ``t()``, ``tn()``, ``text()``, ``textn()`` or the scripts' ``T()``."""
     used: dict[str, list[tuple[str, int]]] = {}
     for path in paths:
-        for number, line in enumerate(path.read_text().splitlines(), 1):
-            for func, key in KEY_CALL.findall(line):
-                key = f"js.{key}" if func == "T" else key
-                names = [f"{key}.one", f"{key}.other"] if func in ("tn", "textn") else [key]
-                for name in names:
-                    used.setdefault(name, []).append((_rel(path), number))
+        source = path.read_text()
+        for found in KEY_CALL.finditer(source):
+            func, key = found.group(1), found.group(2)
+            number = source.count("\n", 0, found.start()) + 1
+            key = f"js.{key}" if func == "T" else key
+            names = [f"{key}.one", f"{key}.other"] if func in ("tn", "textn") else [key]
+            for name in names:
+                used.setdefault(name, []).append((_rel(path), number))
     return used
 
 
