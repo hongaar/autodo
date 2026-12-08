@@ -5,13 +5,13 @@
 - [ ] 1.2 `language` in `InstanceSettings` (default `en`), wizard first step with the choice preselected from `Accept-Language`, `Name and home network` page with the choice, audit entry
 
 ## 2. Translation infrastructure
-- [ ] 2.1 Tests for LNG-002.a (AST lint and catalogue completeness) and LNG-002.c (formats)
-- [ ] 2.2 Jinja i18n extension with the request's language, `.po` loader, `_()` in `ui.py`, `formats.py` and Jinja filters
+- [ ] 2.1 Tests for LNG-002.a (template AST check and key table completeness) and LNG-002.c (formats)
+- [ ] 2.2 Key table `texts.py`, `t()` for templates and Python with the request's language, `formats.py` and Jinja filters
 - [ ] 2.3 Dutch glossary in `docs/ui.md`
 
 ## 3. Translate the UI
-- [ ] 3.1 Mark every template and every label, help text and message in `ui.py` and the page modules; translate core validation messages in the adapter
-- [ ] 3.2 `nl.po` complete; recovery sheet and briefing in Dutch
+- [ ] 3.1 Move every template text and every label, help text and message in `ui.py` and the page modules into the table; map core validation messages to keys
+- [ ] 3.2 Dutch texts complete; recovery sheet and briefing in Dutch
 - [ ] 3.3 Tests for LNG-001.b, LNG-002.b, LNG-002.d, LNG-005.a (quick jump keywords in both languages)
 
 ## 4. Assistant

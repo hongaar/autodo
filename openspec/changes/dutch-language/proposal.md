@@ -14,8 +14,8 @@ on 2026-12-07 that the language is one setting per instance for now.
   - Texts already stored (old chat messages, todo titles, facts) are not rewritten when the language changes.
   - Eval sets get Dutch synthetic cases for `mail.triage`, `mail.extract_actions`, `chat.respond` and
     `redact.entities`, so models are also scored on Dutch input.
-  - A gate check fails on visible English in a Dutch page: every template text and every label in `ui.py` must be
-    marked for translation and have a Dutch translation. The design rules (UIX-013) and the accessibility check
+  - Every visible text comes from one key table with an English and a Dutch text per key (owner's choice,
+    design.md). A gate check fails on template text written in place and on keys missing a text. The design rules (UIX-013) and the accessibility check
     (UIX-010) also run in Dutch.
   - Quick jump (UIX-011) finds pages by their Dutch names as well as the English ones.
 - `platform/settings-ui`:
@@ -32,8 +32,7 @@ on 2026-12-07 that the language is one setting per instance for now.
   synthetic and follow MSC-002's mode rules (the `redact.entities` set stays `local_only`).
 - **P2**: Dutch fixtures are synthetic only (fake names, `FAKE` IBANs, example.com).
 - **P6**: core gets the language as a plain value (`en` or `nl`). Catalogues and formatting live in the web
-  adapter. **P11**: nothing branches on a scope's name. **P12**: no new dependency (Jinja2's own i18n extension
-  and the standard library's `gettext`), so no stack ADR. **P14**: the setting lives in the UI.
+  adapter. **P11**: nothing branches on a scope's name. **P12**: no new dependency (a plain key table), so no stack ADR. **P14**: the setting lives in the UI.
 - **P16**: changing the language is audited. No other principle is touched, and none is violated.
 
 ## Scenario IDs

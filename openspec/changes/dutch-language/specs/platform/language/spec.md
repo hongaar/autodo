@@ -19,16 +19,16 @@ Each instance SHALL have one language, `Nederlands` (`nl`) or `English` (`en`), 
 - **THEN** the first SHALL see the page in Dutch and the second in English
 
 ### Requirement: LNG-002 Every visible text is translated
-Every text the web UI shows SHALL come from a translation catalogue that follows the Dutch glossary of the UI guide: template text, labels, help texts, messages, the briefing and the names of tools and AI tasks. Technical details (UIX-003), user data and typed input SHALL be shown as they are. Dates, times, numbers and amounts SHALL be formatted for the language, in Dutch as `8 december 2026`, `14:05`, `0,80` and `€ 1.234,56`.
+Every text the web UI shows SHALL come from one text table, where each key has an English and a Dutch text and the Dutch texts follow the Dutch glossary of the UI guide: template text, labels, help texts, messages, the briefing and the names of tools and AI tasks. Technical details (UIX-003), user data and typed input SHALL be shown as they are. Dates, times, numbers and amounts SHALL be formatted for the language, in Dutch as `8 december 2026`, `14:05`, `0,80` and `€ 1.234,56`.
 
-#### Scenario: LNG-002.a Template text is marked for translation
-- **WHEN** the gate checks every template and the UI glossary
-- **THEN** it SHALL fail, naming the file and line, for any visible text that is not marked for translation, and for any marked text without a Dutch translation
+#### Scenario: LNG-002.a Every text comes from the table
+- **WHEN** the gate checks every template and the web adapter's code
+- **THEN** it SHALL fail, naming the file and line, for any visible template text written in place instead of taken from the table, for any key used that the table lacks, for any key without both an English and a Dutch text, and for any key nothing uses
 
 #### Scenario: LNG-002.b No English on a Dutch page
 - **GIVEN** a Dutch instance with synthetic data in every module
 - **WHEN** every page of the inventory is opened, with every disclosure except Technical details expanded
-- **THEN** no visible text outside user data and Technical details SHALL equal an English source text of the catalogue
+- **THEN** no visible text outside user data and Technical details SHALL equal the English text of a table key whose Dutch text differs
 
 #### Scenario: LNG-002.c Dutch formats
 - **GIVEN** a Dutch instance with a ledger transaction of `-123456` minor units in `EUR` on 2026-12-08 and an eval accuracy of `0.80`

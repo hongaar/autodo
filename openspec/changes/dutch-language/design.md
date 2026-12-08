@@ -1,14 +1,20 @@
 # Design: dutch-language
 
-## Decision 1: how the web UI is translated (owner question, recommendation A)
-| Option | What | For | Against |
-|---|---|---|---|
-| **A (recommended)** | Jinja2's built-in `jinja2.ext.i18n` extension. English text is the message id (`{% trans %}…{% endtrans %}`, `_("…")` in `ui.py`). The Dutch catalogue is one `nl.po` file in the web adapter, read at start by a small loader into a stdlib `gettext.GNUTranslations`-compatible object. | No new dependency, so no stack ADR (P12). Templates stay readable in English. `.po` is the format translators and tools know. | We write a small `.po` reader and our own `nl-NL` formatting (about 60 lines). |
-| B | A plain key table in `ui.py` (`T["login.button"]`) with an English and a Dutch column. | Simplest code. | 76 templates turn into keys, so they become hard to read; no tooling. |
-| C | A plus Babel for extraction, `.mo` compiling and CLDR formats. | Standard tooling and formats. | A new dependency (needs an ADR under P12) and a compile step in the build. |
-
-The gate check of LNG-002.a works with A or C: it walks each template's Jinja AST and fails on any `TemplateData`
-with letters outside a `trans` block (markup and whitespace allowed), and on any message id without a Dutch entry.
+## Decision 1: a plain key table (owner's choice, 2026-12-08)
+The owner chose option B over Jinja2's i18n extension (A) and Babel (C).
+- One table in the web adapter maps a stable key to its English and Dutch text, for example
+  `"login.submit": ("Log in", "Inloggen")`. It sits in `texts.py` beside `ui.py`, because `ui.py` is already about
+  1200 lines; `ui.py` imports it and its glossaries (`WORKLOAD_GLOSSARY`, `TOOL_GLOSSARY`, `HELP`, labels) become
+  keys in it.
+- Templates call `{{ t("login.submit") }}`; texts with values use named fields, `t("todos.count", n=3)`, filled in
+  after the lookup and escaped as usual. Python code calls the same `t(key, lang, **fields)`.
+- Keys are grouped by page or area (`login.*`, `todos.*`, `glossary.workload.*`) so a template's texts read
+  together.
+- No new dependency, so no stack ADR (P12).
+- The gate check of LNG-002.a walks each template's Jinja AST and fails on any `TemplateData` with letters
+  (markup and whitespace are allowed). It collects every `t("…")` key from the templates and from the adapter's
+  Python source, and fails on a key the table lacks, a key missing a text in either language, and a key nothing
+  uses. Keys must be literal strings so the check can read them statically.
 
 ## Decision 2: where the language lives
 In `InstanceSettings` in `/state` next to `lan` (`"language": "nl"`), because the owner chose one language per
@@ -36,7 +42,7 @@ Only the one fixed language sentence, inside the instructions of flagged workloa
 provider adapters, redaction and egress log. No new host.
 
 ## Risks
-- Volume: 76 templates and about 1200 lines of `ui.py`. The work is mechanical; the AST lint keeps it complete.
-- Core error messages (validation in `core/`) are English strings shown in the UI. They become message ids that
-  the web adapter translates; core keeps returning them unchanged.
+- Volume: 76 templates and about 1200 lines of `ui.py`. The work is mechanical; the AST check keeps it complete.
+- Core error messages (validation in `core/`) are English strings shown in the UI. The web adapter maps each one
+  to a table key; core keeps returning them unchanged, and a test fails on a core message without a key.
 - Longer Dutch labels can break the control-height and overflow rules; LNG-006 runs those rules in Dutch.
