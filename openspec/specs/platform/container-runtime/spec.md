@@ -73,17 +73,17 @@ LAN access SHALL be off by default and SHALL be switched on the settings page (C
 - **THEN** the first SHALL be handled normally and the second SHALL get `403 Forbidden`; and without `AUTODO_RUNTIME=wslc`, a request from `169.254.73.254` SHALL get `403 Forbidden`
 
 ### Requirement: CTR-006 In-process scheduler
-While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `sync` 15 minutes while cloud storage is connected, `drill` 30 days, `mail-sweep` per MIN-002, `inbox-sweep` 15 minutes. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.
+While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `sync` 15 minutes while cloud storage is connected, `mail-sweep` per MIN-002, `inbox-sweep` 15 minutes. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.
 
 #### Scenario: CTR-006.a Jobs run on schedule
 - **GIVEN** an unlocked instance with cloud storage connected whose clock is advanced in steps
-- **WHEN** 15 minutes pass after the latest `sync` run started, and 30 days pass after the latest `drill` run started
-- **THEN** each job SHALL start once, and its run SHALL be recorded with actor `job:<name>` as in JOB-001
+- **WHEN** 15 minutes pass after the latest `sync` run started
+- **THEN** `sync` SHALL start once, and its run SHALL be recorded with actor `job:<name>` as in JOB-001
 
 #### Scenario: CTR-006.b Catch-up after a stop
-- **GIVEN** cloud storage is connected, the latest `sync` run started 3 days ago, and `drill` has never run
+- **GIVEN** cloud storage is connected and the latest `sync` run started 3 days ago
 - **WHEN** the instance starts and a user logs in
-- **THEN** `sync` and `drill` SHALL each start once within 2 minutes of the login
+- **THEN** `sync` SHALL start once within 2 minutes of the login
 
 #### Scenario: CTR-006.c Shutdown interrupts a running job
 - **GIVEN** a `sync` run is in progress
@@ -91,7 +91,7 @@ While `autodo run` runs, it SHALL start each job once its interval has passed si
 - **THEN** no other job SHALL start, the sync SHALL be stopped without publishing a partial generation, its run SHALL be recorded as `failed` with `interrupted by shutdown`, and the process SHALL exit within 10 seconds
 
 #### Scenario: CTR-006.d No secret store in the container
-- **WHEN** the scheduler starts `sync` or `drill` on an unlocked instance with Proton Drive connected
+- **WHEN** the scheduler starts `sync` on an unlocked instance with Proton Drive connected
 - **THEN** the driver SHALL get its session from the vault (STO-014), and no other secret store SHALL be consulted
 
 #### Scenario: CTR-006.e Nothing runs while locked

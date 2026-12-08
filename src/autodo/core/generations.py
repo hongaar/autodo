@@ -20,12 +20,11 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from autodo.ports.jobs import JobHistory, JobRun, JobStatus
+from autodo.ports.jobs import RETIRED_JOBS, JobHistory, JobRun, JobStatus
 
 MANIFEST_VERSION = 3
 """Version 3 adds ``descends_from`` (change `cloud-sharing-lease`, design D2)."""
 SYNC_MAX_AGE = timedelta(hours=48)
-DRILL_MAX_AGE = timedelta(days=35)
 VAULT_HEADER = "vault.json"
 OBJECTS = "objects/"
 INSTANCES = "instances/"
@@ -252,7 +251,7 @@ def cleanup(
 @dataclass(frozen=True)
 class Warning:
     kind: str
-    """``cloud`` (none connected), ``sync``, ``drill`` or ``job``."""
+    """``cloud`` (none connected), ``sync`` or ``job``."""
     text: str
     job: str = ""
     """The failed job's name, for ``job`` warnings."""
@@ -273,7 +272,7 @@ def _finished(run: JobRun) -> datetime:
 
 
 def warnings(histories: Mapping[str, JobHistory], now: datetime, connected: bool) -> list[Warning]:
-    """Dashboard warnings: no cloud storage, a stale sync or drill, failed jobs."""
+    """Dashboard warnings: no cloud storage, a stale sync, failed jobs."""
     result: list[Warning] = []
     if not connected:
         result.append(Warning("cloud", NO_CLOUD))
@@ -290,21 +289,9 @@ def warnings(histories: Mapping[str, JobHistory], now: datetime, connected: bool
                     f"{_when(_finished(synced))}, {hours} hours ago.",
                 )
             )
-    drill = histories.get("drill", JobHistory(None, None))
-    latest = drill.latest
-    if latest is not None and latest.status is JobStatus.FAILED:
-        result.append(
-            Warning("drill", f"The latest restore drill failed at {_when(_finished(latest))}.")
-        )
-    elif connected and (
-        drill.last_success is None or now - _finished(drill.last_success) > DRILL_MAX_AGE
-    ):
-        last = drill.last_success
-        when = "never" if last is None else f"last on {_when(_finished(last))}"
-        result.append(Warning("drill", f"No restore drill succeeded in the last 35 days ({when})."))
     for job, history in sorted(histories.items()):
         run = history.latest
-        if job == "drill" or run is None or run.status is not JobStatus.FAILED:
+        if job in RETIRED_JOBS or run is None or run.status is not JobStatus.FAILED:
             continue
         result.append(
             Warning("job", f"Job {job} failed at {_when(_finished(run))}: {run.message}", job)

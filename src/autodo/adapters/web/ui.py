@@ -708,7 +708,6 @@ JOBS: Mapping[str, str] = _labels(
 _JOB_FIX: Mapping[str, tuple[str, str]] = _pairs(
     {
         "sync": ("/settings/cloud", L("glossary.fix.fix_this")),
-        "drill": ("/settings/cloud", L("glossary.fix.fix_this")),
         "llm.evals": ("/scores", L("glossary.fix.model_tests")),
         "mail-sweep": ("/mailboxes", L("glossary.fix.mailboxes")),
         "fx-rates-fetch": ("/exchange-rates", L("glossary.fix.exchange_rates")),
@@ -897,7 +896,7 @@ def job_label(name: str) -> str:
 
 def warning_fix(kind: str, job: str = "") -> tuple[str, str]:
     """The page that fixes a status warning and the button's words."""
-    if kind in ("cloud", "sync", "drill"):
+    if kind in ("cloud", "sync"):
         return "/settings/cloud", text("glossary.fix.fix_this")
     return _JOB_FIX.get(job, (f"/health#job-{job}", text("glossary.fix.what_happened")))
 

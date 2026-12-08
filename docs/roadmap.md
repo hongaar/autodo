@@ -47,8 +47,7 @@ pull requests as `alpha#n`; they are not public.
 3. For the full lane, the owner approves the proposal. The change is then implemented with tests tagged by
    scenario ID, the gate passes, and the change is archived.
 4. The issue is closed when every change for it is merged. During the alpha that is all. From the first stable
-   release, constitution P8 also needs a passing backup/restore round-trip test for the data the work adds,
-   and the latest restore drill must not have failed.
+   release, constitution P8 also needs a passing backup/restore round-trip test for the data the work adds.
 
 ## Key decisions
 - One container per person per laptop; localhost by default, LAN opt-in, never exposed to the internet

@@ -108,7 +108,6 @@ def routes(app: FastAPI, web: Web) -> None:
             storage=instance.backend,
             lease=instance.lease.describe(),
             last_sync=last("sync"),
-            last_drill=last("drill"),
             acknowledgement=text("cloud.acknowledgement"),
             message=message,
             **values,
@@ -121,7 +120,6 @@ def routes(app: FastAPI, web: Web) -> None:
         notices = {
             "recovery": text("cloud.recovery_notice"),
             "started-sync": text("cloud.sync_started"),
-            "started-drill": text("cloud.drill_started"),
         }
         return page(request, who, notice=notices.get(saved))
 
@@ -196,7 +194,7 @@ def routes(app: FastAPI, web: Web) -> None:
 
     @app.post("/settings/cloud/run/{job}")
     def run(job: str, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
-        if job not in ("sync", "drill"):
+        if job != "sync":
             return back(PAGE)
         user = f"user:{who.user_name}"
         web.context.start_job(lambda: instance.run_job(job, started_by=user))

@@ -9,7 +9,6 @@ from typing import Protocol
 
 JOBS = (
     "sync",
-    "drill",
     "memory-update",
     "mail-sweep",
     "inbox-sweep",
@@ -17,6 +16,9 @@ JOBS = (
     "fx-rates-fetch",
     "release-check",
 )
+
+RETIRED_JOBS = frozenset({"drill", "restore-drill"})
+"""Jobs autodo no longer runs. Their old runs stay recorded but raise no warning (JOB-004.c)."""
 
 
 class JobStatus(StrEnum):

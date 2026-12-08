@@ -102,9 +102,9 @@ update, label and close them on their own; no need to ask first.
   match reality. A stale tick, a wrong label or status, or an issue still open after the PR that finished it
   has merged, is a bug.
 - **Close the loop.** When a change is archived, tick its item on the issue and link the commit or PR. Close a
-  spike once its findings are written up, and an issue once all its changes are merged (status Done). During the
-  alpha the restore drill doesn't gate issues. From the first stable release, closing an issue that changes
-  stored data also needs a passing backup/restore round-trip test in the gate and no failed drill (P8).
+  spike once its findings are written up, and an issue once all its changes are merged (status Done). From the
+  first stable release, closing an issue that changes stored data also needs a passing backup/restore
+  round-trip test in the gate (P8).
 - **Never put real data in issues** (P2), only synthetic examples.
 - **In cloud sessions** only `gh api` (REST) works: `gh api repos/hongaar/autodo/issues`, `…/issues/{n}`,
   `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.

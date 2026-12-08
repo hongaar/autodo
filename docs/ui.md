@@ -145,7 +145,7 @@ Dates, numbers and amounts go through `formats.py` (`day()`, `when()`, `number()
   Waiting for you (the first few proposals with Approve and Reject, "Can't be undone" on irreversible ones, and
   a count per area), then deadlines, recent activity and what is behind. Empty sections collapse into one quiet
   line.
-- Warnings (backups, the restore drill, failed jobs, a failing check) appear once, in "Needs attention" at the top
+- Warnings (backups, failed jobs, a failing check) appear once, in "Needs attention" at the top
   of Home, each with a button to the page that fixes it. Other pages show only the System status button.
 - **Assistant** (`/assistant`) answers five questions, each with its own section: What it did (the action log),
   Sent to AI services (egress), What it may do (per area, Every kind of action, How it earns trust), What it
