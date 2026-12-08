@@ -19,7 +19,18 @@
 
 - [ ] 4.1 Register the read tool `search.find` with glossary label and description in English and Dutch, scope-group ordering and 200-character snippets, tests tagged `SRH-006.a`, `SRH-006.b`, `SRH-007.a`
 
-## 5. Finish
+## 5. Embeddings in the gateway
 
-- [ ] 5.1 Add `assistant/search` (SRH) to `docs/capabilities.md` as living, and the changelog fragment
-- [ ] 5.2 Run `uv run python -m tools.gate`; every gate passes
+- [ ] 5.1 Provider port `embed`, `openai_compatible` `/embeddings`, fake and record/replay doubles, `anthropic` refusal; contract tests tagged `LLM-019.b`
+- [ ] 5.2 Embedding workload kind in the router (candidates, failover, waiting, redaction, egress log, costs; no escalation or judge); the declared mode wins over the defaults; tests tagged `LLM-018.a`, `LLM-018.b`, `LLM-018.c`, `LLM-019.a`; LLM-016.a to LLM-016.d still pass
+- [ ] 5.3 The `embedding` flag on model connections (migration, form, list, test showing the vector length, left out of the conversation model choice), tests tagged `CON-015.a`, `CON-015.b`, `CON-015.c`
+
+## 6. Search by meaning
+
+- [ ] 6.1 Declare `index.embed` (`local_only`) with glossary texts in English and Dutch; the `search_vector` table and the `search-embed` job; tests tagged `SRH-009.a`, `SRH-009.b`, `SRH-009.c`
+- [ ] 6.2 Query embedding and the rank-fusion merge, keyword-only fallback with its reason on the page, tests tagged `SRH-008.a`, `SRH-008.b`
+
+## 7. Finish
+
+- [ ] 7.1 Add `assistant/search` (SRH) to `docs/capabilities.md` as living, and the changelog fragment
+- [ ] 7.2 Run `uv run python -m tools.gate`; every gate passes

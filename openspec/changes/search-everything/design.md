@@ -4,8 +4,8 @@
 
 Issue #21 asks for search across documents, deadlines, todos, mail, memory, subjects and conversations, on a
 page and as a chat read tool, with subjects as facets (ADR 0011) and embeddings through the `index.embed`
-workload (ADR 0008). This change is the first slice: keyword search over the kinds that hold the assistant's
-own records. Mail, episodes, conversations and embeddings follow as separate changes.
+workload (ADR 0008). This change is the first slice: keyword and meaning search over the kinds that hold the
+assistant's own records. Mail, episodes and conversations follow as a separate change.
 
 ## Decisions
 
@@ -54,39 +54,54 @@ database, like the fact itself. Nothing from the index goes into a model request
 Deadlines are derived from dated facts (TSK-001), so they are not stored twice: a fact whose key has a
 deadline rule is indexed with kind `deadline`, and its state is computed when the result is read.
 
+### D7 Embedding workloads in the gateway
+`WorkloadDeclaration` gains a kind, `structured` (today's) or `embedding`. The provider port gains
+`embed(EmbedRequest) -> EmbedAnswer` (vectors, tokens, duration, request body); `openai_compatible` posts
+`{model, input}` to `<base>/embeddings`, the fake and record/replay doubles implement it, and `anthropic` raises
+a provider error. The router reuses candidate ordering (LLM-003), failover (LLM-005), waiting (LLM-006),
+redaction (RED-*), egress logging (LLM-009) and costs (LLM-008), and skips validation against an output
+schema, confidence, escalation, the judge and evals. All texts of one call go to one model, so the vectors of a
+call are comparable. Embedding workloads keep their declared mode until a user sets one (LLM-016 modified),
+which is how `index.embed` stays `local_only` under cloud defaults.
+
+### D8 Embedding connections
+`llm_connection` gains `embedding` (boolean). Embedding connections are filtered out of the candidates of
+structured workloads and out of the conversation model choice, and are the only candidates of embedding
+workloads. The connections form gets a checkbox *Use for searching by meaning*, refused for `anthropic`.
+
+### D9 Vectors and the merge
+`search_vector(item_id, model_key, text_sha, dims, vector BLOB)`, where `model_key` is the connection id and
+model id, and `text_sha` the SHA-256 of the embedded text, so a changed text or another model shows as stale.
+Vectors are float32 and compared by cosine in Python with the standard library (`array`), no new dependency;
+at the household scale (thousands of items) a full scan is milliseconds. Keyword and meaning results are
+merged by reciprocal rank fusion (k = 60). The similarity floor is a constant tuned on the synthetic eval
+fixtures. One vector per item: title, fields and the first 2,000 characters of text. Chunking long documents is
+left for later if recall needs it.
+
+### D10 When embedding runs
+Not in the write transaction, because a model call can wait. `search-embed` runs every 5 minutes and after
+`search-reindex`, in batches of 32 texts, and stops at the first waiting call. A query embeds its text at
+search time with a 5-second timeout; on a wait, failure or timeout the search is keyword-only and says why.
+
 ## What leaves the machine
 
-Nothing. No workload is declared, no provider is called, no host is added. `search.find` results reach a
-model only as a chat tool result, which goes through redaction and the egress log like any other request
-(RED-001, LLM-009).
+By default, nothing: `index.embed` is `local_only`, and the keyword index needs no model. If a user sets
+`index.embed` to a cloud mode and adds a cloud embedding connection, the `openai_compatible` adapter sends item
+texts (title, fields, up to 2,000 characters of file text) and search texts to that connection's declared host,
+after redaction (hard identifiers always, names per the defaults), each request in the egress log without its
+payload. Sensitive facts are never sent, local or cloud. `search.find` results reach a model only as a chat
+tool result, which goes through redaction and the egress log like any other request (RED-001, LLM-009).
 
-## Open choices for the owner
+## Owner's choices
 
-**Q1 What the first slice covers**
-- **A (recommended)**: keyword search over documents, deadlines, todos, facts, rules and subjects, with
-  facets, the page and `search.find`, as specified here. Mail, episodes and conversations are the next
-  change; embeddings the one after. Small, no egress, fixes the "can't find what I filed" gap now.
-- **B**: A plus mail, episodes and conversations in this change. Covers the whole checklist except
-  embeddings, roughly twice the size; mail bodies make the index much larger.
-- **C**: A plus embeddings through `index.embed` in this change. Adds LLM egress and a new gateway call
-  kind (see Q3) to the first slice.
-
-**Q2 Sensitive facts on the search page**
-- **A (recommended)**: the page shows them, marked as sensitive, as the memory and subject pages do;
-  `search.find` never returns them (as specified).
-- **B**: left out of the page too, so search never shows a sensitive fact anywhere.
-
-**Q3 Direction for semantic search later** (doesn't block this slice; it sets up the follow-up issue)
-- **A (recommended)**: embeddings as a new kind of gateway call for the `index.embed` workload, default
-  `local_only`, through `openai_compatible` connections (Ollama and LM Studio serve `/v1/embeddings`;
-  Anthropic has no embeddings API). Identifiers redacted, every cloud call in the egress log, vectors stored
-  in the database and compared in Python (no new dependency). Matches ADR 0008.
-- **B**: a small embedding model bundled in the image (for example ONNX), so no egress ever. Needs an ADR
-  (P12), makes the image a few hundred MB larger.
-- **C**: no embeddings; keyword search with subject facets, and `chat.respond` rewording its query when the
-  first search finds nothing, is enough.
+Answered on PR #162: approved; **Q1 C** (embeddings in this slice), **Q2 A** (the page shows sensitive facts,
+marked; the tool never returns them), **Q3 A** (embeddings as a gateway call kind, `local_only` by default,
+through `openai_compatible`). Mail, episodes and conversations stay out of this slice.
 
 ## Risks
 
 - Index size with many large PDFs: capped body (D4); FTS5 handles this scale well.
 - A module that forgets to refresh: SRH-002.a covers each kind; the version-triggered rebuild repairs drift.
+- Local embedding is slow on a laptop: the job works in batches and in the background, and search stays
+  usable on keywords while vectors catch up.
+- Redacted text embeds a little worse than plain text: only under a cloud mode, which is the user's choice.
