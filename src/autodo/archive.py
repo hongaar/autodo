@@ -272,12 +272,9 @@ class ArchiveService:
             documents = session.folder_documents(folder_id)
             children = len(tree.children(folder_id))
             if documents or children:
-                held = [
-                    *([_count(documents, "document")] if documents else []),
-                    *([_count(children, "folder")] if children else []),
-                ]
+                held = FOLDER_HOLDS[_form(documents), _form(children)]
                 path = tree.path(folder_id)
-                raise ActionRefused(f"the folder {path} holds {' and '.join(held)}")
+                raise ActionRefused(held.format(path=path, documents=documents, folders=children))
             path = tree.path(folder_id)
             session.remove_folders([folder_id])
             self._audit(session, by, "folder", f"{by} removed the folder {path}", found.scope_id)
@@ -1091,5 +1088,19 @@ def _ints(value: object) -> list[int]:
     return [int(v) for v in value if isinstance(v, int)]  # pyright: ignore[reportUnknownVariableType]
 
 
-def _count(n: int, word: str) -> str:
-    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+def _form(n: int) -> str:
+    """``""`` for none, ``one`` for one, ``other`` for more: picks a whole sentence (#157)."""
+    return "" if n == 0 else "one" if n == 1 else "other"
+
+
+FOLDER_HOLDS: Mapping[tuple[str, str], str] = {
+    ("one", ""): "the folder {path} holds 1 document",
+    ("other", ""): "the folder {path} holds {documents} documents",
+    ("", "one"): "the folder {path} holds 1 folder",
+    ("", "other"): "the folder {path} holds {folders} folders",
+    ("one", "one"): "the folder {path} holds 1 document and 1 folder",
+    ("one", "other"): "the folder {path} holds 1 document and {folders} folders",
+    ("other", "one"): "the folder {path} holds {documents} documents and 1 folder",
+    ("other", "other"): "the folder {path} holds {documents} documents and {folders} folders",
+}
+"""Why a folder can't be removed, one sentence per form, so each has its own Dutch text."""

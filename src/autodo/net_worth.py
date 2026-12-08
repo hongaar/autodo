@@ -56,22 +56,38 @@ class NetWorthRejected(ValueError):
     """A holding or valuation that cannot be added. The message is user-facing."""
 
 
-def _day(raw: object, what: str) -> date:
+# Each refusal names its field in a whole sentence, so each has its own Dutch text (#157).
+BAD_DAY = {
+    "date": "the date: a date like 2027-01-31, please",
+    "payout_from": "the payout's start date: a date like 2027-01-31, please",
+}
+BAD_AMOUNT = {"value": "the value: {problem}", "payout": "the yearly payout: {problem}"}
+NEGATIVE = {
+    "value": "the value: {amount} is negative; enter the amount without a sign",
+    "payout": "the yearly payout: {amount} is negative; enter the amount without a sign",
+}
+VALUATIONS_LEFT = {
+    "one": "{name} still has 1 valuation; undo the valuation first",
+    "other": "{name} still has {left} valuations; undo the valuations first",
+}
+
+
+def _day(raw: object, field: str) -> date:
     try:
         return date.fromisoformat(str(raw))
     except ValueError:
-        raise NetWorthRejected(f"{what}: a date like 2027-01-31, please") from None
+        raise NetWorthRejected(BAD_DAY[field]) from None
 
 
-def _amount(raw: object, currency: str, what: str) -> int:
+def _amount(raw: object, currency: str, field: str) -> int:
     """Non-negative decimal text in ``currency`` to minor units (NW-002.c)."""
     text = str(raw).strip()
     try:
         minor = to_minor(text, currency)
     except MoneyRejected as exc:
-        raise NetWorthRejected(f"{what}: {exc}") from None
+        raise NetWorthRejected(BAD_AMOUNT[field].format(problem=exc)) from None
     if minor < 0 or text.startswith("-"):
-        raise NetWorthRejected(f"{what}: {text} is negative; enter the amount without a sign")
+        raise NetWorthRejected(NEGATIVE[field].format(amount=text))
     return minor
 
 
@@ -237,9 +253,9 @@ class NetWorthService:
         item_id = int(result["item_id"])
         left = session.live_valuations(item_id)
         if left:
-            name = str(result.get("name") or "the holding")
-            noun = "valuation" if left == 1 else "valuations"
-            raise NetWorthRejected(f"{name} still has {left} {noun}; undo the {noun} first")
+            name = str(result.get("name") or "")
+            form = VALUATIONS_LEFT["one" if left == 1 else "other"]
+            raise NetWorthRejected(form.format(name=name, left=left))
         session.delete_item(item_id, call.at.at)
 
     def _valuation_fields(
@@ -251,11 +267,11 @@ class NetWorthService:
             raise NetWorthRejected(
                 f"{holding.name} is in {holding.currency}, so its value can't be in {currency}"
             )
-        on = _day(inputs["on"], "the date")
+        on = _day(inputs["on"], "date")
         raw_amount = str(inputs.get("amount") or "").strip()
         raw_payout = str(inputs.get("payout") or "").strip()
         raw_from = str(inputs.get("payout_from") or "").strip()
-        amount = _amount(raw_amount, currency, "the value") if raw_amount else None
+        amount = _amount(raw_amount, currency, "value") if raw_amount else None
         payout: int | None = None
         payout_from: date | None = None
         if holding.kind == PENSION:
@@ -263,8 +279,8 @@ class NetWorthService:
                 raise NetWorthRejected(
                     "a pension needs its expected yearly payout and the date the payout starts"
                 )
-            payout = _amount(raw_payout, currency, "the yearly payout")
-            payout_from = _day(raw_from, "the payout's start date")
+            payout = _amount(raw_payout, currency, "payout")
+            payout_from = _day(raw_from, "payout_from")
         else:
             if amount is None:
                 raise NetWorthRejected("a value needs an amount")
