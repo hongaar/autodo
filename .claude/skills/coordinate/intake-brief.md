@@ -18,7 +18,7 @@ For each piece of owner input (a bug, an idea, a feature, or a few at once):
 1. **Search first.** Look for existing issues that cover it, open and recently closed (the last month or so):
    `gh api -X GET search/issues -f q='repo:hongaar/autodo is:issue <terms>'`, and
    `gh api "repos/hongaar/autodo/issues?state=all&per_page=100&page=N"` when the search misses. Check the
-   Todo queue #133 and the Backlog ranking #149 too.
+   Todo queue and the Backlog ranking too (the open issues labelled `todo-queue` and `backlog-ranking`).
 2. **Do one of these**, per item:
    - **New**: file a thin issue. A short title, the problem or goal in a few lines, and a checklist where one
      fits. No design: the detail belongs in an OpenSpec change later. Set status Backlog
@@ -30,7 +30,7 @@ For each piece of owner input (a bug, an idea, a feature, or a few at once):
    - **Closed**: when the owner says an issue is done or no longer needed, or a new one makes it redundant, close
      it with a comment saying why: status Not planned, or Duplicate with the issue it duplicates
      (`-f status=Duplicate`, and say `Duplicate of #m` in the comment).
-   Never move an issue to Todo or reorder the Todo queue #133 or the Backlog ranking #149. That is the
+   Never move an issue to Todo or reorder the Todo queue or the Backlog ranking. That is the
    coordinator's and the owner's job.
 3. **Tell the coordinator**, one `send_message` line per change:
    - `intake: new #n (bug) — <title>` (or `(spike)`, or no label)
