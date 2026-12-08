@@ -1,0 +1,98 @@
+## ADDED Requirements
+
+### Requirement: SRH-001 What is indexed
+The instance SHALL keep a full-text index, inside its encrypted database, of every item that is not deleted: documents (title, type, counterparty, date, amount, file text), todos (title, notes), memory facts (key label, text, value), rules (text) and subjects (name, aliases, kind). A fact whose key has a deadline rule (SBJ-002) SHALL be found as a `deadline` with its state (TSK-001). Nothing about the index or a search SHALL leave the machine.
+
+#### Scenario: SRH-001.a Text in a document's file is found
+- **GIVEN** a PDF invoice of `Example Plumbing` filed in `Household` whose text holds `boiler service`, while its title and fields do not
+- **WHEN** a user searches for `boiler`
+- **THEN** the results SHALL hold that document as a `document`, with its title, scope and date
+
+### Requirement: SRH-002 The index stays current
+An item that is added, changed or deleted SHALL show as such in the next search. The index SHALL be derived data: rebuilding it from the items SHALL give the same results, and it SHALL be rebuilt by the job `search-reindex` when it is missing or older than the code's version of it.
+
+#### Scenario: SRH-002.a Changes show in the next search
+- **GIVEN** the todo `Renew the parking permit` and the document `Old lease` in `Household`
+- **WHEN** the todo is renamed to `Renew the residents permit`, the document is deleted, and a user then searches for `parking`, `residents` and `lease`
+- **THEN** `parking` and `lease` SHALL find nothing, and `residents` SHALL find the todo
+
+#### Scenario: SRH-002.b The index can be rebuilt
+- **GIVEN** a document, a todo, a fact, a rule and a subject, and the results of searching for each of their titles
+- **WHEN** the index is emptied and the job `search-reindex` runs
+- **THEN** every search SHALL give the same results as before, and no provider SHALL have been contacted
+
+### Requirement: SRH-003 Matching
+A search SHALL find the items that match every word of its text, ignoring case and accents, a word matching any word of the item that starts with it. An amount typed with a dot, a comma or a currency sign SHALL match a document of that amount, and a date typed as `2027-01-20`, `20-01-2027` or `20/01/2027` an item with that date. Results SHALL be ranked, a match in a title, name or alias above one in other text only, at most 50.
+
+#### Scenario: SRH-003.a Case, accents and prefixes
+- **GIVEN** the subject `Café de Hoek` and the document `Example Plumbing invoice`
+- **WHEN** a user searches for `cafe`, then for `PLUMB`
+- **THEN** the first search SHALL find the subject and the second the document
+
+#### Scenario: SRH-003.b Amounts and dates as typed
+- **GIVEN** the document `Example Plumbing invoice` of `EUR 123.45` dated `2027-01-20`
+- **WHEN** a user searches for `123,45`, for `€ 123.45`, and for `20-01-2027`
+- **THEN** each search SHALL find the document
+
+#### Scenario: SRH-003.c Every word must match, titles first
+- **GIVEN** the todo `Book the boiler service`, the document `Example Plumbing invoice` whose file text holds `boiler service`, and the todo `Book a table`
+- **WHEN** a user searches for `boiler service`
+- **THEN** the results SHALL be the todo and then the document, and SHALL NOT hold `Book a table`
+
+### Requirement: SRH-004 Facets
+A search MAY be narrowed by kind, by scope (with the scopes inside it) and by subject, which SHALL keep the subject, the facts and deadlines anchored to it, and every item linked `about` it (LNK-001). With no text and at least one facet, a search SHALL list everything the facets keep, newest first. A search SHALL give the number of its results per kind, per scope and per subject.
+
+#### Scenario: SRH-004.a Everything about a subject
+- **GIVEN** the subject `Example house` with the fact `Roof checked in 2026` and the deadline fact `example.expiry` `2027-03-01`, the document `Roof repair quote` and the todo `Call the roofer` both `about` `Example house`, and the document `Roof of the shed` about no subject
+- **WHEN** a user searches for `roof` narrowed to the subject `Example house`
+- **THEN** the results SHALL hold the fact, the document `Roof repair quote` and the todo, and SHALL NOT hold `Roof of the shed`
+- **AND WHEN** the same subject facet is used with no text
+- **THEN** the results SHALL also hold the subject itself and the deadline
+
+#### Scenario: SRH-004.b An area includes the areas inside it
+- **GIVEN** the todo `Water the plants` in `Garden`, inside `Household`, and the todo `Water bill` in `Example BV`
+- **WHEN** a user searches for `water` narrowed to `Household`
+- **THEN** the results SHALL hold `Water the plants` and SHALL NOT hold `Water bill`
+
+#### Scenario: SRH-004.c Counts per facet
+- **GIVEN** in `Household` two documents and one todo matching `permit`, and in `Example BV` one todo matching it
+- **WHEN** a user searches for `permit`
+- **THEN** the counts SHALL be `document` 2 and `todo` 2, and `Household` 3 and `Example BV` 1
+
+### Requirement: SRH-005 The search page
+The search page SHALL take a text and the facets as URL parameters, so a search can be linked and works without scripts. It SHALL show each result's plain kind label, title, scope, date where there is one, and a short piece of the matching text with the matched words marked, linking to the item's page (a fact or a rule to its memory or subject page). It SHALL show the facet counts as filters, and SHALL say which areas it searched (P11). It SHALL use the plain words of the glossary (UIX-003).
+
+#### Scenario: SRH-005.a Results on the search page
+- **GIVEN** the document `Example Plumbing invoice` in `Household` whose file text holds `boiler service`
+- **WHEN** a user opens the search page with the text `boiler`
+- **THEN** the page SHALL list the document with its kind label, title, `Household`, its date and a piece of text in which `boiler` is marked, linking to the document's page, and SHALL say it searched all areas
+
+#### Scenario: SRH-005.b Nothing found
+- **WHEN** a user searches for `zzzz` on the search page
+- **THEN** the page SHALL say nothing was found for `zzzz` and offer to search all kinds and all areas when a facet was set
+
+### Requirement: SRH-006 The search.find read tool
+The read tool `search.find` SHALL take a text and optional kind, scope and subject, and return at most 20 results, each with its kind, item id, title, scope, any date and state, the subject of a fact or deadline, and at most 200 characters of matching text, never a whole file's text. Results in the call's scope, its ancestors and the scopes inside it SHALL come first, each group in ranking order.
+
+#### Scenario: SRH-006.a Chat finds a document filed in an earlier conversation
+- **GIVEN** the document `Example Plumbing invoice` filed in `Household` from an earlier conversation, and a fake model that calls `search.find` with `plumbing` and then replies `Found it`
+- **WHEN** a user sends a message in a new `Household` conversation
+- **THEN** the second request SHALL contain the document's id, title and scope, and the panel SHALL show `Found it`
+
+#### Scenario: SRH-006.b Results are short and ordered by area
+- **GIVEN** a document in `Example BV` and a todo in `Garden`, inside `Household`, both matching `permit`, and a document in `Household` whose file text matching `permit` is 5,000 characters long
+- **WHEN** `search.find` is called for `Household` with `permit`
+- **THEN** the results from `Household` and `Garden` SHALL come before the one from `Example BV`, and no result SHALL hold more than 200 characters of text
+
+### Requirement: SRH-007 Sensitive facts in search
+A sensitive fact (MEM-004, SBJ-004) SHALL never be in the result of `search.find`, nor counted in its facets. The search page SHALL show a sensitive fact, marked as sensitive, to a logged-in user, since sensitive facts are shown in the UI.
+
+#### Scenario: SRH-007.a Sensitive facts stay out of the tool
+- **GIVEN** in `Household` the sensitive fact `Alarm code is 4321` and the fact `Alarm serviced in May`
+- **WHEN** `search.find` is called for `Household` with `alarm`
+- **THEN** the result SHALL hold `Alarm serviced in May`, SHALL NOT contain `4321`, and its count for `fact` SHALL be 1
+
+#### Scenario: SRH-007.b The page shows sensitive facts marked
+- **GIVEN** the same facts
+- **WHEN** a user searches for `alarm` on the search page
+- **THEN** both facts SHALL be listed, and `Alarm code is 4321` SHALL be marked as sensitive
