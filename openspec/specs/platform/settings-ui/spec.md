@@ -57,7 +57,7 @@ The Settings page SHALL list every Settings page under its group, each with one 
 - **THEN** the page SHALL name `alex` and `sam`, `laptop-ollama` as not tested yet, `home-mail` as reachable, that no cloud storage is connected, and that only this computer can open autodo, and SHALL link to the Assistant page
 
 ### Requirement: CFG-006 Cloud storage page
-The `Cloud storage` page SHALL show where the data is kept (STO-004), the driver and account, the last sync and drill, the lease with every sharing instance and its heartbeat, any branches (SHR-008), and the warnings of STO-005 and STO-012. A logged-in user SHALL be able to connect, sync, drill, disconnect, release, request or take over the lease, resolve a fork, and replace this computer's data (SHR-011). Each change SHALL be audited.
+The `Cloud storage` page SHALL show where the data is kept (STO-004), the driver and account, the last sync, the lease with every sharing instance and its heartbeat, any branches (SHR-008), and the warnings of STO-005 and STO-012. A logged-in user SHALL be able to connect, sync, disconnect, release, request or take over the lease, resolve a fork, and replace this computer's data (SHR-011). Each change SHALL be audited.
 
 #### Scenario: CFG-006.a Connecting from the page
 - **GIVEN** an instance set up without cloud storage

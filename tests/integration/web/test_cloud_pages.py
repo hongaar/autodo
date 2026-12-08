@@ -136,7 +136,6 @@ def test_stale_sync_warning(site: Site) -> None:
     alex = site.logged_in()
     connect(site, alex)  # the first sync runs now
     site.clock.advance(hours=50)
-    record(site, "drill", JobStatus.SUCCEEDED, timedelta(hours=1))
     alex = site.logged_in()  # the old session expired meanwhile
     home = alex.get("/").text
     found = texts(home, "[data-kind=sync] [data-testid=warning-text]")
@@ -144,15 +143,16 @@ def test_stale_sync_warning(site: Site) -> None:
     assert "The last successful sync" not in alex.get("/users").text
 
 
-@pytest.mark.spec("STO-012.b", "JOB-004.b")
-def test_failed_drill_warning_links_to_the_cloud_page(site: Site) -> None:
+@pytest.mark.spec("JOB-004.b")
+def test_failed_sync_warning_links_to_the_cloud_page(site: Site) -> None:
     alex = site.logged_in()
-    connect(site, alex)
-    record(site, "drill", JobStatus.FAILED, timedelta(hours=1), "object missing")
+    connect(site, alex)  # the first sync runs now
+    site.clock.advance(minutes=5)
+    record(site, "sync", JobStatus.FAILED, timedelta(minutes=1), "Google Drive answered 503")
     home = alex.get("/").text
-    (drill,) = select(home, "[data-kind=drill]")
-    assert "restore drill failed" in text(drill)
-    assert one(str(drill), "[data-testid=warning-fix]").get("href") == "/settings/cloud"
+    (failed,) = select(home, "[data-kind=job][data-job=sync]")
+    assert "Google Drive answered 503" in text(failed)
+    assert one(str(failed), "[data-testid=warning-fix]").get("href") == "/settings/cloud"
 
 
 @pytest.mark.spec("JOB-005.a")

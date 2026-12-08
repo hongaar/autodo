@@ -39,9 +39,9 @@ def test_success_is_recorded(tmp_path: Path) -> None:
     runner, store = _runner(tmp_path)
     outcome = runner.run("sync", lambda: "published generation 1")
     assert (outcome.status, outcome.message) == (JobStatus.SUCCEEDED, "published generation 1")
-    runner.run("drill", lambda: "verified", started_by="user:alex")
+    runner.run("inbox-sweep", lambda: "nothing new", started_by="user:alex")
     with store.session() as s:
-        synced, drill = s.list_job_runs()
+        synced, swept = s.list_job_runs()
     assert (synced.job, synced.actor, synced.instance_id, synced.started_by) == (
         "sync",
         "job:sync",
@@ -49,7 +49,7 @@ def test_success_is_recorded(tmp_path: Path) -> None:
         None,
     )
     assert (synced.status, synced.finished_at) == (JobStatus.SUCCEEDED, NOW)
-    assert (drill.actor, drill.started_by) == ("job:drill", "user:alex")
+    assert (swept.actor, swept.started_by) == ("job:inbox-sweep", "user:alex")
 
 
 @pytest.mark.spec("JOB-001.b")
@@ -70,7 +70,7 @@ def test_unexpected_errors_fail_the_run(tmp_path: Path) -> None:
         raise ZeroDivisionError("division by zero")
 
     runner, _ = _runner(tmp_path)
-    outcome = runner.run("drill", work)
+    outcome = runner.run("inbox-sweep", work)
     assert outcome.status is JobStatus.FAILED
     assert outcome.message == "internal error: ZeroDivisionError: division by zero"
 

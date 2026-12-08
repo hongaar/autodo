@@ -51,7 +51,7 @@ Then open https://localhost:8443/, follow the setup wizard, and keep the printed
 - [docs/roadmap.md](docs/roadmap.md): where the roadmap lives
 - [docs/adr/](docs/adr/): decisions
 - [docs/runbooks/container.md](docs/runbooks/container.md): running, setting up and trusting the container
-- [docs/runbooks/cloud-storage.md](docs/runbooks/cloud-storage.md): cloud storage, the sync and the drill
+- [docs/runbooks/cloud-storage.md](docs/runbooks/cloud-storage.md): cloud storage and the sync
 - [docs/runbooks/restore.md](docs/runbooks/restore.md): disaster recovery
 - [docs/runbooks/health.md](docs/runbooks/health.md): the health checks
 - [docs/runbooks/models.md](docs/runbooks/models.md): adding local and cloud models, workload policies, the egress log and scores

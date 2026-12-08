@@ -1745,10 +1745,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     "cloud.last_synced": ("Last synced {when}.", "Laatst gesynchroniseerd {when}."),
     "cloud.not_synced": ("Not synced yet.", "Nog niet gesynchroniseerd."),
-    "cloud.last_drill": ("Last restore drill {when}.", "Laatste hersteloefening {when}."),
-    "cloud.no_drill": ("No restore drill yet.", "Nog geen hersteloefening."),
     "cloud.sync_now": ("Sync now", "Nu synchroniseren"),
-    "cloud.run_drill": ("Run a restore drill", "Hersteloefening doen"),
     "cloud.file_inbox": ("file inbox", "bestandeninbox"),
     "cloud.inbox_folder": (
         "Files you put in {folder} go to the {link}.",
@@ -1797,7 +1794,6 @@ TEXTS: dict[str, tuple[str, str]] = {
         "De nieuwe herstelsleutel is in gebruik. De oude werkt niet meer.",
     ),
     "cloud.sync_started": ("The sync has started.", "De synchronisatie is begonnen."),
-    "cloud.drill_started": ("The restore drill has started.", "De hersteloefening is begonnen."),
     "cloud.disconnected_notice": (
         "{name} is disconnected. Nothing in its folder was deleted.",
         "{name} is ontkoppeld. Er is niets in de map verwijderd.",
