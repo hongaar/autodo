@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 
 import pytest
 
-from autodo.ports.storage import InvalidName, ObjectMissing, StorageBackend
+from autodo.ports.storage import (
+    InvalidInboxPath,
+    InvalidName,
+    ObjectMissing,
+    StorageBackend,
+    inbox_of,
+)
 
 UNSAFE_NAMES = ("../x", "/abs", "a//b", "a/./b", "UPPER", "", "a/..", "a b")
 
@@ -61,6 +68,58 @@ def check_atomic_puts(backend: StorageBackend, rounds: int = 200) -> None:
         stop.set()
         reader.join()
     assert seen <= {old, new}
+
+
+UNSAFE_INBOX_PATHS = ("../x", "/abs", "a//b", "a/./b", "", "a/..", "a\\b", "a\nb")
+
+
+def check_inbox(
+    backend: StorageBackend,
+    drop: Callable[[str, bytes], None],
+    provider_calls: Callable[[], int],
+) -> None:
+    """A driver with the ``inbox`` ability lists nested files, reads and moves them, refuses paths
+    outside the inbox before contacting the provider, and keeps object names out of it
+    (STO-016.a). ``drop`` puts a file in the inbox folder the way a user would."""
+    inbox = inbox_of(backend)
+    assert inbox is not None
+    drop("Scan 12 March.PDF", b"synthetic scan")
+    drop("bank/Statement Q1.xml", b"<synthetic/>")
+    listed = inbox.inbox_list()
+    assert [(e.path, e.size) for e in listed] == [
+        ("Scan 12 March.PDF", len(b"synthetic scan")),
+        ("bank/Statement Q1.xml", len(b"<synthetic/>")),
+    ]
+    assert inbox.inbox_get("bank/Statement Q1.xml") == b"<synthetic/>"
+    inbox.inbox_move("bank/Statement Q1.xml", "archive/bank/Statement Q1 (2).xml")
+    assert [e.path for e in inbox.inbox_list()] == [
+        "Scan 12 March.PDF",
+        "archive/bank/Statement Q1 (2).xml",
+    ]
+    inbox.inbox_move("archive/bank/Statement Q1 (2).xml", "bank/Statement Q1.xml")
+    assert [e.path for e in inbox.inbox_list()] == ["Scan 12 March.PDF", "bank/Statement Q1.xml"]
+    before = provider_calls()
+    for path in UNSAFE_INBOX_PATHS:
+        with pytest.raises(InvalidInboxPath):
+            inbox.inbox_get(path)
+        with pytest.raises(InvalidInboxPath):
+            inbox.inbox_move("Scan 12 March.PDF", path)
+        with pytest.raises(InvalidInboxPath):
+            inbox.inbox_move(path, "archive/x")
+    for name in ("inbox/x", "inbox"):
+        with pytest.raises(InvalidName):
+            backend.put(name, b"x")
+        with pytest.raises(InvalidName):
+            backend.get(name)
+        with pytest.raises(InvalidName):
+            backend.delete(name)
+    assert provider_calls() == before
+    assert not [a for a in dir(backend) if a.startswith("inbox_") and a not in INBOX_METHODS]
+    assert not [n for n in backend.list() if n.startswith("inbox")]
+
+
+INBOX_METHODS = {"inbox_location", "inbox_list", "inbox_get", "inbox_move"}
+"""The whole ``inbox`` ability: nothing writes new content or deletes there (STO-016)."""
 
 
 def run_contract(backend: StorageBackend) -> None:

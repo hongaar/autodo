@@ -8,6 +8,11 @@ It runs the official Proton Drive CLI, one call at a time:
 - Its traffic goes through :class:`~autodo.adapters.net.egress.ConnectProxy`, which tunnels only
   to Proton's declared hosts (STO-013.b).
 - Files live flat in ``/my-files/autodo/<vault id>``: an object name's ``/`` is stored as ``~``.
+- The file inbox (STO-016) is a real folder ``inbox`` next to them, created on connect. Users drop
+  files there under any name and in subfolders; autodo lists, downloads and moves them (to
+  ``inbox/archive``, INB-007), and never uploads to or deletes from it. The ``move`` command and its
+  ``--name`` option are to be checked against the pinned CLI with a test account before this
+  driver is offered, as the block hosts are.
 """
 
 from __future__ import annotations
@@ -34,10 +39,13 @@ from autodo.ports.cloud import (
     SignInPrompt,
 )
 from autodo.ports.storage import (
+    INBOX,
     Capabilities,
+    InboxEntry,
     ObjectInfo,
     ObjectMissing,
     StorageError,
+    check_inbox_path,
     check_name,
 )
 
@@ -246,6 +254,10 @@ class ProtonDrive:
     def folder(self, vault_id: str) -> str:
         return f"{ROOT}/{PARENT}/{vault_id}"
 
+    def inbox_folder(self, vault_id: str) -> str:
+        """The inbox folder as the user sees it in Proton Drive (STO-016, INB-006.b)."""
+        return f"/{PARENT}/{vault_id}/{INBOX}"
+
     def start_sign_in(self) -> ProtonSignIn:
         if shutil.which(self.cli.executable) is None and not Path(self.cli.executable).is_file():
             raise SignInFailed("the Proton Drive CLI is not installed in this image")
@@ -260,7 +272,7 @@ class ProtonDriveFolder:
     """autodo's folder in Proton Drive as a storage backend (STO-001, STO-013.c)."""
 
     driver = DRIVER
-    capabilities = Capabilities()
+    capabilities = Capabilities(inbox=True)
 
     def __init__(
         self, cli: ProtonCli, session: dict[str, str], save: CredentialsSaver, path: str
@@ -305,6 +317,8 @@ class ProtonDriveFolder:
         vault = self.path.rsplit("/", 1)[1]
         if f"{vault}/" not in self._children(parent):
             self._run(["filesystem", "create-folder", parent, vault])
+        if f"{INBOX}/" not in self._children(self.path):
+            self._run(["filesystem", "create-folder", self.path, INBOX])
 
     def _names(self, refresh: bool = False) -> dict[str, int]:
         with self._lock:
@@ -360,6 +374,64 @@ class ProtonDriveFolder:
         if size is None:
             return None
         return ObjectInfo(name, size, datetime.now(UTC))
+
+    # ── the inbox folder (STO-016) ──────────────────────────────────────────
+    @property
+    def _inbox(self) -> str:
+        return f"{self.path}/{INBOX}"
+
+    def inbox_location(self) -> str:
+        return f"{self._inbox.removeprefix(ROOT)} in Proton Drive"
+
+    def inbox_list(self) -> list[InboxEntry]:
+        found: list[InboxEntry] = []
+        folders = [""]
+        while folders:
+            folder = folders.pop()
+            for node in _json_list(self._run(["filesystem", "list", f"{self._inbox}/{folder}"])):
+                name = _node_name(node)
+                if name is None:
+                    continue
+                if str(node.get("type", "file")).lower() == "folder":
+                    folders.append(f"{folder}{name}/")
+                else:
+                    found.append(InboxEntry(f"{folder}{name}", _node_size(node), _node_time(node)))
+        return sorted(found, key=lambda e: e.path)
+
+    def inbox_get(self, path: str) -> bytes:
+        check_inbox_path(path)
+        name = path.rsplit("/", 1)[-1]
+        with self._lock:
+            _, after = self._call(["filesystem", "download", f"{self._inbox}/{path}", "{transfer}"])
+        data = after.get(name)
+        if data is None:
+            raise ObjectMissing(f"{INBOX}/{path}")
+        return data
+
+    def inbox_move(self, source: str, target: str) -> None:
+        check_inbox_path(source)
+        check_inbox_path(target)
+        *parts, name = target.split("/")
+        with self._lock:
+            folder = self._inbox
+            for part in parts:
+                if f"{part}/" not in self._children(folder):
+                    self._run(["filesystem", "create-folder", folder, part])
+                folder = f"{folder}/{part}"
+            self._run(["filesystem", "move", f"{self._inbox}/{source}", folder, "--name", name])
+
+
+def _node_time(node: dict[str, Any]) -> datetime:
+    for key in ("modificationTime", "modifiedTime", "updated"):
+        value = node.get(key)
+        if isinstance(value, int | float):
+            return datetime.fromtimestamp(value, UTC)
+        if isinstance(value, str):
+            try:
+                return datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError:
+                continue
+    return datetime.now(UTC)
 
 
 def _json_list(stdout: str) -> list[dict[str, Any]]:

@@ -2,7 +2,10 @@
 {% block title %}Documents{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Invoices, contracts, letters and other documents the assistant filed from mail, in folders per area, with the fields it found.") }}
+<div class="row items-start justify-between flex-wrap gap-2">
+{{ ui.page_intro("Invoices, contracts, letters and other documents the assistant filed from mail and the file inbox, in folders per area, with the fields it found.") }}
+<a href="/inbox" class="btn" data-add-files>{{ ui.icon("plus") }}Add files</a>
+</div>
 <form method="get" action="/documents" class="row items-end document-filter">
   <label class="field-x"><span class="label-text">Area</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope, "All areas") }}</select></label>
   <label class="field-x"><span class="label-text">Type</span><select name="type" class="select w-48" data-type-filter><option value="">All types</option>{% for t in types %}<option value="{{ t }}"{% if chosen == t %} selected{% endif %}>{{ t }}</option>{% endfor %}<option value="finance"{% if chosen == "finance" %} selected{% endif %}>finance candidate</option><option value="open"{% if chosen == "open" %} selected{% endif %}>open (not paid)</option></select></label>

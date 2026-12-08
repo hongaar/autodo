@@ -3,7 +3,9 @@
 It behaves like the CLI's source shows (cli/v0.9.0): the session is ``auth-session.json`` in
 ``PROTON_DRIVE_CACHE_DIR`` with ``PROTON_DRIVE_CREDENTIALS_STORE=unsafe_file``, ``--json`` output,
 ``auth login`` printing ``{"signInUrl": ...}``, ``filesystem list|create-folder|upload|download|
-trash|delete``, and ``delete`` only working on ``/trash/...``. Each call refreshes the session file.
+trash|delete|move``, and ``delete`` only working on ``/trash/...``. Each call refreshes the
+session file. ``move <source> <folder> --name <name>`` is how autodo archives inbox files; it is
+still to be checked against the real CLI.
 
 The drive lives in ``<state>/drive``; ``<state>/calls.jsonl`` records argv and environment;
 ``<state>/connect`` (optional) lists ``host`` lines to reach through ``HTTPS_PROXY``.
@@ -107,8 +109,14 @@ def main() -> None:
         if not folder.is_dir():
             _fail(f"Node not found: {rest[0]}")
         nodes = [
-            {"name": p.name, "type": "folder" if p.is_dir() else "file", "size": p.stat().st_size}
+            {
+                "name": p.name,
+                "type": "folder" if p.is_dir() else "file",
+                "size": p.stat().st_size,
+                "modificationTime": int(p.stat().st_mtime),
+            }
             for p in sorted(folder.iterdir())
+            if not p.name.startswith(".")
         ]
         print(json.dumps(nodes))
     elif command == ["filesystem", "create-folder"]:
@@ -131,6 +139,15 @@ def main() -> None:
         if not source.is_file():
             _fail(f"Node not found: {rest[0]}")
         Path(rest[1]).joinpath(source.name).write_bytes(source.read_bytes())
+        print("[]")
+    elif command == ["filesystem", "move"]:
+        source, folder = at(rest[0]), at(rest[1])
+        name = rest[rest.index("--name") + 1] if "--name" in rest else source.name
+        if not source.is_file() or not folder.is_dir():
+            _fail(f"Node not found: {rest[0]}")
+        if (folder / name).exists():
+            _fail("conflict")
+        source.replace(folder / name)
         print("[]")
     elif command == ["filesystem", "trash"]:
         source = at(rest[0])

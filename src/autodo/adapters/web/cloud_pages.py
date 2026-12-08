@@ -78,6 +78,7 @@ def routes(app: FastAPI, web: Web) -> None:
             label=cloud.label(),
             account=None if settings is None else settings.account,
             folder=cloud.folder(),
+            inbox_folder=instance.inbox.location(),
             choices=cloud.choices(),
             pending=pending.sign_in.prompt if pending is not None else None,
             pending_label=(cloud.drivers[pending.driver].label if pending is not None else None),
