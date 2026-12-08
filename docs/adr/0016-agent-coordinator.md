@@ -11,7 +11,7 @@ work. Coordinating them costs the owner more attention than the work they review
 waiting on what, relaying answers, noticing finished work, and choosing what to start next.
 
 The owner wants one long-running **coordinator** that:
-- pulls work from GitHub (roadmap #1, its steps, spikes, backlog and the Todo queue), including issues and PRs the owner
+- pulls work from GitHub (the steps in `docs/roadmap.md`, spikes, backlog and the Todo queue), including issues and PRs the owner
   changes by hand or through agents they start themselves
 - starts and steers **worker** sessions on that work
 - collects every question for the owner, gives a **digest** (what was done, what needs the owner) when the owner
@@ -54,7 +54,7 @@ Facts about the platform that shape the design:
    skill.
 
 ### The reconcile pass (every wake)
-1. **Observe**: roadmap #1 and its steps, the Todo queue #133, the Backlog ranking #149, open spikes, open PRs (author, CI, review state, draft), labels,
+1. **Observe**: the steps listed in `docs/roadmap.md`, the Todo queue #133, the Backlog ranking #149, open spikes, open PRs (author, CI, review state, draft), labels,
    and every child session's status and recent events. Notice changes the coordinator didn't make (owner edits,
    manually started agents, new issues, merged PRs).
 2. **Collect**: questions from workers, finished or failed sessions, PRs that became ready for review, CI that
@@ -103,7 +103,8 @@ read and change over REST; every issue in it has status Todo.
   workflow skips with a notice, and the list alone still works as the queue.
 - **Why a list in the body, not sub-issues.** An issue has at most one parent, and every queued issue already
   had one (#1 or #10). The owner chose to drop parent/sub-issue links altogether (Q54): steps are listed in
-  #1's body, spikes say `Part of #n`, backlog items are the issues with status Backlog, and #10 is closed.
+  #1's body (since Q87 in `docs/roadmap.md`, and #1 is closed), spikes say `Part of #n`, backlog items are the
+  issues with status Backlog, and #10 is closed.
   *Rejected:* sub-issues of the queue issue that borrow the parent while queued.
 - **The coordinator takes the top**, and may reorder the queue and occasionally move an issue up to
   prioritize. It says so in its digest, with the reason. It adds work to the queue only on the owner's word in

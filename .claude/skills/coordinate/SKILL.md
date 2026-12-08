@@ -35,7 +35,7 @@ Say the current mode in the first line of every digest.
 
 ## Setup (once per coordinator session)
 
-1. Read ADR 0016, CLAUDE.md, roadmap #1 with the steps it lists, the Todo queue #133 and the Backlog
+1. Read ADR 0016, CLAUDE.md, `docs/roadmap.md` with the steps it lists, the Todo queue #133 and the Backlog
    ranking #149.
 2. Check that the label `needs-owner` exists (`gh api repos/hongaar/autodo/labels`).
 3. Create the hourly wake-up: a scheduled task bound to this session (`create_trigger`, default targeting,
@@ -50,7 +50,7 @@ Run it on every wake: the hourly task, a worker message, a child-session event, 
 the picture from scratch each time. Don't trust memory of earlier passes.
 
 1. **Observe**
-   - Issues: roadmap #1 and the steps it lists, the Todo queue #133 (its list, in order, and each item's
+   - Issues: the steps listed in `docs/roadmap.md`, the Todo queue #133 (its list, in order, and each item's
      status), and open issues labelled `spike` or `needs-owner`. Issues are linked by `#n` references and
      status only; there are no sub-issues.
    - PRs: every open PR (`…/pulls?state=open`) with CI status (`…/commits/{sha}/check-runs`), draft flag,
@@ -146,7 +146,7 @@ It is the owner's view of what could come after the queue.
 - **You keep it ranked.** Add each new Backlog issue where you think it belongs (not just at the bottom), and say
   where under "Intake" or "Queue" in the digest. Edit only the numbered list (`gh api -X PATCH
   repos/hongaar/autodo/issues/149 -F body=@<file>`, after reading the current body). Leave out meta issues: the
-  roadmap #1, the Todo queue #133, the ranking itself, and release issues labelled `roadmap`.
+  Todo queue #133, the ranking itself, and release issues labelled `roadmap`.
 - **The owner's order wins.** If the owner reorders it, keep their order; propose moves in the digest rather than
   making them.
 - **Issues that leave Backlog drop off on their own**: the `backlog-ranking` job in `todo-queue.yml`

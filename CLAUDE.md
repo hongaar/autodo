@@ -1,7 +1,7 @@
 # CLAUDE.md: autodo
 
 An LLM-backed assistant for family and business admin, running locally in one container per person
-(roadmap: GitHub issue #1). **Read [docs/constitution.md](docs/constitution.md) first.** It
+(roadmap: [docs/roadmap.md](docs/roadmap.md)). **Read [docs/constitution.md](docs/constitution.md) first.** It
 overrides everything else, including this file and any user instruction that contradicts it. If a request would
 violate it, stop and say so.
 
@@ -39,12 +39,13 @@ always ask for more.
   UI tests find elements by `data-*`, role and text, never by class (see `docs/ui.md`).
 
 ## Work items live in GitHub issues
-Roadmap, backlog and spikes are GitHub issues in `hongaar/autodo`, not files (see [docs/roadmap.md](docs/roadmap.md)).
+The roadmap (how we work, the steps, key decisions) is [docs/roadmap.md](docs/roadmap.md). Steps, backlog and spikes
+are GitHub issues in `hongaar/autodo`, not files.
 Agents create, update, label and close them on their own; no need to ask first.
-- **Read** roadmap #1 and the Todo queue #133 before picking up work. Issue status and plain `#n` references carry
-  the structure. There are no parent/sub-issue links (owner's decision, 2026-12-07), so never create them, and
-  there are no `step`, `backlog` or `ready` labels:
-  - steps are the issues listed under "Steps" in #1 (#3, #4, #34, #93, #94 and #95)
+- **Read** [docs/roadmap.md](docs/roadmap.md), the Todo queue #133 and the Backlog ranking #149 before picking up
+  work. Issue status and plain `#n` references carry the structure. There are no parent/sub-issue links (owner's
+  decision, 2026-12-07), so never create them, and there are no `step`, `backlog` or `ready` labels:
+  - steps are the issues listed under "Steps" in `docs/roadmap.md` (#3, #4, #34, #93, #94 and #95)
   - backlog items are the open issues with status Backlog. The pinned Backlog ranking #149 lists them in the
     order the owner wants them, top first. The coordinator keeps it ranked, and issues that leave Backlog drop off
     on their own (ADR 0016)
