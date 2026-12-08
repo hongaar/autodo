@@ -5,7 +5,7 @@
 Today only the host launcher knows that a newer release exists, and only when someone runs `autodo upgrade
 --check`. Most users never open a terminal after installing, so they stay on old versions without knowing.
 Issue #37 asked how the app could tell them. The owner chose a check that the app makes itself against
-`autodo.now` (answer to Q6: B), on by default with a first-run prompt (Q63: B) and a channel picker (Q64: B), over the launcher passing the version in at start. The constitution forbids
+`autodo.now` (answer to Q6: B), on by default with a first-run prompt in the setup wizard (Q63: B, Q65) and a channel picker (Q64: B), over the launcher passing the version in at start. The constitution forbids
 this today (P1: "the app never calls them … makes no update checks"), so this change amends P1.
 
 ## What changes
@@ -15,18 +15,20 @@ this today (P1: "the app never calls them … makes no update checks"), so this 
   fetches only the public `releases.json`, sends nothing about the instance, its users or its data, and never
   downloads or installs anything. Upgrading stays the launcher's job (P14).
 - **`platform/releases`** gets five requirements:
-  - REL-017 the release check is **on by default, asked once**: a one-time prompt on Home (Keep on preselected,
-    or Turn off) must be answered before anything is sent; later changes on a new Settings › This computer ›
-    *Updates* page; audited; the connections page lists `autodo.now` while on
+  - REL-017 the release check is **asked during setup**: a new updates step in the setup wizard (Keep on
+    preselected, or Turn off); nothing is sent until a user keeps or turns it on; later changes on a new
+    Settings › This computer › *Updates* page; audited; the connections page lists `autodo.now` while on
   - REL-018 exactly **what the check sends**: one `GET https://autodo.now/releases.json`, through the declared-host
     allowlist, no redirects, no cookies, no query string, a fixed `User-Agent: autodo` without a version, a
-    size cap and a timeout; nothing while off, before the prompt is answered, or on an unreleased `0.0.0` build
+    size cap and a timeout; nothing while off or unanswered, or on an unreleased `0.0.0` build
   - REL-019 **when it runs and what it keeps**: at start, daily as the `release-check` job, and on *Check now*;
     a failed or malformed answer is recorded and shown, never retried in a loop
   - REL-020 the **notice on Home**: a dismissible "autodo X is available" panel with the changelog link and the
     `autodo upgrade` command; dismissed per user and per version; gone when the check is turned off
   - REL-021 a **channel picker** (`stable` or `next`) on the Updates page, defaulting to the running version's
     channel
+- **`platform/settings-ui`**: CFG-001 MODIFIED, the setup wizard gets a sixth step, updates, after cloud storage.
+  During the alpha every instance goes through setup, so upgraded instances get no separate prompt (Q65).
 - **ADR 0013** gets an amendment line, and the `platform/launcher` purpose line ("the app itself makes no update
   calls") is reworded to match.
 
@@ -46,16 +48,17 @@ this today (P1: "the app never calls them … makes no update checks"), so this 
 
 ## New outbound host
 
-**Yes: `autodo.now`** (HTTPS, port 443, path `/releases.json` only), and only once a user has accepted the release
-check on first run, and while it stays on. No LLM egress.
+**Yes: `autodo.now`** (HTTPS, port 443, path `/releases.json` only), and only once a user has kept the release check
+on in the setup wizard (or turned it on later), and while it stays on. No LLM egress.
 
 ## Scenario IDs
 
 | ID | Status |
 |---|---|
-| REL-017.a Asked once on first run | new |
+| REL-017.a Asked during setup | new |
 | REL-017.b Keep on is audited and declares the host | new |
 | REL-017.c Turn off | new |
+| REL-017.d Not answered | new |
 | REL-018.a Exactly one anonymous request | new |
 | REL-018.b Nothing is sent while off | new |
 | REL-018.c Other hosts and redirects are refused | new |
@@ -70,4 +73,6 @@ check on first run, and while it stays on. No LLM egress.
 | REL-021.a The channel defaults to the running version's | new |
 | REL-021.b Picking a channel | new |
 
-No scenario is modified or removed.
+| CFG-001.a A fresh instance is set up in the browser | modified: keeps the release check on at the new updates step |
+
+CFG-001's requirement text is modified (six steps). No scenario is removed.

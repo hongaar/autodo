@@ -1,23 +1,28 @@
 ## ADDED Requirements
 
-### Requirement: REL-017 The release check is on by default and asked once
-The release check SHALL be on by default on new and existing instances, but SHALL send nothing until a user answers a one-time prompt on Home that explains it, with Keep on preselected and Turn off. Any user SHALL be able to change it later on Settings › This computer › Updates. Each answer and change SHALL be stored in `/state` and audited. While on, the connections page SHALL list `autodo.now` as its declared host.
+### Requirement: REL-017 The release check is asked during setup
+The setup wizard SHALL ask whether autodo may check for new releases, saying what the check sends, with Keep on preselected and Turn off. Nothing SHALL be sent until a user has kept it on or turned it on. Any user SHALL be able to change it later on Settings › This computer › Updates. Each answer and change SHALL be stored in `/state` and audited. While on, the connections page SHALL list `autodo.now` as its declared host.
 
-#### Scenario: REL-017.a Asked once on first run
-- **GIVEN** a freshly set up instance, and an instance upgraded from a version without the release check
-- **WHEN** `alex` opens Home on either
-- **THEN** Home SHALL show the release check prompt with Keep on selected, the Updates page SHALL show the check as on but not yet confirmed, and a recording fake of `autodo.now` SHALL have received nothing
+#### Scenario: REL-017.a Asked during setup
+- **GIVEN** a fresh instance
+- **WHEN** `alex` finishes the cloud storage step of the setup wizard
+- **THEN** the updates step SHALL explain the release check with Keep on selected, and a recording fake of `autodo.now` SHALL have received nothing
 
 #### Scenario: REL-017.b Keep on is audited and declares the host
 - **WHEN** `alex` answers Keep on
-- **THEN** the audit log SHALL record `alex`'s answer, no user SHALL see the prompt again, the connections page SHALL list `autodo.now` as the release check's host, the Settings home SHALL say the release check is on, and the first check SHALL run
+- **THEN** the audit log SHALL record `alex`'s answer, `alex` SHALL land on Home, the connections page SHALL list `autodo.now` as the release check's host, the Settings home SHALL say the release check is on, and the first check SHALL run
 
 #### Scenario: REL-017.c Turn off
-- **WHEN** `sam` answers Turn off, or later turns the check off on the Updates page
-- **THEN** the audit log SHALL record it, no user SHALL see the prompt again, the connections page SHALL NOT list `autodo.now`, and no request SHALL be sent
+- **WHEN** `sam` answers Turn off in the setup wizard, or later turns the check off on the Updates page
+- **THEN** the audit log SHALL record it, the connections page SHALL NOT list `autodo.now`, and no request SHALL be sent
+
+#### Scenario: REL-017.d Not answered
+- **GIVEN** an instance whose setup recorded no answer to the updates step
+- **WHEN** a user opens the Updates page
+- **THEN** it SHALL show the release check as off, and no request SHALL have been sent
 
 ### Requirement: REL-018 What the release check sends
-A release check SHALL make one anonymous HTTPS `GET https://autodo.now/releases.json`: no query string, cookie or credential, and the fixed `User-Agent: autodo`. Its client SHALL reach only `autodo.now`, refuse other hosts and redirects before sending, time out after 10 seconds and read at most 64 KiB. While the check is off, before the first-run prompt is answered, or while the running version is `0.0.0`, the app SHALL send nothing to `autodo.now`.
+A release check SHALL make one anonymous HTTPS `GET https://autodo.now/releases.json`: no query string, cookie or credential, and the fixed `User-Agent: autodo`. Its client SHALL reach only `autodo.now`, refuse other hosts and redirects before sending, time out after 10 seconds and read at most 64 KiB. While the check is off or unanswered, or while the running version is `0.0.0`, the app SHALL send nothing to `autodo.now`.
 
 #### Scenario: REL-018.a Exactly one anonymous request
 - **GIVEN** the release check is on and the running version is `1.1.0`

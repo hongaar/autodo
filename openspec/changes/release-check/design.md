@@ -22,16 +22,14 @@ P1 v1.7 reads (second paragraph):
 "On by default with a prompt" (Q63 B) still keeps the rule that every external host is one a user chose: the
 default is only what the prompt preselects, and no byte leaves before someone answers it.
 
-### 1a. The first-run prompt lives on Home, not in the setup wizard
-Existing instances never see the wizard again, so a wizard step would cover only fresh ones and change
-CFG-001's five steps. One Home prompt covers both: it is the first page after setup, and on an upgraded
-instance it is the first page anyone opens. It shows to every user until one answers, because the setting is
-per instance, not per user.
-
-The registry is still never called by the app.
+### 1a. The first-run prompt is a setup wizard step (Q65)
+The owner chose the wizard over Home: during the alpha every user goes through setup, so there is no separate
+prompt for upgraded instances. The step comes after cloud storage, before Home (CFG-001 now has six steps).
+An instance whose setup recorded no answer (an older dev instance, or a wizard closed on that step) sends
+nothing; a user can turn the check on from the Updates page.
 
 ### 2. Treat it like a connection, without being a configurable one
-The release check is a built-in setting (on, off, or on but not yet confirmed) rather than a connection a user adds with a URL: the host is
+The release check is a built-in setting (on, off, or unanswered) rather than a connection a user adds with a URL: the host is
 fixed, there are no credentials and nothing to bind. It still *declares* `autodo.now` the way a connection
 does, and the connections page lists it while it is on, so "every external host is one a user chose" (CON-002)
 stays true and visible in one place.
@@ -50,7 +48,7 @@ same as any browser fetching the file. The channel (REL-021) is applied locally 
   `follow_redirects=False`, timeout 10 s, streaming read capped at 64 KiB, fixed headers.
 - `core/release.py`: pure `newer_release(running: Version, feed: Mapping[str, str]) -> Version | None`,
   using the existing `Version` ordering. Core imports no adapter.
-- State: a small `release_check` row (state `unconfirmed`/`on`/`off`, channel or none, checked_at, outcome,
+- State: a small `release_check` row (state unanswered/`on`/`off`, channel or none, checked_at, outcome,
   reason, available version) and a per-user
   `release_notice_dismissed` version, in the instance database with an Alembic migration. Turning the check
   off clears the row's result.
@@ -60,20 +58,20 @@ same as any browser fetching the file. The channel (REL-021) is applied locally 
 
 ### 5. UI
 A new *Updates* page under Settings › This computer: the switch with its explanation (UIX-004), the channel
-picker (`stable`/`next`, defaulting to the running version's), the running version, the last check (time, outcome, reason) and Check now. Home gets the one-time prompt (REL-017) and the notice panel (REL-020) next to
-the What's new panel (REL-008), using the existing dismissible panel pattern. The connections page gets a read-only row
+picker (`stable`/`next`, defaulting to the running version's), the running version, the last check (time, outcome, reason) and Check now. The setup wizard gets the updates step (REL-017) at `/welcome/updates`, after
+`/welcome/cloud`. Home gets the notice panel (REL-020) next to the What's new panel (REL-008), using the existing dismissible panel pattern. The connections page gets a read-only row
 "Release check · autodo.now" while it is on.
 
 ## What leaves the machine
-Only once a user has accepted the check on first run, and while it stays on: one `GET https://autodo.now/releases.json` per start, per day and per Check now,
+Only once a user has kept the check on in setup (or turned it on later), and while it stays on: one `GET https://autodo.now/releases.json` per start, per day and per Check now,
 through `AutodoNowFeed`. No version, identifier, cookie or user data.
 
 ## Risks
 - **The site is down or moved**: the check fails visibly and keeps the earlier result; nothing else depends on it.
 - **A wrong `releases.json`**: a malformed or unknown version is a failed check (REL-019.d), never a crash and
   never a notice for a version that doesn't parse.
-- **IP visibility to GitHub Pages**: inherent to any fetch; stated in the first-run prompt and on the Updates page,
-  and the reason nothing is sent before the prompt is answered.
+- **IP visibility to GitHub Pages**: inherent to any fetch; stated in the setup step and on the Updates page,
+  and the reason nothing is sent before it is answered.
 - **Channel picker vs. the launcher's channel**: the app can't see the launcher's settings file, so a user can
   pick `next` in the app while the launcher installs `stable`. The notice then says a candidate exists, but
   `autodo upgrade` follows the launcher's channel. The Updates page says so and links to the install page,
