@@ -6,6 +6,7 @@ only as the ``PRAGMA key`` statement; SQLAlchemy never logs statements here.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import datetime
@@ -584,6 +585,11 @@ class SqliteSession(
                 median_latency_ms=result.median_latency_ms,
                 job_run_id=job_run_id,
                 at=_ts(result.at),
+                accuracy_by_language=(
+                    json.dumps(dict(result.accuracy_by_language), sort_keys=True)
+                    if result.accuracy_by_language
+                    else None
+                ),
             )
         )
 
@@ -602,6 +608,12 @@ class SqliteSession(
                 schema_valid_pm=int(m["schema_valid_pm"]),
                 median_latency_ms=int(m["median_latency_ms"]),
                 at=_dt(m["at"]),
+                accuracy_by_language=tuple(
+                    sorted(
+                        (str(k), int(v))
+                        for k, v in json.loads(m["accuracy_by_language"] or "{}").items()
+                    )
+                ),
             )
             found[(result.connection_id, result.workload)] = result
         return found

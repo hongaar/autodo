@@ -164,7 +164,7 @@ def _messages() -> tuple[dict[str, str], list[tuple[re.Pattern[str], str]]]:
         if _FIELD.search(english):
             parts = _FIELD.split(english)
             regex = "".join(
-                re.escape(p) if i % 2 == 0 else f"(?P<{p}>.+?)" for i, p in enumerate(parts)
+                re.escape(p) if i % 2 == 0 else f"(?P<{p}>.*?)" for i, p in enumerate(parts)
             )
             patterns.append((re.compile(f"^{regex}$", re.S), key))
         else:

@@ -255,10 +255,9 @@ def table_problems(
             problems.append(
                 Problem(table, 0, f"key {key!r} needs both an English and a Dutch text")
             )
-        elif _fields(english) != _fields(dutch):
-            problems.append(
-                Problem(table, 0, f"key {key!r} has different fields in English and Dutch")
-            )
+        elif not _fields(dutch) <= _fields(english):
+            # Dutch may leave out an English-only field, such as a plural ending.
+            problems.append(Problem(table, 0, f"key {key!r} has a Dutch field English lacks"))
         if key in used:
             continue
         if key.startswith("msg.") and _shape(english) in shapes:

@@ -95,6 +95,23 @@ class Workload:
     """The output fields an eval case compares (MSC-002)."""
     correction_fields: tuple[str, ...] = ()
     """The output fields a user's correction sets; their calls keep their input (MSC-007)."""
+    writes_for_people: bool = False
+    """Its answer holds text people read, so it is told the instance language (LNG-003)."""
+
+
+LANGUAGE_SENTENCES: dict[str, str] = {
+    "en": "Write every text meant for the user in English.",
+    "nl": "Write every text meant for the user in Dutch (nl-NL).",
+}
+"""The one fixed sentence that tells a workload the instance language (LNG-003)."""
+
+
+def instructions_for(workload: Workload, language: str) -> str:
+    """The workload's instructions, with the language sentence when it writes for people."""
+    if not workload.writes_for_people:
+        return workload.instructions
+    sentence = LANGUAGE_SENTENCES.get(language, LANGUAGE_SENTENCES["en"])
+    return f"{workload.instructions.rstrip()}\n\n{sentence}"
 
 
 def confidence_schema(properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
