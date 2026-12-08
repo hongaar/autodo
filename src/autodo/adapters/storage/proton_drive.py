@@ -6,13 +6,14 @@ It runs the official Proton Drive CLI, one call at a time:
   ``/dev/shm`` (memory only, mode 0700), writes the session from the vault into it, runs the CLI,
   reads the possibly refreshed session back for the vault, and removes the folder (STO-014.a).
 - Its traffic goes through :class:`~autodo.adapters.net.egress.ConnectProxy`, which tunnels only
-  to Proton's declared hosts (STO-013.b).
+  to Proton's declared hosts: the API and its block-storage hosts (STO-013.b, STO-013.d). A failed
+  call names a refused host and never shows the CLI's stack trace (STO-013.e).
 - Files live flat in ``/my-files/autodo/<vault id>``: an object name's ``/`` is stored as ``~``.
 - The file inbox (STO-016) is a real folder ``inbox`` next to them, created on connect. Users drop
   files there under any name and in subfolders; autodo lists, downloads and moves them (to
   ``inbox/archive``, INB-007), and never uploads to or deletes from it. The ``move`` command and its
   ``--name`` option are to be checked against the pinned CLI with a test account before this
-  driver is offered, as the block hosts are.
+  driver is offered.
 """
 
 from __future__ import annotations
@@ -52,10 +53,10 @@ from autodo.ports.storage import (
 DRIVER = "proton_drive"
 LABEL = "Proton Drive"
 API_HOST = "drive-api.proton.me"
-BLOCK_HOSTS: tuple[str, ...] = ()
-"""Proton's block storage hosts, which the API hands out per upload and download. To be measured
-against the pinned CLI with a test account before this driver is offered (task 1.2); until then
-transfers to them are refused, as every undeclared host is."""
+BLOCK_HOSTS: tuple[str, ...] = ("fra-storage.proton.me", "zrh-storage.proton.me")
+"""Proton's block storage hosts, which the API hands out per upload and download (STO-013.d). An
+exact list (owner's decision): another region stays refused, and the failing call names it
+(STO-013.e), until a reviewed change adds it."""
 HOSTS = (API_HOST, *BLOCK_HOSTS)
 EXECUTABLE = "proton-drive"
 ROOT = "/my-files"
@@ -76,6 +77,21 @@ def unflat(stored: str) -> str:
 
 
 Runner = Callable[..., "subprocess.CompletedProcess[str]"]
+
+
+def failure(done: subprocess.CompletedProcess[str], undeclared: list[str]) -> StorageError:
+    """A short, readable error for a failed CLI call, never its stack trace (STO-013.e)."""
+    if undeclared:
+        hosts = ", ".join(dict.fromkeys(undeclared))
+        return StorageError(
+            f"Proton Drive needs a storage server autodo doesn't allow yet ({hosts})"
+        )
+    output = done.stderr if done.stderr.strip() else done.stdout
+    if any(h in output.lower() for h in EXPIRED_HINTS):
+        return SignInExpired("the Proton Drive sign-in has expired; sign in again")
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    last = redaction.redact(lines[-1][:300]) if lines else ""
+    return StorageError(f"the Proton Drive CLI failed: {last or done.returncode}")
 
 
 class ProtonCli:
@@ -160,10 +176,7 @@ class ProtonCli:
                 raise StorageError(f"the Proton Drive CLI did not run: {exc}") from None
             refreshed = self.read_session(folder) or session
             if done.returncode != 0:
-                message = redaction.redact((done.stderr or done.stdout).strip()[-400:])
-                if any(h in message.lower() for h in EXPIRED_HINTS):
-                    raise SignInExpired("the Proton Drive sign-in has expired; sign in again")
-                raise StorageError(f"the Proton Drive CLI failed: {message or done.returncode}")
+                raise failure(done, proxy.undeclared)
             after = {p.name: p.read_bytes() for p in transfer.iterdir() if p.is_file()}
             return done.stdout, refreshed, after
 
