@@ -48,7 +48,7 @@ THINGS: tuple[NavLink, ...] = (
         "Documents",
         "/documents",
         "file-text",
-        keywords="archive invoices contracts letters receipts files",
+        keywords="archive invoices contracts letters receipts files inbox upload scans",
     ),
     NavLink(
         "ledger",
@@ -271,6 +271,7 @@ _SIDEBAR_PREFIXES = {
     "/todos": "todos",
     "/deadlines": "todos",
     "/documents": "documents",
+    "/inbox": "documents",
     "/ledger": "ledger",
     "/net-worth": "net_worth",
     "/subjects": "subjects",

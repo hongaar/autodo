@@ -180,6 +180,17 @@ class LedgerStoreMixin:
             .values(deleted_at=_ts(at))
         )
 
+    def accounts_from(self, source_item: int) -> list[int]:
+        """The accounts whose statements were imported from ``source_item`` (INB-006)."""
+        s = t.bank_statement
+        query = (
+            select(s.c.account_id)
+            .where(s.c.source_item == source_item, s.c.deleted_at.is_(None))
+            .distinct()
+            .order_by(s.c.account_id)
+        )
+        return [int(r[0]) for r in self.c.execute(query)]
+
     def statement_from(self, source_item: int, object_sha: str) -> bool:
         """Whether this file of this item was ever imported, even if undone since (MTR-014)."""
         row = self.c.execute(

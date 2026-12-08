@@ -171,6 +171,26 @@ class InboxService:
         with self._session() as session:
             return session.inbox_file(item_id)
 
+    def outcomes(self, files: list[InboxFile]) -> dict[int, tuple[str, str]]:
+        """Item id → (link, label) of what each file became: its document, its account, or the
+        earlier file it duplicates (INB-006.a)."""
+        found: dict[int, tuple[str, str]] = {}
+        with self._session() as session:
+            for f in files:
+                if f.duplicate_of is not None:
+                    found[f.item_id] = (f"/inbox#file-{f.duplicate_of}", "the earlier file")
+                    continue
+                docs = session.documents_from(f.item_id)
+                if docs:
+                    found[f.item_id] = (f"/documents/{docs[0].item_id}", docs[0].title)
+                    continue
+                accounts = session.accounts_from(f.item_id)
+                if accounts:
+                    account = session.bank_account(accounts[0])
+                    label = account.iban if account is not None else "the account"
+                    found[f.item_id] = (f"/ledger/accounts/{accounts[0]}", label)
+        return found
+
     # ── uploads (INB-002) ───────────────────────────────────────────────────
     def upload(
         self, by: str, files: list[tuple[str, str, bytes]], scope_id: int | None
