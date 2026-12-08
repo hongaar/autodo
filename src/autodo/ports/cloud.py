@@ -67,6 +67,11 @@ class CloudDriver(Protocol):
         """autodo's folder for ``vault_id``, created when missing (STO-006)."""
         ...
 
+    def vaults(self, credentials: bytes, save: CredentialsSaver) -> list[str]:
+        """The ids of the vault folders this account holds that autodo can see; creates nothing
+        (SHR-001, SHR-011)."""
+        ...
+
     def folder(self, vault_id: str) -> str:
         """The folder's name as the user sees it in their cloud storage."""
         ...

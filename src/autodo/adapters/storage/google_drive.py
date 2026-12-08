@@ -218,6 +218,20 @@ class GoogleDrive:
     def open(self, credentials: bytes, vault_id: str, save: CredentialsSaver) -> GoogleDriveFolder:
         return GoogleDriveFolder(self._service(credentials, save), self.folder(vault_id), vault_id)
 
+    def vaults(self, credentials: bytes, save: CredentialsSaver) -> list[str]:
+        """The vault folders autodo created in this account; creates nothing (SHR-001).
+        With ``drive.file``, Google shows only folders this app created (owner answer Q75)."""
+        service = self._service(credentials, save)
+        query = f"mimeType = '{FOLDER_MIME}' and trashed = false and name contains 'autodo-'"
+        found = _execute(
+            service.files().list(q=query, spaces="drive", fields="files(id, name, appProperties)")
+        )
+        ids = {
+            str(item.get("appProperties", {}).get(VAULT_PROPERTY, ""))
+            for item in found.get("files", [])
+        }
+        return sorted(i for i in ids if i)
+
 
 class _SavingHttp:
     """An authorized transport that hands refreshed tokens to the vault (STO-015.b)."""

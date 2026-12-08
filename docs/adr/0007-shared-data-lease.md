@@ -105,3 +105,24 @@ Option 3.
 - **History:** only the newest complete generation of each instance is kept (owner answer Q41); there is no
   restic history any more.
 - **Restore and joining** arrive together in the next change, `cloud-sharing-lease`.
+
+## Amendment (2026-12-08, change `cloud-sharing-lease`)
+Built on the cloud drivers (owner approval Q74 to Q78, PR #145). Where this differs from the decision above:
+- **One lease file per instance:** `instances/<id>/lease.json.enc`, encrypted by the vault like
+  `instance.json`, holds the state (`claiming`, `held`, `reading`), the claim time, the heartbeat, the user and
+  machine for the banner, and a pending handover request. It replaces `claim.json` and `handover.json`.
+- **Fixed timings:** a 1-minute heartbeat, a 30-second settle window and a 10-minute time to live, for both
+  drivers (owner answer Q76). Native drivers are consistent once a put returns, so there is no sync lag to tune.
+- **Descent by version vector:** only each instance's newest generation is kept, so a parent chain breaks. Each
+  manifest names, per instance, the newest generation it contains; one generation descends from another when
+  its vector is at least as high everywhere. Newest generations of which none descends from all others are a
+  fork. A fork resolution publishes a generation whose vector is the maximum of all branches.
+- **Set-aside copies:** the branch not picked is copied into the resolving instance's own folder
+  (`instances/<id>/set-aside/`), since it may not write in another instance's folder, and kept with the
+  objects it lists until a user deletes it.
+- **First holder:** an instance alone in its folder (it just connected, or it held the lease before leases
+  existed) holds at once; a holder that stopped holds again at its next start when nobody claimed since.
+- **Readers keep a full copy**, imported and verified like a restore, so reading works offline and a takeover
+  is cheap. Instances that join are registered in the data by the holder.
+- **Same account only:** instances share a folder only when they sign in to the same cloud account (owner answer
+  Q75); sharing between accounts is spike #146.

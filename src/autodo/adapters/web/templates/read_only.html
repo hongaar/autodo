@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ t("read_only.title") }}{% endblock %}
+{% block content %}
+<div class="vstack" data-testid="read-only">
+<p class="m-0">{{ t("read_only.body") }}</p>
+<p class="m-0"><a class="btn btn-primary" href="/settings/cloud#lease">{{ t("lease.cloud_storage") }}</a></p>
+</div>
+{% endblock %}

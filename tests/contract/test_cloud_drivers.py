@@ -228,6 +228,34 @@ def test_proton_folder_refuses_names_outside_it(tmp_path: Path) -> None:
     assert len(proton.calls()) == before
 
 
+# ── listing vault folders (SHR-001, SHR-011) ────────────────────────────────
+OTHER_VAULT = "w" * 32
+
+
+@pytest.mark.spec("SHR-001.e")
+def test_google_lists_the_vault_folders_it_created_and_creates_none() -> None:
+    google = FakeGoogle()
+    driver = google_driver(google)
+    signed = finish(driver.start_sign_in())
+    assert driver.vaults(signed.credentials, lambda _: None) == []
+    assert google.folder(VAULT) is None
+    driver.open(signed.credentials, VAULT, lambda _: None)
+    driver.open(signed.credentials, OTHER_VAULT, lambda _: None)
+    assert driver.vaults(signed.credentials, lambda _: None) == [VAULT, OTHER_VAULT]
+
+
+@pytest.mark.spec("SHR-001.e")
+def test_proton_lists_the_vault_folders_and_creates_none(tmp_path: Path) -> None:
+    proton = FakeProton(tmp_path)
+    driver = proton.driver()
+    signed = finish(driver.start_sign_in())
+    assert driver.vaults(signed.credentials, lambda _: None) == []
+    assert not proton.folder().exists()
+    driver.open(signed.credentials, VAULT, lambda _: None)
+    driver.open(signed.credentials, OTHER_VAULT, lambda _: None)
+    assert driver.vaults(signed.credentials, lambda _: None) == [VAULT, OTHER_VAULT]
+
+
 @pytest.mark.spec("STO-016.b")
 def test_proton_inbox_takes_any_name_and_only_moves(tmp_path: Path) -> None:
     proton = FakeProton(tmp_path)

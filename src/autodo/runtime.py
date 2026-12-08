@@ -83,6 +83,7 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
         intervals=instance.job_intervals,
     )
     instance.on_unlock(scheduler.wake)
+    instance.on_unlock(instance.sharing.start)  # the lease loop (SHR-002, design D5)
     gateway = layout.gateway()
 
     def client_allowed(address: str | None) -> bool:
@@ -182,6 +183,7 @@ def run(layout: ContainerLayout, port: int = PORT, clock: Clock = utc_now) -> in
     finally:
         if not assembly.scheduler.stop(SCHEDULER_STOP):
             log.warning("a job was still running at shutdown")
+        assembly.instance.sharing.stop()  # a holder publishes and releases first (SHR-003)
         assembly.instance.close()
     _say("autodo stopped")
     return EXIT_OK
@@ -223,6 +225,7 @@ def dev_app() -> FastAPI:
             yield
         finally:
             assembly.scheduler.stop(SCHEDULER_STOP)
+            assembly.instance.sharing.stop()
             assembly.instance.close()
 
     assembly.app.router.lifespan_context = lifespan

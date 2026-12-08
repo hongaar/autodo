@@ -27,11 +27,37 @@ Jobs run only while the vault is unlocked, so log in after every restart. Start 
 Only the newest copy is kept. Older points in time are your cloud provider's version history (Google Drive
 keeps revisions for about 30 days; Proton Drive keeps file versions depending on your plan).
 
+## 3. More than one computer
+
+Several computers can use the same data when they sign in to the **same** cloud storage account: set up the
+second one with **Use existing data from cloud storage** and your own user name and password
+([restore.md](restore.md)). One computer at a time makes changes; it holds the *write lease*
+(spec `platform/shared-data`, ADR 0007).
+
+- The others are **read-only**. A banner on every page says who is making changes on which computer, and they
+  follow that computer's newest copy within a few minutes.
+- **Request handover** on the **Cloud storage** page asks the holder for the lease. The holder sees the request
+  on every page and chooses **Hand over**; its changes are published first. An unanswered request lapses after
+  an hour.
+- **Release the write lease** does the same without being asked. Stopping autodo also releases it, and the same
+  computer takes it back at its next start if nobody else took it.
+- **Take over** appears when the holder has not been seen for ten minutes, for example a laptop that was shut.
+  Use it only when that computer is gone or off: if it made changes since its last copy, you get two versions.
+- **Two versions**: when two computers changed the data separately, every computer turns read-only and the page
+  shows both, with their row counts. Pick the one to keep. The other is kept in the cloud folder as a copy,
+  listed on the page, until you delete it there. Nothing is merged.
+- **Replace this computer's data with a vault from cloud storage** switches a computer that has its own data to
+  other autodo data in the same account. The old data's cloud folder is left as it is.
+
+Mailboxes and local AI models are tied to the computer that added them. They are read only there, and only while
+it holds the write lease; elsewhere they show as *not reachable here*.
+
 ## What is in the folder
 
 `vault.json` (the vault header, with wrapped keys only), `objects/…` (encrypted files and mail), and
-`instances/<id>/…` (the encrypted database copy, its manifest and `instance.json`). Everything but `vault.json`
-is encrypted by the vault. `inbox/` is reserved and left alone.
+`instances/<id>/…` per computer (the encrypted database copy, its manifest, `instance.json`, its lease file and
+any version set aside). Everything but `vault.json` is encrypted by the vault. Each computer writes only its own
+`instances/<id>/` and objects; only the lease holder writes `vault.json`. `inbox/` is reserved and left alone.
 
 ## When something is wrong
 

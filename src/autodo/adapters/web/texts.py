@@ -4380,4 +4380,313 @@ TEXTS: dict[str, tuple[str, str]] = {
         "{key} is not a {length} period",
         "{key} past niet bij de aangifteperiode ({length})",
     ),
+    # ── sharing: the write lease, forks, existing data (platform/shared-data) ──
+    "lease.heading": ("Who can make changes", "Wie wijzigingen kan maken"),
+    "lease.cloud_storage": ("Cloud storage", "Cloudopslag"),
+    "lease.someone": ("Someone", "Iemand"),
+    "lease.another_computer": ("another computer", "een andere computer"),
+    "lease.state.held": ("Making changes", "Maakt wijzigingen"),
+    "lease.state.claiming": ("Taking the lease", "Neemt het schrijfslot"),
+    "lease.state.reading": ("Read-only", "Alleen lezen"),
+    "lease.holder_text": (
+        "This computer can make changes. Other computers that use this data see it read-only.",
+        "Deze computer kan wijzigingen maken. Andere computers die deze gegevens gebruiken, zien ze alleen-lezen.",
+    ),
+    "lease.asks": (
+        "{who} on {machine} asks to make changes.",
+        "{who} op {machine} vraagt om wijzigingen te mogen maken.",
+    ),
+    "lease.hand_over": ("Hand over", "Overdragen"),
+    "lease.release": ("Release the write lease", "Schrijfslot vrijgeven"),
+    "lease.two_versions": ("Two versions", "Twee versies"),
+    "lease.forked_text": (
+        "Two computers changed the data separately, so there are two versions. Pick the one to keep. The other is kept as a copy until you delete it. Nothing is merged.",
+        "Twee computers hebben de gegevens los van elkaar gewijzigd, dus er zijn twee versies. Kies welke je houdt. De andere blijft als kopie bewaard tot je die verwijdert. Er wordt niets samengevoegd.",
+    ),
+    "lease.lapsed": (
+        "Your request was not answered within an hour, so it lapsed. You can ask again.",
+        "Je verzoek is niet binnen een uur beantwoord en is verlopen. Je kunt het opnieuw vragen.",
+    ),
+    "lease.pending": (
+        "You asked to make changes. Waiting for an answer.",
+        "Je hebt gevraagd om wijzigingen te mogen maken. Wachten op antwoord.",
+    ),
+    "lease.withdraw": ("Withdraw the request", "Verzoek intrekken"),
+    "lease.request": ("Request handover", "Overdracht vragen"),
+    "lease.take_over": ("Take over", "Overnemen"),
+    "lease.confirm_takeover": (
+        "{machine} was last seen {at}. If it made changes since its last copy in cloud storage, they may end up in a separate version that someone then has to choose between. Take over anyway?",
+        "{machine} is voor het laatst gezien op {at}. Als die sindsdien wijzigingen heeft gemaakt die niet in cloudopslag staan, kunnen die in een aparte versie terechtkomen waartussen iemand dan moet kiezen. Toch overnemen?",
+    ),
+    "lease.confirm_pick": (
+        "Keep the version of {machine}? The other version is set aside as a copy.",
+        "De versie van {machine} houden? De andere versie wordt als kopie apart gezet.",
+    ),
+    "lease.keep_version": ("Keep this version", "Deze versie houden"),
+    "lease.set_aside": ("Versions set aside", "Apart gezette versies"),
+    "lease.delete_for_good": ("Delete it for good", "Definitief verwijderen"),
+    "lease.delete": ("Delete", "Verwijderen"),
+    "lease.col.computer": ("Computer", "Computer"),
+    "lease.col.user": ("Used by", "Gebruikt door"),
+    "lease.col.state": ("State", "Toestand"),
+    "lease.col.seen": ("Last seen", "Laatst gezien"),
+    "lease.this_computer": ("(this computer)", "(deze computer)"),
+    "lease.not_active": ("(not active)", "(niet actief)"),
+    "lease.same_account": (
+        "Computers share this data only when they sign in to the same cloud storage account.",
+        "Computers delen deze gegevens alleen als ze inloggen op hetzelfde cloudopslagaccount.",
+    ),
+    "lease.replace_link": (
+        "Replace this computer's data with a vault from cloud storage",
+        "De gegevens van deze computer vervangen door een kluis uit cloudopslag",
+    ),
+    "lease.newest_old": (
+        "The newest data from {machine} is more than 48 hours old: it was last published at {at}.",
+        "De nieuwste gegevens van {machine} zijn meer dan 48 uur oud: ze zijn voor het laatst gepubliceerd op {at}.",
+    ),
+    "lease.notice.released": (
+        "This computer released the write lease. It is read-only now.",
+        "Deze computer heeft het schrijfslot vrijgegeven en is nu alleen-lezen.",
+    ),
+    "lease.notice.requested": (
+        "Your request was sent. This page shows when the lease is yours.",
+        "Je verzoek is verstuurd. Deze pagina laat zien wanneer het schrijfslot van jou is.",
+    ),
+    "lease.notice.withdrawn": ("Your request was withdrawn.", "Je verzoek is ingetrokken."),
+    "lease.notice.handed_over": (
+        "The write lease was handed over. This computer is read-only now.",
+        "Het schrijfslot is overgedragen. Deze computer is nu alleen-lezen.",
+    ),
+    "lease.notice.taking_over": (
+        "This computer is taking the write lease. This takes half a minute.",
+        "Deze computer neemt het schrijfslot. Dat duurt een halve minuut.",
+    ),
+    "lease.notice.picked": (
+        "The branch you picked is the data now. The other one was set aside.",
+        "De gekozen versie is nu de gegevens. De andere is apart gezet.",
+    ),
+    "lease.notice.set_aside_deleted": (
+        "The set-aside branch was deleted.",
+        "De apart gezette versie is verwijderd.",
+    ),
+    "mail_notice.remove_tied": (
+        "It is tied to {computer}, which reads it; that computer stops reading it too.",
+        "Hij hoort bij {computer}, die hem leest; die computer stopt daar ook mee.",
+    ),
+    "read_only.title": ("Read-only", "Alleen lezen"),
+    "read_only.body": (
+        "Nothing was changed. Ask for the write lease on the Cloud storage page, or make the change on the computer that holds it.",
+        "Er is niets gewijzigd. Vraag het schrijfslot aan op de pagina Cloudopslag, of maak de wijziging op de computer die het heeft.",
+    ),
+    "setup_machine.start_fresh": ("Start fresh", "Nieuw beginnen"),
+    "setup_machine.use_existing": (
+        "Use existing data from cloud storage",
+        "Bestaande gegevens uit cloudopslag gebruiken",
+    ),
+    "setup_machine.existing_hint": (
+        "Already use autodo on another computer, or lost one? Use the data in your cloud storage instead.",
+        "Gebruik je autodo al op een andere computer, of ben je er een kwijt? Gebruik dan de gegevens in je cloudopslag.",
+    ),
+    "existing.title": ("Set up: existing data", "Instellen: bestaande gegevens"),
+    "existing.cloud_heading": ("Your cloud storage", "Je cloudopslag"),
+    "existing.cloud_intro": (
+        "Sign in to the cloud storage that holds your autodo data. Computers share data only when they use the same account.",
+        "Log in bij de cloudopslag met je autodo-gegevens. Computers delen gegevens alleen als ze hetzelfde account gebruiken.",
+    ),
+    "existing.sign_in_to": ("Sign in to {name}", "Inloggen bij {name}"),
+    "existing.folder_heading": ("Your autodo data", "Je autodo-gegevens"),
+    "existing.data_to_use": ("Data to use", "Te gebruiken gegevens"),
+    "existing.vault": ("autodo data {id}", "autodo-gegevens {id}"),
+    "existing.no_vault": (
+        "This cloud storage account holds no autodo data.",
+        "Dit cloudopslagaccount bevat geen autodo-gegevens.",
+    ),
+    "existing.keeps_sign_in": (
+        "Starting fresh keeps this sign-in, so a copy of your new data is kept in this cloud storage.",
+        "Nieuw beginnen houdt deze aanmelding aan, zodat er een kopie van je nieuwe gegevens in deze cloudopslag komt.",
+    ),
+    "existing.unlock_heading": ("Unlock your data", "Je gegevens ontgrendelen"),
+    "existing.user_name": ("Your user name", "Je gebruikersnaam"),
+    "existing.password": ("Your password", "Je wachtwoord"),
+    "existing.forgot": ("Forgot it? Use the recovery key", "Vergeten? Gebruik de herstelsleutel"),
+    "existing.recovery_key": (
+        "Recovery key, from the recovery sheet",
+        "Herstelsleutel, van het herstelblad",
+    ),
+    "existing.new_password": (
+        "New password (at least 12 characters)",
+        "Nieuw wachtwoord (minstens 12 tekens)",
+    ),
+    "existing.new_password_again": ("New password again", "Nieuw wachtwoord nogmaals"),
+    "existing.takeover": (
+        "Take over the write lease from the computer that used this data last. Do this only if that computer is lost or switched off.",
+        "Het schrijfslot overnemen van de computer die deze gegevens het laatst gebruikte. Doe dit alleen als die computer kwijt is of uit staat.",
+    ),
+    "existing.checks_first": (
+        "autodo downloads your data and checks it before it keeps anything.",
+        "autodo downloadt je gegevens en controleert ze voordat het iets bewaart.",
+    ),
+    "existing.unlock_button": (
+        "Unlock and use this data",
+        "Ontgrendelen en deze gegevens gebruiken",
+    ),
+    "existing.choose_driver": (
+        "Choose Proton Drive or Google Drive.",
+        "Kies Proton Drive of Google Drive.",
+    ),
+    "existing.pick_data": (
+        "Pick the autodo data to use.",
+        "Kies de autodo-gegevens die je wilt gebruiken.",
+    ),
+    "replace.title": ("Replace this computer's data", "Gegevens van deze computer vervangen"),
+    "replace.heading": (
+        "Use other data from your cloud storage",
+        "Andere gegevens uit je cloudopslag gebruiken",
+    ),
+    "replace.no_other": (
+        "There is no other autodo data in this cloud storage account.",
+        "Er staan geen andere autodo-gegevens in dit cloudopslagaccount.",
+    ),
+    "replace.intro": (
+        "This computer then uses the data you pick, as if it had joined it. Its own data is removed from this computer. The copy of it in your cloud storage is left as it is.",
+        "Deze computer gebruikt dan de gegevens die je kiest, alsof hij erbij is gekomen. Zijn eigen gegevens worden van deze computer verwijderd. De kopie daarvan in je cloudopslag blijft zoals hij is.",
+    ),
+    "replace.user_name": ("Your user name in that data", "Je gebruikersnaam in die gegevens"),
+    "replace.password": ("Your password there", "Je wachtwoord daar"),
+    "replace.use_recovery": (
+        "Use the recovery key instead",
+        "In plaats daarvan de herstelsleutel gebruiken",
+    ),
+    "replace.changes_label": ("Changes on this computer", "Wijzigingen op deze computer"),
+    "replace.understood": (
+        "I understand this computer's changes since {since} are lost",
+        "Ik begrijp dat de wijzigingen op deze computer sinds {since} verloren gaan",
+    ),
+    "replace.tick_box": (
+        "Tick the box to confirm that these changes are lost.",
+        "Vink het vakje aan om te bevestigen dat deze wijzigingen verloren gaan.",
+    ),
+    "replace.back": ("Back to Cloud storage", "Terug naar Cloudopslag"),
+    "msg.lease.holder": (
+        "this instance holds the write lease",
+        "deze instantie heeft het schrijfslot",
+    ),
+    "msg.lease.claiming": (
+        "this instance is claiming the write lease; it is read-only until it holds it",
+        "deze instantie neemt het schrijfslot; tot dan is ze alleen-lezen",
+    ),
+    "msg.lease.forked": (
+        "two diverging branches were found; this instance is read-only until one is picked",
+        "er zijn twee uiteenlopende versies gevonden; deze instantie is alleen-lezen tot er een is gekozen",
+    ),
+    "msg.lease.nobody": (
+        "this instance is read-only; nobody holds the write lease",
+        "deze instantie is alleen-lezen; niemand heeft het schrijfslot",
+    ),
+    "msg.lease.reader": (
+        "this instance is read-only while {user} makes changes on {machine}, last heartbeat {at}",
+        "deze instantie is alleen-lezen terwijl {user} wijzigingen maakt op {machine}, laatste teken van leven {at}",
+    ),
+    "msg.lease.banner_forked": (
+        "Read-only: two diverging branches of the data were found. Pick one on the Cloud storage page.",
+        "Alleen lezen: er zijn twee uiteenlopende versies van de gegevens gevonden. Kies er een op de pagina Cloudopslag.",
+    ),
+    "msg.lease.banner_claiming": (
+        "Read-only: this computer is taking the write lease. This takes half a minute.",
+        "Alleen lezen: deze computer neemt het schrijfslot. Dat duurt een halve minuut.",
+    ),
+    "msg.lease.banner_nobody": (
+        "Read-only: nobody is making changes. Request the lease on the Cloud storage page.",
+        "Alleen lezen: niemand maakt wijzigingen. Vraag het schrijfslot aan op de pagina Cloudopslag.",
+    ),
+    "msg.lease.banner_reader": (
+        "Read-only: {user} is making changes on {machine} since {since}, last seen {seen}",
+        "Alleen lezen: {user} maakt wijzigingen op {machine} sinds {since}, laatst gezien {seen}",
+    ),
+    "msg.lease.refused_forked": (
+        "two diverging branches were found; pick one on the Cloud storage page first",
+        "er zijn twee uiteenlopende versies gevonden; kies er eerst een op de pagina Cloudopslag",
+    ),
+    "msg.lease.refused_reader": (
+        "this computer is read-only while {user} makes changes on {machine}; request the write lease on the Cloud storage page",
+        "deze computer is alleen-lezen terwijl {user} wijzigingen maakt op {machine}; vraag het schrijfslot aan op de pagina Cloudopslag",
+    ),
+    "msg.lease.refused_claiming": (
+        "this computer is read-only until it holds the write lease",
+        "deze computer is alleen-lezen tot hij het schrijfslot heeft",
+    ),
+    "msg.lease.not_holder": (
+        "this computer does not hold the write lease",
+        "deze computer heeft het schrijfslot niet",
+    ),
+    "msg.lease.only_reader_asks": (
+        "only a read-only computer can ask for the write lease",
+        "alleen een alleen-lezen computer kan om het schrijfslot vragen",
+    ),
+    "msg.lease.nobody_asks": (
+        "nobody is asking for the write lease",
+        "niemand vraagt om het schrijfslot",
+    ),
+    "msg.lease.still_active": (
+        "the write lease is held by a computer that is still active; ask for a handover instead",
+        "het schrijfslot is van een computer die nog actief is; vraag in plaats daarvan om overdracht",
+    ),
+    "msg.lease.no_fork": (
+        "there is no fork to resolve",
+        "er zijn geen uiteenlopende versies om uit te kiezen",
+    ),
+    "msg.lease.not_a_branch": (
+        "that branch is not one of the diverging branches",
+        "die versie is niet een van de uiteenlopende versies",
+    ),
+    "msg.lease.set_aside_gone": (
+        "that set-aside branch no longer exists",
+        "die apart gezette versie bestaat niet meer",
+    ),
+    "msg.lease.kept_elsewhere": (
+        "that branch is kept by {where}; delete it there",
+        "die versie wordt bewaard door {where}; verwijder hem daar",
+    ),
+    "msg.restore.generic": (
+        "That user name, password or recovery key is not right for this data.",
+        "Die gebruikersnaam, dat wachtwoord of die herstelsleutel klopt niet voor deze gegevens.",
+    ),
+    "msg.restore.too_many": (
+        "Too many wrong attempts. Sign in to cloud storage again.",
+        "Te veel verkeerde pogingen. Log opnieuw in bij cloudopslag.",
+    ),
+    "msg.restore.not_in_account": (
+        "that data is not in this cloud account",
+        "die gegevens staan niet in dit cloudaccount",
+    ),
+    "msg.restore.no_data": (
+        "that folder holds no autodo data",
+        "die map bevat geen autodo-gegevens",
+    ),
+    "msg.restore.no_copy": (
+        "that folder holds no complete copy of the data yet",
+        "die map bevat nog geen volledige kopie van de gegevens",
+    ),
+    "msg.restore.holder_live": (
+        "a new password can only be set while no other computer is making changes; {who} is making changes on {machine}",
+        "een nieuw wachtwoord kan alleen worden ingesteld als geen andere computer wijzigingen maakt; {who} maakt wijzigingen op {machine}",
+    ),
+    "msg.restore.does_not_verify": (
+        "the cloud copy does not verify: {problems}",
+        "de kopie in de cloud klopt niet: {problems}",
+    ),
+    "msg.restore.unreadable": (
+        "{label} could not be read: {error}",
+        "{label} kon niet worden gelezen: {error}",
+    ),
+    "msg.restore.not_empty": ("{folder} is not empty", "{folder} is niet leeg"),
+    "replace.connect_first": ("connect cloud storage first", "koppel eerst cloudopslag"),
+    "replace.pick_other": (
+        "pick one of the other autodo data folders in this account",
+        "kies een van de andere autodo-gegevensmappen in dit account",
+    ),
+    "existing.take_over_box": (
+        "{machine} made changes last; tick the box to take over the write lease from it",
+        "{machine} heeft het laatst wijzigingen gemaakt; vink het vakje aan om het schrijfslot over te nemen",
+    ),
 }

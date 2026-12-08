@@ -49,3 +49,12 @@ needed a mount, a sync client on the host and a second copy of the data that dri
 - Between this change and `cloud-sharing-lease`, a lost instance cannot be restored through the UI, although
   its data is safe in the cloud.
 - The cloud provider sees file counts, sizes and times, and a folder name containing the vault identifier.
+
+## Amendment (2026-12-08, change `cloud-sharing-lease`)
+- **Restore** is in the setup wizard: *Use existing data from cloud storage* signs in, lists the account's vault
+  folders (a new read-only driver call, on the same hosts), unlocks with a password or the recovery key, and
+  keeps the newest generation only after verifying it. The same flow joins a second computer, and the
+  `Cloud storage` page can replace a computer's data with another vault of the account (owner answer Q77).
+- **The lease** of ADR 0007 decides which instance runs `sync` as a publisher; on a reader, `sync` imports the
+  newest generation instead. Retention keeps objects that other instances' newest generations or set-aside
+  copies list.
