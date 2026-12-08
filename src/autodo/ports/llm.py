@@ -57,6 +57,24 @@ class ModelAnswer:
     """The answer stopped at the output limit (LLM-010, LLM-015)."""
 
 
+@dataclass(frozen=True, slots=True)
+class EmbedRequest:
+    """Texts to turn into vectors with one model (LLM-018)."""
+
+    workload: str
+    texts: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class EmbedAnswer:
+    vectors: tuple[tuple[float, ...], ...]
+    """One vector per text, in order."""
+    tokens_in: int
+    duration_ms: int
+    body: bytes
+    """The exact request body sent (its SHA-256 goes into the egress log)."""
+
+
 class ProviderFailure(Exception):
     """A request that produced no answer. ``str()`` never holds provider text or headers."""
 
@@ -88,6 +106,7 @@ class NoCassette(ProviderFailure):
 
 class LlmProvider(Protocol):
     def complete(self, request: ModelRequest) -> ModelAnswer: ...
+    def embed(self, request: EmbedRequest) -> EmbedAnswer: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +134,8 @@ class Connection:
     removed_at: datetime | None = None
     enabled: bool = True
     """``False`` while a user has switched the model off (CON-007)."""
+    embedding: bool = False
+    """An embedding model, used only by embedding workloads (CON-015)."""
 
     @property
     def is_local(self) -> bool:
@@ -136,6 +157,8 @@ class ConnectionFields:
     model_class: ModelClass
     price_in_micro: int | None
     price_out_micro: int | None
+    embedding: bool = False
+    """An embedding model (CON-015)."""
 
 
 class ProviderFactory(Protocol):

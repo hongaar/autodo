@@ -295,7 +295,8 @@
     },
     "AUT-002.a": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_read_tools_leave_out_sensitive_facts": "f0888a50caef739b"
+        "tests/integration/assistant/test_executor.py::test_read_tools_leave_out_sensitive_facts": "f0888a50caef739b",
+        "tests/integration/search/test_search_page_and_tool.py::test_sensitive_facts_stay_out_of_the_tool": "b50182c56f050195"
       },
       "text": "38c0e3aba16f1f18"
     },
@@ -1076,6 +1077,25 @@
         "tests/unit/test_hostservices.py::test_only_local_candidates": "b254f3b348475d66"
       },
       "text": "eb2c3c6540dd6b46"
+    },
+    "CON-015.a": {
+      "tests": {
+        "tests/integration/web/test_embedding_connections.py::test_adding_a_local_embedding_model": "5258cf3a964cb9a0"
+      },
+      "text": "0686d8b62388a67f"
+    },
+    "CON-015.b": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_anthropic_cannot_embed": "6b118b3e854556c8",
+        "tests/integration/web/test_embedding_connections.py::test_anthropic_cannot_be_an_embedding_model": "2dbeda0e04c0a64e"
+      },
+      "text": "e3cf2b3fa4837d21"
+    },
+    "CON-015.c": {
+      "tests": {
+        "tests/integration/web/test_embedding_connections.py::test_an_embedding_model_is_not_offered_in_chat": "e93165445f072175"
+      },
+      "text": "ade6f683b99a4efc"
     },
     "CTR-002.a": {
       "tests": {
@@ -2716,6 +2736,38 @@
         "tests/integration/web/test_llm_pages.py::test_thinking_in_the_defaults": "6dc337338a758122"
       },
       "text": "c2340b202f185691"
+    },
+    "LLM-018.a": {
+      "tests": {
+        "tests/integration/llm/test_embeddings.py::test_embeddings_stay_local_by_default": "da8addc2c9b584bb"
+      },
+      "text": "2e410b89599c4fde"
+    },
+    "LLM-018.b": {
+      "tests": {
+        "tests/integration/llm/test_embeddings.py::test_only_embedding_models_embed": "81dafde1bd320dd7"
+      },
+      "text": "ab639b74c88400ab"
+    },
+    "LLM-018.c": {
+      "tests": {
+        "tests/integration/llm/test_embeddings.py::test_one_model_for_all_texts_of_a_call": "b6bc0b95c8d4f1a3"
+      },
+      "text": "372c25db4e4ce215"
+    },
+    "LLM-019.a": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_openai_compatible_embeds_at_the_embeddings_path": "c5c10080c9a3d47e",
+        "tests/integration/llm/test_embeddings.py::test_a_cloud_embedding_call_is_redacted_logged_and_costed": "69bb1053394aa1dd"
+      },
+      "text": "6d2762e85397871f"
+    },
+    "LLM-019.b": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_too_few_vectors_is_a_provider_error": "9667008f012f8050",
+        "tests/integration/llm/test_embeddings.py::test_a_wrong_number_of_vectors_fails_on_that_model": "6561b403e23078cf"
+      },
+      "text": "fbd31f4b143811e8"
     },
     "LNG-001.a": {
       "tests": {
@@ -5102,6 +5154,126 @@
       },
       "text": "a8c651a9dc4e73f9"
     },
+    "SRH-001.a": {
+      "tests": {
+        "tests/integration/search/test_search_index.py::test_text_in_a_documents_file_is_found": "878fee08ca1dbd16"
+      },
+      "text": "5eea0c60327b572e"
+    },
+    "SRH-002.a": {
+      "tests": {
+        "tests/integration/search/test_search_index.py::test_changes_show_in_the_next_search": "966e4416e0631527"
+      },
+      "text": "e2674c626847399a"
+    },
+    "SRH-002.b": {
+      "tests": {
+        "tests/integration/search/test_search_index.py::test_the_index_can_be_rebuilt": "28518d010b31061c"
+      },
+      "text": "12060d5a4547ee27"
+    },
+    "SRH-003.a": {
+      "tests": {
+        "tests/integration/search/test_search_index.py::test_case_accents_and_prefixes": "ee0d4b3652422495"
+      },
+      "text": "e5d0abbd22e3aa3a"
+    },
+    "SRH-003.b": {
+      "tests": {
+        "tests/integration/search/test_search_index.py::test_amounts_and_dates_as_typed": "7f768369389dd662"
+      },
+      "text": "e83df9ff58178cd0"
+    },
+    "SRH-003.c": {
+      "tests": {
+        "tests/integration/search/test_search_index.py::test_every_word_must_match_titles_first": "3b54c419a956beba"
+      },
+      "text": "65d6ea36f33b0970"
+    },
+    "SRH-004.a": {
+      "tests": {
+        "tests/integration/search/test_search_index.py::test_everything_about_a_subject": "95a980557b566d8f"
+      },
+      "text": "04daa63b6a4df782"
+    },
+    "SRH-004.b": {
+      "tests": {
+        "tests/integration/search/test_search_index.py::test_an_area_includes_the_areas_inside_it": "f739adc2e480e32d"
+      },
+      "text": "4153af5439a02aed"
+    },
+    "SRH-004.c": {
+      "tests": {
+        "tests/integration/search/test_search_index.py::test_counts_per_facet": "3d8c90c903d20f81"
+      },
+      "text": "d9626aa96b90ca26"
+    },
+    "SRH-005.a": {
+      "tests": {
+        "tests/integration/search/test_search_page_and_tool.py::test_results_on_the_search_page": "33971b3dcc5eac18"
+      },
+      "text": "7f4b8b5c1b2a2ab4"
+    },
+    "SRH-005.b": {
+      "tests": {
+        "tests/integration/search/test_search_page_and_tool.py::test_nothing_found": "c6b9c11ffe247d67"
+      },
+      "text": "f8fc7defdfc0a5ce"
+    },
+    "SRH-006.a": {
+      "tests": {
+        "tests/integration/search/test_search_page_and_tool.py::test_chat_finds_a_document_filed_in_an_earlier_conversation": "8c92665208a2fe41"
+      },
+      "text": "01615ca46cb55d3a"
+    },
+    "SRH-006.b": {
+      "tests": {
+        "tests/integration/search/test_search_page_and_tool.py::test_results_are_short_and_ordered_by_area": "711fe466fc8a7e85"
+      },
+      "text": "124f3e32ccd36b63"
+    },
+    "SRH-007.a": {
+      "tests": {
+        "tests/integration/search/test_search_page_and_tool.py::test_sensitive_facts_stay_out_of_the_tool": "b50182c56f050195"
+      },
+      "text": "f957de5dab4905b2"
+    },
+    "SRH-007.b": {
+      "tests": {
+        "tests/integration/search/test_search_page_and_tool.py::test_the_page_shows_sensitive_facts_marked": "ea61a774c3cca5bd"
+      },
+      "text": "930e826a301f1aed"
+    },
+    "SRH-008.a": {
+      "tests": {
+        "tests/integration/search/test_search_meaning.py::test_a_document_found_by_meaning": "ff5e5285896e4bf4"
+      },
+      "text": "fc9584438c0a32f6"
+    },
+    "SRH-008.b": {
+      "tests": {
+        "tests/integration/search/test_search_meaning.py::test_no_embedding_model": "e8e426e9ea2588ca"
+      },
+      "text": "e27317de1f49509a"
+    },
+    "SRH-009.a": {
+      "tests": {
+        "tests/integration/search/test_search_meaning.py::test_changed_items_are_embedded_again": "00783bf9848b1f3f"
+      },
+      "text": "638f83fc9ba2f6a2"
+    },
+    "SRH-009.b": {
+      "tests": {
+        "tests/integration/search/test_search_meaning.py::test_a_new_model_embeds_everything_again": "aa67ff7817b432c6"
+      },
+      "text": "4cacdccfdc52a2a4"
+    },
+    "SRH-009.c": {
+      "tests": {
+        "tests/integration/search/test_search_meaning.py::test_sensitive_facts_are_never_embedded": "37d2755e045a6709"
+      },
+      "text": "b37b6b28504fc75c"
+    },
     "STO-001.a": {
       "tests": {
         "tests/contract/test_storage_contract.py::test_registered_drivers_pass": "1ad75abf3c72048c"
@@ -5691,6 +5863,12 @@
         "tests/e2e/test_ui_browser.py::test_jumping_to_a_scope": "ee493bae2beb1c35"
       },
       "text": "94cdddbf9dbbed3e"
+    },
+    "UIX-011.c": {
+      "tests": {
+        "tests/e2e/test_ui_browser.py::test_searching_everything_from_the_quick_jump": "4d6e7207bf6d32ff"
+      },
+      "text": "5ce469e66076205c"
     },
     "UIX-012.a": {
       "tests": {

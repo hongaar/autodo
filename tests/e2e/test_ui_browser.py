@@ -326,6 +326,28 @@ def test_jumping_to_a_setting(ui_live: tuple[str, Site, Ids], browser: Browser) 
     context.close()
 
 
+@pytest.mark.spec("UIX-011.c")
+def test_searching_everything_from_the_quick_jump(
+    ui_live: tuple[str, Site, Ids], browser: Browser
+) -> None:
+    url, _, ids = ui_live
+    context = new_context(browser)
+    page = log_in(context, url)
+    page.keyboard.press("Control+k")
+    box = page.locator("#jump-input")
+    box.fill("delivery")
+    last = page.locator("#jump-results [role=option]").last
+    expect(last).to_have_text('Search everything for "delivery"')
+    count = page.locator("#jump-results [role=option]").count()
+    for _ in range(count):
+        page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(f"{url}/search?q=delivery")
+    result = page.locator(f"[data-result='{ids.document}']")
+    expect(result).to_contain_text("Delivery note")
+    context.close()
+
+
 @pytest.mark.spec("UIX-011.b")
 def test_jumping_to_a_scope(ui_live: tuple[str, Site, Ids], browser: Browser) -> None:
     url, _, ids = ui_live

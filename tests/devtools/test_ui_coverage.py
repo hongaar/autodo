@@ -225,6 +225,7 @@ NEW_PAGES = {
     "/exchange-rates": "Settings › Connections › Exchange rates: the ECB connection, reporting currency, latest rates and fetches (FX-001, FX-003, FX-008)",
     "/ledger/vat": "Ledger › VAT returns: a return per area and period, explained per box (VAT-008 to VAT-012)",
     "/settings/cloud/replace": "Settings › Safety › Cloud storage › Who can make changes › Replace this computer's data (SHR-011)",
+    "/search": "Header Search › Search everything: documents, todos, deadlines, facts and people and things by words and meaning (SRH-005)",
 }
 NOT_PAGES = {
     "/login": "Login card, unchanged",
@@ -388,6 +389,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     "conversations.html": ("Conversations, unchanged", {}),
     "egress.html": ("Sent to AI services, filters", {}),
     "home.html": ("Home › Waiting for you (answer a question)", {}),
+    "jump.html": ("Header Search (no script): a search form, then every destination", {}),
+    "search.html": ("Header Search › Search everything: the search box and its filters", {}),
     "login.html": ("Login, unchanged", {}),
     "mail.html": ("Mail, filters", {}),
     "mail_item.html": ("A mail › Triage", {}),

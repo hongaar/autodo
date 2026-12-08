@@ -128,6 +128,7 @@ def routes(app: FastAPI, web: Web) -> None:
         price_out: Annotated[str, Form()] = "",
         preset: Annotated[str, Form()] = "",
         other_url: Annotated[str, Form()] = "",
+        embedding: Annotated[str, Form()] = "",
     ) -> Response:
         chosen = BY_KEY.get(preset)
         if preset == OTHER:
@@ -149,6 +150,7 @@ def routes(app: FastAPI, web: Web) -> None:
             "model_class": model_class,
             "price_in": price_in,
             "price_out": price_out,
+            "embedding": embedding,
         }
         if preset == OTHER and not base_url.strip():
             errors = {"base_url": i18n.text("llm_pages.err_base_url")}
@@ -164,6 +166,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 api_key,
                 price_in,
                 price_out,
+                embedding == "on",
             )
         except ActionRefused as exc:
             return connections_page(request, who, 400, message=sentence(str(exc)), form=form)
@@ -216,6 +219,7 @@ def routes(app: FastAPI, web: Web) -> None:
         api_key: Annotated[str, Form()] = "",
         price_in: Annotated[str, Form()] = "",
         price_out: Annotated[str, Form()] = "",
+        embedding: Annotated[str, Form()] = "",
     ) -> Response:
         found = editable(raw)
         try:
@@ -230,6 +234,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 api_key,
                 price_in,
                 price_out,
+                embedding == "on",
             )
         except ActionRefused as exc:
             return edit_page(request, who, found, 400, message=sentence(str(exc)))

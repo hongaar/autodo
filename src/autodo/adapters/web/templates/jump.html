@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ t("jump.title") }}{% endblock %}
 {% block content %}
-<div class="panel"><div class="panel-body">
+<div class="panel"><div class="panel-body vstack">
+  <form method="get" action="/search" class="row items-end" role="search" data-jump-search>
+    <label class="field-x grow"><span class="label-text">{{ t("jump.search_everything") }}</span><input type="search" name="q" class="input w-full"></label>
+    <button type="submit" class="btn">{{ ui.icon("search") }}{{ t("search.button") }}</button>
+  </form>
+  <p class="m-0"><a href="/search">{{ t("jump.search_everything") }}</a></p>
   <ul class="m-0 list-none p-0 jump-list">
     {% for d in entries %}<li class="list-row-x"><a href="{{ d.href }}">{{ d.label }}</a><span class="muted text-sm">{{ d.where }}</span></li>{% endfor %}
   </ul>

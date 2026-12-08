@@ -182,7 +182,7 @@ visible focus ring. Status colours SHALL always come with an icon or a word, nev
 - **THEN** it SHALL show a status word and an icon besides its colour
 
 ### Requirement: UIX-011 Quick jump
-`Ctrl+K` (`⌘K` on macOS), or `/` outside a text field, SHALL open a search that finds pages, areas and settings by name, by glossary synonyms and by the names they had before this change. Arrow keys SHALL move through results, Enter SHALL open one, and Escape SHALL close it and restore focus. A search button in the header SHALL open the same box, or without scripts a page listing every destination.
+`Ctrl+K` (`⌘K` on macOS), or `/` outside a text field, SHALL open a search that finds pages, areas and settings by name, glossary synonym or former name; once text is typed, its last result SHALL be `Search everything for "<text>"`, opening the search page (SRH-005). Arrows SHALL move through results, Enter SHALL open one, Escape SHALL close it and restore focus. The header's search button SHALL open it, or without scripts a page of every destination with a search form.
 
 #### Scenario: UIX-011.a Jumping to a setting
 - **WHEN** a user presses `Ctrl+K`, types `dark`, and presses Enter
@@ -192,6 +192,11 @@ visible focus ring. Status colours SHALL always come with an icon or a word, nev
 - **GIVEN** a scope `Household`
 - **WHEN** a user presses `/`, types `house`, and presses Enter, and later types `AI tasks` and presses Enter
 - **THEN** the browser SHALL first open the area page of `Household`, and then the Privacy and cost page
+
+#### Scenario: UIX-011.c Searching everything from the quick jump
+- **GIVEN** the document `Example Plumbing invoice`
+- **WHEN** a user presses `Ctrl+K`, types `plumbing`, moves to the last result `Search everything for "plumbing"` and presses Enter
+- **THEN** the browser SHALL open the search page with the text `plumbing`, listing the document
 
 ### Requirement: UIX-012 Self-hosted look and feel
 The styles, the icons and the typeface SHALL be served by the instance itself from files in the image (constitution
