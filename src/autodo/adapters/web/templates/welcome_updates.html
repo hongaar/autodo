@@ -2,6 +2,12 @@
 {% block title %}Set up: updates{% endblock %}
 {% block content %}
 <div class="vstack" data-step="updates">
+{% if inbox_folder %}
+<section id="inbox" class="panel"><div class="panel-body vstack">
+  <h2 class="section-title">Cloud storage is connected</h2>
+  <p class="m-0" data-testid="inbox-folder">Files you put in <code>{{ inbox_folder }}</code> go to the file inbox: autodo files them with your documents, or imports them into the ledger when they are bank statements.</p>
+</div></section>
+{% endif %}
 <section id="updates" class="panel"><div class="panel-body vstack">
   <h2 class="section-title">Hear about new releases</h2>
   <p class="m-0">autodo can ask {{ host }} once a day which version is newest, and tell you on Home when a newer one is out. It sends nothing about you, this computer or your data, and never installs anything itself: you upgrade with <code>autodo upgrade</code> when it suits you.</p>

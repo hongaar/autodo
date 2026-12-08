@@ -12,6 +12,7 @@
     <form method="post" action="/settings/cloud/run/sync" class="inline"><button type="submit" class="btn">{{ ui.icon("refresh-cw") }}Sync now</button></form>
     <form method="post" action="/settings/cloud/run/drill" class="inline"><button type="submit" class="btn">Run a restore drill</button></form>
   </div>
+  {% if inbox_folder %}<p class="m-0" data-testid="inbox-folder">Files you put in <code>{{ inbox_folder }}</code> go to the <a href="/inbox">file inbox</a>.</p>{% elif connected %}<p class="muted m-0" data-testid="no-inbox-folder">{{ label }} has no inbox folder: add files on the <a href="/inbox">file inbox</a> page.</p>{% endif %}
   <p class="muted m-0" data-testid="one-driver">One cloud storage at a time: to switch, disconnect this one first.</p>
   {% if confirm_disconnect %}
   <div class="alert alert-warning alert-soft" role="alert" data-testid="confirm-disconnect"><span>Disconnect {{ label }}? Nothing in its folder is deleted, but autodo stops syncing, and your data then exists only on this computer.</span>

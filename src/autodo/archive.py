@@ -53,6 +53,7 @@ from autodo.core.llm.router import Answered, GatewayError
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.ports.archive import Document, DocumentFields, Folder
+from autodo.ports.assistant import ASSISTANT
 from autodo.ports.ocr import ocr_type
 from autodo.ports.scopes import Item, Outcome
 from autodo.ports.text import TextExtractor
@@ -101,7 +102,9 @@ class FileSource:
     summary: dict[str, Any]
     """What the source item is (``from``, ``subject``, ``date``, ``text``), for the model."""
     text: str | None = None
-    """The file's text when the caller has it already (a mail's body)."""
+    """The file's text when the caller has it already (a mail's body, or read by the inbox)."""
+    ocr_pdf: bytes | None = None
+    """The OCRed PDF when the caller already ran OCR to get ``text`` (ARC-010)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -285,14 +288,18 @@ class ArchiveService:
     def _read(self, source: FileSource) -> tuple[str | None, bytes | None]:
         """The file's text, and the OCRed PDF when OCR had to read it (ARC-010)."""
         if source.text is not None:
-            return source.text, None
-        text = self.extractor.text(source.data, source.mime)
+            return source.text, source.ocr_pdf
+        return self.read_text(source.filename, source.mime, source.data)
+
+    def read_text(self, filename: str, mime: str, data: bytes) -> tuple[str | None, bytes | None]:
+        """A file's text, read locally, and the OCRed PDF when OCR had to read it (ARC-010)."""
+        text = self.extractor.text(data, mime)
         if text:
             return text, None
-        kind = ocr_type(source.mime, source.filename)
+        kind = ocr_type(mime, filename)
         if kind is None:
             return None, None
-        got = self.ocr.ocr(source.data, kind)
+        got = self.ocr.ocr(data, kind)
         if got is None or not got.text.strip():
             return None, None
         return got.text, got.pdf
@@ -368,8 +375,10 @@ class ArchiveService:
         source: FileSource,
         reason: str,
         call_ids: tuple[str, ...] = (),
+        by: str = ASSISTANT,
     ) -> tuple[Filed, int | None]:
-        """Extract a file's fields and request ``archive.file``; the action's id, if any."""
+        """Extract a file's fields and request ``archive.file``; the action's id, if any.
+        ``by`` is who files it: the assistant, or a user who added the file (INB-005)."""
         if self.filed(source.item_id, source.file_key) is not None:
             return Filed.DONE, None
         objects = self._objects()
@@ -443,7 +452,13 @@ class ArchiveService:
             inputs["model"] = model or ""
         calls = (*call_ids, *((call_id,) if call_id else ()))
         done = self.instance.assistant.request(
-            FILE, scope_id, inputs, reason, call_ids=calls, context_items=(source.item_id,)
+            FILE,
+            scope_id,
+            inputs,
+            reason,
+            actor=by,
+            call_ids=calls,
+            context_items=(source.item_id,),
         )
         return Filed.DONE, done.action_id
 

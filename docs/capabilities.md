@@ -24,7 +24,7 @@ creates or changes the capability.
 | `platform/vault` | VLT | living | 1 |
 | `platform/users-and-audit` | USR | living | 1 |
 | `platform/settings-ui` | CFG | living | 1 |
-| `platform/storage-backends` | STO | living | 1 (port, `local_dir`), 7c (cloud sync, `proton_drive`, `google_drive`; change `storage-drivers-sync`) |
+| `platform/storage-backends` | STO | living | 1 (port, `local_dir`), 7c (cloud sync, `proton_drive`, `google_drive`; change `storage-drivers-sync`), 9 (inbox ability; change `file-inbox-source`) |
 | `platform/dev-loop` | DEV | living | 1 |
 | `platform/connections` | CON | living | 2 (model connections, bindings), 5 (mail connections, health page) |
 | `platform/shared-data` | SHR | planned | 6 |
@@ -49,6 +49,7 @@ creates or changes the capability.
 | `tasks/calendar-export` | CAL | living | 6 |
 | `documents/archive` | ARC | living | 5 (minimal), 6, 7 (VAT lines in the extraction) |
 | `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
+| `ingestion/file-inbox` | INB | living | 9 (change `file-inbox-source`) |
 | `ledger/accounts-ledger` | LED | living | 1 (spec retired), 7 (changes `ledger-camt053`, `ledger-mt940`) |
 | `sources/camt053` | SCM | living | 7 (change `ledger-camt053`) |
 | `sources/mt940` | SMT | living | 7 (change `ledger-mt940`) |

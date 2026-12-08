@@ -2,7 +2,10 @@
 {% block title %}Ledger{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Bank accounts and their transactions, from the statement files your bank lets you download (CAMT.053 or MT940). Use one format per account: the same payment in both formats is imported twice. Statements attached to mail are imported too.") }}
+<div class="row items-start justify-between flex-wrap gap-2">
+{{ ui.page_intro("Bank accounts and their transactions, from the statement files your bank lets you download (CAMT.053 or MT940). Use one format per account: the same payment in both formats is imported twice. Statements attached to mail or added to the file inbox are imported too.") }}
+<a href="/inbox" class="btn" data-add-files>{{ ui.icon("plus") }}Add files</a>
+</div>
 <section class="panel" id="upload"><div class="panel-body vstack">
   <h2 class="section-title">Import a statement</h2>
   <form method="post" action="/ledger" enctype="multipart/form-data" class="row items-end flex-wrap" data-statement-upload>

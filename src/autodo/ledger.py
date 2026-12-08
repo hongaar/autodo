@@ -1,12 +1,13 @@
 """The ledger on an instance: bank accounts and transactions from statement files.
 
 Every import runs through the tool ``ledger.import_statement`` (LED-014): an upload as the user's
-own action, a statement attached to mail (MTR-014) as the assistant's, and later the file inbox
-(#97) the same way. The file is kept as an encrypted, content-addressed object first; the run reads
-it with the statement source, refuses a file whose balances don't add up (LED-012), and adds only
-the entries the ledger doesn't know yet (LED-010). Its inverse removes what the run added; the file
-stays (P13). The sources are adapters behind the statement port, one per file format, and a file
-goes to the first that recognises it (LED-015): nothing here knows CAMT.053 or MT940 (P6).
+own action, a statement attached to mail (MTR-014) as the assistant's, and a file from the file
+inbox (INB-005) as its uploader's or the assistant's. The file is kept as an encrypted,
+content-addressed object first; the run reads it with the statement source, refuses a file whose
+balances don't add up (LED-012), and adds only the entries the ledger doesn't know yet (LED-010).
+Its inverse removes what the run added; the file stays (P13). The sources are adapters behind the
+statement port, one per file format, and a file goes to the first that recognises it (LED-015):
+nothing here knows CAMT.053 or MT940 (P6).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from autodo.ports.statements import Statement, StatementError, StatementSource
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
+    from autodo.assistant import Requested
     from autodo.instance import Instance
 
 DESCRIPTION = "Ledger: bank accounts and their transactions, from bank statement files."
@@ -171,6 +173,30 @@ class LedgerService:
             context_items=(mail_item,),
         )
         return done.action_id
+
+    def from_inbox(
+        self,
+        actor: str,
+        scope_id: int,
+        inbox_item: int,
+        filename: str,
+        data: bytes,
+        why: str,
+    ) -> Requested | None:
+        """Request an import of a file from the file inbox (INB-005): the uploader's own action,
+        or the assistant's for a file from the inbox folder. ``None`` once it was imported."""
+        sha = self._objects().put(data)
+        with self._session() as session:
+            if session.statement_from(inbox_item, sha):
+                return None
+        return self.instance.assistant.request(
+            IMPORT,
+            scope_id,
+            {"object_sha": sha, "filename": _name(filename), "source_item": inbox_item},
+            why,
+            actor=actor,
+            context_items=(inbox_item,),
+        )
 
     # ── the module and its tool (LED-014) ───────────────────────────────────
     def module(self) -> Module:

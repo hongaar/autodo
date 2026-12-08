@@ -46,7 +46,7 @@
   </form>
 </div></section>
 <details class="tech" data-testid="source" open><summary>Where it came from</summary><div class="tech-body">
-  <span>Filed from</span><span>{% if v.source %}{% if v.source.kind == "mail" %}<a href="/mail/{{ v.source.id }}" data-source-link>{{ v.source.title or "(no subject)" }}</a>{% else %}<a href="/items/{{ v.source.id }}" data-source-link>{{ v.source.title }}</a>{% endif %} ({{ v.source_scope }}){% else %}removed{% endif %}</span>
+  <span>Filed from</span><span>{% if v.source %}{% if v.source.kind == "mail" %}<a href="/mail/{{ v.source.id }}" data-source-link>{{ v.source.title or "(no subject)" }}</a>{% elif v.source.kind == "inbox_file" %}<a href="/inbox#file-{{ v.source.id }}" data-source-link>{{ v.source.title }}</a> (file inbox){% else %}<a href="/items/{{ v.source.id }}" data-source-link>{{ v.source.title }}</a>{% endif %} ({{ v.source_scope }}){% else %}removed{% endif %}</span>
   <span>Filed</span><span>{{ when(d.created_at) }}</span>
   <span>Size</span><span>{{ d.size }} bytes</span>
 </div></details>
