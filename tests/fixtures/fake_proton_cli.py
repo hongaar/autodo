@@ -8,7 +8,9 @@ session file. ``move <source> <folder> --name <name>`` is how autodo archives in
 still to be checked against the real CLI.
 
 The drive lives in ``<state>/drive``; ``<state>/calls.jsonl`` records argv and environment;
-``<state>/connect`` (optional) lists ``host`` lines to reach through ``HTTPS_PROXY``.
+``<state>/connect`` (optional) lists ``host`` lines to reach through ``HTTPS_PROXY``;
+``<state>/crash`` (optional) makes every call but ``auth login`` print its text to stderr and fail,
+as the real CLI does with a JavaScript stack trace.
 Run it as ``python fake_proton_cli.py --state <dir> <args>``, usually through
 :func:`install`, which writes an executable wrapper.
 """
@@ -85,6 +87,9 @@ def main() -> None:
         (cache / SESSION).write_text(json.dumps({"uid": "synthetic", "refresh": 0}))
         (cache / "clientUid.json").write_text(json.dumps({"clientUid": "synthetic"}))
         return
+    crash = state / "crash"
+    if crash.is_file():
+        _fail(crash.read_text())
     session_file = cache / SESSION
     if not session_file.is_file() or (state / "expired").exists():
         _fail("Not logged in. Run `auth login` first.")
