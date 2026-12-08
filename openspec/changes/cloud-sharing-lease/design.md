@@ -56,9 +56,9 @@ a reader stays a reader.
 
 ### D6 Writes refused in one place
 Refusal on a reader is middleware: every non-safe HTTP method is refused with `423 Locked` and the holder's name,
-except a short allowlist (login, logout, lease actions, fork resolution, the cloud storage page's sync and
-drill). Jobs check `Instance.may_run_jobs`, which already includes `lease.holds_lease()`. The database is opened
-read-only on a reader as a second line of defence.
+except a short allowlist (login, logout, lease actions, fork resolution, replacing data, `sync` and the
+computer's own cloud sign-in). A reader's scheduler offers only `sync`, which imports there, and every other job is refused. The
+reader's local copy stays writable for its own logins and job runs; the next import replaces them.
 
 ### D7 Restore and join in the wizard
 The wizard holds the cloud credentials and the downloaded header in memory until the user unlocks. The vault
