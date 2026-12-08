@@ -7,6 +7,9 @@
 # Needs the repository secret TODO_QUEUE_TOKEN: a classic personal access token of the project's owner with the
 # scopes `public_repo` (edit issues, set their status, pin the queue issue) and `project` (read the board and
 # move its cards). github.token can't reach a user-owned project. Without the secret the job skips with a notice.
+#
+# The second job keeps the pinned "Backlog ranking" issue to open Backlog issues: `tools.backlog_ranking` drops
+# the ones that moved to Todo or further, or closed. It needs only REST, so it falls back to github.token.
 name: todo-queue
 
 on:
@@ -44,3 +47,21 @@ jobs:
             exit 0
           fi
           python3 -m tools.todo_queue
+
+  backlog-ranking:
+    needs: sync
+    # After the sync (which may move issues out of Backlog), whether it ran or skipped.
+    if: ${{ !cancelled() && (github.event_name != 'issues' || github.event.action != 'edited' || github.event.issue.number == 149) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      RANKING_ISSUE: "149"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Drop issues that left Backlog from the ranking
+        env:
+          GH_TOKEN: ${{ secrets.TODO_QUEUE_TOKEN || github.token }}
+        run: python3 -m tools.backlog_ranking
