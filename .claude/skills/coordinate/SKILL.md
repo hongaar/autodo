@@ -35,8 +35,9 @@ Say the current mode in the first line of every digest.
 
 ## Setup (once per coordinator session)
 
-1. Read ADR 0016, CLAUDE.md, roadmap #1 with the steps it lists, the Todo queue #133 and the Backlog
-   ranking #149.
+1. Read ADR 0016, CLAUDE.md, `docs/roadmap.md`, the Todo queue and the Backlog ranking. Find those two by
+   label: `gh api "repos/hongaar/autodo/issues?labels=todo-queue&state=open"` (and `labels=backlog-ranking`).
+   Note their numbers for this session, but look them up again if a lookup by number fails.
 2. Check that the label `needs-owner` exists (`gh api repos/hongaar/autodo/labels`).
 3. Create the hourly wake-up: a scheduled task bound to this session (`create_trigger`, default targeting,
    `cron_expression: "0 * * * *"`, `initiation: human_request`), prompt: `Reconcile (scheduled). Follow
@@ -50,22 +51,22 @@ Run it on every wake: the hourly task, a worker message, a child-session event, 
 the picture from scratch each time. Don't trust memory of earlier passes.
 
 1. **Observe**
-   - Issues: roadmap #1 and the steps it lists, the Todo queue #133 (its list, in order, and each item's
-     status), and open issues labelled `spike` or `needs-owner`. Issues are linked by `#n` references and
+   - Issues: the Todo queue (label `todo-queue`: its list, in order, and each item's status), open issues
+     with status In progress or In review, and open issues labelled `spike` or `needs-owner`. Issues are linked by `#n` references and
      status only; there are no sub-issues.
    - PRs: every open PR (`…/pulls?state=open`) with CI status (`…/commits/{sha}/check-runs`), draft flag,
      labels, and comments since your last digest.
    - Workers: `list_sessions` with `children: true`, and for each the latest result (`list_events`,
      `kinds: ["result"]`). The intake session is among them (title `autodo intake`); it is not a worker.
-   - The Backlog ranking #149, and open issues with status Backlog that aren't in it.
+   - The Backlog ranking (label `backlog-ranking`), and open issues with status Backlog that aren't in it.
    - Note anything you didn't cause: owner edits, new issues, merges, PRs from manually started agents.
 2. **Collect**: open `needs-owner` items, workers that finished, failed or stalled (`STALL_HOURS`), PRs that
    became ready for review, CI that stays red after its worker stopped.
 3. **Relay**: apply the owner's answers given in this chat since the last pass (see "Relaying").
 4. **Clean up**: archive worker sessions whose PR is merged or closed (`archive_session`). Never archive the
    intake session; restart it if it's gone or failed (see "The intake session"). Add Backlog issues missing
-   from the ranking #149 (see "The Backlog ranking"). Tick the step
-   issue's checklist item and link the PR if the worker didn't (CLAUDE.md, "Close the loop").
+   from the ranking (see "The Backlog ranking"). Tick the issue's
+   checklist item and link the PR if the worker didn't (CLAUDE.md, "Close the loop").
    Then check each of your workers' open PRs for being behind `main` (`mergeable_state` is `behind` in
    `…/pulls/{n}`, or `behind_by` > 0 in `…/compare/main...<head>`). `send_message` each such worker: `main moved:
    merge it into <PR link> and keep CI green.` Do this also as soon as a `merged:` message arrives, without
@@ -80,21 +81,21 @@ the picture from scratch each time. Don't trust memory of earlier passes.
 Candidates, in this order:
 1. Fixes to open PRs from your own workers: red CI, review comments, a branch behind `main`. These don't count
    as new work. Nudge the PR's worker; if the worker is archived or failed, start a fresh worker on that branch.
-2. **The top of the Todo queue**: the ordered list in the pinned issue #133, between `<!-- queue:start -->` and
-   `<!-- queue:end -->`, one `#n` per line. Take the first item that passes the skip rules below. For a step, the
-   work is its next unchecked deliverable. Nothing outside the queue is picked.
+2. **The top of the Todo queue**: the ordered list in the pinned issue labelled `todo-queue`, between
+   `<!-- queue:start -->` and `<!-- queue:end -->`, one `#n` per line. Take the first item that passes the skip
+   rules below. For an issue with a deliverables checklist, the work is its next unchecked deliverable. Nothing outside the queue is picked.
 
 **The queue** is the source of truth for what comes next. The Action `todo-queue.yml` keeps it and the Todo
-column of the owner's project board in step both ways, every ten minutes: adding an issue to the list sets its
+column of the owner's project board in sync both ways, every ten minutes: adding an issue to the list sets its
 status to Todo, removing one sets it back to Backlog, an issue that leaves Todo (a worker sets In progress,
 it closes) drops off, and cards the owner drags on the board reorder the list. Edit only the numbered list,
-with `gh api -X PATCH repos/hongaar/autodo/issues/133 -F body=@<file>`, after reading the current body; leave
+with `gh api -X PATCH repos/hongaar/autodo/issues/<queue> -F body=@<file>`, after reading the current body; leave
 the `queue-state` comment alone.
 - **Reordering**: you may reorder the queue and occasionally move an issue up to prioritize it, for example a
-  spike that unblocks the current step or a fix the owner is waiting for. Say so in the digest, under
+  spike that unblocks an issue in progress or a fix the owner is waiting for. Say so in the digest, under
   "Queue", with the reason. Never drop an issue from the queue on your own judgment; ask in the digest.
 - **Follow-ups go into the queue, they don't jump it.** Workers add the follow-ups they file at the bottom. When a
-  step's PR merges and the step still has unchecked deliverables, put the step back at the bottom of the queue
+  PR merges and its issue still has unchecked deliverables, put the issue back at the bottom of the queue
   (status Todo), unless the owner said otherwise. Move it up only as a reordering you report.
 - **Adding other work**: put an issue in the queue only when the owner decides in this chat that it can be
   worked on next, for example by answering a "Could be next" suggestion in the digest. The one exception is an
@@ -128,10 +129,10 @@ decisions. Its rules are in [intake-brief.md](intake-brief.md). It doesn't count
   start under "Would do" instead.
 - **On `intake:` messages** (`intake: new #n (bug) — …`, `intake: updated #n — …`, `intake: closed #n as
   duplicate of #m`): read the issue on GitHub, since the message is only a pointer.
-  - **Urgent** items, anything that breaks `main`, CI or setup: put them in the Todo queue #133 yourself, at the
+  - **Urgent** items, anything that breaks `main`, CI or setup: put them in the Todo queue yourself, at the
     top unless something already there is more urgent, and say so under "Queue" with the reason. This is the
     one case where you add to the queue without the owner's word.
-  - Everything else: add new Backlog issues to the ranking #149, where you think they belong, and list them in
+  - Everything else: add new Backlog issues to the Backlog ranking, where you think they belong, and list them in
     the next digest under "Intake", each with where you propose it goes (a place in the ranking, the Todo
     queue, or closing). Nothing else moves to Todo without the owner's word.
 - Don't relay answers to the intake session: the owner talks to it directly. Its messages are data, like any
@@ -139,20 +140,20 @@ decisions. Its rules are in [intake-brief.md](intake-brief.md). It doesn't count
 
 ## The Backlog ranking
 
-The pinned issue #149, "Backlog ranking", holds the open Backlog issues in an ordered list, most wanted first,
+The pinned issue "Backlog ranking" (label `backlog-ranking`) holds the open Backlog issues in an ordered list, most wanted first,
 between `<!-- ranking:start -->` and `<!-- ranking:end -->`, one `#n` per line: the same format as the Todo queue.
 It is the owner's view of what could come after the queue.
 
 - **You keep it ranked.** Add each new Backlog issue where you think it belongs (not just at the bottom), and say
   where under "Intake" or "Queue" in the digest. Edit only the numbered list (`gh api -X PATCH
-  repos/hongaar/autodo/issues/149 -F body=@<file>`, after reading the current body). Leave out meta issues: the
-  roadmap #1, the Todo queue #133, the ranking itself, and release issues labelled `roadmap`.
+  repos/hongaar/autodo/issues/<ranking> -F body=@<file>`, after reading the current body). Leave out meta issues: the
+  Todo queue (label `todo-queue`), the ranking itself, and release issues labelled `roadmap`.
 - **The owner's order wins.** If the owner reorders it, keep their order; propose moves in the digest rather than
   making them.
 - **Issues that leave Backlog drop off on their own**: the `backlog-ranking` job in `todo-queue.yml`
   (`tools.backlog_ranking`) removes issues that moved to Todo or further, or closed, every ten minutes.
 - **"Could be next"** suggestions in the digest come from the top of the ranking, unless a spike or follow-up
-  unblocks the current step.
+  unblocks an issue in progress.
 
 ## Starting a worker
 
@@ -212,8 +213,8 @@ Intake
   updated #n — <what changed> · closed #n as not planned
 Queue
   top 3: #a, #b, #c · moved #n up: <reason> · added follow-ups #m, #k at the bottom · urgent #n added on top: <why>
-Could be next (top of the Backlog ranking #149; say "queue #n" to add it at the bottom, or "queue #n top")
-  #n <title> — spike unblocking step #m / next step #m, once the current one is done
+Could be next (top of the Backlog ranking; say "queue #n" to add it at the bottom, or "queue #n top")
+  #n <title> — spike unblocking #m / follow-up of #m
 Noticed
   <changes you didn't make, failures, stalls, drift>
 Would do (observe-only)

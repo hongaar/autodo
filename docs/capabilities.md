@@ -1,8 +1,8 @@
 # Capability registry
 
 This file assigns each capability its spec path and requirement ID prefix (ADR 0001). The content of each
-capability is described in the roadmap issues (GitHub issue #1). Its requirements live in `openspec/specs/<path>/spec.md` once the first
-change for it is archived.
+capability is described in its GitHub issues and OpenSpec changes. Its requirements live in
+`openspec/specs/<path>/spec.md` once the first change for it is archived.
 
 ID conventions: `### Requirement: <PREFIX>-<NNN> <name>`, then `#### Scenario: <PREFIX>-<NNN>.<a…> <name>`. To
 find the next free number for a prefix, run `grep -rho "<PREFIX>-[0-9]\{3\}" openspec/`. IDs are never reused or
@@ -10,8 +10,9 @@ renumbered.
 
 ## Registry
 
-"Living" means a spec already exists in `openspec/specs/`. "Step" is the roadmap step (listed in #1) that
-creates or changes the capability.
+"Living" means a spec already exists in `openspec/specs/`. "Step" is historical: the numbered roadmap
+step that created or changed the capability, from before work became iterative ([roadmap.md](roadmap.md)). New
+rows put the issue that creates the capability there (`#n`), or `—`.
 
 | Path | Prefix | Status | Step |
 |---|---|---|---|
@@ -66,7 +67,7 @@ creates or changes the capability.
 
 These capabilities and prefixes come from the earlier backlog. Their path and prefix are reserved so the domain
 notes stay findable. The full stub text is in git history (`git show cfd224d:docs/capabilities.md`). A change
-that picks one up confirms its path, prefix and roadmap step here.
+that picks one up confirms its path and prefix here.
 
 | Path | Prefix |
 |---|---|
