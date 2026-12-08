@@ -48,7 +48,7 @@ THINGS: tuple[NavLink, ...] = (
         "Documents",
         "/documents",
         "file-text",
-        keywords="archive invoices contracts letters receipts files",
+        keywords="archive invoices contracts letters receipts files inbox upload scans",
     ),
     NavLink(
         "ledger",
@@ -271,6 +271,7 @@ _SIDEBAR_PREFIXES = {
     "/todos": "todos",
     "/deadlines": "todos",
     "/documents": "documents",
+    "/inbox": "documents",
     "/ledger": "ledger",
     "/net-worth": "net_worth",
     "/subjects": "subjects",
@@ -504,6 +505,10 @@ TOOL_GLOSSARY: Mapping[str, tuple[str, str]] = {
     "autonomy.raise": (
         "Ask for more freedom",
         "Suggests that it may do a kind of action with less asking.",
+    ),
+    "inbox.archive": (
+        "Tidy the inbox folder",
+        "Moves a picked-up file to the archive folder inside it. Undo moves it back.",
     ),
     "link.create": ("Link two things", "Notes that one thing is about or belongs to another."),
     "link.remove": ("Remove a link", "Removes a link between two things."),

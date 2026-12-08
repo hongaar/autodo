@@ -320,6 +320,11 @@ class CloudService:
             "setting",
             f"{by} connected {driver.label} ({signed.account}) as cloud storage",
         )
+        # A lone instance holds the write lease at once (SHR-002, design D5).
+        try:
+            self.instance.sharing.ensure_started()
+        except Exception:  # pragma: no cover - the lease loop retries
+            log.exception("the write lease could not be taken after connecting")
 
     def adopt(self, credentials: bytes) -> None:
         """Seal a sign-in made before this vault was unlocked, when using existing data

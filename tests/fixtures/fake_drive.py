@@ -61,6 +61,13 @@ class FakeGoogle:
         assert found is not None
         return {f.name: f.content for f in self.files.values() if found.id in f.parents}
 
+    def drop(self, vault_id: str, name: str, content: bytes) -> None:
+        """Put a file in the vault folder as a user would, in the Drive app."""
+        found = self.folder(vault_id)
+        assert found is not None
+        made = DriveFile(next(self.ids), name, "application/octet-stream", [found.id], content)
+        self.files[made.id] = made
+
     def http(self) -> FakeHttp:
         return FakeHttp(self)
 
@@ -217,20 +224,17 @@ class FakeHttp:
 def _multipart(raw: bytes, headers: Any) -> tuple[dict[str, Any], bytes]:
     """The metadata and the media of a ``multipart/related`` upload, byte for byte.
 
-    Split on the boundary rather than with :mod:`email`, whose parser can change line endings in
-    binary media (it corrupted about one random upload in 150).
+    Split on the boundary by hand: the ``email`` parser folds a trailing ``\r`` of a binary
+    body into the line break before the next boundary, so 1 upload in 256 lost its last byte.
     """
     content_type = headers.get("content-type", headers.get("Content-Type", ""))
     found = re.search(r'boundary="?([^";]+)"?', content_type)
     assert found is not None, content_type
     delimiter = b"--" + found[1].encode()
     parts: list[bytes] = []
-    for piece in raw.split(delimiter)[1:-1]:
-        # Google's client writes headers, a blank line and the media, then "\n" and the next
-        # delimiter, with bare "\n" line ends.
-        assert b"\n\n" in piece, "a multipart part without headers"
-        body = piece.split(b"\n\n", 1)[1]
-        assert body.endswith(b"\n"), "a multipart part without its line end"
-        body = body[:-1]
-        parts.append(body)
+    for section in raw.split(delimiter)[1:-1]:
+        newline = b"\r\n" if section.startswith(b"\r\n") else b"\n"
+        _, body = section[len(newline) :].split(newline + newline, 1)
+        assert body.endswith(newline), "a part ends with a line break before the boundary"
+        parts.append(body[: -len(newline)])
     return json.loads(parts[0]), parts[1]

@@ -73,7 +73,7 @@ LAN access SHALL be off by default and SHALL be switched on the settings page (C
 - **THEN** the first SHALL be handled normally and the second SHALL get `403 Forbidden`; and without `AUTODO_RUNTIME=wslc`, a request from `169.254.73.254` SHALL get `403 Forbidden`
 
 ### Requirement: CTR-006 In-process scheduler
-While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `sync` 15 minutes while cloud storage is connected, `drill` 30 days, `mail-sweep` per MIN-002. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.
+While `autodo run` runs, it SHALL start each job once its interval has passed since that job's latest run started: `sync` 15 minutes while cloud storage is connected, `drill` 30 days, `mail-sweep` per MIN-002, `inbox-sweep` 15 minutes. It SHALL start no job while the vault is locked or the instance does not hold the write lease (STO-003). Overdue or never-run jobs SHALL start once, soon after the first unlock. Runs follow JOB-001 and JOB-002. Shutdown SHALL interrupt a running job.
 
 #### Scenario: CTR-006.a Jobs run on schedule
 - **GIVEN** an unlocked instance with cloud storage connected whose clock is advanced in steps
@@ -103,6 +103,11 @@ While `autodo run` runs, it SHALL start each job once its interval has passed si
 - **GIVEN** an unlocked instance with a mail connection and the default sweep interval, whose clock is advanced in steps
 - **WHEN** 15 minutes pass after the latest `mail-sweep` run started
 - **THEN** `mail-sweep` SHALL start once, and SHALL NOT start again before another 15 minutes have passed
+
+#### Scenario: CTR-006.g The inbox sweep runs every 15 minutes
+- **GIVEN** an unlocked instance with Proton Drive connected and a default inbox scope, whose clock is advanced in steps
+- **WHEN** 15 minutes pass after the latest `inbox-sweep` run started
+- **THEN** `inbox-sweep` SHALL start once, and SHALL NOT start again before another 15 minutes have passed
 
 ### Requirement: CTR-007 Health probe
 `GET /healthz` SHALL need no session and SHALL return only a status: `200` with `{"status": "ok"}` while the server answers and the scheduler is alive, and `503` with `{"status": "unhealthy"}` otherwise. `autodo healthcheck` SHALL request it on `https://127.0.0.1:8443/`, trusting only the instance CA, and SHALL exit 0 on `200` and 1 on anything else or after 5 seconds.

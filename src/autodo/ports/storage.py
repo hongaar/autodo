@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Protocol, cast
 
 _PART = re.compile(r"^[a-z0-9_.-]+$")
 
@@ -33,12 +33,40 @@ class InvalidName(StorageError):
         )
 
 
+INBOX = "inbox"
+"""The folder in cloud storage where users drop files for the file inbox (STO-016, INB-003).
+Object names never start with it (STO-016.a); only the inbox operations reach it."""
+
+
 def check_name(name: str) -> str:
-    """Return ``name`` if it is a safe object name, else raise :class:`InvalidName` (STO-001.c)."""
+    """Return ``name`` if it is a safe object name, else raise :class:`InvalidName` (STO-001.c,
+    STO-016.a: nothing under ``inbox/``)."""
     parts = name.split("/")
     if not name or any(not p or p in {".", ".."} or not _PART.match(p) for p in parts):
         raise InvalidName(name)
+    if parts[0] == INBOX:
+        raise InvalidName(name)
     return name
+
+
+class InvalidInboxPath(StorageError):
+    def __init__(self, path: str) -> None:
+        self.path = path
+        super().__init__(f"{path!r} is not a path inside the inbox folder")
+
+
+def check_inbox_path(path: str) -> str:
+    """Return ``path`` if it names something inside the inbox folder (STO-016): relative, with no
+    empty, ``.`` or ``..`` part and no control characters. Any other name the user gave is fine."""
+    parts = path.split("/")
+    if (
+        not path
+        or "\\" in path
+        or any(not p or p in {".", ".."} for p in parts)
+        or any(ord(c) < 32 or ord(c) == 127 for c in path)
+    ):
+        raise InvalidInboxPath(path)
+    return path
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +74,8 @@ class Capabilities:
     atomic_rename: bool = False
     conditional_put: bool = False
     change_notifications: bool = False
+    inbox: bool = False
+    """The driver can list, read and move the files users put in its inbox folder (STO-016)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,3 +104,38 @@ class StorageBackend(Protocol):
 
     def delete(self, name: str) -> None: ...
     def stat(self, name: str) -> ObjectInfo | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class InboxEntry:
+    """One file in the inbox folder, by its path relative to that folder (STO-016)."""
+
+    path: str
+    size: int
+    modified: datetime
+
+
+class InboxFolder(Protocol):
+    """The ``inbox`` ability (STO-016): read and move what users put in the inbox folder. There is
+    no way to write new content or delete there."""
+
+    def inbox_location(self) -> str:
+        """Where the inbox folder is, as the user sees it in the provider's app."""
+        ...
+
+    def inbox_list(self) -> list[InboxEntry]:
+        """Every file in the inbox folder, at any depth, sorted by path."""
+        ...
+
+    def inbox_get(self, path: str) -> bytes: ...
+    def inbox_move(self, source: str, target: str) -> None:
+        """Move a file within the inbox folder, creating the target's folders."""
+        ...
+
+
+def inbox_of(backend: object) -> InboxFolder | None:
+    """The backend's inbox ability, if it has one (STO-016)."""
+    capabilities = getattr(backend, "capabilities", None)
+    if isinstance(capabilities, Capabilities) and capabilities.inbox:
+        return cast(InboxFolder, backend)
+    return None

@@ -1179,6 +1179,12 @@
       },
       "text": "a884c3554e0c4a1c"
     },
+    "CTR-006.g": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_the_inbox_sweep_runs_every_15_minutes": "70b74a8e2f041514"
+      },
+      "text": "2fa07b2e74c3f3e6"
+    },
     "CTR-007.a": {
       "tests": {
         "tests/integration/web/test_runtime_web.py::test_healthz_reports_only_ok": "17772dfd43285a93"
@@ -1736,6 +1742,140 @@
         "tests/integration/web/test_mail_pages.py::test_a_connection_that_is_behind": "dc6297371fdcfdc4"
       },
       "text": "19ab0f2494e32ae2"
+    },
+    "INB-001.a": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_a_file_is_kept_and_recorded": "f5653b2a44cf33d8"
+      },
+      "text": "69fdd840d53b6cb5"
+    },
+    "INB-001.b": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_the_same_content_is_taken_once": "4820ebd395183c13"
+      },
+      "text": "dc9279e14624f9c1"
+    },
+    "INB-002.a": {
+      "tests": {
+        "tests/integration/web/test_inbox_pages.py::test_uploading_files_into_a_scope": "37eb237e05cda2f6"
+      },
+      "text": "92908f7e25a85342"
+    },
+    "INB-002.b": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_a_file_that_is_too_large_is_refused": "7a45d916e0dda6d6"
+      },
+      "text": "4b2f1ce7817018d7"
+    },
+    "INB-002.c": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_an_upload_can_detect_its_scope": "a9ebb4713ca67d12"
+      },
+      "text": "009e31b7dde742dd"
+    },
+    "INB-003.a": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_files_in_the_folder_are_picked_up": "3b47070c40e7c22c"
+      },
+      "text": "6a5a2aa66cadf21a"
+    },
+    "INB-003.b": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_known_files_and_the_archive_are_not_taken_again": "f77128efb7c37336"
+      },
+      "text": "dbded7d87351d2d0"
+    },
+    "INB-003.c": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_no_folder_on_google_drive": "d93946a247d7c59e",
+        "tests/integration/web/test_inbox_pages.py::test_the_page_explains_there_is_no_folder_on_google_drive": "d61ae0781911afd9"
+      },
+      "text": "c9c1f8f1c5f83c61"
+    },
+    "INB-003.d": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_no_sweep_without_a_default_scope": "4bf8c4124cb9251f"
+      },
+      "text": "cdc0f9beee9a29dc"
+    },
+    "INB-004.a": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_a_folder_file_is_placed_by_scope_assign": "06cd4741e30352fe"
+      },
+      "text": "135eba305c1ec7ba"
+    },
+    "INB-004.b": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_what_the_model_is_sent": "30549545b044b53a"
+      },
+      "text": "e84b2c5d0af460c9"
+    },
+    "INB-004.c": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_an_unsure_placement_keeps_the_default_scope": "e73f1a5b3a8919fe"
+      },
+      "text": "ff28a7fb4668e69c"
+    },
+    "INB-005.a": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_statements_are_imported": "1de43c6eb0462117",
+        "tests/integration/web/test_inbox_pages.py::test_a_transaction_names_the_inbox_file": "005397a75e1f4961"
+      },
+      "text": "cb08c54e0f0823ca"
+    },
+    "INB-005.b": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_other_files_are_filed_as_documents": "653d351606e275f6"
+      },
+      "text": "10b7b11d6a048492"
+    },
+    "INB-005.c": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_a_refused_statement_is_shown_with_its_reason": "fb0702b36154657a"
+      },
+      "text": "caaa6f293ace77bb"
+    },
+    "INB-005.d": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_a_waiting_extraction_is_tried_again": "c96c949b987dd211"
+      },
+      "text": "de4792ce1b4ca78f"
+    },
+    "INB-006.a": {
+      "tests": {
+        "tests/integration/web/test_inbox_pages.py::test_the_page_lists_what_came_in": "710fe5e92d526f18"
+      },
+      "text": "218624d292c33dd9"
+    },
+    "INB-006.b": {
+      "tests": {
+        "tests/integration/web/test_inbox_pages.py::test_where_the_inbox_folder_is": "69214f69bc5097d2"
+      },
+      "text": "7d28c65f9fb7cb09"
+    },
+    "INB-007.a": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_a_picked_up_file_is_archived": "d3e550d4d7af4e35"
+      },
+      "text": "b6e71854f8c2f782"
+    },
+    "INB-007.b": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_undo_moves_the_file_back": "9c9edd72445ff31e"
+      },
+      "text": "cceda9918419de73"
+    },
+    "INB-007.c": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_a_taken_name_gets_a_number": "0e4816c3bbd5bda2"
+      },
+      "text": "2d92c82f76af569d"
+    },
+    "INB-007.d": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_autonomy_decides": "b72aad7bbed97569"
+      },
+      "text": "4939afc65a74d75f"
     },
     "ING-009.a": {
       "tests": {
@@ -4974,7 +5114,7 @@
     },
     "STO-007.a": {
       "tests": {
-        "tests/integration/test_cloud_sync.py::test_folder_layout": "6dab50d53020a209"
+        "tests/integration/test_cloud_sync.py::test_folder_layout": "b83b43e756b35be9"
       },
       "text": "55fbc2fd7a9d3247"
     },
@@ -5127,6 +5267,18 @@
         "tests/integration/test_cloud_sync.py::test_tokens_never_land_in_state_in_plain_text": "70ef35bf168031c6"
       },
       "text": "c29634d388cb5aa7"
+    },
+    "STO-016.a": {
+      "tests": {
+        "tests/contract/test_storage_contract.py::test_drivers_with_the_inbox_ability_pass": "ea67c33998dc9954"
+      },
+      "text": "f0afa2a6bec60fdc"
+    },
+    "STO-016.b": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_proton_inbox_takes_any_name_and_only_moves": "1770d744e70152a4"
+      },
+      "text": "cd75eb85787e829a"
     },
     "TDO-001.a": {
       "tests": {

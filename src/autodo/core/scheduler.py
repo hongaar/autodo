@@ -26,6 +26,9 @@ FX_INTERVAL = timedelta(hours=24)
 RELEASE_JOB = "release-check"
 RELEASE_INTERVAL = timedelta(hours=24)
 """Asks autodo.now for the newest release; at every start, then daily, while on (REL-019)."""
+INBOX_JOB = "inbox-sweep"
+INBOX_INTERVAL = timedelta(minutes=15)
+"""Reads the inbox folder; due while there is one to read or a file to retry (INB-003, CTR-006)."""
 CATCH_UP_DELAY = timedelta(seconds=60)
 """How long after start-up the scheduler first looks, so the server comes up first."""
 

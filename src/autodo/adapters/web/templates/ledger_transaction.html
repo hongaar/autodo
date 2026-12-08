@@ -51,7 +51,7 @@
   <span>Imported</span><span data-imported-at>{{ when(trace.imported_at) }}</span>
   <span>By</span><span data-imported-by>{{ trace.imported_by.removeprefix("user:") }}</span>
   <span>Read by</span><span data-adapter>{{ trace.adapter }} ({{ trace.adapter_version }})</span>
-  {% if trace.source_item is not none %}<span>From mail</span><span>{% if source %}<a href="/mail/{{ source.id }}" data-source-link>{{ source.title or "(no subject)" }}</a>{% else %}removed{% endif %}</span>{% endif %}
+  {% if trace.source_item is not none %}{% if source and source.kind == "inbox_file" %}<span>From the file inbox</span><span><a href="/inbox#file-{{ source.id }}" data-source-link>{{ source.title }}</a></span>{% else %}<span>From mail</span><span>{% if source %}<a href="/mail/{{ source.id }}" data-source-link>{{ source.title or "(no subject)" }}</a>{% else %}removed{% endif %}</span>{% endif %}{% endif %}
   {% if t.bank_ref %}<span>Bank reference</span><span>{{ t.bank_ref }}</span>{% endif %}
 </div></details>
 </div>

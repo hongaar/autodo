@@ -7,9 +7,11 @@ reaches a network (P2).
 from __future__ import annotations
 
 import json
+import random
 import socket
 import threading
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -87,6 +89,21 @@ def test_google_folder_refuses_names_outside_it(name: str) -> None:
     with pytest.raises(InvalidName):
         backend.put(name, b"x")
     assert len(google.requests) == before
+
+
+def test_google_uploads_round_trip_byte_for_byte() -> None:
+    """The fake Drive once dropped a trailing ``\\r`` from binary uploads (1 in 256), which made
+    the sync tests flaky. Every upload must come back byte for byte."""
+    google = FakeGoogle()
+    backend = google_folder(google)
+    rng = random.Random(7)  # noqa: S311 - reproducible test data, not crypto
+    for i in range(64):
+        tail = rng.choice([b"\r", b"\n", b"\r\n", b"\n\r"])
+        data = rng.randbytes(rng.randrange(1, 600)) + tail
+        backend.put(f"objects/o{i}", data)
+        assert backend.get(f"objects/o{i}") == data
+        backend.put(f"objects/o{i}", data[::-1])
+        assert backend.get(f"objects/o{i}") == data[::-1]
 
 
 # ── Proton Drive ────────────────────────────────────────────────────────────
@@ -237,3 +254,31 @@ def test_proton_lists_the_vault_folders_and_creates_none(tmp_path: Path) -> None
     driver.open(signed.credentials, VAULT, lambda _: None)
     driver.open(signed.credentials, OTHER_VAULT, lambda _: None)
     assert driver.vaults(signed.credentials, lambda _: None) == [VAULT, OTHER_VAULT]
+
+
+@pytest.mark.spec("STO-016.b")
+def test_proton_inbox_takes_any_name_and_only_moves(tmp_path: Path) -> None:
+    proton = FakeProton(tmp_path)
+    backend = proton_folder(proton)
+    inbox = proton.folder() / "inbox"
+    assert inbox.is_dir()  # created on connect
+    (inbox / "bank").mkdir()
+    (inbox / "Scan 12 March.PDF").write_bytes(b"%PDF-1.4 synthetic scan")
+    (inbox / "bank" / "Statement Q1.xml").write_bytes(b"<synthetic statement/>")
+    before = len(proton.calls())
+    listed = backend.inbox_list()
+    assert [(e.path, e.size) for e in listed] == [
+        ("Scan 12 March.PDF", 23),
+        ("bank/Statement Q1.xml", 22),
+    ]
+    assert backend.inbox_get("Scan 12 March.PDF") == b"%PDF-1.4 synthetic scan"
+    assert backend.inbox_get("bank/Statement Q1.xml") == b"<synthetic statement/>"
+    backend.inbox_move("bank/Statement Q1.xml", "archive/bank/Statement Q1.xml")
+    assert (
+        inbox / "archive" / "bank" / "Statement Q1.xml"
+    ).read_bytes() == b"<synthetic statement/>"
+    assert not (inbox / "bank" / "Statement Q1.xml").exists()
+    commands = [" ".join(cast(list[str], call["argv"])[:2]) for call in proton.calls()[before:]]
+    assert commands.count("filesystem move") == 1
+    assert not {"filesystem upload", "filesystem trash", "filesystem delete"} & set(commands)
+    assert backend.inbox_location() == f"/autodo/{VAULT}/inbox in Proton Drive"

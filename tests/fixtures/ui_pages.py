@@ -281,6 +281,7 @@ def followup_pages(ids: Ids) -> list[str]:
         "/documents",
         f"/documents?scope={ids.household}",
         f"/documents/{ids.document}",
+        "/inbox",
         "/ledger",
         f"/ledger/accounts/{ids.account}",
         f"/ledger/transactions/{ids.transaction}",
