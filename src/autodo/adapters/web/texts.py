@@ -4433,6 +4433,114 @@ TEXTS: dict[str, tuple[str, str]] = {
         "dit item om op te volgen bestaat niet",
     ),
     "msg.todos.not_open": ("the todo is not open", "de taak staat niet open"),
+    # ── core texts: vat and net worth (#157) ──
+    "vat.box.1a": ("Sales in the Netherlands at 21%", "Verkopen in Nederland tegen 21%"),
+    "vat.box.1b": ("Sales in the Netherlands at 9%", "Verkopen in Nederland tegen 9%"),
+    "vat.box.1c": (
+        "Sales in the Netherlands at other rates, except 0%",
+        "Verkopen in Nederland tegen andere tarieven, behalve 0%",
+    ),
+    "vat.box.1d": ("Private use", "Privégebruik"),
+    "vat.box.1e": (
+        "Sales at 0%, or with the VAT reverse-charged to the buyer",
+        "Verkopen tegen 0%, of met de btw verlegd naar de koper",
+    ),
+    "vat.box.2a": (
+        "Purchases in the Netherlands with the VAT reverse-charged to you",
+        "Inkopen in Nederland met de btw naar jou verlegd",
+    ),
+    "vat.box.3a": (
+        "Supplies of goods to countries outside the EU",
+        "Leveringen van goederen naar landen buiten de EU",
+    ),
+    "vat.box.3b": (
+        "Supplies of goods and services to countries inside the EU",
+        "Leveringen van goederen en diensten naar landen binnen de EU",
+    ),
+    "vat.box.4a": (
+        "Purchases of goods and services from countries outside the EU",
+        "Inkopen van goederen en diensten uit landen buiten de EU",
+    ),
+    "vat.box.4b": (
+        "Purchases of goods and services from countries inside the EU",
+        "Inkopen van goederen en diensten uit landen binnen de EU",
+    ),
+    "vat.box.5a": (
+        "VAT due: the VAT of 1a to 4b",
+        "Verschuldigde btw: de btw van 1a tot en met 4b",
+    ),
+    "vat.box.5b": (
+        "Input VAT: VAT you paid on purchases and may deduct",
+        "Voorbelasting: btw die je op inkopen betaalde en mag aftrekken",
+    ),
+    "vat.box.5c": ("Subtotal: 5a minus 5b", "Subtotaal: 5a min 5b"),
+    "vat.box.5d": (
+        "Reduction under the small business scheme (KOR)",
+        "Vermindering volgens de kleineondernemersregeling (KOR)",
+    ),
+    "vat.box.5g": (
+        "Total: 5c minus 5d; positive to pay, negative to get back",
+        "Totaal: 5c min 5d; positief om te betalen, negatief om terug te krijgen",
+    ),
+    "vat.period.quarter": ("Quarter {q} of {year}", "Kwartaal {q} van {year}"),
+    "vat.entry.private_use": ("Private use", "Privégebruik"),
+    "vat.entry.reduction": ("Reduction", "Vermindering"),
+    "vat.no_currency": ("no currency", "geen valuta"),
+    "mailboxes.messages.one": ("{n} message, {size}", "{n} bericht, {size}"),
+    "mailboxes.messages.other": ("{n} messages, {size}", "{n} berichten, {size}"),
+    "msg.vat.rounded_down": (
+        "{amount} rounded down to {whole}",
+        "{amount} naar beneden afgerond op {whole}",
+    ),
+    "msg.vat.rounded_up": (
+        "{amount} rounded up to {whole}",
+        "{amount} naar boven afgerond op {whole}",
+    ),
+    "msg.vat.entered": ("{what} entered by {by} on {at}", "{what} ingevoerd door {by} op {at}"),
+    "msg.vat.self_assessed": ("self-assessed in {code}", "zelf aangegeven in {code}"),
+    "msg.vat.capped": (
+        "The entry of {amount} was capped at 5c ({cap})",
+        "De invoer van {amount} is begrensd op 5c ({cap})",
+    ),
+    "msg.vat.wrong_currency": (
+        "the document is in {currency}; only EUR is supported",
+        "het document is in {currency}; alleen EUR wordt ondersteund",
+    ),
+    "msg.vat.no_amount": ("the document has no amount", "het document heeft geen bedrag"),
+    "msg.vat.no_lines": ("there are no VAT lines", "er zijn geen btw-regels"),
+    "msg.vat.rate_outside": (
+        "line {n} has a rate outside 0% to 100%",
+        "regel {n} heeft een tarief buiten 0% tot 100%",
+    ),
+    "msg.vat.line_mismatch": (
+        "line {n}: VAT {vat} does not match {net} at the rate {rate} ({expected})",
+        "regel {n}: btw {vat} past niet bij {net} tegen het tarief {rate} ({expected})",
+    ),
+    "msg.vat.line_no_vat": (
+        "line {n}: a {kind} line carries no VAT on the document (the buyer or nobody pays it to the seller)",
+        "regel {n}: een regel '{kind}' heeft geen btw op het document (de koper of niemand betaalt die aan de verkoper)",
+    ),
+    "msg.vat.lines_total": (
+        "the lines add up to {total}, the document's amount is {amount}",
+        "de regels tellen op tot {total}, het bedrag van het document is {amount}",
+    ),
+    "msg.vat.attention_currency": (
+        "it is in {currency}; only {supported} is counted",
+        "het is in {currency}; alleen {supported} telt mee",
+    ),
+    "msg.vat.attention_review": (
+        "its VAT needs review: {review}",
+        "de btw moet worden nagekeken: {review}",
+    ),
+    "msg.vat.attention_no_lines": ("it holds no VAT lines", "het heeft geen btw-regels"),
+    "msg.vat.attention_no_fit": (
+        "its VAT lines no longer fit: {reason}",
+        "de btw-regels kloppen niet meer: {reason}",
+    ),
+    "msg.fx.no_rate_near": (
+        "{currency} has no exchange rate within 7 days of {day}",
+        "{currency} heeft geen wisselkoers van binnen 7 dagen vóór {day}",
+    ),
     # ── refusals: vat.py ──
     "msg.vat.no_return": (
         "this area files no VAT return; enable the vat module on it",
