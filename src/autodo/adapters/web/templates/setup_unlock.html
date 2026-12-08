@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t("existing.title") }}{% endblock %}
+{% block card_heading %}{{ t("existing.unlock_heading") }}{% endblock %}
+{% block content %}
+<section class="vstack login setup" data-step="unlock">
+  <form method="post" action="/setup/unlock" class="vstack">
+    <label class="field-x"><span class="label-text">{{ t("existing.user_name") }}</span><input class="input wide" name="username" value="{{ wizard.user }}" autocomplete="username" required autofocus></label>
+    <label class="field-x"><span class="label-text">{{ t("existing.password") }}</span><input class="input wide" name="password" type="password" autocomplete="current-password"></label>
+    <details><summary>{{ t("existing.forgot") }}</summary>
+      <div class="vstack">
+        <label class="field-x"><span class="label-text">{{ t("existing.recovery_key") }}</span><input class="input wide" name="recovery_key" autocomplete="off"></label>
+        <label class="field-x"><span class="label-text">{{ t("existing.new_password") }}</span><input class="input wide" name="new_password" type="password" autocomplete="new-password"></label>
+        <label class="field-x"><span class="label-text">{{ t("existing.new_password_again") }}</span><input class="input wide" name="new_password2" type="password" autocomplete="new-password"></label>
+        <label class="row"><input type="checkbox" class="checkbox" name="takeover"><span>{{ t("existing.takeover") }}</span></label>
+      </div>
+    </details>
+    <p class="muted m-0">{{ t("existing.checks_first") }}</p>
+    <button type="submit" class="btn btn-primary">{{ t("existing.unlock_button") }}</button>
+  </form>
+  {% include "_setup_back.html" %}
+</section>
+{% endblock %}

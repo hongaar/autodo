@@ -28,7 +28,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `platform/storage-backends` | STO | living | 1 (port, `local_dir`), 7c (cloud sync, `proton_drive`, `google_drive`; change `storage-drivers-sync`), 9 (inbox ability; change `file-inbox-source`) |
 | `platform/dev-loop` | DEV | living | 1 |
 | `platform/connections` | CON | living | 2 (model connections, bindings), 5 (mail connections, health page) |
-| `platform/shared-data` | SHR | planned | 6 |
+| `platform/shared-data` | SHR | living | 7c (change `cloud-sharing-lease`) |
 | `platform/web-ui` | UIX | living | 4b |
 | `platform/language` | LNG | living | #32 (change `dutch-language`) |
 | `platform/backup-restore` | BAK | retired | 1, 6; retired in 7c (change `storage-drivers-sync`, replaced by STO-005 to STO-015) |

@@ -347,11 +347,20 @@ def routes(app: FastAPI, web: Web) -> None:
         except ActionRefused:
             raise StarletteHTTPException(404) from None
         if confirm != "yes":
+            body = text("mail_notice.remove_body")
+            if not mail.here(found):
+                with instance.store.session() as session:
+                    tied = session.instance_name(found.tied_instance_id)
+                body = (
+                    text("mail_notice.remove_tied", computer=tied or text("lease.another_computer"))
+                    + " "
+                    + body
+                )
             return web.confirm(
                 request,
                 who,
                 text("mail_notice.remove_title", name=found.name),
-                text("mail_notice.remove_body"),
+                body,
                 text("mail_notice.remove_button"),
                 "/mailboxes",
             )

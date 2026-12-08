@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ t("existing.title") }}{% endblock %}
+{% block card_heading %}{{ t("existing.folder_heading") }}{% endblock %}
+{% block content %}
+<section class="vstack login setup" data-step="folder">
+  {% if vaults %}
+  <form method="post" action="/setup/folder" class="vstack">
+    <fieldset class="vstack" data-testid="vaults"><legend class="label-text">{{ t("existing.data_to_use") }}</legend>
+      {% for v in vaults %}<label class="row"><input type="radio" class="radio" name="vault" value="{{ v }}"{% if wizard.vault_id == v or loop.length == 1 %} checked{% endif %} required><span>{{ t("existing.vault", id=v[:8]) }}</span></label>{% endfor %}
+    </fieldset>
+    <button type="submit" class="btn btn-primary">{{ t("common.continue") }}</button>
+  </form>
+  {% else %}
+  <p class="m-0" data-testid="no-vault">{{ t("existing.no_vault") }}</p>
+  <form method="post" action="/setup/existing" class="vstack"><input type="hidden" name="choice" value="fresh"><button type="submit" class="btn btn-primary">{{ t("setup_machine.start_fresh") }}</button></form>
+  <p class="muted m-0">{{ t("existing.keeps_sign_in") }}</p>
+  {% endif %}
+  {% include "_setup_back.html" %}
+</section>
+{% endblock %}

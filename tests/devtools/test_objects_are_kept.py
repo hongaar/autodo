@@ -13,8 +13,9 @@ from pathlib import Path
 from autodo.core.objects import ObjectStore
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "autodo"
-PROBE_ONLY = {"health.py", "cloud.py"}
-"""``cloud.py`` deletes on the cloud mirror only; see ``test_cloud_keeps_what_the_store_holds``."""
+PROBE_ONLY = {"health.py", "cloud.py", "sharing.py"}
+"""``cloud.py`` and ``sharing.py`` delete on the cloud mirror only, and never an object the local
+store holds; see ``test_cloud_keeps_what_the_store_holds`` and SHR-008.c."""
 
 
 def test_the_object_store_cannot_delete() -> None:

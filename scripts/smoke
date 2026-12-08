@@ -46,7 +46,10 @@ body=$(curl --silent --show-error --fail --cacert "$WORK/ca.pem" "https://127.0.
 [ "$(tr -d ' ' <<<"$body")" = '{"status":"ok"}' ] || fail "/healthz answered $body"
 echo "smoke: /healthz ok over the instance CA, from the host through the port publish"
 
-"$RUNTIME" logs "$NAME" 2>&1 | grep -q '^setup token: ' || fail "no setup token in the log"
+# Read the log first: with pipefail, `logs | grep -q` fails when grep stops at the first match
+# and the runtime then dies writing the rest (SIGPIPE).
+log=$("$RUNTIME" logs "$NAME" 2>&1)
+grep -q '^setup token: ' <<<"$log" || fail "no setup token in the log"
 echo "smoke: setup token logged"
 
 # Local OCR is in the image (ADR 0015): OCRmyPDF runs, and Tesseract has the Dutch and English models.

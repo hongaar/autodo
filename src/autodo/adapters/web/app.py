@@ -24,6 +24,7 @@ from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
 from autodo.adapters.web import formats, i18n, ui
 from autodo.adapters.web.security import CallNext, forbidden, security_middleware
+from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import Warning as StatusWarning
 from autodo.core.generations import warnings as status_warnings
 from autodo.core.health import HealthReport
@@ -40,6 +41,20 @@ LANGUAGE_COOKIE = "__Host-autodo_language"
 """The wizard's language choice until the instance is set up (CFG-001, LNG-001.c)."""
 PUBLIC_PATHS = ("/login", "/recovery", *UNCLAIMED_PATHS)
 """Paths that need no session (USR-005)."""
+READER_PATHS = (
+    "/login",
+    "/logout",
+    "/setup",
+    "/settings/cloud/lease",
+    "/settings/cloud/fork",
+    "/settings/cloud/replace",
+    "/settings/cloud/connect",
+    "/settings/cloud/cancel",
+    "/settings/cloud/disconnect",
+    "/settings/cloud/run/sync",
+)
+"""What a computer without the write lease may still post: logging in and out, the lease and
+fork actions, and its own cloud sign-in (SHR-004, design D6 and D9)."""
 
 
 @dataclass(frozen=True)
@@ -96,6 +111,10 @@ class Viewer:
     """Proposals waiting for a decision, shown next to `Waiting for you` (UIX-002)."""
     top_scopes: tuple[tuple[int, str], ...] = ()
     """The top-level scopes listed under Scopes in the sidebar (UIX-002.c)."""
+    banner: str | None = None
+    """The read-only banner of a computer without the write lease (SHR-004)."""
+    handover: str | None = None
+    """Who asks the holder for the write lease, shown on every page (SHR-005)."""
 
 
 def sentence(text: str) -> str:
@@ -224,6 +243,7 @@ class Web:
                 )
             )
             name = instance.instance_name()
+            banner, handover, alerts = self._lease(alerts)
         except Locked:
             raise LoginRequired from None
         fresh = request.url.path == "/health"
@@ -237,7 +257,40 @@ class Web:
             instance.theme(session.user),
             instance.assistant.waiting_count(),
             top,
+            banner,
+            handover,
         )
+
+    def _lease(
+        self, alerts: tuple[StatusWarning, ...]
+    ) -> tuple[str | None, str | None, tuple[StatusWarning, ...]]:
+        """The read-only banner, a handover request, and on a reader the sync warning about the
+        holder's newest data instead of this computer's own runs (SHR-004, SHR-005, STO-012.c)."""
+        instance = self.instance
+        if not instance.cloud.connected():
+            return None, None, alerts
+        sharing = instance.sharing
+        if instance.holds_lease():
+            request = sharing.handover_request()
+            asks = None
+            if request is not None:
+                who = request.handover_by or request.user or i18n.text("lease.someone")
+                asks = i18n.text("lease.asks", who=who, machine=request.machine)
+            return None, asks, alerts
+        alerts = tuple(a for a in alerts if a.kind != "sync")
+        newest = sharing.newest()
+        now = self.context.clock()
+        if newest is not None and now - newest[0] > SYNC_MAX_AGE:
+            at, machine = newest
+            alerts = (
+                StatusWarning(
+                    "sync",
+                    i18n.text("lease.newest_old", machine=machine, at=formats.when(at)),
+                ),
+                *alerts,
+            )
+        banner = sharing.banner()
+        return None if banner is None else i18n.message(banner), None, alerts
 
 
 def logged_in(token: str, to: str = "/") -> Response:
@@ -303,6 +356,26 @@ def create_web_app(context: WebContext) -> FastAPI:
     templates.env.globals.update(  # pyright: ignore[reportUnknownMemberType]
         t=i18n.t, tn=i18n.tn, js_texts=i18n.js_texts, LANGUAGE_NAMES=i18n.LANGUAGE_NAMES
     )
+
+    @app.middleware("http")
+    async def read_only(request: Request, call_next: CallNext) -> Response:  # pyright: ignore[reportUnusedFunction]
+        """A computer without the write lease changes no shared data (SHR-004.b, design D6)."""
+        if (
+            request.method not in ("GET", "HEAD", "OPTIONS")
+            and not _path_in(request.url.path, READER_PATHS)
+            and instance.claimed()
+            and instance.unlocked
+            and instance.cloud.connected()
+            and not instance.holds_lease()
+        ):
+            return web.render(
+                request,
+                "read_only.html",
+                423,
+                viewer=web.maybe_viewer(request),
+                message=sentence(instance.sharing.refusal()),
+            )
+        return await call_next(request)
 
     @app.exception_handler(LoginRequired)
     async def _login_required(_request: Request, _exc: LoginRequired) -> Response:  # pyright: ignore[reportUnusedFunction]

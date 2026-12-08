@@ -509,17 +509,19 @@
         "tests/e2e/test_setup_browser.py::test_a_fresh_instance_is_set_up_in_the_browser": "d8fa4c7242b28194",
         "tests/integration/web/test_runtime_web.py::test_claiming_the_instance": "3a072d424bc7e55f"
       },
-      "text": "0fce6b8af7c831ae"
+      "text": "302cd01f1e128f2c"
     },
     "CFG-001.b": {
       "tests": {
-        "tests/integration/web/test_runtime_web.py::test_abandoned_wizard_writes_nothing": "f5eb0b385de1c0b0"
+        "tests/integration/web/test_runtime_web.py::test_abandoned_wizard_writes_nothing": "f5eb0b385de1c0b0",
+        "tests/integration/web/test_sharing_pages.py::test_stopping_after_picking_a_folder_writes_nothing": "429c6cb793f7b37c"
       },
-      "text": "e2a3d607e9ba1b76"
+      "text": "8aaa76ba7d1fb8ae"
     },
     "CFG-001.c": {
       "tests": {
-        "tests/integration/web/test_runtime_web.py::test_steps_cannot_be_skipped": "69412ec4df988150"
+        "tests/integration/web/test_runtime_web.py::test_steps_cannot_be_skipped": "69412ec4df988150",
+        "tests/integration/web/test_sharing_pages.py::test_existing_data_steps_cannot_be_skipped": "78c11adb48cc22da"
       },
       "text": "e4522c109b9241d1"
     },
@@ -576,6 +578,12 @@
         "tests/integration/web/test_cloud_pages.py::test_the_old_address_still_works": "36d8fa9f42f2f316"
       },
       "text": "b95bf7c5f418474d"
+    },
+    "CFG-006.d": {
+      "tests": {
+        "tests/integration/web/test_sharing_pages.py::test_lease_state_on_both_computers": "753b0fd89290ca2c"
+      },
+      "text": "b0d7459bad001675"
     },
     "CHT-001.a": {
       "tests": {
@@ -1715,7 +1723,7 @@
     "HLT-008.a": {
       "tests": {
         "tests/integration/test_health_service.py::test_healthy_backend": "f5ab7a2a7501ab5c",
-        "tests/integration/test_health_service.py::test_healthy_backend_with_cloud_storage": "cc5ad5415d2e169a",
+        "tests/integration/test_health_service.py::test_healthy_backend_with_cloud_storage": "c1c4e3c462591b57",
         "tests/unit/test_health_rules.py::test_healthy_storage_names_driver_folder_and_lease": "0f2fee6871d23f2a"
       },
       "text": "ee60d17f51d4dece"
@@ -4681,6 +4689,200 @@
       },
       "text": "0f3937653d372b22"
     },
+    "SHR-001.a": {
+      "tests": {
+        "tests/integration/test_restore.py::test_restoring_a_lost_instance_with_the_recovery_key": "2a40d839558ca8b7",
+        "tests/integration/web/test_sharing_pages.py::test_restoring_in_the_wizard": "03e97df01d5a596c"
+      },
+      "text": "fd5a5447a4d6728d"
+    },
+    "SHR-001.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_joining_with_your_own_login": "e20dd052871b1fb3"
+      },
+      "text": "6a72a9207f7818d6"
+    },
+    "SHR-001.c": {
+      "tests": {
+        "tests/integration/test_restore.py::test_a_wrong_password_or_unknown_user_writes_nothing": "4d95fb5016ed5c1d"
+      },
+      "text": "108d4221185ead56"
+    },
+    "SHR-001.d": {
+      "tests": {
+        "tests/integration/test_restore.py::test_a_damaged_generation_is_refused": "f9f640f864052bf7"
+      },
+      "text": "a632468002f3cd09"
+    },
+    "SHR-001.e": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_google_lists_the_vault_folders_it_created_and_creates_none": "448affbded6a22df",
+        "tests/contract/test_cloud_drivers.py::test_proton_lists_the_vault_folders_and_creates_none": "b3fc6526053d82f7",
+        "tests/integration/test_restore.py::test_no_vault_in_the_account": "a5b2aeaf5caa0155",
+        "tests/integration/web/test_sharing_pages.py::test_no_vault_in_the_account_offers_a_fresh_start": "022cedc090f391f7"
+      },
+      "text": "e989e024e45e97f6"
+    },
+    "SHR-001.f": {
+      "tests": {
+        "tests/integration/test_restore.py::test_a_recovery_key_restore_needs_the_lease": "0f4e717fa84d4823"
+      },
+      "text": "3c966d2f330c057c"
+    },
+    "SHR-002.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_lone_instance_claims_then_holds": "b08a3108a34342e0",
+        "tests/unit/test_lease_core.py::test_a_live_holder_blocks_a_claim_and_a_stale_one_does_not": "c23339d80b5ec76b"
+      },
+      "text": "311270f92bc4691f"
+    },
+    "SHR-002.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_two_claims_at_once": "b3cd0e69b2cf10c0",
+        "tests/unit/test_lease_core.py::test_a_tie_goes_to_the_lower_instance_id": "9885fc52a4aa6aed",
+        "tests/unit/test_lease_core.py::test_the_earlier_claim_wins": "f286b27e298dfc78"
+      },
+      "text": "14cf61f595b5c80f"
+    },
+    "SHR-002.c": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_the_holder_starts_again": "67627b19db86167f"
+      },
+      "text": "3feb5f962576d1d8"
+    },
+    "SHR-003.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_heartbeat": "43e13512faa9e74b"
+      },
+      "text": "69015ce611fed4f1"
+    },
+    "SHR-003.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_releasing_publishes_first": "e92c648a4aa42405"
+      },
+      "text": "25d2ced5fa0f653b"
+    },
+    "SHR-004.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_reader_follows_the_holder": "93a12bbe9642f66b"
+      },
+      "text": "b585f3dcf61b0e54"
+    },
+    "SHR-004.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_reader_runs_no_other_job": "ac2542eacf53aee1",
+        "tests/integration/web/test_sharing_pages.py::test_changes_are_refused_on_a_reader": "9ac88bd172ebe443"
+      },
+      "text": "b660f13217d81e0e"
+    },
+    "SHR-005.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_handing_over": "7efca8ffd674358d",
+        "tests/integration/web/test_sharing_pages.py::test_handing_over_from_the_pages": "f55e1c99e51436a9"
+      },
+      "text": "2584edbfe42d5229"
+    },
+    "SHR-005.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_an_unanswered_request_lapses": "ffa0c8c15371672f",
+        "tests/unit/test_lease_core.py::test_a_handover_request_lapses_after_an_hour": "c6ea8124a3309b84"
+      },
+      "text": "f6ac47a3f7d53326"
+    },
+    "SHR-006.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_taking_over_after_the_holder_vanished": "50b2348e473bddf0",
+        "tests/integration/web/test_sharing_pages.py::test_taking_over_asks_first": "7339d7b0c95aa3e3",
+        "tests/unit/test_lease_core.py::test_a_live_holder_blocks_a_claim_and_a_stale_one_does_not": "c23339d80b5ec76b"
+      },
+      "text": "5253dacfe61041ab"
+    },
+    "SHR-006.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_live_lease_cannot_be_taken_over": "5387ee9c97af625d",
+        "tests/integration/web/test_sharing_pages.py::test_a_live_lease_cannot_be_taken_over_from_the_page": "90ca5c925c422cc0"
+      },
+      "text": "cac3b5fd92328f9b"
+    },
+    "SHR-007.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_taking_the_lease_brings_the_newest_data": "0d9e70eb98216d68"
+      },
+      "text": "25f8a21bf57d11d2"
+    },
+    "SHR-007.b": {
+      "tests": {
+        "tests/unit/test_lease_core.py::test_descent_survives_retention": "0055c8568d078c8f"
+      },
+      "text": "0cda637fa8530117"
+    },
+    "SHR-008.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_stale_holder_that_kept_working": "5b63c0c83b82a714",
+        "tests/integration/web/test_sharing_pages.py::test_picking_a_branch_on_the_page": "090a099f78d9c267",
+        "tests/unit/test_lease_core.py::test_two_branches_from_one_parent_are_a_fork": "439900f2c944611d"
+      },
+      "text": "6492da7edd2123b6"
+    },
+    "SHR-008.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_picking_a_branch": "66fde0db240479d7",
+        "tests/integration/web/test_sharing_pages.py::test_picking_a_branch_on_the_page": "090a099f78d9c267"
+      },
+      "text": "df7375061822c705"
+    },
+    "SHR-008.c": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_set_aside_branch_is_deleted_only_on_request": "8fca1fc9739eee88"
+      },
+      "text": "933367fe87ed4359"
+    },
+    "SHR-009.a": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_writes_stay_in_their_own_place": "88a77a6014baf2c1"
+      },
+      "text": "c42806b84e475f0e"
+    },
+    "SHR-010.a": {
+      "tests": {
+        "tests/integration/web/test_sharing_pages.py::test_removing_another_computers_mailbox": "944d743ddbed6cef"
+      },
+      "text": "6c6363834443a6ee"
+    },
+    "SHR-010.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_tied_connection_waits_for_its_own_instance_to_hold_the_lease": "67bc8a8d07c98b68"
+      },
+      "text": "3afae7a7201e0071"
+    },
+    "SHR-011.a": {
+      "tests": {
+        "tests/integration/test_restore.py::test_switching_to_another_vault": "86d3c52765b7bb04",
+        "tests/integration/web/test_sharing_pages.py::test_replacing_from_the_page": "7e8b6ecf53c21985"
+      },
+      "text": "4735c85918217d81"
+    },
+    "SHR-011.b": {
+      "tests": {
+        "tests/integration/test_restore.py::test_changes_no_cloud_copy_holds_are_named": "9dd7e2cff1cc2520",
+        "tests/integration/web/test_sharing_pages.py::test_replacing_from_the_page": "7e8b6ecf53c21985"
+      },
+      "text": "84ea44c093fae7f0"
+    },
+    "SHR-011.c": {
+      "tests": {
+        "tests/integration/test_restore.py::test_a_failed_replacement_keeps_the_old_data": "057f52aa33d877c2",
+        "tests/integration/web/test_sharing_pages.py::test_a_damaged_vault_is_refused_on_the_page": "7f581406939fe43b"
+      },
+      "text": "5a8e6efce03cd730"
+    },
+    "SHR-011.d": {
+      "tests": {
+        "tests/integration/test_restore.py::test_only_another_vault_can_be_picked": "ef6b19f7ce8f1688",
+        "tests/integration/web/test_sharing_pages.py::test_only_this_computers_own_vault": "662d1dcf9d3332de"
+      },
+      "text": "b0d8252ebfacdc00"
+    },
     "SMT-001.a": {
       "tests": {
         "tests/contract/test_mt940_source.py::test_an_ing_style_statement_with_structured_details": "0dd0d21188056a12"
@@ -4947,7 +5149,14 @@
       "tests": {
         "tests/integration/web/test_users_settings.py::test_settings_show_the_backend_and_the_lease": "8646d8456194a5f2"
       },
-      "text": "88705680b7e1ce79"
+      "text": "2e29d56152c6e445"
+    },
+    "STO-003.b": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_lease_state_is_described": "abca2eb4b7610f0b",
+        "tests/integration/web/test_sharing_pages.py::test_lease_state_on_both_computers": "753b0fd89290ca2c"
+      },
+      "text": "cd61d3c0d67149d0"
     },
     "STO-004.a": {
       "tests": {
@@ -5013,9 +5222,9 @@
     },
     "STO-007.a": {
       "tests": {
-        "tests/integration/test_cloud_sync.py::test_folder_layout": "0b679943d4855bfd"
+        "tests/integration/test_cloud_sync.py::test_folder_layout": "b83b43e756b35be9"
       },
-      "text": "6ad53162e1304f4c"
+      "text": "55fbc2fd7a9d3247"
     },
     "STO-007.b": {
       "tests": {
@@ -5048,6 +5257,12 @@
       },
       "text": "044ff099389817e9"
     },
+    "STO-008.d": {
+      "tests": {
+        "tests/integration/test_sharing.py::test_a_reader_imports_instead_of_publishing": "748024849284eab1"
+      },
+      "text": "cb39d47d5419ae17"
+    },
     "STO-009.a": {
       "tests": {
         "tests/integration/test_cloud_sync.py::test_an_interrupted_sync_leaves_the_previous_generation": "ade0a9f51874459c",
@@ -5055,6 +5270,12 @@
         "tests/unit/test_generations_core.py::test_cleanup_keeps_only_the_new_generation_and_what_it_or_the_store_needs": "7125877552e89da4"
       },
       "text": "35747596ae62ae05"
+    },
+    "STO-009.b": {
+      "tests": {
+        "tests/unit/test_lease_core.py::test_cleanup_keeps_objects_other_instances_list": "5b91528e4b319b48"
+      },
+      "text": "ac56373fdf971a47"
     },
     "STO-010.a": {
       "tests": {
@@ -5103,6 +5324,12 @@
         "tests/unit/test_generations_core.py::test_drill_failed_or_overdue": "ec44a345c798ed5d"
       },
       "text": "06197f2a492be9c7"
+    },
+    "STO-012.c": {
+      "tests": {
+        "tests/integration/web/test_sharing_pages.py::test_a_reader_warns_when_the_holder_stopped_publishing": "ec36b202ba1776a9"
+      },
+      "text": "f4609049a2a300cd"
     },
     "STO-013.a": {
       "tests": {

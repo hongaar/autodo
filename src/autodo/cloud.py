@@ -21,7 +21,7 @@ import logging
 import secrets
 import shutil
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -41,6 +41,8 @@ from autodo.adapters.state import CloudSettings, write_atomic
 from autodo.core import generations, objects, redaction
 from autodo.core.generations import GenerationId, Manifest, Observed
 from autodo.core.jobs import INTERRUPTED, JobFailed
+from autodo.core.lease import merged
+from autodo.core.vault import Keys
 from autodo.ports.cloud import (
     CloudDriver,
     SignedIn,
@@ -83,6 +85,76 @@ def _register(raw: bytes) -> None:
         if isinstance(item, str) and item.startswith(("{", "[")):
             with contextlib.suppress(ValueError):
                 stack.append(json.loads(item))
+
+
+@dataclass(frozen=True)
+class Fetched:
+    """A generation downloaded into a scratch folder and checked against its manifest."""
+
+    manifest: Manifest
+    database: Path
+    """The still-encrypted database copy."""
+    objects: dict[str, Path]
+    """Downloaded objects (as stored, encrypted) by name; objects already held are left out."""
+    problems: list[str]
+
+
+def fetch_generation(
+    backend: StorageBackend,
+    keys: Keys,
+    gen: GenerationId,
+    manifest: Manifest,
+    scratch: Path,
+    have: Callable[[str], bool] = lambda _: False,
+) -> Fetched:
+    """Download ``gen`` and every object it lists that ``have`` says is missing, then verify all
+    of it as in STO-010 (STO-011, SHR-001, SHR-007). Raises only :class:`StorageError`."""
+    database = scratch / "autodo.db"
+    try:
+        blob = backend.get(gen.database)
+        database.write_bytes(objects.decrypt(keys, gen.database, blob))
+        database.chmod(0o600)
+    except (ObjectMissing, InvalidTag):
+        database.unlink(missing_ok=True)
+    found: dict[str, Path] = {}
+    observed_objects: dict[str, str | None] = {}
+    for index, name in enumerate(manifest.objects):
+        if have(name):
+            observed_objects[name] = manifest.objects[name]
+            continue
+        try:
+            stored = backend.get(name)
+            observed_objects[name] = hashlib.sha256(objects.decrypt(keys, name, stored)).hexdigest()
+        except (ObjectMissing, InvalidTag):
+            observed_objects[name] = None
+            continue
+        target = scratch / f"object-{index}"
+        target.write_bytes(stored)
+        found[name] = target
+    if database.is_file():
+        check = integrity(database, keys.db)
+        observed = Observed(
+            integrity=check,
+            database_sha256=sha256_file(database),
+            row_counts=row_counts(database, keys.db) if check == "ok" else {},
+            objects=observed_objects,
+        )
+    else:
+        observed = Observed("missing", None, {}, observed_objects)
+    return Fetched(manifest, database, found, generations.compare(manifest, observed))
+
+
+def read_manifest(backend: StorageBackend, keys: Keys, gen: GenerationId) -> Manifest:
+    try:
+        blob = backend.get(gen.manifest)
+        return Manifest.from_json(objects.decrypt(keys, gen.manifest, blob).decode())
+    except (ObjectMissing, InvalidTag, ValueError, KeyError):
+        raise JobFailed(f"the manifest of generation {gen.seq} can't be read") from None
+
+
+def names_digest(names: Iterable[str]) -> str:
+    """A digest of a set of object names; objects are content-addressed, so names suffice."""
+    return hashlib.sha256("\n".join(sorted(names)).encode()).hexdigest()
 
 
 class CloudRefused(Exception):
@@ -148,6 +220,10 @@ class CloudService:
         nonce = secrets.token_bytes(12)
         blob = nonce + AESGCM(self.instance.keys.cloud).encrypt(nonce, raw, CREDENTIALS_AAD)
         write_atomic(self.credentials_file, blob)
+
+    def credentials(self) -> bytes:
+        """The sealed sign-in, to list or open another vault folder of the account (SHR-011)."""
+        return self._unseal()
 
     def _unseal(self) -> bytes:
         try:
@@ -224,6 +300,10 @@ class CloudService:
             self._connect(pending.driver, signed, pending.by)
             return True
 
+    def connect_signed(self, driver_name: str, signed: SignedIn, by: str) -> None:
+        """Connect with a sign-in made earlier in the setup wizard (SHR-001.e)."""
+        self._connect(driver_name, signed, by)
+
     def _connect(self, driver_name: str, signed: SignedIn, by: str) -> None:
         driver = self.drivers[driver_name]
         try:
@@ -240,6 +320,19 @@ class CloudService:
             "setting",
             f"{by} connected {driver.label} ({signed.account}) as cloud storage",
         )
+        # A lone instance holds the write lease at once (SHR-002, design D5).
+        try:
+            self.instance.sharing.ensure_started()
+        except Exception:  # pragma: no cover - the lease loop retries
+            log.exception("the write lease could not be taken after connecting")
+
+    def adopt(self, credentials: bytes) -> None:
+        """Seal a sign-in made before this vault was unlocked, when using existing data
+        (SHR-001, SHR-011); ``instance.json`` already names the driver."""
+        with self._lock:
+            self._backend = None
+            self._digests = {}
+        self._seal(credentials)
 
     def disconnect(self, by: str) -> None:
         label = self.label() or "cloud storage"
@@ -247,6 +340,7 @@ class CloudService:
             self._backend = None
             self.credentials_file.unlink(missing_ok=True)
             self.instance.set_cloud(None)
+        self.instance.sharing.forget()
         self.instance.record(
             f"user:{by}",
             "setting",
@@ -279,19 +373,32 @@ class CloudService:
         return found
 
     def _read_manifest(self, backend: StorageBackend, gen: GenerationId) -> Manifest:
-        keys = self.instance.keys
-        try:
-            blob = backend.get(gen.manifest)
-            return Manifest.from_json(objects.decrypt(keys, gen.manifest, blob).decode())
-        except (ObjectMissing, InvalidTag, ValueError, KeyError):
-            raise JobFailed(f"the manifest of generation {gen.seq} can't be read") from None
+        return read_manifest(backend, self.instance.keys, gen)
 
     def sync(self, interrupted: Callable[[], bool] = lambda: False) -> str:
-        """Upload what's missing, then publish a generation if anything changed (STO-008)."""
+        """On the lease holder, publish (STO-008); on a reader, import the newest generation
+        instead (STO-008.d, SHR-004)."""
+        sharing = self.instance.sharing
+        with sharing.lock:
+            if not sharing.holds_lease():
+                return sharing.refresh()
+            return self.publish(interrupted)
+
+    def publish(
+        self,
+        interrupted: Callable[[], bool] = lambda: False,
+        force: bool = False,
+        descends_from: Mapping[str, int] | None = None,
+    ) -> str:
+        """Upload what's missing, then publish a generation if anything changed (STO-008).
+        ``force`` publishes even without a change, descending also from ``descends_from`` (a
+        fork resolution, SHR-008.b)."""
         instance = self.instance
+        sharing = instance.sharing
         keys = instance.keys
         backend = self.backend()
         local = instance.backend
+        base = sharing.base()
 
         def check() -> None:
             if interrupted():
@@ -326,15 +433,28 @@ class CloudService:
                 if check_result != "ok":
                     raise JobFailed(f"the database copy failed its integrity check: {check_result}")
                 digest = content_digest(copy, keys.db)
-                if newest is not None:
+                if not force and base is not None and base.content:
+                    if base.content == digest and base.objects == names_digest(listed):
+                        seq = base.vector.get(instance.instance_id) or (newest and newest.seq)
+                        return (
+                            f"everything is up to date (generation {seq or 0}); "
+                            f"{uploaded} objects uploaded"
+                        )
+                elif not force and newest is not None:
                     previous = self._read_manifest(backend, newest)
                     if previous.content_sha256 == digest and previous.objects == listed:
+                        sharing.published(previous, digest, names_digest(listed))
                         return (
                             f"everything is up to date (generation {newest.seq}); "
                             f"{uploaded} objects uploaded"
                         )
                 check()
                 gen = generations.next_generation(names, instance.instance_id)
+                vector = merged(
+                    base.vector if base is not None else {},
+                    descends_from or {},
+                    {instance.instance_id: gen.seq},
+                )
                 manifest = Manifest(
                     id=gen.stem,
                     created_at=instance.clock(),
@@ -345,6 +465,7 @@ class CloudService:
                     content_sha256=digest,
                     row_counts=row_counts(copy, keys.db),
                     objects=listed,
+                    descends_from=vector,
                 )
                 backend.put(gen.database, objects.encrypt(keys, gen.database, copy.read_bytes()))
             finally:
@@ -360,8 +481,15 @@ class CloudService:
             backend.put(
                 gen.manifest, objects.encrypt(keys, gen.manifest, manifest.to_json().encode())
             )
+            sharing.published(manifest, digest, names_digest(listed))
+            after = backend.list()
             plan = generations.cleanup(
-                backend.list(), instance.instance_id, manifest, gen, local_objects
+                after,
+                instance.instance_id,
+                manifest,
+                gen,
+                local_objects,
+                sharing.listed_elsewhere(backend, after),
             )
             for name in (*plan.generations, *plan.objects):
                 with contextlib.suppress(ObjectMissing):
@@ -389,36 +517,15 @@ class CloudService:
                 if gen is None:
                     raise JobFailed("cloud storage holds no complete generation to check yet")
                 manifest = self._read_manifest(backend, gen)
-                database = scratch / "autodo.db"
-                try:
-                    blob = backend.get(gen.database)
-                    database.write_bytes(objects.decrypt(keys, gen.database, blob))
-                except (ObjectMissing, InvalidTag):
-                    database.unlink(missing_ok=True)
-                observed_objects: dict[str, str | None] = {}
-                for name in manifest.objects:
-                    try:
-                        content = objects.decrypt(keys, name, backend.get(name))
-                        observed_objects[name] = hashlib.sha256(content).hexdigest()
-                    except (ObjectMissing, InvalidTag):
-                        observed_objects[name] = None
+                fetched = fetch_generation(backend, keys, gen, manifest, scratch)
             except SignInExpired as exc:
                 raise JobFailed(f"{exc} (Settings, Cloud storage)") from None
             except StorageError as exc:
                 raise JobFailed(str(exc)) from None
-            if database.is_file():
-                check = integrity(database, keys.db)
-                observed = Observed(
-                    integrity=check,
-                    database_sha256=sha256_file(database),
-                    row_counts=row_counts(database, keys.db) if check == "ok" else {},
-                    objects=observed_objects,
+            if fetched.problems:
+                raise JobFailed(
+                    f"generation {gen.seq} does not verify: " + "; ".join(fetched.problems)
                 )
-            else:
-                observed = Observed("missing", None, {}, observed_objects)
-            problems = generations.compare(manifest, observed)
-            if problems:
-                raise JobFailed(f"generation {gen.seq} does not verify: " + "; ".join(problems))
             return (
                 f"downloaded generation {gen.seq} from {self.label()} and verified it: "
                 f"{sum(manifest.row_counts.values())} rows, {len(manifest.objects)} objects"

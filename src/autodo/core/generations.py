@@ -22,7 +22,8 @@ from datetime import UTC, datetime, timedelta
 
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
 
-MANIFEST_VERSION = 2
+MANIFEST_VERSION = 3
+"""Version 3 adds ``descends_from`` (change `cloud-sharing-lease`, design D2)."""
 SYNC_MAX_AGE = timedelta(hours=48)
 DRILL_MAX_AGE = timedelta(days=35)
 VAULT_HEADER = "vault.json"
@@ -127,6 +128,21 @@ class Manifest:
     objects: dict[str, str]
     """Storage object names mapped to the sha256 of their decrypted content."""
     version: int = MANIFEST_VERSION
+    descends_from: dict[str, int] = field(default_factory=dict[str, int])
+    """Per instance, the newest of its generations this one contains, itself included (SHR-007,
+    design D2). Empty means only itself, as a version 2 manifest is read."""
+
+    @property
+    def seq(self) -> int:
+        parsed = parse(self.id + MANIFEST_SUFFIX)
+        return 0 if parsed is None else parsed[0].seq
+
+    @property
+    def vector(self) -> dict[str, int]:
+        """``descends_from`` with this generation's own entry always present."""
+        found = dict(self.descends_from)
+        found[self.instance_id] = max(found.get(self.instance_id, 0), self.seq)
+        return found
 
     def to_json(self) -> str:
         return json.dumps(
@@ -141,6 +157,7 @@ class Manifest:
                 "content_sha256": self.content_sha256,
                 "row_counts": self.row_counts,
                 "objects": self.objects,
+                "descends_from": self.descends_from,
             },
             indent=2,
             sort_keys=True,
@@ -160,6 +177,7 @@ class Manifest:
             row_counts={str(k): int(v) for k, v in data["row_counts"].items()},
             objects={str(k): str(v) for k, v in data["objects"].items()},
             version=int(data["version"]),
+            descends_from={str(k): int(v) for k, v in data.get("descends_from", {}).items()},
         )
 
 
@@ -213,16 +231,19 @@ def cleanup(
     kept: Manifest,
     kept_id: GenerationId,
     local_objects: Iterable[str],
+    also_listed: Iterable[str] = (),
 ) -> Cleanup:
     """What to delete once ``kept_id`` is complete: this instance's other generations (complete
-    or partial), then every object that neither ``kept`` lists nor the local store holds."""
+    or partial), then every object that neither ``kept`` lists, nor ``also_listed`` (other
+    instances' newest generations and set-aside branches, STO-009.b), nor the local store holds.
+    Nothing under another instance's folder is ever listed for deletion (P15)."""
     names = list(cloud_names)
     old = sorted(
         name
         for name in names
         if (p := parse(name)) is not None and p[0].instance_id == instance_id and p[0] != kept_id
     )
-    keep_objects = set(kept.objects) | set(local_objects)
+    keep_objects = set(kept.objects) | set(local_objects) | set(also_listed)
     unlisted = sorted(n for n in names if n.startswith(OBJECTS) and n not in keep_objects)
     return Cleanup(tuple(old), tuple(unlisted))
 
