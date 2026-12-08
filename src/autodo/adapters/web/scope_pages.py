@@ -141,7 +141,11 @@ def routes(app: FastAPI, web: Web) -> None:
         scope_id = number(raw)
         known(scope_id)
         return scope_page(
-            request, who, scope_id, open_group=open, notice=i18n.text("common.saved") if saved else None
+            request,
+            who,
+            scope_id,
+            open_group=open,
+            notice=i18n.text("common.saved") if saved else None,
         )
 
     @app.post("/scopes/{raw}/rename")
@@ -321,7 +325,9 @@ def routes(app: FastAPI, web: Web) -> None:
                 request,
                 who,
                 scope_id,
-                message=i18n.text("scope_pages.draft_waiting", reason=i18n.message(result.waiting)),
+                message=i18n.text(
+                    "scope_pages.draft_waiting", reason=i18n.message(str(result.waiting))
+                ),
                 answers=answers,
             )
         return scope_page(

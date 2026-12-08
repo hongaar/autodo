@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}{% if status == 404 %}Page not found{% else %}Something went wrong{% endif %}{% endblock %}
+{% block title %}{% if status == 404 %}{{ t("error.not_found") }}{% else %}{{ t("error.went_wrong") }}{% endif %}{% endblock %}
 {% block content %}
 <div class="vstack">
-<p class="m-0">{% if status == 404 %}This page doesn't exist, or it was moved.{% else %}autodo could not finish this (error {{ status }}). Nothing was changed.{% endif %}</p>
-<p class="m-0"><a class="btn btn-primary" href="/">Back to Home</a></p>
+<p class="m-0">{% if status == 404 %}{{ t("error.not_found_body") }}{% else %}{{ t("error.failed_body", status=status) }}{% endif %}</p>
+<p class="m-0"><a class="btn btn-primary" href="/">{{ t("error.back_home") }}</a></p>
 </div>
 {% endblock %}

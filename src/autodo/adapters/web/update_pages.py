@@ -7,9 +7,10 @@ from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.app import Viewer, Web
+from autodo.adapters.web.i18n import text
 from autodo.instance import Instance
-from autodo.release_check import JOB, LABEL, UNRELEASED_REASON, ReleaseCheckRejected
+from autodo.release_check import JOB, LABEL, ReleaseCheckRejected
 
 WELCOME = "/welcome/updates"
 SECTION = "/settings/computer#updates"
@@ -28,7 +29,7 @@ def context(instance: Instance) -> dict[str, object]:
         "release_host": check.host,
         "release_label": LABEL,
         "release_unreleased": running is None or str(running) == "0.0.0",
-        "release_unreleased_reason": sentence(UNRELEASED_REASON),
+        "release_unreleased_reason": text("settings.unreleased"),
     }
 
 

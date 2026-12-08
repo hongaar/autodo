@@ -26,7 +26,7 @@ from autodo.adapters.web import formats, i18n, ui
 from autodo.adapters.web.security import CallNext, forbidden, security_middleware
 from autodo.core.generations import Warning as StatusWarning
 from autodo.core.generations import warnings as status_warnings
-from autodo.core.health import HOST_ENCRYPTION_ADVICE, HealthReport
+from autodo.core.health import HealthReport
 from autodo.instance import Instance, Locked
 from autodo.ports.hostservices import HostProbe
 from autodo.ports.scopes import Scope
@@ -295,7 +295,7 @@ def create_web_app(context: WebContext) -> FastAPI:
             return await call_next(request)
 
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-    templates.env.globals["host_encryption_advice"] = HOST_ENCRYPTION_ADVICE  # pyright: ignore[reportUnknownMemberType]
+    templates.env.globals["host_encryption_advice"] = i18n.L("app.host_encryption_advice")  # pyright: ignore[reportUnknownMemberType]
     templates.env.globals["app_version"] = running_version()  # pyright: ignore[reportUnknownMemberType]
     ui.install(templates.env)
     formats.install(templates.env)

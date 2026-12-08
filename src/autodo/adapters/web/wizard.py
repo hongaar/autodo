@@ -10,7 +10,7 @@ the vault; the updates step follows at ``/welcome/updates`` (update_pages, REL-0
 import secrets
 import threading
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import FastAPI, Form, Request
@@ -25,9 +25,10 @@ from autodo.core import auth, vault
 from autodo.core.vault import NewVault
 
 WIZARD_COOKIE = "__Host-autodo_setup"
-SETUP_INVALID = "That setup token is not valid. Use the latest one in the container log."
-SETUP_LOCKED = "Too many wrong setup tokens. Try again later."
-WRONG_GROUP = "That is not the last group of the recovery key. Check the sheet and try again."
+SETUP_INVALID = i18n.text("setup_token.invalid")
+SETUP_LOCKED = i18n.text("setup_token.locked")
+WRONG_GROUP = i18n.text("sheet.wrong_group")
+"""The refusals in English, as imported; the pages look them up per request."""
 STEPS = ("machine", "user", "sheet")
 
 
@@ -95,9 +96,13 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         gone()
         verdict = token.verify(token_text)
         if verdict is Verdict.LOCKED:
-            return web.render(request, "setup_token.html", 429, message=SETUP_LOCKED)
+            return web.render(
+                request, "setup_token.html", 429, message=i18n.text("setup_token.locked")
+            )
         if verdict is not Verdict.ACCEPTED:
-            return web.render(request, "setup_token.html", 401, message=SETUP_INVALID)
+            return web.render(
+                request, "setup_token.html", 401, message=i18n.text("setup_token.invalid")
+            )
         key = secrets.token_urlsafe(32)
         with lock:
             wizards.clear()  # one wizard at a time
@@ -183,7 +188,7 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         new = wizard.new
         assert new is not None  # noqa: S101 - checked above
         if not vault.group_matches(new.recovery_key, last_group):
-            return page(request, wizard, 400, WRONG_GROUP)
+            return page(request, wizard, 400, i18n.text("sheet.wrong_group"))
         try:
             folder = setup.storage_folder(instance, wizard.storage)
             setup.commit(instance, new, wizard.name, wizard.user, folder, wizard.language or "en")
@@ -208,7 +213,7 @@ class Sheet:
     groups: tuple[str, ...]
     instance_name: str
     vault_id: str
-    created: str
+    created: date
 
 
 def sheet(new: NewVault, name: str, created: datetime | None) -> Sheet:
@@ -216,9 +221,9 @@ def sheet(new: NewVault, name: str, created: datetime | None) -> Sheet:
         tuple(new.recovery_key.split("-")),
         name,
         new.header.vault_id,
-        (created or datetime.now()).strftime("%Y-%m-%d"),
+        (created or datetime.now()).date(),
     )
 
 
 def sheet_for(recovery_key: str, name: str, vault_id: str, created: datetime) -> Sheet:
-    return Sheet(tuple(recovery_key.split("-")), name, vault_id, created.strftime("%Y-%m-%d"))
+    return Sheet(tuple(recovery_key.split("-")), name, vault_id, created.date())

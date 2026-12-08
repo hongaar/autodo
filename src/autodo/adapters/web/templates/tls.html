@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t("tls.title") }}{% endblock %}
-{% block card_width %}max-w-2xl{% endblock %}
+{% block card_width %}{{ "max-w-2xl" }}{% endblock %}
 {% macro tls_em(text) %}<em>{{ text }}</em>{% endmacro %}
 {% block content %}
 {% set pem %}<code>{{ "autodo-ca.pem" }}</code>{% endset %}

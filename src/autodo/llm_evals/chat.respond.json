@@ -3638,7 +3638,7 @@
       "known": [
         {
           "label": "CAR",
-          "text": "my car"
+          "text": "mijn auto"
         }
       ],
       "expect": {

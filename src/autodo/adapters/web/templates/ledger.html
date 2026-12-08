@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Ledger{% endblock %}
+{% block title %}{{ t("ledger.title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Bank accounts and their transactions, from the statement files your bank lets you download (CAMT.053 or MT940). Use one format per account: the same payment in both formats is imported twice. Statements attached to mail are imported too.") }}
+{{ ui.page_intro(t("ledger.intro")) }}
 <section class="panel" id="upload"><div class="panel-body vstack">
-  <h2 class="section-title">Import a statement</h2>
+  <h2 class="section-title">{{ t("ledger.import_title") }}</h2>
   <form method="post" action="/ledger" enctype="multipart/form-data" class="row items-end flex-wrap" data-statement-upload>
-    <label class="field-x grow"><span class="label-text">Statement file (CAMT.053 or MT940)</span><input name="statement" type="file" accept=".xml,.053,.sta,.940,.mt940,.txt,application/xml,text/xml,text/plain" class="file-input wide" required></label>
-    <label class="field-x"><span class="label-text">Area for a new account</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(tree, None, "Choose an area") }}</select></label>
-    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Import</button>
+    <label class="field-x grow"><span class="label-text">{{ t("ledger.statement_file") }}</span><input name="statement" type="file" accept=".xml,.053,.sta,.940,.mt940,.txt,application/xml,text/xml,text/plain" class="file-input wide" required></label>
+    <label class="field-x"><span class="label-text">{{ t("ledger.new_account_area") }}</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(tree, None, t("ledger.choose_area")) }}</select></label>
+    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("ledger.import") }}</button>
   </form>
-  <p class="hint m-0">An account the ledger already knows keeps its area. Entries already imported are skipped. Imported transactions are matched to open invoices and receipts: <a href="/ledger/reconcile" data-reconcile-link>review matches</a>. An area that enables the vat module gets its <a href="/ledger/vat" data-vat-link>VAT returns</a> prepared here.</p>
+  {% set matches %}<a href="/ledger/reconcile" data-reconcile-link>{{ t("ledger.review_matches") }}</a>{% endset %}{% set returns %}<a href="/ledger/vat" data-vat-link>{{ t("ledger.vat_returns") }}</a>{% endset %}<p class="hint m-0">{{ t("ledger.import_hint", matches=matches, returns=returns) }}</p>
   {% if imported %}
   <ul class="rows" data-testid="imported">
     {% for a in imported.accounts %}
     <li class="document-row" data-imported="{{ a.iban }}"><div class="row-main">
       <a class="row-title text-base-content" href="/ledger/accounts/{{ a.account_id }}">{{ a.iban }} {{ a.currency }}</a>
-      <span class="row-meta"><span data-new>{{ a.new }}</span> new, <span data-known>{{ a.known }}</span> already known · into <span data-into>{{ names.get(a.scope_id, "?") }}</span>{% if a.created %} · new account{% endif %}</span>
+      {% set new %}<span data-new>{{ a.new }}</span>{% endset %}{% set known %}<span data-known>{{ a.known }}</span>{% endset %}{% set into %}<span data-into>{{ names.get(a.scope_id, "?") }}</span>{% endset %}<span class="row-meta">{{ t("ledger.imported", new=new, known=known, into=into) }}{% if a.created %}{{ t("ledger.new_account") }}{% endif %}</span>
     </div></li>
     {% endfor %}
   </ul>
@@ -30,14 +30,14 @@
     {% for a in accounts %}
     <li class="document-row" data-account="{{ a.iban }}"><div class="row-main">
       <a class="row-title text-base-content" href="/ledger/accounts/{{ a.id }}" data-account-link>{{ a.iban }}</a>
-      <span class="row-meta">{% if a.balance_minor is not none %}<span data-balance>{{ a.currency }} {{ money(a.balance_minor, a.currency) }}</span> on <span data-balance-date>{{ a.balance_on.isoformat() }}</span>{% else %}no balance yet{% endif %} · {{ a.transactions }} {{ "transaction" if a.transactions == 1 else "transactions" }}</span>
+      <span class="row-meta">{% if a.balance_minor is not none %}{% set balance %}<span data-balance>{{ amount(a.balance_minor, a.currency) }}</span>{% endset %}{% set on %}<span data-balance-date>{{ day(a.balance_on) }}</span>{% endset %}{{ t("ledger.balance_on", balance=balance, on=on) }}{% else %}{{ t("ledger.no_balance") }}{% endif %} · {{ tn("ledger.transactions", a.transactions) }}</span>
     </div></li>
     {% endfor %}
   </ul>
 </div></section>
 {% endfor %}
 {% else %}
-<section class="panel"><div class="panel-body"><p class="muted m-0" data-testid="nothing">No bank accounts yet. Import a statement file to start.</p></div></section>
+<section class="panel"><div class="panel-body"><p class="muted m-0" data-testid="nothing">{{ t("ledger.nothing") }}</p></div></section>
 {% endif %}
 </div>
 {% endblock %}

@@ -80,7 +80,9 @@ def routes(app: FastAPI, web: Web) -> None:
         scope_id: Annotated[str, Form()] = "",
     ) -> Response:
         if not scope_id.isdigit():
-            return overview_page(request, who, "", "", 400, message=text("net_worth.choose_area_message"))
+            return overview_page(
+                request, who, "", "", 400, message=text("net_worth.choose_area_message")
+            )
         try:
             made = instance.net_worth.add_holding(
                 who.user_name, int(scope_id), name, kind, currency

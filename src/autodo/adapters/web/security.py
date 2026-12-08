@@ -40,7 +40,7 @@ def _secure_headers(request: Request, response: Response) -> Response:
 
 def forbidden(request: Request) -> Response:
     """``403 Forbidden`` with no page content, but with the usual security headers."""
-    return _secure_headers(request, PlainTextResponse("Forbidden", status_code=403))
+    return _secure_headers(request, PlainTextResponse("Forbidden", status_code=403))  # text-ok
 
 
 async def security_middleware(request: Request, call_next: CallNext) -> Response:

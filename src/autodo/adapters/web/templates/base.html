@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}autodo{% endblock %} · autodo</title>
+  <title>{% block title %}{{ t("ui.brand") }}{% endblock %} · {{ t("ui.brand") }}</title>
   <link rel="stylesheet" href="/static/app.css">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   {% if viewer and panel %}<script src="/static/chat_boot.js"></script>{% endif %}
@@ -12,35 +12,35 @@
 </head>
 <body>
 {% if viewer %}
-<a class="skip-link" href="#content">Skip to content</a>
+<a class="skip-link" href="#content">{{ t("base.skip") }}</a>
 <div class="drawer lg:drawer-open">
-  <input id="nav-drawer" type="checkbox" class="drawer-toggle" aria-label="Show the menu">
+  <input id="nav-drawer" type="checkbox" class="drawer-toggle" aria-label="{{ t('base.show_menu') }}">
   <div class="drawer-content flex min-h-screen min-w-0 flex-col">
     <header class="topbar">
-      <label for="nav-drawer" class="btn btn-ghost btn-square btn-sm lg:hidden menu-button" aria-label="Open the menu" tabindex="0">{{ ui.icon("menu") }}</label>
+      <label for="nav-drawer" class="btn btn-ghost btn-square btn-sm lg:hidden menu-button" aria-label="{{ t('base.open_menu') }}" tabindex="0">{{ ui.icon("menu") }}</label>
       <div class="page-head">
-        {% block crumbs %}{% if crumbs %}<nav class="breadcrumbs-x" aria-label="Breadcrumb">{% for label, href in crumbs %}<a href="{{ href }}">{{ label }}</a><span aria-hidden="true">/</span>{% endfor %}</nav>{% endif %}{% endblock %}
+        {% block crumbs %}{% if crumbs %}<nav class="breadcrumbs-x" aria-label="{{ t('ui.breadcrumb') }}">{% for label, href in crumbs %}<a href="{{ href }}">{{ label }}</a><span aria-hidden="true">/</span>{% endfor %}</nav>{% endif %}{% endblock %}
         <h1 class="page-title truncate">{% block heading %}{{ self.title() }}{% endblock %}</h1>
       </div>
-      <a href="/jump" class="btn btn-sm jump-button" data-jump title="Find a page, area or setting" aria-keyshortcuts="Control+K Meta+K /">{{ ui.icon("search") }}<span class="sr-only sm:not-sr-only muted">Search</span><kbd class="kbd kbd-xs hidden sm:inline-flex" aria-hidden="true">Ctrl K</kbd></a>
+      <a href="/jump" class="btn btn-sm jump-button" data-jump title="{{ t('base.jump_title') }}" aria-keyshortcuts="Control+K Meta+K /">{{ ui.icon("search") }}<span class="sr-only sm:not-sr-only muted">{{ t("base.search") }}</span><kbd class="kbd kbd-xs hidden sm:inline-flex" aria-hidden="true">{{ t("base.ctrl_k") }}</kbd></a>
       {% if viewer.health %}
       {% set st = viewer.health.status.value %}
-      <a href="/health" class="btn btn-sm health" data-testid="health-indicator" data-status="{{ st }}" title="{{ viewer.health.indicator }}">{{ ui.icon({"ok": "circle-check", "warn": "triangle-alert", "fail": "circle-alert"}.get(st, "info")) }}<span class="health-word">{{ {"ok": "All good", "warn": "Needs attention", "fail": "Problem"}.get(st, st) }}</span><span class="sr-only health-indicator" data-testid="health-summary">{{ viewer.health.indicator }}</span></a>
+      <a href="/health" class="btn btn-sm health" data-testid="health-indicator" data-status="{{ st }}" title="{{ viewer.health.indicator }}">{{ ui.icon({"ok": "circle-check", "warn": "triangle-alert", "fail": "circle-alert"}.get(st, "info")) }}<span class="health-word">{% if st == "ok" %}{{ t("base.health_ok") }}{% elif st == "warn" %}{{ t("base.health_warn") }}{% elif st == "fail" %}{{ t("base.health_fail") }}{% else %}{{ st }}{% endif %}</span><span class="sr-only health-indicator" data-testid="health-summary">{{ viewer.health.indicator }}</span></a>
       {% endif %}
-      {% if panel %}<a href="/conversations#new" class="btn btn-sm chat-button" data-chat-toggle data-testid="chat-button" aria-controls="chat-panel" aria-expanded="false" title="Chat (Ctrl+.)" aria-keyshortcuts="Control+Period Meta+Period">{{ ui.icon("message-circle") }}<span class="chat-button-word">Chat</span></a>{% endif %}
+      {% if panel %}<a href="/conversations#new" class="btn btn-sm chat-button" data-chat-toggle data-testid="chat-button" aria-controls="chat-panel" aria-expanded="false" title="{{ t('base.chat_title') }}" aria-keyshortcuts="Control+Period Meta+Period">{{ ui.icon("message-circle") }}<span class="chat-button-word">{{ t("base.chat") }}</span></a>{% endif %}
       <details class="dropdown dropdown-end user-menu" data-testid="user-menu">
-        <summary class="btn btn-sm" title="Your menu">{{ ui.icon("user") }}<span class="user" data-testid="user-name">{{ viewer.user_name }}</span>{{ ui.icon("chevron-down") }}</summary>
+        <summary class="btn btn-sm" title="{{ t('base.your_menu') }}">{{ ui.icon("user") }}<span class="user" data-testid="user-name">{{ viewer.user_name }}</span>{{ ui.icon("chevron-down") }}</summary>
         <div class="dropdown-content z-30 mt-2 w-64 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
-          <p class="muted m-0 px-2 py-1 hint">Appearance</p>
+          <p class="muted m-0 px-2 py-1 hint">{{ t("base.appearance") }}</p>
           <form method="post" action="/account/theme" class="theme-switch join w-full px-1 pb-2">
             <input type="hidden" name="back_to" value="{{ request.url.path }}">
-            {% for value, label in [("light", "Light"), ("dark", "Dark"), ("device", "Auto")] %}
+            {% for value, label in [("light", t("base.theme_light")), ("dark", t("base.theme_dark")), ("device", t("base.theme_auto"))] %}
             {% set on = (viewer.theme or "device") == value %}
             <button type="submit" name="theme" value="{{ value }}" class="btn btn-sm join-item grow{% if on %} btn-primary{% endif %}" aria-pressed="{{ 'true' if on else 'false' }}">{{ label }}</button>
             {% endfor %}
           </form>
-          <a href="/account" class="nav-link">{{ ui.icon("user") }}Your account</a>
-          <form method="post" action="/logout" class="logout"><button type="submit" class="nav-link w-full">{{ ui.icon("log-out") }}Log out</button></form>
+          <a href="/account" class="nav-link">{{ ui.icon("user") }}{{ t("nav.account") }}</a>
+          <form method="post" action="/logout" class="logout"><button type="submit" class="nav-link w-full">{{ ui.icon("log-out") }}{{ t("base.log_out") }}</button></form>
         </div>
       </details>
     </header>
@@ -50,8 +50,8 @@
       {% set section_groups = SETTINGS_GROUPS if place.sidebar == "settings" else (ASSISTANT_GROUPS if place.sidebar == "assistant" else none) %}
       {% if section_groups and place.page and place.page != "home" %}
       <div class="settings-layout">
-        <nav class="settings-nav" aria-label="{{ 'Settings' if place.sidebar == 'settings' else 'Assistant' }}">
-          <a href="{{ SETTINGS.href if place.sidebar == 'settings' else ASSISTANT.href }}" class="settings-nav-home" data-nav="home">{{ ui.icon("chevron-left") }}{{ "All settings" if place.sidebar == "settings" else "Assistant" }}</a>
+        <nav class="settings-nav" aria-label="{% if place.sidebar == 'settings' %}{{ t('nav.settings') }}{% else %}{{ t('nav.assistant') }}{% endif %}">
+          <a href="{{ SETTINGS.href if place.sidebar == 'settings' else ASSISTANT.href }}" class="settings-nav-home" data-nav="home">{{ ui.icon("chevron-left") }}{% if place.sidebar == "settings" %}{{ t("base.all_settings") }}{% else %}{{ t("nav.assistant") }}{% endif %}</a>
           {% for group, links in section_groups %}
           <h2>{{ group }}</h2>
           {% for link in links %}<a href="{{ link.href }}" data-nav="{{ link.key }}"{% if place.page == link.key %} aria-current="page"{% endif %}>{{ link.label }}</a>{% endfor %}
@@ -67,37 +67,37 @@
 
   <div class="drawer-side z-40">
     <label for="nav-drawer" class="drawer-overlay" aria-hidden="true"></label>
-    <nav class="sidebar" aria-label="Main">
+    <nav class="sidebar" aria-label="{{ t('base.main_nav') }}">
       {{ ui.brand() }}
       {% set path = request.url.path %}
       {% set ns = namespace(top=none) %}
       {% for id, name in viewer.top_scopes %}{% if path == "/scopes/" ~ id or path.startswith("/scopes/" ~ id ~ "/") %}{% set ns.top = id %}{% endif %}{% endfor %}
-      {% macro nav_link(link) %}<a class="nav-link" href="{{ link.href }}" data-nav="{{ link.key }}"{% if place.sidebar == link.key %} aria-current="page"{% endif %}>{{ ui.icon(link.icon) }}{{ link.label }}{% if link.key == "proposals" and viewer.waiting %}<span class="nav-count" aria-label="{{ viewer.waiting }} waiting">{{ viewer.waiting }}</span>{% endif %}</a>{% endmacro %}
+      {% macro nav_link(link) %}<a class="nav-link" href="{{ link.href }}" data-nav="{{ link.key }}"{% if place.sidebar == link.key %} aria-current="page"{% endif %}>{{ ui.icon(link.icon) }}{{ link.label }}{% if link.key == "proposals" and viewer.waiting %}<span class="nav-count" aria-label="{{ tn('base.waiting', viewer.waiting) }}">{{ viewer.waiting }}</span>{% endif %}</a>{% endmacro %}
       {% for link in SIDEBAR %}{{ nav_link(link) }}{% endfor %}
-      <h2 class="nav-heading">Your things</h2>
+      <h2 class="nav-heading">{{ t("base.your_things") }}</h2>
       {% for link in THINGS %}{{ nav_link(link) }}{% endfor %}
       <h2 class="nav-heading"><a href="{{ AREAS.href }}" data-nav="{{ AREAS.key }}"{% if place.sidebar == "scopes" and ns.top is none %} aria-current="page"{% endif %}>{{ AREAS.label }}</a></h2>
       {% for id, name in viewer.top_scopes %}<a class="nav-link" href="/scopes/{{ id }}" data-scope="{{ name }}"{% if ns.top == id %} aria-current="page"{% endif %}>{{ ui.icon("layers") }}{{ name }}</a>{% endfor %}
-      <a class="nav-link nav-quiet" href="/scopes#new-scope" data-nav="new-area">{{ ui.icon("plus") }}New area</a>
+      <a class="nav-link nav-quiet" href="/scopes#new-scope" data-nav="new-area">{{ ui.icon("plus") }}{{ t("base.new_area") }}</a>
       <div class="grow"></div>
       {{ nav_link(ASSISTANT) }}
       {{ nav_link(SETTINGS) }}
       <p class="hint m-0 px-2.5 pt-2 instance">{{ viewer.instance_name }}</p>
-      <a class="hint px-2.5 app-version" href="/whats-new" data-app-version>autodo {{ app_version }}</a>
+      <a class="hint px-2.5 app-version" href="/whats-new" data-app-version>{{ t("base.version", version=app_version) }}</a>
     </nav>
   </div>
 </div>
 
 {% if panel %}
-<aside id="chat-panel" class="chat-panel" aria-label="Chat" data-chat-panel data-scope="{{ panel.scope_id if panel.scope_id is not none else '' }}" hidden>
+<aside id="chat-panel" class="chat-panel" aria-label="{{ t('base.chat') }}" data-chat-panel data-scope="{{ panel.scope_id if panel.scope_id is not none else '' }}" hidden>
   <header class="chat-head">
-    <button type="button" class="chat-title" data-chat-history-toggle aria-expanded="false" aria-controls="chat-history" title="Your conversations"><span class="sr-only">Conversations: </span><span class="truncate" data-chat-title>New chat</span>{{ ui.icon("chevron-down") }}</button>
-    <button type="button" class="btn btn-ghost btn-sm btn-square" data-chat-new aria-label="New chat" title="New chat">{{ ui.icon("square-pen") }}</button>
-    <a href="/conversations" class="btn btn-ghost btn-sm btn-square" data-chat-page aria-label="Open in Conversations" title="Open in Conversations">{{ ui.icon("maximize-2") }}</a>
-    <button type="button" class="btn btn-ghost btn-sm btn-square" data-chat-close aria-label="Close chat" title="Close (Esc)">{{ ui.icon("x") }}</button>
+    <button type="button" class="chat-title" data-chat-history-toggle aria-expanded="false" aria-controls="chat-history" title="{{ t('base.your_conversations') }}"><span class="sr-only">{{ t("base.conversations_prefix") }}</span><span class="truncate" data-chat-title>{{ t("base.new_chat") }}</span>{{ ui.icon("chevron-down") }}</button>
+    <button type="button" class="btn btn-ghost btn-sm btn-square" data-chat-new aria-label="{{ t('base.new_chat') }}" title="{{ t('base.new_chat') }}">{{ ui.icon("square-pen") }}</button>
+    <a href="/conversations" class="btn btn-ghost btn-sm btn-square" data-chat-page aria-label="{{ t('base.open_in_conversations') }}" title="{{ t('base.open_in_conversations') }}">{{ ui.icon("maximize-2") }}</a>
+    <button type="button" class="btn btn-ghost btn-sm btn-square" data-chat-close aria-label="{{ t('base.close_chat') }}" title="{{ t('base.close_esc') }}">{{ ui.icon("x") }}</button>
   </header>
   <div id="chat-history" class="chat-history" data-chat-history hidden>
-    <label class="w-full"><span class="sr-only">Search conversations</span><input type="search" name="q" class="input input-sm w-full" data-chat-search placeholder="Search conversations"></label>
+    <label class="w-full"><span class="sr-only">{{ t("base.search_conversations") }}</span><input type="search" name="q" class="input input-sm w-full" data-chat-search placeholder="{{ t('base.search_conversations') }}"></label>
     <div data-chat-history-list></div>
   </div>
   <div class="chat-main" data-chat-main></div>
@@ -110,26 +110,26 @@
     <h2 id="confirm-title" class="section-title"></h2>
     <p id="confirm-body" class="muted m-0"></p>
     <div class="modal-action mt-2">
-      <button type="button" class="btn" data-confirm-cancel>Cancel</button>
+      <button type="button" class="btn" data-confirm-cancel>{{ t("common.cancel") }}</button>
       <button type="button" class="btn btn-error" data-confirm-ok></button>
     </div>
   </div>
 </dialog>
 
-<dialog id="jump-dialog" class="modal modal-top" aria-label="Jump to a page or setting">
+<dialog id="jump-dialog" class="modal modal-top" aria-label="{{ t('base.jump_label') }}">
   <div class="modal-box mx-auto mt-[10vh] max-w-xl p-0">
     <div class="flex items-center gap-2 border-b border-base-300 px-4 py-3">
       {{ ui.icon("search", "muted") }}
-      <input id="jump-input" type="search" class="grow bg-transparent outline-none" placeholder="Search pages, areas and settings…" aria-label="Search pages, areas and settings" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="jump-results">
-      <kbd class="kbd kbd-xs">Esc</kbd>
+      <input id="jump-input" type="search" class="grow bg-transparent outline-none" placeholder="{{ t('base.jump_placeholder') }}" aria-label="{{ t('base.jump_aria') }}" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="jump-results">
+      <kbd class="kbd kbd-xs">{{ t("base.esc") }}</kbd>
     </div>
     <ul id="jump-results" role="listbox" class="m-0 flex max-h-96 list-none flex-col gap-0.5 overflow-y-auto p-2"></ul>
   </div>
-  <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
+  <form method="dialog" class="modal-backdrop"><button aria-label="{{ t('common.close') }}">{{ t("base.close_backdrop") }}</button></form>
 </dialog>
 
 {% if notice %}
-<div class="toast-x notice-toast"><div class="alert alert-success notice" role="status">{{ ui.icon("circle-check") }}<span>{{ notice }}</span><button type="button" class="btn btn-ghost btn-sm" data-dismiss aria-label="Dismiss">{{ ui.icon("x") }}</button></div></div>
+<div class="toast-x notice-toast"><div class="alert alert-success notice" role="status">{{ ui.icon("circle-check") }}<span>{{ notice }}</span><button type="button" class="btn btn-ghost btn-sm" data-dismiss aria-label="{{ t('base.dismiss') }}">{{ ui.icon("x") }}</button></div></div>
 {% endif %}
 
 {% else %}
