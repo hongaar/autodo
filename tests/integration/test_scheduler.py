@@ -48,18 +48,18 @@ def test_jobs_run_on_schedule(claimed: Claimed) -> None:
     start = clock.now
     scheduler = _scheduler(instance, clock)
 
-    assert scheduler.run_due() == ["sync", "drill", "memory-update", "deadlines"]
+    assert scheduler.run_due() == ["sync", "memory-update", "deadlines"]
     clock.advance(minutes=14)
     assert scheduler.run_due() == []
     clock.now = start + CLOUD_INTERVALS["sync"]
     assert scheduler.run_due() == ["sync"]
-    clock.now = start + CLOUD_INTERVALS["drill"]
-    assert scheduler.run_due() == ["sync", "drill", "memory-update", "deadlines"]
+    clock.now = start + INTERVALS["memory-update"]
+    assert scheduler.run_due() == ["sync", "memory-update", "deadlines"]
     assert scheduler.run_due() == []
 
     runs = _runs(instance)
     assert [r.job for r in runs].count("sync") == 3
-    assert [r.job for r in runs].count("drill") == 2
+    assert "drill" not in {r.job for r in runs}
     for run in runs:
         assert run.actor == f"job:{run.job}"
         assert run.instance_id == instance.instance_id
@@ -72,7 +72,7 @@ def test_intervals(claimed: Claimed) -> None:
         "memory-update": timedelta(hours=24),
         "deadlines": timedelta(hours=24),
     } == INTERVALS
-    assert {"sync": timedelta(minutes=15), "drill": timedelta(days=30)} == CLOUD_INTERVALS
+    assert {"sync": timedelta(minutes=15)} == CLOUD_INTERVALS
     assert "sync" not in claimed.instance.job_intervals()  # only while cloud storage is connected
     _connect(claimed.instance)
     assert claimed.instance.job_intervals()["sync"] == timedelta(minutes=15)
@@ -82,7 +82,7 @@ def test_intervals(claimed: Claimed) -> None:
 def test_catch_up_after_a_stop_starts_after_the_login(claimed: Claimed) -> None:
     clock = claimed.clock
     now = clock.now
-    latest: dict[str, datetime | None] = {"sync": now - timedelta(days=3)}  # drill never ran
+    latest: dict[str, datetime | None] = {"sync": now - timedelta(days=3)}
     _connect(claimed.instance)
     instance = reopen(claimed)
     started: list[str] = []
@@ -103,14 +103,14 @@ def test_catch_up_after_a_stop_starts_after_the_login(claimed: Claimed) -> None:
         began = time.monotonic()
         instance.login("alex", PASSWORD)
         deadline = time.monotonic() + 5
-        while len(started) < 4 and time.monotonic() < deadline:
+        while len(started) < 3 and time.monotonic() < deadline:
             time.sleep(0.01)
         assert time.monotonic() - began < 120
         time.sleep(0.2)
     finally:
         assert scheduler.stop(2)
         instance.close()
-    assert sorted(started) == ["deadlines", "drill", "memory-update", "sync"]
+    assert sorted(started) == ["deadlines", "memory-update", "sync"]
     assert timedelta(minutes=2) > CATCH_UP_DELAY
 
 

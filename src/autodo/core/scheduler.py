@@ -13,9 +13,8 @@ INTERVALS: dict[str, timedelta] = {
 }
 CLOUD_INTERVALS: dict[str, timedelta] = {
     "sync": timedelta(minutes=15),
-    "drill": timedelta(days=30),
 }
-"""Due only while cloud storage is connected (CTR-006, STO-008, STO-011)."""
+"""Due only while cloud storage is connected (CTR-006, STO-008)."""
 DEADLINES_JOB = "deadlines"
 """Gives deadlines that came up their todo, and settles replaced ones (TSK-003, TSK-005)."""
 SWEEP_JOB = "mail-sweep"

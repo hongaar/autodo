@@ -31,5 +31,5 @@ history from the restored copy.
 - **Do not delete** the `autodo-<vault id>` folder in Google Drive or `/autodo/<vault id>` in Proton Drive: it is
   what a restore uses.
 
-During the alpha (constitution P8), restores are not drilled by hand. The monthly automated drill downloads the
-cloud copy and checks it.
+Nothing checks the cloud copy on a schedule (constitution P8); a damaged copy shows up only when you restore from
+it. A restore drill may come back later.

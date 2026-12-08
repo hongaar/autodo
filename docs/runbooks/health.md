@@ -15,8 +15,7 @@ It fails when the folder is read-only or missing, its vault header is missing or
 cloud storage can't be listed or wants you to sign in again (then it links to the Cloud storage page).
 
 ### `cloud-storage`
-Fails when no cloud storage is connected, when no sync succeeded in the last 48 hours, or when the latest drill
-failed. Warns when no drill succeeded in the last 35 days. See [cloud-storage.md](cloud-storage.md).
+Fails when no cloud storage is connected, or when no sync succeeded in the last 48 hours. See [cloud-storage.md](cloud-storage.md).
 
 ### `jobs`
 Warns for each job whose latest run failed, with its message.

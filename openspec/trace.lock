@@ -1156,16 +1156,16 @@
     },
     "CTR-006.a": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_intervals": "16506fb74dbdb975",
-        "tests/integration/test_scheduler.py::test_jobs_run_on_schedule": "3cfe82590fadd4ff"
+        "tests/integration/test_scheduler.py::test_intervals": "f5c180fd4fff833f",
+        "tests/integration/test_scheduler.py::test_jobs_run_on_schedule": "ea891995c8081eb9"
       },
-      "text": "7061f883ab471321"
+      "text": "2a4e8c9d3ff5f24a"
     },
     "CTR-006.b": {
       "tests": {
-        "tests/integration/test_scheduler.py::test_catch_up_after_a_stop_starts_after_the_login": "c63b45a49c9aef8f"
+        "tests/integration/test_scheduler.py::test_catch_up_after_a_stop_starts_after_the_login": "baf9c8c2bfbf2cda"
       },
-      "text": "4476e512552b79e2"
+      "text": "4c5740c2de08c109"
     },
     "CTR-006.c": {
       "tests": {
@@ -1177,7 +1177,7 @@
       "tests": {
         "tests/integration/test_cloud_sync.py::test_proton_sync_takes_its_session_from_the_vault": "f5b1ea1bc54148e7"
       },
-      "text": "a0e5903a66fe347e"
+      "text": "1d4ecc86f352df48"
     },
     "CTR-006.e": {
       "tests": {
@@ -1653,19 +1653,13 @@
     },
     "HLT-004.a": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_not_connected_or_stale_fails": "6f73c25e3ff70336"
+        "tests/unit/test_health_rules.py::test_not_connected_or_stale_fails": "b24a08aaa3ed3042"
       },
       "text": "e8dc6e1d5afc8a5f"
     },
-    "HLT-004.b": {
-      "tests": {
-        "tests/unit/test_health_rules.py::test_drill_failed_fails_and_overdue_warns": "119376bac80955a7"
-      },
-      "text": "2e06203178e8fbd5"
-    },
     "HLT-004.c": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "8c207335dcc31882"
+        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "1379ee1c58d6709d"
       },
       "text": "4741dcfbe94f82af"
     },
@@ -1673,7 +1667,7 @@
       "tests": {
         "tests/unit/test_health_rules.py::test_all_fresh_is_ok": "5e6daa53c8d0e76d"
       },
-      "text": "75ad77901de5e1f2"
+      "text": "09e08124dffd22a7"
     },
     "HLT-006.a": {
       "tests": {
@@ -1917,7 +1911,7 @@
     "JOB-001.a": {
       "tests": {
         "tests/integration/test_cloud_sync.py::test_changes_reach_the_cloud": "6f719ab60f3f2e41",
-        "tests/unit/test_job_runner.py::test_success_is_recorded": "31444c58bc1d3fe4"
+        "tests/unit/test_job_runner.py::test_success_is_recorded": "96520eef8fefa06d"
       },
       "text": "7e8cfc68113fa05c"
     },
@@ -1942,7 +1936,7 @@
     },
     "JOB-004.a": {
       "tests": {
-        "tests/integration/web/test_warnings.py::test_failed_job_warning": "60c7549c381155f3",
+        "tests/integration/web/test_warnings.py::test_failed_job_warning": "074677caaf84f7c9",
         "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
         "tests/integration/web/test_warnings.py::test_warnings_only_on_home": "b83885e01be42e0f",
         "tests/unit/test_generations_core.py::test_failed_jobs_are_named": "b73748862f326788"
@@ -1951,10 +1945,18 @@
     },
     "JOB-004.b": {
       "tests": {
-        "tests/integration/web/test_cloud_pages.py::test_failed_drill_warning_links_to_the_cloud_page": "0c33ac5c40e91f70",
+        "tests/integration/web/test_cloud_pages.py::test_failed_sync_warning_links_to_the_cloud_page": "349399b44c01578a",
         "tests/integration/web/test_warnings.py::test_each_warning_links_to_its_fix": "8f13fb984b39e400"
       },
-      "text": "0c7362dd3366cdca"
+      "text": "c3e20ff182f0a73d"
+    },
+    "JOB-004.c": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_a_removed_jobs_old_failure_is_not_shown": "5f4f2ad3fb5d83ea",
+        "tests/unit/test_generations_core.py::test_a_removed_jobs_old_failure_is_not_warned": "48eeb1e73ed5b0ee",
+        "tests/unit/test_health_rules.py::test_a_removed_jobs_old_failure_does_not_warn": "76ddd2a558aa6238"
+      },
+      "text": "7780240ffdc8aa24"
     },
     "JOB-005.a": {
       "tests": {
@@ -5302,41 +5304,14 @@
       },
       "text": "6d2d3f1905e1b878"
     },
-    "STO-011.a": {
-      "tests": {
-        "tests/integration/test_cloud_sync.py::test_a_successful_drill": "84568f599e1698ae"
-      },
-      "text": "d150add9cf08d1cb"
-    },
-    "STO-011.b": {
-      "tests": {
-        "tests/integration/test_cloud_sync.py::test_a_damaged_cloud_copy_fails_the_drill": "0c08ed3d71211a13"
-      },
-      "text": "bda9fef76a16438a"
-    },
-    "STO-011.c": {
-      "tests": {
-        "tests/integration/test_cloud_sync.py::test_drill_without_cloud_storage": "7fcea9de09e37d81"
-      },
-      "text": "402b6f26e38d5b2e"
-    },
     "STO-012.a": {
       "tests": {
-        "tests/integration/web/test_cloud_pages.py::test_stale_sync_warning": "150360adccfa6fda",
+        "tests/integration/web/test_cloud_pages.py::test_stale_sync_warning": "05f17a80a40437d9",
         "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
         "tests/integration/web/test_warnings.py::test_sync_too_old_or_missing": "0b65806726068468",
         "tests/unit/test_generations_core.py::test_sync_too_old_or_missing": "7491f7d0145593d9"
       },
       "text": "b88649d3639249f8"
-    },
-    "STO-012.b": {
-      "tests": {
-        "tests/integration/web/test_cloud_pages.py::test_failed_drill_warning_links_to_the_cloud_page": "0c33ac5c40e91f70",
-        "tests/integration/web/test_warnings.py::test_drill_failed_or_overdue": "58c0c180ba37b607",
-        "tests/integration/web/test_warnings.py::test_status_button_counts_them_on_every_page": "ebdb6ed5b70f722e",
-        "tests/unit/test_generations_core.py::test_drill_failed_or_overdue": "ec44a345c798ed5d"
-      },
-      "text": "06197f2a492be9c7"
     },
     "STO-012.c": {
       "tests": {
@@ -5901,7 +5876,7 @@
     "USR-006.b": {
       "tests": {
         "tests/integration/test_cloud_sync.py::test_changes_reach_the_cloud": "6f719ab60f3f2e41",
-        "tests/unit/test_job_runner.py::test_success_is_recorded": "31444c58bc1d3fe4"
+        "tests/unit/test_job_runner.py::test_success_is_recorded": "96520eef8fefa06d"
       },
       "text": "8c26c37c3f3c0933"
     },

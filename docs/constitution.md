@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.7 (2026-12-08, change `release-check`).** These principles override any spec, design, task
+**Version 1.8 (2026-12-08, change `remove-restore-drill`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -89,14 +89,11 @@ It never automates DigiD. The UI shows which sources send screenshots to an exte
   following [runbooks/restore.md](runbooks/restore.md).
 - The cloud copy holds the newest database generation and every object it refers to. Older points in time are
   left to the cloud provider's own version history.
-- An automated restore drill runs monthly and downloads from the cloud storage.
-- During the alpha, restores are not drilled by hand and the drill does not gate roadmap steps, and a release
-  may sync to cloud storage before it can restore from it in the UI. The alpha ends when the owner declares
-  the first stable release by publishing tag `v1.0.0` on the `stable` channel. Release candidates
-  (`v1.0.0-rc.N` on `next`) are still alpha.
-- From `v1.0.0`, a manual drill from a clean environment runs quarterly. A roadmap step is
-  complete only when an automated test in the gate proves that a generation holding the step's data restores
-  completely from a cloud storage copy, and while the latest drill has not failed.
+- During the alpha, a release may sync to cloud storage before it can restore from it in the UI. The alpha
+  ends when the owner declares the first stable release by publishing tag `v1.0.0` on the `stable` channel.
+  Release candidates (`v1.0.0-rc.N` on `next`) are still alpha.
+- From `v1.0.0`, an issue whose work changes stored data is done only when an automated test in the gate
+  proves that a generation holding that data restores completely from a cloud storage copy.
 
 ## P9 Specs are the source of truth
 Every behaviour change starts as an OpenSpec change. Every scenario has at least one automated test tagged with

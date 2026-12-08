@@ -30,7 +30,7 @@ def _history(*runs: JobRun) -> JobHistory:
 def _fresh() -> dict[str, JobHistory]:
     return {
         "sync": _history(_run("sync", JobStatus.SUCCEEDED, timedelta(minutes=20))),
-        "drill": _history(_run("drill", JobStatus.SUCCEEDED, timedelta(days=4))),
+        "mail-sweep": _history(_run("mail-sweep", JobStatus.SUCCEEDED, timedelta(minutes=5))),
     }
 
 
@@ -50,33 +50,21 @@ def test_not_connected_or_stale_fails() -> None:
     assert result.status is Status.FAIL
     assert "2026-11-29 07:00 UTC, 50 hours ago" in result.summary
 
-    result = health.cloud_storage(True, {"drill": _fresh()["drill"]}, NOW)
+    result = health.cloud_storage(True, {"mail-sweep": _fresh()["mail-sweep"]}, NOW)
     assert result.status is Status.FAIL
     assert "nothing has been synced yet" in result.summary
 
 
-@pytest.mark.spec("HLT-004.b")
-def test_drill_failed_fails_and_overdue_warns() -> None:
-    failed = {
+@pytest.mark.spec("JOB-004.c")
+def test_a_removed_jobs_old_failure_does_not_warn() -> None:
+    histories = {
         **_fresh(),
         "drill": _history(
-            _run("drill", JobStatus.SUCCEEDED, timedelta(days=3)),
-            _run("drill", JobStatus.FAILED, timedelta(days=1), "object objects/aa/x is missing"),
+            _run("drill", JobStatus.FAILED, timedelta(days=1), "object objects/aa/x is missing")
         ),
     }
-    result = health.cloud_storage(True, failed, NOW)
-    assert result.status is Status.FAIL
-    assert "drill failed" in result.summary and "objects/aa/x" in result.summary
-    assert "start the drill" in result.hint and "Cloud storage page" in result.hint
-
-    overdue = {
-        **_fresh(),
-        "drill": _history(_run("drill", JobStatus.SUCCEEDED, timedelta(days=40))),
-    }
-    result = health.cloud_storage(True, overdue, NOW)
-    assert result.status is Status.WARN
-    assert "no restore drill succeeded in the last 35 days" in result.summary
-    assert "start the drill" in result.hint
+    assert health.jobs(histories).status is Status.OK
+    assert health.cloud_storage(True, histories, NOW).status is Status.OK
 
 
 @pytest.mark.spec("HLT-004.c")
@@ -86,12 +74,13 @@ def test_failed_job_warns_naming_only_that_job() -> None:
         "mail-sweep": _history(
             _run("mail-sweep", JobStatus.FAILED, timedelta(minutes=5), "login failed")
         ),
+        "inbox-sweep": _history(_run("inbox-sweep", JobStatus.SUCCEEDED, timedelta(minutes=5))),
     }
     result = health.jobs(histories)
     assert result.status is Status.WARN
     assert result.summary == "mail-sweep failed at 2026-12-01 08:55 UTC: login failed"
     assert "mail-sweep" in result.hint
-    for other in ("drill", "sync"):
+    for other in ("inbox-sweep", "sync"):
         assert other not in result.summary
 
 

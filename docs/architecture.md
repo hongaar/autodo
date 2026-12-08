@@ -32,7 +32,7 @@ normative details live in the capability specs under `openspec/specs/`, the deci
   user, recovery sheet, cloud storage (P14, [ADR 0005](adr/0005-container-runtime.md)).
 - **Shared data:** instances share data through the storage backend. One holds the write lease, and the others
   are read-only (P15, [ADR 0007](adr/0007-shared-data-lease.md)).
-- **Jobs** (sweeps, scoring, cloud sync, drills) run only on the lease holder while the vault is unlocked. On start and on
+- **Jobs** (sweeps, scoring, cloud sync) run only on the lease holder while the vault is unlocked. On start and on
   taking the lease, the scheduler catches up, and the briefing says how far behind each source was.
 - **Dev loop:** `compose.dev.yaml` runs the same runtime image with the source mounted and hot reload, plus a
   test IMAP server and a scripted fake LLM (ADR 0005 amendment).
@@ -157,7 +157,7 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
   - `objects/<hh>/<hmac>` (encrypted raw input, documents, mail)
 - **Cloud storage** (optional, strongly recommended; [ADR 0017](adr/0017-cloud-storage-drivers.md)): one folder
   per vault with `vault.json`, `objects/…` and `instances/<id>/…` (encrypted `instance.json`, the newest
-  database generation and its manifest). The `sync` job keeps it up to date; the `drill` job checks it. Each file
+  database generation and its manifest). The `sync` job keeps it up to date. Each file
   has one writer ([ADR 0007](adr/0007-shared-data-lease.md)).
 - **Neither `/state` nor a `local_dir` backend may resolve inside a git worktree** (P2).
 

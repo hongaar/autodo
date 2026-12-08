@@ -12,8 +12,8 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 
-from autodo.core.generations import DRILL_MAX_AGE, SYNC_MAX_AGE
-from autodo.ports.jobs import JobHistory, JobRun, JobStatus
+from autodo.core.generations import SYNC_MAX_AGE
+from autodo.ports.jobs import RETIRED_JOBS, JobHistory, JobRun, JobStatus
 
 GIB = 1024**3
 SPACE_FAIL_BELOW = 2 * GIB
@@ -140,39 +140,9 @@ def cloud_storage(
                 f"start the sync and check its latest run; {CLOUD_PAGE}",
             )
         )
-    drill = histories.get("drill", JobHistory(None, None))
-    if drill.latest is not None and drill.latest.status is JobStatus.FAILED:
-        found.append(
-            (
-                Status.FAIL,
-                f"the latest restore drill failed at {_when(_finished(drill.latest))}: "
-                f"{drill.latest.message}",
-                f"fix the cause, then start the drill; {CLOUD_PAGE}",
-            )
-        )
-    elif connected and (
-        drill.last_success is None or now - _finished(drill.last_success) > DRILL_MAX_AGE
-    ):
-        when = (
-            "never"
-            if drill.last_success is None
-            else f"last on {_when(_finished(drill.last_success))}"
-        )
-        found.append(
-            (
-                Status.WARN,
-                f"no restore drill succeeded in the last 35 days ({when})",
-                f"start the drill; {CLOUD_PAGE}",
-            )
-        )
     if not found:
-        assert synced is not None and drill.last_success is not None  # noqa: S101 - see above
-        return CheckResult(
-            name,
-            Status.OK,
-            f"last sync {_when(_finished(synced))}, "
-            f"last drill {_when(_finished(drill.last_success))}",
-        )
+        assert synced is not None  # noqa: S101 - see above
+        return CheckResult(name, Status.OK, f"last sync {_when(_finished(synced))}")
     return CheckResult(
         name,
         _worst([s for s, _, _ in found]),
@@ -182,12 +152,12 @@ def cloud_storage(
 
 
 def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
-    """A warning per job whose latest run failed (JOB-004)."""
+    """A warning per job whose latest run failed, except retired jobs (JOB-004)."""
     name = "jobs"
     failed = [
         (job, h.latest)
         for job, h in sorted(histories.items())
-        if h.latest is not None and h.latest.status is JobStatus.FAILED
+        if job not in RETIRED_JOBS and h.latest is not None and h.latest.status is JobStatus.FAILED
     ]
     if not failed:
         return CheckResult(name, Status.OK, "no job's latest run failed")

@@ -1,4 +1,4 @@
-"""Cloud storage, drill and job warnings on the dashboard (STO-005.b, STO-012, JOB-004)."""
+"""Cloud storage and job warnings on the dashboard (STO-005.b, STO-012, JOB-004)."""
 
 from __future__ import annotations
 
@@ -47,7 +47,6 @@ def _connected(site: Site) -> None:
 def _fresh(site: Site) -> None:
     _connected(site)
     _record(site, "sync", JobStatus.SUCCEEDED, timedelta(hours=2))
-    _record(site, "drill", JobStatus.SUCCEEDED, timedelta(days=3))
 
 
 @pytest.mark.spec("STO-012.a")
@@ -66,21 +65,19 @@ def test_sync_too_old_or_missing(site: Site) -> None:
     assert 'role="alert"' in client.get("/").text
 
 
-@pytest.mark.spec("STO-012.b")
-def test_drill_failed_or_overdue(site: Site) -> None:
-    _connected(site)
-    _record(site, "sync", JobStatus.SUCCEEDED, timedelta(hours=2))
-    _record(site, "drill", JobStatus.SUCCEEDED, timedelta(days=40))
+@pytest.mark.spec("JOB-004.c")
+def test_a_removed_jobs_old_failure_is_not_shown(site: Site) -> None:
+    _fresh(site)
+    site.health = HealthService(site.instance).run
     client = site.logged_in()
-    assert any(
-        "No restore drill succeeded in the last 35 days" in t
-        for t in _warnings(client.get("/").text)
-    )
-    _record(site, "drill", JobStatus.SUCCEEDED, timedelta(days=2))
+    before = _indicator(client.get("/").text)
     _record(site, "drill", JobStatus.FAILED, timedelta(days=1), "object objects/aa/x is missing")
-    texts = _warnings(client.get("/").text)
-    assert len(texts) == 1
-    assert texts[0].startswith("The latest restore drill failed at")
+    html = client.get("/").text
+    assert select(html, "[data-section=attention] [data-kind=job]") == []
+    assert not any("drill" in t for t in _warnings(html))
+    assert _indicator(html) == before  # the old drill run isn't counted
+    with site.instance.store.session() as s:
+        assert [r.job for r in s.list_job_runs()].count("drill") == 1
 
 
 def test_everything_fresh(site: Site) -> None:
@@ -100,7 +97,6 @@ def test_failed_job_warning(site: Site) -> None:
     assert len(texts) == 1
     assert texts[0].startswith("Sync to cloud storage (sync) failed at")
     assert "Google Drive answered 503" in texts[0]
-    assert not any("drill" in t for t in texts)
 
 
 def test_login_page_shows_no_warnings(site: Site) -> None:
@@ -138,7 +134,7 @@ def test_each_warning_links_to_its_fix(site: Site) -> None:
     }
 
 
-@pytest.mark.spec("STO-012.a", "STO-012.b", "JOB-004.a")
+@pytest.mark.spec("STO-012.a", "JOB-004.a")
 def test_status_button_counts_them_on_every_page(site: Site) -> None:
     _record(site, "ingest", JobStatus.FAILED, timedelta(minutes=5), "synthetic failure")
     site.health = HealthService(site.instance).run

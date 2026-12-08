@@ -170,39 +170,6 @@ A generation SHALL be a still-encrypted copy of the database taken with the data
 - **WHEN** a downloaded generation lacks an object, has an altered byte in one, or has a database whose row counts differ from its manifest
 - **THEN** verification SHALL fail and list each difference
 
-### Requirement: STO-011 Restore drill from cloud storage
-The monthly `drill` job SHALL download the newest complete generation and every object it lists from the cloud folder into a temporary folder in `/state`, verify them as in STO-010, remove the temporary folder, and record the outcome as a job run.
-
-#### Scenario: STO-011.a A successful drill
-- **GIVEN** a cloud folder with at least one complete generation
-- **WHEN** the drill runs
-- **THEN** it SHALL record a successful `drill` run naming the generation it checked, and no temporary folder SHALL remain
-
-#### Scenario: STO-011.b A damaged cloud copy fails the drill
-- **GIVEN** a cloud folder in which one object listed by the newest generation was altered
-- **WHEN** the drill runs
-- **THEN** it SHALL record a failed `drill` run naming that object, and no temporary folder SHALL remain
-
-#### Scenario: STO-011.c No cloud storage
-- **WHEN** the drill runs while no cloud storage is connected
-- **THEN** it SHALL record a failed `drill` run saying no cloud storage is connected and where to connect it, and SHALL download nothing
-
-### Requirement: STO-012 Staleness warnings
-Home SHALL show a prominent warning when cloud storage is connected but no `sync` run succeeded in the last 48 hours, and when the latest drill failed or no drill succeeded in the last 35 days, each linking to the `Cloud storage` page. On a reader, the sync warning SHALL instead be about the newest generation in the cloud folder being older than 48 hours, naming its holder. The health indicator SHALL count these; other pages SHALL NOT repeat them.
-
-#### Scenario: STO-012.a Sync too old or missing
-- **WHEN** cloud storage is connected and the last successful `sync` run is more than 48 hours old, or there has never been one
-- **THEN** Home SHALL show a warning with the time of the last successful sync, or saying there is none, linking to the `Cloud storage` page, the health indicator on every page SHALL count it, and other pages SHALL NOT show the warning
-
-#### Scenario: STO-012.b Drill failed or overdue
-- **WHEN** the latest drill failed, or no drill succeeded in the last 35 days
-- **THEN** Home SHALL show a warning saying so, linking to the `Cloud storage` page, and the health indicator on every page SHALL count it
-
-#### Scenario: STO-012.c The holder stopped publishing
-- **GIVEN** a reader whose own `sync` runs succeed, while the newest generation in the cloud folder is more than 48 hours old
-- **WHEN** a user opens Home on the reader
-- **THEN** Home SHALL warn that the newest data from `alex-laptop` is more than 48 hours old, naming the holder, and SHALL link to the `Cloud storage` page
-
 ### Requirement: STO-013 Cloud drivers reach only their declared hosts and folder
 Each cloud driver SHALL declare the hosts it talks to, and all its network traffic, including that of a helper program it runs, SHALL be refused for any other host. A driver SHALL read and write only inside its own vault folder.
 
@@ -265,3 +232,15 @@ A cloud driver MAY have the optional ability `inbox`. Such a driver SHALL create
 - **GIVEN** a fake Proton Drive CLI whose inbox folder holds `Scan 12 March.PDF` and `bank/Statement Q1.xml`
 - **WHEN** the driver lists the inbox folder, reads both files and moves `bank/Statement Q1.xml` to `archive/bank/Statement Q1.xml`
 - **THEN** it SHALL return both paths as they are named, with their sizes, and their exact bytes, and the CLI SHALL have been asked for that one move and no delete
+
+### Requirement: STO-012 Sync staleness warning
+Home SHALL show a prominent warning when cloud storage is connected but no `sync` run succeeded in the last 48 hours, linking to the `Cloud storage` page. On a reader, the warning SHALL instead be about the newest generation in the cloud folder being older than 48 hours, naming its holder. The health indicator SHALL count it; other pages SHALL NOT repeat it.
+
+#### Scenario: STO-012.a Sync too old or missing
+- **WHEN** cloud storage is connected and the last successful `sync` run is more than 48 hours old, or there has never been one
+- **THEN** Home SHALL show a warning with the time of the last successful sync, or saying there is none, linking to the `Cloud storage` page, the health indicator on every page SHALL count it, and other pages SHALL NOT show the warning
+
+#### Scenario: STO-012.c The holder stopped publishing
+- **GIVEN** a reader whose own `sync` runs succeed, while the newest generation in the cloud folder is more than 48 hours old
+- **WHEN** a user opens Home on the reader
+- **THEN** Home SHALL warn that the newest data from `alex-laptop` is more than 48 hours old, naming the holder, and SHALL link to the `Cloud storage` page

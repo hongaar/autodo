@@ -136,8 +136,8 @@ def _run(job: str, status: JobStatus, ago: timedelta, message: str = "") -> JobR
 
 def _fresh() -> dict[str, JobHistory]:
     synced = _run("sync", JobStatus.SUCCEEDED, timedelta(minutes=20))
-    drill = _run("drill", JobStatus.SUCCEEDED, timedelta(days=10))
-    return {"sync": JobHistory(synced, synced), "drill": JobHistory(drill, drill)}
+    swept = _run("inbox-sweep", JobStatus.SUCCEEDED, timedelta(minutes=5))
+    return {"sync": JobHistory(synced, synced), "inbox-sweep": JobHistory(swept, swept)}
 
 
 @pytest.mark.spec("STO-005.b")
@@ -159,18 +159,10 @@ def test_sync_too_old_or_missing() -> None:
     )
 
 
-@pytest.mark.spec("STO-012.b")
-def test_drill_failed_or_overdue() -> None:
-    overdue = _run("drill", JobStatus.SUCCEEDED, timedelta(days=36))
-    found = warnings({**_fresh(), "drill": JobHistory(overdue, overdue)}, NOW, connected=True)
-    assert any("No restore drill succeeded in the last 35 days" in w.text for w in found)
-
-    ok = _run("drill", JobStatus.SUCCEEDED, timedelta(days=5))
+@pytest.mark.spec("JOB-004.c")
+def test_a_removed_jobs_old_failure_is_not_warned() -> None:
     failed = _run("drill", JobStatus.FAILED, timedelta(days=1), "object missing")
-    found = warnings({**_fresh(), "drill": JobHistory(failed, ok)}, NOW, connected=True)
-    assert [(w.kind, w.text) for w in found] == [
-        ("drill", "The latest restore drill failed at 2026-12-09 12:00 UTC.")
-    ]
+    assert warnings({**_fresh(), "drill": JobHistory(failed, None)}, NOW, connected=True) == []
 
 
 def test_everything_fresh_means_no_warnings() -> None:
