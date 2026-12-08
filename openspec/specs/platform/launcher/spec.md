@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The host launcher: `install.sh` and the POSIX `autodo` script that install, run, upgrade, roll back and remove autodo on Linux and WSL2, and their PowerShell twin (`install.ps1`, `autodo.ps1`) that does the same on Windows with `wslc`. It only drives the container runtime, pulls images by the digest the website publishes, keeps one settings file, and acts only on the containers and volumes it created (constitution P14). The app itself makes no update calls (P1).
+The host launcher: `install.sh` and the POSIX `autodo` script that install, run, upgrade, roll back and remove autodo on Linux and WSL2, and their PowerShell twin (`install.ps1`, `autodo.ps1`) that does the same on Windows with `wslc`. It only drives the container runtime, pulls images by the digest the website publishes, keeps one settings file, and acts only on the containers and volumes it created (constitution P14). The app never upgrades itself; its only update call is the release check (REL-017, P1).
 
 ## Requirements
 

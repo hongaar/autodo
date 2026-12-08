@@ -148,3 +148,19 @@ def newer_state_refusal(written: str | None, running: str) -> str | None:
     if stamp is None or (current is not None and current < stamp):
         return NEWER_STATE.format(written=written, running=running)
     return None
+
+
+# ── the release check (REL-019, REL-021) ─────────────────────────────────────
+CHANNELS = (STABLE, NEXT)
+
+
+def newer_release(running: Version, listed: str, channel: str) -> Version | None:
+    """The version a channel lists, when it is newer than ``running``; else ``None``.
+
+    Raises :class:`InvalidVersionError` when ``listed`` is not a release version, or not one the
+    channel may carry: ``stable`` lists only stable versions, ``next`` either kind (REL-019.c).
+    """
+    version = Version.parse(listed)
+    if channel == STABLE and not version.is_stable:
+        raise InvalidVersionError(listed)
+    return version if running < version else None

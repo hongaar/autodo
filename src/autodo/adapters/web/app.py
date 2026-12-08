@@ -238,6 +238,7 @@ def create_web_app(context: WebContext) -> FastAPI:
         net_worth_pages,
         runtime_routes,
         scope_pages,
+        update_pages,
         vat_pages,
         wizard,
     )
@@ -290,6 +291,7 @@ def create_web_app(context: WebContext) -> FastAPI:
     ledger_pages.routes(app, web)
     net_worth_pages.routes(app, web)
     fx_pages.routes(app, web)
+    update_pages.routes(app, web)
     vat_pages.routes(app, web)
     scope_pages.routes(app, web)
     assistant_pages.routes(app, web)

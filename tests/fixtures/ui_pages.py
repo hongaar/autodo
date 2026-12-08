@@ -307,6 +307,7 @@ NOT_PAGES = {
     "/settings/recovery-key",  # only while a new key waits for confirmation
     "/settings/backups",  # the old address of Cloud storage; redirects there (CFG-006.c)
     "/welcome/cloud",  # the setup wizard's cloud storage step, right after the sheet (CFG-001)
+    "/welcome/updates",  # the setup wizard's updates step, after cloud storage (REL-017)
     "/tls/autodo-ca.pem",
     "/tls/autodo-ca.crt",
     "/chat/stream/{raw}",

@@ -190,8 +190,14 @@ def test_claiming_the_instance(fresh: Site) -> None:
     )
     waiting = client.get("/welcome/cloud")
     assert "ABCD-EFGH" in waiting.text and "https://www.google.com/device" in waiting.text
-    assert client.get("/welcome/cloud").headers["location"] == "/"  # signed in: on to Home
+    signed_in = client.get("/welcome/cloud")  # signed in: on to the updates step
+    assert signed_in.headers["location"] == "/welcome/updates"
     assert fresh.instance.cloud.connected()
+    updates = client.get("/welcome/updates")
+    assert 'data-step="updates"' in updates.text
+    kept = _post(client, "/welcome/updates", check="on")
+    assert kept.status_code == 303 and kept.headers["location"] == "/"
+    assert fresh.instance.release_check.enabled()
     sync = fresh.instance.histories()["sync"].latest
     assert sync is not None and sync.status.value == "succeeded"
     google = fake_google(fresh.instance)

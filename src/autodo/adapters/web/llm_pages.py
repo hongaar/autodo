@@ -16,6 +16,7 @@ from autodo.core.llm.workloads import ALL_TASKS, RECOMMENDED, ratio_text
 from autodo.fx_rates import LABEL as FX_LABEL
 from autodo.llm import NOT_HERE, ActionRefused, policy_fields, settings_fields
 from autodo.ports.llm import CLASS_ORDER, CLOUD_CLASSES, Connection, ProviderKind
+from autodo.release_check import LABEL as RELEASE_LABEL
 
 EGRESS_PAGE = 50
 
@@ -86,6 +87,9 @@ def routes(app: FastAPI, web: Web) -> None:
         fx = instance.fx_rates
         if fx.enabled():
             hosts.setdefault(fx.host, []).append(FX_LABEL)  # CON-002.c, FX-001.b
+        release = instance.release_check
+        if release.enabled():
+            hosts.setdefault(release.host, []).append(RELEASE_LABEL)  # REL-017.b
         return web.render(
             request,
             "connections.html",
