@@ -142,9 +142,9 @@ class Web:
     def render(self, request: Request, name: str, code: int = 200, **values: Any) -> HTMLResponse:
         i18n.use(self.language(request))
         values["lang"] = i18n.current()
-        for name in ("message", "notice"):
-            if isinstance(values.get(name), str) and not hasattr(values[name], "__html__"):
-                values[name] = i18n.message(values[name])
+        for slot in ("message", "notice"):
+            if isinstance(values.get(slot), str) and not hasattr(values[slot], "__html__"):
+                values[slot] = i18n.message(values[slot])
         if isinstance(values.get("errors"), dict):
             values["errors"] = {
                 k: i18n.message(v) if isinstance(v, str) and not hasattr(v, "__html__") else v

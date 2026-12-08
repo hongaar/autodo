@@ -197,10 +197,17 @@ def message(english: str) -> str:
     if current() == DEFAULT:
         return english
     found = message_key(english)
+    capital = False
+    if found is None and english[:1].isupper():
+        # sentence() may have capitalised the refusal already (UIX-007).
+        found = message_key(english[:1].lower() + english[1:])
+        capital = found is not None
     if found is None:
         return english
     key, fields = found
     translated = text(key, **fields)
+    if capital:
+        translated = translated[:1].upper() + translated[1:]
     if english.strip().endswith(".") and not translated.endswith((".", "!", "?")):
         translated += "."
     return translated

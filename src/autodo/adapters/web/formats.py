@@ -34,10 +34,16 @@ def _dutch() -> bool:
     return i18n.current() == "nl"
 
 
-def day(on: date | datetime | None) -> str:
-    """A date: ``2026-12-08`` in English, ``8 december 2026`` in Dutch; empty for ``None``."""
-    if on is None:
+def day(on: date | datetime | str | None) -> str:
+    """A date: ``2026-12-08`` in English, ``8 december 2026`` in Dutch; empty for ``None``. An
+    ISO date string is read first."""
+    if on is None or on == "":
         return ""
+    if isinstance(on, str):
+        try:
+            on = date.fromisoformat(on[:10])
+        except ValueError:
+            return on
     if isinstance(on, datetime):
         on = on.date()
     if _dutch():
