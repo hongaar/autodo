@@ -5351,6 +5351,18 @@
       },
       "text": "3017c515e568f897"
     },
+    "STO-013.d": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_proton_block_storage_hosts_are_declared": "339ab010b9021e03"
+      },
+      "text": "0fb78e6b228eca10"
+    },
+    "STO-013.e": {
+      "tests": {
+        "tests/contract/test_cloud_drivers.py::test_proton_refused_host_is_named_without_stack_trace": "0f67eb73b97652ef"
+      },
+      "text": "baac9a6264a95754"
+    },
     "STO-014.a": {
       "tests": {
         "tests/contract/test_cloud_drivers.py::test_proton_session_lives_only_in_memory_folders": "2b599f3101ba67de"
