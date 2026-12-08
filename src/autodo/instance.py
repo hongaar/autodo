@@ -140,6 +140,10 @@ class LoginLocked(Exception):
     pass
 
 
+LANGUAGES = ("en", "nl")
+"""The instance languages (LNG-001)."""
+
+
 class ActionRefused(Exception):
     """A user action that may not be done. The message is user-facing."""
 
@@ -455,6 +459,25 @@ class Instance:
             self.record(f"user:{by}", "setting", f"{by} set the certificate host names: {shown}")
             return True
         return False
+
+    def language(self) -> str:
+        """The instance language, ``en`` or ``nl`` (LNG-001); English before setup."""
+        return "en" if self._settings is None else self._settings.language
+
+    def set_language(self, by: str, language: str) -> None:
+        """Set the instance language; it applies from the next request (CFG-003.d)."""
+        if language not in LANGUAGES:
+            raise ActionRefused("choose Nederlands or English")
+        with self._lock:
+            old = self.settings
+            if old.language == language:
+                return
+            new = replace(old, language=language)
+            save_settings(self.paths, new)
+            self._settings = new
+        self.record(
+            f"user:{by}", "setting", f"{by} changed the language from {old.language} to {language}"
+        )
 
     # ── jobs (JOB-001, JOB-005) ─────────────────────────────────────────────
     @service

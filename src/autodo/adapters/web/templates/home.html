@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Home{% endblock %}
-{% block heading %}Hello, {{ viewer.user_name }}{% endblock %}
+{% block title %}{{ t("home.title") }}{% endblock %}
+{% block heading %}{{ t("home.hello", name=viewer.user_name) }}{% endblock %}
 {% block content %}
 <div class="vstack">
-<p class="muted m-0">Here is what happened and what needs you.{% if b.previous %} Your last visit: {{ when(b.previous) }}.{% endif %}</p>
+<p class="muted m-0">{{ t("home.intro") }}{% if b.previous %}{{ t("home.last_visit", when=when(b.previous)) }}{% endif %}</p>
 
 {% if release_notice %}
 <section class="briefing panel" id="new-release" data-section="new-release" data-version="{{ release_notice.available }}" aria-labelledby="new-release-title"><div class="panel-body vstack">
   <div class="row justify-between">
-    <h2 class="section-title" id="new-release-title">autodo {{ release_notice.available }} is available</h2>
-    <form method="post" action="/release-notice/dismiss" class="inline"><button type="submit" class="btn btn-sm" data-testid="release-notice-dismiss">Got it</button></form>
+    <h2 class="section-title" id="new-release-title">{{ t("home.release_available", version=release_notice.available) }}</h2>
+    <form method="post" action="/release-notice/dismiss" class="inline"><button type="submit" class="btn btn-sm" data-testid="release-notice-dismiss">{{ t("home.got_it") }}</button></form>
   </div>
-  <p class="m-0">You have {{ app_version }}. <a href="{{ release_notice.changelog }}" rel="noopener" data-changelog>See what changed</a>, then upgrade on this computer with <code data-upgrade>autodo upgrade</code>.</p>
+  {% set changelog %}<a href="{{ release_notice.changelog }}" rel="noopener" data-changelog>{{ t("home.see_changes") }}</a>{% endset %}{% set upgrade %}<code data-upgrade>{{ t("home.upgrade_command") }}</code>{% endset %}
+  <p class="m-0">{{ t("home.release_text", version=app_version, link=changelog, command=upgrade) }}</p>
 </div></section>
 {% endif %}
 
@@ -19,22 +20,22 @@
 {% from "_releases.html" import release_list %}
 <section class="briefing panel" id="whats-new" data-section="whats-new" aria-labelledby="whats-new-title"><div class="panel-body">
   <div class="row justify-between">
-    <h2 class="section-title" id="whats-new-title">What's new in autodo {{ app_version }}</h2>
-    <form method="post" action="/whats-new/dismiss" class="inline"><button type="submit" class="btn btn-sm" data-testid="whats-new-dismiss">Got it</button></form>
+    <h2 class="section-title" id="whats-new-title">{{ t("home.whats_new", version=app_version) }}</h2>
+    <form method="post" action="/whats-new/dismiss" class="inline"><button type="submit" class="btn btn-sm" data-testid="whats-new-dismiss">{{ t("home.got_it") }}</button></form>
   </div>
   <div class="vstack">{{ release_list(whats_new) }}</div>
-  <p class="hint m-0"><a href="/whats-new">All releases</a></p>
+  <p class="hint m-0"><a href="/whats-new">{{ t("home.all_releases") }}</a></p>
 </div></section>
 {% endif %}
 
 {% if steps %}
 <section class="briefing panel" id="getting-started" data-section="getting-started"><div class="panel-body">
-  <h2 class="section-title">Getting started</h2>
-  <p class="muted m-0">A few things to set up once. This list goes away when the first three are done.</p>
+  <h2 class="section-title">{{ t("home.getting_started") }}</h2>
+  <p class="muted m-0">{{ t("home.getting_started_intro") }}</p>
   <ul class="rows">
   {% for key, title, done, href, how in steps %}
     <li data-step="{{ key }}" data-done="{{ done|lower }}"><div class="row-main"><span class="row-title">{{ title }}</span><span class="row-meta">{{ how }}</span></div>
-      <div class="row-side">{% if done %}{{ ui.status("ok", "Done") }}{% else %}{{ ui.status("none", "To do") }}<a class="btn btn-sm btn-primary" href="{{ href }}">{{ "Set it up" }}</a>{% endif %}</div></li>
+      <div class="row-side">{% if done %}{{ ui.status("ok", t("home.step_done")) }}{% else %}{{ ui.status("none", t("home.step_todo")) }}<a class="btn btn-sm btn-primary" href="{{ href }}">{{ t("home.set_up") }}</a>{% endif %}</div></li>
   {% endfor %}
   </ul>
 </div></section>
@@ -42,26 +43,26 @@
 
 {% if viewer.warnings or (viewer.health and viewer.health.failed) %}
 <section class="briefing panel warnings" id="attention" data-section="attention" role="alert" aria-labelledby="attention-title"><div class="panel-body">
-  <h2 class="section-title" id="attention-title">Needs attention</h2>
+  <h2 class="section-title" id="attention-title">{{ t("home.attention") }}</h2>
   <ul class="attention-list">
     {% for warning in viewer.warnings %}
     {% set fix = warning_fix(warning.kind, warning.job) %}<li class="banner banner-warn warning" data-kind="{{ warning.kind }}"{% if warning.job %} data-job="{{ warning.job }}"{% endif %}>{{ ui.icon("triangle-alert") }}<span class="grow" data-testid="warning-text">{{ warning_text(warning.kind, warning.text, warning.job) }}</span><a class="btn btn-sm" data-testid="warning-fix" href="{{ fix[0] }}">{{ fix[1] }}</a></li>
     {% endfor %}
     {% if viewer.health and viewer.health.failed %}
-    <li class="banner banner-bad warning" data-kind="health">{{ ui.icon("circle-alert") }}<span class="grow" data-testid="warning-text">A system check is failing.</span><a class="btn btn-sm" data-testid="warning-fix" href="/health">See System status</a></li>
+    <li class="banner banner-bad warning" data-kind="health">{{ ui.icon("circle-alert") }}<span class="grow" data-testid="warning-text">{{ t("home.health_failing") }}</span><a class="btn btn-sm" data-testid="warning-fix" href="/health">{{ t("home.see_status") }}</a></li>
     {% endif %}
   </ul>
 </div></section>
 {% endif %}
 
 {% macro undo_form(v) -%}
-<form method="post" action="/actions/{{ v.action.id }}/undo" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-sm">{{ ui.icon("undo-2") }}Undo</button></form>
+<form method="post" action="/actions/{{ v.action.id }}/undo" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-sm">{{ ui.icon("undo-2") }}{{ t("common.undo") }}</button></form>
 {%- endmacro %}
 
 {% set quiet = [] %}
-{% if b.nothing_waiting and not first_proposals %}{% set _ = quiet.append(("waiting", "Nothing is waiting for you")) %}{% else %}
+{% if b.nothing_waiting and not first_proposals %}{% set _ = quiet.append(("waiting", t("home.nothing_waiting"))) %}{% else %}
 <section class="briefing panel" id="waiting" data-section="waiting"><div class="panel-body">
-  <h2 class="section-title">Waiting for you</h2>
+  <h2 class="section-title">{{ t("home.waiting") }}</h2>
   {% if first_proposals %}
   <ul class="rows home-proposals">
   {% for v in first_proposals %}
@@ -70,34 +71,34 @@
         <span class="row-meta"><span class="chip">{{ v.scope }}</span> {{ v.action.reason }}</span></div>
       <div class="row-side">
         {{ ui.irreversible(v.action) }}
-        <form method="post" action="/actions/{{ v.action.id }}/approve" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-primary btn-sm">{{ ui.icon("check") }}Approve</button></form>
-        <form method="post" action="/actions/{{ v.action.id }}/reject" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-sm">Reject</button></form>
+        <form method="post" action="/actions/{{ v.action.id }}/approve" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-primary btn-sm">{{ ui.icon("check") }}{{ t("common.approve") }}</button></form>
+        <form method="post" action="/actions/{{ v.action.id }}/reject" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-sm">{{ t("common.reject") }}</button></form>
       </div>
     </li>
   {% endfor %}
   </ul>
   {% endif %}
   {% if b.proposals %}
-  <ul class="proposal-counts m-0 list-none p-0 flex flex-wrap gap-x-4">{% for name, count in b.proposals %}<li><a href="/proposals{% if scope_ids.get(name) %}?scope={{ scope_ids[name] }}{% endif %}">{{ name }}: {{ count }} proposal{{ "s" if count != 1 }}</a></li>{% endfor %}</ul>
-  {% if total_proposals > first_proposals|length %}<p class="m-0"><a href="/proposals" class="btn btn-sm">All {{ total_proposals }} in Waiting for you{{ ui.icon("arrow-right") }}</a></p>{% endif %}
+  <ul class="proposal-counts m-0 list-none p-0 flex flex-wrap gap-x-4">{% for name, count in b.proposals %}<li><a href="/proposals{% if scope_ids.get(name) %}?scope={{ scope_ids[name] }}{% endif %}">{{ tn("home.proposals", count, scope=name) }}</a></li>{% endfor %}</ul>
+  {% if total_proposals > first_proposals|length %}<p class="m-0"><a href="/proposals" class="btn btn-sm">{{ t("home.all_waiting", n=total_proposals) }}{{ ui.icon("arrow-right") }}</a></p>{% endif %}
   {% endif %}
   {% for v in b.raises %}
   <div class="raise list-row-x" data-action="{{ v.action.id }}">
     <div class="grow"><p class="m-0">{{ v.description }} <span class="chip">{{ v.scope }}</span></p>
     <p class="reason muted m-0 text-sm">{{ v.action.reason }}</p></div>
-    <form method="post" action="/actions/{{ v.action.id }}/approve" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-primary btn-sm">Approve</button></form>
-    <form method="post" action="/actions/{{ v.action.id }}/reject" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-sm">Reject</button></form>
+    <form method="post" action="/actions/{{ v.action.id }}/approve" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-primary btn-sm">{{ t("common.approve") }}</button></form>
+    <form method="post" action="/actions/{{ v.action.id }}/reject" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-sm">{{ t("common.reject") }}</button></form>
   </div>
   {% endfor %}
   {% for q, scope_name in b.questions %}
   <div class="question list-row-x" data-question="{{ q.id }}">
     <p class="m-0 grow">{{ q.text }} <span class="chip">{{ scope_name }}</span></p>
-    <form method="post" action="/questions/{{ q.id }}/answer" class="row" data-chat-open-form><input name="text" class="input input-sm" maxlength="4000" aria-label="Answer"><button type="submit" class="btn btn-primary btn-sm">Answer</button></form>
-    <form method="post" action="/questions/{{ q.id }}/dismiss" class="inline"><button type="submit" class="btn btn-ghost btn-sm">Dismiss</button></form>
+    <form method="post" action="/questions/{{ q.id }}/answer" class="row" data-chat-open-form><input name="text" class="input input-sm" maxlength="4000" aria-label="{{ t("home.answer_label") }}"><button type="submit" class="btn btn-primary btn-sm">{{ t("home.answer_button") }}</button></form>
+    <form method="post" action="/questions/{{ q.id }}/dismiss" class="inline"><button type="submit" class="btn btn-ghost btn-sm">{{ t("home.dismiss") }}</button></form>
   </div>
   {% endfor %}
   {% if b.subjects %}
-  <ul class="new-subjects m-0 list-disc space-y-1 pl-5">{% for r in b.subjects %}<li><a href="/subjects/{{ r.subject.item_id }}">{{ r.subject.name }}</a> ({{ r.subject.kind }}), new from the assistant{% if r.duplicate_of %}, possibly the same as {{ r.duplicate_of }}{% endif %} <span class="muted">{{ r.scope }}</span></li>{% endfor %}</ul>
+  <ul class="new-subjects m-0 list-disc space-y-1 pl-5">{% for r in b.subjects %}<li>{% set link %}<a href="/subjects/{{ r.subject.item_id }}">{{ r.subject.name }}</a>{% endset %}{{ t("home.new_subject", link=link, kind=r.subject.kind) }}{% if r.duplicate_of %}{{ t("home.possibly_same", name=r.duplicate_of) }}{% endif %} <span class="muted">{{ r.scope }}</span></li>{% endfor %}</ul>
   {% endif %}
 </div></section>
 {% endif %}
@@ -105,19 +106,19 @@
 {% if not b.nothing_since or b.upcoming %}
 <div class="home-pair">
 {% if b.upcoming %}<section class="briefing panel" id="deadlines" data-section="deadlines"><div class="panel-body">
-  <h2 class="section-title">Upcoming deadlines</h2>
+  <h2 class="section-title">{{ t("home.upcoming") }}</h2>
   {% for row in b.upcoming %}{% if loop.first %}<ul class="m-0 list-none p-0">{% endif %}
     {% if row.todo is defined %}
-    <li class="deadline list-row-x" data-deadline="todo" data-todo="{{ row.todo.item_id }}" data-overdue="{{ row.overdue|lower }}"><span class="grow">{{ ui.icon("list-checks") }} <a href="/todos/{{ row.todo.item_id }}">{{ row.todo.title }}</a></span> <span>{{ row.todo.due.isoformat() }}</span>{% if row.overdue %} {{ ui.status("fail", "Overdue") }}{% endif %} <span class="chip">{{ row.scope }}</span></li>
+    <li class="deadline list-row-x" data-deadline="todo" data-todo="{{ row.todo.item_id }}" data-overdue="{{ row.overdue|lower }}"><span class="grow">{{ ui.icon("list-checks") }} <a href="/todos/{{ row.todo.item_id }}">{{ row.todo.title }}</a></span> <span>{{ day(row.todo.due) }}</span>{% if row.overdue %} {{ ui.status("fail", t("home.overdue")) }}{% endif %} <span class="chip">{{ row.scope }}</span></li>
     {% else %}{% set d = row.deadline %}
-    <li class="deadline list-row-x" data-deadline="fact" data-overdue="{{ d.overdue|lower }}"><span class="grow">{% if d.subject_id %}<a href="/subjects/{{ d.subject_id }}">{{ d.subject_name }}</a>{% else %}{{ d.subject_name }}{% endif %}: {{ d.label }}</span> <span>{{ d.due.isoformat() }}</span>{% if d.overdue %} {{ ui.status("fail", "Overdue") }}{% endif %} <span class="chip">{{ row.scope }}</span></li>
+    <li class="deadline list-row-x" data-deadline="fact" data-overdue="{{ d.overdue|lower }}"><span class="grow">{% if d.subject_id %}<a href="/subjects/{{ d.subject_id }}">{{ d.subject_name }}</a>{% else %}{{ d.subject_name }}{% endif %}: {{ d.label }}</span> <span>{{ day(d.due) }}</span>{% if d.overdue %} {{ ui.status("fail", t("home.overdue")) }}{% endif %} <span class="chip">{{ row.scope }}</span></li>
     {% endif %}
   {% if loop.last %}</ul>{% endif %}{% endfor %}
 </div></section>
 
 {% endif %}
 {% if not b.nothing_since %}<section class="briefing panel" id="since" data-section="since"><div class="panel-body">
-  <h2 class="section-title">Since you were last here</h2>
+  <h2 class="section-title">{{ t("home.since") }}</h2>
   {% for group in b.since %}
   <div class="scope-group" data-testid="scope-group" data-scope="{{ group.scope }}">
     <h3 class="text-sm font-semibold m-0">{{ group.scope }}</h3>
@@ -126,11 +127,11 @@
       <li class="since-action list-row-x" data-action="{{ v.action.id }}"><a class="grow" href="/actions/{{ v.action.id }}">{{ v.description }}</a> <span class="muted text-sm">{{ tool_label(v.action.tool) }}, {{ when(v.action.created_at) }}</span> {{ undo_form(v) }}</li>
       {% endfor %}
     </ul>
-    {% if group.others %}<p class="others m-0"><a href="/actions?state=applied">{{ group.others }} other thing{{ "s" if group.others != 1 }} done</a> in {{ group.scope }}.</p>{% endif %}
+    {% if group.others %}{% set link %}<a href="/actions?state=applied">{{ tn("home.others_done", group.others) }}</a>{% endset %}<p class="others m-0">{{ t("home.others_in", link=link, scope=group.scope) }}</p>{% endif %}
   </div>
   {% endfor %}
   {% if b.autonomy %}
-  <h3 class="text-sm font-semibold m-0">Changes to what the assistant may do</h3>
+  <h3 class="text-sm font-semibold m-0">{{ t("home.autonomy_changes") }}</h3>
   <ul class="autonomy-changes m-0 list-disc space-y-1 pl-5">{% for e in b.autonomy %}<li>{{ e.summary }} <span class="muted">{{ when(e.at) }}</span></li>{% endfor %}</ul>
   {% endif %}
 </div></section>
@@ -138,16 +139,16 @@
 {% endif %}
 </div>
 {% endif %}
-{% if b.nothing_since %}{% set _ = quiet.append(("since", "Nothing new since your last visit")) %}{% endif %}
-{% if not b.upcoming %}{% set _ = quiet.append(("deadlines", "No deadlines are coming up")) %}{% endif %}
-{% if b.nothing_behind %}{% set _ = quiet.append(("behind", "Everything is reachable and up to date")) %}{% else %}
+{% if b.nothing_since %}{% set _ = quiet.append(("since", t("home.nothing_since"))) %}{% endif %}
+{% if not b.upcoming %}{% set _ = quiet.append(("deadlines", t("home.no_deadlines"))) %}{% endif %}
+{% if b.nothing_behind %}{% set _ = quiet.append(("behind", t("home.nothing_behind"))) %}{% else %}
 <section class="briefing panel" id="behind" data-section="behind"><div class="panel-body">
-  <h2 class="section-title">Behind or unreachable</h2>
+  <h2 class="section-title">{{ t("home.behind") }}</h2>
   <ul class="m-0 list-disc space-y-1 pl-5">
-    {% for c in b.unreachable %}<li class="unreachable" data-connection="{{ c.name }}">The AI model <a href="/connections/{{ c.id }}">{{ c.name }}</a> can't be reached.</li>{% endfor %}
-    {% for c in b.unreachable_mail %}<li class="unreachable-mail" data-mailbox="{{ c.name }}">The mailbox <a href="/mailboxes">{{ c.name }}</a> can't be read: {{ c.state }}.</li>{% endfor %}
-    {% for w in b.waiting %}<li class="waiting" data-workload="{{ w.workload }}">{{ w.count }} request{{ "s" if w.count != 1 }} for “{{ workload_label(w.workload) }}” waited in the last 7 days: {{ w.reason }}. <a href="/workloads#{{ w.workload }}">Privacy and cost</a></li>{% endfor %}
-    {% for job, message in b.failed_jobs %}<li class="failed-job" data-job="{{ job }}">{{ job_label(job) }} failed: {{ message }}. <a href="/health">System status</a></li>{% endfor %}
+    {% for c in b.unreachable %}<li class="unreachable" data-connection="{{ c.name }}">{% set link %}<a href="/connections/{{ c.id }}">{{ c.name }}</a>{% endset %}{{ t("home.unreachable_model", link=link) }}</li>{% endfor %}
+    {% for c in b.unreachable_mail %}<li class="unreachable-mail" data-mailbox="{{ c.name }}">{% set link %}<a href="/mailboxes">{{ c.name }}</a>{% endset %}{{ t("home.unreachable_mailbox", link=link, state=c.state) }}</li>{% endfor %}
+    {% for w in b.waiting %}<li class="waiting" data-workload="{{ w.workload }}">{{ tn("home.waited", w.count, workload=workload_label(w.workload), reason=w.reason) }} <a href="/workloads#{{ w.workload }}">{{ t("home.privacy_cost") }}</a></li>{% endfor %}
+    {% for job, message in b.failed_jobs %}<li class="failed-job" data-job="{{ job }}">{{ t("home.job_failed", job=job_label(job), message=message) }} <a href="/health">{{ t("home.system_status") }}</a></li>{% endfor %}
   </ul>
 </div></section>
 {% endif %}

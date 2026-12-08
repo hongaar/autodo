@@ -1,14 +1,14 @@
 """Connections, workloads, egress log and scoreboard pages (CON, LLM-001/002/006-009, MSC-004)."""
 
-from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from autodo.adapters.web import ui
+from autodo.adapters.web import i18n, ui
 from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.formats import number
 from autodo.adapters.web.presets import BY_KEY, OTHER, PRESETS
 from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import DEFAULT_CURRENCY, money_text
@@ -21,12 +21,9 @@ from autodo.release_check import LABEL as RELEASE_LABEL
 EGRESS_PAGE = 50
 
 
-def when(at: datetime | None) -> str:
-    return "never" if at is None else at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
-
-
 def percent(value_pm: int | None) -> str:
-    return "-" if value_pm is None else f"{round(value_pm / 10)}%"
+    """A share for people, in the instance language (LNG-002.c)."""
+    return "-" if value_pm is None else f"{number(round(value_pm / 10))}%"
 
 
 def ratio(value_pm: int | None) -> str:
@@ -40,29 +37,29 @@ def price(value: int | None) -> str:
 def policy_error(text: str) -> tuple[str, str]:
     """A refused policy as (field, sentence for people), so the problem shows next to its field."""
     if "threshold" in text:
-        return "threshold", "Enter a number from 0 to 1, for example 0.8."
+        return "threshold", i18n.text("llm_pages.err_threshold")
     if "judge" in text:
-        return "judge_rate", "Enter a number from 0 to 1, for example 0.05."
+        return "judge_rate", i18n.text("llm_pages.err_judge")
     if "budget" in text:
-        return "budget", "Enter an amount of 0 or more, or leave it empty for no limit."
+        return "budget", i18n.text("llm_pages.err_budget")
     if "cloud start" in text:
-        return "cloud_start", "Choose which cloud AI to start with."
+        return "cloud_start", i18n.text("llm_pages.err_cloud_start")
     if "hide names first" in text:
-        return "profile", "Choose whether names are hidden first."
+        return "profile", i18n.text("llm_pages.err_profile")
     if "thinking" in text:
-        return "thinking", "Choose whether the AI may think first."
+        return "thinking", i18n.text("llm_pages.err_thinking")
     if "without local redaction" in text:
-        return "without_local_redaction", "Choose Wait or Send anyway."
+        return "without_local_redaction", i18n.text("llm_pages.err_without_redaction")
     if "choose local_only" in text:
-        return "mode", "Choose where it may run."
-    return "mode", sentence(text)
+        return "mode", i18n.text("llm_pages.err_mode")
+    return "mode", i18n.message(sentence(text))
 
 
 def routes(app: FastAPI, web: Web) -> None:
     instance = web.instance
     env = web.templates.env
     env.globals.update(  # pyright: ignore[reportUnknownMemberType]
-        when=when, percent=percent, ratio=ratio, price=price, money=money_text
+        percent=percent, ratio=ratio, price=price, money=money_text
     )
 
     def back(path: str) -> Response:
@@ -154,9 +151,7 @@ def routes(app: FastAPI, web: Web) -> None:
             "price_out": price_out,
         }
         if preset == OTHER and not base_url.strip():
-            errors = {
-                "base_url": "Enter the service's address, for example https://llm.example.com/v1."
-            }
+            errors = {"base_url": i18n.text("llm_pages.err_base_url")}
             return connections_page(request, who, 400, errors=errors, form=form)
         try:
             added = instance.llm.add_connection(
@@ -172,9 +167,7 @@ def routes(app: FastAPI, web: Web) -> None:
             )
         except ActionRefused as exc:
             return connections_page(request, who, 400, message=sentence(str(exc)), form=form)
-        return connections_page(
-            request, who, notice=f"Added {added.name}. Use Test to check that it answers."
-        )
+        return connections_page(request, who, notice=i18n.text("llm_pages.added", name=added.name))
 
     def edit_page(
         request: Request, who: Viewer, found: Connection, code: int = 200, **values: object
@@ -248,10 +241,13 @@ def routes(app: FastAPI, web: Web) -> None:
     ) -> Response:
         found = editable(raw)
         ok, message = instance.llm.test_connection(who.user_name, found.id)
-        state = "reachable" if ok else "not reachable"
-        if not ok and message.startswith("answered"):
-            state = "answer not usable"
-        return connections_page(request, who, notice=f"{found.name}: {state}.")
+        if ok:
+            notice = i18n.text("llm_pages.reachable", name=found.name)
+        elif message.startswith("answered"):
+            notice = i18n.text("llm_pages.not_usable", name=found.name)
+        else:
+            notice = i18n.text("llm_pages.not_reachable", name=found.name)
+        return connections_page(request, who, notice=notice)
 
     @app.post("/connections/{raw}/enabled")
     def switch_connection(  # pyright: ignore[reportUnusedFunction]
@@ -264,8 +260,11 @@ def routes(app: FastAPI, web: Web) -> None:
         found = editable(raw)
         on = enabled == "on"
         instance.llm.set_connection_enabled(who.user_name, found.id, on)
-        state = "on" if on else "off: the assistant won't use it until you switch it on"
-        return connections_page(request, who, notice=f"{found.name} is {state}.")
+        if on:
+            notice = i18n.text("llm_pages.switched_on", name=found.name)
+        else:
+            notice = i18n.text("llm_pages.switched_off", name=found.name)
+        return connections_page(request, who, notice=notice)
 
     @app.post("/connections/{raw}/remove")
     def remove_connection(  # pyright: ignore[reportUnusedFunction]
@@ -283,14 +282,15 @@ def routes(app: FastAPI, web: Web) -> None:
             return web.confirm(
                 request,
                 who,
-                f"Remove {found.name}?",
-                "AI tasks that use this model fall back to another one, or wait until you add "
-                "one. Its usage history stays.",
-                "Remove AI model",
+                i18n.text("llm_pages.remove_title", name=found.name),
+                i18n.text("llm_pages.remove_body"),
+                i18n.text("llm_pages.remove_ok"),
                 "/connections",
             )
         llm.remove_connection(who.user_name, found.id)
-        return connections_page(request, who, notice=f"Removed {found.name}.")
+        return connections_page(
+            request, who, notice=i18n.text("llm_pages.removed", name=found.name)
+        )
 
     # ── workloads (LLM-001, LLM-002, LLM-006 to LLM-008, MSC-003) ───────────
     def workloads_page(
@@ -340,7 +340,7 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.llm.set_currency(who.user_name, currency)
         except ActionRefused as exc:
             return workloads_page(request, who, 400, message=sentence(str(exc)))
-        return workloads_page(request, who, notice="Saved the currency.")
+        return workloads_page(request, who, notice=i18n.text("llm_pages.saved_currency"))
 
     @app.post("/workloads/{name}/graduation")
     def set_graduation(  # pyright: ignore[reportUnusedFunction]
@@ -379,10 +379,10 @@ def routes(app: FastAPI, web: Web) -> None:
                 request, who, 400, errors={name: {field: text}}, entered={name: form}
             )
         if name == ALL_TASKS:
-            return workloads_page(request, who, notice="Saved the defaults.")
+            return workloads_page(request, who, notice=i18n.text("llm_pages.saved_defaults"))
         label = ui.workload_label(name)
         return workloads_page(
-            request, who, notice=f"Saved where “{label}” may run.", open_task=name
+            request, who, notice=i18n.text("llm_pages.saved_task", label=label), open_task=name
         )
 
     @app.post("/workloads/defaults")
@@ -491,4 +491,6 @@ def routes(app: FastAPI, web: Web) -> None:
         found = editable(raw)
         user = who.user_name
         web.context.start_job(lambda: instance.llm.run_evals(user, found.id))
-        return scores_page(request, who, notice=f"Started the evals for {found.name}.")
+        return scores_page(
+            request, who, notice=i18n.text("llm_pages.started_evals", name=found.name)
+        )

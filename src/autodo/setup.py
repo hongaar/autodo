@@ -48,7 +48,14 @@ def storage_folder(instance: Instance, text: str = "") -> Path:
     return folder
 
 
-def commit(instance: Instance, new: NewVault, name: str, user: str, folder: Path) -> None:
+def commit(
+    instance: Instance,
+    new: NewVault,
+    name: str,
+    user: str,
+    folder: Path,
+    language: str = "en",
+) -> None:
     """Write the new instance (CFG-001.a). Leaves nothing behind on failure."""
     paths = instance.paths
     instance_id = secrets.token_hex(16)
@@ -70,7 +77,10 @@ def commit(instance: Instance, new: NewVault, name: str, user: str, folder: Path
         save_settings(
             paths,
             InstanceSettings(
-                instance_id, StorageSettings(DRIVER, folder), written_by_version=running_version()
+                instance_id,
+                StorageSettings(DRIVER, folder),
+                language=language,
+                written_by_version=running_version(),
             ),
         )
     except BaseException:

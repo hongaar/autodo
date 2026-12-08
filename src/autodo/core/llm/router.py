@@ -37,6 +37,7 @@ from autodo.core.llm.workloads import (
     Thinking,
     WithoutLocalRedaction,
     Workload,
+    instructions_for,
     resolve,
 )
 from autodo.ports.llm import (
@@ -250,6 +251,8 @@ class _Call:
     progress: Progress | None = None
     """Told each model's name and class just before it is tried (LLM-014)."""
     redacting: Redacting | None = None
+    language: str = "en"
+    """The language the answer's texts for people are written in (LNG-003)."""
     no_redaction: str = ""
     """Why the entity pass gave nothing, as ``model: reason`` (LLM-007.d)."""
     """Told the local model's name before it hides names for the cloud (LLM-014)."""
@@ -267,8 +270,11 @@ class Gateway:
         scope_profile: ScopeProfile | None = None,
         known_values: Callable[[], Sequence[KnownValue]] | None = None,
         graduation: Callable[[str], bool] | None = None,
+        language: Callable[[], str] | None = None,
     ) -> None:
         self.registry = registry
+        self.language = language or (lambda: "en")
+        """The instance language, told to workloads that write for people (LNG-003)."""
         self.store = store
         self.factory = factory
         self.instance_id = instance_id
@@ -346,6 +352,7 @@ class Gateway:
         scope: int | None = None,
         progress: Progress | None = None,
         redacting: Redacting | None = None,
+        language: str | None = None,
     ) -> Outcome:
         """Route one call (LLM-001 to LLM-008, RED-005).
 
@@ -354,6 +361,7 @@ class Gateway:
         just before it is tried (LLM-014), and ``redacting`` the local model that hides names
         first. ``known`` lists values to redact for the cloud.
         ``scope`` names the scope the call is made for, whose redaction profile applies (RED-006).
+        ``language`` overrides the instance language (an eval case's own language, LNG-004).
         """
         workload = self.registry.get(workload_name)
         if workload is None:
@@ -382,6 +390,7 @@ class Gateway:
             profile=profile,
             progress=progress,
             redacting=redacting,
+            language=language or self.language(),
         )
         try:
             outcome = self._route(call, only)
@@ -515,7 +524,7 @@ class Gateway:
     def _request(self, call: _Call, connection: Connection) -> ModelRequest:
         workload = call.workload
         data: Any = call.data
-        instructions = workload.instructions
+        instructions = instructions_for(workload, call.language)
         if not connection.is_local:
             redactor = call.redactor
             if redactor is None:
@@ -628,7 +637,7 @@ class Gateway:
             if redactor is None or answered.output is None:
                 raise RuntimeError("a judge request before the input was redacted")
             payload = {
-                "task": redactor.redact(call.workload.instructions),
+                "task": redactor.redact(instructions_for(call.workload, call.language)),
                 "input": map_strings(call.data, redactor.redact),
                 "answer": map_strings(redactor.restore(answered.output), redactor.redact),
             }

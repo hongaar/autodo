@@ -210,6 +210,7 @@ class LlmService:
             scope_profile=lambda workload, scope: instance.scopes.scope_profile(workload, scope),
             known_values=lambda: instance.subjects.known_values(),
             graduation=self.escalation_paused,
+            language=instance.language,
             **kwargs,  # pyright: ignore[reportArgumentType]
         )
 

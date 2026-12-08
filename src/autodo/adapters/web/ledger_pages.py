@@ -10,6 +10,8 @@ from fastapi.responses import RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.followup_pages import doc_type_label, payment_label
+from autodo.adapters.web.i18n import text, textn
 from autodo.core.ledger.money import to_text
 from autodo.ledger import MAX_FILE, LedgerRejected, StatementError
 from autodo.reconciliation import ActionRefused as ReconcileRefused
@@ -64,7 +66,7 @@ def routes(app: FastAPI, web: Web) -> None:
         scope_id: Annotated[str, Form()] = "",
     ) -> Response:
         if not scope_id.isdigit():
-            return ledger_page(request, who, 400, message="Choose an area for the statement.")
+            return ledger_page(request, who, 400, message=text("ledger.choose_area_message"))
         data = statement.file.read(MAX_FILE + 1)
         try:
             done = instance.ledger.upload(
@@ -117,13 +119,14 @@ def routes(app: FastAPI, web: Web) -> None:
             "ledger_transaction.html",
             code,
             viewer=who,
-            t=tx,
+            tx=tx,
             trace=trace,
             source=source,
             scope=names.get(tx.scope_id, "?"),
             names=names,
             paid=instance.reconciliation.paid_by(tx.item_id),
             money=to_text,
+            doc_type_label=doc_type_label,
             **values,
         )
 
@@ -142,12 +145,14 @@ def routes(app: FastAPI, web: Web) -> None:
     ) -> Response:
         item_id = number(raw)
         if not document.isdigit():
-            return transaction_page(request, who, item_id, 400, message="Choose a document.")
+            return transaction_page(
+                request, who, item_id, 400, message=text("ledger.choose_document")
+            )
         try:
             instance.reconciliation.link(who.user_name, item_id, int(document))
         except (LinkRefused, ReconcileRefused) as exc:
             return transaction_page(request, who, item_id, 400, message=sentence(str(exc)))
-        return transaction_page(request, who, item_id, notice="Linked.")
+        return transaction_page(request, who, item_id, notice=text("ledger.linked"))
 
     # ── reconciliation (REC-008) ────────────────────────────────────────────
     def reconcile_page(
@@ -167,6 +172,8 @@ def routes(app: FastAPI, web: Web) -> None:
             tree=instance.scopes.tree(),
             review=review,
             money=to_text,
+            doc_type_label=doc_type_label,
+            payment_label=payment_label,
             **values,
         )
 
@@ -192,9 +199,7 @@ def routes(app: FastAPI, web: Web) -> None:
             made = instance.reconciliation.find_matches(who.user_name, scope_id)
         except (ScopeRefused, ReconcileRefused) as exc:
             return reconcile_page(request, who, scope_id, 400, message=sentence(str(exc)))
-        notice = "No new matches found." if made == 0 else f"Found {made} new matches."
-        if made == 1:
-            notice = "Found 1 new match."
+        notice = text("reconcile.none_found") if made == 0 else textn("reconcile.found", made)
         return reconcile_page(request, who, scope_id, notice=notice)
 
     @app.post("/ledger/reconcile/{raw}/{verb}")

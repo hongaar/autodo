@@ -77,4 +77,5 @@ CHAT_RESPOND = Workload(
     min_quality_pm=700,
     tools=True,
     eval_fields=("tool_calls",),
+    writes_for_people=True,
 )

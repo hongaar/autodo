@@ -19,7 +19,8 @@
             "text": "EUR 120,50"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -34,7 +35,8 @@
             "text": "Voorbeeldstraat 1, 1234 AB Voorbeeld"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -49,7 +51,8 @@
             "text": "info@example.com"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -68,7 +71,8 @@
             "text": "Anna Bakker"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -83,7 +87,8 @@
             "text": "€ 49,99"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -102,7 +107,8 @@
             "text": "250 euro"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -117,7 +123,8 @@
             "text": "sam.devries@example.org"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -132,7 +139,8 @@
             "text": "Testlaan 22b, 9876 ZZ Proefdorp"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -142,7 +150,8 @@
       },
       "expect": {
         "entities": []
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -152,7 +161,8 @@
       },
       "expect": {
         "entities": []
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -171,7 +181,8 @@
             "text": "$ 15.00"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -190,7 +201,8 @@
             "text": "lotte@example.net"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -209,7 +221,8 @@
             "text": "Bram Visser"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -224,7 +237,8 @@
             "text": "EUR 1.234,56"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -234,7 +248,8 @@
       },
       "expect": {
         "entities": []
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -253,7 +268,8 @@
             "text": "3.000 euro"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -268,7 +284,8 @@
             "text": "Daan"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -287,7 +304,8 @@
             "text": "bezorging@example.com"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -302,7 +320,8 @@
             "text": "9,95"
           }
         ]
-      }
+      },
+      "language": "nl"
     },
     {
       "input": {
@@ -321,7 +340,55 @@
             "text": "Testkade 10, 1111 AA Proefstad"
           }
         ]
-      }
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "texts": [
+          "Dear Sam Example, your invoice of EUR 120.50 is ready."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "name",
+            "text": "Sam Example"
+          },
+          {
+            "kind": "amount",
+            "text": "EUR 120.50"
+          }
+        ]
+      },
+      "language": "en"
+    },
+    {
+      "input": {
+        "texts": [
+          "Send the papers to 1 Example Street, Exampletown."
+        ]
+      },
+      "expect": {
+        "entities": [
+          {
+            "kind": "address",
+            "text": "1 Example Street, Exampletown"
+          }
+        ]
+      },
+      "language": "en"
+    },
+    {
+      "input": {
+        "texts": [
+          "No personal data in this sentence."
+        ]
+      },
+      "expect": {
+        "entities": []
+      },
+      "language": "en"
     }
   ]
 }

@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Areas{% endblock %}
+{% block title %}{{ t("scopes.title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Areas are the parts of your life autodo keeps apart: a business, a household, a person, a project. Everything belongs to exactly one area, and an area inside another shares what the assistant knows about it.") }}
+{{ ui.page_intro(t("scopes.intro")) }}
 {% if tree %}
 <div class="panel"><ul class="scope-tree m-0 list-none p-2">
   {% for s, depth in tree %}
@@ -10,20 +10,20 @@
   {% endfor %}
 </ul></div>
 {% else %}
-{% call ui.empty("layers", "No areas yet", "An area is a part of your life you want help with, for example your household or your business; the assistant keeps each area's things separate.") %}
-<a href="#new-scope" class="btn btn-primary">{{ ui.icon("plus") }}Create your first area</a>
+{% call ui.empty("layers", t("scopes.empty_title"), t("scopes.empty_text")) %}
+<a href="#new-scope" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("scopes.create_first") }}</a>
 {% endcall %}
 {% endif %}
 <section class="panel" id="new-scope"><div class="panel-body">
-  <h2 class="section-title">New area</h2>
+  <h2 class="section-title">{{ t("scopes.new_area") }}</h2>
   <form method="post" action="/scopes" class="new-scope vstack">
-    {% call ui.field("scope-name", "scope-name", label="Name", hint="For example Household or Bakery.") %}
+    {% call ui.field("scope-name", "scope-name", label=t("subjects.name"), hint=t("scopes.name_hint")) %}
     <input id="scope-name" name="name" class="input wide" value="{{ form.name or '' }}" maxlength="80">
     {% endcall %}
-    {% call ui.field("scope-parent", "scope-parent", label="Inside", hint="Put it inside another area to share what the assistant knows about that one.") %}
-    <select id="scope-parent" name="parent_id" class="select wide">{{ ui.scope_options(tree, form.parent_id, "Nowhere (top level)") }}</select>
+    {% call ui.field("scope-parent", "scope-parent", label=t("scopes.inside"), hint=t("scopes.inside_hint")) %}
+    <select id="scope-parent" name="parent_id" class="select wide">{{ ui.scope_options(tree, form.parent_id, t("scopes.top_level")) }}</select>
     {% endcall %}
-    <div><button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Create area</button></div>
+    <div><button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("scopes.create") }}</button></div>
   </form>
 </div></section>
 </div>

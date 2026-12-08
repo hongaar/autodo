@@ -5,27 +5,27 @@
   <li class="chat-msg" data-role="{{ m.role }}" data-state="{{ m.state }}" data-message="{{ m.id }}">
   {% if m.role == "user" %}
     <div class="chat-bubble">{{ m.text }}</div>
-    {% if m.state == "waiting" %}<p class="chat-note" data-chat-waiting>{{ ui.status("warn", "No answer yet") }} {{ m.waiting_reason }}{% if not (m.waiting_reason or "").endswith(".") %}.{% endif %}</p>{% endif %}
+    {% if m.state == "waiting" %}<p class="chat-note" data-chat-waiting>{{ ui.status("warn", t("chat_messages.no_answer")) }} {{ m.waiting_reason }}{% if not (m.waiting_reason or "").endswith(".") %}.{% endif %}</p>{% endif %}
   {% else %}
     {% set steps = m.tool_events %}
     {% if steps %}
     <details class="chat-steps" data-chat-steps>
-      <summary>{{ ui.icon("wrench") }}Used {{ steps|length }} tool{{ "s" if steps|length != 1 }}{{ ui.icon("chevron-down", "chev") }}</summary>
+      <summary>{{ ui.icon("wrench") }}{{ tn("chat_messages.used_tools", steps|length) }}{{ ui.icon("chevron-down", "chev") }}</summary>
       <ul class="chat-step-list">
       {% for e in steps %}
-        <li data-chat-step="{{ e.tool }}">{{ tool_label(e.tool, e.description or "") }}: {% if e.error %}{{ e.error }}{% elif e.summary and e.state == "read" %}{{ e.summary }}{% elif e.state %}{{ state_label(e.state)|lower }}{% endif %}{% if e.action_id %} · <a href="/actions/{{ e.action_id }}">Review</a>{% endif %}</li>
+        <li data-chat-step="{{ e.tool }}">{{ tool_label(e.tool, e.description or "") }}: {% if e.error %}{{ e.error }}{% elif e.summary and e.state == "read" %}{{ e.summary }}{% elif e.state %}{{ state_label(e.state)|lower }}{% endif %}{% if e.action_id %} · <a href="/actions/{{ e.action_id }}">{{ t("chat_messages.review") }}</a>{% endif %}</li>
       {% endfor %}
       </ul>
     </details>
     {% endif %}
     <div class="chat-reply" data-chat-reply>{{ markdown(m.text) }}</div>
     <div class="chat-meta" title="{{ when(m.at) }}">
-      {% if m.model_name %}<span data-chat-model-line>{{ ui.icon("monitor" if m.model_class == "local" else "server") }}{{ "Local" if m.model_class == "local" else "Cloud" }} · {{ m.model_name }}</span>{% endif %}
+      {% if m.model_name %}<span data-chat-model-line>{{ ui.icon("monitor" if m.model_class == "local" else "server") }}{% if m.model_class == "local" %}{{ t("chat_messages.local") }}{% else %}{{ t("chat_messages.cloud") }}{% endif %} · {{ m.model_name }}</span>{% endif %}
       <span data-chat-time>{{ when(m.at) }}</span>
       <span class="grow"></span>
-      <button type="button" class="btn btn-ghost btn-xs btn-square" data-chat-copy="{{ m.text }}" aria-label="Copy the reply" title="Copy">{{ ui.icon("copy") }}</button>
+      <button type="button" class="btn btn-ghost btn-xs btn-square" data-chat-copy="{{ m.text }}" aria-label="{{ t('chat_messages.copy_reply') }}" title="{{ t('chat_messages.copy') }}">{{ ui.icon("copy") }}</button>
       {% if m.call_id %}
-      {% for value, label, icon in [("up", "Good answer", "thumbs-up"), ("down", "Bad answer", "thumbs-down")] %}
+      {% for value, label, icon in [("up", t("chat_messages.good"), "thumbs-up"), ("down", t("chat_messages.bad"), "thumbs-down")] %}
       <form method="post" action="/messages/{{ m.id }}/vote" class="inline" data-chat-action><input type="hidden" name="back_to" value="{{ back_to }}"><input type="hidden" name="vote" value="{{ value }}"><button type="submit" class="btn btn-ghost btn-xs btn-square" aria-label="{{ label }}" title="{{ label }}" aria-pressed="{{ 'true' if m.vote == value else 'false' }}">{{ ui.icon(icon) }}</button></form>
       {% endfor %}
       {% endif %}
@@ -36,9 +36,9 @@
 </ol>
 {% if view.retry %}
 <div class="chat-retry row" data-chat-retry>
-  <form method="post" action="/conversations/{{ view.conversation.item_id }}/retry" class="inline" data-chat-action data-chat-resume><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}Send again</button></form>
+  <form method="post" action="/conversations/{{ view.conversation.item_id }}/retry" class="inline" data-chat-action data-chat-resume><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}{{ t("chat_messages.send_again") }}</button></form>
   {% if view.conversation.model_id is not none %}
-  <form method="post" action="/conversations/{{ view.conversation.item_id }}/model" class="inline" data-chat-action data-chat-resume><input type="hidden" name="model_id" value=""><input type="hidden" name="retry" value="1"><button type="submit" class="btn btn-sm">{{ ui.icon("cpu") }}Switch to Auto</button></form>
+  <form method="post" action="/conversations/{{ view.conversation.item_id }}/model" class="inline" data-chat-action data-chat-resume><input type="hidden" name="model_id" value=""><input type="hidden" name="retry" value="1"><button type="submit" class="btn btn-sm">{{ ui.icon("cpu") }}{{ t("chat_messages.switch_auto") }}</button></form>
   {% endif %}
 </div>
 {% endif %}

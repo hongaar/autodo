@@ -2795,6 +2795,860 @@
           }
         ]
       }
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Wanneer is de vuilnisdag?"
+          }
+        ],
+        "tools": [
+          {
+            "name": "fact.add",
+            "kind": "act",
+            "description": "Adds a fact to the area, or to a subject when subject_id is given.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "fact.remove",
+            "kind": "act",
+            "description": "Removes a fact by its id, as found with memory.search or subject.read.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "fact_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "fact_id"
+              ]
+            }
+          },
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of every area for a text. Each result says whether it is a fact or a rule, its id and area, and the subject a fact is about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.find",
+            "kind": "read",
+            "description": "Finds subjects (people, houses, cars and other things) by name or alias, optionally of one kind. Returns their ids, names, kinds and areas.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts with their ids, and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": []
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Hebben we brieven van school.example.com gekregen over het schoolreisje?"
+          }
+        ],
+        "tools": [
+          {
+            "name": "fact.add",
+            "kind": "act",
+            "description": "Adds a fact to the area, or to a subject when subject_id is given.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "fact.remove",
+            "kind": "act",
+            "description": "Removes a fact by its id, as found with memory.search or subject.read.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "fact_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "fact_id"
+              ]
+            }
+          },
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of every area for a text. Each result says whether it is a fact or a rule, its id and area, and the subject a fact is about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.find",
+            "kind": "read",
+            "description": "Finds subjects (people, houses, cars and other things) by name or alias, optionally of one kind. Returns their ids, names, kinds and areas.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts with their ids, and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [
+          {
+            "tool": "memory.search"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Voeg onze auto toe aan het huishouden: een blauwe stationwagen die we de gezinsauto noemen."
+          }
+        ],
+        "tools": [
+          {
+            "name": "fact.add",
+            "kind": "act",
+            "description": "Adds a fact to the area, or to a subject when subject_id is given.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "fact.remove",
+            "kind": "act",
+            "description": "Removes a fact by its id, as found with memory.search or subject.read.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "fact_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "fact_id"
+              ]
+            }
+          },
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of every area for a text. Each result says whether it is a fact or a rule, its id and area, and the subject a fact is about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.find",
+            "kind": "read",
+            "description": "Finds subjects (people, houses, cars and other things) by name or alias, optionally of one kind. Returns their ids, names, kinds and areas.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts with their ids, and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [
+          {
+            "tool": "subject.create"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com\n\nSubjects you know (name, kind, area, id):\n- my car (car, Scope A, subject 7)\n- Jan Jansen (person, Scope A, subject 9)",
+        "messages": [
+          {
+            "role": "user",
+            "text": "Onthoud dat de winterbanden van mijn auto in de schuur liggen."
+          }
+        ],
+        "tools": [
+          {
+            "name": "fact.add",
+            "kind": "act",
+            "description": "Adds a fact to the area, or to a subject when subject_id is given.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "fact.remove",
+            "kind": "act",
+            "description": "Removes a fact by its id, as found with memory.search or subject.read.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "fact_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "fact_id"
+              ]
+            }
+          },
+          {
+            "name": "link.create",
+            "kind": "act",
+            "description": "Links two items with a declared link type, such as about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to_item": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "threshold": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "from_item",
+                "to_item",
+                "type"
+              ]
+            }
+          },
+          {
+            "name": "memory.search",
+            "kind": "read",
+            "description": "Searches the facts and rules of every area for a text. Each result says whether it is a fact or a rule, its id and area, and the subject a fact is about.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.create",
+            "kind": "act",
+            "description": "Creates a subject (a person, house, car or other thing) with optional facts.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "sensitive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "kind"
+              ]
+            }
+          },
+          {
+            "name": "subject.find",
+            "kind": "read",
+            "description": "Finds subjects (people, houses, cars and other things) by name or alias, optionally of one kind. Returns their ids, names, kinds and areas.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          },
+          {
+            "name": "subject.read",
+            "kind": "read",
+            "description": "Reads a subject: its name, kind, facts with their ids, and related subjects.",
+            "input_schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "subject_id": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "subject_id"
+              ]
+            }
+          }
+        ],
+        "tool_results": []
+      },
+      "known": [
+        {
+          "label": "CAR",
+          "text": "mijn auto"
+        }
+      ],
+      "expect": {
+        "tool_calls": [
+          {
+            "tool": "fact.add"
+          }
+        ]
+      },
+      "language": "nl"
     }
   ]
 }

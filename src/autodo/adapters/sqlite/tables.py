@@ -199,6 +199,7 @@ llm_eval_result = Table(
     Column("median_latency_ms", Integer, nullable=False),
     Column("job_run_id", Integer),
     Column("at", Text, nullable=False),
+    Column("accuracy_by_language", Text),
     sqlite_strict=True,
 )
 

@@ -1,39 +1,39 @@
 {% extends "base.html" %}
-{% block title %}System status{% endblock %}
+{% block title %}{{ t("health.title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
 {% if report %}
 <section class="panel health-summary"><div class="panel-body">
   <div class="row justify-between">
-    <h2 class="section-title">Checks</h2>
-    <span class="hint">Checks ran at {{ report.ran_at_text }}: {{ report.counts_text }}.</span>
+    <h2 class="section-title">{{ t("health.checks") }}</h2>
+    <span class="hint">{{ t("health.checks_ran", when=day(report.ran_at) ~ report.ran_at.strftime(" %H:%M:%S UTC"), counts=t("health.counts", ok=report.count(Status.OK), warnings=tn("health.warnings", report.count(Status.WARN)), failures=tn("health.failures", report.count(Status.FAIL)))) }}</span>
   </div>
   <ul class="rows health-checks">
   {% for result in report.results %}
     <li class="check" data-check="{{ result.name }}" data-status="{{ result.status.value }}">
-      <span class="check-status w-32 shrink-0 self-start pt-0.5">{{ ui.status(result.status.value, result.status.label) }}</span>
+      <span class="check-status w-32 shrink-0 self-start pt-0.5">{{ ui.status(result.status.value, {"ok": t("health.status_ok"), "warn": t("health.status_warn"), "fail": t("health.status_fail")}.get(result.status.value, result.status.label)) }}</span>
       <div class="row-main">
         <span class="row-title">{{ check_label(result.name) }}</span>
         {% for line in lines(result.summary) %}<span class="check-line">{{ line }}</span>{% endfor %}
         {% if result.status != Status.OK and result.hint %}
         <div class="fix mt-1.5 rounded-field bg-base-200 px-3 py-2">
-          <span class="font-semibold">How to fix</span>
+          <span class="font-semibold">{{ t("health.how_to_fix") }}</span>
           <ul class="m-0 list-disc pl-5">{% for line in lines(result.hint) if "health page" not in line %}<li>{{ line }}</li>{% endfor %}</ul>
         </div>
         {% endif %}
-        {{ ui.tech([("Check", result.name), ("As recorded", result.summary)] + ([("Hint", result.hint)] if result.hint else [])) }}
+        {{ ui.tech([(t("health.check"), result.name), (t("health.as_recorded"), result.summary)] + ([(t("health.hint"), result.hint)] if result.hint else [])) }}
       </div>
     </li>
   {% endfor %}
   </ul>
 </div></section>
 {% else %}
-<section class="panel"><div class="panel-body"><p class="muted m-0 no-checks">The checks are not available right now. Reload this page in a minute.</p></div></section>
+<section class="panel"><div class="panel-body"><p class="muted m-0 no-checks">{{ t("health.no_checks") }}</p></div></section>
 {% endif %}
 
 <section class="panel"><div class="panel-body">
-  <h2 class="section-title">Background jobs</h2>
-  <p class="muted m-0">Things autodo does on its own, such as syncing to cloud storage. You can start one now.</p>
+  <h2 class="section-title">{{ t("health.jobs") }}</h2>
+  <p class="muted m-0">{{ t("health.jobs_intro") }}</p>
   <ul class="rows jobs">
     {% for job in jobs %}
     {% set word, kind = job_result(job.status, job.running) %}
@@ -41,26 +41,26 @@
       <span class="w-32 shrink-0 self-start pt-0.5">{{ ui.status(kind, word) }}</span>
       <div class="row-main">
         <span class="row-title">{{ job_label(job.name) }}</span>
-        <span class="row-meta">Last run: {% if job.running %}running now{% else %}{{ job.latest }}{% endif %} · Next: {{ job.next_due }}</span>
+        <span class="row-meta">{{ t("health.job_meta", last=t("health.running_now") if job.running else job.latest, next=job.next_due) }}</span>
         {% if job.message %}<span class="job-message{% if job.status == 'failed' %} text-error{% endif %}">{{ lines(job.message)|join(" ") }}</span>{% endif %}
       </div>
-      <form method="post" action="/jobs/{{ job.name }}/run" class="row-side"><button type="submit" class="btn btn-sm">{{ ui.icon("play") }}Run now</button></form>
+      <form method="post" action="/jobs/{{ job.name }}/run" class="row-side"><button type="submit" class="btn btn-sm">{{ ui.icon("play") }}{{ t("health.run_now") }}</button></form>
     </li>
     {% endfor %}
   </ul>
 </div></section>
 {% if mail %}
 <section class="panel"><div class="panel-body">
-  <h2 class="section-title">Mailboxes</h2>
+  <h2 class="section-title">{{ t("health.mailboxes") }}</h2>
   <ul class="rows mail-health">
     {% for r in mail %}
     {% set kind = "none" if not r.here else ("warn" if r.behind else ("ok" if r.state == "reachable" else ("warn" if r.state == "not checked yet" else "fail"))) %}
     <li class="mail-connection" data-mailbox="{{ r.connection.name }}" data-state="{{ r.state }}"{% if r.behind %} data-behind="true"{% endif %}>
-      <span class="w-32 shrink-0 self-start pt-0.5">{{ ui.status(kind, "Behind" if r.behind else r.state | capitalize) }}</span>
+      <span class="w-32 shrink-0 self-start pt-0.5">{{ ui.status(kind, t("health.behind") if r.behind else mail_state(r.state) | capitalize) }}</span>
       <div class="row-main">
         <a class="row-title text-base-content" href="/mailboxes{% if r.here %}/{{ r.connection.id }}{% endif %}">{{ r.connection.name }}</a>
-        <span class="row-meta">{{ r.state }} · last checked {{ when(r.connection.last_success_at) }} · {{ r.count }} mail{{ "s" if r.count != 1 }}</span>
-        {% if r.behind %}<span class="row-meta text-warning">Behind: no successful check since {{ when(r.connection.last_success_at) }}.</span>{% endif %}
+        <span class="row-meta">{{ tn("health.mail_meta", r.count, state=mail_state(r.state), when=when(r.connection.last_success_at)) }}</span>
+        {% if r.behind %}<span class="row-meta text-warning">{{ t("health.behind_since", when=when(r.connection.last_success_at)) }}</span>{% endif %}
         {% if r.here and r.connection.last_error %}<span class="text-error">{{ r.connection.last_error }}</span>{% endif %}
       </div>
     </li>
@@ -69,6 +69,6 @@
 </div></section>
 {% endif %}
 {{ ui.explain(host_encryption_advice) }}
-<p class="hint" data-health-version>This instance runs autodo {{ app_version }}. <a href="/whats-new">What's new</a></p>
+<p class="hint" data-health-version>{{ t("health.version", version=app_version) }} <a href="/whats-new">{{ t("whats_new.title") }}</a></p>
 </div>
 {% endblock %}

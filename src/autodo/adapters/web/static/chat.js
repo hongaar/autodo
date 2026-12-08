@@ -5,6 +5,13 @@
 "use strict";
 
 (function () {
+  const TEXTS = JSON.parse((document.querySelector("meta[name=autodo-texts]") || {}).content || "{}");
+  // A text in the page's language (LNG-002); fields such as {name} are filled in.
+  function T(key, fields) {
+    let s = TEXTS[key] || key;
+    for (const k in fields || {}) s = s.split("{" + k + "}").join(fields[k]);
+    return s;
+  }
   const root = document.documentElement;
   const panel = document.getElementById("chat-panel");
   const toggle = document.querySelector("[data-chat-toggle]");
@@ -176,7 +183,7 @@
       item.setAttribute("data-chat-step", data.tool);
       if (data.action_id) {
         item.appendChild(document.createTextNode(" · "));
-        const a = el("a", "", "Review");
+        const a = el("a", "", T("chat.review"));
         a.href = "/actions/" + data.action_id;
         item.appendChild(a);
       }
@@ -194,24 +201,22 @@
     function listen(conversation) {
       stopListening();
       busy(true);
-      progress("Thinking…", true);
+      progress(T("chat.thinking"), true);
       source = new EventSource("/chat/stream/" + conversation);
       const mine = source;
       source.addEventListener("model", function (event) {
         const data = JSON.parse(event.data);
-        const where = data.local ? "on this computer" : "in the cloud";
-        progress(
-          (data.escalated ? "Asking a larger model: " : "Thinking with ") + data.name + " (" + where + ")…",
-          true
-        );
+        const where = data.local ? T("chat.on_this_computer") : T("chat.in_the_cloud");
+        const fields = { name: data.name, where: where };
+        progress(data.escalated ? T("chat.asking_larger", fields) : T("chat.thinking_with", fields), true);
       });
       source.addEventListener("redacting", function (event) {
         const data = JSON.parse(event.data);
-        progress("Hiding names on this computer (" + data.name + ")…", true);
+        progress(T("chat.hiding_names", { name: data.name }), true);
       });
       source.addEventListener("tool", function (event) {
         step(JSON.parse(event.data));
-        progress("Working…", true);
+        progress(T("chat.working"), true);
       });
       source.addEventListener("error", function (event) {
         if (event.data) {
@@ -270,7 +275,7 @@
           listen(state.conversation);
         })
         .catch(function () {
-          progress("The message could not be sent. Try again.", false);
+          progress(T("chat.not_sent"), false);
           busy(false);
         });
     }
@@ -310,7 +315,7 @@
             credentials: "same-origin",
             headers: JSON_HEADERS,
           });
-          progress("Stopping after this step…", true);
+          progress(T("chat.stopping"), true);
         }
       });
 
@@ -343,7 +348,7 @@
             const chip = q("[data-chat-model] [data-chat-menu-button]");
             q("[data-chat-model-value]").value = value;
             chip.querySelector("span").textContent = name;
-            chip.setAttribute("aria-label", "Model: " + name);
+            chip.setAttribute("aria-label", T("chat.model", { name: name }));
             main.querySelectorAll("[data-model-id]").forEach(function (b) {
               b.setAttribute("aria-pressed", b === button ? "true" : "false");
             });

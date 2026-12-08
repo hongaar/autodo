@@ -91,6 +91,7 @@ MAIL_TRIAGE = Workload(
     min_quality_pm=800,
     eval_fields=("category",),
     correction_fields=("category",),
+    writes_for_people=True,
 )
 
 MAX_TODOS = 3
@@ -132,6 +133,7 @@ MAIL_EXTRACT_ACTIONS = Workload(
     min_quality_pm=700,
     eval_fields=("todos",),
     correction_fields=("todos",),
+    writes_for_people=True,
 )
 
 

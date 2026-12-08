@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Set up: cloud storage{% endblock %}
+{% block title %}{{ t("welcome_cloud.title") }}{% endblock %}
 {% block head %}{% if pending %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
 {% block content %}
 <div class="vstack" data-step="cloud">
 <section id="cloud" class="panel"><div class="panel-body vstack">
-  <h2 class="section-title">Keep a copy in your cloud storage</h2>
-  <p class="m-0">autodo keeps your data in its volume on this computer. We strongly recommend also keeping an encrypted copy in your own cloud storage, so you can get everything back when this computer breaks or gets lost.</p>
+  <h2 class="section-title">{{ t("welcome_cloud.heading") }}</h2>
+  <p class="m-0">{{ t("welcome_cloud.intro") }}</p>
   {% include "_cloud_connect.html" %}
   {{ ui.explain(HELP.cloud_storage.explain) }}
 </div></section>
 {% if not pending %}
 <section id="skip" class="panel"><div class="panel-body vstack">
-  <h2 class="section-title">Not now</h2>
+  <h2 class="section-title">{{ t("welcome_cloud.not_now") }}</h2>
   <form method="post" action="/settings/cloud/skip" class="vstack">
-    {% call ui.field("understood", "understood", (errors or {}).get("understood"), label="Without cloud storage", hint="") %}
+    {% call ui.field("understood", "understood", (errors or {}).get("understood"), label=t("welcome_cloud.without"), hint="") %}
     <label class="row"><input id="understood" type="checkbox" class="checkbox" name="understood"><span>{{ acknowledgement }}</span></label>
     {% endcall %}
-    <div><button type="submit" class="btn">Skip for now</button></div>
+    <div><button type="submit" class="btn">{{ t("welcome_cloud.skip") }}</button></div>
   </form>
 </div></section>
 {% endif %}

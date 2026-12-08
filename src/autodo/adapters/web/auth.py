@@ -7,15 +7,16 @@ from fastapi.responses import RedirectResponse, Response
 
 from autodo import running_version
 from autodo.adapters.web.app import COOKIE, Viewer, Web, logged_in
+from autodo.adapters.web.i18n import text
 from autodo.core.release import NEWER_DATABASE
 from autodo.instance import ActionRefused, LoginFailed, LoginLocked
 from autodo.ports.store import NewerDatabase
 
-INVALID_LOGIN = "Invalid user name or password"
-LOCKED_LOGIN = "Too many failed logins for this user name. Try again later."
-INVALID_RECOVERY = "That recovery key is not right. Check your recovery sheet."
-LOCKED_RECOVERY = "Too many wrong recovery keys. Try again later."
-RECOVERED = "The new password is set. Log in with it."
+INVALID_LOGIN = text("login.invalid")
+LOCKED_LOGIN = text("login.locked")
+INVALID_RECOVERY = text("recovery.invalid")
+LOCKED_RECOVERY = text("recovery.locked")
+"""The refusals in English, as imported; the pages look them up per request."""
 
 
 def routes(app: FastAPI, web: Web) -> None:
@@ -23,7 +24,7 @@ def routes(app: FastAPI, web: Web) -> None:
 
     @app.get("/login")
     def login_form(request: Request, done: str = "") -> Response:  # pyright: ignore[reportUnusedFunction]
-        message = RECOVERED if done == "recovered" else None
+        message = text("login.recovered") if done == "recovered" else None
         return web.render(request, "login.html", notice=message)
 
     @app.post("/login")
@@ -35,9 +36,9 @@ def routes(app: FastAPI, web: Web) -> None:
         try:
             token = instance.login(username.strip(), password)
         except LoginLocked:
-            return web.render(request, "login.html", 429, message=LOCKED_LOGIN)
+            return web.render(request, "login.html", 429, message=text("login.locked"))
         except LoginFailed:
-            return web.render(request, "login.html", 401, message=INVALID_LOGIN)
+            return web.render(request, "login.html", 401, message=text("login.invalid"))
         except NewerDatabase:
             message = NEWER_DATABASE.format(running=running_version())
             return web.render(request, "login.html", 409, message=message)
@@ -65,9 +66,9 @@ def routes(app: FastAPI, web: Web) -> None:
         try:
             instance.recover(recovery_key, username.strip(), password, password2)
         except LoginLocked:
-            return web.render(request, "recovery.html", 429, message=LOCKED_RECOVERY)
+            return web.render(request, "recovery.html", 429, message=text("recovery.locked"))
         except LoginFailed:
-            return web.render(request, "recovery.html", 401, message=INVALID_RECOVERY)
+            return web.render(request, "recovery.html", 401, message=text("recovery.invalid"))
         except ActionRefused as exc:
             return web.render(request, "recovery.html", 400, message=str(exc))
         return RedirectResponse("/login?done=recovered", status_code=303)

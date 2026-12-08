@@ -89,4 +89,5 @@ SCOPE_DRAFT_CHARTER = Workload(
     ),
     context_tokens=3000,
     min_quality_pm=700,
+    writes_for_people=True,
 )

@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Set up {{ scope.name }}{% endblock %}
-{% block crumbs %}{{ ui.crumbs([("Areas", "/scopes"), (scope.name, "/scopes/" ~ scope.id)]) }}{% endblock %}
+{% block title %}{{ t("interview.title", name=scope.name) }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("scopes.title"), "/scopes"), (scope.name, "/scopes/" ~ scope.id)]) }}{% endblock %}
 {% block heading %}{{ scope.name }}{% endblock %}
 {% block content %}
 
 <div class="panel max-w-3xl"><div class="panel-body">
-<p class="muted m-0">Answer what you like. The assistant drafts a description from your answers; nothing is saved until you save it. <a href="/scopes/{{ scope.id }}">Skip this</a>.</p>
+<p class="muted m-0">{{ t("interview.intro") }} <a href="/scopes/{{ scope.id }}">{{ t("interview.skip") }}</a>.</p>
 <form method="post" action="/scopes/{{ scope.id }}/interview" class="interview vstack">
+  {% set asked = {"purpose": t("interview.purpose"), "form": t("interview.form"), "people": t("interview.people"), "counterparties": t("interview.counterparties")} %}
   {% for key, question in questions %}
-  <label class="field-x"><span class="label-text">{{ question }}</span><textarea name="{{ key }}" rows="3" class="textarea wide">{{ answers.get(key, "") }}</textarea></label>
+  <label class="field-x"><span class="label-text">{{ asked.get(key, question) }}</span><textarea name="{{ key }}" rows="3" class="textarea wide">{{ answers.get(key, "") }}</textarea></label>
   {% endfor %}
-  <div><button type="submit" class="btn btn-primary">{{ ui.icon("sparkles") }}Draft the description</button></div>
+  <div><button type="submit" class="btn btn-primary">{{ ui.icon("sparkles") }}{{ t("interview.draft") }}</button></div>
 </form>
 </div></div>
 {% endblock %}

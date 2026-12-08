@@ -1,39 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Exchange rates{% endblock %}
+{% block title %}{{ t("exchange_rates.title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Euro reference rates from the European Central Bank, so Net worth can show one total in a currency you choose. Off until you switch it on. When on, autodo fetches every currency's rates once a day from " ~ host ~ " and sends nothing about you.") }}
+{{ ui.page_intro(t("exchange_rates.intro", host=host)) }}
 <section class="panel" id="exchange-rates" data-fx-connection data-enabled="{{ 'true' if enabled else 'false' }}"><div class="panel-body vstack">
   <h2 class="section-title">{{ label }}</h2>
   <div class="row items-center flex-wrap">
-    {% if enabled %}{{ ui.status("ok", "On") }}{% else %}{{ ui.status("none", "Off") }}{% endif %}
-    <form method="post" action="/exchange-rates/enabled" class="inline" data-testid="fx-switch"><input type="hidden" name="enabled" value="{{ '' if enabled else 'on' }}"><button type="submit" class="btn btn-sm" aria-pressed="{{ 'true' if enabled else 'false' }}">{{ ui.icon("power") }}{{ "Switch off" if enabled else "Switch on" }}</button></form>
-    {% if enabled %}<form method="post" action="/jobs/{{ job }}/run" class="inline"><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}Fetch now</button></form>{% endif %}
+    {% if enabled %}{{ ui.status("ok", t("common.on")) }}{% else %}{{ ui.status("none", t("common.off")) }}{% endif %}
+    <form method="post" action="/exchange-rates/enabled" class="inline" data-testid="fx-switch"><input type="hidden" name="enabled" value="{{ '' if enabled else 'on' }}"><button type="submit" class="btn btn-sm" aria-pressed="{{ 'true' if enabled else 'false' }}">{{ ui.icon("power") }}{% if enabled %}{{ t("exchange_rates.switch_off") }}{% else %}{{ t("exchange_rates.switch_on") }}{% endif %}</button></form>
+    {% if enabled %}<form method="post" action="/jobs/{{ job }}/run" class="inline"><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}{{ t("exchange_rates.fetch_now") }}</button></form>{% endif %}
   </div>
-  {{ ui.tech([("Address", host), ("Credentials", "none"), ("Binding", "portable")]) }}
+  {{ ui.tech([(t("exchange_rates.address"), host), (t("exchange_rates.credentials"), t("common.none")), (t("exchange_rates.binding"), "portable")]) }}
   <form method="post" action="/exchange-rates/currency" class="row items-end flex-wrap" data-reporting-currency>
-    <label class="field-x"><span class="label-text">Show converted totals in</span><select name="currency" class="select w-40">{% for c in currencies %}<option value="{{ c }}"{% if c == reporting %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-    <button type="submit" class="btn">{{ ui.icon("check") }}Save</button>
+    <label class="field-x"><span class="label-text">{{ t("exchange_rates.reporting_currency") }}</span><select name="currency" class="select w-40">{% for c in currencies %}<option value="{{ c }}"{% if c == reporting %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn">{{ ui.icon("check") }}{{ t("common.save") }}</button>
   </form>
 </div></section>
 <section class="panel" data-section="rates"><div class="panel-body vstack">
-  <h2 class="section-title">Latest rates</h2>
+  <h2 class="section-title">{{ t("exchange_rates.latest") }}</h2>
   {% if rates %}
   <ul class="rows">
-    {% for r in rates %}<li class="document-row" data-rate="{{ r.currency }}"><div class="row-main"><span class="row-title">1 EUR = <span data-rate-value>{{ r.rate }}</span> {{ r.currency }}</span><span class="row-meta">on <span data-rate-on>{{ r.on.isoformat() }}</span> · <span data-rate-source>{{ r.source }}</span></span></div></li>{% endfor %}
+    {% for r in rates %}<li class="document-row" data-rate="{{ r.currency }}"><div class="row-main">{% set value %}<span data-rate-value>{{ number(r.rate) }}</span>{% endset %}{% set on %}<span data-rate-on>{{ day(r.on) }}</span>{% endset %}<span class="row-title">{{ t("exchange_rates.rate", value=value, currency=r.currency) }}</span><span class="row-meta">{{ t("exchange_rates.rate_on", on=on) }} · <span data-rate-source>{{ r.source }}</span></span></div></li>{% endfor %}
   </ul>
-  {% else %}<p class="muted m-0" data-testid="no-rates">No rates yet.{% if enabled %} They arrive with the next fetch.{% endif %}</p>{% endif %}
+  {% else %}<p class="muted m-0" data-testid="no-rates">{{ t("exchange_rates.no_rates") }}{% if enabled %}{{ t("exchange_rates.next_fetch") }}{% endif %}</p>{% endif %}
 </div></section>
 <section class="panel" data-section="fetches"><div class="panel-body vstack">
-  <h2 class="section-title">Fetches</h2>
+  <h2 class="section-title">{{ t("exchange_rates.fetches") }}</h2>
   {% if fetches %}
   <ul class="rows">
     {% for f in fetches %}<li class="document-row" data-fetch="{{ f.id }}" data-ok="{{ 'true' if f.ok else 'false' }}"><div class="row-main">
       <span class="row-title">{{ when(f.started_at) }}</span>
-      <span class="row-meta">{% if f.ok %}added <span data-added>{{ f.added }}</span> {{ "rate" if f.added == 1 else "rates" }}{% if f.start %} from {{ f.start.isoformat() }}{% endif %}{% if f.end %} to {{ f.end.isoformat() }}{% endif %} · <a href="/exchange-rates/fetches/{{ f.id }}/response" download data-response>{{ ui.icon("file-text") }}the answer as received</a>{% else %}<span data-reason>failed: {{ f.reason }}</span>{% endif %}</span>
-    </div><span>{% if f.ok %}{{ ui.status("ok", "Fetched") }}{% else %}{{ ui.status("fail", "Failed") }}{% endif %}</span></li>{% endfor %}
+      <span class="row-meta">{% if f.ok %}{% set added %}<span data-added>{{ f.added }}</span>{% endset %}{{ tn("exchange_rates.added", f.added, count=added) }}{% if f.start %}{{ t("exchange_rates.from", on=day(f.start)) }}{% endif %}{% if f.end %}{{ t("exchange_rates.to", on=day(f.end)) }}{% endif %} · <a href="/exchange-rates/fetches/{{ f.id }}/response" download data-response>{{ ui.icon("file-text") }}{{ t("exchange_rates.response") }}</a>{% else %}<span data-reason>{{ t("exchange_rates.failed", reason=f.reason) }}</span>{% endif %}</span>
+    </div><span>{% if f.ok %}{{ ui.status("ok", t("exchange_rates.fetched")) }}{% else %}{{ ui.status("fail", t("exchange_rates.fetch_failed")) }}{% endif %}</span></li>{% endfor %}
   </ul>
-  {% else %}<p class="muted m-0">Nothing fetched yet.</p>{% endif %}
+  {% else %}<p class="muted m-0">{{ t("exchange_rates.nothing_fetched") }}</p>{% endif %}
 </div></section>
 </div>
 {% endblock %}
