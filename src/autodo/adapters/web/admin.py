@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo import running_version
-from autodo.adapters.web import ui
+from autodo.adapters.web import ui, update_pages
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.adapters.web.wizard import sheet_for
 from autodo.assistant import NUMBERS, RAISE_TOOL
@@ -111,6 +111,7 @@ def routes(app: FastAPI, web: Web) -> None:
             whats_new=unseen(
                 bundled_changelog(), instance.last_seen_version(who.user_name), running_version()
             ),
+            release_notice=instance.release_check.notice(who.user_name),
         )
 
     @app.post("/whats-new/dismiss")
@@ -197,6 +198,7 @@ def routes(app: FastAPI, web: Web) -> None:
             storage=instance.backend,
             lease=instance.lease.describe(),
             numbers=[(n, instance.assistant.number(n)) for n in NUMBERS],
+            **update_pages.context(instance),
             **values,
         )
 
@@ -215,6 +217,8 @@ def routes(app: FastAPI, web: Web) -> None:
             mailboxes=instance.mail.health_rows(),
             cloud=instance.cloud.label() if instance.cloud.connected() else None,
             last_sync=None if last is None else _when(last.finished_at or last.started_at),
+            release_enabled=instance.release_check.enabled(),
+            release_checked=instance.release_check.result().checked_at,
         )
 
     @app.get("/settings/computer")

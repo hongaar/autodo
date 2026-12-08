@@ -131,7 +131,7 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
 | **Z1 Host services** | Proton Bridge, Ollama / LM Studio, reached through the host gateway | local only | local models (tied connections) |
 | **Z2 Cloud storage** | The user's Proton Drive or Google Drive folder for this vault. It only ever holds vault-encrypted data and the vault header's wrapped keys (P1) | outbound to the driver's declared hosts; the Proton CLI through an allowlisting proxy | — |
 | **Z3 LLM providers** | Hosted models as configured | outbound HTTPS to the provider host the connection declares | after redaction (P5): hard identifiers always removed; the rest per workload policy |
-| **Z4 Mail and API sources** | Mail through Bridge; later Gmail/Graph, bank APIs (read-only, P3) | outbound to declared hosts, with method and path guards for financial APIs | — |
+| **Z4 Mail and API sources** | Mail through Bridge; later Gmail/Graph, bank APIs (read-only, P3); ECB exchange rates and the release check against autodo.now, both switchable | outbound to declared hosts, with method and path guards for financial APIs | — |
 | **Dev** | Claude Code and the dev container: code and synthetic fixtures only (P2, P5) | — | — |
 
 ### Egress

@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.6 (2026-12-07, change `storage-drivers-sync`).** These principles override any spec, design, task
+**Version 1.7 (2026-12-08, change `release-check`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -15,8 +15,11 @@ instance's own state (its cloud storage) is encrypted by the app vault first, ex
 holds only wrapped keys.
 
 The project website (autodo.now) and the image registry only distribute releases. They are not a hosted
-backend: they hold no user data, and the app never calls them. The app makes no update checks or telemetry
-calls of its own. Only the host launcher (P14) looks for updates, when a user runs it.
+backend: they hold no user data. The app makes no telemetry calls. Its one call to autodo.now is a release
+check. It is on by default, but sends nothing until a user has accepted it on first run, and any user can
+turn it off. It fetches only the public list of newest releases, sends nothing about the instance, its users
+or its data, and downloads and installs nothing. Upgrading stays with the host launcher (P14), which looks
+for updates when a user runs it.
 
 ## P2 Code on GitHub, data never
 The repository MUST NOT contain real financial data, mail, documents, credentials, tokens or personal

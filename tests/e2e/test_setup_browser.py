@@ -39,8 +39,13 @@ def test_a_fresh_instance_is_set_up_in_the_browser(live: Live, context: BrowserC
     _wizard(live, page)
     page.get_by_role("button", name="Connect Google Drive").click()
     expect(page.locator("[data-testid=signin-code]")).to_have_text("ABCD-EFGH")
-    expect(page).to_have_url(f"{live.url}/", timeout=15000)  # the page checks again, then Home
+    # the page checks again, then the updates step, with Keep on preselected
+    expect(page).to_have_url(f"{live.url}/welcome/updates", timeout=15000)
     assert live.site.instance.cloud.connected()
+    expect(page.get_by_label("Keep on")).to_be_checked()
+    page.get_by_role("button", name="Continue").click()
+    expect(page).to_have_url(f"{live.url}/")
+    assert live.site.instance.release_check.enabled()
     expect(page.locator("[data-testid=user-name]")).to_have_text("alex")
     expect(page.locator("h1")).to_have_text("Hello, alex")
     instance = live.site.instance

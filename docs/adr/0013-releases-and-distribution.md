@@ -97,6 +97,10 @@ supports docker and podman on Linux and WSL2. Native Windows (`wslc`) and macOS 
   so an upgrade recreates the container with the same flags.
 - The update check is the launcher's, on the host, when the user runs it. **The app itself makes no update
   calls** (P1). It only shows its own version and the bundled changelog.
+- Amended by change `release-check` (constitution v1.7): the app may ask autodo.now for `releases.json` to tell
+  users on Home that a newer release exists. The setup wizard asks first (Keep on is preselected); nothing is
+  sent before that, the request carries nothing about the instance, and the app still never downloads or
+  installs anything. Upgrading stays the launcher's job.
 - Amended by change `host-launcher`: `upgrade --to X.Y.Z` is deferred (`releases.json` lists only the newest
   digest per channel); `self-update` checks `SHA256SUMS` rather than `launcher_sha256`, because the site serves one
   launcher for both channels (`launcher_sha256` stays in `release.json` as the record of what shipped); the launcher

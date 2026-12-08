@@ -21,7 +21,7 @@
     {% elif link.key == "mailboxes" %}{% call page(link) %}{% for r in mailboxes %}{{ r.connection.name }} {{ r.state }}{% if not loop.last %} · {% endif %}{% else %}None yet{% endfor %}{% endcall %}
     {% elif link.key == "cloud" %}{% call page(link) %}{% if not cloud %}No cloud storage connected{% elif last_sync %}{{ cloud }} · last synced {{ last_sync }}{% else %}{{ cloud }} · not synced yet{% endif %}{% endcall %}
     {% elif link.key == "audit" %}{% call page(link) %}Who changed what, and when{% endcall %}
-    {% elif link.key == "computer" %}{% call page(link) %}{{ viewer.instance_name }} · {% if settings.lan %}phones and laptops at home can open autodo{% else %}only this computer can open autodo{% endif %}{% endcall %}
+    {% elif link.key == "computer" %}{% call page(link) %}{{ viewer.instance_name }} · {% if settings.lan %}phones and laptops at home can open autodo{% else %}only this computer can open autodo{% endif %} · <span data-release-state>release check {% if release_enabled %}on{% if release_checked %}, last checked {{ when(release_checked) }}{% else %}, not checked yet{% endif %}{% else %}off{% endif %}</span>{% endcall %}
     {% elif link.key == "tls" %}{% call page(link) %}For phones and laptops at home{% endcall %}
     {% elif link.key == "health" %}{% call page(link) %}{% if viewer.health %}{% set st = viewer.health.status.value %}{{ ui.status(st, {"ok": "All good", "warn": "Needs attention", "fail": "Problem"}.get(st, st)) }}{% endif %}{% endcall %}
     {% endif %}

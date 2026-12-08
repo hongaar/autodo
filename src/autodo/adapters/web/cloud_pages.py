@@ -1,8 +1,8 @@
 """The Cloud storage page and the setup wizard's cloud storage step.
 
-Spec CFG-001 (fifth step), CFG-006, STO-004.b, STO-005, STO-006. While a sign-in is in progress
-the page reloads itself every few seconds and asks the driver whether it finished; once it did,
-the first ``sync`` run starts (STO-006.a, STO-006.b).
+Spec CFG-001 (fourth step; the updates step follows), CFG-006, STO-004.b, STO-005, STO-006.
+While a sign-in is in progress the page reloads itself every few seconds and asks the driver
+whether it finished; once it did, the first ``sync`` run starts (STO-006.a, STO-006.b).
 """
 
 from typing import Annotated
@@ -14,6 +14,8 @@ from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.cloud import CloudRefused
 
 WELCOME = "/welcome/cloud"
+NEXT_STEP = "/welcome/updates"
+"""The wizard's step after cloud storage (CFG-001, REL-017.a)."""
 PAGE = "/settings/cloud"
 ACKNOWLEDGEMENT = (
     "I understand that without cloud storage, my data is lost if this computer or its autodo "
@@ -57,7 +59,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 if cloud.poll():
                     start_sync(who)
                     if welcome:
-                        return back("/")
+                        return back(NEXT_STEP)
                     done = f"{cloud.label()} is connected. The first sync has started."
                     values["notice"] = values.get("notice") or done
                     pending = None
@@ -107,7 +109,7 @@ def routes(app: FastAPI, web: Web) -> None:
     @app.get("/welcome/cloud")
     def welcome(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
         if instance.cloud.connected():
-            return back("/")
+            return back(NEXT_STEP)
         return page(request, who, welcome=True)
 
     @app.post("/settings/cloud/connect")
@@ -147,7 +149,7 @@ def routes(app: FastAPI, web: Web) -> None:
             )
         instance.cloud.cancel()
         instance.cloud.skip(who.user_name)
-        return back("/")
+        return back(NEXT_STEP)
 
     @app.post("/settings/cloud/disconnect")
     def disconnect(  # pyright: ignore[reportUnusedFunction]

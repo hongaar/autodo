@@ -22,6 +22,37 @@
   {{ ui.tech([("Instance id", settings.instance_id)]) }}
 </div></section>
 
+<section id="updates" class="panel" data-release-check data-enabled="{{ 'true' if release_enabled else 'false' }}"><div class="panel-body vstack">
+  <h2 class="section-title">Updates</h2>
+  <p class="muted m-0">While on, autodo asks {{ release_host }} once a day, and when it starts, which version is newest, and tells everyone on Home when a newer one is out. It sends nothing about you, this computer or your data, and never installs anything: you upgrade with <code>autodo upgrade</code>.</p>
+  <div class="row items-center flex-wrap">
+    {% if release_enabled %}{{ ui.status("ok", "On") }}{% else %}{{ ui.status("none", "Off") }}{% endif %}
+    <form method="post" action="/settings/updates" class="inline" data-testid="release-switch"><input type="hidden" name="enabled" value="{{ '' if release_enabled else 'on' }}"><button type="submit" class="btn btn-sm" aria-pressed="{{ 'true' if release_enabled else 'false' }}">{{ ui.icon("power") }}{{ "Switch off" if release_enabled else "Switch on" }}</button></form>
+    {% if release_enabled and not release_unreleased %}<form method="post" action="/settings/updates/check" class="inline" data-testid="release-check-now"><button type="submit" class="btn btn-sm">{{ ui.icon("refresh-cw") }}Check now</button></form>{% endif %}
+  </div>
+  <p class="m-0" data-release-version>This is autodo {{ app_version }}.</p>
+  {% if release_enabled %}
+    {% if release_unreleased %}<p class="muted m-0" data-release-outcome="unreleased">{{ release_unreleased_reason }}</p>
+    {% elif not release_result.checked_at %}<p class="muted m-0" data-release-outcome="never">Not checked yet.</p>
+    {% else %}
+      {% if not release_result.ok %}<p class="m-0" data-release-outcome="failed">{{ ui.status("fail", "Failed") }} The last check, {{ when(release_result.checked_at) }}, failed: <span data-reason>{{ release_result.reason }}</span></p>{% endif %}
+      {% if release_result.available %}<p class="m-0" data-release-available="{{ release_result.available }}">autodo {{ release_result.available }} is available. <a href="{{ release_result.changelog }}" rel="noopener">What changed</a></p>
+      {% elif release_result.ok %}<p class="m-0" data-release-outcome="up-to-date">{{ ui.status("ok", "Up to date") }} as of {{ when(release_result.checked_at) }}</p>{% endif %}
+      {% if release_result.ok and release_result.available %}<p class="muted m-0" data-release-outcome="ok">Checked {{ when(release_result.checked_at) }}.</p>{% endif %}
+    {% endif %}
+  {% elif not release_answered %}<p class="muted m-0" data-release-outcome="unanswered">Nothing has been sent: no one has switched it on yet.</p>
+  {% endif %}
+  <form method="post" action="/settings/updates/channel" class="row items-end flex-wrap" data-release-channel="{{ release_channel }}">
+    <label class="field-x"><span class="label-text">Follow</span><select name="channel" class="select w-56">
+      <option value="stable"{% if release_channel == "stable" %} selected{% endif %}>Stable releases</option>
+      <option value="next"{% if release_channel == "next" %} selected{% endif %}>Release candidates (next)</option>
+    </select></label>
+    <button type="submit" class="btn">{{ ui.icon("check") }}Save</button>
+  </form>
+  <p class="hint m-0">This only chooses what autodo tells you about. <code>autodo upgrade</code> follows the channel you installed with; to switch it, see <a href="https://autodo.now/install/" rel="noopener">the install page</a>.</p>
+  {{ ui.tech([("Address", release_host), ("Credentials", "none"), ("Default channel", release_default_channel)]) }}
+</div></section>
+
 <section id="storage" class="panel"><div class="panel-body">
   <h2 class="section-title">Where your data is kept</h2>
   <p class="muted m-0">Everything is stored encrypted in this computer's autodo volume, and only this computer writes to it. An encrypted copy can be kept in your <a href="/settings/cloud">cloud storage</a>.</p>

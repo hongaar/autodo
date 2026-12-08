@@ -44,7 +44,7 @@ def test_skipping_needs_the_acknowledgement(site: Site) -> None:
     assert refused.status_code == 400  # type: ignore[attr-defined]
     assert "Tick the box" in refused.text  # type: ignore[attr-defined]
     done = post(alex, "/settings/cloud/skip", understood="on")
-    assert done.status_code == 303 and done.headers["location"] == "/"  # type: ignore[attr-defined]
+    assert done.status_code == 303 and done.headers["location"] == "/welcome/updates"  # type: ignore[attr-defined]
     assert not site.instance.cloud.connected()
     with site.instance.store.session() as session:
         summaries = [e.summary for e in session.list_events(0, 20)]

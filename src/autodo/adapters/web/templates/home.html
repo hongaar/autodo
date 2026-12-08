@@ -5,6 +5,16 @@
 <div class="vstack">
 <p class="muted m-0">Here is what happened and what needs you.{% if b.previous %} Your last visit: {{ when(b.previous) }}.{% endif %}</p>
 
+{% if release_notice %}
+<section class="briefing panel" id="new-release" data-section="new-release" data-version="{{ release_notice.available }}" aria-labelledby="new-release-title"><div class="panel-body vstack">
+  <div class="row justify-between">
+    <h2 class="section-title" id="new-release-title">autodo {{ release_notice.available }} is available</h2>
+    <form method="post" action="/release-notice/dismiss" class="inline"><button type="submit" class="btn btn-sm" data-testid="release-notice-dismiss">Got it</button></form>
+  </div>
+  <p class="m-0">You have {{ app_version }}. <a href="{{ release_notice.changelog }}" rel="noopener" data-changelog>See what changed</a>, then upgrade on this computer with <code data-upgrade>autodo upgrade</code>.</p>
+</div></section>
+{% endif %}
+
 {% if whats_new %}
 {% from "_releases.html" import release_list %}
 <section class="briefing panel" id="whats-new" data-section="whats-new" aria-labelledby="whats-new-title"><div class="panel-body">

@@ -36,6 +36,8 @@ from autodo.core.scheduler import (
     FX_INTERVAL,
     FX_JOB,
     INTERVALS,
+    RELEASE_INTERVAL,
+    RELEASE_JOB,
     SWEEP_JOB,
 )
 from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
@@ -65,8 +67,10 @@ if TYPE_CHECKING:
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
     from autodo.ports.ocr import OcrEngine
+    from autodo.ports.releases import ReleaseFeed
     from autodo.ports.text import TextExtractor
     from autodo.reconciliation import ReconciliationService
+    from autodo.release_check import ReleaseCheckService
     from autodo.scopes import ScopeService
     from autodo.subjects import SubjectService
     from autodo.todos import TodoService
@@ -161,6 +165,8 @@ class Options:
     """Fetches exchange rates; ``None`` means the ECB data API (FX-002)."""
     ocr_engine: OcrEngine | None = None
     """Reads scans and photos; ``None`` means OCRmyPDF and Tesseract (ADR 0015)."""
+    release_feed: ReleaseFeed | None = None
+    """Lists the newest releases; ``None`` means ``releases.json`` on autodo.now (REL-018)."""
     """Reads the text of filed files; ``None`` means PDFs with ``pypdf`` (documents/archive)."""
 
 
@@ -532,6 +538,13 @@ class Instance:
         return FxRateService(self, self.options.fx_source or EcbRates())
 
     @service
+    def release_check(self) -> ReleaseCheckService:
+        from autodo.adapters.net.release_feed import AutodoNowFeed
+        from autodo.release_check import ReleaseCheckService
+
+        return ReleaseCheckService(self, self.options.release_feed or AutodoNowFeed())
+
+    @service
     def reconciliation(self) -> ReconciliationService:
         from autodo.reconciliation import ReconciliationService
 
@@ -589,6 +602,10 @@ class Instance:
             intervals[SWEEP_JOB] = timedelta(minutes=self.mail.interval())
         if self.unlocked and self.fx_rates.enabled():
             intervals[FX_JOB] = FX_INTERVAL
+        if self.unlocked and self.release_check.enabled():
+            # once at every start, then daily (REL-019)
+            started = self.release_check.checked_since_start
+            intervals[RELEASE_JOB] = RELEASE_INTERVAL if started else timedelta(0)
         return intervals
 
     def run_job(
@@ -606,6 +623,8 @@ class Instance:
             work = self.deadlines.check
         elif job == FX_JOB:
             work = self.fx_rates.fetch
+        elif job == RELEASE_JOB:
+            work = self.release_check.check
         else:
             work = self.cloud.work(job, interrupted)
 
