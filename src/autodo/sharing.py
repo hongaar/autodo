@@ -403,6 +403,12 @@ class SharingService:
             except Exception:
                 log.exception("the lease loop step failed")
 
+    def stop_loop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=30)
+        self._thread = None
+
     def stop(self) -> None:
         """Stop the loop; a holder publishes and releases first (SHR-003)."""
         self._stop.set()
@@ -461,7 +467,7 @@ class SharingService:
                 text = objects.decrypt(keys, name, backend.get(name)).decode()
                 records[owner] = LeaseRecord.from_json(text)
             except (ObjectMissing, InvalidTag, ValueError, KeyError):
-                log.warning("the lease file of %s can't be read", owner)
+                log.warning("the lease file of %s can't be read", owner, exc_info=True)
         self.records = records
         tips: dict[str, tuple[GenerationId, Manifest]] = {}
         done = generations.complete(names)
@@ -595,7 +601,7 @@ class SharingService:
         """Another instance took the lease over while this one could not see the folder. Changes
         made since are published as a branch, which every instance then sees as a fork
         (SHR-008.a); without changes this instance simply becomes a reader."""
-        if self._dirty(local):
+        if self.dirty(local):
             self.instance.cloud.publish(force=True)
             names = self.instance.cloud.backend().list()
             self._scan(self.instance.cloud.backend(), names)
@@ -606,7 +612,7 @@ class SharingService:
         self.mode = Mode.FORKED if len(self.heads) > 1 else Mode.READER
         log.info("the write lease was taken over by %s", winner.machine)
 
-    def _dirty(self, local: Local) -> bool:
+    def dirty(self, local: Local) -> bool:
         """Whether this instance's data differs from the generation it is based on."""
         from autodo.adapters.sqlite.backup_copy import content_digest, copy_database
 

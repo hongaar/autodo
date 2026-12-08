@@ -159,7 +159,7 @@ The `Cloud storage` page SHALL offer `Replace this computer's data with a vault 
 #### Scenario: SHR-011.a Switching to another vault
 - **GIVEN** an instance `alex-laptop` syncing its own vault to a fake Google Drive account that also holds the folder of another vault with the user `sam`
 - **WHEN** a user picks that other folder, unlocks it as `sam` and confirms the replacement
-- **THEN** `alex-laptop` SHALL show the other vault's data after `sam` logs in, keep its LAN access and release check settings, follow the lease of the other vault, and leave the old vault's cloud folder unchanged, and the other vault's audit log SHALL record that `alex-laptop` replaced its data
+- **THEN** `alex-laptop` SHALL show the other vault's data after `sam` logs in, keep its LAN access and host names, follow the lease of the other vault, and leave the old vault's cloud folder unchanged, and the other vault's holder SHALL record in its audit log that `alex-laptop` joined
 
 #### Scenario: SHR-011.b Data that no cloud copy holds
 - **GIVEN** an instance with a change that is in no generation in the cloud folder

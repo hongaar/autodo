@@ -313,12 +313,21 @@ class CloudService:
             f"{by} connected {driver.label} ({signed.account}) as cloud storage",
         )
 
+    def adopt(self, credentials: bytes) -> None:
+        """Seal a sign-in made before this vault was unlocked, when using existing data
+        (SHR-001, SHR-011); ``instance.json`` already names the driver."""
+        with self._lock:
+            self._backend = None
+            self._digests = {}
+        self._seal(credentials)
+
     def disconnect(self, by: str) -> None:
         label = self.label() or "cloud storage"
         with self._lock:
             self._backend = None
             self.credentials_file.unlink(missing_ok=True)
             self.instance.set_cloud(None)
+        self.instance.sharing.forget()
         self.instance.record(
             f"user:{by}",
             "setting",

@@ -93,7 +93,8 @@ objects, and, in setup, a listing of the account's autodo folders and downloads 
 The page reuses the wizard's unlock and staged download (D7) with the already connected credentials. The new
 vault, database and local store are verified in a staging folder in `/state`, then swapped in under the
 database lock; the old vault, database, local store, sealed credentials and lease loop are removed only after
-the swap. Instance settings in `/state` (name in `instance.json`, LAN access, host names, release check) stay.
+the swap. Instance settings in `/state` (LAN access, host names) and the machine name stay; settings kept in the
+database, such as the release check, are the new vault's.
 The instance gets a new instance identifier in the new vault, as a joining one does, and the cloud credentials
 are sealed again under the new vault's `cloud` key. "Changes in no cloud copy" means: no cloud storage, or the
 database or objects differ from this instance's newest complete generation (the same comparison as STO-008.b).
