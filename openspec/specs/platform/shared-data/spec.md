@@ -1,4 +1,10 @@
-## ADDED Requirements
+# platform/shared-data Specification
+
+## Purpose
+
+Lets several instances use one vault through the same cloud storage folder safely: setup can use existing data from cloud storage to join or restore, one instance at a time holds the write lease while the others show the newest data read-only, and diverging branches are shown to the users and never merged (constitution P8, P15; ADR 0007).
+
+## Requirements
 
 ### Requirement: SHR-001 Using existing data from cloud storage
 Setup SHALL offer `Use existing data from cloud storage` (CFG-001): sign in as in STO-006, pick one of the account's autodo vault folders, and unlock it with a user's password, or with the recovery key and a new password for a user. The newest complete generation and its objects SHALL be downloaded and verified (STO-010) before anything is kept in `/state`. The instance SHALL get a new identifier, and the audit log SHALL record the join or restore. This is P8's restore path.
