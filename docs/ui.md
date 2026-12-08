@@ -58,6 +58,84 @@ literal value (for example `portable` on an AI model, or an audit actor like `us
 
 New internal values get an entry before they reach a template. The UIX-003 tests fail on unknown jargon.
 
+## Languages
+Every visible text comes from the key table in `src/autodo/adapters/web/texts.py`: a key maps to its English and
+its Dutch text (LNG-002, change `dutch-language`). Templates call `t("key")`, or `tn("key", n)` for a count
+(`key.one` / `key.other`); Python code calls `text()` / `textn()` from `i18n.py`; scripts call `T("key")`.
+English refusals from core get a `msg.*` key whose English text is the refusal, so they show in Dutch.
+`uv run python -m tools.ui_texts [file …]` lists text written in place and keys that are missing or unused.
+Dates, numbers and amounts go through `formats.py` (`day()`, `when()`, `number()`, `amount()`).
+
+### Dutch tone
+- Informal *je* and *jouw*, never *u*. Short sentences, as in English.
+- Sentence case in headings and buttons (*Nieuw gebied*, not *Nieuw Gebied*).
+- Buttons are verbs in the infinitive: *Opslaan*, *Verwijderen*, *Goedkeuren*, *Afwijzen*, *Ongedaan maken*.
+- Keep product and service names as they are: autodo, Google Drive, Proton Drive, Ollama, LM Studio, OpenAI.
+- Keep English loanwords Dutch people use for these things: *e-mail*, *mailbox*, *chat*, *cloud*, *app*.
+
+### Dutch glossary
+| English on screen | Dutch on screen |
+|---|---|
+| Home | Overzicht |
+| Waiting for you | Wacht op jou |
+| Your things | Jouw zaken |
+| Mail | Mail |
+| Todos | Taken |
+| Documents | Documenten |
+| People and things | Personen en dingen |
+| Area / Areas / New area | Gebied / Gebieden / Nieuw gebied |
+| Description (of an area) | Beschrijving |
+| Feature / Features | Functie / Functies |
+| Assistant | Assistent |
+| Settings | Instellingen |
+| Search | Zoeken |
+| System status | Systeemstatus |
+| All good / Needs attention / Problem | Alles in orde / Aandacht nodig / Probleem |
+| Your account | Je account |
+| Who can log in | Wie kan inloggen |
+| Log in / Log out | Inloggen / Uitloggen |
+| Password / Recovery key / Recovery sheet | Wachtwoord / Herstelsleutel / Herstelblad |
+| AI model / AI models | AI-model / AI-modellen |
+| AI task | AI-taak |
+| Speed and cost | Snelheid en kosten |
+| Runs on this computer / Fast and cheap / Most capable | Draait op deze computer / Snel en goedkoop / Meest capabel |
+| Privacy and cost | Privacy en kosten |
+| Hide account and ID numbers | Rekening- en ID-nummers verbergen |
+| Hide numbers, names, addresses and amounts | Nummers, namen, adressen en bedragen verbergen |
+| What it knows | Wat hij weet |
+| Kinds of facts and links | Soorten feiten en koppelingen |
+| Fact / Rule / Preference | Feit / Regel / Voorkeur |
+| What the assistant may do | Wat de assistent mag doen |
+| What the assistant did | Wat de assistent deed |
+| Every kind of action | Alle soorten acties |
+| How it earns trust | Hoe hij vertrouwen verdient |
+| Never / Ask me first / Do it, I can undo / Just do it | Nooit / Eerst vragen / Doe het, ik kan het terugdraaien / Doe het gewoon |
+| Waiting for you / Done / Out of date (proposals) | Wacht op jou / Gedaan / Verouderd |
+| Approve / Reject / Undo | Goedkeuren / Afwijzen / Ongedaan maken |
+| Can't be undone | Kan niet ongedaan worden |
+| Sent to AI services | Verstuurd naar AI-diensten |
+| Activity | Activiteit |
+| Mailboxes | Mailboxen |
+| Backups and recovery / Cloud storage | Back-ups en herstel / Cloudopslag |
+| Name and home network | Naam en thuisnetwerk |
+| Security certificate | Beveiligingscertificaat |
+| Conversation / Conversations | Gesprek / Gesprekken |
+| Deadline / Deadlines | Deadline / Deadlines |
+| Ledger / Bank transactions | Grootboek / Banktransacties |
+| Invoice / Receipt | Factuur / Bon |
+| VAT / VAT return | Btw / Btw-aangifte |
+| Net worth | Vermogen |
+| Exchange rates | Wisselkoersen |
+| Technical details | Technische details |
+| Explain more | Meer uitleg |
+| Advanced | Geavanceerd |
+| Filter | Filter |
+| Save / Cancel / Continue / Back / Remove / Add | Opslaan / Annuleren / Doorgaan / Terug / Verwijderen / Toevoegen |
+| Saved. | Opgeslagen. |
+| Light / Dark / Auto (Match my device) | Licht / Donker / Automatisch (Zoals mijn apparaat) |
+| Getting started | Aan de slag |
+| Recent activity | Recente activiteit |
+
 ## Navigation
 - Sidebar: Home and Waiting for you; "Your things" (Mail, Todos, Documents, People and things); "Areas" (the
   top areas and New area); then Assistant and Settings at the bottom. Conversations open from the chat panel

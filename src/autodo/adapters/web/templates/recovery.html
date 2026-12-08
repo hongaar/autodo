@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Recovery{% endblock %}
-{% block card_heading %}Use the recovery key{% endblock %}
+{% block title %}{{ t("recovery.title") }}{% endblock %}
+{% block card_heading %}{{ t("recovery.heading") }}{% endblock %}
 {% block content %}
 <section class="vstack login">
-  <p class="m-0">Enter the recovery key from the printed recovery sheet, and choose a new password for a user.</p>
+  <p class="m-0">{{ t("recovery.intro") }}</p>
   <form method="post" action="/recovery" class="vstack">
-    <label class="field-x"><span class="label-text">Recovery key</span><input class="input wide" name="recovery_key" autocomplete="off" spellcheck="false" required autofocus></label>
-    <label class="field-x"><span class="label-text">User name</span><input class="input wide" name="username" autocomplete="username" required></label>
-    <label class="field-x"><span class="label-text">New password (at least 12 characters)</span><input class="input wide" name="password" type="password" autocomplete="new-password" required></label>
-    <label class="field-x"><span class="label-text">New password again</span><input class="input wide" name="password2" type="password" autocomplete="new-password" required></label>
-    <button type="submit" class="btn btn-primary">Set the new password</button>
+    <label class="field-x"><span class="label-text">{{ t("auth.recovery_key") }}</span><input class="input wide" name="recovery_key" autocomplete="off" spellcheck="false" required autofocus></label>
+    <label class="field-x"><span class="label-text">{{ t("auth.user_name") }}</span><input class="input wide" name="username" autocomplete="username" required></label>
+    <label class="field-x"><span class="label-text">{{ t("recovery.new_password") }}</span><input class="input wide" name="password" type="password" autocomplete="new-password" required></label>
+    <label class="field-x"><span class="label-text">{{ t("recovery.new_password_again") }}</span><input class="input wide" name="password2" type="password" autocomplete="new-password" required></label>
+    <button type="submit" class="btn btn-primary">{{ t("recovery.submit") }}</button>
   </form>
-  <p class="muted m-0"><a href="/login">Back to the login page</a></p>
+  <p class="muted m-0"><a href="/login">{{ t("recovery.back_to_login") }}</a></p>
 </section>
 {% endblock %}

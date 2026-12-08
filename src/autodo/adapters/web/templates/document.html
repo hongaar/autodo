@@ -1,54 +1,54 @@
 {% extends "base.html" %}
 {% block title %}{{ v.document.title }}{% endblock %}
-{% block crumbs %}{{ ui.crumbs([("Documents", "/documents")]) }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("documents.title"), "/documents")]) }}{% endblock %}
 {% block content %}
 {% set d = v.document %}
 <div class="vstack max-w-4xl" data-document="{{ d.item_id }}">
 <section class="panel"><div class="panel-body vstack">
-  <p class="m-0"><span class="chip" data-type-chip>{{ d.doc_type }}</span> <span class="chip">{{ v.scope }}</span>{% if d.finance_candidate %} <span class="chip" data-finance>finance candidate</span>{% endif %}{% if d.review %} <span class="chip" data-review>needs review</span> <span class="muted">{{ d.review }}</span>{% endif %}</p>
-  {% if d.model %}<p class="hint m-0">Fields found by {{ d.model }}.</p>{% endif %}
-  <p class="m-0"><a href="/documents/{{ d.item_id }}/file" download data-download>{{ ui.icon("file-text") }}{{ d.filename }}</a> <span class="muted">{{ d.mime }}</span>{% if d.ocr_sha %} · <a href="/documents/{{ d.item_id }}/ocr" download data-ocr-download>{{ ui.icon("file-text") }}With OCR text</a>{% endif %}</p>
-  <p class="m-0">{{ ui.icon("folder") }}<a href="/documents?scope={{ d.scope_id }}&folder={{ d.folder_id if d.folder_id is not none else 'unsorted' }}" data-folder-chip>{{ v.folder }}</a>{% if v.keep_until %} · <span data-keep-until="{{ v.keep_until.isoformat() }}">Business record, kept until {{ v.keep_until.isoformat() }}</span>{% endif %}</p>
-  {% if payments.status %}<p class="m-0" data-payment-status="{{ payments.status.value }}">{{ payments.status.value|capitalize }}{% if not payments.transactions %}: no bank transaction is linked yet. <a href="/ledger/reconcile?scope={{ d.scope_id }}">Match payments</a>{% endif %}</p>{% endif %}
-  {% for tx in payments.transactions %}<p class="m-0" data-paid-by="{{ tx.item_id }}">Paid by <a href="/ledger/transactions/{{ tx.item_id }}">{{ tx.counterparty or tx.description }}</a>, {{ tx.currency }} <span data-paid-amount>{{ money(tx.amount_minor, tx.currency) }}</span> on <span data-paid-on>{{ tx.booked.isoformat() }}</span></p>{% endfor %}
-  {% if v.successor %}<p class="m-0" data-successor="{{ v.successor.item_id }}">Superseded by <a href="/documents/{{ v.successor.item_id }}">{{ v.successor.title }}</a></p>{% endif %}
-  {% for o in v.predecessors %}<p class="m-0" data-predecessor="{{ o.item_id }}">Supersedes <a href="/documents/{{ o.item_id }}">{{ o.title }}</a></p>{% endfor %}
+  <p class="m-0"><span class="chip" data-type-chip>{{ doc_type_label(d.doc_type) }}</span> <span class="chip">{{ v.scope }}</span>{% if d.finance_candidate %} <span class="chip" data-finance>{{ t("documents.finance_candidate") }}</span>{% endif %}{% if d.review %} <span class="chip" data-review>{{ t("documents.needs_review") }}</span> <span class="muted">{{ d.review }}</span>{% endif %}</p>
+  {% if d.model %}<p class="hint m-0">{{ t("document.fields_by", model=d.model) }}</p>{% endif %}
+  <p class="m-0"><a href="/documents/{{ d.item_id }}/file" download data-download>{{ ui.icon("file-text") }}{{ d.filename }}</a> <span class="muted">{{ d.mime }}</span>{% if d.ocr_sha %} · <a href="/documents/{{ d.item_id }}/ocr" download data-ocr-download>{{ ui.icon("file-text") }}{{ t("document.with_ocr") }}</a>{% endif %}</p>
+  <p class="m-0">{{ ui.icon("folder") }}<a href="/documents?scope={{ d.scope_id }}&folder={{ d.folder_id if d.folder_id is not none else 'unsorted' }}" data-folder-chip>{{ v.folder }}</a>{% if v.keep_until %} · <span data-keep-until="{{ v.keep_until.isoformat() }}">{{ t("document.business_record", on=day(v.keep_until)) }}</span>{% endif %}</p>
+  {% if payments.status %}<p class="m-0" data-payment-status="{{ payments.status.value }}">{{ payment_label(payments.status.value)|capitalize }}{% if not payments.transactions %}{{ t("document.no_transaction") }} <a href="/ledger/reconcile?scope={{ d.scope_id }}">{{ t("document.match_payments") }}</a>{% endif %}</p>{% endif %}
+  {% for tx in payments.transactions %}<p class="m-0" data-paid-by="{{ tx.item_id }}">{% set payer %}<a href="/ledger/transactions/{{ tx.item_id }}">{{ tx.counterparty or tx.description }}</a>{% endset %}{% set paid %}<span data-paid-amount>{{ decimal(money(tx.amount_minor, tx.currency)) }}</span>{% endset %}{% set on %}<span data-paid-on>{{ day(tx.booked) }}</span>{% endset %}{{ t("document.paid_by", payer=payer, currency=tx.currency, amount=paid, on=on) }}</p>{% endfor %}
+  {% if v.successor %}<p class="m-0" data-successor="{{ v.successor.item_id }}">{% set link %}<a href="/documents/{{ v.successor.item_id }}">{{ v.successor.title }}</a>{% endset %}{{ t("document.superseded_by", link=link) }}</p>{% endif %}
+  {% for o in v.predecessors %}<p class="m-0" data-predecessor="{{ o.item_id }}">{% set link %}<a href="/documents/{{ o.item_id }}">{{ o.title }}</a>{% endset %}{{ t("document.supersedes_link", link=link) }}</p>{% endfor %}
   <form method="post" action="/documents/{{ d.item_id }}" class="vstack" data-document-edit>
     <div class="row flex-wrap items-end">
-      <label class="field-x"><span class="label-text">Type</span><select name="type" class="select w-44">{% for t in types %}<option value="{{ t }}"{% if d.doc_type == t %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
-      <label class="field-x grow"><span class="label-text">Title</span><input name="title" class="input wide" maxlength="200" required value="{{ d.title }}"></label>
+      <label class="field-x"><span class="label-text">{{ t("documents.type") }}</span><select name="type" class="select w-44">{% for kind in types %}<option value="{{ kind }}"{% if d.doc_type == kind %} selected{% endif %}>{{ doc_type_label(kind) }}</option>{% endfor %}</select></label>
+      <label class="field-x grow"><span class="label-text">{{ t("document.title_label") }}</span><input name="title" class="input wide" maxlength="200" required value="{{ d.title }}"></label>
     </div>
     <div class="row flex-wrap items-end">
-      <label class="field-x"><span class="label-text">Date</span><input name="date" type="date" class="input w-44" value="{{ d.date.isoformat() if d.date else '' }}"></label>
-      <label class="field-x grow"><span class="label-text">From</span><input name="counterparty" class="input wide" maxlength="200" value="{{ d.counterparty or '' }}"></label>
+      <label class="field-x"><span class="label-text">{{ t("document.date") }}</span><input name="date" type="date" class="input w-44" value="{{ d.date.isoformat() if d.date else '' }}"></label>
+      <label class="field-x grow"><span class="label-text">{{ t("document.from") }}</span><input name="counterparty" class="input wide" maxlength="200" value="{{ d.counterparty or '' }}"></label>
     </div>
     <div class="row flex-wrap items-end">
-      <label class="field-x"><span class="label-text">Amount</span><input name="amount" class="input w-40" inputmode="decimal" value="{{ amount(d.amount_minor) }}"></label>
-      <label class="field-x"><span class="label-text">Currency</span><input name="currency" class="input w-24" maxlength="3" value="{{ d.currency or '' }}"></label>
-      <label class="field-x"><span class="label-text">Ends (contracts)</span><input name="end_date" type="date" class="input w-44" value="{{ d.end_date.isoformat() if d.end_date else '' }}"></label>
+      <label class="field-x"><span class="label-text">{{ t("document.amount") }}</span><input name="amount" class="input w-40" inputmode="decimal" value="{{ amount_text(d.amount_minor) }}"></label>
+      <label class="field-x"><span class="label-text">{{ t("document.currency") }}</span><input name="currency" class="input w-24" maxlength="3" value="{{ d.currency or '' }}"></label>
+      <label class="field-x"><span class="label-text">{{ t("document.ends") }}</span><input name="end_date" type="date" class="input w-44" value="{{ d.end_date.isoformat() if d.end_date else '' }}"></label>
     </div>
-    <div class="row"><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
+    <div class="row"><button type="submit" class="btn btn-primary btn-sm">{{ t("common.save") }}</button></div>
   </form>
 </div></section>
 {% include "_vat_document.html" %}
 <section class="panel"><div class="panel-body vstack">
   <form method="post" action="/documents/{{ d.item_id }}/folder" class="row items-end" data-document-move>
-    <label class="field-x"><span class="label-text">Folder</span><select name="folder" class="select w-60"><option value="">Unsorted</option>{% for f in v.folders %}<option value="{{ f.id }}"{% if d.folder_id == f.id %} selected{% endif %}>{{ f.path }}</option>{% endfor %}</select></label>
-    <button type="submit" class="btn btn-sm">Move</button>
+    <label class="field-x"><span class="label-text">{{ t("document.folder") }}</span><select name="folder" class="select w-60"><option value="">{{ t("documents.unsorted") }}</option>{% for f in v.folders %}<option value="{{ f.id }}"{% if d.folder_id == f.id %} selected{% endif %}>{{ f.path }}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn btn-sm">{{ t("documents.move") }}</button>
   </form>
   <form method="post" action="/documents/{{ d.item_id }}/supersedes" class="row items-end" data-document-supersedes>
-    <label class="field-x"><span class="label-text">Supersedes</span><select name="supersedes" class="select w-60"><option value="">(nothing)</option>{% for o in v.others %}<option value="{{ o.item_id }}"{% if o in v.predecessors %} selected{% endif %}>{{ o.title }}{% if o.date %} ({{ o.date.isoformat() }}){% endif %}</option>{% endfor %}</select></label>
-    <button type="submit" class="btn btn-sm">Save</button>
+    <label class="field-x"><span class="label-text">{{ t("document.supersedes") }}</span><select name="supersedes" class="select w-60"><option value="">{{ t("document.nothing") }}</option>{% for o in v.others %}<option value="{{ o.item_id }}"{% if o in v.predecessors %} selected{% endif %}>{{ o.title }}{% if o.date %} ({{ day(o.date) }}){% endif %}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn btn-sm">{{ t("common.save") }}</button>
   </form>
   <form method="post" action="/documents/{{ d.item_id }}/remove" data-document-remove>
-    <button type="submit" class="btn btn-sm">{{ ui.icon("trash-2") }}Remove</button>
-    <span class="hint">{% if v.keep_until %}Business records stay until {{ v.keep_until.isoformat() }}.{% else %}You can undo this from the action log.{% endif %}</span>
+    <button type="submit" class="btn btn-sm">{{ ui.icon("trash-2") }}{{ t("common.remove") }}</button>
+    <span class="hint">{% if v.keep_until %}{{ t("document.records_stay", on=day(v.keep_until)) }}{% else %}{{ t("document.undo_hint") }}{% endif %}</span>
   </form>
 </div></section>
-<details class="tech" data-testid="source" open><summary>Where it came from</summary><div class="tech-body">
-  <span>Filed from</span><span>{% if v.source %}{% if v.source.kind == "mail" %}<a href="/mail/{{ v.source.id }}" data-source-link>{{ v.source.title or "(no subject)" }}</a>{% elif v.source.kind == "inbox_file" %}<a href="/inbox#file-{{ v.source.id }}" data-source-link>{{ v.source.title }}</a> (file inbox){% else %}<a href="/items/{{ v.source.id }}" data-source-link>{{ v.source.title }}</a>{% endif %} ({{ v.source_scope }}){% else %}removed{% endif %}</span>
-  <span>Filed</span><span>{{ when(d.created_at) }}</span>
-  <span>Size</span><span>{{ d.size }} bytes</span>
+<details class="tech" data-testid="source" open><summary>{{ t("document.source") }}</summary><div class="tech-body">
+  <span>{{ t("document.filed_from") }}</span><span>{% if v.source %}{% if v.source.kind == "mail" %}<a href="/mail/{{ v.source.id }}" data-source-link>{{ v.source.title or t("document.no_subject") }}</a>{% elif v.source.kind == "inbox_file" %}<a href="/inbox#file-{{ v.source.id }}" data-source-link>{{ v.source.title }}</a> {{ t("document.from_inbox") }}{% else %}<a href="/items/{{ v.source.id }}" data-source-link>{{ v.source.title }}</a>{% endif %} ({{ v.source_scope }}){% else %}{{ t("document.removed") }}{% endif %}</span>
+  <span>{{ t("document.filed") }}</span><span>{{ when(d.created_at) }}</span>
+  <span>{{ t("document.size") }}</span><span>{{ t("document.bytes", n=d.size) }}</span>
 </div></details>
 </div>
 {% endblock %}

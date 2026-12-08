@@ -199,6 +199,8 @@ class EvalResult:
     schema_valid_pm: int
     median_latency_ms: int
     at: datetime
+    accuracy_by_language: tuple[tuple[str, int], ...] = ()
+    """Accuracy per language (``en``, ``nl``) when the eval set has cases in both (LNG-004.b)."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -8,6 +8,7 @@ from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.i18n import L, text
 from autodo.archive import ActionRefused as DocumentRefused
 from autodo.core.archive.fields import DOC_TYPES, FieldRejected, amount_text, signed_minor
 from autodo.core.assistant.tools import InvalidInput
@@ -26,6 +27,30 @@ OPEN = "open"
 VAT_ROWS = 4
 UNSORTED_KEY = "unsorted"
 _STATES = {"done": TodoState.DONE, "open": TodoState.OPEN, "dismiss": TodoState.DISMISSED}
+DOC_TYPE_LABELS = {
+    "invoice": L("documents.type.invoice"),
+    "receipt": L("documents.type.receipt"),
+    "contract": L("documents.type.contract"),
+    "statement": L("documents.type.statement"),
+    "policy": L("documents.type.policy"),
+    "letter": L("documents.type.letter"),
+    "other": L("documents.type.other"),
+}
+PAYMENT_LABELS = {
+    Status.OPEN.value: L("documents.payment.open"),
+    Status.PARTLY_PAID.value: L("documents.payment.partly_paid"),
+    Status.PAID.value: L("documents.payment.paid"),
+}
+
+
+def doc_type_label(doc_type: str) -> str:
+    """A document type (``invoice``) in the instance language."""
+    return str(DOC_TYPE_LABELS.get(doc_type, doc_type))
+
+
+def payment_label(status: str) -> str:
+    """A payment status (``partly paid``) in the instance language."""
+    return str(PAYMENT_LABELS.get(status, status))
 
 
 def routes(app: FastAPI, web: Web) -> None:
@@ -74,7 +99,7 @@ def routes(app: FastAPI, web: Web) -> None:
         client = request.client.host if request.client else None
         found = instance.calendar.fetch(token, client, base(request))
         if found is None:
-            return PlainTextResponse("Not found", 404)
+            return PlainTextResponse("Not found", 404)  # text-ok
         return Response(found, media_type="text/calendar; charset=utf-8")
 
     @app.get("/todos.ics")
@@ -126,7 +151,7 @@ def routes(app: FastAPI, web: Web) -> None:
         every: Annotated[str, Form()] = "",
     ) -> Response:
         if not scope_id.isdigit():
-            return todos_page(request, who, None, 400, message="Choose an area.")
+            return todos_page(request, who, None, 400, message=text("todos.choose_area"))
         try:
             item_id = instance.todos.add(
                 who.user_name, int(scope_id), title, due, notes, lead_days, repeat, every
@@ -151,7 +176,9 @@ def routes(app: FastAPI, web: Web) -> None:
             view = instance.todos.view(item_id)
         except TodoRefused:
             raise StarletteHTTPException(404) from None
-        return web.render(request, "todo.html", code, viewer=who, v=view, **values)
+        return web.render(
+            request, "todo.html", code, viewer=who, v=view, doc_type_label=doc_type_label, **values
+        )
 
     @app.get("/todos/{raw}")
     def todo(  # pyright: ignore[reportUnusedFunction]
@@ -176,7 +203,7 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.todos.edit(who.user_name, item_id, title, due, notes, lead_days, repeat, every)
         except TodoRefused as exc:
             return todo_page(request, who, item_id, 400, message=sentence(str(exc)))
-        return todo_page(request, who, item_id, notice="Saved.")
+        return todo_page(request, who, item_id, notice=text("common.saved"))
 
     @app.post("/todos/{raw}/state")
     def todo_state(  # pyright: ignore[reportUnusedFunction]
@@ -193,8 +220,8 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.todos.set_state(who.user_name, item_id, state)
         except TodoRefused as exc:
             return todo_page(request, who, item_id, 400, message=sentence(str(exc)))
-        words = {TodoState.DONE: "Marked done.", TodoState.OPEN: "Reopened."}
-        return todo_page(request, who, item_id, notice=words.get(state, "Dismissed."))
+        words = {TodoState.DONE: text("todo.marked_done"), TodoState.OPEN: text("todo.reopened")}
+        return todo_page(request, who, item_id, notice=words.get(state, text("todo.dismissed")))
 
     # ── documents (ARC-005, ARC-006, ARC-008, ARC-011, ARC-012) ─────────────
     def documents_page(
@@ -246,7 +273,9 @@ def routes(app: FastAPI, web: Web) -> None:
             show_superseded=superseded == "1",
             chosen=type if (finance or unpaid or doc_type) else "",
             types=DOC_TYPES,
-            amount=amount_text,
+            amount_text=amount_text,
+            doc_type_label=doc_type_label,
+            payment_label=payment_label,
             **values,
         )
 
@@ -307,7 +336,9 @@ def routes(app: FastAPI, web: Web) -> None:
             viewer=who,
             v=view,
             types=DOC_TYPES,
-            amount=amount_text,
+            amount_text=amount_text,
+            doc_type_label=doc_type_label,
+            payment_label=payment_label,
             money=to_text,
             payments=instance.reconciliation.payments(view.document),
             vat=instance.vat.document_vat(view.document),
@@ -351,7 +382,7 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.archive.set_fields(who.user_name, item_id, form)
         except DocumentRefused as exc:
             return document_page(request, who, item_id, 400, message=sentence(str(exc)))
-        return document_page(request, who, item_id, notice="Saved.")
+        return document_page(request, who, item_id, notice=text("common.saved"))
 
     @app.post("/documents/{raw}/vat")
     async def edit_vat(  # pyright: ignore[reportUnusedFunction]
@@ -377,7 +408,7 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.vat.edit(who.user_name, item_id, str(form.get("direction") or ""), lines)
         except (ValueError, DocumentRefused, VatRefused, FieldRejected) as exc:
             return document_page(request, who, item_id, 400, message=sentence(str(exc)))
-        return document_page(request, who, item_id, notice="VAT lines saved.")
+        return document_page(request, who, item_id, notice=text("document.vat_saved"))
 
     @app.post("/documents/{raw}/{verb}")
     def change_document(  # pyright: ignore[reportUnusedFunction]
@@ -393,10 +424,10 @@ def routes(app: FastAPI, web: Web) -> None:
         try:
             if verb == "folder":
                 archive.move(who.user_name, item_id, scope_filter(folder))
-                notice = "Moved."
+                notice = text("document.moved")
             elif verb == "supersedes":
                 archive.set_supersedes(who.user_name, item_id, scope_filter(supersedes))
-                notice = "Saved."
+                notice = text("common.saved")
             elif verb == "remove":
                 found = archive.document(item_id)
                 archive.remove(who.user_name, item_id)

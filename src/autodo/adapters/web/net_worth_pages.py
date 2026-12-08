@@ -10,11 +10,16 @@ from fastapi.responses import RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.i18n import L, text
 from autodo.core.net_worth import KINDS
 from autodo.net_worth import NetWorthRejected, money
 from autodo.scopes import ActionRefused as ScopeRefused
 
-KIND_LABELS = {"asset": "Asset", "liability": "Liability (what you owe)", "pension": "Pension"}
+KIND_LABELS = {
+    "asset": L("net_worth.kind.asset"),
+    "liability": L("net_worth.kind.liability"),
+    "pension": L("net_worth.kind.pension"),
+}
 
 
 def routes(app: FastAPI, web: Web) -> None:
@@ -75,7 +80,9 @@ def routes(app: FastAPI, web: Web) -> None:
         scope_id: Annotated[str, Form()] = "",
     ) -> Response:
         if not scope_id.isdigit():
-            return overview_page(request, who, "", "", 400, message="Choose an area.")
+            return overview_page(
+                request, who, "", "", 400, message=text("net_worth.choose_area_message")
+            )
         try:
             made = instance.net_worth.add_holding(
                 who.user_name, int(scope_id), name, kind, currency

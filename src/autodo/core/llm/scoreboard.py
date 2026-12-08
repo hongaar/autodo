@@ -26,6 +26,8 @@ class ScoreRow:
     cost_month_micro: int
     eval_accuracy_pm: int | None
     eval_at: datetime | None
+    eval_by_language: tuple[tuple[str, int], ...] = ()
+    """Eval accuracy per language when the set has cases in both (LNG-004.b)."""
     agreements: int = 0
     outcomes: int = 0
     """User feedback on accepted answers: ``agree`` outcomes of all outcomes (MSC-006)."""
@@ -98,6 +100,7 @@ def score_rows(
                 judgements=len(ratings),
                 cost_month_micro=sum(a.cost_micro for a in mine if a.at >= month_start),
                 eval_accuracy_pm=None if result is None else result.accuracy_pm,
+                eval_by_language=() if result is None else result.accuracy_by_language,
                 eval_at=None if result is None else result.at,
                 agreements=agreed,
                 outcomes=voted,

@@ -1,17 +1,17 @@
 <article class="sheet">
-  <h2>autodo recovery sheet</h2>
+  <h2>{{ t("sheet.heading") }}</h2>
   <dl>
-    <dt>Instance</dt><dd class="sheet-instance">{{ sheet.instance_name }}</dd>
-    <dt>Vault</dt><dd class="sheet-vault" data-testid="sheet-vault"><code>{{ sheet.vault_id }}</code></dd>
-    <dt>Created</dt><dd class="sheet-date">{{ sheet.created }}</dd>
+    <dt>{{ t("sheet.instance") }}</dt><dd class="sheet-instance">{{ sheet.instance_name }}</dd>
+    <dt>{{ t("sheet.vault") }}</dt><dd class="sheet-vault" data-testid="sheet-vault"><code>{{ sheet.vault_id }}</code></dd>
+    <dt>{{ t("sheet.created") }}</dt><dd class="sheet-date">{{ day(sheet.created) }}</dd>
   </dl>
-  <p>Recovery key:</p>
+  <p>{{ t("sheet.recovery_key") }}</p>
   <p class="recovery-key">{% for group in sheet.groups %}<code class="group" data-testid="key-group">{{ group }}</code>{% if not loop.last %} - {% endif %}{% endfor %}</p>
-  <h3>To restore from cloud storage</h3>
+  <h3>{{ t("sheet.restore_heading") }}</h3>
   <ol class="restore-steps">
-    <li>Install autodo on a computer, open it and enter the setup token from the container log.</li>
-    <li>Choose to use the data in your cloud storage, sign in to it, and enter this recovery key.</li>
-    <li>Log in with your usual password. If you forgot it, use this key on the login page.</li>
+    <li>{{ t("sheet.restore_install") }}</li>
+    <li>{{ t("sheet.restore_choose") }}</li>
+    <li>{{ t("sheet.restore_log_in") }}</li>
   </ol>
-  <p class="muted">Keep this sheet somewhere safe and offline. Anyone with this key and your cloud storage copy can read your data.</p>
+  <p class="muted">{{ t("sheet.keep_safe") }}</p>
 </article>

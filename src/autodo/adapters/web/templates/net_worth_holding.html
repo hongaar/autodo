@@ -1,39 +1,39 @@
 {% extends "base.html" %}
 {% block title %}{{ h.name }}{% endblock %}
-{% block crumbs %}{{ ui.crumbs([("Net worth", "/net-worth")]) }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("net_worth.title"), "/net-worth")]) }}{% endblock %}
 {% block content %}
 <div class="vstack max-w-4xl" data-holding="{{ h.id }}">
-<p class="m-0"><span class="chip">{{ area }}</span> <span data-kind>{{ kind_label }}</span> in {{ h.currency }} · added by {{ h.created_by.removeprefix("user:") }}</p>
+{% set kind %}<span data-kind>{{ kind_label }}</span>{% endset %}<p class="m-0"><span class="chip">{{ area }}</span> {{ t("net_worth_holding.summary", kind=kind, currency=h.currency, user=h.created_by.removeprefix("user:")) }}</p>
 <section class="panel" id="record"><div class="panel-body vstack">
-  <h2 class="section-title">{{ "Record the pension" if h.kind == "pension" else "Record a value" }}</h2>
+  <h2 class="section-title">{% if h.kind == "pension" %}{{ t("net_worth_holding.record_pension") }}{% else %}{{ t("net_worth_holding.record_value") }}{% endif %}</h2>
   <form method="post" action="/net-worth/holdings/{{ h.id }}" class="row items-end flex-wrap" data-record-value>
-    <label class="field-x"><span class="label-text">On</span><input name="on" type="date" class="input w-44" value="{{ today }}" required></label>
+    <label class="field-x"><span class="label-text">{{ t("net_worth.on") }}</span><input name="on" type="date" class="input w-44" value="{{ today }}" required></label>
     {% if h.kind == "pension" %}
-    <label class="field-x"><span class="label-text">Yearly payout ({{ h.currency }})</span><input name="payout" class="input w-44" inputmode="decimal" required></label>
-    <label class="field-x"><span class="label-text">Payout starts</span><input name="payout_from" type="date" class="input w-44" required></label>
-    <label class="field-x"><span class="label-text">Capital so far ({{ h.currency }}, optional)</span><input name="amount" class="input w-44" inputmode="decimal"></label>
+    <label class="field-x"><span class="label-text">{{ t("net_worth_holding.yearly_payout", currency=h.currency) }}</span><input name="payout" class="input w-44" inputmode="decimal" required></label>
+    <label class="field-x"><span class="label-text">{{ t("net_worth_holding.payout_starts") }}</span><input name="payout_from" type="date" class="input w-44" required></label>
+    <label class="field-x"><span class="label-text">{{ t("net_worth_holding.capital_so_far", currency=h.currency) }}</span><input name="amount" class="input w-44" inputmode="decimal"></label>
     {% else %}
-    <label class="field-x"><span class="label-text">{{ "Amount owed" if h.kind == "liability" else "Value" }} ({{ h.currency }})</span><input name="amount" class="input w-44" inputmode="decimal" required></label>
+    <label class="field-x"><span class="label-text">{% if h.kind == "liability" %}{{ t("net_worth_holding.amount_owed", currency=h.currency) }}{% else %}{{ t("net_worth_holding.value", currency=h.currency) }}{% endif %}</span><input name="amount" class="input w-44" inputmode="decimal" required></label>
     {% endif %}
-    <label class="field-x grow"><span class="label-text">Note</span><input name="note" class="input wide" maxlength="500"></label>
-    {% if choices %}<label class="field-x"><span class="label-text">From document</span><select name="document" class="select w-60"><option value="">None</option>{% for id, title in choices %}<option value="{{ id }}">{{ title }}</option>{% endfor %}</select></label>{% endif %}
-    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}Record</button>
+    <label class="field-x grow"><span class="label-text">{{ t("net_worth_holding.note") }}</span><input name="note" class="input wide" maxlength="500"></label>
+    {% if choices %}<label class="field-x"><span class="label-text">{{ t("net_worth_holding.from_document") }}</span><select name="document" class="select w-60"><option value="">{{ t("net_worth_holding.no_document") }}</option>{% for id, title in choices %}<option value="{{ id }}">{{ title }}</option>{% endfor %}</select></label>{% endif %}
+    <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("net_worth_holding.record") }}</button>
   </form>
-  <p class="hint m-0">A value is never changed: to correct one, record a new value on the same date. To take one out, undo it in what was done.</p>
+  <p class="hint m-0">{{ t("net_worth_holding.hint") }}</p>
 </div></section>
 <section class="panel"><div class="panel-body vstack">
-  <h2 class="section-title">Values</h2>
+  <h2 class="section-title">{{ t("net_worth_holding.values") }}</h2>
   {% if view.valuations %}
   <ul class="rows">
     {% for v in view.valuations %}
     <li class="document-row" data-valuation="{{ v.id }}"><div class="row-main">
-      <span class="row-title">{{ v.on.isoformat() }} · {% if h.kind == "pension" %}<span data-payout>{{ h.currency }} {{ money(v.payout_minor, h.currency) }}</span> a year from {{ v.payout_from.isoformat() }}{% if v.amount_minor is not none %} · capital <span data-capital>{{ h.currency }} {{ money(v.amount_minor, h.currency) }}</span>{% endif %}{% else %}<span data-value>{{ h.currency }} {{ money(v.amount_minor, h.currency) }}</span>{% endif %}</span>
-      <span class="row-meta">recorded by <span data-recorded-by>{{ v.recorded_by }}</span> on <span data-recorded-at>{{ when(v.recorded_at) }}</span>{% if v.note %} · <span data-note>{{ v.note }}</span>{% endif %}{% if v.document_id is not none %} · from {% if v.document_id in view.documents %}<a href="/documents/{{ v.document_id }}" data-document-link>{{ view.documents[v.document_id] }}</a>{% else %}a removed document{% endif %}{% endif %}</span>
+      <span class="row-title">{{ day(v.on) }} · {% if h.kind == "pension" %}{% set payout %}<span data-payout>{{ amount(v.payout_minor, h.currency) }}</span>{% endset %}{{ t("net_worth.payout", payout=payout, on=day(v.payout_from)) }}{% if v.amount_minor is not none %}{% set capital %}<span data-capital>{{ amount(v.amount_minor, h.currency) }}</span>{% endset %}{{ t("net_worth.capital", capital=capital) }}{% endif %}{% else %}<span data-value>{{ amount(v.amount_minor, h.currency) }}</span>{% endif %}</span>
+      {% set by %}<span data-recorded-by>{{ v.recorded_by }}</span>{% endset %}{% set at %}<span data-recorded-at>{{ when(v.recorded_at) }}</span>{% endset %}<span class="row-meta">{{ t("net_worth_holding.recorded", user=by, at=at) }}{% if v.note %} · <span data-note>{{ v.note }}</span>{% endif %}{% if v.document_id is not none %} · {% if v.document_id in view.documents %}{% set link %}<a href="/documents/{{ v.document_id }}" data-document-link>{{ view.documents[v.document_id] }}</a>{% endset %}{{ t("net_worth_holding.from_link", link=link) }}{% else %}{{ t("net_worth_holding.from_removed") }}{% endif %}{% endif %}</span>
     </div></li>
     {% endfor %}
   </ul>
   {% else %}
-  <p class="muted m-0" data-testid="nothing">No values yet.</p>
+  <p class="muted m-0" data-testid="nothing">{{ t("net_worth_holding.no_values") }}</p>
   {% endif %}
 </div></section>
 </div>

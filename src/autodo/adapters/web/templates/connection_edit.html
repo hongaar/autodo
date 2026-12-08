@@ -1,23 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Edit {{ c.name }}{% endblock %}
-{% block crumbs %}{{ ui.crumbs([("Settings", "/settings"), ("AI models", "/connections")]) }}{% endblock %}
+{% block title %}{{ t("mailbox_edit.title", name=c.name) }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("settings_home.title"), "/settings"), (t("connections.title"), "/connections")]) }}{% endblock %}
 {% block content %}
 <section class="panel max-w-3xl"><div class="panel-body">
 <form method="post" action="/connections/{{ c.id }}" class="edit-connection vstack">
-  <label class="field-x"><span class="label-text">Name</span><input name="name" class="input" value="{{ c.name }}" required></label>
+  <label class="field-x"><span class="label-text">{{ t("mailboxes.name") }}</span><input name="name" class="input" value="{{ c.name }}" required></label>
   {% call ui.field("model", "edit-model") %}<input id="edit-model" name="model" class="input" value="{{ c.model }}" required>{% endcall %}
   {% call ui.field("model_class", "edit-class") %}<select id="edit-class" name="model_class" class="select w-72">{% for k in classes %}<option value="{{ k }}"{% if c.model_class.value == k %} selected{% endif %}>{{ class_label(k) }}</option>{% endfor %}</select>{% endcall %}
   {% call ui.field("api_key", "edit-key", hint="") %}
-  <input id="edit-key" name="api_key" type="password" autocomplete="off" class="input" placeholder="{% if c.api_key %}Leave empty to keep the saved key{% else %}No key saved{% endif %}">
-  <p class="hint m-0 key-state">{% if c.api_key %}A key is set. Leave the field empty to keep it.{% else %}No key is set.{% endif %}</p>
+  <input id="edit-key" name="api_key" type="password" autocomplete="off" class="input" placeholder="{% if c.api_key %}{{ t("connection_edit.key_placeholder") }}{% else %}{{ t("connection_edit.no_key_saved") }}{% endif %}">
+  <p class="hint m-0 key-state">{% if c.api_key %}{{ t("connection_edit.key_set") }}{% else %}{{ t("connection_edit.no_key") }}{% endif %}</p>
   {% endcall %}
-  {% call ui.advanced(note="address, protocol and prices") %}
+  {% call ui.advanced(note=t("connection_edit.advanced")) %}
     {% call ui.field("base_url", "edit-url") %}<input id="edit-url" name="base_url" class="input" value="{{ c.base_url }}" required>{% endcall %}
-    <label class="field-x"><span class="label-text">Protocol</span><select name="kind" class="select w-60">{% for k in kinds %}<option value="{{ k }}"{% if c.kind == k %} selected{% endif %}>{{ {"openai_compatible": "OpenAI-compatible", "anthropic": "Anthropic"}.get(k, k) }}</option>{% endfor %}</select></label>
-    {% call ui.field("prices", "edit-price-in", label="Price per million tokens sent (" ~ currency ~ ")") %}<input id="edit-price-in" name="price_in" class="input w-40" value="{{ price(c.price_in_micro) }}">{% endcall %}
-    <label class="field-x"><span class="label-text">Price per million tokens received ({{ currency }})</span><input name="price_out" class="input w-40" value="{{ price(c.price_out_micro) }}"></label>
+    <label class="field-x"><span class="label-text">{{ t("connections.protocol") }}</span><select name="kind" class="select w-60">{% for k in kinds %}<option value="{{ k }}"{% if c.kind == k %} selected{% endif %}>{{ {"openai_compatible": t("connections.openai_compatible"), "anthropic": t("connections.anthropic")}.get(k, k) }}</option>{% endfor %}</select></label>
+    {% call ui.field("prices", "edit-price-in", label=t("connections.price_in", currency=currency)) %}<input id="edit-price-in" name="price_in" class="input w-40" value="{{ price(c.price_in_micro) }}">{% endcall %}
+    <label class="field-x"><span class="label-text">{{ t("connections.price_out", currency=currency) }}</span><input name="price_out" class="input w-40" value="{{ price(c.price_out_micro) }}"></label>
   {% endcall %}
-  <div class="row"><button type="submit" class="btn btn-primary">Save</button><a class="btn btn-ghost" href="/connections">Cancel</a></div>
+  <div class="row"><button type="submit" class="btn btn-primary">{{ t("common.save") }}</button><a class="btn btn-ghost" href="/connections">{{ t("common.cancel") }}</a></div>
 </form>
 </div></section>
 {% endblock %}

@@ -1,52 +1,53 @@
 {% extends "base.html" %}
 {% block title %}{{ view.description[:1]|upper ~ view.description[1:] }}{% endblock %}
-{% block crumbs %}{{ ui.crumbs([("Assistant", "/assistant"), ("What the assistant did", "/actions")]) }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("assistant.title"), "/assistant"), (t("assistant.did_row"), "/actions")]) }}{% endblock %}
+{% macro code(x) %}<code>{{ x }}</code>{% endmacro %}
 {% block content %}
 <div class="vstack">
 <section class="panel"><div class="panel-body">
 <dl class="action facts-list" data-action="{{ a.id }}" data-state="{{ a.state.value }}">
-  <dt>What</dt><dd>{{ tool_label(a.tool) }} <span class="muted">({{ effect_label(a.effect)|lower }})</span></dd>
-  <dt>Area</dt><dd class="scope">{{ view.scope }}</dd>
-  <dt>State</dt><dd class="state">{{ state_label(a.state) }}{% if a.edited %} <span class="tag chip">changed before approval</span>{% endif %}</dd>
-  <dt>Allowed as</dt><dd>{{ level_label(a.level) }}</dd>
-  <dt>Who</dt><dd>{{ actor_label(a.actor) }}, {{ when(a.created_at) }}</dd>
-  {% if a.decided_by %}<dt>Decided</dt><dd>{{ actor_label(a.decided_by) }}{% if a.decided_at %}, {{ when(a.decided_at) }}{% endif %}{% if a.note %}: {{ a.note }}{% endif %}</dd>{% endif %}
-  {% if a.undone_by %}<dt>Undone</dt><dd>{{ actor_label(a.undone_by) }}{% if a.undone_at %}, {{ when(a.undone_at) }}{% endif %}</dd>{% endif %}
-  {% if item %}<dt>About</dt><dd><a href="/items/{{ item.id }}">{{ item.title }}</a></dd>{% endif %}
-  {% if a.error %}<dt>Problem</dt><dd class="error field-error">{{ a.error }}</dd>{% endif %}
+  <dt>{{ t("action.what") }}</dt><dd>{{ tool_label(a.tool) }} <span class="muted">({{ effect_label(a.effect)|lower }})</span></dd>
+  <dt>{{ t("action.area") }}</dt><dd class="scope">{{ view.scope }}</dd>
+  <dt>{{ t("action.state") }}</dt><dd class="state">{{ state_label(a.state) }}{% if a.edited %} <span class="tag chip">{{ t("action.edited") }}</span>{% endif %}</dd>
+  <dt>{{ t("action.level") }}</dt><dd>{{ level_label(a.level) }}</dd>
+  <dt>{{ t("action.who") }}</dt><dd>{{ actor_label(a.actor) }}, {{ when(a.created_at) }}</dd>
+  {% if a.decided_by %}<dt>{{ t("action.decided") }}</dt><dd>{{ actor_label(a.decided_by) }}{% if a.decided_at %}, {{ when(a.decided_at) }}{% endif %}{% if a.note %}: {{ a.note }}{% endif %}</dd>{% endif %}
+  {% if a.undone_by %}<dt>{{ t("action.undone") }}</dt><dd>{{ actor_label(a.undone_by) }}{% if a.undone_at %}, {{ when(a.undone_at) }}{% endif %}</dd>{% endif %}
+  {% if item %}<dt>{{ t("action.about") }}</dt><dd><a href="/items/{{ item.id }}">{{ item.title }}</a></dd>{% endif %}
+  {% if a.error %}<dt>{{ t("action.problem") }}</dt><dd class="error field-error">{{ a.error }}</dd>{% endif %}
 </dl>
 {% if a.state.value in ("proposed", "stale") %}
 <div class="vstack">
-  {% if stale %}<p class="stale m-0">{{ ui.status("warn", "Out of date") }} {{ stale }}. It can only be rejected.</p>{% endif %}
+  {% if stale %}<p class="stale m-0">{{ ui.status("warn", t("action.out_of_date")) }} {{ stale }}. {{ t("action.only_reject") }}</p>{% endif %}
   {{ ui.decide(a, can_approve=not stale) }}
 </div>
 {% elif view.undoable %}
-<form method="post" action="/actions/{{ a.id }}/undo" class="undo"><button type="submit" class="btn btn-sm">{{ ui.icon("undo-2") }}Undo</button></form>
+<form method="post" action="/actions/{{ a.id }}/undo" class="undo"><button type="submit" class="btn btn-sm">{{ ui.icon("undo-2") }}{{ t("common.undo") }}</button></form>
 {% endif %}
 </div></section>
 
 <section class="why panel"><div class="panel-body">
-  <h2 class="section-title">Why?</h2>
-  <p class="reason m-0">{{ a.reason or "No reason given." }}</p>
-  <h3 class="m-0 text-sm font-semibold">What it looked at</h3>
-  {% if context %}<ul class="context m-0 list-disc space-y-1 pl-5">{% for c in context %}<li><a href="/items/{{ c.id }}">{{ c.title }}</a> <span class="muted">{{ c.kind }}</span></li>{% endfor %}</ul>{% else %}<p class="muted m-0">Nothing else.</p>{% endif %}
-  <details class="tech" data-testid="tech"><summary>Technical details</summary><div class="vstack pt-2">
-  <p class="m-0 text-sm">Tool <code>{{ a.tool }}</code>, effect <code>{{ a.effect }}</code>, level <code>{{ a.level }}</code>, state <code>{{ a.state.value }}</code>.</p>
-  <h3 class="m-0 text-sm font-semibold">Inputs</h3>
+  <h2 class="section-title">{{ t("action.why") }}</h2>
+  <p class="reason m-0">{{ a.reason or t("action.no_reason") }}</p>
+  <h3 class="m-0 text-sm font-semibold">{{ t("action.looked_at") }}</h3>
+  {% if context %}<ul class="context m-0 list-disc space-y-1 pl-5">{% for c in context %}<li><a href="/items/{{ c.id }}">{{ c.title }}</a> <span class="muted">{{ c.kind }}</span></li>{% endfor %}</ul>{% else %}<p class="muted m-0">{{ t("action.nothing_else") }}</p>{% endif %}
+  <details class="tech" data-testid="tech"><summary>{{ t("action.tech") }}</summary><div class="vstack pt-2">
+  <p class="m-0 text-sm">{{ t("action.tech_line", tool=code(a.tool), effect=code(a.effect), level=code(a.level), state=code(a.state.value)) }}</p>
+  <h3 class="m-0 text-sm font-semibold">{{ t("action.inputs") }}</h3>
   <pre class="inputs whitespace-pre-wrap text-sm m-0">{{ inputs }}</pre>
-  {% if proposed %}<h3 class="m-0 text-sm font-semibold">Inputs as suggested</h3><pre class="proposed-inputs whitespace-pre-wrap text-sm m-0">{{ proposed }}</pre>{% endif %}
-  {% if result %}<h3 class="m-0 text-sm font-semibold">Result</h3><pre class="result whitespace-pre-wrap text-sm m-0">{{ result }}</pre>{% endif %}
-  <h3 class="m-0 text-sm font-semibold">AI requests</h3>
+  {% if proposed %}<h3 class="m-0 text-sm font-semibold">{{ t("action.proposed_inputs") }}</h3><pre class="proposed-inputs whitespace-pre-wrap text-sm m-0">{{ proposed }}</pre>{% endif %}
+  {% if result %}<h3 class="m-0 text-sm font-semibold">{{ t("action.result") }}</h3><pre class="result whitespace-pre-wrap text-sm m-0">{{ result }}</pre>{% endif %}
+  <h3 class="m-0 text-sm font-semibold">{{ t("action.ai_requests") }}</h3>
   {% if attempts %}
   <div class="table-wrap" tabindex="0"><table class="table-x calls">
-    <thead><tr><th>AI task</th><th>Model</th><th>Kind</th><th>Outcome</th><th>How sure</th></tr></thead>
+    <thead><tr><th>{{ t("action.ai_task") }}</th><th>{{ t("action.model") }}</th><th>{{ t("action.kind") }}</th><th>{{ t("action.outcome") }}</th><th>{{ t("action.how_sure") }}</th></tr></thead>
     <tbody>
-    {% for t in attempts %}
-    <tr class="call" data-workload="{{ t.workload }}" data-connection="{{ t.connection_name }}"><td>{{ t.workload }}</td><td>{{ t.connection_name }} <span class="muted">{{ t.model }}</span></td><td>{{ class_label(t.model_class) }}</td><td>{{ t.outcome }}{% if t.escalated %}, passed on{% endif %}</td><td>{{ ratio(t.confidence_pm) }}</td></tr>
+    {% for att in attempts %}
+    <tr class="call" data-workload="{{ att.workload }}" data-connection="{{ att.connection_name }}"><td>{{ att.workload }}</td><td>{{ att.connection_name }} <span class="muted">{{ att.model }}</span></td><td>{{ class_label(att.model_class) }}</td><td>{{ att.outcome }}{% if att.escalated %}{{ t("action.passed_on") }}{% endif %}</td><td>{{ number(ratio(att.confidence_pm)) }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>
-  {% else %}<p class="muted m-0">No AI was asked for this.</p>{% endif %}
+  {% else %}<p class="muted m-0">{{ t("action.no_ai") }}</p>{% endif %}
   </div></details>
 </div></section>
 </div>

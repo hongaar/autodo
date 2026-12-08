@@ -7,21 +7,34 @@ The connection rules (CON) still apply to what a preset fills in.
 
 from dataclasses import dataclass
 
+from autodo.adapters.web.i18n import L
 from autodo.core.hostservices import BRIDGE, LM_STUDIO, OLLAMA, HostService
 
 
 @dataclass(frozen=True, slots=True)
 class Preset:
     key: str
-    title: str
-    description: str
+    title_text: L
+    description_text: L
     kind: str = "openai_compatible"
     base_url: str = ""
     model_class: str = ""  # fixed for presets that run on this computer
     needs_key: bool = False
-    model_hint: str = ""
+    model_hint_text: L | None = None
     service: HostService | None = None
     """A service on this computer: its host is found when the preset is chosen (CON-013)."""
+
+    @property
+    def title(self) -> str:
+        return str(self.title_text)
+
+    @property
+    def description(self) -> str:
+        return str(self.description_text)
+
+    @property
+    def model_hint(self) -> str:
+        return str(self.model_hint_text) if self.model_hint_text is not None else ""
 
     def url_for(self, host: str) -> str:
         """The base address with ``host`` for a service on this computer."""
@@ -34,43 +47,43 @@ OTHER = "other"
 PRESETS: tuple[Preset, ...] = (
     Preset(
         "ollama",
-        "Ollama on this computer",
-        "Free and private: the AI runs on this computer. Install Ollama first.",
+        L("presets.ollama.title"),
+        L("presets.ollama.description"),
         base_url="http://host.containers.internal:11434/v1",
         model_class="local",
-        model_hint="As Ollama lists it, for example llama3.2.",
+        model_hint_text=L("presets.ollama.model_hint"),
         service=OLLAMA,
     ),
     Preset(
         "lmstudio",
-        "LM Studio on this computer",
-        "Free and private: the AI runs on this computer. Start LM Studio's server first.",
+        L("presets.lmstudio.title"),
+        L("presets.lmstudio.description"),
         base_url="http://host.containers.internal:1234/v1",
         model_class="local",
-        model_hint="As LM Studio lists it.",
+        model_hint_text=L("presets.lmstudio.model_hint"),
         service=LM_STUDIO,
     ),
     Preset(
         "anthropic",
-        "Anthropic (Claude)",
-        "Online AI. Needs an account and a key from Anthropic; you pay per use.",
+        L("presets.anthropic.title"),
+        L("presets.anthropic.description"),
         kind="anthropic",
         base_url="https://api.anthropic.com",
         needs_key=True,
-        model_hint="As Anthropic's website lists it.",
+        model_hint_text=L("presets.anthropic.model_hint"),
     ),
     Preset(
         "openai",
-        "OpenAI",
-        "Online AI. Needs an account and a key from OpenAI; you pay per use.",
+        L("presets.openai.title"),
+        L("presets.openai.description"),
         base_url="https://api.openai.com/v1",
         needs_key=True,
-        model_hint="As OpenAI's website lists it.",
+        model_hint_text=L("presets.openai.model_hint"),
     ),
     Preset(
         OTHER,
-        "Another compatible service",
-        "Any service or app that speaks the OpenAI or Anthropic protocol. You enter its address.",
+        L("presets.other.title"),
+        L("presets.other.description"),
     ),
 )
 
@@ -83,12 +96,12 @@ class MailPreset:
     """Fills in the add-mailbox form only: nothing records which preset was used."""
 
     key: str
-    title: str
-    description: str
+    title_text: L
+    description_text: L
     host: str
     port: int
     security: str
-    help: str
+    help_text: L
     label_mode: str = "keywords"
     label_prefix: str = ""
     completed_folder: str = "\\Archive"
@@ -96,38 +109,50 @@ class MailPreset:
     """Mailbox action settings (CON-012); tidying itself stays off (CON-011.d)."""
     service: HostService | None = None
     """A service on this computer: its host is found when the preset is chosen (CON-013)."""
-    missing: str = ""
+    missing_text: L | None = None
     """Help when the service doesn't answer on this computer (CON-011.e)."""
+
+    @property
+    def title(self) -> str:
+        return str(self.title_text)
+
+    @property
+    def description(self) -> str:
+        return str(self.description_text)
+
+    @property
+    def help(self) -> str:
+        return str(self.help_text)
+
+    @property
+    def missing(self) -> str:
+        return str(self.missing_text) if self.missing_text is not None else ""
 
 
 MAIL_PRESETS: tuple[MailPreset, ...] = (
     MailPreset(
         "proton-bridge",
-        "Proton Bridge",
-        "Proton Mail through the Bridge app on this computer.",
+        L("presets.mail.proton.title"),
+        L("presets.mail.proton.description"),
         "",
         BRIDGE.port,
         "starttls",
-        "Use the password Bridge shows for this account, not your Proton password. autodo finds "
-        "Bridge on this computer by itself, and you confirm Bridge's certificate in one step "
-        "when you test the connection.",
+        L("presets.mail.proton.help"),
         "label mailboxes",
         "Labels/",
         "\\Archive",
         "Folders/",
         service=BRIDGE,
-        missing="Bridge isn't running, or isn't logged in, on this computer. Start Bridge and "
-        "log in, then choose Proton Bridge again.",
+        missing_text=L("presets.mail.proton.missing"),
     ),
     MailPreset(
         "gmail",
-        "Gmail",
-        "A Google account, with an app password.",
+        L("presets.mail.gmail.title"),
+        L("presets.mail.gmail.description"),
         "imap.gmail.com",
         993,
         "tls",
-        "Use an app password, not your Google password. App passwords need 2-Step Verification "
-        "on the Google account.",
+        L("presets.mail.gmail.help"),
         "label mailboxes",
         "",
         "\\All",
@@ -135,12 +160,12 @@ MAIL_PRESETS: tuple[MailPreset, ...] = (
     ),
     MailPreset(
         "other",
-        "Other IMAP server",
-        "Any mail server that offers IMAP with TLS.",
+        L("presets.mail.other.title"),
+        L("presets.mail.other.description"),
         "",
         993,
         "tls",
-        "Your mail provider's help pages list the server's address and port.",
+        L("presets.mail.other.help"),
     ),
 )
 MAIL_PRESET: dict[str, MailPreset] = {p.key: p for p in MAIL_PRESETS}

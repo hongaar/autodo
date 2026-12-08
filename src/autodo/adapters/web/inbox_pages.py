@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 
+from autodo.adapters.web import i18n
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.inbox import MAX_SIZE, Received
 from autodo.ports.inbox import InboxFile, InboxState
@@ -21,6 +22,27 @@ def shown_state(f: InboxFile) -> str:
     return f.state.value
 
 
+def state_label(shown: str) -> str:
+    """The shown state in the instance language (LNG-002)."""
+    labels = {
+        InboxState.WAITING.value: i18n.text("inbox.state.waiting"),
+        InboxState.FILED.value: i18n.text("inbox.state.filed"),
+        InboxState.IMPORTED.value: i18n.text("inbox.state.imported"),
+        InboxState.NEEDS_REVIEW.value: i18n.text("inbox.state.needs_review"),
+        InboxState.FAILED.value: i18n.text("inbox.state.failed"),
+        InboxState.DUPLICATE.value: i18n.text("inbox.state.duplicate"),
+    }
+    return labels.get(shown, shown)
+
+
+def _outcome_label(label: str) -> str:
+    if label == "the earlier file":  # text-ok - core's label for a duplicate
+        return i18n.text("inbox.outcome.earlier")
+    if label == "the account":  # text-ok - core's label for an account without an IBAN
+        return i18n.text("inbox.outcome.account")
+    return label
+
+
 def routes(app: FastAPI, web: Web) -> None:
     instance = web.instance
 
@@ -28,20 +50,26 @@ def routes(app: FastAPI, web: Web) -> None:
         inbox = instance.inbox
         files = inbox.files()
         names = {s.id: s.name for s in instance.scopes.scopes()}
+        why = inbox.why_no_folder()
+        outcomes = {
+            k: (link, _outcome_label(label)) for k, (link, label) in inbox.outcomes(files).items()
+        }
         return web.render(
             request,
             "inbox.html",
             code,
             viewer=who,
             files=files,
-            outcomes=inbox.outcomes(files),
+            outcomes=outcomes,
             state=shown_state,
+            state_label=state_label,
             names=names,
             tree=instance.scopes.tree(),
             default_scope=inbox.default_scope(),
             location=inbox.location(),
             archive=inbox.archive_location(),
-            no_folder=inbox.why_no_folder(),
+            no_folder=i18n.message(why) if why else why,
+            upload_hint=why is not None and "upload form" in why,
             **values,
         )
 
@@ -65,7 +93,7 @@ def routes(app: FastAPI, web: Web) -> None:
             if f.filename
         ]
         if not read:
-            return page(request, who, 400, message="Choose one or more files to add.")
+            return page(request, who, 400, message=i18n.text("inbox.choose_files"))
         try:
             received = instance.inbox.upload(who.user_name, read, chosen)
         except ScopeRefused as exc:
@@ -80,7 +108,7 @@ def routes(app: FastAPI, web: Web) -> None:
         scope_id: Annotated[str, Form()] = "",
     ) -> Response:
         if not scope_id.isdigit():
-            return page(request, who, 400, message="Choose a default area.")
+            return page(request, who, 400, message=i18n.text("inbox.choose_default"))
         try:
             instance.inbox.set_default_scope(who.user_name, int(scope_id))
         except ScopeRefused as exc:
@@ -93,6 +121,12 @@ def _notice(received: list[Received]) -> tuple[str | None, str | None]:
     taken = [r for r in received if r.item_id is not None]
     refused = [r for r in received if r.refused is not None]
     n = len(taken)
-    notice = f"{n} {'file was' if n == 1 else 'files were'} received." if taken else None
-    message = " ".join(f"{r.name} was not added: {r.refused}." for r in refused) or None
+    notice = i18n.textn("inbox.received", n) if taken else None
+    message = (
+        " ".join(
+            i18n.text("inbox.not_added", name=r.name, why=i18n.message(r.refused or ""))
+            for r in refused
+        )
+        or None
+    )
     return notice, message

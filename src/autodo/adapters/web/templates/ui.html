@@ -6,7 +6,7 @@
 
 {# "Explain more" (UIX-004): a native disclosure, collapsed by default. #}
 {% macro explain(text) -%}
-{% if text %}<details class="explain" data-testid="explain"><summary>{{ icon("circle-help") }}Explain more</summary><div class="explain-body" data-testid="explain-body">{{ text }}</div></details>{% endif %}
+{% if text %}<details class="explain" data-testid="explain"><summary>{{ icon("circle-help") }}{{ t("ui.explain_more") }}</summary><div class="explain-body" data-testid="explain-body">{{ text }}</div></details>{% endif %}
 {%- endmacro %}
 
 {# A labelled field: label, the control (caller), hint, error and Explain more from the help inventory. #}
@@ -23,15 +23,15 @@
 {%- endmacro %}
 
 {# "Advanced" (UIX-005): collapsed unless something inside failed; says how many settings changed. #}
-{% macro advanced(count=0, open=False, summary="Advanced", note="") -%}
+{% macro advanced(count=0, open=False, summary=t("ui.advanced"), note="") -%}
 <details class="advanced" data-testid="advanced"{% if open %} open{% endif %}>
-  <summary>{{ icon("chevron-down", "chev") }}{{ summary }}{% if note %} <span class="font-normal muted">· {{ note }}</span>{% endif %}{% if count %} <span class="chip chip-warn advanced-changed">{{ count }} changed</span>{% endif %}</summary>
+  <summary>{{ icon("chevron-down", "chev") }}{{ summary }}{% if note %} <span class="font-normal muted">· {{ note }}</span>{% endif %}{% if count %} <span class="chip chip-warn advanced-changed">{{ t("ui.changed", n=count) }}</span>{% endif %}</summary>
   <div class="advanced-body">{{ caller() }}</div>
 </details>
 {%- endmacro %}
 
 {# "Technical details" (UIX-003): internal values, collapsed. pairs: [(label, value), ...] #}
-{% macro tech(pairs, summary="Technical details") -%}
+{% macro tech(pairs, summary=t("ui.technical_details")) -%}
 <details class="tech" data-testid="tech"><summary>{{ summary }}</summary><div class="tech-body">{% for k, v in pairs %}<span>{{ k }}</span><span>{{ v }}</span>{% endfor %}</div></details>
 {%- endmacro %}
 
@@ -70,13 +70,13 @@
 
 {# The brand mark: one loop with a tail, "a quiet signature, not an AI sparkle" (brand guidelines). #}
 {% macro brand() -%}
-<a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 139 114" aria-hidden="true" focusable="false"><path d="M102 54C102 27 84 9 58 9C29 9 9 29 9 57C9 85 29 105 57 105C84 105 102 84 102 54ZM102 54V82C102 97 108 97 116 86L130 67"/></svg>autodo</a>
+<a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 139 114" aria-hidden="true" focusable="false"><path d="M102 54C102 27 84 9 58 9C29 9 9 29 9 57C9 85 29 105 57 105C84 105 102 84 102 54ZM102 54V82C102 97 108 97 116 86L130 67"/></svg>{{ t("ui.brand") }}</a>
 {%- endmacro %}
 
 {% macro page_intro(text) -%}<p class="muted m-0 max-w-3xl">{{ text }}</p>{%- endmacro %}
 
 {% macro errors_summary(errors) -%}
-{% if errors %}<div class="alert alert-error alert-soft form-errors" role="alert">{{ icon("circle-alert") }}<div><p class="m-0 font-semibold">Please fix {{ "this" if errors|length == 1 else "these " ~ errors|length ~ " things" }}:</p><ul class="m-0 list-disc space-y-1 pl-5">{% for _, e in errors.items() %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
+{% if errors %}<div class="alert alert-error alert-soft form-errors" role="alert">{{ icon("circle-alert") }}<div><p class="m-0 font-semibold">{{ tn("ui.please_fix", errors|length) }}</p><ul class="m-0 list-disc space-y-1 pl-5">{% for _, e in errors.items() %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
 {%- endmacro %}
 
 {# A select of scopes in tree order. #}
@@ -87,29 +87,29 @@
 
 {# Breadcrumb trail for nested pages (UIX-002.c). pairs: [(label, href), ...] #}
 {% macro crumbs(pairs) -%}
-<nav class="breadcrumbs-x" aria-label="Breadcrumb">{% for label, href in pairs %}{% if not loop.first %}<span aria-hidden="true">/</span>{% endif %}<a href="{{ href }}">{{ label }}</a>{% endfor %}</nav>
+<nav class="breadcrumbs-x" aria-label="{{ t('ui.breadcrumb') }}">{% for label, href in pairs %}{% if not loop.first %}<span aria-hidden="true">/</span>{% endif %}<a href="{{ href }}">{{ label }}</a>{% endfor %}</nav>
 {%- endmacro %}
 
 {# Approve or reject a proposed action: one pattern on every page that asks (docs/ui.md). #}
 {% macro irreversible(a) -%}
-{% if cannot_undo(a.effect) %}<span class="chip chip-bad irreversible" data-testid="irreversible">{{ icon("triangle-alert") }}Can't be undone</span>{% endif %}
+{% if cannot_undo(a.effect) %}<span class="chip chip-bad irreversible" data-testid="irreversible">{{ icon("triangle-alert") }}{{ t("ui.cannot_undo") }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro decide(a, back_to="", can_approve=True) -%}
 <div class="decide row flex-wrap items-start gap-x-6">
   {% if can_approve %}
-  {% if cannot_undo(a.effect) %}<p class="m-0 w-full irreversible-note">{{ irreversible(a) }} Once approved, this can't be taken back.</p>{% endif %}
+  {% if cannot_undo(a.effect) %}<p class="m-0 w-full irreversible-note">{{ irreversible(a) }} {{ t("ui.once_approved") }}</p>{% endif %}
   <form method="post" action="/actions/{{ a.id }}/approve" class="approve flex flex-col gap-2">
     {% if back_to %}<input type="hidden" name="back_to" value="{{ back_to }}">{% endif %}
-    <div><button type="submit" class="btn btn-primary">{{ icon("check") }}Approve</button></div>
-    <details class="tech" data-testid="tech"><summary>Change the details first</summary><label class="field-x tech-body"><span class="label-text">Details (JSON)</span><textarea name="inputs" rows="4" class="textarea wide font-mono">{{ a.inputs|tojson }}</textarea></label></details>
+    <div><button type="submit" class="btn btn-primary">{{ icon("check") }}{{ t("common.approve") }}</button></div>
+    <details class="tech" data-testid="tech"><summary>{{ t("ui.change_details") }}</summary><label class="field-x tech-body"><span class="label-text">{{ t("ui.details_json") }}</span><textarea name="inputs" rows="4" class="textarea wide font-mono">{{ a.inputs|tojson }}</textarea></label></details>
   </form>
   {% endif %}
   <form method="post" action="/actions/{{ a.id }}/reject" class="reject join">
     {% if back_to %}<input type="hidden" name="back_to" value="{{ back_to }}">{% endif %}
-    <label class="sr-only" for="note-{{ a.id }}">Note (optional)</label>
-    <input id="note-{{ a.id }}" name="note" class="input join-item w-64" maxlength="1000" placeholder="Why not? (optional)">
-    <button type="submit" class="btn join-item">Reject</button>
+    <label class="sr-only" for="note-{{ a.id }}">{{ t("ui.note_optional") }}</label>
+    <input id="note-{{ a.id }}" name="note" class="input join-item w-64" maxlength="1000" placeholder="{{ t('ui.why_not') }}">
+    <button type="submit" class="btn join-item">{{ t("common.reject") }}</button>
   </form>
 </div>
 {%- endmacro %}

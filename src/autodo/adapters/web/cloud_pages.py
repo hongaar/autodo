@@ -5,25 +5,20 @@ While a sign-in is in progress the page reloads itself every few seconds and ask
 whether it finished; once it did, the first ``sync`` run starts (STO-006.a, STO-006.b).
 """
 
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse, Response
 
 from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.i18n import text
 from autodo.cloud import CloudRefused
 
 WELCOME = "/welcome/cloud"
 NEXT_STEP = "/welcome/updates"
 """The wizard's step after cloud storage (CFG-001, REL-017.a)."""
 PAGE = "/settings/cloud"
-ACKNOWLEDGEMENT = (
-    "I understand that without cloud storage, my data is lost if this computer or its autodo "
-    "volume is lost"
-)
-MISSING_ACKNOWLEDGEMENT = (
-    "Tick the box to confirm you understand the risk, or connect cloud storage."
-)
 
 
 def routes(app: FastAPI, web: Web) -> None:
@@ -32,12 +27,12 @@ def routes(app: FastAPI, web: Web) -> None:
     def back(path: str) -> Response:
         return RedirectResponse(path, status_code=303)
 
-    def last(job: str) -> str | None:
+    def last(job: str) -> datetime | None:
         history = instance.histories().get(job)
         run = None if history is None else history.last_success
         if run is None:
             return None
-        return (run.finished_at or run.started_at).strftime("%Y-%m-%d %H:%M UTC")
+        return run.finished_at or run.started_at
 
     def start_sync(who: Viewer) -> None:
         user = f"user:{who.user_name}"
@@ -60,7 +55,7 @@ def routes(app: FastAPI, web: Web) -> None:
                     start_sync(who)
                     if welcome:
                         return back(NEXT_STEP)
-                    done = f"{cloud.label()} is connected. The first sync has started."
+                    done = text("cloud.connected_notice", name=cloud.label())
                     values["notice"] = values.get("notice") or done
                     pending = None
             except CloudRefused as exc:
@@ -86,7 +81,7 @@ def routes(app: FastAPI, web: Web) -> None:
             lease=instance.lease.describe(),
             last_sync=last("sync"),
             last_drill=last("drill"),
-            acknowledgement=ACKNOWLEDGEMENT,
+            acknowledgement=text("cloud.acknowledgement"),
             message=message,
             **values,
         )
@@ -96,9 +91,9 @@ def routes(app: FastAPI, web: Web) -> None:
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], saved: str = ""
     ) -> Response:
         notices = {
-            "recovery": "The new recovery key is in use. The old one no longer works.",
-            "started-sync": "The sync has started.",
-            "started-drill": "The restore drill has started.",
+            "recovery": text("cloud.recovery_notice"),
+            "started-sync": text("cloud.sync_started"),
+            "started-drill": text("cloud.drill_started"),
         }
         return page(request, who, notice=notices.get(saved))
 
@@ -146,7 +141,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 who,
                 400,
                 welcome=True,
-                errors={"understood": MISSING_ACKNOWLEDGEMENT},
+                errors={"understood": text("cloud.missing_acknowledgement")},
             )
         instance.cloud.cancel()
         instance.cloud.skip(who.user_name)
@@ -168,7 +163,7 @@ def routes(app: FastAPI, web: Web) -> None:
         return page(
             request,
             who,
-            notice=f"{label} is disconnected. Nothing in its folder was deleted.",
+            notice=text("cloud.disconnected_notice", name=label),
         )
 
     @app.post("/settings/cloud/run/{job}")

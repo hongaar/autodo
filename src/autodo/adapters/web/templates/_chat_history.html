@@ -1,12 +1,12 @@
 {# The user's conversations: the panel's history, or the conversations page's list (CHT-009). #}
-{% for label, views in groups %}
-<p class="chat-menu-head" data-chat-group="{{ label }}">{{ label }}</p>
+{% for group, views in groups %}
+<p class="chat-menu-head" data-chat-group="{{ group }}">{% if group == "today" %}{{ t("chat.today") }}{% else %}{{ t("chat.earlier") }}{% endif %}</p>
 <ul class="chat-history-list">
   {% for v in views %}
   <li data-history="{{ v.conversation.item_id }}"><a{% if current is defined and v.conversation.item_id == current %} aria-current="page"{% endif %} href="/conversations/{{ v.conversation.item_id }}" data-chat-open="{{ v.conversation.item_id }}"><span class="grow truncate">{{ v.conversation.title }}</span><span class="muted" data-history-scope>{{ v.scope }}</span></a></li>
   {% endfor %}
 </ul>
 {% else %}
-<p class="muted m-0 px-2 py-3" data-chat-history-empty>{% if query %}No conversation matches “{{ query }}”.{% else %}No conversations yet.{% endif %}</p>
+<p class="muted m-0 px-2 py-3" data-chat-history-empty>{% if query %}{{ t("chat.no_match", query=query) }}{% else %}{{ t("chat.no_conversations") }}{% endif %}</p>
 {% endfor %}
-{% if not on_page %}<a href="/conversations" class="chat-history-all">All conversations</a>{% endif %}
+{% if not on_page %}<a href="/conversations" class="chat-history-all">{{ t("chat.all_conversations") }}</a>{% endif %}

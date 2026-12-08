@@ -225,6 +225,88 @@
       "expect": {
         "category": "document"
       }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Voorbeeldwinkel <nieuws@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Grote uitverkoop: alles 30% korting",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "Onze winteruitverkoop is begonnen. Afmelden kan altijd onderaan deze mail."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "noise"
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Basisschool Voorbeeld <school@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "School vrijdag dicht",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [],
+          "text": "De school is vrijdag 27 november gesloten vanwege een studiedag. Maandag zijn de lessen weer gewoon."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "fyi"
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Voorbeeld Dakwerken <kantoor@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Graag de offerte voor vrijdag tekenen",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [
+            {
+              "name": "offerte.pdf",
+              "type": "application/pdf"
+            }
+          ],
+          "text": "Hoi Alex, wil je de bijgevoegde offerte tekenen en voor vrijdag terugsturen?"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "action"
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Voorbeeld Energie <factuur@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Factuur 2026-108",
+          "date": "2026-11-20T09:00:00+00:00",
+          "attachments": [
+            {
+              "name": "factuur-2026-108.pdf",
+              "type": "application/pdf"
+            }
+          ],
+          "text": "Bijgaand factuur 2026-108. Het bedrag wordt via automatische incasso afgeschreven."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nRules:\n- Newsletters from shop.example.com are noise"
+      },
+      "expect": {
+        "category": "document"
+      },
+      "language": "nl"
     }
   ]
 }

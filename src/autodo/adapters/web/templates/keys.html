@@ -1,26 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Kinds of facts and links{% endblock %}
+{% block title %}{{ t("keys.title") }}{% endblock %}
 {% block content %}
 <div class="vstack">
-{{ ui.page_intro("Some facts have a known type, so the assistant can use their value: dates become deadlines, identifying values find the same person or thing again, and hidden values are never sent to cloud AI.") }}
+{{ ui.page_intro(t("keys.intro")) }}
 <section class="panel"><div class="panel-body">
-<h2 class="section-title">Kinds of facts</h2>
+<h2 class="section-title">{{ t("keys.facts") }}</h2>
 <ul class="rows keys">
   {% for k in keys %}
   <li class="key" data-key="{{ k.name }}" id="key-{{ k.name }}">
     <div class="row-main"><span class="row-title">{{ k.name }}</span>
-      {% if k.label %}<span class="key-label" data-key-label>{{ k.label }}</span> {% endif %}<span class="row-meta">a <span class="type">{{ k.value_type.value }}</span> · private: <span class="sensitive">{{ "always" if k.always_sensitive else ("yes" if k.sensitive else "no") }}</span> · identifies: <span class="identifying">{{ "yes" if k.identifying else "no" }}</span> · hidden from cloud AI: <span class="redacted">{{ "yes" if k.redacted else "no" }}</span> · deadline: <span class="deadline">{% if k.lead_days is not none %}{{ k.lead_days }} days ahead{% else %}–{% endif %}</span> · from <span class="module">{{ module_label(k.module) }}</span></span></div>
+      {% if k.label %}<span class="key-label" data-key-label>{{ k.label }}</span> {% endif %}{% set yes, no = t("keys.yes"), t("keys.no") %}<span class="row-meta">{{ t("keys.a") }} <span class="type">{{ k.value_type.value }}</span> · {{ t("keys.private") }} <span class="sensitive">{{ t("keys.always") if k.always_sensitive else (yes if k.sensitive else no) }}</span> · {{ t("keys.identifies") }} <span class="identifying">{{ yes if k.identifying else no }}</span> · {{ t("keys.hidden") }} <span class="redacted">{{ yes if k.redacted else no }}</span> · {{ t("keys.deadline") }} <span class="deadline">{% if k.lead_days is not none %}{{ tn("keys.days_ahead", k.lead_days) }}{% else %}–{% endif %}</span> · {{ t("keys.from") }} <span class="module">{{ module_label(k.module) }}</span></span></div>
   </li>
   {% else %}
-  <li class="muted">No kinds of facts yet. Features add them.</li>
+  <li class="muted">{{ t("keys.empty") }}</li>
   {% endfor %}
 </ul>
 </div></section>
 <section class="panel"><div class="panel-body">
-<h2 class="section-title">Kinds of links</h2>
+<h2 class="section-title">{{ t("keys.links") }}</h2>
 <ul class="rows link-types">
-  {% for t in link_types %}
-  <li data-link-type="{{ t.name }}"><div class="row-main"><span class="row-title">{{ t.name }}</span><span class="row-meta">{{ t.description }} · from {{ t.from_kinds|join(", ") if t.from_kinds else "any" }} to {{ t.to_kinds|join(", ") if t.to_kinds else "any" }} · {{ module_label(t.module) }}</span></div></li>
+  {% for lt in link_types %}
+  <li data-link-type="{{ lt.name }}"><div class="row-main"><span class="row-title">{{ lt.name }}</span><span class="row-meta">{{ lt.description }} · {{ t("keys.from_to", source=lt.from_kinds|join(", ") if lt.from_kinds else t("keys.any"), target=lt.to_kinds|join(", ") if lt.to_kinds else t("keys.any")) }} · {{ module_label(lt.module) }}</span></div></li>
   {% endfor %}
 </ul>
 </div></section>
