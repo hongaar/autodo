@@ -45,7 +45,7 @@ from autodo.core.scheduler import (
 from autodo.core.vault import DEFAULT_KDF, Header, KdfParams, Keys, Vault, WrongSecret
 from autodo.ports.cloud import CloudDriver
 from autodo.ports.jobs import JobHistory
-from autodo.ports.lease import PermanentLease
+from autodo.ports.lease import Lease, PermanentLease
 from autodo.ports.storage import StorageBackend
 from autodo.ports.store import Attribution, UserRecord
 from autodo.sessions import Sessions
@@ -75,6 +75,7 @@ if TYPE_CHECKING:
     from autodo.reconciliation import ReconciliationService
     from autodo.release_check import ReleaseCheckService
     from autodo.scopes import ScopeService
+    from autodo.sharing import SharingService
     from autodo.subjects import SubjectService
     from autodo.todos import TodoService
     from autodo.vat import VatService
@@ -184,7 +185,7 @@ class Instance:
         self.options = options or Options()
         self.lockout = Lockout(self.paths.lockout_file, clock)
         self.sessions = Sessions(clock)
-        self.lease = PermanentLease()
+        self._permanent = PermanentLease()
         self._lock = threading.RLock()
         self._service_lock = threading.RLock()
         self._settings: InstanceSettings | None = load_settings(self.paths)
@@ -253,9 +254,39 @@ class Instance:
             raise Locked
         return self._store
 
+    @property
+    def lease(self) -> Lease:
+        """Without cloud storage the instance holds its own lease for good (STO-003.a); with it,
+        the lease on the cloud folder decides (SHR-002)."""
+        if self.unlocked and self.cloud.connected():
+            return self.sharing
+        return self._permanent
+
+    def holds_lease(self) -> bool:
+        return self.lease.holds_lease()
+
+    def refuse_unless_holder(self) -> None:
+        """Refuse a change to shared data on a reader (SHR-004.b)."""
+        if not self.holds_lease():
+            raise ActionRefused(self.sharing.refusal())
+
     def ready(self) -> bool:
-        """Jobs may run: unlocked and holding the write lease (CTR-006, STO-003)."""
-        return self.unlocked and self.lease.holds_lease()
+        """The scheduler may look for due jobs: unlocked. Which jobs a reader runs is decided by
+        :meth:`job_intervals` (CTR-006, SHR-004)."""
+        return self.unlocked
+
+    def replace_database(self, staged: Path) -> None:
+        """Swap in an imported generation's database (SHR-004, SHR-007)."""
+        with self._lock:
+            keys = self.keys
+            if self._store is not None:
+                self._store.close()
+                self._store = None
+            for suffix in ("-wal", "-shm"):
+                Path(f"{self.paths.db}{suffix}").unlink(missing_ok=True)
+            self.paths.db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            staged.replace(self.paths.db)
+            self._store = SqliteStore.open(self.paths.db, keys.db)
 
     def attach(self, keys: Keys) -> None:
         """Open the database with ``keys``; the first unlock after a start (VLT-002.a)."""
@@ -289,7 +320,10 @@ class Instance:
 
     def instance_name(self) -> str:
         with self.store.session() as session:
-            return session.instance_name(self.instance_id) or self.instance_id
+            found = session.instance_name(self.instance_id)
+        if found is None and self.cloud.connected():
+            found = self.sharing.machine()
+        return found or self.instance_id
 
     # ── login (USR-004, VLT-002) ────────────────────────────────────────────
     def login(self, name: str, password: str) -> str:
@@ -303,6 +337,8 @@ class Instance:
             self.lockout.fail(key)
             raise LoginFailed from None
         self.attach(keys)
+        if self.cloud.connected():
+            self.sharing.note_user(name)
         self.record(f"user:{name}", "login", f"{name} logged in", name)
         return self.sessions.start(name)
 
@@ -412,6 +448,10 @@ class Instance:
         if name not in self.vault.header().users:
             raise ActionRefused(f"there is no user {name!r}")
         self.attach(keys)
+        if not self.holds_lease():
+            raise ActionRefused(
+                self.sharing.refusal() + "; a new password can only be set on that computer"
+            )
         self.vault.set_user_password(keys, name, password)
         self.sessions.end_user(name)
         self.record("recovery", "recovery", f"the recovery key set a new password for {name}", name)
@@ -493,6 +533,12 @@ class Instance:
             new = replace(self.settings, cloud=cloud)
             save_settings(self.paths, new)
             self._settings = new
+
+    @service
+    def sharing(self) -> SharingService:
+        from autodo.sharing import SharingService
+
+        return SharingService(self)
 
     @service
     def llm(self) -> LlmService:
@@ -627,6 +673,9 @@ class Instance:
 
     def job_intervals(self) -> dict[str, timedelta]:
         """Each job's interval; ``mail-sweep`` only while this instance has a mailbox (MIN-002)."""
+        if self.unlocked and self.cloud.connected() and not self.holds_lease():
+            # a reader runs only the import (SHR-004, STO-008.d)
+            return {"sync": CLOUD_INTERVALS["sync"]}
         intervals = dict(INTERVALS)
         if self.unlocked and self.cloud.connected():
             intervals.update(CLOUD_INTERVALS)
@@ -648,7 +697,10 @@ class Instance:
         interrupted: Callable[[], bool] = lambda: False,
         started_by: str | None = None,
     ) -> JobOutcome:
-        """Run one job under its lock and record it (JOB-001, JOB-002, CTR-006.c)."""
+        """Run one job under its lock and record it (JOB-001, JOB-002, CTR-006.c). A reader runs
+        only ``sync``, which imports there (SHR-004)."""
+        if job != "sync":
+            self.refuse_unless_holder()
         if job == "memory-update":
             work = self.scopes.run_memory_update
         elif job == SWEEP_JOB:

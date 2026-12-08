@@ -57,6 +57,11 @@ class Sessions:
         with self._lock:
             self._sessions.pop(token_hash(token), None)
 
+    def end_all(self) -> None:
+        """End every session, after this computer's data was replaced (SHR-011.a)."""
+        with self._lock:
+            self._sessions.clear()
+
     def end_user(self, user: str, keep: str | None = None) -> int:
         """End every session of ``user`` except the one for token ``keep`` (USR-002.a)."""
         kept = None if keep is None else token_hash(keep)
