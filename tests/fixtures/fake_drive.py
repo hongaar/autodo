@@ -196,6 +196,16 @@ class FakeHttp:
     def _list(self, q: str) -> list[dict[str, str]]:
         g = self.google
         props = re.search(r"key='([^']+)' and value='([^']+)'", q)
+        named = re.search(r"name contains '([^']+)'", q)
+        if named is not None:
+            hits = [
+                f
+                for f in g.files.values()
+                if named[1] in f.name and f.mime == "application/vnd.google-apps.folder"
+            ]
+            return [
+                {"id": f.id, "name": f.name, "appProperties": dict(f.app_properties)} for f in hits
+            ]
         if props is not None:
             key, value = props[1], props[2]
             hits = [f for f in g.files.values() if f.app_properties.get(key) == value]

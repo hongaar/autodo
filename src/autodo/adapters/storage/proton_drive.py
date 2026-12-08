@@ -13,6 +13,7 @@ It runs the official Proton Drive CLI, one call at a time:
 from __future__ import annotations
 
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -51,6 +52,7 @@ transfers to them are refused, as every undeclared host is."""
 HOSTS = (API_HOST, *BLOCK_HOSTS)
 EXECUTABLE = "proton-drive"
 ROOT = "/my-files"
+_VAULT = re.compile(r"^[0-9a-z]{8,64}$")
 PARENT = "autodo"
 SESSION_FILES = ("auth-session.json", "clientUid.json", "config.json", "events.json")
 SHM = Path("/dev/shm")  # noqa: S108 - memory-backed by design (STO-014.a)
@@ -255,6 +257,15 @@ class ProtonDrive:
         session = cast(dict[str, str], json.loads(credentials))
         return ProtonDriveFolder(self.cli, session, save, self.folder(vault_id))
 
+    def vaults(self, credentials: bytes, save: CredentialsSaver) -> list[str]:
+        """The vault folders under ``/my-files/autodo``; creates nothing (SHR-001)."""
+        session = cast(dict[str, str], json.loads(credentials))
+        root = ProtonDriveFolder(self.cli, session, save, ROOT, ensure=False)
+        if f"{PARENT}/" not in root.children(ROOT):
+            return []
+        found = root.children(f"{ROOT}/{PARENT}")
+        return sorted(n[:-1] for n, size in found.items() if size < 0 and _VAULT.match(n[:-1]))
+
 
 class ProtonDriveFolder:
     """autodo's folder in Proton Drive as a storage backend (STO-001, STO-013.c)."""
@@ -263,7 +274,12 @@ class ProtonDriveFolder:
     capabilities = Capabilities()
 
     def __init__(
-        self, cli: ProtonCli, session: dict[str, str], save: CredentialsSaver, path: str
+        self,
+        cli: ProtonCli,
+        session: dict[str, str],
+        save: CredentialsSaver,
+        path: str,
+        ensure: bool = True,
     ) -> None:
         self.cli = cli
         self.session = session
@@ -271,7 +287,8 @@ class ProtonDriveFolder:
         self.path = path
         self._index: dict[str, int] | None = None
         self._lock = threading.RLock()
-        self._ensure_folder()
+        if ensure:
+            self._ensure_folder()
 
     def describe(self) -> str:
         return f"Proton Drive, folder {self.path}"
@@ -287,6 +304,9 @@ class ProtonDriveFolder:
 
     def _run(self, args: list[str], files: dict[str, bytes] | None = None) -> str:
         return self._call(args, files)[0]
+
+    def children(self, path: str) -> dict[str, int]:
+        return self._children(path)
 
     def _children(self, path: str) -> dict[str, int]:
         found: dict[str, int] = {}
