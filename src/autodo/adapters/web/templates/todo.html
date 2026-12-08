@@ -12,7 +12,7 @@
     {% set f = {"lead_days": todo.lead_days if todo.due else "", "repeat": todo.repeat.unit.value if todo.repeat else "", "every": todo.repeat.every if todo.repeat else 1} %}
     <div class="row items-end flex-wrap">{% include "_todo_timing.html" %}</div>
     {% if v.comes_up %}<p class="hint m-0" data-comes-up>{{ tn("todo.reminds", todo.lead_days, on=day(v.comes_up)) }}</p>{% endif %}
-    <label class="field-x"><span class="label-text">{{ t("todo.notes") }}</span><textarea name="notes" class="textarea wide" rows="3" maxlength="4000">{{ todo.notes }}</textarea></label>
+    <label class="field-x"><span class="label-text">{{ t("todo.notes") }}</span><textarea name="notes" class="textarea wide" rows="3" maxlength="4000">{{ todo.notes or "" }}</textarea></label>
     <div class="row"><button type="submit" class="btn btn-primary btn-sm">{{ t("common.save") }}</button></div>
   </form>
   <div class="row">

@@ -5,12 +5,12 @@
   <h2 class="section-title">{{ t("links.related") }}</h2>
   {% if not p.outgoing and not p.incoming %}<p class="muted m-0">{{ t("links.none") }}</p>{% endif %}
   {% for type, rows in p.outgoing.items() %}
-  <h3 class="link-type m-0 text-sm font-semibold">{{ type|replace("_", " ")|capitalize }}</h3>
+  <h3 class="link-type m-0 text-sm font-semibold" data-user-text>{{ type|replace("_", " ")|capitalize }}</h3>
   <ul class="outgoing m-0 list-none p-0" data-type="{{ type }}">{% for r in rows %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow"><a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ r.other_scope }}</span></span>
     {{ remove(r) }}</li>{% endfor %}</ul>
   {% endfor %}
   {% for type, rows in p.incoming.items() %}
-  <h3 class="link-type m-0 text-sm font-semibold">{{ t("links.incoming", type=type|replace("_", " ")|capitalize) }}</h3>
+  <h3 class="link-type m-0 text-sm font-semibold" data-user-text>{{ t("links.incoming", type=type|replace("_", " ")|capitalize) }}</h3>
   <ul class="incoming m-0 list-none p-0" data-type="{{ type }}">{% for r in rows %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow"><a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ r.other_scope }}</span></span>
     {{ remove(r) }}</li>{% endfor %}</ul>
   {% endfor %}

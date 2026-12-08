@@ -56,10 +56,10 @@
     {% for r in mail %}
     {% set kind = "none" if not r.here else ("warn" if r.behind else ("ok" if r.state == "reachable" else ("warn" if r.state == "not checked yet" else "fail"))) %}
     <li class="mail-connection" data-mailbox="{{ r.connection.name }}" data-state="{{ r.state }}"{% if r.behind %} data-behind="true"{% endif %}>
-      <span class="w-32 shrink-0 self-start pt-0.5">{{ ui.status(kind, t("health.behind") if r.behind else r.state | capitalize) }}</span>
+      <span class="w-32 shrink-0 self-start pt-0.5">{{ ui.status(kind, t("health.behind") if r.behind else mail_state(r.state) | capitalize) }}</span>
       <div class="row-main">
         <a class="row-title text-base-content" href="/mailboxes{% if r.here %}/{{ r.connection.id }}{% endif %}">{{ r.connection.name }}</a>
-        <span class="row-meta">{{ tn("health.mail_meta", r.count, state=r.state, when=when(r.connection.last_success_at)) }}</span>
+        <span class="row-meta">{{ tn("health.mail_meta", r.count, state=mail_state(r.state), when=when(r.connection.last_success_at)) }}</span>
         {% if r.behind %}<span class="row-meta text-warning">{{ t("health.behind_since", when=when(r.connection.last_success_at)) }}</span>{% endif %}
         {% if r.here and r.connection.last_error %}<span class="text-error">{{ r.connection.last_error }}</span>{% endif %}
       </div>

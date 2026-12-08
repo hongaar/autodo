@@ -904,6 +904,18 @@ def warning_text(kind: str, text: str, job: str = "") -> str:
     return i18n.message(text)
 
 
+def mail_state(raw: str | None) -> str:
+    """A mailbox's state from the mail service in the current language; an error from the server
+    is shown as it is (LNG-002)."""
+    if raw == "reachable":  # text-ok
+        return text("mail_state.reachable")
+    if raw in (None, "", "not checked yet"):  # text-ok
+        return text("mail_state.not_checked")
+    if raw == "not reachable here":  # text-ok
+        return text("mail_state.not_here")
+    return raw or ""
+
+
 def source_label(raw: str) -> str:
     return SOURCES.get(raw, raw.replace("_", " "))
 
@@ -1337,6 +1349,7 @@ def install(env: object) -> None:
         warning_fix=warning_fix,
         warning_text=warning_text,
         source_label=source_label,
+        mail_state=mail_state,
         actor_label=actor_label,
         changed=changed,
     )

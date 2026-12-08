@@ -14,7 +14,7 @@
   <tr class="score-row" data-workload="{{ r.workload }}" data-connection="{{ r.connection }}"{% if r.connection not in seen %} id="model-{{ slug(r.connection) }}"{% set _ = seen.append(r.connection) %}{% endif %}>
     <td>{{ workload_label(r.workload) }}</td>
     <td>{{ r.connection }}{% if r.removed %} <span class="muted">{{ t("egress.removed") }}</span>{% endif %}</td>
-    <td class="accuracy">{{ number(ratio(r.eval_accuracy_pm)) }}{% if r.eval_at %} <span class="muted">{{ when(r.eval_at) }}</span>{% endif %}</td>
+    <td class="accuracy">{{ number(ratio(r.eval_accuracy_pm)) }}{% if r.eval_at %} <span class="muted">{{ when(r.eval_at) }}</span>{% endif %}{% for code, pm in r.eval_by_language %}<span class="block muted" data-eval-language="{{ code }}">{{ LANGUAGE_NAMES[code] }} {{ number(ratio(pm)) }}</span>{% endfor %}</td>
     <td class="calls" data-measure="calls">{{ r.calls }}</td>
     <td class="schema-valid" data-measure="schema-valid">{{ percent(r.schema_valid_pm) }}</td>
     <td>{% if r.median_latency_ms is not none %}{{ t("scores.ms", n=r.median_latency_ms) }}{% else %}–{% endif %}</td>

@@ -1723,6 +1723,9 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     # ── health.html ──
     "health.title": ("System status", "Systeemstatus"),
+    "mail_state.reachable": ("reachable", "bereikbaar"),
+    "mail_state.not_checked": ("not checked yet", "nog niet gecontroleerd"),
+    "mail_state.not_here": ("not reachable here", "hier niet bereikbaar"),
     "health.checks": ("Checks", "Controles"),
     "health.checks_ran": (
         "Checks ran at {when}: {counts}.",

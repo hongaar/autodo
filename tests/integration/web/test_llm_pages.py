@@ -660,3 +660,21 @@ def test_model_presets_for_this_computer(llm_site: Site) -> None:
     (c,) = llm_site.instance.llm.connections()
     assert c.base_url == "http://host.docker.internal:11434/v1"
     assert c.tied_instance_id == llm_site.instance.instance_id
+
+
+@pytest.mark.spec("LNG-004.b")
+def test_the_scoreboard_shows_accuracy_per_language(llm_site: Site) -> None:
+    from autodo.ports.llm import EvalResult
+
+    client = llm_site.logged_in()
+    made = llm_site.instance.llm.add_connection(
+        "alex", "local-a", "openai_compatible", "http://127.0.0.1:1/v1", "m", "local", "", "", ""
+    )
+    result = EvalResult(
+        made.id, "test.summary", 6, 667, 1000, 5, llm_site.clock(), (("en", 1000), ("nl", 333))
+    )
+    with llm_site.instance.store.session() as session:
+        session.add_eval_result(result, None)
+    r = row(client.get("/scores").text, "data-workload", "test.summary")
+    shown = {attr(m, "data-eval-language"): text(m) for m in select(r, "[data-eval-language]")}
+    assert shown == {"en": "English 1.00", "nl": "Nederlands 0.33"}
