@@ -15,6 +15,23 @@ from __future__ import annotations
 TEXTS: dict[str, tuple[str, str]] = {
     # ── common ──────────────────────────────────────────────────────────────
     "common.never": ("never", "nooit"),
+    "common.save": ("Save", "Opslaan"),
+    "common.cancel": ("Cancel", "Annuleren"),
+    "common.continue": ("Continue", "Doorgaan"),
+    "common.back": ("Back", "Terug"),
+    "common.remove": ("Remove", "Verwijderen"),
+    "common.add": ("Add", "Toevoegen"),
+    "common.edit": ("Edit", "Bewerken"),
+    "common.close": ("Close", "Sluiten"),
+    "common.on": ("On", "Aan"),
+    "common.off": ("Off", "Uit"),
+    "common.yes": ("Yes", "Ja"),
+    "common.no": ("No", "Nee"),
+    "common.none": ("none", "geen"),
+    "common.saved": ("Saved.", "Opgeslagen."),
+    "common.approve": ("Approve", "Goedkeuren"),
+    "common.reject": ("Reject", "Afwijzen"),
+    "common.undo": ("Undo", "Ongedaan maken"),
     # ── language (LNG-001, CFG-001, CFG-003) ────────────────────────────────
     "language.label": ("Language", "Taal"),
     "language.hint": (
