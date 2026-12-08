@@ -1081,12 +1081,12 @@ TEXTS: dict[str, tuple[str, str]] = {
     "jump.title": ("Find a page or setting", "Zoek een pagina of instelling"),
     "jump.search_everything": ("Search everything", "Alles doorzoeken"),
     # ── search.html (SRH-005) ──
-    "search.title": ("Search", "Zoeken"),
+    "search.title": ("Search everything", "Alles doorzoeken"),
     "search.label": (
         "Search documents, todos, deadlines, facts and people and things",
         "Zoek in documenten, taken, deadlines, feiten en mensen en dingen",
     ),
-    "search.button": ("Search", "Zoeken"),
+    "search.button": ("Find", "Vinden"),
     "search.filters": ("Filters", "Filters"),
     "search.searched_all": ("Searched all areas.", "Gezocht in alle gebieden."),
     "search.searched_area": (
@@ -1124,7 +1124,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "search.kind.document": ("Document", "Document"),
     "search.kind.todo": ("Todo", "Taak"),
     "search.kind.deadline": ("Deadline", "Deadline"),
-    "search.kind.fact": ("Fact", "Feit"),
+    "search.kind.fact": ("Known fact", "Bekend feit"),
     "search.kind.rule": ("Rule", "Regel"),
     "search.kind.subject": ("Person or thing", "Persoon of ding"),
     # ── ui.html ──

@@ -1,4 +1,13 @@
-## ADDED Requirements
+# assistant/search Specification
+
+## Purpose
+
+Search across everything (issue #21, ADR 0011): a local index of documents and their file text, todos,
+deadlines, facts, rules and subjects, searched by keyword and by meaning, narrowed by kind, area and subject.
+Users search on the search page; the chat assistant searches with the `search.find` read tool, which never
+returns a sensitive fact.
+
+## Requirements
 
 ### Requirement: SRH-001 What is indexed
 The instance SHALL keep a full-text index, inside its encrypted database, of every item that is not deleted: documents (title, type, counterparty, date, amount, file text), todos (title, notes), memory facts (key label, text, value), rules (text) and subjects (name, aliases, kind). A fact whose key has a deadline rule (SBJ-002) SHALL be found as a `deadline` with its state (TSK-001). Nothing about the index or a search SHALL leave the machine.

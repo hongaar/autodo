@@ -42,7 +42,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `assistant/links` | LNK | living | 4 |
 | `assistant/subjects` | SBJ | living | 4 |
 | `assistant/chat` | CHT | living | 4 |
-| `assistant/search` | SRH | proposed (change `search-everything`) | #21 |
+| `assistant/search` | SRH | living | #21 (change `search-everything`) |
 | `assistant/briefing` | BRF | living | 4 |
 | `mail/imap-source` | MIN | living | 5 |
 | `mail/triage` | MTR | living | 5, 7 (statements from mail) |

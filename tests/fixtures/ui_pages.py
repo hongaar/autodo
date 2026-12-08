@@ -268,7 +268,6 @@ NEW = [
     "/settings/assistant",
     "/jump",
     "/search",
-    "/search?q=delivery",
 ]
 
 

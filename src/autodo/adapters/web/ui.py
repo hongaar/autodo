@@ -676,6 +676,7 @@ FEATURES: Mapping[str, str] = _labels(
         "link": L("nav.subjects"),
         "memory": L("nav.group.knows"),
         "scope": L("nav.group.knows"),
+        "search": L("nav.group.knows"),
         "autonomy": L("glossary.feature.autonomy"),
     }
 )

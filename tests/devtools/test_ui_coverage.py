@@ -389,6 +389,8 @@ FIELDS: dict[str, tuple[str, dict[str, str]]] = {
     "conversations.html": ("Conversations, unchanged", {}),
     "egress.html": ("Sent to AI services, filters", {}),
     "home.html": ("Home › Waiting for you (answer a question)", {}),
+    "jump.html": ("Header Search (no script): a search form, then every destination", {}),
+    "search.html": ("Header Search › Search everything: the search box and its filters", {}),
     "login.html": ("Login, unchanged", {}),
     "mail.html": ("Mail, filters", {}),
     "mail_item.html": ("A mail › Triage", {}),
