@@ -3818,7 +3818,6 @@ TEXTS: dict[str, tuple[str, str]] = {
         "a subject's folder shows the subject's name",
         "de map van een onderwerp toont de naam van het onderwerp",
     ),
-    "msg.archive.folder_holds": ("the folder {path} holds {held}", "de map {path} bevat {held}"),
     "msg.archive.no_item_to_file": (
         "there is no such item to file from",
         "dit item om uit te archiveren bestaat niet",
@@ -3873,7 +3872,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.assistant.stale": ("this proposal is stale: {why}", "dit voorstel is verouderd: {why}"),
     "msg.assistant.already_applied": ("already applied", "al uitgevoerd"),
     "msg.assistant.cannot_undo": ("{tool} cannot be undone", "{tool} kan niet ongedaan worden"),
-    "msg.assistant.action_is": ("this action is {state}", "deze actie is {state}"),
     # ── refusals: calendar_feed.py ──
     "msg.calendar.feed_off": (
         "turn the calendar feed on first",
@@ -4307,14 +4305,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     "msg.mail.not_triaged": ("this mail is not triaged", "deze mail is niet gesorteerd"),
     # ── refusals: net_worth.py ──
-    "msg.net_worth.bad_date": (
-        "{what}: a date like 2027-01-31, please",
-        "{what}: graag een datum zoals 2027-01-31",
-    ),
-    "msg.net_worth.negative": (
-        "{what}: {amount} is negative; enter the amount without a sign",
-        "{what}: {amount} is negatief; vul het bedrag in zonder teken",
-    ),
     "msg.net_worth.name_length": (
         "a holding needs a name of 1 to {max} characters",
         "een bezit heeft een naam van 1 tot {max} tekens nodig",
@@ -4322,12 +4312,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.net_worth.bad_kind": (
         "“{kind}” is not a kind of holding: asset, liability or pension",
         "“{kind}” is geen soort bezit: bezitting, schuld of pensioen",
-    ),
-    # The same noun twice: a regex group name can occur only once, hence {noun} and {noun2}.
-    # The Dutch leaves out the English nouns.
-    "msg.net_worth.valuations_left": (
-        "{name} still has {left} {noun}; undo the {noun2} first",
-        "{name} heeft nog {left} waardering(en); maak die eerst ongedaan",
     ),
     "msg.net_worth.currency_mismatch": (
         "{name} is in {currency}, so its value can't be in {other}",
@@ -4360,12 +4344,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.release.choose_channel": ("choose stable or next", "kies stable of next"),
     # ── refusals: scopes.py ──
     "msg.scopes.no_scope": ("there is no such scope", "dit gebied bestaat niet"),
-    # {s} and {s2} are the English plural endings; the Dutch leaves them out.
-    "msg.scopes.not_empty": (
-        "{name} has {children} child scope{s} and {items} item{s2}; move or remove them first",
-        "{name} heeft {children} subgebied(en) en {items} item(s); verplaats of verwijder die "
-        "eerst",
-    ),
     "msg.scopes.no_module": ("there is no module {name}", "er is geen functie {name}"),
     "msg.scopes.no_profile": (
         "there is no redaction profile {name}",
@@ -4649,6 +4627,112 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Vink het vakje aan om te bevestigen dat deze wijzigingen verloren gaan.",
     ),
     "replace.back": ("Back to Cloud storage", "Terug naar Cloudopslag"),
+    # ── core texts: link types and refusals (#157) ──
+    "link_type.about": ("About", "Over"),
+    "link_type.about.incoming": ("About this", "Gaat hierover"),
+    "link_type.owns": ("Owns", "Bezit"),
+    "link_type.owns.incoming": ("Owns this", "Bezit dit"),
+    "link_type.lives_at": ("Lives at", "Woont op"),
+    "link_type.lives_at.incoming": ("Lives at this", "Woont hier"),
+    "link_type.leases": ("Leases", "Huurt"),
+    "link_type.leases.incoming": ("Leases this", "Huurt dit"),
+    "link_type.member_of": ("Member of", "Lid van"),
+    "link_type.member_of.incoming": ("Member of this", "Lid hiervan"),
+    "link_type.follows_up": ("Follows up", "Vervolg op"),
+    "link_type.follows_up.incoming": ("Follows up this", "Vervolg hierop"),
+    "link_type.pays": ("Pays", "Betaalt"),
+    "link_type.pays.incoming": ("Pays this", "Betaalt dit"),
+    "link_type.filed_from": ("Filed from", "Opgeborgen uit"),
+    "link_type.filed_from.incoming": ("Filed from this", "Hieruit opgeborgen"),
+    "link_type.supersedes": ("Supersedes", "Vervangt"),
+    "link_type.supersedes.incoming": ("Supersedes this", "Vervangt dit"),
+    "msg.archive.holds_document": (
+        "the folder {path} holds 1 document",
+        "de map {path} bevat nog 1 document",
+    ),
+    "msg.archive.holds_documents": (
+        "the folder {path} holds {documents} documents",
+        "de map {path} bevat nog {documents} documenten",
+    ),
+    "msg.archive.holds_folder": (
+        "the folder {path} holds 1 folder",
+        "de map {path} bevat nog 1 map",
+    ),
+    "msg.archive.holds_folders": (
+        "the folder {path} holds {folders} folders",
+        "de map {path} bevat nog {folders} mappen",
+    ),
+    "msg.archive.holds_document_folder": (
+        "the folder {path} holds 1 document and 1 folder",
+        "de map {path} bevat nog 1 document en 1 map",
+    ),
+    "msg.archive.holds_document_folders": (
+        "the folder {path} holds 1 document and {folders} folders",
+        "de map {path} bevat nog 1 document en {folders} mappen",
+    ),
+    "msg.archive.holds_documents_folder": (
+        "the folder {path} holds {documents} documents and 1 folder",
+        "de map {path} bevat nog {documents} documenten en 1 map",
+    ),
+    "msg.archive.holds_documents_folders": (
+        "the folder {path} holds {documents} documents and {folders} folders",
+        "de map {path} bevat nog {documents} documenten en {folders} mappen",
+    ),
+    "msg.scopes.not_empty_one_one": (
+        "{name} has 1 child scope and 1 item; move or remove them first",
+        "{name} heeft 1 subgebied en 1 item; verplaats of verwijder die eerst",
+    ),
+    "msg.scopes.not_empty_one_other": (
+        "{name} has 1 child scope and {items} items; move or remove them first",
+        "{name} heeft 1 subgebied en {items} items; verplaats of verwijder die eerst",
+    ),
+    "msg.scopes.not_empty_other_one": (
+        "{name} has {children} child scopes and 1 item; move or remove them first",
+        "{name} heeft {children} subgebieden en 1 item; verplaats of verwijder die eerst",
+    ),
+    "msg.scopes.not_empty_other_other": (
+        "{name} has {children} child scopes and {items} items; move or remove them first",
+        "{name} heeft {children} subgebieden en {items} items; verplaats of verwijder die eerst",
+    ),
+    "msg.assistant.action_proposed": ("this action is proposed", "deze actie is een voorstel"),
+    "msg.assistant.action_approved": ("this action is approved", "deze actie is al goedgekeurd"),
+    "msg.assistant.action_applied": ("this action is applied", "deze actie is al uitgevoerd"),
+    "msg.assistant.action_failed": ("this action is failed", "deze actie is mislukt"),
+    "msg.assistant.action_rejected": ("this action is rejected", "deze actie is afgewezen"),
+    "msg.assistant.action_undone": (
+        "this action is undone",
+        "deze actie is al ongedaan gemaakt",
+    ),
+    "msg.assistant.action_stale": ("this action is stale", "deze actie is verouderd"),
+    "msg.net_worth.bad_date": (
+        "the date: a date like 2027-01-31, please",
+        "de datum: graag een datum zoals 2027-01-31",
+    ),
+    "msg.net_worth.bad_payout_from": (
+        "the payout's start date: a date like 2027-01-31, please",
+        "de startdatum van de uitkering: graag een datum zoals 2027-01-31",
+    ),
+    "msg.net_worth.bad_value": ("the value: {problem}", "de waarde: {problem}"),
+    "msg.net_worth.bad_payout": (
+        "the yearly payout: {problem}",
+        "de jaarlijkse uitkering: {problem}",
+    ),
+    "msg.net_worth.negative_value": (
+        "the value: {amount} is negative; enter the amount without a sign",
+        "de waarde: {amount} is negatief; vul het bedrag in zonder teken",
+    ),
+    "msg.net_worth.negative_payout": (
+        "the yearly payout: {amount} is negative; enter the amount without a sign",
+        "de jaarlijkse uitkering: {amount} is negatief; vul het bedrag in zonder teken",
+    ),
+    "msg.net_worth.valuation_left": (
+        "{name} still has 1 valuation; undo the valuation first",
+        "{name} heeft nog 1 waardering; maak die eerst ongedaan",
+    ),
+    "msg.net_worth.valuations_left": (
+        "{name} still has {left} valuations; undo the valuations first",
+        "{name} heeft nog {left} waarderingen; maak die eerst ongedaan",
+    ),
     "msg.lease.holder": (
         "this instance holds the write lease",
         "deze instantie heeft het schrijfslot",

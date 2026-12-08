@@ -767,6 +767,31 @@ def cannot_undo(raw: object) -> bool:
     return str(getattr(raw, "value", raw)) == "external_irreversible"
 
 
+LINK_TYPES: Mapping[str, tuple[str, str]] = _pairs(
+    {
+        "about": (L("link_type.about"), L("link_type.about.incoming")),
+        "owns": (L("link_type.owns"), L("link_type.owns.incoming")),
+        "lives_at": (L("link_type.lives_at"), L("link_type.lives_at.incoming")),
+        "leases": (L("link_type.leases"), L("link_type.leases.incoming")),
+        "member_of": (L("link_type.member_of"), L("link_type.member_of.incoming")),
+        "follows_up": (L("link_type.follows_up"), L("link_type.follows_up.incoming")),
+        "pays": (L("link_type.pays"), L("link_type.pays.incoming")),
+        "filed_from": (L("link_type.filed_from"), L("link_type.filed_from.incoming")),
+        "supersedes": (L("link_type.supersedes"), L("link_type.supersedes.incoming")),
+    }
+)
+"""The built-in link types as a record's Related section names them, and their other direction
+(LNG-002, #157). A module's own type falls back to its name."""
+
+
+def link_label(name: str, incoming: bool = False) -> str:
+    """A link type's name on a record's Related section, from this record's side."""
+    if name in LINK_TYPES:
+        return LINK_TYPES[name][1 if incoming else 0]
+    plain = name.replace("_", " ").capitalize()
+    return text("links.incoming", type=plain) if incoming else plain
+
+
 def state_label(raw: object) -> str:
     value = str(getattr(raw, "value", raw))
     return STATES.get(value, value)
@@ -1395,6 +1420,7 @@ def install(env: object) -> None:
         effect_label=effect_label,
         cannot_undo=cannot_undo,
         state_label=state_label,
+        link_label=link_label,
         outcome_label=outcome_label,
         tool_label=tool_label,
         tool_description=tool_description,
