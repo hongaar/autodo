@@ -6,8 +6,6 @@ It answers the requests the ``google_drive`` driver makes through an ``httplib2`
 
 from __future__ import annotations
 
-import email
-import email.policy
 import itertools
 import json
 import re
@@ -207,9 +205,19 @@ class FakeHttp:
 
 
 def _multipart(raw: bytes, headers: Any) -> tuple[dict[str, Any], bytes]:
+    """The metadata and the media of a ``multipart/related`` upload, byte for byte.
+
+    Split on the boundary by hand: the ``email`` parser folds a trailing ``\r`` of a binary
+    body into the line break before the next boundary, so 1 upload in 256 lost its last byte.
+    """
     content_type = headers.get("content-type", headers.get("Content-Type", ""))
-    message = email.message_from_bytes(
-        f"Content-Type: {content_type}\r\n\r\n".encode() + raw, policy=email.policy.HTTP
-    )
-    parts = [p.get_payload(decode=True) for p in message.iter_parts()]  # pyright: ignore[reportAttributeAccessIssue]
-    return json.loads(bytes(parts[0])), bytes(parts[1])  # pyright: ignore[reportArgumentType]
+    found = re.search(r'boundary="?([^";]+)"?', content_type)
+    assert found is not None, content_type
+    delimiter = b"--" + found[1].encode()
+    parts: list[bytes] = []
+    for section in raw.split(delimiter)[1:-1]:
+        newline = b"\r\n" if section.startswith(b"\r\n") else b"\n"
+        _, body = section[len(newline) :].split(newline + newline, 1)
+        assert body.endswith(newline), "a part ends with a line break before the boundary"
+        parts.append(body[: -len(newline)])
+    return json.loads(parts[0]), parts[1]
