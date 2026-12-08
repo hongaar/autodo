@@ -33,7 +33,8 @@ inbox, (3) the browser-fetch harness (read-only, opt-in, see constitution P7).
 ## Cloud storage (ADR 0017)
 - **Proton Drive:** the official **Proton Drive CLI**, a standalone binary pinned in the image. Its session lives
   in the vault and is handed over per call in a memory-only folder (`unsafe_file` store); its traffic goes
-  through autodo's allowlisting proxy ([download][pd-cli], [offsite guide][pd-guide]). The SDK has no login or
+  through autodo's allowlisting proxy ([download][pd-cli], [offsite guide][pd-guide]), which allows
+  `drive-api.proton.me` and the block-storage hosts `fra-storage.proton.me` and `zrh-storage.proton.me`. The SDK has no login or
   session handling, so it is not used (spike #9).
   Proton plans a cryptography change for late 2026 / early 2027; the pinned CLI must be updated before then.
 - **Google Drive:** Drive API v3 through Google's official Python client, scope `drive.file`, OAuth device flow,
