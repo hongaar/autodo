@@ -63,7 +63,8 @@ read-only on a reader as a second line of defence.
 ### D7 Restore and join in the wizard
 The wizard holds the cloud credentials and the downloaded header in memory until the user unlocks. The vault
 and the credentials are written only after the generation is downloaded into a staging folder and verified;
-then the staging folder is moved into place (SHR-001, CFG-001.b). The joining instance gets a new instance id.
+then the staging folder is moved into place (SHR-001, CFG-001.b). The existing-data path has no updates
+step: the release check is a setting in the shared database, already chosen for that vault. The joining instance gets a new instance id.
 A recovery-key restore sets a new password, which changes the vault header, so it needs the lease: it is
 allowed only when the holder's heartbeat is stale, and it takes over with the same confirmation as SHR-006
 (SHR-001.f).

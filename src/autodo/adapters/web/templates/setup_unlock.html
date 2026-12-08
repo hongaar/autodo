@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Set up: existing data{% endblock %}
+{% block card_heading %}Unlock your data{% endblock %}
+{% block content %}
+<section class="vstack login setup" data-step="unlock">
+  <form method="post" action="/setup/unlock" class="vstack">
+    <label class="field-x"><span class="label-text">Your user name</span><input class="input wide" name="username" value="{{ wizard.user }}" autocomplete="username" required autofocus></label>
+    <label class="field-x"><span class="label-text">Your password</span><input class="input wide" name="password" type="password" autocomplete="current-password"></label>
+    <details><summary>Forgot it? Use the recovery key</summary>
+      <div class="vstack">
+        <label class="field-x"><span class="label-text">Recovery key, from the recovery sheet</span><input class="input wide" name="recovery_key" autocomplete="off"></label>
+        <label class="field-x"><span class="label-text">New password (at least 12 characters)</span><input class="input wide" name="new_password" type="password" autocomplete="new-password"></label>
+        <label class="field-x"><span class="label-text">New password again</span><input class="input wide" name="new_password2" type="password" autocomplete="new-password"></label>
+        <label class="row"><input type="checkbox" class="checkbox" name="takeover"><span>Take over the write lease from the computer that used this data last. Do this only if that computer is lost or switched off.</span></label>
+      </div>
+    </details>
+    <p class="muted m-0">autodo downloads your data and checks it before it keeps anything.</p>
+    <button type="submit" class="btn btn-primary">Unlock and use this data</button>
+  </form>
+  {% include "_setup_back.html" %}
+</section>
+{% endblock %}

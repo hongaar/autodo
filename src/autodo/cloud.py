@@ -221,6 +221,10 @@ class CloudService:
         blob = nonce + AESGCM(self.instance.keys.cloud).encrypt(nonce, raw, CREDENTIALS_AAD)
         write_atomic(self.credentials_file, blob)
 
+    def credentials(self) -> bytes:
+        """The sealed sign-in, to list or open another vault folder of the account (SHR-011)."""
+        return self._unseal()
+
     def _unseal(self) -> bytes:
         try:
             blob = self.credentials_file.read_bytes()
@@ -295,6 +299,10 @@ class CloudService:
             self._pending = None
             self._connect(pending.driver, signed, pending.by)
             return True
+
+    def connect_signed(self, driver_name: str, signed: SignedIn, by: str) -> None:
+        """Connect with a sign-in made earlier in the setup wizard (SHR-001.e)."""
+        self._connect(driver_name, signed, by)
 
     def _connect(self, driver_name: str, signed: SignedIn, by: str) -> None:
         driver = self.drivers[driver_name]

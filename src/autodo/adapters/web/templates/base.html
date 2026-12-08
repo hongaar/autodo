@@ -46,6 +46,8 @@
     </header>
 
     <main id="content" tabindex="-1" class="content">
+      {% if viewer.banner %}<div class="alert alert-warning alert-soft lease-banner" role="status" data-testid="lease-banner">{{ ui.icon("lock") }}<span class="alert-text">{{ viewer.banner }}</span><a class="btn btn-sm" href="/settings/cloud#lease">Cloud storage</a></div>{% endif %}
+      {% if viewer.handover %}<div class="alert alert-info alert-soft" role="status" data-testid="handover-request">{{ ui.icon("info") }}<span class="alert-text">{{ viewer.handover }}</span><form method="post" action="/settings/cloud/lease/hand-over" class="inline"><button type="submit" class="btn btn-sm btn-primary">Hand over</button></form></div>{% endif %}
       {% if message %}<div class="alert alert-error alert-soft page-message" role="alert">{{ ui.icon("circle-alert") }}<span class="alert-text">{{ message }}</span></div>{% endif %}
       {% set section_groups = SETTINGS_GROUPS if place.sidebar == "settings" else (ASSISTANT_GROUPS if place.sidebar == "assistant" else none) %}
       {% if section_groups and place.page and place.page != "home" %}

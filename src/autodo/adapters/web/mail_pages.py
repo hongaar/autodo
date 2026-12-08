@@ -334,13 +334,16 @@ def routes(app: FastAPI, web: Web) -> None:
         except ActionRefused:
             raise StarletteHTTPException(404) from None
         if confirm != "yes":
+            body = "New mail is no longer fetched from it. Mail imported so far stays."
+            if not mail.here(found):
+                with instance.store.session() as session:
+                    tied = session.instance_name(found.tied_instance_id) or "another computer"
+                body = (
+                    f"It is tied to {tied}, which reads it; that computer stops reading it too. "
+                    + body
+                )
             return web.confirm(
-                request,
-                who,
-                f"Remove {found.name}?",
-                "New mail is no longer fetched from it. Mail imported so far stays.",
-                "Remove mailbox",
-                "/mailboxes",
+                request, who, f"Remove {found.name}?", body, "Remove mailbox", "/mailboxes"
             )
         mail.remove_connection(who.user_name, found.id)
         return mailboxes_page(request, who, notice=f"Removed {found.name}. Its mail stays.")

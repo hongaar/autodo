@@ -95,7 +95,8 @@ def pair(tmp_path: Path) -> Pair:
     alex.scopes.add_scope("alex", "Household", None)
     ObjectStore(alex.backend, alex.keys).put(b"synthetic shared object")
     connect_google(alex)
-    alex.run_job("sync")
+    first = alex.run_job("sync")
+    assert first.status.value == "succeeded", first.message
     sam = join(tmp_path / "sam", google, clock, alex.keys.vault_id)
     alex.sharing.tick()  # the holder registers sam-laptop
     alex.run_job("sync")

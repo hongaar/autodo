@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Read-only{% endblock %}
+{% block content %}
+<div class="vstack" data-testid="read-only">
+<p class="m-0">Nothing was changed. Ask for the write lease on the Cloud storage page, or make the change on the computer that holds it.</p>
+<p class="m-0"><a class="btn btn-primary" href="/settings/cloud#lease">Cloud storage</a></p>
+</div>
+{% endblock %}

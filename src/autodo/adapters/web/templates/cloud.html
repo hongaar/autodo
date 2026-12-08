@@ -26,8 +26,87 @@
   {% include "_cloud_connect.html" %}
   {% endif %}
   {{ ui.explain(HELP.cloud_storage.explain) }}
+  <p class="m-0"><a href="/settings/cloud/replace" data-testid="replace-link">Replace this computer's data with a vault from cloud storage</a></p>
   {{ ui.tech([("Kept in", "this computer's autodo volume (" ~ storage.describe() ~ "), with no control to move it"), ("Cloud folder", folder or "none"), ("Write lease", lease)]) }}
 </div></section>
+
+{% if sharing %}
+<section id="lease" class="panel"><div class="panel-body vstack" data-testid="lease" data-mode="{{ mode }}">
+  <h2 class="section-title">Who can make changes</h2>
+  {% if mode == "holder" %}
+  <p class="m-0" data-testid="lease-state">{{ ui.status("ok", "Making changes") }} This computer can make changes. Other computers that use this data see it read-only.</p>
+  {% if lease_request %}
+  <div class="alert alert-info alert-soft" role="status" data-testid="lease-request"><span>{{ lease_request.handover_by or lease_request.user or "Someone" }} on {{ lease_request.machine }} asks to make changes.</span>
+    <form method="post" action="/settings/cloud/lease/hand-over" class="inline"><button type="submit" class="btn btn-sm btn-primary">Hand over</button></form>
+  </div>
+  {% endif %}
+  <form method="post" action="/settings/cloud/lease/release" class="inline"><button type="submit" class="btn">Release the write lease</button></form>
+  {% elif mode == "forked" %}
+  <p class="m-0" data-testid="lease-state">{{ ui.status("warn", "Two versions") }} Two computers changed the data separately, so there are two versions. Pick the one to keep. The other is kept as a copy until you delete it. Nothing is merged.</p>
+  {% else %}
+  <p class="m-0" data-testid="lease-state">{{ ui.status("info", "Read-only") }} {{ lease[:1]|upper }}{{ lease[1:] }}.</p>
+  {% if lapsed %}<p class="m-0" data-testid="request-lapsed">Your request was not answered within an hour, so it lapsed. You can ask again.</p>{% endif %}
+  <div class="row flex-wrap gap-2">
+    {% if requested %}
+    <span data-testid="request-pending">You asked to make changes. Waiting for an answer.</span>
+    <form method="post" action="/settings/cloud/lease/withdraw" class="inline"><button type="submit" class="btn btn-sm">Withdraw the request</button></form>
+    {% elif mode == "reader" %}
+    <form method="post" action="/settings/cloud/lease/request" class="inline"><button type="submit" class="btn btn-primary">Request handover</button></form>
+    {% endif %}
+    {% if stale and not confirm_takeover %}
+    <form method="post" action="/settings/cloud/lease/take-over" class="inline"><button type="submit" class="btn">Take over</button></form>
+    {% endif %}
+  </div>
+  {% if confirm_takeover %}
+  <div class="alert alert-warning alert-soft" role="alert" data-testid="confirm-takeover"><span>{{ confirm_takeover.machine }} was last seen {{ confirm_takeover.heartbeat.strftime("%Y-%m-%d %H:%M UTC") }}. If it made changes since its last copy in cloud storage, they may end up in a separate version that someone then has to choose between. Take over anyway?</span>
+    <form method="post" action="/settings/cloud/lease/take-over" class="inline"><input type="hidden" name="confirm" value="yes"><button type="submit" class="btn btn-sm btn-warning">Take over</button></form>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if branches %}
+  <div class="vstack" data-testid="branches">
+    {% for b in branches %}
+    <div class="panel" data-branch="{{ b.machine }}"><div class="panel-body vstack">
+      <p class="m-0"><strong>{{ b.machine }}</strong>{% if b.user %}, {{ b.user }}{% endif %}, {{ b.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</p>
+      <p class="muted m-0" data-testid="branch-rows">{% for table, count in b.row_counts|dictsort %}{{ table }}: {{ count }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+      {% if confirm_fork == "pick" and confirm_stem == b.stem %}
+      <div class="alert alert-warning alert-soft" role="alert" data-testid="confirm-pick"><span>Keep the version of {{ b.machine }}? The other version is set aside as a copy.</span>
+        <form method="post" action="/settings/cloud/fork/pick" class="inline"><input type="hidden" name="stem" value="{{ b.stem }}"><input type="hidden" name="confirm" value="yes"><button type="submit" class="btn btn-sm btn-primary">Keep this version</button></form>
+      </div>
+      {% else %}
+      <form method="post" action="/settings/cloud/fork/pick" class="inline"><input type="hidden" name="stem" value="{{ b.stem }}"><button type="submit" class="btn btn-sm">Keep this version</button></form>
+      {% endif %}
+    </div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if set_asides %}
+  <h3 class="section-title">Versions set aside</h3>
+  <ul class="m-0 vstack" data-testid="set-asides">
+    {% for a in set_asides %}
+    <li data-set-aside="{{ a.stem }}">{{ machine_names.get(a.instance_id, "another computer") }}, {{ a.created_at.strftime("%Y-%m-%d %H:%M UTC") }}
+      {% if a.keeper == me %}
+      {% if confirm_fork == "delete" and confirm_stem == a.stem %}
+      <form method="post" action="/settings/cloud/fork/delete" class="inline"><input type="hidden" name="stem" value="{{ a.stem }}"><input type="hidden" name="confirm" value="yes"><button type="submit" class="btn btn-sm btn-error" data-testid="confirm-delete">Delete it for good</button></form>
+      {% else %}
+      <form method="post" action="/settings/cloud/fork/delete" class="inline"><input type="hidden" name="stem" value="{{ a.stem }}"><button type="submit" class="btn btn-sm">Delete</button></form>
+      {% endif %}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <table class="table" data-testid="peers">
+    <thead><tr><th>Computer</th><th>Used by</th><th>State</th><th>Last seen</th></tr></thead>
+    <tbody>
+      {% for peer in peers %}
+      <tr data-peer="{{ peer.machine }}"><td>{{ peer.machine }}{% if peer.this %} (this computer){% endif %}</td><td>{{ peer.user }}</td><td>{{ {"held": "Making changes", "claiming": "Taking the lease", "reading": "Read-only"}[peer.state.value] }}</td><td>{{ peer.heartbeat.strftime("%Y-%m-%d %H:%M UTC") }}{% if not peer.live %} (not active){% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted m-0">Computers share this data only when they sign in to the same cloud storage account.</p>
+</div></section>
+{% endif %}
 
 <section id="recovery" class="panel"><div class="panel-body">
   <h2 class="section-title">Recovery key</h2>

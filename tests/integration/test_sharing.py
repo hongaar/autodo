@@ -325,9 +325,7 @@ def test_writes_stay_in_their_own_place(p: Pair) -> None:
         backend = instance.cloud.backend()
         put, delete = backend.put, backend.delete
 
-        def recording_put(
-            name: str, data: bytes, _put=put, _who=who, _i=instance
-        ) -> None:
+        def recording_put(name: str, data: bytes, _put=put, _who=who, _i=instance) -> None:
             writes.append((_who, "put", name, _i.sharing.mode is Mode.HOLDER))
             _put(name, data)
 
@@ -364,7 +362,15 @@ def test_writes_stay_in_their_own_place(p: Pair) -> None:
 def add_mailbox(instance: object) -> None:
     scope = str(instance.scopes.scopes()[0].id)  # type: ignore[attr-defined]
     instance.mail.add_connection(  # type: ignore[attr-defined]
-        "alex", "home-mail", "mail.example.com", "993", "tls", "alex", "synthetic-pass", scope, False
+        "alex",
+        "home-mail",
+        "mail.example.com",
+        "993",
+        "tls",
+        "alex",
+        "synthetic-pass",
+        scope,
+        False,
     )
 
 

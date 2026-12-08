@@ -12,6 +12,10 @@ from fastapi.responses import RedirectResponse, Response
 
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.cloud import CloudRefused
+from autodo.core.jobs import JobFailed
+from autodo.ports.storage import StorageError
+from autodo.restore import RestoreFailed, Source, unsaved
+from autodo.sharing import LeaseRefused
 
 WELCOME = "/welcome/cloud"
 NEXT_STEP = "/welcome/updates"
@@ -28,6 +32,29 @@ MISSING_ACKNOWLEDGEMENT = (
 
 def routes(app: FastAPI, web: Web) -> None:
     instance = web.instance
+
+    def sharing_values() -> dict[str, object]:
+        """The write lease, the computers sharing the folder and any branches (CFG-006, SHR)."""
+        if not instance.cloud.connected():
+            return {"sharing": None}
+        sharing = instance.sharing
+        try:
+            sharing.ensure_started()
+        except Exception as exc:  # pragma: no cover - ensure_started handles its own errors
+            return {"sharing": None, "sharing_error": str(exc)}
+        return {
+            "sharing": sharing,
+            "mode": sharing.mode.value,
+            "peers": sharing.peers(),
+            "lease_request": sharing.handover_request(),
+            "requested": sharing.requested(),
+            "lapsed": sharing.request_lapsed(),
+            "stale": sharing.stale_holder(),
+            "branches": sharing.branches(),
+            "set_asides": sharing.set_asides,
+            "me": instance.instance_id,
+            "machine_names": {r.instance_id: r.machine for r in sharing.peers()},
+        }
 
     def back(path: str) -> Response:
         return RedirectResponse(path, status_code=303)
@@ -68,6 +95,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 code = 400
                 pending = None
         settings = cloud.settings()
+        values.update(sharing_values())
         return web.render(
             request,
             "welcome_cloud.html" if welcome else "cloud.html",
@@ -178,3 +206,160 @@ def routes(app: FastAPI, web: Web) -> None:
         web.context.start_job(lambda: instance.run_job(job, started_by=user))
         web.latest_health.clear()
         return back(f"{PAGE}?saved=started-{job}")
+
+    # ── the write lease (SHR-003 to SHR-006, CFG-006.d) ─────────────────────
+    def lease_action(request: Request, who: Viewer, action: str, done: str) -> Response:
+        sharing = instance.sharing
+        try:
+            if action == "release":
+                sharing.release(who.user_name)
+            elif action == "request":
+                sharing.request_handover(who.user_name)
+            elif action == "withdraw":
+                sharing.withdraw_request()
+            elif action == "hand-over":
+                sharing.hand_over(who.user_name)
+            elif action == "take-over":
+                sharing.take_over(who.user_name)
+        except (LeaseRefused, JobFailed, StorageError) as exc:
+            return page(request, who, 400, message=sentence(str(exc)))
+        web.latest_health.clear()
+        return page(request, who, notice=done)
+
+    @app.post("/settings/cloud/lease/{action}")
+    def lease_post(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        action: str,
+        confirm: Annotated[str, Form()] = "",
+    ) -> Response:
+        if not instance.cloud.connected():
+            return back(PAGE)
+        notices = {
+            "release": "This computer released the write lease. It is read-only now.",
+            "request": "Your request was sent. This page shows when the lease is yours.",
+            "withdraw": "Your request was withdrawn.",
+            "hand-over": "The write lease was handed over. This computer is read-only now.",
+            "take-over": "This computer is taking the write lease. This takes half a minute.",
+        }
+        if action not in notices:
+            return back(PAGE)
+        if action == "take-over" and confirm != "yes":
+            stale = instance.sharing.stale_holder()
+            if stale is None:
+                return page(
+                    request,
+                    who,
+                    400,
+                    message=sentence(
+                        "the write lease is held by a computer that is still active; "
+                        "ask for a handover instead"
+                    ),
+                )
+            return page(request, who, confirm_takeover=stale)
+        return lease_action(request, who, action, notices[action])
+
+    # ── forks (SHR-008) ─────────────────────────────────────────────────────
+    @app.post("/settings/cloud/fork/{action}")
+    def fork_post(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        action: str,
+        stem: Annotated[str, Form()] = "",
+        confirm: Annotated[str, Form()] = "",
+    ) -> Response:
+        if not instance.cloud.connected() or action not in ("pick", "delete"):
+            return back(PAGE)
+        sharing = instance.sharing
+        if confirm != "yes":
+            return page(request, who, confirm_fork=action, confirm_stem=stem)
+        try:
+            if action == "pick":
+                sharing.resolve(who.user_name, stem)
+                done = "The branch you picked is the data now. The other one was set aside."
+            else:
+                sharing.delete_set_aside(who.user_name, stem)
+                done = "The set-aside branch was deleted."
+        except (LeaseRefused, JobFailed, StorageError) as exc:
+            return page(request, who, 400, message=sentence(str(exc)))
+        web.latest_health.clear()
+        return page(request, who, notice=done)
+
+    # ── replacing this computer's data (SHR-011) ────────────────────────────
+    def source() -> Source:
+        cloud = instance.cloud
+        driver = cloud.driver()
+        settings = cloud.settings()
+        if driver is None or settings is None or not cloud.connected():
+            raise RestoreFailed("connect cloud storage first")
+        try:
+            credentials = cloud.credentials()
+        except JobFailed as exc:
+            raise RestoreFailed(str(exc)) from None
+        return Source(instance, driver, credentials, settings.account)
+
+    def replace_page(request: Request, who: Viewer, code: int = 200, **values: object) -> Response:
+        try:
+            vaults = source().vaults(exclude=instance.keys.vault_id)
+        except RestoreFailed as exc:
+            vaults = []
+            values.setdefault("message", sentence(str(exc)))
+        return web.render(
+            request,
+            "cloud_replace.html",
+            code,
+            viewer=who,
+            vaults=vaults,
+            unsaved=unsaved(instance),
+            **values,
+        )
+
+    @app.get("/settings/cloud/replace")
+    def replace_form(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)]
+    ) -> Response:
+        return replace_page(request, who)
+
+    @app.post("/settings/cloud/replace")
+    def replace_post(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        who: Annotated[Viewer, Depends(web.viewer)],
+        vault: Annotated[str, Form()] = "",
+        username: Annotated[str, Form()] = "",
+        password: Annotated[str, Form()] = "",
+        recovery_key: Annotated[str, Form()] = "",
+        new_password: Annotated[str, Form()] = "",
+        new_password2: Annotated[str, Form()] = "",
+        understood: Annotated[str, Form()] = "",
+    ) -> Response:
+        since = unsaved(instance)
+        values: dict[str, object] = {"chosen": vault, "username": username}
+        if since is not None and understood != "on":
+            return replace_page(
+                request,
+                who,
+                400,
+                errors={"understood": "Tick the box to confirm that these changes are lost."},
+                **values,
+            )
+        try:
+            found = source()
+            if vault not in found.vaults(exclude=instance.keys.vault_id):
+                raise RestoreFailed("pick one of the other autodo data folders in this account")
+            unlocked = found.unlock(
+                vault,
+                username.strip(),
+                password=password,
+                recovery_key=recovery_key,
+                new_password=new_password,
+                new_password2=new_password2,
+            )
+            staging = found.stage(unlocked, new_password)
+            found.commit_replace(unlocked, staging)
+        except RestoreFailed as exc:
+            return replace_page(request, who, 400, message=sentence(str(exc)), **values)
+        response = back("/login?replaced=1")
+        response.delete_cookie(
+            "__Host-autodo_session", path="/", secure=True, httponly=True, samesite="strict"
+        )
+        return response

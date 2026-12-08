@@ -430,8 +430,10 @@ class SharingService:
         except (StorageError, JobFailed) as exc:
             self.last_error = str(exc)
             local = self.local()
-            # Offline: a holder keeps working (ADR 0007), anyone else stays read-only (D5).
-            self.mode = Mode.HOLDER if local and local.state is State.HELD else Mode.READER
+            # Offline: a holder keeps working (ADR 0007), anyone else stays read-only (D5). An
+            # instance without lease state has never shared its folder, so it holds as before.
+            holding = local is None or local.state is State.HELD
+            self.mode = Mode.HOLDER if holding else Mode.READER
 
     def tick(self) -> None:
         """One step of the lease loop (SHR-002 to SHR-008)."""

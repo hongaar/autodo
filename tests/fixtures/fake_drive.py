@@ -6,8 +6,6 @@ It answers the requests the ``google_drive`` driver makes through an ``httplib2`
 
 from __future__ import annotations
 
-import email
-import email.policy
 import itertools
 import json
 import re
@@ -217,9 +215,22 @@ class FakeHttp:
 
 
 def _multipart(raw: bytes, headers: Any) -> tuple[dict[str, Any], bytes]:
+    """The metadata and the media of a ``multipart/related`` upload, byte for byte.
+
+    Split on the boundary rather than with :mod:`email`, whose parser can change line endings in
+    binary media (it corrupted about one random upload in 150).
+    """
     content_type = headers.get("content-type", headers.get("Content-Type", ""))
-    message = email.message_from_bytes(
-        f"Content-Type: {content_type}\r\n\r\n".encode() + raw, policy=email.policy.HTTP
-    )
-    parts = [p.get_payload(decode=True) for p in message.iter_parts()]  # pyright: ignore[reportAttributeAccessIssue]
-    return json.loads(bytes(parts[0])), bytes(parts[1])  # pyright: ignore[reportArgumentType]
+    found = re.search(r'boundary="?([^";]+)"?', content_type)
+    assert found is not None, content_type
+    delimiter = b"--" + found[1].encode()
+    parts: list[bytes] = []
+    for piece in raw.split(delimiter)[1:-1]:
+        # Google's client writes headers, a blank line and the media, then "\n" and the next
+        # delimiter, with bare "\n" line ends.
+        assert b"\n\n" in piece, "a multipart part without headers"
+        body = piece.split(b"\n\n", 1)[1]
+        assert body.endswith(b"\n"), "a multipart part without its line end"
+        body = body[:-1]
+        parts.append(body)
+    return json.loads(parts[0]), parts[1]

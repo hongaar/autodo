@@ -6,7 +6,15 @@
   <form method="post" action="/setup/machine" class="vstack">
     <label class="field-x"><span class="label-text">Name of this instance</span><input class="input wide" name="name" value="{{ wizard.name }}" maxlength="64" required autofocus></label>
     <p class="muted m-0">autodo keeps its data encrypted in its own volume on this computer. After setup you can keep a copy in your cloud storage.</p>
-    <button type="submit" class="btn btn-primary">Continue</button>
+    <button type="submit" class="btn btn-primary">{% if wizard.existing %}Continue{% else %}Start fresh{% endif %}</button>
   </form>
+  {% if wizard.existing %}
+  {% include "_setup_back.html" %}
+  {% else %}
+  <form method="post" action="/setup/existing" class="vstack" data-testid="use-existing">
+    <p class="muted m-0">Already use autodo on another computer, or lost one? Use the data in your cloud storage instead.</p>
+    <button type="submit" class="btn">{{ ui.icon("cloud") }}Use existing data from cloud storage</button>
+  </form>
+  {% endif %}
 </section>
 {% endblock %}

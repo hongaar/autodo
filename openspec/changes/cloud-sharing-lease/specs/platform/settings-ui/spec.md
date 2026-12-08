@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: CFG-001 Setup wizard steps
-After a valid setup token (CTR-008), `/setup` SHALL ask to start fresh or use existing data. Fresh: machine name, first user, recovery sheet (VLT-006), cloud storage (STO-005, STO-006), updates (REL-017), done. Existing: cloud storage and vault folder, machine name, unlocking (SHR-001), updates, done. Going back SHALL keep entries except secrets. Nothing SHALL be written to `/state` or storage before the recovery sheet is confirmed or the existing data is verified.
+After a valid setup token (CTR-008), `/setup` SHALL ask to start fresh or use existing data. Fresh: machine name, first user, recovery sheet (VLT-006), cloud storage (STO-005, STO-006), updates (REL-017), done. Existing: cloud storage and vault folder, machine name, unlocking (SHR-001), done. Going back keeps entries except secrets. Nothing SHALL be written to `/state` or storage before the recovery sheet is confirmed or the existing data is verified.
 
 #### Scenario: CFG-001.a A fresh instance is set up in the browser
 - **GIVEN** a fresh container with an empty `/state`

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Replace this computer's data{% endblock %}
+{% block content %}
+<div class="vstack" data-testid="replace">
+<section class="panel"><div class="panel-body vstack">
+  <h2 class="section-title">Use other data from your cloud storage</h2>
+  {% if not vaults %}
+  <p class="m-0" data-testid="no-other-vault">There is no other autodo data in this cloud storage account.</p>
+  {% else %}
+  <p class="m-0">This computer then uses the data you pick, as if it had joined it. Its own data is removed from this computer. The copy of it in your cloud storage is left as it is.</p>
+  <form method="post" action="/settings/cloud/replace" class="vstack">
+    <fieldset class="vstack" data-testid="vaults"><legend class="label-text">Data to use</legend>
+      {% for v in vaults %}<label class="row"><input type="radio" class="radio" name="vault" value="{{ v }}"{% if chosen == v or loop.length == 1 %} checked{% endif %} required><span>autodo data <code>{{ v[:8] }}</code></span></label>{% endfor %}
+    </fieldset>
+    <label class="field-x"><span class="label-text">Your user name in that data</span><input class="input wide" name="username" value="{{ username or '' }}" autocomplete="username" required></label>
+    <label class="field-x"><span class="label-text">Your password there</span><input class="input wide" name="password" type="password" autocomplete="current-password"></label>
+    <details><summary>Use the recovery key instead</summary>
+      <div class="vstack">
+        <label class="field-x"><span class="label-text">Recovery key</span><input class="input wide" name="recovery_key" autocomplete="off"></label>
+        <label class="field-x"><span class="label-text">New password (at least 12 characters)</span><input class="input wide" name="new_password" type="password" autocomplete="new-password"></label>
+        <label class="field-x"><span class="label-text">New password again</span><input class="input wide" name="new_password2" type="password" autocomplete="new-password"></label>
+      </div>
+    </details>
+    {% if unsaved %}
+    {% call ui.field("understood", "understood", (errors or {}).get("understood"), label="Changes on this computer", hint="") %}
+    <label class="row"><input id="understood" type="checkbox" class="checkbox" name="understood"><span>I understand this computer's changes since {{ unsaved }} are lost</span></label>
+    {% endcall %}
+    {% endif %}
+    <div><button type="submit" class="btn btn-error">Replace this computer's data</button></div>
+  </form>
+  {% endif %}
+  <p class="m-0"><a href="/settings/cloud">Back to Cloud storage</a></p>
+</div></section>
+</div>
+{% endblock %}

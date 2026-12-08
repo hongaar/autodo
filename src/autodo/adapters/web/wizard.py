@@ -1,5 +1,8 @@
 """The setup wizard: token, machine, user, recovery sheet, cloud storage, updates (CFG-001).
 
+The machine step also offers to use existing data from cloud storage instead (SHR-001): sign in
+to a driver, pick the vault folder, name the machine, unlock. The sign-in lives in memory only.
+
 Wizard state lives in memory, keyed by a cookie that is issued once the setup token is accepted.
 A post that doesn't match the current step is sent back to it and stores nothing (CFG-001.c).
 Nothing is written to ``/state`` until the recovery sheet is confirmed (CFG-001.b). The fifth
@@ -7,6 +10,7 @@ step, cloud storage, runs logged in at ``/welcome/cloud`` (cloud_pages), since c
 the vault; the updates step follows at ``/welcome/updates`` (update_pages, REL-017).
 """
 
+import contextlib
 import secrets
 import threading
 from dataclasses import dataclass
@@ -19,9 +23,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo import setup
 from autodo.adapters.setup_token import SetupToken, Verdict
-from autodo.adapters.web.app import Web, logged_in
+from autodo.adapters.web.app import Web, logged_in, sentence
+from autodo.cloud import CloudRefused
 from autodo.core import auth, vault
 from autodo.core.vault import NewVault
+from autodo.ports.cloud import SignedIn, SignIn, SignInFailed
+from autodo.restore import RestoreFailed, Source
 
 WIZARD_COOKIE = "__Host-autodo_setup"
 SETUP_INVALID = "That setup token is not valid. Use the latest one in the container log."
@@ -38,6 +45,12 @@ class Wizard:
     user: str = ""
     new: NewVault | None = None
     created: datetime | None = None
+    existing: bool = False
+    """Using existing data from cloud storage (SHR-001) instead of starting fresh."""
+    driver: str = ""
+    sign_in: SignIn | None = None
+    signed: SignedIn | None = None
+    vault_id: str = ""
 
 
 def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
@@ -65,7 +78,38 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         values: dict[str, object] = {"wizard": wizard, "message": message}
         if wizard.step == "sheet" and wizard.new is not None:
             values["sheet"] = sheet(wizard.new, wizard.name, wizard.created)
+        if wizard.step == "cloud":
+            values["choices"] = instance.cloud.choices()
+            if wizard.sign_in is not None:
+                values["pending"] = wizard.sign_in.prompt
+                values["pending_label"] = instance.cloud.drivers[wizard.driver].label
+        if wizard.step == "folder" and wizard.signed is not None:
+            try:
+                values["vaults"] = source(wizard).vaults()
+            except RestoreFailed as exc:
+                values["vaults"] = []
+                values["message"] = sentence(str(exc))
+                code = 400
         return web.render(request, f"setup_{wizard.step}.html", code, **values)
+
+    def source(wizard: Wizard) -> Source:
+        assert wizard.signed is not None  # noqa: S101 - only after the sign-in
+        driver = instance.cloud.drivers[wizard.driver]
+        return Source(instance, driver, wizard.signed.credentials, wizard.signed.account)
+
+    def poll(wizard: Wizard) -> str | None:
+        """Ask the driver whether the user signed in; an error message when it failed."""
+        if wizard.sign_in is None:
+            return None
+        try:
+            signed = wizard.sign_in.poll()
+        except SignInFailed as exc:
+            wizard.sign_in = None
+            return sentence(str(exc))
+        if signed is not None:
+            wizard.signed, wizard.sign_in = signed, None
+            wizard.step = "folder"
+        return None
 
     def step_of(request: Request, expected: str) -> tuple[str, Wizard] | None:
         found = current(request)
@@ -79,7 +123,12 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         found = current(request)
         if found is None:
             return web.render(request, "setup_token.html")
-        return page(request, found[1])
+        wizard = found[1]
+        if wizard.step == "cloud":
+            failed = poll(wizard)
+            if failed is not None:
+                return page(request, wizard, 400, failed)
+        return page(request, wizard)
 
     @app.post("/setup")
     def setup_token(
@@ -107,10 +156,123 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
         found = current(request)
         if found is not None:
             wizard = found[1]
-            previous = {"user": "machine", "sheet": "user"}
+            previous = {
+                "user": "machine",
+                "sheet": "user",
+                "cloud": "machine",
+                "folder": "cloud",
+                "unlock": "machine",
+            }
+            if wizard.existing and wizard.step == "machine":
+                previous["machine"] = "folder"
             wizard.step = previous.get(wizard.step, "machine")
+            if wizard.step in ("cloud", "machine") and wizard.sign_in is not None:
+                wizard.sign_in.cancel()
+                wizard.sign_in = None
+            if wizard.step == "cloud":
+                wizard.signed = None
+            if wizard.step == "machine" and not wizard.vault_id:
+                wizard.existing = False
             wizard.new = None  # passwords and keys are never kept when going back
         return back_to_start()
+
+    @app.post("/setup/existing")
+    def existing(request: Request, choice: Annotated[str, Form()] = "") -> Response:  # pyright: ignore[reportUnusedFunction]
+        """Choose between starting fresh and using existing data (CFG-001, SHR-001)."""
+        gone()
+        found = step_of(request, "machine") or step_of(request, "folder")
+        if found is None:
+            return back_to_start()
+        wizard = found[1]
+        wizard.existing = choice != "fresh"
+        if wizard.existing:
+            wizard.step = "folder" if wizard.signed is not None else "cloud"
+        else:
+            wizard.step = "machine"  # a sign-in made to look is kept (SHR-001.e)
+            wizard.vault_id = ""
+        return back_to_start()
+
+    @app.post("/setup/cloud")
+    def cloud_sign_in(request: Request, driver: Annotated[str, Form()] = "") -> Response:  # pyright: ignore[reportUnusedFunction]
+        gone()
+        found = step_of(request, "cloud")
+        if found is None:
+            return back_to_start()
+        wizard = found[1]
+        chosen = instance.cloud.drivers.get(driver)
+        if chosen is None:
+            return page(request, wizard, 400, "Choose Proton Drive or Google Drive.")
+        try:
+            wizard.sign_in = chosen.start_sign_in()
+        except SignInFailed as exc:
+            return page(request, wizard, 400, sentence(str(exc)))
+        wizard.driver = driver
+        return back_to_start()
+
+    @app.post("/setup/folder")
+    def folder(request: Request, vault_id: Annotated[str, Form(alias="vault")] = "") -> Response:  # pyright: ignore[reportUnusedFunction]
+        gone()
+        found = step_of(request, "folder")
+        if found is None or found[1].signed is None:
+            return back_to_start()
+        wizard = found[1]
+        try:
+            vaults = source(wizard).vaults()
+        except RestoreFailed as exc:
+            return page(request, wizard, 400, sentence(str(exc)))
+        if vault_id not in vaults:
+            return page(request, wizard, 400, "Pick the autodo data to use.")
+        wizard.vault_id = vault_id
+        wizard.step = "machine"
+        return back_to_start()
+
+    @app.post("/setup/unlock")
+    def unlock(  # pyright: ignore[reportUnusedFunction]
+        request: Request,
+        username: Annotated[str, Form()] = "",
+        password: Annotated[str, Form()] = "",
+        recovery_key: Annotated[str, Form()] = "",
+        new_password: Annotated[str, Form()] = "",
+        new_password2: Annotated[str, Form()] = "",
+        takeover: Annotated[str, Form()] = "",
+    ) -> Response:
+        """Unlock, download, verify and keep the existing data (SHR-001)."""
+        gone()
+        found = step_of(request, "unlock")
+        if found is None or found[1].signed is None:
+            return back_to_start()
+        key, wizard = found
+        wizard.user = username.strip()
+        found_source = source(wizard)
+        try:
+            unlocked = found_source.unlock(
+                wizard.vault_id,
+                wizard.user,
+                password=password,
+                recovery_key=recovery_key,
+                new_password=new_password,
+                new_password2=new_password2,
+            )
+            if unlocked.recovery and unlocked.holder is not None and takeover != "on":
+                raise RestoreFailed(
+                    f"{unlocked.holder.machine} made changes last; tick the box to take over "
+                    "the write lease from it"
+                )
+            staging = found_source.stage(unlocked, new_password)
+            found_source.commit_fresh(unlocked, staging, wizard.name)
+        except RestoreFailed as exc:
+            return page(request, wizard, 400, sentence(str(exc)))
+        except CloudRefused as exc:  # pragma: no cover - the driver refused a later call
+            return page(request, wizard, 400, sentence(str(exc)))
+        with lock:
+            wizards.pop(key, None)
+        token.clear()
+        session = instance.sessions.start(wizard.user)
+        response = logged_in(session, "/")
+        response.delete_cookie(
+            WIZARD_COOKIE, path="/", secure=True, httponly=True, samesite="strict"
+        )
+        return response
 
     @app.post("/setup/machine")
     def machine(  # pyright: ignore[reportUnusedFunction]
@@ -129,7 +291,7 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
             setup.storage_folder(instance, storage)
         except (auth.Rejected, setup.SetupRejected) as exc:
             return page(request, wizard, 400, str(exc))
-        wizard.step = "user"
+        wizard.step = "unlock" if wizard.existing and wizard.vault_id else "user"
         return back_to_start()
 
     @app.post("/setup/user")
@@ -173,6 +335,10 @@ def routes(app: FastAPI, web: Web, token: SetupToken) -> None:
             wizard.step = "machine"
             wizard.new = None
             return page(request, wizard, 400, str(exc))
+        if wizard.signed is not None:
+            # signed in to look for existing data, and found none: keep it (SHR-001.e)
+            with contextlib.suppress(CloudRefused):
+                instance.cloud.connect_signed(wizard.driver, wizard.signed, wizard.user)
         with lock:
             wizards.pop(key, None)
         token.clear()
