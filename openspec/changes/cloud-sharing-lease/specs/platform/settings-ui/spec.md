@@ -17,7 +17,7 @@ After a valid setup token (CTR-008), `/setup` SHALL ask to start fresh or use ex
 - **THEN** it SHALL be sent back to the first incomplete step and nothing SHALL be stored
 
 ### Requirement: CFG-006 Cloud storage page
-The `Cloud storage` page SHALL show where the data is kept (STO-004), the driver and account, the last sync and drill, the lease with every sharing instance and its heartbeat, any branches (SHR-008), and the warnings of STO-005 and STO-012. A logged-in user SHALL be able to connect, sync, drill, disconnect, release, request or take over the lease, and resolve a fork. Each change SHALL be audited.
+The `Cloud storage` page SHALL show where the data is kept (STO-004), the driver and account, the last sync and drill, the lease with every sharing instance and its heartbeat, any branches (SHR-008), and the warnings of STO-005 and STO-012. A logged-in user SHALL be able to connect, sync, drill, disconnect, release, request or take over the lease, resolve a fork, and replace this computer's data (SHR-011). Each change SHALL be audited.
 
 #### Scenario: CFG-006.a Connecting from the page
 - **GIVEN** an instance set up without cloud storage
