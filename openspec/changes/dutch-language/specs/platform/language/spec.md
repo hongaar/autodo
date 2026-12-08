@@ -1,0 +1,90 @@
+## ADDED Requirements
+
+### Requirement: LNG-001 One language per instance
+Each instance SHALL have one language, `Nederlands` (`nl`) or `English` (`en`), stored in its settings in `/state`; settings without one SHALL mean English. The login page, every page behind it and the recovery sheet SHALL be served in it, with a matching `lang` attribute. Pages before the wizard's language choice SHALL follow the browser's `Accept-Language`: Dutch when it prefers `nl`, otherwise English.
+
+#### Scenario: LNG-001.a Existing instances stay English
+- **GIVEN** instance settings written before this change, with no language
+- **WHEN** a user logs in and opens Home
+- **THEN** the page SHALL be in English with `lang="en"`, and the settings page SHALL show `English` as the language
+
+#### Scenario: LNG-001.b A Dutch instance is Dutch everywhere
+- **GIVEN** an instance whose language is `Nederlands`
+- **WHEN** a user opens the login page, logs in, and opens Home, Todos and Settings
+- **THEN** every page SHALL have `lang="nl"`, the login button SHALL read `Inloggen`, and the sidebar SHALL read `Overzicht`, `Taken` and `Instellingen`
+
+#### Scenario: LNG-001.c The wizard follows the browser until a language is chosen
+- **GIVEN** a fresh container
+- **WHEN** a browser that prefers `nl-NL` opens the setup token page, and another that prefers `en-GB` does the same
+- **THEN** the first SHALL see the page in Dutch and the second in English
+
+### Requirement: LNG-002 Every visible text is translated
+Every text the web UI shows SHALL come from a translation catalogue that follows the Dutch glossary of the UI guide: template text, labels, help texts, messages, the briefing and the names of tools and AI tasks. Technical details (UIX-003), user data and typed input SHALL be shown as they are. Dates, times, numbers and amounts SHALL be formatted for the language, in Dutch as `8 december 2026`, `14:05`, `0,80` and `€ 1.234,56`.
+
+#### Scenario: LNG-002.a Template text is marked for translation
+- **WHEN** the gate checks every template and the UI glossary
+- **THEN** it SHALL fail, naming the file and line, for any visible text that is not marked for translation, and for any marked text without a Dutch translation
+
+#### Scenario: LNG-002.b No English on a Dutch page
+- **GIVEN** a Dutch instance with synthetic data in every module
+- **WHEN** every page of the inventory is opened, with every disclosure except Technical details expanded
+- **THEN** no visible text outside user data and Technical details SHALL equal an English source text of the catalogue
+
+#### Scenario: LNG-002.c Dutch formats
+- **GIVEN** a Dutch instance with a ledger transaction of `-123456` minor units in `EUR` on 2026-12-08 and an eval accuracy of `0.80`
+- **WHEN** a user opens the transaction and the scoreboard
+- **THEN** the amount SHALL read `€ -1.234,56`, the date `8 december 2026` and the accuracy `0,80`
+
+#### Scenario: LNG-002.d Messages after an action are translated
+- **GIVEN** a Dutch instance
+- **WHEN** a user submits an empty instance name on the `Name and home network` page
+- **THEN** the page SHALL name the problem in Dutch and nothing SHALL change
+
+### Requirement: LNG-003 The assistant writes in the instance language
+A workload that writes text for people (such as `chat.respond`, `mail.triage`, `mail.extract_actions`, `memory.update`) SHALL get one fixed sentence naming the instance language in its instructions, and SHALL write its reply, reasons, todo titles, facts and rules in it. Other workloads SHALL NOT get the sentence. It SHALL pass through redaction and the egress log like the rest of the instructions. Stored texts SHALL NOT be rewritten when the language changes.
+
+#### Scenario: LNG-003.a The language travels with the request
+- **GIVEN** a Dutch instance and a fake model connection
+- **WHEN** a user sends a chat message, and a synthetic mail is triaged
+- **THEN** the instructions of both requests SHALL contain the Dutch-language sentence, the `redact.entities` request SHALL NOT, and the egress log SHALL record the calls as before
+
+#### Scenario: LNG-003.b A language change keeps stored texts
+- **GIVEN** a Dutch instance with a todo `Factuur betalen` created from mail and a chat reply in Dutch
+- **WHEN** a user switches the instance to English and a new mail is triaged
+- **THEN** the old todo and chat reply SHALL be unchanged, and the new request SHALL carry the English-language sentence
+
+### Requirement: LNG-004 Eval sets cover Dutch
+The eval sets of `mail.triage`, `mail.extract_actions`, `chat.respond` and `redact.entities` SHALL each include synthetic Dutch cases, marked with their language. An eval case SHALL be run with the language sentence of its own language (LNG-003). The scoreboard SHALL show the accuracy per language for a workload whose eval set has cases in both.
+
+#### Scenario: LNG-004.a Dutch cases exist
+- **WHEN** the test suite loads the packaged eval sets
+- **THEN** each of `mail.triage`, `mail.extract_actions`, `chat.respond` and `redact.entities` SHALL have at least three cases marked `nl` and three marked `en`, and every value in them SHALL pass the synthetic-fixture lint
+
+#### Scenario: LNG-004.b Accuracy per language
+- **GIVEN** a fake model that answers every English `mail.triage` case correctly and one of three Dutch cases
+- **WHEN** a user runs its evals
+- **THEN** the scoreboard SHALL show `mail.triage` with its overall accuracy and, per language, `English 1.00` and `Nederlands 0.33`
+
+#### Scenario: LNG-004.c Eval runs respect the mode in every language
+- **GIVEN** a cloud model
+- **WHEN** a user runs its evals
+- **THEN** neither the English nor the Dutch `redact.entities` cases SHALL be sent to it
+
+### Requirement: LNG-005 Quick jump knows both names
+Quick jump (UIX-011) SHALL find each page, area and setting by its name in the instance language, and also by its English name and its glossary synonyms.
+
+#### Scenario: LNG-005.a Jumping in Dutch
+- **GIVEN** a Dutch instance
+- **WHEN** a user presses `Ctrl+K`, types `donker`, and presses Enter, and later types `dark` and presses Enter
+- **THEN** both times the browser SHALL open `Je account` with the theme setting in view
+
+### Requirement: LNG-006 Design rules and accessibility hold in Dutch
+The design rules (UIX-013) and the accessibility check (UIX-010) SHALL hold in both languages, so longer Dutch words SHALL NOT overflow controls or push the page wider than the viewport.
+
+#### Scenario: LNG-006.a Accessibility in Dutch
+- **WHEN** the accessibility check of UIX-010 runs on every page of the inventory on a Dutch instance, in the light and the dark theme
+- **THEN** it SHALL report no violation of impact `serious` or `critical`
+
+#### Scenario: LNG-006.b Design rules in Dutch
+- **WHEN** the design-rule checks of UIX-013 run on every page of the inventory on a Dutch instance, at 1280px and at 390px wide
+- **THEN** every check SHALL pass, no control's text SHALL overflow it, and no page SHALL scroll sideways
