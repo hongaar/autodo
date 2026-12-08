@@ -54,4 +54,3 @@ The workloads page SHALL offer defaults for every policy field and *Hide names f
 #### Scenario: LLM-016.d Invalid defaults are refused
 - **WHEN** a user submits defaults without a mode, or with `without_local_redaction: later`
 - **THEN** the page SHALL name the problem next to the field and the defaults SHALL NOT change
-
