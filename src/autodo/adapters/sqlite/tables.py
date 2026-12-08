@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     PrimaryKeyConstraint,
     Table,
@@ -991,3 +992,42 @@ vat_entry = Table(
     sqlite_strict=True,
 )
 Index("ix_vat_entry_period", vat_entry.c.scope_id, vat_entry.c.period, vat_entry.c.box)
+
+
+# ── exchange rates (finance/fx-rates) ──────────────────────────────────────
+fx_fetch = Table(
+    "fx_fetch",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("source", Text, nullable=False),
+    Column("adapter_version", Text, nullable=False),
+    Column("started_at", Text, nullable=False),
+    Column("finished_at", Text, nullable=False),
+    Column("ok", Integer, nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("start_date", Text),
+    Column("end_date", Text),
+    Column("added", Integer, nullable=False),
+    Column("body", LargeBinary, nullable=False),
+    sqlite_strict=True,
+)
+
+fx_rate = Table(
+    "fx_rate",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("source", Text, nullable=False),
+    Column("currency", Text, nullable=False),
+    Column("on_date", Text, nullable=False),
+    Column("rate", Text, nullable=False),
+    Column("fetch_id", Integer, ForeignKey("fx_fetch.id"), nullable=False),
+    sqlite_strict=True,
+)
+Index(
+    "ux_fx_rate",
+    fx_rate.c.source,
+    fx_rate.c.currency,
+    fx_rate.c.on_date,
+    fx_rate.c.rate,
+    unique=True,
+)

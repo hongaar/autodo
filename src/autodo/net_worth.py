@@ -4,8 +4,9 @@ that adds the ledger's bank balances (finance/net-worth).
 Every holding and valuation is added through a tool, ``net_worth.add_holding`` or
 ``net_worth.record_valuation``, as an action of the user who added it, so it is in the action log
 and can be undone (NW-007, constitution P16). A valuation is never edited: a correction is a new
-one (NW-002, P4). Totals are per currency and nothing is converted (NW-004, P10). Nothing here moves
-money or calls a model (P3).
+one (NW-002, P4). Totals are per currency (NW-004, P10). Only while the exchange rates connection is
+on, the page adds a total converted into the reporting currency, naming every rate it used (NW-009).
+Nothing here moves money or calls a model (P3).
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 from autodo.core.archive.fields import DOCUMENT_KIND
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.fx import NoRate
 from autodo.core.ledger.money import MoneyRejected, exponent, to_minor, to_text
 from autodo.core.net_worth import (
     ASSET,
@@ -35,6 +37,7 @@ from autodo.core.net_worth import (
 )
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
+from autodo.ports.fx_rates import Rate
 from autodo.ports.net_worth import Balance, Holding, Valuation
 
 if TYPE_CHECKING:
@@ -96,6 +99,20 @@ class Line:
 
 
 @dataclass(frozen=True, slots=True)
+class Converted:
+    """The totals converted into the reporting currency, and the rates used (NW-009)."""
+
+    currency: str
+    assets: int
+    liabilities: int
+    rates: tuple[Rate, ...]
+
+    @property
+    def net(self) -> int:
+        return self.assets - self.liabilities
+
+
+@dataclass(frozen=True, slots=True)
 class Overview:
     """The net worth page for some scopes on a date (NW-003 to NW-006)."""
 
@@ -110,6 +127,10 @@ class Overview:
     totals: tuple[Totals, ...]
     payouts: tuple[tuple[str, int], ...]
     """The expected yearly pension payouts per currency (NW-006)."""
+    converted: Converted | None = None
+    """The converted total while the exchange rates connection is on (NW-009)."""
+    unconverted: tuple[str, ...] = ()
+    """Why there is no converted total: the currencies without a usable rate (NW-009.b)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -388,6 +409,8 @@ class NetWorthService:
             if line.kind != PENSION and line.minor is not None
         ]
         pensions = tuple(line for line in lines if line.kind == PENSION)
+        found = totals(counted)
+        converted, unconverted = self._convert(found, day)
         return Overview(
             day,
             scope_id,
@@ -396,13 +419,42 @@ class NetWorthService:
             tuple(line for line in lines if line.kind == ASSET),
             tuple(line for line in lines if line.kind == LIABILITY),
             pensions,
-            tuple(totals(counted)),
+            tuple(found),
             tuple(
                 payouts(
                     [(p.currency, p.payout_minor) for p in pensions if p.payout_minor is not None]
                 )
             ),
+            converted,
+            unconverted,
         )
+
+    def _convert(
+        self, found: Sequence[Totals], day: date
+    ) -> tuple[Converted | None, tuple[str, ...]]:
+        """Each currency's assets and liabilities converted on ``day`` and summed, or the
+        reasons there is no converted total (NW-009). Nothing while exchange rates are off."""
+        fx = self.instance.fx_rates
+        if not found or not fx.enabled():
+            return None, ()
+        target = fx.reporting_currency()
+        assets = owed = 0
+        used: dict[str, Rate] = {}
+        missing: dict[str, None] = {}
+        for t in found:
+            try:
+                own = fx.convert(t.assets, t.currency, target, day)
+                owe = fx.convert(t.liabilities, t.currency, target, day)
+            except NoRate as exc:
+                missing[str(exc)] = None
+                continue
+            assets += own.minor
+            owed += owe.minor
+            for r in (*own.rates, *owe.rates):
+                used[r.currency] = r
+        if missing:
+            return None, tuple(missing)
+        return Converted(target, assets, owed, tuple(used[c] for c in sorted(used))), ()
 
     @staticmethod
     def _account_line(b: Balance, names: Mapping[int, str], day: date) -> Line:
@@ -448,6 +500,7 @@ def money(minor: int | None, currency: str) -> str:
 __all__ = [
     "ADD_HOLDING",
     "RECORD_VALUATION",
+    "Converted",
     "HoldingView",
     "Line",
     "NetWorthRejected",

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from autodo.instance import Instance
 from autodo.net_worth import Overview
+from autodo.ports.fx_rates import RateSource
 from tests.fixtures.instance import Claimed, claim
 from tests.fixtures.synthetic.camt import EXAMPLE_HOUSEHOLD, Entry, Statement, camt053
 
@@ -72,8 +73,8 @@ class Worth:
 
 
 @contextmanager
-def worth(tmp_path: Path) -> Iterator[Worth]:
-    claimed = claim(tmp_path / "state")
+def worth(tmp_path: Path, fx_source: RateSource | None = None) -> Iterator[Worth]:
+    claimed = claim(tmp_path / "state", fx_source=fx_source)
     scopes = claimed.instance.scopes
     household = scopes.add_scope("alex", "Household", None).id
     kids = scopes.add_scope("alex", "Kids", household).id
