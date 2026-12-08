@@ -353,6 +353,7 @@ def test_a_damaged_vault_is_refused_on_the_page(p: Pair, other: Any) -> None:
 
     backend = other.cloud.backend()
     gen = generations.newest(backend.list(), other.instance_id)
+    assert gen is not None
     data = bytearray(backend.get(gen.database))
     data[-1] ^= 1
     backend.put(gen.database, bytes(data))

@@ -191,7 +191,7 @@ class FakeHttp:
         g.files[created.id] = created
         return created
 
-    def _list(self, q: str) -> list[dict[str, str]]:
+    def _list(self, q: str) -> list[dict[str, Any]]:
         g = self.google
         props = re.search(r"key='([^']+)' and value='([^']+)'", q)
         named = re.search(r"name contains '([^']+)'", q)
