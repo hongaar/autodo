@@ -141,6 +141,7 @@ def test_where_the_inbox_folder_is(s: InboxSite) -> None:
         data={"driver": "proton_drive", "welcome": "1"},
         headers={"Origin": ORIGIN},
     )
+    step = client.get("/welcome/cloud", follow_redirects=False)
     for _ in range(400):
         step = client.get("/welcome/cloud", follow_redirects=False)
         if step.status_code == 303:

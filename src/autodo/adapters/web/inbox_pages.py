@@ -45,13 +45,13 @@ def routes(app: FastAPI, web: Web) -> None:
             **values,
         )
 
-    @app.get(PAGE)
+    @app.get("/inbox")
     def inbox_page(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)]
     ) -> Response:
         return page(request, who)
 
-    @app.post(PAGE)
+    @app.post("/inbox")
     def upload(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -73,7 +73,7 @@ def routes(app: FastAPI, web: Web) -> None:
         notice, message = _notice(received)
         return page(request, who, received=received, notice=notice, message=message)
 
-    @app.post(f"{PAGE}/default-scope")
+    @app.post("/inbox/default-scope")
     def default_scope(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],

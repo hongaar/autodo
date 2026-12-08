@@ -1,4 +1,14 @@
-## ADDED Requirements
+# ingestion/file-inbox Specification
+
+## Purpose
+
+One place for files that don't come by mail: uploaded on the File inbox page, or dropped in the
+inbox folder of the user's cloud storage. Each file is kept as a raw object and taken once (P4),
+placed in a scope by the user or by `scope.assign`, and routed like a mail attachment: bank
+statements to the ledger, everything else to the document archive. Files from the folder are moved
+to its archive folder with an undoable tool; nothing there is ever deleted (P3).
+
+## Requirements
 
 ### Requirement: INB-001 The file inbox
 The `inbox` module SHALL be declared. Each file that comes in SHALL be kept as a raw object (ING-009) and recorded as an item of kind `inbox_file` in one scope, with its name, origin (`upload` by a user, or `cloud folder` with its path), size, sha256 and arrival time. A file whose content the inbox already took SHALL be recorded as a duplicate of the earlier file and SHALL NOT be placed, imported or filed again.
