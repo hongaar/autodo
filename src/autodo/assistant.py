@@ -124,6 +124,8 @@ class AssistantService:
             self.register(tool)
         for tool in instance.subjects.core_tools():
             self.register(tool)
+        for tool in instance.search.core_tools():
+            self.register(tool)
         if instance.options.builtin_modules:
             self.declare(instance.mail.module())
             self.declare(instance.todos.module())

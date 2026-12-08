@@ -31,6 +31,7 @@ from autodo.adapters.sqlite.mail_store import MailStoreMixin
 from autodo.adapters.sqlite.net_worth_store import NetWorthStoreMixin
 from autodo.adapters.sqlite.reconcile_store import ReconcileStoreMixin
 from autodo.adapters.sqlite.scope_store import ScopeStoreMixin
+from autodo.adapters.sqlite.search_store import SearchStoreMixin
 from autodo.adapters.sqlite.vat_store import VatStoreMixin
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
 from autodo.ports.llm import (
@@ -165,6 +166,7 @@ class SqliteSession(
     FxStoreMixin,
     VatStoreMixin,
     InboxStoreMixin,
+    SearchStoreMixin,
 ):
     def __init__(self, connection: Connection) -> None:
         self.c = connection
@@ -664,6 +666,7 @@ def _connection_values(fields: ConnectionFields) -> dict[str, Any]:
         "model_class": fields.model_class.value,
         "price_in_micro": fields.price_in_micro,
         "price_out_micro": fields.price_out_micro,
+        "embedding": int(fields.embedding),
     }
 
 
@@ -693,6 +696,7 @@ def _connection(row: Row[Any]) -> LlmConnection:
         last_test_message=str(m["last_test_message"]),
         removed_at=_optional_dt(m["removed_at"]),
         enabled=bool(m["enabled"]),
+        embedding=bool(m["embedding"]),
     )
 
 

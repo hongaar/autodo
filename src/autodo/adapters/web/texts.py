@@ -42,6 +42,10 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Nothing found. Try another word.",
         "Niets gevonden. Probeer een ander woord.",
     ),
+    "js.jump.search_everything": (
+        'Search everything for "{text}"',
+        'Alles doorzoeken op "{text}"',
+    ),
     "js.chat.review": ("Review", "Bekijken"),
     "js.chat.thinking": ("Thinking…", "Aan het nadenken…"),
     "js.chat.thinking_with": (
@@ -345,6 +349,14 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Hide names before sending",
         "Namen verbergen voor het versturen",
     ),
+    "glossary.workload.index.embed.label": (
+        "Prepare search by meaning",
+        "Zoeken op betekenis voorbereiden",
+    ),
+    "glossary.workload.index.embed.desc": (
+        "Turns your documents, todos and facts into numbers, so search finds them by meaning too.",
+        "Zet je documenten, taken en feiten om in getallen, zodat zoeken ze ook op betekenis vindt.",
+    ),
     "glossary.workload.redact.entities.desc": (
         "Finds names, addresses and amounts so they are hidden before anything goes to cloud AI.",
         "Vindt namen, adressen en bedragen, zodat ze verborgen zijn voordat er iets naar cloud-AI "
@@ -528,6 +540,11 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Searches the facts and rules of every area.",
         "Doorzoekt de feiten en regels van elk gebied.",
     ),
+    "glossary.tool.search.find.label": ("Search everything", "Alles doorzoeken"),
+    "glossary.tool.search.find.desc": (
+        "Searches documents, todos, deadlines, facts and people and things.",
+        "Doorzoekt documenten, taken, deadlines, feiten en mensen en dingen.",
+    ),
     "glossary.tool.scope.set_charter.label": (
         "Rewrite an area's description",
         "De beschrijving van een gebied herschrijven",
@@ -593,6 +610,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     "glossary.job.fx_rates_fetch": ("Fetch exchange rates", "Wisselkoersen ophalen"),
     "glossary.job.release_check": ("Check for a new release", "Controleren op een nieuwe versie"),
     "glossary.job.evals": ("Model tests", "Modeltests"),
+    "glossary.job.search_reindex": ("Rebuild the search index", "De zoekindex opnieuw opbouwen"),
+    "glossary.job.search_embed": ("Prepare search by meaning", "Zoeken op betekenis voorbereiden"),
     "glossary.fix.fix_this": ("Fix this", "Oplossen"),
     "glossary.fix.model_tests": ("See model tests", "Modeltests bekijken"),
     "glossary.fix.mailboxes": ("Check your mailboxes", "Je mailboxen controleren"),
@@ -1060,6 +1079,54 @@ TEXTS: dict[str, tuple[str, str]] = {
     "jump.where_setting": ("Setting", "Instelling"),
     # ── jump.html ──
     "jump.title": ("Find a page or setting", "Zoek een pagina of instelling"),
+    "jump.search_everything": ("Search everything", "Alles doorzoeken"),
+    # ── search.html (SRH-005) ──
+    "search.title": ("Search", "Zoeken"),
+    "search.label": (
+        "Search documents, todos, deadlines, facts and people and things",
+        "Zoek in documenten, taken, deadlines, feiten en mensen en dingen",
+    ),
+    "search.button": ("Search", "Zoeken"),
+    "search.filters": ("Filters", "Filters"),
+    "search.searched_all": ("Searched all areas.", "Gezocht in alle gebieden."),
+    "search.searched_area": (
+        "Searched {area} and the areas inside it.",
+        "Gezocht in {area} en de gebieden daarbinnen.",
+    ),
+    "search.about": ("about {name}", "over {name}"),
+    "search.nothing": ("Nothing found for “{text}”.", "Niets gevonden voor “{text}”."),
+    "search.everywhere": (
+        "Search all kinds and all areas",
+        "Zoek in alle soorten en alle gebieden",
+    ),
+    "search.sensitive": ("Sensitive", "Gevoelig"),
+    "search.meaning_unavailable": (
+        "Searching by meaning is unavailable: {reason}. These results match your words.",
+        "Zoeken op betekenis is niet beschikbaar: {reason}. Deze resultaten bevatten je woorden.",
+    ),
+    "search.add_model": ("Add a model for it", "Voeg er een model voor toe"),
+    "search.meaning.no_model": (
+        "no model for it is set up",
+        "er is geen model voor ingesteld",
+    ),
+    "search.meaning.unreachable": (
+        "the model for it can't be reached",
+        "het model ervoor is niet bereikbaar",
+    ),
+    "search.meaning.budget": (
+        "the monthly AI budget is used up",
+        "het maandbudget voor AI is op",
+    ),
+    "search.meaning.no_redaction": (
+        "names couldn't be hidden on this computer first",
+        "namen konden niet eerst op deze computer verborgen worden",
+    ),
+    "search.kind.document": ("Document", "Document"),
+    "search.kind.todo": ("Todo", "Taak"),
+    "search.kind.deadline": ("Deadline", "Deadline"),
+    "search.kind.fact": ("Fact", "Feit"),
+    "search.kind.rule": ("Rule", "Regel"),
+    "search.kind.subject": ("Person or thing", "Persoon of ding"),
     # ── ui.html ──
     "ui.explain_more": ("Explain more", "Meer uitleg"),
     "ui.advanced": ("Advanced", "Geavanceerd"),
@@ -1963,6 +2030,17 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     "connections.model": ("model {name}", "model {name}"),
     "connections.key_saved": ("key saved", "sleutel opgeslagen"),
+    "connections.embedding_model": ("for searching by meaning", "om op betekenis te zoeken"),
+    "connections.embedding": (
+        "Use for searching by meaning",
+        "Gebruiken om op betekenis te zoeken",
+    ),
+    "connections.embedding_hint": (
+        "An embedding model, such as nomic-embed-text in Ollama. It is used only to search by "
+        "meaning, never to chat or to read mail.",
+        "Een embeddingmodel, zoals nomic-embed-text in Ollama. Het wordt alleen gebruikt om op "
+        "betekenis te zoeken, nooit om te chatten of mail te lezen.",
+    ),
     "connections.every_computer": ("every computer", "elke computer"),
     "connections.protocol": ("Protocol", "Protocol"),
     "connections.class": ("Class", "Klasse"),
@@ -3974,6 +4052,10 @@ TEXTS: dict[str, tuple[str, str]] = {
         "kies local, cloud_small of cloud_large",
     ),
     "msg.llm.model_required": ("the model id is required", "de model-ID is verplicht"),
+    "msg.llm.cannot_embed": (
+        "this kind of connection cannot be used for searching by meaning",
+        "dit soort verbinding kan niet gebruikt worden om op betekenis te zoeken",
+    ),
     "msg.llm.bad_url": ("the base URL is not a valid URL", "de basis-URL is geen geldige URL"),
     "msg.llm.url_shape": (
         "the base URL must be an http(s) URL with a host, without a login",

@@ -10,7 +10,7 @@
   <li class="connection-row items-start" data-connection="{{ c.name }}" data-enabled="{{ 'true' if c.enabled else 'false' }}">
     <div class="row-main">
       <a class="row-title text-base-content" href="/connections/{{ c.id }}">{{ c.name }}</a>
-      <span class="row-meta">{{ class_label(c.model_class) }} · {{ t("connections.model", name=c.model) }}{% if c.api_key %} · {{ t("connections.key_saved") }}{% endif %} · <span class="binding">{% if c.tied_instance_id is none %}{{ t("connections.every_computer") }}{% elif here[c.id] %}{{ t("mailboxes.this_computer") }}{% else %}{{ not_here }}{% endif %}</span></span>
+      <span class="row-meta">{{ class_label(c.model_class) }} · {{ t("connections.model", name=c.model) }}{% if c.embedding %} · <span data-embedding>{{ t("connections.embedding_model") }}</span>{% endif %}{% if c.api_key %} · {{ t("connections.key_saved") }}{% endif %} · <span class="binding">{% if c.tied_instance_id is none %}{{ t("connections.every_computer") }}{% elif here[c.id] %}{{ t("mailboxes.this_computer") }}{% else %}{{ not_here }}{% endif %}</span></span>
       {% if c.last_test_at %}<span class="row-meta">{{ t("mailboxes.tested", message=c.last_test_message, when=when(c.last_test_at)) }}</span>{% endif %}
       {{ ui.tech([(t("settings.address"), c.host), (t("connections.protocol"), c.kind), (t("connections.class"), c.model_class.value), (t("connections.price_in_tech"), price(c.price_in_micro) or "–"), (t("connections.price_out_tech"), price(c.price_out_micro) or "–"), (t("mailboxes.binding"), "portable" if c.tied_instance_id is none else (t("mailboxes.tied_here") if here[c.id] else not_here))]) }}
     </div>
@@ -80,6 +80,7 @@
     {% call ui.field("model", "connection-model") %}
     <input id="connection-model" name="model" class="input" value="{{ form.model or '' }}" required>
     {% endcall %}
+    <div class="vstack gap-1"><label class="row items-center"><input id="connection-embedding" type="checkbox" class="checkbox checkbox-sm" name="embedding" value="on"{% if form.embedding %} checked{% endif %}> {{ t("connections.embedding") }}</label><p class="hint m-0">{{ t("connections.embedding_hint") }}</p></div>
     <div class="cloud-only">
     {% call ui.field("model_class", "connection-class") %}
     <select id="connection-class" name="model_class" class="select w-72">{% for c in classes %}<option value="{{ c }}"{% if (form.model_class or "cloud_small") == c %} selected{% endif %}>{{ class_label(c) }}</option>{% endfor %}</select>

@@ -19,6 +19,8 @@ def test_migrations_match_the_table_definitions(tmp_path: Path) -> None:
                     "SELECT name FROM sqlite_master"
                     " WHERE type='table' AND name != 'alembic_version'"
                 )
+                # the FTS5 table of the search index and its shadow tables (migration 0023)
+                if not str(r[0]).startswith(t.SEARCH_FTS)
             }
             assert names == set(t.metadata.tables)
             for name, table in t.metadata.tables.items():
@@ -48,6 +50,18 @@ def test_migrations_match_the_table_definitions(tmp_path: Path) -> None:
                     if not str(row[1]).startswith("sqlite_autoindex")
                 }
                 assert indexes == {ix.name for ix in table.indexes}, name
+            fts = c.exec_driver_sql(
+                "SELECT sql FROM sqlite_master WHERE name = ?", (t.SEARCH_FTS,)
+            ).scalar_one()
+            assert "fts5" in str(fts)
+            triggers = {
+                str(r[0])
+                for r in c.exec_driver_sql(
+                    "SELECT tbl_name FROM sqlite_master WHERE type='trigger'"
+                )
+            }
+            # a migration that rebuilds one of these tables must make its search triggers again
+            assert triggers >= {"item", "document", "todo", "memory_fact", "memory_rule", "subject"}
     finally:
         store.close()
 

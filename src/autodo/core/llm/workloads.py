@@ -97,6 +97,8 @@ class Workload:
     """The output fields a user's correction sets; their calls keep their input (MSC-007)."""
     writes_for_people: bool = False
     """Its answer holds text people read, so it is told the instance language (LNG-003)."""
+    embedding: bool = False
+    """Its input is texts and its result one vector per text; no output schema (LLM-018)."""
 
 
 LANGUAGE_SENTENCES: dict[str, str] = {
@@ -112,6 +114,17 @@ def instructions_for(workload: Workload, language: str) -> str:
         return workload.instructions
     sentence = LANGUAGE_SENTENCES.get(language, LANGUAGE_SENTENCES["en"])
     return f"{workload.instructions.rstrip()}\n\n{sentence}"
+
+
+EMBED_INPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "texts": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 64}
+    },
+    "required": ["texts"],
+    "additionalProperties": False,
+}
+"""The input of every embedding workload (LLM-018)."""
 
 
 def confidence_schema(properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
@@ -216,7 +229,9 @@ def resolve(workload: Workload, own: Settings | None, saved: Settings | None) ->
     if workload.locked:
         return replace(workload.default_policy, profile=workload.profile)
     d = defaults_of(saved)
-    mode = (own.mode if own is not None else None) or d.mode or Mode.LOCAL_FIRST
+    # An embedding workload keeps its declared mode until a user sets one (LLM-018).
+    fallback = workload.default_policy.mode if workload.embedding else d.mode
+    mode = (own.mode if own is not None else None) or fallback or Mode.LOCAL_FIRST
     start = (d.cloud_start or ModelClass.CLOUD_SMALL) if mode is Mode.CLOUD_ONLY else None
     policy = Policy(
         mode,
@@ -229,6 +244,8 @@ def resolve(workload: Workload, own: Settings | None, saved: Settings | None) ->
         d.budget_micro is not None,
         d.thinking or Thinking.OFF,
     )
+    if workload.embedding:
+        return replace(policy, judge_rate_pm=0, threshold_pm=0)
     return policy if policy.judged else replace(policy, judge_rate_pm=0)
 
 

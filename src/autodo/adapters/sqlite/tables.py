@@ -113,6 +113,7 @@ llm_connection = Table(
     Column("last_test_message", Text, nullable=False),
     Column("removed_at", Text),
     Column("enabled", Integer, nullable=False, server_default="1"),
+    Column("embedding", Integer, nullable=False, server_default="0"),
     sqlite_strict=True,
 )
 Index(
@@ -1056,3 +1057,42 @@ inbox_file = Table(
 )
 Index("ix_inbox_file_sha", inbox_file.c.sha256)
 Index("ix_inbox_file_path", inbox_file.c.path)
+
+# ── search (assistant/search, change search-everything) ─────────────────────
+search_entry = Table(
+    "search_entry",
+    metadata,
+    Column("item_id", Integer, primary_key=True),
+    Column("kind", Text, nullable=False),
+    Column("scope_id", Integer, nullable=False),
+    Column("title", Text, nullable=False),
+    Column("on_date", Text),
+    Column("subject_id", Integer),
+    Column("sensitive", Integer, nullable=False),
+    Column("embed_sha", Text, nullable=False),
+    Column("indexed_at", Text, nullable=False),
+    sqlite_strict=True,
+)
+Index("ix_search_entry_scope", search_entry.c.scope_id)
+Index("ix_search_entry_subject", search_entry.c.subject_id)
+
+search_dirty = Table(
+    "search_dirty",
+    metadata,
+    Column("item_id", Integer, primary_key=True),
+    sqlite_strict=True,
+)
+
+search_vector = Table(
+    "search_vector",
+    metadata,
+    Column("item_id", Integer, primary_key=True),
+    Column("model_key", Text, primary_key=True),
+    Column("text_sha", Text, nullable=False),
+    Column("dims", Integer, nullable=False),
+    Column("vector", LargeBinary, nullable=False),
+    sqlite_strict=True,
+)
+
+SEARCH_FTS = "search_fts"
+"""The FTS5 table of the search index, made by migration 0023; not a SQLAlchemy table."""

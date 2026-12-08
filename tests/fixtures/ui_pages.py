@@ -261,7 +261,15 @@ def existing(ids: Ids) -> list[str]:
     ]
 
 
-NEW = ["/account", "/settings/cloud", "/settings/cloud/replace", "/settings/assistant", "/jump"]
+NEW = [
+    "/account",
+    "/settings/cloud",
+    "/settings/cloud/replace",
+    "/settings/assistant",
+    "/jump",
+    "/search",
+    "/search?q=delivery",
+]
 
 
 def rehaul_pages(ids: Ids) -> list[str]:

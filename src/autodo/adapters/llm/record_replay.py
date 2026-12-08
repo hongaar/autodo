@@ -12,8 +12,10 @@ import os
 from pathlib import Path
 from typing import Any
 
-from autodo.adapters.llm.fake import request_body
+from autodo.adapters.llm.fake import embed_body, request_body
 from autodo.ports.llm import (
+    EmbedAnswer,
+    EmbedRequest,
     HostRefused,
     LlmProvider,
     ModelAnswer,
@@ -87,6 +89,42 @@ class ReplayProvider:
                     "truncated": got.truncated,
                 },
             )
+            return got
+        raise NoCassette(f"no cassette for request {path.stem}", body)
+
+    def embed_path(self, request: EmbedRequest) -> Path:
+        canonical = json.dumps(
+            {
+                "kind": self.kind,
+                "model": self.model,
+                "workload": request.workload,
+                "texts": list(request.texts),
+            },
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+        return self.cassettes / f"{hashlib.sha256(canonical.encode()).hexdigest()}.json"
+
+    def embed(self, request: EmbedRequest) -> EmbedAnswer:
+        path = self.embed_path(request)
+        body = embed_body(request)
+        if path.exists():
+            data: dict[str, Any] = json.loads(path.read_text())
+            if "error" in data:
+                raise ERRORS[data["error"]](str(data.get("message", data["error"])), body)
+            answer = data["answer"]
+            vectors = tuple(tuple(float(x) for x in v) for v in answer["vectors"])
+            return EmbedAnswer(vectors, int(answer["tokens_in"]), 0, body)
+        if self.record is not None and os.environ.get(RECORD_ENV) == "1":
+            got = self.record.embed(request)
+            self.cassettes.mkdir(parents=True, exist_ok=True)
+            record = {
+                "kind": self.kind,
+                "model": self.model,
+                "request": {"workload": request.workload, "texts": list(request.texts)},
+                "answer": {"vectors": [list(v) for v in got.vectors], "tokens_in": got.tokens_in},
+            }
+            path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
             return got
         raise NoCassette(f"no cassette for request {path.stem}", body)
 

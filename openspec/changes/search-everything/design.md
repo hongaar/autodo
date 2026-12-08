@@ -20,24 +20,28 @@ Alternatives: a `LIKE` scan (no ranking, slow on file text); a separate search e
 Meilisearch (a new dependency and a second store to encrypt and back up, against P12). Rejected.
 
 ### D2 Ports and adapters
-- `ports/search.py`: `SearchEntry` (kind, item id, scope id, title, names, body, terms, date, subject ids,
-  sensitive flag), `SearchQuery` (words, amount and date terms, facets, limit), and the `SearchIndex`
-  protocol (`put`, `remove`, `query`, `counts`, `clear`, `version`).
+- `ports/search.py`: `SearchEntry` (kind, item id, scope id, title, names, body, terms, date, subject,
+  sensitive flag, the text its vector is made from), `EntryRow` and `Filters` (the facets).
 - `core/search/`: parses the typed text into words, amount terms (`a12345`) and date terms (`d20270120`), so
   amounts and dates match whatever way they were typed; builds the entries from domain records through one
   indexer per kind, registered by the module that owns the kind (as tools are); orders the tool's results
   by scope group; cuts snippets. Core never sees SQL.
-- `adapters/sqlite/search_store.py`: the FTS5 implementation, run in the caller's transaction.
+- `adapters/sqlite/search_store.py`: the FTS5 table, entry rows, the dirty list and vectors, as a session
+  mixin like the other stores.
+- `search.py`: the composition root that builds entries from items, answers searches, runs the jobs and
+  registers `search.find`.
 Subject facets are resolved in the adapter with a join on `link` (`about`) and the facts' anchors, so
 links added later count without reindexing the item.
 
 ### D3 Keeping the index current
-Each module calls `search.refresh(item_id)` in the same transaction that writes an indexed item (document
-filed or edited, todo added or changed, fact or rule changed, subject created, renamed, merged or moved), and
-`search.remove(item_id)` on delete. The job `search-reindex` clears and rebuilds the whole index; it runs at
-start when `search_meta.version` is missing or older than the code's, and can be run from the jobs page.
-After a restore or a join from cloud storage (SHR-001) the version check rebuilds it, so the index adds
-nothing to P8.
+SQLite triggers on `item`, `document`, `todo`, `memory_fact`, `memory_rule`, `subject` and `subject_alias`
+mark the item whose entry may have changed in `search_dirty`, in the same transaction as the write, so no
+module has to remember to refresh. Before each search (and in the jobs) the search service re-reads the
+marked items and puts or removes their entries. The job `search-reindex` clears the index, marks every item
+and refreshes; the index version in the settings triggers the same rebuild when the code's version changes.
+Migration 0023 marks every existing item, so the first search builds the index. A later migration that
+rebuilds one of these tables must create its triggers again; the schema test checks they exist. Subject
+facets join on `link` at query time, so links added later count without reindexing.
 
 ### D4 File text
 A document's body is the text kept for it: the OCR text object when there is one (ARC-010), else the text
@@ -101,7 +105,8 @@ through `openai_compatible`). Mail, episodes and conversations stay out of this 
 ## Risks
 
 - Index size with many large PDFs: capped body (D4); FTS5 handles this scale well.
-- A module that forgets to refresh: SRH-002.a covers each kind; the version-triggered rebuild repairs drift.
+- A migration that rebuilds a watched table drops its triggers: the schema test fails until they exist again,
+  and the version-triggered rebuild repairs drift.
 - Local embedding is slow on a laptop: the job works in batches and in the background, and search stays
   usable on keywords while vectors catch up.
 - Redacted text embeds a little worse than plain text: only under a cloud mode, which is the user's choice.

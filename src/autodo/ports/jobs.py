@@ -16,6 +16,8 @@ JOBS = (
     "deadlines",
     "fx-rates-fetch",
     "release-check",
+    "search-reindex",
+    "search-embed",
 )
 
 

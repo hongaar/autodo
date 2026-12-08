@@ -29,6 +29,11 @@ RELEASE_INTERVAL = timedelta(hours=24)
 INBOX_JOB = "inbox-sweep"
 INBOX_INTERVAL = timedelta(minutes=15)
 """Reads the inbox folder; due while there is one to read or a file to retry (INB-003, CTR-006)."""
+SEARCH_REINDEX_JOB = "search-reindex"
+"""Builds the search index again; run from the jobs page (SRH-002.b)."""
+SEARCH_EMBED_JOB = "search-embed"
+SEARCH_EMBED_INTERVAL = timedelta(minutes=5)
+"""Embeds changed items; due while there is an embedding model (SRH-009)."""
 CATCH_UP_DELAY = timedelta(seconds=60)
 """How long after start-up the scheduler first looks, so the server comes up first."""
 

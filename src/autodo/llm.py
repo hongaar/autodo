@@ -190,8 +190,9 @@ class LlmService:
         self.instance = instance
         self.registry = default_registry()
         from autodo.scopes import WORKLOADS
+        from autodo.search import INDEX_EMBED
 
-        for workload in WORKLOADS:
+        for workload in (*WORKLOADS, INDEX_EMBED):
             self.registry.register(workload)
         if instance.options.builtin_modules:
             from autodo.archive import WORKLOADS as ARCHIVE_WORKLOADS
@@ -269,9 +270,12 @@ class LlmService:
         api_key: str,
         price_in: str,
         price_out: str,
+        embedding: bool = False,
     ) -> Connection:
         try:
-            fields = check_connection(name, kind, base_url, model, model_class, price_in, price_out)
+            fields = check_connection(
+                name, kind, base_url, model, model_class, price_in, price_out, embedding
+            )
         except ConnectionRejected as exc:
             raise ActionRefused(str(exc)) from None
         self._name_free(fields.name)
@@ -287,7 +291,7 @@ class LlmService:
                 self.instance.attribution(actor),
                 "llm-connection-added",
                 f"{by} added the model connection {fields.name} ({fields.model_class.value}, "
-                f"{fields.host}, {binding})",
+                f"{fields.host}, {binding}{', embedding model' if fields.embedding else ''})",
                 fields.name,
             )
         return self.connection(new_id)
@@ -304,10 +308,14 @@ class LlmService:
         api_key: str,
         price_in: str,
         price_out: str,
+        embedding: bool | None = None,
     ) -> None:
         old = self._editable(connection_id)
+        keep = old.embedding if embedding is None else embedding
         try:
-            fields = check_connection(name, kind, base_url, model, model_class, price_in, price_out)
+            fields = check_connection(
+                name, kind, base_url, model, model_class, price_in, price_out, keep
+            )
         except ConnectionRejected as exc:
             raise ActionRefused(str(exc)) from None
         if (old.tied_instance_id is None) != (fields.model_class.value != "local"):
@@ -328,6 +336,7 @@ class LlmService:
                 ("class", "model_class"),
                 ("input price", "price_in_micro"),
                 ("output price", "price_out_micro"),
+                ("embedding model", "embedding"),
             )
             if getattr(old, attr) != getattr(fields, attr)
         ]
