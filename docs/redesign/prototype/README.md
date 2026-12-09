@@ -6,6 +6,7 @@ so the phone and wide versions share one logic class and one set of markup piece
 - `logic.js`: the sample data and behaviour (states, cards, done, later, undo, animations' timing).
 - `receipt.js`: the same for the receipt (lines, put back, kind tabs).
 - `mail.js`: the same for Mail (folders, a mail opened, read it and put it away, undo).
+- `papers.js`: the same for Papers (folders, years, a paper opened, adding one).
 - `gen.py`: the markup for both boards. `python3 gen.py <folder>` writes `Today.dc.html` and
   `TodayWide.dc.html` into `<folder>`; publish those two files to the canvas under `project/`.
 
@@ -22,3 +23,6 @@ Render it with the canvas's own runtime, not a stand-in: a stand-in hid a bug wh
    next to the generated boards.
 2. Serve that folder: `python3 -m http.server 8765`.
 3. `node preview/shot.js <Board.dc.html> <out.png> <width> <height> ["<playwright steps using p>"]`.
+
+A board the owner saved from the canvas comes back with normalised markup (`&amp;`, `</path>`). Publishing a
+regenerated copy over it is refused; make the change on the live copy instead.

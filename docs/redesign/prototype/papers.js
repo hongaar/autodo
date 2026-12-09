@@ -1,0 +1,74 @@
+class Component extends DCLogic {
+  papers() {
+    return [
+      { id: 'trip', folder: 'School', area: 'Household', year: '2026', fresh: true, title: 'De Regenboog, trip form', fact: 'Return it by 12 Dec', date: '9 Dec', from: 'De Regenboog', head: 'Permission form museum trip', big: '17 December', facts: [['Who', 'De Regenboog, group 5'], ['Trip', '17 Dec 2026'], ['Return by', '12 Dec 2026'], ['Cost', 'None']], links: ['Mail from De Regenboog, 9 Dec'], card: 'Return the trip form', filed: 'Household, School. It came with the mail about the museum trip.' },
+      { id: 'eneco', folder: 'Bills', area: 'Household', year: '2026', fresh: true, title: 'Eneco, bill for November', fact: '€ 142,10 · paid 8 Dec', date: '8 Dec', from: 'Eneco', head: 'Bill November 2026', big: '€ 142,10', facts: [['Who', 'Eneco'], ['Amount', '€ 142,10'], ['Dated', '1 Dec 2026'], ['Paid', '8 Dec, direct debit']], links: ['Mail from Eneco, 8 Dec', 'Direct debit of € 142,10 on 8 Dec, in Money'], filed: 'Household, Bills, Energy. It is matched to the direct debit, so there is nothing to do.' },
+      { id: 'kantoor', folder: 'Receipts', area: 'Business', year: '2026', fresh: true, title: 'Kantoorhal, receipt 48213', fact: '€ 64,90 · VAT € 11,26', date: '8 Dec', from: 'Kantoorhal', head: 'Receipt 48213', big: '€ 64,90', facts: [['Who', 'Kantoorhal'], ['Amount', '€ 64,90'], ['Of which VAT', '€ 11,26'], ['Dated', '8 Dec 2026']], links: ['Mail from Kantoorhal, 8 Dec', 'Card payment of € 64,90 on 8 Dec, in Money'], filed: 'Business, Receipts, Costs. It is matched to the card payment.' },
+      { id: 'druk', folder: 'Receipts', area: 'Business', year: '2026', fresh: true, title: 'Drukwerkdeal, receipt DD-7731', fact: '€ 121,00 · VAT € 21,00', date: '8 Dec', from: 'Drukwerkdeal', head: 'Receipt DD-7731', big: '€ 121,00', facts: [['Who', 'Drukwerkdeal'], ['Amount', '€ 121,00'], ['Of which VAT', '€ 21,00'], ['Dated', '8 Dec 2026']], links: ['Mail from Drukwerkdeal, 8 Dec', 'Card payment of € 121,00 on 8 Dec, in Money'], filed: 'Business, Receipts, Costs. It is matched to the card payment.' },
+      { id: 'linde', folder: 'Bills', area: 'Household', year: '2026', title: 'Tandartspraktijk Linde, bill 2026-1187', fact: '€ 86,40 · due today', date: '12 Nov', from: 'Tandartspraktijk Linde', head: 'Bill 2026-1187', big: '€ 86,40', facts: [['Who', 'Tandartspraktijk Linde'], ['Amount', '€ 86,40'], ['Dated', '12 Nov 2026'], ['Due', '9 Dec 2026']], links: ['Mail from Tandartspraktijk Linde, 8 Dec'], card: 'Pay the dentist', filed: 'Household, Bills, Health. It is not paid yet, so it has a card on Today.' },
+      { id: 'beer', folder: 'Contracts', area: 'Household', year: '2026', title: 'De Kleine Beer, renewal 2027', fact: 'From 1 Jan 2027 · sign by 11 Dec', date: '2 Dec', from: 'De Kleine Beer', head: 'Contract 2027', big: '2 days a week', facts: [['Who', 'De Kleine Beer'], ['From', '1 Jan 2027'], ['Price', '€ 9,12 per hour'], ['Notice', '1 month']], links: ['Mail from De Kleine Beer, 2 Dec', 'Contract 2026, in Papers'], card: 'Sign the daycare renewal', filed: 'Household, Contracts, Daycare. It replaces the contract for 2026 once it is signed.' },
+      { id: 'ns', folder: 'Receipts', area: 'Household', year: '2026', title: 'NS, travel summary November', fact: '€ 84,20 · 6 journeys', date: '8 Dec', from: 'NS', head: 'Travel summary November', big: '€ 84,20', facts: [['Who', 'NS'], ['Amount', '€ 84,20'], ['Journeys', '6'], ['Month', 'November 2026']], links: ['Mail from NS, 8 Dec'], filed: 'Household, Receipts, Travel. A monthly summary, nothing to do.' },
+      { id: 'vos', folder: 'Invoices', area: 'Business', year: '2026', title: 'Invoice 2026-029 to Studio Vos', fact: '€ 1.210,00 · paid 9 Dec', date: '18 Nov', from: 'Alex Jansen', head: 'Invoice 2026-029', big: '€ 1.210,00', facts: [['To', 'Studio Vos'], ['Amount', '€ 1.210,00'], ['Of which VAT', '€ 210,00'], ['Paid', '9 Dec 2026']], links: ['Payment of € 1.210,00 on 9 Dec, in Money'], filed: 'Business, Invoices. It is paid, so it is closed.' },
+      { id: 'vat', folder: 'Tax', area: 'Business', year: '2026', title: 'VAT return, third quarter 2026', fact: '€ 1.102,00 · paid 28 Oct', date: '28 Oct', from: 'Tax office', head: 'VAT return Q3 2026', big: '€ 1.102,00', facts: [['Who', 'Tax office'], ['Amount', '€ 1.102,00'], ['Period', 'Jul to Sep 2026'], ['Paid', '28 Oct 2026']], links: ['Payment of € 1.102,00 on 28 Oct, in Money'], filed: 'Business, Tax. Filed and paid.' },
+      { id: 'tax24', folder: 'Tax', area: 'Household', year: '2025', title: 'Income tax assessment 2024', fact: '€ 312,00 back · received 3 Jul', date: '20 Jun', from: 'Tax office', head: 'Assessment 2024', big: '€ 312,00 back', facts: [['Who', 'Tax office'], ['Amount', '€ 312,00 back'], ['Year', '2024'], ['Received', '3 Jul 2025']], links: ['Payment of € 312,00 on 3 Jul 2025, in Money'], filed: 'Household, Tax. Final, nothing to do.' }
+    ];
+  }
+  folders() {
+    // counts per year and area: [household, business]
+    return [
+      { name: 'Bills', n: { 2026: [41, 7], 2025: [44, 9], Older: [96, 12] } },
+      { name: 'Receipts', n: { 2026: [23, 73], 2025: [19, 81], Older: [30, 140] } },
+      { name: 'Contracts', n: { 2026: [4, 2], 2025: [3, 1], Older: [9, 3] } },
+      { name: 'Invoices', n: { 2026: [0, 29], 2025: [0, 34], Older: [0, 61] } },
+      { name: 'Tax', n: { 2026: [3, 6], 2025: [4, 6], Older: [11, 14] } },
+      { name: 'School', n: { 2026: [17, 0], 2025: [12, 0], Older: [5, 0] } },
+      { name: 'Insurance', n: { 2026: [6, 1], 2025: [6, 1], Older: [14, 2] } },
+      { name: 'Letters', n: { 2026: [12, 4], 2025: [15, 3], Older: [40, 6] } }
+    ];
+  }
+  cur() { return { area: 'Everything', year: '2026', folder: null, open: null, closing: false, added: 0, flip: 0, ...(this.state || {}) }; }
+  put(patch) { this.setState({ ...this.cur(), ...patch }); }
+  after(ms, fn) { setTimeout(fn, ms); }
+  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
+  add() { if (this.cur().added) return; this.put({ added: 1 }); this.after(1600, () => this.put({ added: 2 })); }
+  renderVals() {
+    const night = this.props.nightShift ?? false;
+    const s = this.cur();
+    const stocks = { Everything: '#FFDDE4', Household: '#CFF3DD', Business: '#CFE6FF' };
+    const sheets = { Everything: '#FFF6F7', Household: '#F3FCF6', Business: '#F3F9FF' };
+    const paper = night ? '#121750' : stocks[s.area];
+    const sheet = night ? '#1C2370' : sheets[s.area];
+    const ink = night ? '#FFDDE4' : '#1F2DBA';
+    const stamp = night ? '#FF9A90' : '#C2271D';
+    const inArea = (p) => s.area === 'Everything' || p.area === s.area;
+    const count = (f) => { const c = f.n[s.year]; return s.area === 'Household' ? c[0] : s.area === 'Business' ? c[1] : c[0] + c[1]; };
+    const row = (p) => ({ title: p.title, fact: p.fact, date: p.date, meta: p.folder + ' · ' + p.area, ring: s.open === p.id ? ink : 'transparent', open: () => this.put({ open: p.id, closing: false }) });
+    const fresh = this.papers().filter((p) => p.fresh && inArea(p)).map(row);
+    const folder = s.folder ? this.folders().find((f) => f.name === s.folder) : null;
+    const inFolder = folder ? this.papers().filter((p) => p.folder === folder.name && p.year === s.year && inArea(p)).map(row) : [];
+    const total = folder ? count(folder) : 0;
+    const more = Math.max(0, total - inFolder.length);
+    const open = s.open ? this.papers().find((p) => p.id === s.open) : null;
+    const showAdded = s.added > 0 && s.area !== 'Business';
+    const n = fresh.length + (showAdded && s.added === 2 ? 1 : 0);
+    return {
+      paper, sheet, ink, stamp, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      page: night ? '#FFF6F7' : '#FFFFFF', pageInk: '#1F2DBA',
+      summary: (n ? n + (n === 1 ? ' paper' : ' papers') + ' came in since yesterday.' : 'Nothing new since yesterday.') + ' Everything is filed.',
+      isHome: !folder, isFolder: !!folder, viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
+      fresh, hasFresh: fresh.length > 0,
+      addedReading: showAdded && s.added === 1, addedDone: showAdded && s.added === 2, add: () => this.add(),
+      addLabel: s.added === 1 ? 'Reading it…' : 'Add a paper',
+      years: ['2026', '2025', 'Older'].map((y) => ({ label: y, on: s.year === y, bg: s.year === y ? ink : 'transparent', fg: s.year === y ? paper : ink, pick: () => this.put({ year: y }) })),
+      folders: this.folders().map((f) => ({ name: f.name, count: String(count(f)), fade: count(f) ? 1 : 0.45, open: () => this.put({ folder: f.name, flip: s.flip + 1 }) })),
+      folderName: folder ? folder.name : '', folderLine: folder ? total + (total === 1 ? ' paper' : ' papers') + ' in ' + (s.year === 'Older' ? 'earlier years' : s.year) + '.' : '',
+      inFolder, hasMore: more > 0, moreLabel: 'and ' + more + ' more', folderEmpty: folder ? total === 0 : false,
+      back: () => this.put({ folder: null, flip: s.flip + 1 }),
+      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label }) })),
+      isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closePaper: () => this.close(),
+      openTitle: open ? open.title : '', openMeta: open ? open.folder + ' · ' + open.area + ' · ' + open.date : '', openFrom: open ? open.from : '', openHead: open ? open.head : '', openBig: open ? open.big : '',
+      openFacts: open ? open.facts.map(([k, v]) => ({ k, v })) : [], openLinks: open ? open.links.map((label) => ({ label })) : [],
+      openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '', openFiled: open ? open.filed : ''
+    };
+  }
+}
