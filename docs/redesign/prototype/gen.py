@@ -1157,8 +1157,8 @@ SEG="border: 2px solid {{ink}}; border-radius: 999px; padding: 5px 12px; min-hei
 def may(px):
     return f"""<div style="display: flex; flex-direction: column; gap: 26px">
       <div style="display: flex; flex-direction: column; gap: 10px">
-        <div style="{M}">How much I do on my own</div>
-        <div role="group" aria-label="How much autodo does on its own" style="display: flex; gap: 6px; flex-wrap: wrap">
+        <div style="{M}">When I may do things on my own</div>
+        <div role="group" aria-label="When autodo may do things on its own" style="display: flex; gap: 6px; flex-wrap: wrap">
           <sc-for list="{{{{dials}}}}" as="d" hint-placeholder-count="3">
             <button onClick="{{{{d.pick}}}}" aria-pressed="{{{{d.on}}}}" style="background: {{{{d.bg}}}}; color: {{{{d.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 9px 16px; min-height: 44px; font-weight: 600; font-size: 16px; transition: background-color .2s, color .2s">{{{{d.label}}}}</button>
           </sc-for>
@@ -1185,7 +1185,7 @@ def may(px):
               <sc-if value="{{{{r.isFree}}}}" hint-placeholder-val="{{{{true}}}}">
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
                   <sc-for list="{{{{r.opts}}}}" as="o" hint-placeholder-count="2">
-                    <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {SEG.replace("{{","{{{{").replace("}}","}}}}")}">{{{{o.label}}}}</button>
+                    <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {SEG}">{{{{o.label}}}}</button>
                   </sc-for>
                   <sc-if value="{{{{r.changed}}}}" hint-placeholder-val="{{{{false}}}}">
                     <button onClick="{{{{r.reset}}}}" class="a-in" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 4px; padding: 2px 6px; {M}; font-size: 11px">By hand · reset</button>
@@ -1201,18 +1201,72 @@ def may(px):
       </sc-for>
       <p style="margin: 0; font-size: 15px; line-height: 1.42">Each line here is also a setting. <a href="#">See them in All settings</a></p>
     </div>"""
+def H(s): return s
+def rowsview(px):
+    U="background: transparent; color: {{ink}}; border: 0; padding: 6px 0; min-height: 32px; font-size: 14px; text-decoration: underline"
+    return f"""<div style="display: flex; flex-direction: column; gap: 16px">
+      <p style="margin: 0; font-size: {px}px; line-height: 1.42">{{{{intro}}}}</p>
+      <sc-if value="{{{{hasTell}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; align-items: center; gap: 8px; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 4px 4px 4px 12px; min-height: 48px; box-sizing: border-box">
+          <input type="text" aria-label="Tell me something to remember" value="{{{{tell}}}}" onChange="{{{{typeTell}}}}" onKeyDown="{{{{tellKey}}}}" placeholder="Tell me something to remember" style="border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+          <button onClick="{{{{remember}}}}" style="flex: none; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px; opacity: {{{{tellOp}}}}">Remember</button>
+        </div>
+      </sc-if>
+      <sc-for list="{{{{filters}}}}" as="fl" hint-placeholder-count="1">
+        <div role="group" aria-label="{{{{fl.label}}}}" style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{{{fl.opts}}}}" as="o" hint-placeholder-count="3">
+            <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 4px 12px; min-height: 36px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color .2s, color .2s">{{{{o.label}}}}</button>
+          </sc-for>
+        </div>
+      </sc-for>
+      <sc-if value="{{{{noRows}}}}" hint-placeholder-val="{{{{false}}}}">
+        <p class="a-in" style="margin: 0; font-size: {px}px; line-height: 1.42">{{{{none}}}}</p>
+      </sc-if>
+      <sc-for list="{{{{rgroups}}}}" as="g" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; border-top: 2px solid {{{{ink}}}}; margin-top: 4px">
+          <sc-if value="{{{{g.hasName}}}}" hint-placeholder-val="{{{{true}}}}">
+            <div style="{M}; padding: 8px 0 0">{{{{g.name}}}}</div>
+          </sc-if>
+          <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 20px; flex-wrap: wrap; padding: 11px 0; border-bottom: 1px solid {{{{ink}}}}">
+              <div style="flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <div style="font-size: {px}px; font-weight: 500; line-height: 1.3; text-decoration: {{{{r.strike}}}}; opacity: {{{{r.op}}}}; overflow-wrap: anywhere">{{{{r.title}}}}</div>
+                <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
+                <sc-if value="{{{{r.hasMeta}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: .65; text-transform: uppercase; letter-spacing: .03em">{{{{r.meta}}}}</div></sc-if>
+                <sc-if value="{{{{r.isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div class="a-in" style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px; background: {{{{soft}}}}; border-radius: 10px; padding: 10px 12px">
+                    <sc-for list="{{{{r.detail}}}}" as="d" hint-placeholder-count="1"><div style="font-size: 15px; line-height: 1.4">{{{{d.text}}}}</div></sc-for>
+                    <sc-if value="{{{{r.hasMono}}}}" hint-placeholder-val="{{{{false}}}}"><pre style="margin: 0; font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere">{{{{r.mono}}}}</pre></sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{{{r.hasLinks}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div style="display: flex; gap: 0 16px; flex-wrap: wrap">
+                    <sc-for list="{{{{r.links}}}}" as="l" hint-placeholder-count="1"><button onClick="{{{{l.go}}}}" style="{H(U)}">{{{{l.label}}}}</button></sc-for>
+                  </div>
+                </sc-if>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 26px">
+                <sc-if value="{{{{r.hasStatus}}}}" hint-placeholder-val="{{{{true}}}}"><span class="{{{{r.blink}}}}" style="{M}; color: {{{{r.statusColor}}}}">{{{{r.status}}}}</span></sc-if>
+                <sc-if value="{{{{r.hasStamp}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{H(STAMP)}">{{{{r.stampText}}}}</span></sc-if>
+                <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{r.act}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+      <sc-for list="{{{{foot}}}}" as="l" hint-placeholder-count="1">
+        <p style="margin: 0; font-size: 15px; line-height: 1.42">{{{{l.pre}}}} <a href="{{{{l.href}}}}">{{{{l.label}}}}</a></p>
+      </sc-for>
+    </div>"""
 def section(px, receipt, settings):
     return f"""<sc-if value="{{{{isMay}}}}" hint-placeholder-val="{{{{true}}}}">
       {may(px).replace('href="#"',f'href="{settings}"')}
     </sc-if>
-    <sc-if value="{{{{isDid}}}}" hint-placeholder-val="{{{{false}}}}">
-      <p style="margin: 0; font-size: {px}px; line-height: 1.42">This is the receipt, with more filters. <a href="{receipt}">Open the receipt</a></p>
+    <sc-if value="{{{{isRows}}}}" hint-placeholder-val="{{{{false}}}}">
+      {rowsview(px)}
     </sc-if>
     <sc-if value="{{{{isSet}}}}" hint-placeholder-val="{{{{false}}}}">
       <p style="margin: 0; font-size: {px}px; line-height: 1.42">A short list of sentences, and every setting in one table. <a href="{settings}">Open Settings</a></p>
-    </sc-if>
-    <sc-if value="{{{{isOther}}}}" hint-placeholder-val="{{{{false}}}}">
-      <p style="margin: 0; font-size: {px}px; line-height: 1.42; opacity: .8">This section is not drawn in the prototype yet.</p>
     </sc-if>"""
 ophone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
@@ -1270,12 +1324,11 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </main>
   </div>
 </div>"""
-open(out+"/BackOffice.dc.html","w").write(page("Back office",ophone,390,844,officejs.replace("'__START__'","null"),RPROPS))
-open(out+"/BackOfficeWide.dc.html","w").write(page("Back office, wide",owide,1280,860,officejs.replace("'__START__'","'may'"),RPROPS))
+open(out+"/BackOffice.dc.html","w").write(page("Back office",ophone,390,844,officejs.replace("'__START__'","null").replace("__REC__","Receipt.dc.html").replace("__SET__","Settings.dc.html"),RPROPS))
+open(out+"/BackOfficeWide.dc.html","w").write(page("Back office, wide",owide,1280,860,officejs.replace("'__START__'","'may'").replace("__REC__","ReceiptWide.dc.html").replace("__SET__","SettingsWide.dc.html"),RPROPS))
 
 # ---------------------------------------------------------------- settings: the short list, the table, as text
 setjs=open("settings.js").read()
-def H(s): return s.replace("{{","{{{{").replace("}}","}}}}")
 PILL="border: 2px solid {{ink}}; border-radius: 999px; padding: 3px 11px; min-height: 34px; font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color .2s, color .2s"
 def control(v, px=16):
     return f"""<sc-if value="{{{{{v}.isField}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -1444,7 +1497,7 @@ open(out+"/SettingsWide.dc.html","w").write(page("Settings, wide",swide,1280,860
 
 # ---------------------------------------------------------------- first run: one question per screen
 runjs=open("firstrun.js").read()
-OPT="display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; border: 2px solid {{{{ink}}}}; border-radius: 16px; padding: 13px 16px; transition: background-color .2s, color .2s"
+OPT="display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; border: 2px solid {{ink}}; border-radius: 16px; padding: 13px 16px; transition: background-color .2s, color .2s"
 def runbody(big, px, today):
     Q=f"margin: 0; font-weight: 600; font-size: {big}px; line-height: 1.05; letter-spacing: -0.02em"
     P=f"margin: 0; font-size: {px}px; line-height: 1.42"
@@ -1465,6 +1518,12 @@ def runbody(big, px, today):
               <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {OPT}">
                 <span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; font-weight: 600">{{{{o.title}}}}{t}</span>
                 <span style="font-size: 15px; line-height: 1.38">{{{{o.line}}}}</span>
+                <sc-if value="{{{{o.hasFacts}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <span style="display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 8px; border-top: 1px solid currentColor; font-size: 14px; line-height: 1.35">
+                    <span><span style="opacity: .75">Can you open them yourself?</span> <b>{{{{o.open}}}}</b></span>
+                    <span><span style="opacity: .75">If this computer breaks?</span> <b>{{{{o.broken}}}}</b></span>
+                  </span>
+                </sc-if>
               </button>
             </sc-for>
           </div>"""
@@ -1530,14 +1589,14 @@ def runbody(big, px, today):
       <sc-if value="{{{{isS3}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; flex-direction: column; gap: 16px">
           <h1 style="{Q}">Where shall I keep your papers?</h1>
-          <p style="{P}">Bills, letters, contracts: everything I file goes in one place that is yours.</p>
+          <p style="{P}">Bills, letters, contracts: everything I file goes in one place. The three differ in two things.</p>
           {cards("stores")}
           {nav}
         </div>
       </sc-if>
       <sc-if value="{{{{isS4}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; flex-direction: column; gap: 16px">
-          <h1 style="{Q}">How much shall I do on my own?</h1>
+          <h1 style="{Q}">When may I do things on my own?</h1>
           <p style="{P}">Whatever you pick, you can put back what I did, and what cannot be undone always asks first.</p>
           {cards("trusts", True)}
           {nav}

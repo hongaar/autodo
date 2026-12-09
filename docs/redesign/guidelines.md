@@ -257,8 +257,8 @@ can tell you have left the daily app.
 | This computer | Name, network, certificate, system status, version |
 | Settings | Section 7 |
 
-**What I may do** has one setting on top, "How much I do on my own", with three positions: Carefully (asks
-before everything), Mostly (does what can be undone and tells you after, asks where it is less sure), As much
+**What I may do** has one setting on top, "When I may do things on my own", with three positions: Ask me first (asks
+before everything), When you are sure (does what can be undone and tells you after, asks where it is less sure), As much
 as you can (does everything that can be undone). Below it every kind of action is a row, grouped by Mail,
 Papers and Money, with two levels in words: "Asks first" and "Does it, tells you after". A row follows the
 setting on top until you change it; then it is marked "By hand" and one press puts it back. Kinds that cannot
@@ -273,7 +273,7 @@ same values; changing one changes the other.
 sentence, grouped under You, Areas, Trust, Today, Look and Cost. A choice shows all its options as pills;
 a wrong value is refused in a line under the sentence, which says what was kept. For example:
 - "Call me [Alex] and speak [English]."
-- "Do things on your own: [Carefully | Mostly | As much as you can]." This one dial sets the level of every
+- "May I do things on my own? [Ask me first | When you are sure | Whenever you can]." This one dial sets the level of every
   reversible kind of action. Irreversible ones always ask, and the sentence says so.
 - "Household is on [pink] paper."
 

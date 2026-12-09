@@ -14,14 +14,14 @@ class Component extends DCLogic {
     const canNext = s.step !== 1 || !!name;
     const names = ['You', 'Mail', 'Papers', 'Trust', 'First report'];
     const stores = [
-      { id: 'here', title: 'On this computer', line: 'Nothing leaves the house. Make sure this computer is backed up.' },
-      { id: 'sync', title: 'In a folder you already sync', line: 'A folder from your sync app. Your papers follow you to your other devices.' },
-      { id: 'cloud', title: 'In a cloud drive', line: 'I keep them there, locked with a key that only this computer has.' }
+      { id: 'here', title: 'Only on this computer', line: 'In a folder here. Nothing leaves the house.', open: 'Yes, on this computer', broken: 'Gone, unless you make backups' },
+      { id: 'sync', title: 'In a folder that is copied for you', line: 'A folder that an app like iCloud Drive or Dropbox already copies to your other devices.', open: 'Yes, on your phone too', broken: 'Safe' },
+      { id: 'cloud', title: 'In online storage, locked', line: 'I put them online myself, scrambled so that nobody there can read them.', open: 'Only through autodo', broken: 'Safe' }
     ];
     const trusts = [
-      { title: 'Carefully', line: 'I ask before I file, match or label anything.', tag: 'A good start' },
-      { title: 'Mostly', line: 'I do what can be undone and tell you after. Where I am less sure, I ask.', tag: '' },
-      { title: 'As much as you can', line: 'I do everything that can be undone and tell you after.', tag: '' }
+      { title: 'Ask me first', line: 'I ask before I file, match or label anything.', tag: 'A good start' },
+      { title: 'When you are sure', line: 'I do what can be undone and tell you after. Where I am less sure, I ask.', tag: '' },
+      { title: 'Whenever you can', line: 'I do everything that can be undone and tell you after.', tag: '' }
     ];
     const reading = hasMail
       ? ['Reading your mail. 212 mails in the last month.', 'Found 9 papers in them, and filed them.', 'Put 38 mails away. 3 things need you.']
@@ -41,8 +41,8 @@ class Component extends DCLogic {
       signIn: () => this.signIn(), signInLabel: s.provider === 'Another' ? 'Sign in at your mail provider' : 'Sign in at ' + s.provider,
       waitLine: 'Waiting for you to sign in at ' + (s.provider === 'Another' ? 'your provider' : s.provider) + '…',
       later: () => { this.put({ mail: 'skipped' }); this.go(3); }, disconnect: () => this.put({ mail: 'none' }),
-      stores: stores.map((x) => ({ ...x, ...pick('store', x.id) })),
-      trusts: trusts.map((x, i) => ({ ...x, hasTag: !!x.tag, ...pick('trust', i) })),
+      stores: stores.map((x) => ({ ...x, hasFacts: true, hasTag: false, ...pick('store', x.id) })),
+      trusts: trusts.map((x, i) => ({ ...x, hasFacts: false, hasTag: !!x.tag, ...pick('trust', i) })),
       reading: reading.slice(0, s.read).map((text) => ({ text })), isReading: s.read < 3, isReport: s.read >= 4,
       word: hasMail ? 'Mostly clear' : 'Foggy', who: name ? ', ' + name + '.' : '.',
       reportLine: hasMail ? '3 things need you this week. The other 38 are put away, and you can see every one of them on the receipt.' : 'I cannot see your mail yet, so there is not much I can tell you. Connect a mailbox and I will look again.',
