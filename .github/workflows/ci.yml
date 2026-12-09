@@ -89,7 +89,8 @@ jobs:
 
   # The PowerShell launcher twin under Windows PowerShell 5.1, the version Windows ships (launcher-windows-wslc,
   # design D3). The gate runs the same contract tests with PowerShell 7 on Linux; this job proves the twin uses
-  # nothing 7-only. A fake wslc stands in for the runtime: CI runners have no WSL 3.
+  # nothing 7-only. A fake wslc stands in for the runtime: CI runners have no WSL 3. LCH-015.d runs the installer
+  # and `autodo` by name with the execution policy at Restricted, as on a default Windows install.
   launcher-windows:
     runs-on: windows-latest
     steps:

@@ -14,8 +14,11 @@ irm https://autodo.now/install.ps1 | iex
 & ([scriptblock]::Create((irm https://autodo.now/install.ps1))) --channel next
 ```
 
-This installs `autodo.ps1` and an `autodo.cmd` shim to `%LOCALAPPDATA%\autodo\bin`, adds that folder to your user
-PATH and runs `autodo install` on `wslc`. Its commands and options are the ones below; its settings file is
+This installs an `autodo.cmd` shim to `%LOCALAPPDATA%\autodo\bin`, with the `autodo.ps1` launcher it runs one folder
+down in `bin\launcher`, adds that folder to your user PATH and runs `autodo install` on `wslc`. Only the shim is on
+PATH, because PowerShell would run a `.ps1` there before it and the default execution policy refuses that; the shim
+runs the launcher with `-ExecutionPolicy Bypass`, so `autodo` works in PowerShell and `cmd` alike. Running either
+installer again when autodo is already installed only updates the launcher, and exits 0. Its commands and options are the ones below; its settings file is
 `%APPDATA%\autodo\autodo.env`. `wslc` has no `unless-stopped`, so the container runs with `--restart always`;
 `autodo stop` still keeps it stopped.
 

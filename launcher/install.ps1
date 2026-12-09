@@ -4,9 +4,13 @@
 #   & ([scriptblock]::Create((irm https://autodo.now/install.ps1))) --channel next --port 8443 --lan
 #
 # Needs WSL 3.0.5 or later with WSL containers (wslc); no Docker Desktop and no administrator
-# rights. Downloads the `autodo.ps1` launcher, verifies it against SHA256SUMS, installs it with an
-# `autodo.cmd` shim to %LOCALAPPDATA%\autodo\bin, adds that folder to your user PATH, and runs
-# `autodo install` with these arguments. It installs nothing else on this computer.
+# rights. Downloads the `autodo.ps1` launcher, verifies it against SHA256SUMS, installs it in
+# %LOCALAPPDATA%\autodo\bin\launcher with an `autodo.cmd` shim in %LOCALAPPDATA%\autodo\bin, adds that
+# folder to your user PATH, and runs `autodo install` with these arguments (or, when autodo is already
+# installed, only updates the launcher). It installs nothing else on this computer.
+#
+# Only the shim is on PATH: PowerShell runs a `.ps1` before a `.cmd` of the same name, and the default
+# execution policy (Restricted) refuses the `.ps1`. The shim runs it with `-ExecutionPolicy Bypass`.
 #
 # Written for Windows PowerShell 5.1: no PowerShell 7 syntax.
 Set-StrictMode -Version 2.0
@@ -21,7 +25,11 @@ function Get-Env([string]$Name, [string]$Default) {
 $OnWindows = ($PSVersionTable.PSEdition -eq 'Desktop') -or ((Test-Path variable:IsWindows) -and $IsWindows)
 $Site = Get-Env 'AUTODO_SITE' 'https://autodo.now'
 $LocalAppData = Get-Env 'LOCALAPPDATA' ([Environment]::GetFolderPath('LocalApplicationData'))
+$AppData = Get-Env 'APPDATA' ([Environment]::GetFolderPath('ApplicationData'))
+$Instance = Get-Env 'AUTODO_INSTANCE' 'autodo'
 $BinDir = Get-Env 'AUTODO_BIN_DIR' (Join-Path (Join-Path $LocalAppData 'autodo') 'bin')
+$LauncherDir = Join-Path $BinDir 'launcher'
+$Settings = Join-Path (Join-Path $AppData 'autodo') "$Instance.env"
 $InstallPage = 'https://autodo.now/install/#windows'
 $Work = $null
 
@@ -82,13 +90,19 @@ if (-not $want -or $have -ne $want.ToLowerInvariant()) {
     Stop-Installer 'the downloaded launcher did not match its checksum in SHA256SUMS; nothing was installed'
 }
 
-# 3. Install it, with a shim that runs it whatever the execution policy.
-New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
-$staged = Join-Path $BinDir ".autodo.new.$PID.ps1"
+# 3. Install it one folder below PATH, with a shim that runs it whatever the execution policy. The
+#    shim's `goto` to a missing label ends the batch file at once (as npm's shims do), so cmd.exe never
+#    reads it again, which `autodo uninstall` deletes; the command after `||` still runs, and its exit
+#    code is the shim's.
+New-Item -ItemType Directory -Force -Path $LauncherDir | Out-Null
+$staged = Join-Path $LauncherDir ".autodo.new.$PID.ps1"
 Copy-Item -LiteralPath $launcher -Destination $staged -Force
-Move-Item -LiteralPath $staged -Destination (Join-Path $BinDir 'autodo.ps1') -Force
-$shim = "@powershell -NoProfile -ExecutionPolicy Bypass -File ""%~dp0autodo.ps1"" %*`r`n@exit /b %ERRORLEVEL%`r`n"
+Move-Item -LiteralPath $staged -Destination (Join-Path $LauncherDir 'autodo.ps1') -Force
+$shim = "@goto #_undefined_# 2>NUL || powershell -NoProfile -ExecutionPolicy Bypass -File ""%~dp0launcher\autodo.ps1"" %*`r`n"
 [IO.File]::WriteAllText((Join-Path $BinDir 'autodo.cmd'), $shim, (New-Object Text.ASCIIEncoding))
+# An earlier installer put the launcher itself on PATH, where PowerShell runs it before the shim.
+$old = Join-Path $BinDir 'autodo.ps1'
+if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force }
 Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue
 [Console]::Out.WriteLine("Installed the autodo launcher in $BinDir")
 
@@ -103,8 +117,12 @@ if ($entries -notcontains $BinDir) {
     [Console]::Out.WriteLine("Added $BinDir to your PATH. Open a new terminal to use the ``autodo`` command there.")
 }
 
-# 5. Install autodo itself, with this installer's arguments.
+# 5. Install autodo itself, with this installer's arguments, unless it already is.
+if (Test-Path -LiteralPath $Settings -PathType Leaf) {
+    [Console]::Out.WriteLine("$Instance is already installed; its launcher is now up to date. Use ``autodo upgrade`` for a newer version, ``autodo start`` to start it, or ``autodo status``.")
+    exit 0
+}
 $shell = (Get-Process -Id $PID).Path
 $ErrorActionPreference = 'Continue'
-& $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $BinDir 'autodo.ps1') install @args
+& $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $LauncherDir 'autodo.ps1') install @args
 exit $LASTEXITCODE
