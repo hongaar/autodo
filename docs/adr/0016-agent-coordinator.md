@@ -9,6 +9,8 @@
 - Amended 2026-12-08: the owner's dashboard, a private Claude artifact, is a second channel for the owner's
   answers and approvals, sent in batches; its words count as the owner's (spike #161, #163, change
   `coordinator-dashboard`)
+- Amended 2026-12-09: the coordinator rotates to a fresh session once a day; the dashboard wakes it with a comment
+  to Claude instead of a connector (Q114 B)
 
 ## Context
 Development happens in Claude Code cloud sessions that the owner starts and steers by hand, one per piece of
@@ -198,14 +200,26 @@ in the repo, no GitHub API on the page), and answers sent from it count as the o
   GitHub comment today. Mitigations: no agent but the page writes `outbox` (the coordinator writes only `state`
   and the outcome fields), the collections are `read: admin, write: owner` and the artifact stays private, and the
   coordinator echoes every relayed dashboard item verbatim in the next chat digest.
-- **Wake-up.** After saving, the page sends the coordinator a `send_message` holding only a pointer to the row,
-  through the Claude Code Remote connector. The coordinator reads the row itself. Without it, the hourly reconcile
-  picks the row up. An artifact watch doesn't wake a session on database writes.
+- **Wake-up.** After saving, the page sends a comment to Claude on the artifact (`comments.sendToClaude`) holding
+  only a pointer to the row. It wakes the session that last published the page, so each coordinator republishes
+  the page once. The page declares the capabilities `db`, `user` and `comments`, and no connector (amended
+  2026-12-09, Q114 B; it first used `send_message` through the Claude Code Remote connector). The coordinator
+  reads the row itself, relays it, and replies in the comment thread with the result. Without the comment, the
+  hourly reconcile picks the row up. An artifact watch doesn't wake a session on database writes.
   - *Rejected:* the page reading GitHub through a connector: two sources of truth and a new grant.
   - *Rejected:* artifact comments as answers: free text only.
   - *Rejected:* the page republishing itself to trigger a watch: it rewrites the page on every answer.
 - **Where it lives.** The page source lives only in the artifact; the coordinate skill holds the duties and the
   data contract, so a replacement coordinator can take over.
+
+### Rotation (2026-12-09, Q114 B)
+A long chat is hard for the owner to scroll, so once a day (the first reconcile after 06:00 UTC) and whenever the
+owner asks, the coordinator starts a fresh coordinator session and archives itself. Because the coordinator keeps
+no state it can't rebuild, the handover is small: a prompt with the mode, the worker and intake session ids, the
+open `Q` handles and the next free number, items held back and notes. The hourly reconcile task moves to the new
+session, the new session takes over the dashboard (its id in `state/current`, one republish so comments wake it),
+and every worker and the intake session is told the new id. The owner gets the new session's link. The steps are
+in the coordinate skill.
 
 ### The digest
 Short, in this order:

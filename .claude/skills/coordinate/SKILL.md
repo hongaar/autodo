@@ -219,9 +219,9 @@ GitHub. Its source lives only in the artifact, never in the repo (owner's decisi
 - **Find or publish it** at setup: `Artifact` `action: "list"`, title "Coordinator Desk". If there is none, read
   the spike prototype (https://claude.ai/artifact/UBLbqSp3cRJhouw5MLjsuK), drop its synthetic sample, and
   publish it as a new private artifact with the capabilities `db` (rules `{"path": "state", "read": "admin",
-  "write": "owner"}` and the same for `outbox`), `mcp` (server `Claude Code Remote`, tool `send_message`) and
-  `user`. Tell the owner the link in the chat. Change the page only by reading it and republishing to the same
-  URL. Never share it.
+  "write": "owner"}` and the same for `outbox`), `user` and `comments`. The page uses no connector (no `mcp`
+  capability). Tell the owner the link in the chat. Change the page only by reading it and republishing to the
+  same URL. Never share it.
 - **Data in**: on every reconcile, in every mode, write one document `state/current` with `ArtifactData`:
   ```json
   {"asOf": "<ISO time>", "wakeSession": "<your session id, from get_session>",
@@ -238,11 +238,45 @@ GitHub. Its source lives only in the artifact, never in the repo (owner's decisi
   (`Q12: B`, `Q12: B. <note>`, `Q12: <free text>`, `approve #91`, `approve #91: <note>`). Relay it as
   "Relaying" says, then update the row: `status: "relayed"`, `relayedAt`, and per item `result` (`relayed
   <comment link>` or `not relayed: <reason>`). Write nothing else to `outbox`.
-- **Wake-up**: after saving, the page `send_message`s you `dashboard: new outbox row <batch-id>. …`. It is only a
-  pointer: read the row yourself with `ArtifactData` and run a reconcile. `dashboard: test …` (the page's "Check
-  wake-up" button) needs no action. If the page can't wake you, the hourly reconcile picks the row up.
+- **Wake-up**: after saving, the page sends a comment to Claude on the artifact (`comments.sendToClaude`) saying
+  `dashboard: new outbox row <batch-id>`. Comments sent to Claude wake the session that last published the page,
+  which is why each coordinator republishes it once (see "Rotation"). The comment is only a pointer: read the
+  row yourself with `ArtifactData`, run a reconcile and relay it, then reply in that comment thread
+  (`ArtifactComments`) with the result, one line per item (`relayed <comment link>` or `not relayed: <reason>`).
+  A `dashboard: test …` comment needs only a reply. If the page can't wake you, the hourly reconcile picks the
+  row up.
 - **Echo**: list every relayed dashboard item, with its words verbatim, in the next digest under "Relayed from
   the dashboard", so the owner sees everything sent in their name.
+
+## Rotation
+
+A long chat is hard for the owner to scroll, so the coordinator hands over to a fresh session once a day: at the
+first reconcile after 06:00 UTC, and whenever the owner asks. Finish that reconcile first (relays included), then
+hand over. In observe-only mode, rotate all the same: rotation changes no GitHub state.
+
+1. **Start the new session** with `create_session`: same environment (omit `environment_id`) and repo
+   (`source_url` `https://github.com/hongaar/autodo`, `source_revision` `main`), title `autodo coordinator`, no
+   `permission_mode`, `extra_allowed_tools` or `effort`. Its prompt is the handover:
+   - `Act as the autodo coordinator: follow /coordinate. You take over from session <old id>.`
+   - the mode (active, observe-only or paused)
+   - each active worker session id with its issue and PR, and the intake session id
+   - each open `Q` handle with its link, and the next free `Q` number
+   - items held back, and what each waits on
+   - notes: owner instructions still in force, anything half-done
+2. **Move the hourly wake-up**: delete this session's reconcile task (`delete_trigger`), then create the same one
+   bound to the new session (`create_trigger`, `persistent_session_id` the new id, `cron_expression`
+   `"0 * * * *"`, `initiation: human_request`, prompt `Reconcile (scheduled). Follow /coordinate.`).
+3. **The new coordinator takes the dashboard**: on its first turn it writes its own session id into
+   `state/current` `wakeSession`, and republishes the dashboard page once (read it, publish the same content to
+   the same URL), so comments sent to Claude wake the new chat. Skip setup steps it doesn't need: the wake-up
+   task already exists and the intake session already runs.
+4. **Tell the others**: `send_message` every worker and the intake session `coordinator moved: send your
+   messages to <new session id>.`
+5. **Hand over to the owner**: give the owner the new session's link in this chat, then archive this session
+   (`archive_session` with your own id). The new session reconciles on its first turn and gives the first digest.
+
+The workers and the intake session keep running through a rotation; only the coordinator changes. `Q` numbers
+continue across rotations and are never reused.
 
 ## The digest
 
