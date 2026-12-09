@@ -128,7 +128,8 @@ creates each folder with an empty route and its contract, so a worker starts in 
   `Household`, which can be renamed). The base needs nothing from nesting: an area is a scope, and the shell
   shows the area switch only from the second area on (UIX-026.d). Removing nesting from the scopes themselves,
   and the default `Household` (SCP-011), belong to the flat-areas change (#215), not to the base.
-- Scopes get a `stock` column (migration; existing areas get stocks in name order). The old area
+- Scopes get a `stock` column and users an `area_id`, in one schema-only migration: data from before a stable
+  v1 is wiped on install, so nothing is converted. The old area
   settings page is frozen, so changing a stock is available through the API (`PUT /api/shell/areas/{id}`) until
   the Back office (#202) draws it.
 - Users get `chosen_area` (nullable), stored like the theme.
