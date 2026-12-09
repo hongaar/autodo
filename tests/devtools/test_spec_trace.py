@@ -199,7 +199,7 @@ def test_malformed_tag_is_rejected(
 @pytest.mark.spec("SPT-002.c")
 def test_frontend_tests_count(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
     repo.spec()
-    repo.tests(TESTS_BOTH.split("@pytest.mark.spec(\"ABC-001.a\", ")[0])
+    repo.tests(TESTS_BOTH.split('@pytest.mark.spec("ABC-001.a", ')[0])
     test_file = repo.root / "frontend" / "src" / "ui" / "Pill.test.tsx"
     test_file.parent.mkdir(parents=True)
     test_file.write_text(

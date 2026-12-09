@@ -28,7 +28,7 @@ export interface Line {
   /** More than one for a grouped line; "Show them" lists them. */
   count: number;
   stamp: "done" | "paid" | "filed" | "put_away" | "put_back" | "later" | "noted" | "fixed" | "connected" | "saved" | null;
-  /** ``can``: Put it back; ``done``: was put back (struck through); ``never``: Nothing to put back. */
+  /** ``can``: Put it back; ``done``: put back (struck through); ``never``: nothing to put back. */
   undo: "can" | "done" | "never";
 }
 

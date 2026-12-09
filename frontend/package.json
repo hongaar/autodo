@@ -8,6 +8,7 @@
     "check": "biome check . && tsc --noEmit",
     "format": "biome format --write .",
     "test": "vitest run",
+    "gate": "biome check . && tsc --noEmit && vitest run --reporter=default --reporter=junit --outputFile.junit=../.gate/vitest.xml && vite build",
     "world:export": "vite-node scripts/export-world.ts"
   },
   "dependencies": {

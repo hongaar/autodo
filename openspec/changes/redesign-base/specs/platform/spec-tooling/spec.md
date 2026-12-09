@@ -21,3 +21,14 @@ JUnit report of the frontend test runner, given with a second `--results`.
 - **WHEN** the trace tool runs with the frontend's JUnit report in which that test passed
 - **THEN** `ABC-001.b` SHALL be covered by that test, identified by its file and name, and a failing result for
   it SHALL fail the check as for a pytest test
+
+### Requirement: SPT-008 Single gate command
+The gate command SHALL run every project gate, report each one's result, and exit non-zero if any gate failed. The gates are lint, format check, type check, import contract, the frontend gate (lint, types, component tests with results, build), the API contract drift check (API-004), tests with results, trace with both results, spec validation, the changelog check (REL-003) and pre-commit.
+
+#### Scenario: SPT-008.a All gates pass
+- **WHEN** every gate succeeds
+- **THEN** the gate command SHALL print a pass line per gate and exit with code 0
+
+#### Scenario: SPT-008.b A failing gate is reported and others still run
+- **WHEN** one gate fails
+- **THEN** the gate command SHALL still run the remaining gates, name the failing gate in its summary, and exit non-zero

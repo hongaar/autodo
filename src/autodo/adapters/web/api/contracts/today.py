@@ -25,7 +25,7 @@ class Card(Model):
     why: str
     due: date | None
     detailed: bool
-    """``True`` opens full screen with an arrow button; ``False`` finishes on the card with "How"."""
+    """``True`` opens full screen with an arrow button; ``False`` ends on the card with "How"."""
     detail_label: str | None
     """The arrow button's words ("How to sign"), written by autodo for this card."""
     done_label: str | None

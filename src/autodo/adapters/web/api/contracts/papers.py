@@ -1,4 +1,4 @@
-"""Papers (screens.md 5): add a paper, folders by kind with a year switch, just in, a paper opened."""
+"""Papers (screens.md 5): add a paper, folders by kind with a year switch, just in, one opened."""
 
 from __future__ import annotations
 

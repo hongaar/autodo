@@ -22,7 +22,7 @@ export interface Card {
   title: string;
   why: string;
   due: string | null;
-  /** ``True`` opens full screen with an arrow button; ``False`` finishes on the card with "How". */
+  /** ``True`` opens full screen with an arrow button; ``False`` ends on the card with "How". */
   detailed: boolean;
   /** The arrow button's words ("How to sign"), written by autodo for this card. */
   detail_label: string | null;

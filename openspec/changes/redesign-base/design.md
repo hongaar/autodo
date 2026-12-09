@@ -115,8 +115,11 @@ creates each folder with an empty route and its contract, so a worker starts in 
   ruff on changed Python files, pyright on them, the frontend checks, `contract --check`, and pytest on the
   tests that belong to the touched screens (`-k <name>` over `tests/**/test_*<name>*`) plus `tests/contract/
   web_api`, and `spec_trace --change` for each active change.
-- CI: `.github/workflows/redesign.yml` runs `scripts/dev gate --push` on PRs into `redesign`, and the whole e2e
-  suite on `redesign` nightly (no secrets, actions pinned, GRD-009).
+- CI: `.github/workflows/redesign.yml` runs `scripts/dev gate --push` on PRs into `redesign` (ci.yml's full gate
+  skips them), and the whole e2e suite on `redesign` after each merge, without blocking (no secrets, actions
+  pinned, GRD-009). A schedule would only run from `main`, so the e2e run follows merges instead of the clock.
+- The dev image bakes the frontend's packages in `/opt/frontend`; the frontend gate links `frontend/node_modules`
+  to them in a checkout that has none, so the gate still runs without network.
 - Containerfile: a `frontend` build stage from the pinned node image runs `npm ci && npm run build`; the runtime
   stage copies only the built files.
 

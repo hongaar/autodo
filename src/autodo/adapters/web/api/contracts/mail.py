@@ -1,4 +1,4 @@
-"""Mail (screens.md 4): three folders, a mail opened, read it and put it away. No compose, no send."""
+"""Mail (screens.md 4): three folders, a mail opened, read and put away. No compose, no send."""
 
 from __future__ import annotations
 

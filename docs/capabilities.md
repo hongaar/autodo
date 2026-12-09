@@ -30,6 +30,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `platform/connections` | CON | living | 2 (model connections, bindings), 5 (mail connections, health page) |
 | `platform/shared-data` | SHR | living | 7c (change `cloud-sharing-lease`) |
 | `platform/web-ui` | UIX | living | 4b |
+| `platform/web-api` | API | living | #195 (change `redesign-base`) |
 | `platform/language` | LNG | living | #32 (change `dutch-language`) |
 | `platform/backup-restore` | BAK | retired | 1, 6; retired in 7c (change `storage-drivers-sync`, replaced by STO-005 to STO-015) |
 | `llm/gateway` | LLM | living | 2, 4 (escalation pause) |

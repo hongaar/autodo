@@ -52,7 +52,7 @@ class Line(Model):
     """More than one for a grouped line; "Show them" lists them."""
     stamp: StampCode | None
     undo: Literal["can", "done", "never"]
-    """``can``: Put it back; ``done``: was put back (struck through); ``never``: Nothing to put back."""
+    """``can``: Put it back; ``done``: put back (struck through); ``never``: nothing to put back."""
 
 
 class Day(Model):
