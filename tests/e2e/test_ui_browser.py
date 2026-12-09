@@ -240,7 +240,8 @@ def test_automated_check_on_the_setup_pages(live: Live, browser: Browser) -> Non
         page.goto(f"{live.url}/setup")
         problems += [f"{scheme} token: {p}" for p in serious(page)]
         page.get_by_label("Setup token").fill(live.token)
-        page.get_by_role("button", name="Continue").click()
+        with page.expect_navigation():  # axe on the half-unloaded token page finds no document
+            page.get_by_role("button", name="Continue").click()
         problems += [f"{scheme} machine: {p}" for p in serious(page)]
         page.goto(f"{live.url}/tls")
         problems += [f"{scheme} tls: {p}" for p in serious(page)]
