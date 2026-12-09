@@ -168,6 +168,7 @@ llm_attempt = Table(
     Column("fields", Text, nullable=False),
     Column("body_sha256", Text, nullable=False),
     Column("entities_redacted", Integer),
+    Column("masked", Integer, nullable=False, server_default="0"),
     Column("actor", Text, nullable=False),
     Column("instance_id", Text, nullable=False),
     Column("at", Text, nullable=False),

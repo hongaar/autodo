@@ -450,10 +450,32 @@ class LlmService:
 
     def shared_spent(self) -> str:
         """This month's cost of all workloads together, against the budget (LLM-008)."""
+        return money_text(self.shared_spent_micro())
+
+    def shared_spent_micro(self) -> int:
         since = month_start(self.clock())
         names = self.gateway.sharing_budget()
         with self._session() as session:
-            return money_text(sum(session.cost_since(name, since) for name in names))
+            return sum(session.cost_since(name, since) for name in names)
+
+    def uses_this_month(self) -> dict[int, int]:
+        """Requests per connection this calendar month (UTC), for the Back office (CFG-011)."""
+        with self._session() as session:
+            found = session.list_attempts(since=month_start(self.clock()))
+        uses: dict[int, int] = {}
+        for attempt in found:
+            uses[attempt.connection_id] = uses.get(attempt.connection_id, 0) + 1
+        return uses
+
+    def hide_names(self) -> bool:
+        """*Hide names first* in the defaults (RED-004)."""
+        return self.all_tasks().profile is not Profile.IDENTIFIERS
+
+    def set_hide_names(self, by: str, on: bool) -> None:
+        """Turn *Hide names first* on or off, keeping the other defaults; audited (RED-004)."""
+        fields = settings_fields(self.all_tasks())
+        fields["profile"] = "on" if on else "off"
+        self.set_policy(by, ALL_TASKS, **fields)
 
     # ── the escalation pause (LLM-012, design D9) ───────────────────────────
     @staticmethod

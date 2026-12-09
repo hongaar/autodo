@@ -879,6 +879,9 @@ class Gateway:
                     fields=fields,
                     body_sha256=body_hash(t.body),
                     entities_redacted=None if t.connection.is_local else call.entities_redacted,
+                    masked=0
+                    if t.connection.is_local or call.redactor is None
+                    else len(call.redactor.by_placeholder),
                     actor=call.actor,
                     instance_id=self.instance_id(),
                     at=self.clock(),
