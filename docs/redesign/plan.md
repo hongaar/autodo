@@ -7,7 +7,10 @@ How the redesign gets from approved guidelines to a changed app. The design itse
 | Thing | Where | State |
 |---|---|---|
 | Guidelines | `docs/redesign/guidelines.md` | Approved 2026-12-09 |
-| Prototype | Claude canvas "autodo redesign" (private to the owner), page **Prototype** | Today is built; the rest is outlined below |
+| Prototype | Claude canvas "autodo redesign" (private to the owner), page **Prototype** | Every screen built and approved 2026-12-09 |
+| The screens, written out | `docs/redesign/screens.md`, pictures in `docs/redesign/screens/` | Done. Spec authors read this, not the canvas |
+| Backlog | Issues #195 to #204, one per slice, in the Backlog ranking | Done 2026-12-09. Absorbed issues closed as duplicates (see #177) |
+| Frontend split | Not written yet | The owner wants a dedicated frontend, separate from the Python backend. To be decided with the owner; it adds a foundation slice before #195 and an ADR |
 | Explored directions, brand sheet | Same canvas, page **Directions and brand** | Kept for reference. Board D is the chosen one |
 
 ## Phase 1: the prototype
