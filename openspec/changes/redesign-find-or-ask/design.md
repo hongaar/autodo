@@ -13,12 +13,11 @@ service runs SRH-003 and SRH-008 and groups by kind (subject, mail, document, tr
 the index as a kind (counterparty, description, amount, date), since Money is a group here; that is the one
 index addition.
 
-**D2. Where a question asked in All areas lives (owner to confirm).** A conversation needs one scope (P11),
-and #129's hidden global scope is not built. Until it is, the conversation goes to the user's first area in
-tree order, while the read tools search every area (SRH-006 already returns results from all scopes). When
-#129 lands, CHT-017 changes to the global scope. *Alternatives:* fold #129 into this change (it touches
-SCP-001, AUT-004 and six CHT requirements, and overlaps `do-it-tell-me-after`), or ask for an area first
-(the screens show no such step). Recommended: this interim, with #129 as its own change.
+**D2. A question asked in All areas lives in the default area (owner's decision, 2026-12-09).** A
+conversation needs one scope (P11). The owner chose flat areas with a default area that always exists,
+`Household` unless renamed; that change to areas is its own change. A question asked with all areas in view
+goes to that default area, while the read tools search every area (SRH-006 already returns results from all
+scopes). No hidden global scope is needed for Find.
 
 **D3. Sources are named by the model and checked by the server.** The answer schema of `chat.respond` gains
 an optional list of item ids. The server keeps only ids that appeared in the request's context or in a tool
@@ -33,6 +32,5 @@ so typing never costs a model call.
 
 ## Risks / Trade-offs
 
-- [An interim scope for All-areas questions] → named in D2, one line to change when #129 lands.
 - [Models that do not return sources] → Find shows none (CHT-018); the eval set scores sources on the cases
   that have them.

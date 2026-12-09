@@ -59,10 +59,10 @@ Today SHALL show as a card: an open todo that has come up (TDO-006) or has no du
 - **WHEN** a user opens Today
 - **THEN** neither SHALL be a card
 
-#### Scenario: BRF-008.c An area shows itself and the areas inside it
-- **GIVEN** the area `Household` with the child `Garden`, and a card in each of `Household`, `Garden` and `Business`
+#### Scenario: BRF-008.c One area in view
+- **GIVEN** a card in `Household` and a card in `Business`
 - **WHEN** a user opens Today with `Household` in view
-- **THEN** the cards of `Household` and `Garden` SHALL be shown, and the card of `Business` SHALL NOT
+- **THEN** the card of `Household` SHALL be shown, and the card of `Business` SHALL NOT
 
 ### Requirement: BRF-009 Most urgent first, at most three
 Cards SHALL be ordered fog first, then by due date with overdue first, then the cards without a date, newest first. Today SHALL show the first three and say how many more there are; asking for them SHALL show the rest in the same order. When there are no cards, Today SHALL show one line instead and no empty card.

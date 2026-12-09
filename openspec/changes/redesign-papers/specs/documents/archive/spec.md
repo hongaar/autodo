@@ -30,7 +30,7 @@ The Papers API SHALL return the papers filed in the last 7 days in the areas in 
 - **THEN** it SHALL list the 5 newest of the 7, newest first, and not the one of `2026-11-20`
 
 ### Requirement: ARC-017 Adding a paper
-A user SHALL be able to add a file on Papers. It SHALL go into the file inbox as an upload (INB-001) in the area in view, or in all areas the user's first area, and be filed as every inbox file is. The API SHALL report its state, `reading` and then `filed` with its folder, or `duplicate` naming the earlier paper, or `failed` with an error code.
+A user SHALL be able to add a file on Papers. It SHALL go into the file inbox as an upload (INB-001) in the area in view, or in all areas the default area, and be filed as every inbox file is. The API SHALL report its state, `reading` and then `filed` with its folder, or `duplicate` naming the earlier paper, or `failed` with an error code.
 
 #### Scenario: ARC-017.a Reading, then filed
 - **GIVEN** a fake model that reads a synthetic PDF as a bill from `Eneco` for folder `Bills/Energy`

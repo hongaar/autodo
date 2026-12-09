@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: CHT-017 Asking from Find
-A question asked from Find SHALL start a conversation (CHT-001) in the area in view, or with all areas in view in the user's first area, with the question as its first message, answered by `chat.respond` with the tools of CHT-003 and streamed as in CHT-004. The read tools SHALL search every area the user can see. The answer SHALL be shown as prose (CHT-014, CHT-015), without the steps of CHT-011 unless asked for.
+A question asked from Find SHALL start a conversation (CHT-001) in the area in view, or with all areas in view in the default area, with the question as its first message, answered by `chat.respond` with the tools of CHT-003 and streamed as in CHT-004. The read tools SHALL search every area the user can see. The answer SHALL be shown as prose (CHT-014, CHT-015), without the steps of CHT-011 unless asked for.
 
 #### Scenario: CHT-017.a A question answered
 - **GIVEN** a fake model for `chat.respond` that calls `search.find` for `eneco` and replies `You spent € 1.612,40 on energy so far this year.`
 - **WHEN** `alex` asks `How much did I spend on energy this year?` from Find with all areas in view
-- **THEN** a conversation of `alex` SHALL hold the question and the reply, in `alex`'s first area, and Find SHALL show the reply
+- **THEN** a conversation of `alex` SHALL hold the question and the reply, in the default area `Household`, and Find SHALL show the reply
 
 ### Requirement: CHT-018 Where I got this
 A `chat.respond` answer SHALL be able to name the items it used, by id. Find SHALL show them under the answer as links to their place, leaving out any id that was not in the answer's context or a tool result of that answer. When an answer names no item, Find SHALL show none and SHALL NOT invent any.

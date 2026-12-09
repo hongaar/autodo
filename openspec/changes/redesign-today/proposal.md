@@ -77,7 +77,7 @@ No scenario is removed. BRF-001.a to BRF-005.b stay until #205.
   answer, put off, drop, undo) is recorded with the user as actor.
 - **P2, P5 (privacy):** copyable details are shown only to the logged-in user on this instance. No new data
   is sent to a model: `mail.extract_actions` gets the same input as today and only returns more fields.
-- **P11 (scopes):** every card carries its area; the area filter shows an area and the areas inside it.
+- **P11 (scopes):** every card carries its area; the area filter shows one area, or all of them.
 - **P9 (spec first):** this change; the old home keeps its requirements until #205.
 - **P1, P14:** no new outbound host and no new LLM egress. The go-there link is opened by the person's
   browser, never fetched by autodo.

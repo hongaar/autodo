@@ -9,7 +9,7 @@
 
 ## 2. Ask (core)
 
-- [ ] 2.1 Start a conversation from Find in the area in view or the first area; test `"CHT-017.a"`
+- [ ] 2.1 Start a conversation from Find in the area in view or the default area; test `"CHT-017.a"`
 - [ ] 2.2 Sources in the answer schema, checked against what the answer saw; test `"CHT-018.a"`
 - [ ] 2.3 Asked before; test `"CHT-019.a"`
 - [ ] 2.4 One instruction sentence and 3 not-known eval cases; test `"CHT-020.a"`
@@ -26,4 +26,4 @@
 
 ## Workflow follow-up
 
-- Archive in wave 2, in slice order. When #129 lands, change CHT-017's interim scope.
+- Archive in wave 2, in slice order.

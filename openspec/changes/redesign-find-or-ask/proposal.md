@@ -57,7 +57,7 @@ None.
 - **P2:** sensitive facts never reach a model (SRH-007, AUT-002); in What I know they are hidden until the
   user asks.
 - **P11:** every match names its area. A conversation still belongs to exactly one scope: the area in view, or
-  the user's first area when all areas are in view, until #129 gives a hidden global scope (design D2).
+  the default area when all areas are in view (design D2).
 - **P16:** acting tools in an answer go through autonomy as in CHT-003.
 
-No principle is violated. The owner's decision is needed on D2 (where a question asked in All areas lives).
+No principle is violated.

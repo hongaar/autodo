@@ -16,7 +16,7 @@ the screens show one `Bills`, with the area's edge on each paper.
 into "older".
 
 **D3. Adding uses the inbox.** The upload is an `inbox_file` with origin `upload`; the screen polls the
-paper's state. In All areas it goes to the user's first area (in tree order), and `scope.assign` may still
+paper's state. In All areas it goes to the default area (`Household` unless renamed), and `scope.assign` may still
 move it as for every inbox file.
 
 **D4. The file is shown, not rendered by autodo**: PDFs and images are served with their content type and
