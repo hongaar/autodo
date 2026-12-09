@@ -22,6 +22,7 @@ import pkgutil
 import sys
 import tempfile
 from collections.abc import Sequence
+from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -67,12 +68,14 @@ def fill(instance: Instance, world: dict[str, Any]) -> None:
 
 
 def seeded(state: Path, instance_name: str | None = None) -> Claimed:
-    """A claimed instance in ``state`` with the world in it; the user is ``alex``."""
+    """A claimed instance in ``state`` with the world in it; the user is ``alex``, and its clock
+    stands on the world's today."""
     check_target(state, instance_name)
-    from tests.fixtures.instance import claim
+    from tests.fixtures.instance import Clock, claim
 
     world = load()
-    claimed = claim(state, user=world["user"]["login"])
+    now = datetime.combine(date.fromisoformat(world["today"]), time(9), UTC)
+    claimed = claim(state, Clock(now), user=world["user"]["login"])
     fill(claimed.instance, world)
     return claimed
 

@@ -19,10 +19,15 @@ export interface Done {
 
 export interface MailDetail {
   row: MailRow;
+  folder: "needs_you" | "for_reading" | "put_away";
+  /** The reply address: a reply starts in the person's own mail app (``mailto:``, D5). */
   address: string;
+  /** The reply's subject, ``Re: <subject>``. */
   subject: string;
   in_short: string;
+  /** The title of its card on Today. */
   card: string | null;
+  /** The mail's text as on its page, never HTML (MIN-008). */
   body: string;
   attachments: Attachment[];
   where: WhereAndWhy | null;

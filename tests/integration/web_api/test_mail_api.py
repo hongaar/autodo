@@ -1,0 +1,217 @@
+"""The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
+
+MTR-020.a/b, MTR-021.a/b, MTR-022.a, MTR-023.a/b. Synthetic only: example.com senders.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from autodo.ports.todos import TodoState
+from tests.fixtures.followups import invoice_pdf
+from tests.fixtures.triage import Triaged, triaged
+from tests.integration.web.conftest import ORIGIN, _site  # pyright: ignore[reportPrivateUsage]
+from tests.integration.web_api.conftest import fake_build, log_in, next_client
+
+LETTER = "Weekly letter, group 5"
+GIST = "The museum trip is on 17 December, and Friday is a short day."
+RENEWAL = "Renewal 2027"
+PDF = "application/pdf"
+
+
+@dataclass
+class Mail:
+    t: Triaged
+    client: TestClient
+
+    def list(self, folder: str, area: int | None = None) -> dict[str, Any]:
+        query = f"?folder={folder}" + ("" if area is None else f"&area={area}")
+        answer = self.client.get(f"/api/mail{query}")
+        assert answer.status_code == 200, answer.text
+        return answer.json()
+
+    def subjects(self, folder: str, area: int | None = None) -> list[str]:
+        return [self.subject(r["id"]) for r in self.list(folder, area)["rows"]]
+
+    def subject(self, mail_id: str) -> str:
+        return self.t.instance.mail.shelved(int(mail_id)).mail.subject
+
+    def id(self, subject: str) -> str:
+        return str(self.t.mail(subject).item_id)
+
+    def post(self, path: str) -> Any:
+        return self.client.post(path, headers={"Origin": ORIGIN})
+
+
+@pytest.fixture
+def m(tmp_path: Path) -> Iterator[Mail]:
+    with triaged(tmp_path) as t:
+        site = _site(t.instance, t.rig.claimed.clock)
+        client = log_in(site, next_client(site, fake_build(tmp_path / "next")))
+        t.add(tidy=False)
+        yield Mail(t, client)
+
+
+def _now(m: Mail):
+    return m.t.instance.clock()
+
+
+# ── MTR-020 a mail in one line ─────────────────────────────────────────────
+@pytest.mark.spec("MTR-020.a")
+def test_the_gist_is_kept(m: Mail) -> None:
+    m.t.gists[LETTER] = GIST
+    m.t.deliver(LETTER)
+    m.t.sweep()
+    found = m.t.instance.mail.view(m.t.mail(LETTER).item_id).triage
+    assert found is not None and found.gist == GIST
+    (row,) = m.list("for_reading")["rows"]
+    assert row["summary"] == GIST
+
+
+@pytest.mark.spec("MTR-020.b")
+def test_no_gist_the_subject(m: Mail) -> None:
+    m.t.deliver("Your bill for November")
+    m.t.sweep()
+    (row,) = m.list("for_reading")["rows"]
+    assert row["summary"] == "Your bill for November"
+
+
+# ── MTR-021 three folders ──────────────────────────────────────────────────
+@pytest.mark.spec("MTR-021.a")
+def test_each_mail_in_its_folder(m: Mail) -> None:
+    t = m.t
+    t.decisions[RENEWAL] = ("action", 0.9, "asks to sign")
+    t.todos[RENEWAL] = ([("Sign the daycare renewal", "")], 0.9)
+    t.decisions["Contract"] = ("document", 0.9, "a contract")
+    t.decisions["Call back"] = ("action", 0.9, "asks for a call")
+    t.todos["Call back"] = ([("Call the garage", "")], 0.9)
+    t.decisions["Sale"] = ("noise", 0.9, "a promotion")
+    for subject in (RENEWAL, LETTER, "Contract", "Call back"):
+        t.deliver(subject)
+    t.deliver("Sale", internal_date=_now(m))
+    t.sweep()
+    assert m.post(f"/api/mail/{m.id('Contract')}/put-away").status_code == 200
+    (todo,) = t.instance.todos.following(t.mail("Call back").item_id)
+    t.instance.todos.set_state("alex", todo.item_id, TodoState.DONE)
+    assert m.subjects("needs_you") == [RENEWAL]
+    assert m.subjects("for_reading") == [LETTER]
+    assert sorted(m.subjects("put_away")) == ["Call back", "Contract"]
+    listed = m.list("needs_you")
+    assert listed["counts"] == {"needs_you": 1, "for_reading": 1, "put_away": 2}
+    assert listed["noise"] == 1
+    assert listed["rows"][0]["on_today"] is True
+
+
+@pytest.mark.spec("MTR-021.b")
+def test_narrowed_to_an_area(m: Mail) -> None:
+    t = m.t
+    t.places["For the business"] = t.bv
+    t.deliver("For the household")
+    t.deliver("For the business")
+    t.sweep()
+    assert m.subjects("for_reading", t.bv) == ["For the business"]
+    listed = m.list("for_reading", t.bv)
+    assert listed["counts"] == {"needs_you": 0, "for_reading": 1, "put_away": 0}
+    assert listed["rows"][0]["area"] == t.bv
+
+
+# ── MTR-022 a mail, opened ─────────────────────────────────────────────────
+@pytest.mark.spec("MTR-022.a")
+def test_opened_with_a_card_and_a_paper(m: Mail) -> None:
+    t = m.t
+    t.level("archive.file", "act_with_undo")
+    t.decisions[RENEWAL] = ("action", 0.9, "asks to sign the renewal")
+    t.gists[RENEWAL] = "The daycare contract for 2027 is ready to sign."
+    t.todos[RENEWAL] = ([("Sign the daycare renewal", "")], 0.9)
+    t.fields["Renewal-2027.pdf"] = {"type": "contract", "title": "Renewal 2027"}
+    t.deliver(
+        RENEWAL,
+        sender="De Kleine Beer <info@example.com>",
+        text="Please sign the contract before 11 December.\n",
+        html="<p>Please <b>sign</b></p>",
+        attachments=(("Renewal-2027.pdf", PDF, invoice_pdf()),),
+    )
+    t.sweep()
+    answer = m.client.get(f"/api/mail/{m.id(RENEWAL)}")
+    assert answer.status_code == 200, answer.text
+    found = answer.json()
+    assert found["in_short"] == "The daycare contract for 2027 is ready to sign."
+    assert found["card"] == "Sign the daycare renewal"
+    assert found["folder"] == "needs_you" and found["can_put_away"] is False
+    assert "sign the contract before 11 December" in found["body"]
+    assert "<b>" not in found["body"]
+    (attachment,) = found["attachments"]
+    (paper,) = t.instance.archive.documents_from(t.mail(RENEWAL).item_id)
+    assert attachment == {"name": "Renewal-2027.pdf", "paper": str(paper.item_id)}
+    assert found["where"]["where"].startswith("Household")
+    assert found["where"]["why"] == "asks to sign the renewal"
+    assert (found["address"], found["subject"]) == ("info@example.com", "Re: Renewal 2027")
+    assert found["row"]["sender"] == "De Kleine Beer"
+
+
+def test_labels_and_folder_are_in_where(m: Mail) -> None:
+    t = m.t
+    (c,) = t.instance.mail.connections()
+    t.instance.mail.set_tidy(
+        "alex",
+        c.id,
+        True,
+        c.label_mode,
+        c.label_prefix,
+        c.completed_folder,
+        c.folder_prefix,
+        c.noise_folder,
+    )
+    t.levels("act_with_undo")
+    t.deliver("Tidied note")
+    t.sweep()
+    found = m.client.get(f"/api/mail/{m.id('Tidied note')}").json()
+    assert "labelled" in found["where"]["where"] and "moved to" in found["where"]["where"]
+
+
+def test_noise_and_unknown_mail_are_not_found(m: Mail) -> None:
+    m.t.decisions["Sale"] = ("noise", 0.9, "a promotion")
+    m.t.deliver("Sale")
+    m.t.sweep()
+    assert m.client.get(f"/api/mail/{m.id('Sale')}").status_code == 404
+    assert m.client.get("/api/mail/999999").status_code == 404
+    assert m.client.get("/api/mail/abc").status_code == 404
+
+
+# ── MTR-023 read it, put it away ───────────────────────────────────────────
+@pytest.mark.spec("MTR-023.a")
+def test_put_away_and_back(m: Mail) -> None:
+    t = m.t
+    t.deliver(LETTER)
+    t.sweep()
+    before = len(t.server.commands)
+    mail = m.id(LETTER)
+    assert m.post(f"/api/mail/{mail}/put-away").json() == {"ok": True}
+    assert m.subjects("put_away") == [LETTER]
+    assert m.subjects("for_reading") == []
+    assert m.post(f"/api/mail/{mail}/undo").json() == {"ok": True}
+    assert m.subjects("for_reading") == [LETTER]
+    assert len(t.server.commands) == before
+    with t.instance.store.session() as session:
+        kinds = [(e.actor, e.kind) for e in session.list_events(0, 500) if e.subject == mail]
+    assert ("user:alex", "mail-put-away") in kinds
+    assert ("user:alex", "mail-taken-back") in kinds
+
+
+@pytest.mark.spec("MTR-023.b")
+def test_a_mail_with_a_card_stays(m: Mail) -> None:
+    t = m.t
+    t.decisions[RENEWAL] = ("action", 0.9, "asks to sign")
+    t.todos[RENEWAL] = ([("Sign the daycare renewal", "")], 0.9)
+    t.deliver(RENEWAL)
+    t.sweep()
+    refused = m.post(f"/api/mail/{m.id(RENEWAL)}/put-away")
+    assert refused.status_code == 409
+    assert refused.json() == {"error": {"code": "has_card"}}
+    assert m.subjects("needs_you") == [RENEWAL]
