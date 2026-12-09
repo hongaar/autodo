@@ -952,6 +952,21 @@ def warning_text(kind: str, text: str, job: str = "") -> str:
     return i18n.message(text)
 
 
+SHORT = 160
+"""Longest error shown in a summary; the full text is behind a toggle (JOB-006, HLT-011)."""
+
+
+def short(raw: str) -> str:
+    """``raw`` on one line, cut at a word to at most :data:`SHORT` characters."""
+    flat = " ".join(raw.split())
+    if len(flat) <= SHORT:
+        return flat
+    cut = flat[: SHORT - 1]
+    if " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip(" ,;:") + "…"
+
+
 def health_indicator(report: HealthReport) -> str:
     """``OK``, or the warning and failure counts in words, for the header's status button."""
     warn, fail = report.count(Status.WARN), report.count(Status.FAIL)
@@ -1438,6 +1453,7 @@ def install(env: object) -> None:
         job_label=job_label,
         warning_fix=warning_fix,
         warning_text=warning_text,
+        short=short,
         health_indicator=health_indicator,
         source_label=source_label,
         mail_state=mail_state,

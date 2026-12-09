@@ -121,11 +121,20 @@ class HealthService:
                 expired = "sign in again" in problem
             except Exception as exc:
                 problem = f"{cloud.label()} can't be listed: {type(exc).__name__}: {exc}"
+        problem = problem and redact(problem)
         return health.storage(
             StorageObservation(
-                obs.driver, location, obs.lease, problem and redact(problem), expired
+                obs.driver, location, obs.lease, problem, expired, self._same_as_sync(problem)
             )
         )
+
+    def _same_as_sync(self, problem: str | None) -> bool:
+        """Whether ``problem`` is the error the latest ``sync`` run failed with (HLT-011)."""
+        histories = self.instance.histories()
+        if problem is None or not health.sync_failed(histories):
+            return False
+        latest = histories["sync"].latest
+        return latest is not None and health.same_error(problem, latest.message)
 
     def _disk_space(self) -> CheckResult:
         instance = self.instance
