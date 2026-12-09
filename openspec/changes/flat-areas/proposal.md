@@ -94,8 +94,7 @@ UIX-008.a → UIX-030.a. Their tests only change their tag.
   install, so there is no data migration and no restore round-trip test yet.
 - **P11** still holds otherwise: no behaviour depends on an area's name. `Household` is only the default
   area's first name; the default is marked by id.
-- No new outbound host and no new LLM egress. Effective contexts get smaller (no ancestors), never larger,
-  except a former child whose charter now holds its ancestors' text, which was already in its context.
+- No new outbound host and no new LLM egress. Effective contexts get smaller (no ancestors), never larger.
 - **Other redesign changes** that say "top-level scope", "inherited" or "Business on or off" are amended by
   their own workers to match: the base (#195, SCP-010 and API-005 on PR #207), `do-it-tell-me-after` (PR #210),
   `settings-store` and `first-run`. This change is archived after `redesign-base` and `do-it-tell-me-after`.
