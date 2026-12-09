@@ -123,7 +123,7 @@ def subject(subject: int, _user: _deps.User, instance: Inst, areas: _deps.AreaFi
 
 @router.post("/find/ask", response_model=Answered)
 def ask(body: Question, user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Answered:
-    if body.area is not None and body.area not in areas.top:
+    if body.area is not None and body.area not in areas.ids:
         raise ApiError(422, "invalid", {"area": "unknown"})
     try:
         found = instance.find.ask(user, body.question, body.area)
