@@ -157,10 +157,7 @@ spec(["CFG-010.c"], "telling autodo something with Household chosen", async () =
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);
   await screen.findByText(/energy contract ends/);
-  await user.type(
-    screen.getByLabelText("What should I remember?"),
-    "The bins go out on Tuesday{Enter}",
-  );
+  await user.type(screen.getByLabelText("What should I remember?"), "The bins go out on Tuesday{Enter}");
   const first = await waitFor(() => {
     const found = document.querySelector<HTMLElement>("[data-row]");
     expect(found).toHaveTextContent("The bins go out on Tuesday");
