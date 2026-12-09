@@ -210,6 +210,8 @@ PAGES: dict[str, tuple[str, str, str]] = {
     "/documents/{raw}": ("Documents › a document", "Same", "Unchanged"),
 }
 NEW_PAGES = {
+    "/areas/{raw}/tuning": "Area › How it sorts tab: per sorting task its sliders, guidance, recent items, what it learned and a preview (TUN-011)",
+    "/areas/{raw}/tuning/{workload}/preview/{preview_id}": "Area › How it sorts › Preview: counts before and after, and what would change (TUN-008)",
     "/whats-new": "The version in the header and on System status: every release, newest first",
     "/assistant": "Assistant (sidebar): what it did, what was sent to AI services, what it may do, what it knows, which AI it uses",
     "/settings/computer": "Settings › This computer › Name and home network (the old /settings content)",
@@ -256,6 +258,14 @@ NOT_PAGES = {
 
 # ── actions: POST routes ──────────────────────────────────────────────────────
 ACTIONS: dict[str, str] = {
+    "/areas/{raw}/tuning/{workload}/stops": "Area › How it sorts › a task's sliders: Save, or Preview (which asks first)",
+    "/areas/{raw}/tuning/{workload}/clear": "Area › How it sorts › a slider set here: Use the inherited setting",
+    "/areas/{raw}/tuning/{workload}/preview": "Area › How it sorts › Preview: Run the preview, after saying what it sends",
+    "/areas/{raw}/tuning/{workload}/preview/{preview_id}/cancel": "Area › How it sorts › Preview: Cancel while it runs",
+    "/areas/{raw}/tuning/{workload}/lines": "Area › How it sorts › Guidance: add a line",
+    "/areas/{raw}/tuning/{workload}/lines/{item}/remove": "Area › How it sorts › Guidance: remove a line",
+    "/areas/{raw}/tuning/{workload}/label": "Area › How it sorts › Recent items: Right, or Change",
+    "/areas/{raw}/tuning/examples/{example}/forget": "Area › How it sorts › What it learned, and What it knows: Forget",
     "/whats-new/dismiss": "Home › What's new › Got it",
     "/setup": "Setup wizard, unchanged",
     "/setup/back": "Setup wizard, unchanged",
@@ -364,6 +374,15 @@ ACTIONS: dict[str, str] = {
 # ── settings and form fields, per template ───────────────────────────────────
 # template: (new home, {field: note on visibility}); fields not named keep their place on that page.
 FIELDS: dict[str, tuple[str, dict[str, str]]] = {
+    "tuning.html": (
+        "Area › How it sorts",
+        {
+            "do": "Save or Preview, the two buttons under the sliders",
+            "size": "Try it on the last 20 or 50 items",
+            "item": "Recent items, per row",
+            "value": "Recent items: what it should have been; Use the inherited setting",
+        },
+    ),
     "_chat_panel.html": ("Chat panel, unchanged", {}),
     "_filters.html": (
         "Waiting for you and What it did: behind a Filter button, open when a filter is set",

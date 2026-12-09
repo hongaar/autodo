@@ -1232,6 +1232,122 @@ TEXTS: dict[str, tuple[str, str]] = {
     # ── _scope_tabs.html ──
     "scope_tabs.label": ("In this area", "In dit gebied"),
     "scope_tabs.overview": ("Overview", "Overzicht"),
+    # ── tuning.html, tuning_preview.html (TUN) ──
+    "tuning.tab": ("How it sorts", "Hoe het sorteert"),
+    "tuning.title": ("How it sorts in {name}", "Hoe het sorteert in {name}"),
+    "tuning.intro": (
+        "How sure the assistant must be before it sorts something a certain way, what it learned "
+        "from your corrections, and what a change would do before you save it.",
+        "Hoe zeker de assistent moet zijn voordat hij iets op een bepaalde manier sorteert, wat hij "
+        "leerde van je correcties, en wat een wijziging zou doen voordat je die opslaat.",
+    ),
+    "tuning.at_defaults": (
+        "Uses the default settings.",
+        "Gebruikt de standaardinstellingen.",
+    ),
+    "tuning.change": ("Change how it sorts", "Wijzigen hoe het sorteert"),
+    "tuning.how_sure": ("How sure before {value}", "Hoe zeker voor {value}"),
+    "tuning.stop.eager": ("Eager", "Gretig"),
+    "tuning.stop.balanced": ("Balanced", "Gebalanceerd"),
+    "tuning.stop.strict": ("Strict", "Streng"),
+    "tuning.stop_hint.eager": (
+        "{value} whenever it may apply.",
+        "{value} zodra het van toepassing kan zijn.",
+    ),
+    "tuning.stop_hint.balanced": (
+        "{value} only when it clearly applies; otherwise {fallback}.",
+        "{value} alleen als het duidelijk van toepassing is; anders {fallback}.",
+    ),
+    "tuning.stop_hint.strict": (
+        "{value} only when it is sure; otherwise {fallback}.",
+        "{value} alleen als het zeker is; anders {fallback}.",
+    ),
+    "tuning.origin_default": ("default", "standaard"),
+    "tuning.origin_here": ("set here", "hier ingesteld"),
+    "tuning.origin_from": ("from {name}", "van {name}"),
+    "tuning.use_inherited": (
+        "Use the inherited setting for {value}",
+        "De overgenomen instelling gebruiken voor {value}",
+    ),
+    "tuning.saving_hint": (
+        "Saving changes only what comes in from now on.",
+        "Opslaan verandert alleen wat vanaf nu binnenkomt.",
+    ),
+    "tuning.preview": ("Preview", "Voorbeeld"),
+    "tuning.preview_over": ("Try it on the last", "Proberen op de laatste"),
+    "tuning.items.one": ("{n} item", "{n} item"),
+    "tuning.items.other": ("{n} items", "{n} items"),
+    "tuning.preview_title": ("Preview", "Voorbeeld"),
+    "tuning.preview_heading": ("Preview: {label}", "Voorbeeld: {label}"),
+    "tuning.preview_calls.one": ("This makes {n} call.", "Dit doet {n} aanvraag."),
+    "tuning.preview_calls.other": (
+        "This makes {n} calls, one per item.",
+        "Dit doet {n} aanvragen, één per item.",
+    ),
+    "tuning.preview_cloud": (
+        "They may go to a cloud model.",
+        "Ze kunnen naar een cloudmodel gaan.",
+    ),
+    "tuning.preview_local": (
+        "They stay on this computer.",
+        "Ze blijven op deze computer.",
+    ),
+    "tuning.preview_start": ("Run the preview", "Voorbeeld uitvoeren"),
+    "tuning.preview_running": (
+        "Running: {done} of {total} done.",
+        "Bezig: {done} van {total} klaar.",
+    ),
+    "tuning.preview_done": ("Done.", "Klaar."),
+    "tuning.preview_cancelled": ("Cancelled.", "Geannuleerd."),
+    "tuning.preview_changes_nothing": (
+        "A preview changes nothing and teaches the assistant nothing.",
+        "Een voorbeeld verandert niets en leert de assistent niets.",
+    ),
+    "tuning.preview_none_yet": ("No results yet.", "Nog geen resultaten."),
+    "tuning.preview_changed": ("What would change", "Wat zou veranderen"),
+    "tuning.preview_no_changes": ("Nothing would change.", "Er zou niets veranderen."),
+    "tuning.no_value": ("needs review", "nakijken"),
+    "tuning.back": ("Back to how it sorts", "Terug naar hoe het sorteert"),
+    "tuning.lines": ("Guidance", "Richtlijnen"),
+    "tuning.lines_intro": (
+        "Plain lines only this task reads, for example “Parcel updates are noise”.",
+        "Gewone zinnen die alleen deze taak leest, bijvoorbeeld “Pakketberichten zijn ruis”.",
+    ),
+    "tuning.no_lines": ("No guidance yet.", "Nog geen richtlijnen."),
+    "tuning.new_line": ("New line", "Nieuwe regel"),
+    "tuning.label_title": ("Recent items", "Recente items"),
+    "tuning.label_intro": (
+        "What it did with the latest items. Say it was right, or choose what it should have been.",
+        "Wat het met de laatste items deed. Zeg dat het klopte, of kies wat het had moeten zijn.",
+    ),
+    "tuning.model_answered": ("the model said {value}", "het model zei {value}"),
+    "tuning.right": ("Right", "Klopt"),
+    "tuning.other_value": ("What it should have been", "Wat het had moeten zijn"),
+    "tuning.change_to": ("Change", "Wijzigen"),
+    "tuning.nothing_sorted": ("Nothing sorted yet.", "Nog niets gesorteerd."),
+    "tuning.examples": ("What it learned", "Wat het leerde"),
+    "tuning.examples_intro": (
+        "Your corrections and approvals. Up to 8 of them go with each new item.",
+        "Je correcties en goedkeuringen. Er gaan er tot 8 mee met elk nieuw item.",
+    ),
+    "tuning.the_item": ("the item", "het item"),
+    "tuning.forget": ("Forget", "Vergeten"),
+    "tuning.no_examples": ("Nothing learned yet.", "Nog niets geleerd."),
+    "tuning.empty_title": ("Nothing to tune yet", "Nog niets af te stellen"),
+    "tuning.empty_text": (
+        "Once a feature that sorts things is on, you can tune it here.",
+        "Zodra een functie die dingen sorteert aan staat, kun je die hier afstellen.",
+    ),
+    "tuning.mail_link": ("How mail is sorted", "Hoe mail wordt gesorteerd"),
+    "tuning.mail_sorted_in": (
+        "Sorting mail in {area}",
+        "Mail sorteren in {area}",
+    ),
+    "tuning.for_workload": ("for {label}", "voor {label}"),
+    "tuning.value.mail.triage.noise": ("Noise", "Ruis"),
+    "tuning.value.mail.triage.fyi": ("FYI", "Ter info"),
+    "tuning.value.mail.triage.action": ("Action", "Actie"),
+    "tuning.value.mail.triage.document": ("Document", "Document"),
     # ── presets.py ──
     "presets.ollama.title": ("Ollama on this computer", "Ollama op deze computer"),
     "presets.ollama.description": (
@@ -3785,6 +3901,26 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Bestanden die je in {folder} zet, gaan naar de bestandeninbox: autodo archiveert ze bij je documenten, of importeert ze in het grootboek als het bankafschriften zijn.",
     ),
     # ── refusals: inbox.py ──
+    "msg.tuning.not_tunable": ("{workload} can't be tuned", "{workload} kan niet worden afgesteld"),
+    "msg.tuning.no_slider": ("{value} has no slider", "{value} heeft geen schuif"),
+    "msg.tuning.no_stop": ("there is no stop {stop}", "er is geen stand {stop}"),
+    "msg.tuning.no_example": ("there is no such example", "dat voorbeeld bestaat niet"),
+    "msg.tuning.no_items": (
+        "{workload} has no items to tune with",
+        "{workload} heeft geen items om mee af te stellen",
+    ),
+    "msg.tuning.nothing_to_approve": (
+        "this item has no value to approve",
+        "dit item heeft geen waarde om goed te keuren",
+    ),
+    "msg.tuning.not_a_value": (
+        "{value} is not a value of {workload}",
+        "{value} is geen waarde van {workload}",
+    ),
+    "msg.tuning.preview_size": (
+        "a preview covers {sizes} items",
+        "een voorbeeld beslaat {sizes} items",
+    ),
     "msg.inbox.no_default": (
         "choose a default area on the File inbox page first",
         "kies eerst een standaardgebied op de pagina Bestandeninbox",

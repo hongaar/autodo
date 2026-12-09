@@ -308,7 +308,9 @@ class ArchiveService:
         with self._session() as session:
             if session.folders(scope_id):
                 return
-        context = self.instance.scopes.context(scope_id, ARCHIVE_TAXONOMY.context_tokens).text
+        context = self.instance.scopes.context(
+            scope_id, ARCHIVE_TAXONOMY.context_tokens, ARCHIVE_TAXONOMY.name
+        ).text
         data = {"scope_context": context, "types": list(DOC_TYPES)}
         gateway = self.instance.llm.gateway
         try:
@@ -388,7 +390,7 @@ class ArchiveService:
         tree = self.tree(scope_id)
         earlier = self._earlier(scope_id, text or "", source.summary)
         context = self.instance.scopes.context(
-            scope_id, DOCUMENT_EXTRACT_FIELDS.context_tokens
+            scope_id, DOCUMENT_EXTRACT_FIELDS.context_tokens, DOCUMENT_EXTRACT_FIELDS.name
         ).text
         data = {
             "source": source.summary,

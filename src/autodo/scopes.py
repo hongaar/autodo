@@ -353,10 +353,15 @@ class ScopeService:
             )
 
     # ── effective context (SCP-005, MEM-004) ────────────────────────────────
-    def context_scopes(self, session: SqliteSession, ids: list[int]) -> list[ContextScope]:
-        """The scopes of ``ids`` as context sees them: sensitive facts are never loaded."""
+    def context_scopes(
+        self, session: SqliteSession, ids: list[int], workload: str | None = None
+    ) -> list[ContextScope]:
+        """The scopes of ``ids`` as context sees them: sensitive facts are never loaded.
+
+        A rule for one workload is part of that workload's context only (MEM-002).
+        """
         facts = session.facts(ids, include_sensitive=False, anchor_kind=SCOPE_ANCHOR)
-        rules = session.rules(ids)
+        rules = [r for r in session.rules(ids) if r.workload in (None, workload)]
         out: list[ContextScope] = []
         for scope_id in ids:
             found = session.get_scope(scope_id)
@@ -382,10 +387,12 @@ class ScopeService:
             )
         return out
 
-    def context(self, scope_id: int, budget: int | None = None) -> EffectiveContext:
+    def context(
+        self, scope_id: int, budget: int | None = None, workload: str | None = None
+    ) -> EffectiveContext:
         ids = self.path(scope_id)
         with self._session() as session:
-            scopes = self.context_scopes(session, ids)
+            scopes = self.context_scopes(session, ids, workload)
         return build(scopes, SCOPE_ASSIGN.context_tokens if budget is None else budget)
 
     def assign_context(self, scope_id: int, budget: int) -> str:
@@ -401,15 +408,15 @@ class ScopeService:
             ]
         block = render_scope_subjects(fit_scope_subjects(found, budget // 2))
         if not block:
-            return self.context(scope_id, budget).text
+            return self.context(scope_id, budget, SCOPE_ASSIGN.name).text
         rest = max(0, budget - tokens(f"\n\n{block}"))
-        return f"{self.context(scope_id, rest).text}\n\n{block}"
+        return f"{self.context(scope_id, rest, SCOPE_ASSIGN.name).text}\n\n{block}"
 
     def preview(self, scope_id: int, workload: str) -> EffectiveContext:
         declared = self.instance.llm.registry.get(workload)
         if declared is None:
             raise ActionRefused(f"there is no workload {workload}")
-        return self.context(scope_id, declared.context_tokens)
+        return self.context(scope_id, declared.context_tokens, workload)
 
     # ── items (SCP-006, SCP-007) ────────────────────────────────────────────
     def item(self, item_id: int) -> Item:
@@ -531,20 +538,22 @@ class ScopeService:
             session.add_event(at, "memory", f"{by} added {shown} to {found.name}", found.name)
         return item_id
 
-    def add_rule(self, by: str, scope_id: int, text: str) -> int:
+    def add_rule(self, by: str, scope_id: int, text: str, workload: str | None = None) -> int:
+        """A user's rule; with ``workload``, it is for that one workload only (MEM-002)."""
         found = self.scope(scope_id)
         try:
             text = check_text(text, "a rule")
         except MemoryRejected as exc:
             raise ActionRefused(str(exc)) from None
+        if workload is not None and self.instance.llm.registry.get(workload) is None:
+            raise ActionRefused(f"there is no workload {workload}")
         actor = f"user:{by}"
         at = self._at(actor)
+        what = f"the rule “{text}”" + (f" for {workload}" if workload else "")
         with self._session() as session:
             item_id = session.add_item(scope_id, RULE, title_of(text), Source.USER, actor, at)
-            session.add_rule(item_id, text, None, at)
-            session.add_event(
-                at, "memory", f"{by} added the rule “{text}” to {found.name}", found.name
-            )
+            session.add_rule(item_id, text, None, at, workload)
+            session.add_event(at, "memory", f"{by} added {what} to {found.name}", found.name)
         return item_id
 
     def _memory_item(self, item_id: int) -> tuple[Item, Fact | Rule]:

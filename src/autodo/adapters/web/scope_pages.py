@@ -361,6 +361,7 @@ def routes(app: FastAPI, web: Web) -> None:
             descendants=descendants,
             page=page,
             more=(page + 1) * EPISODE_PAGE < view.episode_total,
+            examples=instance.tuning.examples(scope_id),
             **values,
         )
 
