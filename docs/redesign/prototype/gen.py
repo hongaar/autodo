@@ -323,6 +323,44 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
 open(out+"/Today.dc.html","w").write(page("Today",phone,390,844))
 open(out+"/TodayWide.dc.html","w").write(page("Today, wide",wide,1280,860))
 
+# ---------------------------------------------------------------- alternative: quieter areas
+CHEV='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>'
+def areaitems(fg):
+    return f"""<sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
+          <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: transparent; color: {fg}; border: 0; padding: 10px 12px; min-height: 44px; display: flex; align-items: center; gap: 10px; font-size: 16px; text-align: left"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: {{{{area.dot}}}}; border: 1.5px solid {fg}; box-sizing: border-box"></span><span style="font-weight: {{{{area.weight}}}}">{{{{area.longLabel}}}}</span></button>
+        </sc-for>"""
+def areaswitch(fg):
+    return f"""<button onClick="{{{{toggleAreas}}}}" aria-haspopup="true" aria-expanded="{{{{areaOpen}}}}" style="background: transparent; color: {fg}; border: 0; padding: 8px 4px; min-height: 40px; display: flex; align-items: center; gap: 7px; {M}"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 4px; background: {{{{areaDot}}}}; border: 1.5px solid {fg}; box-sizing: border-box"></span>{{{{areaLabel}}}}{CHEV}</button>"""
+i=phone.index('    <div style="display: flex; gap: 6px">\n      <sc-for list="{{areas}}" as="area"'); j=phone.index("    </div>\n",i)+len("    </div>\n")
+qphone=phone[:i]+f"""    <div style="position: relative">
+      {areaswitch("{{ink}}")}
+      <sc-if value="{{{{areaOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div class="a-in" style="position: absolute; left: -4px; top: 100%; z-index: 6; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; min-width: 190px">
+        {areaitems("{{ink}}")}
+        </div>
+      </sc-if>
+    </div>
+"""+phone[j:]
+card='<div style="position: relative; background: {{sheet}}; outline: 2px solid {{card.ring}};'
+assert card in qphone and card in wide
+strip='<div style="position: relative; background: {{sheet}}; border-left: 6px solid {{card.strip}}; outline: 2px solid {{card.ring}};'
+qphone=qphone.replace(card,strip)
+i=wide.index('    <div style="display: flex; flex-direction: column; gap: 4px">\n      <div style="'+M+'; padding: 0 10px 4px">Areas</div>'); j=wide.index("    </div>\n",i)+len("    </div>\n")
+qwide=wide[:i]+wide[j:]
+k=qwide.index('      <a href="#" style="text-decoration: none; padding: 10px; font-size: 16px">Back office</a>')
+qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
+        {areaswitch("inherit")}
+        <sc-if value="{{{{areaOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div class="a-in" style="position: absolute; left: 4px; bottom: 100%; z-index: 6; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; min-width: 180px">
+          {areaitems("{{ink}}")}
+          </div>
+        </sc-if>
+      </div>
+"""+qwide[k:]
+qwide=qwide.replace(card,strip)
+open(out+"/TodayQuiet.dc.html","w").write(page("Today, quieter areas",qphone,390,844))
+open(out+"/TodayQuietWide.dc.html","w").write(page("Today, quieter areas, wide",qwide,1280,860))
+
 # ---------------------------------------------------------------- the receipt
 receipt=open("receipt.js").read()
 BACK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg>'
