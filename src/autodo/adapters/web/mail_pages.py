@@ -95,7 +95,7 @@ def routes(app: FastAPI, web: Web) -> None:
             here={c.id: mail.here(c) for c in connections},
             presets=MAIL_PRESETS,
             label_modes=LABEL_MODES,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             interval=mail.interval(),
             sweep_min=SWEEP_MIN,
             sweep_max=SWEEP_MAX,
@@ -229,7 +229,7 @@ def routes(app: FastAPI, web: Web) -> None:
             code,
             viewer=who,
             c=found,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             label_modes=LABEL_MODES,
             **values,
         )
@@ -413,13 +413,9 @@ def routes(app: FastAPI, web: Web) -> None:
         chosen = category if category in (*CATEGORIES, "review") else None
         rows, total = mail.mails(scope_id, connection_id, current, chosen)
         names = {c.id: (c.name, c.removed_at is not None) for c in mail.all_connections()}
-        scopes = {s.id: s.name for s, _ in instance.scopes.tree()}
+        scopes = {s.id: s.name for s in instance.scopes.areas()}
         # One line per area in view on what the assistant does with mail there (UIX-017.a)
-        in_view = (
-            [scope_id]
-            if scope_id in scopes
-            else [s.id for s, depth in instance.scopes.tree() if depth == 0]
-        )
+        in_view = [scope_id] if scope_id in scopes else list(scopes)
         handling: list[tuple[int, str, str]] = []
         for area in in_view:
             if "mail" not in instance.scopes.enabled_modules(area).modules:
@@ -438,7 +434,7 @@ def routes(app: FastAPI, web: Web) -> None:
             pages=max(1, -(-total // PAGE)),
             names=names,
             scopes=scopes,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             connections=mail.connections(),
             any_connection=bool(mail.all_connections()),
             scope=scope_id,

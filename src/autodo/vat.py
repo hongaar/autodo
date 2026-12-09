@@ -1,14 +1,14 @@
 """VAT returns from documents and the ledger: the ``vat`` module (accounting/vat-reporting).
 
-A scope that enables ``vat`` in its own module list files returns, covering the descendants that
-inherit that list (VAT-001), per month, quarter or year (VAT-002). An invoice or receipt in a
-covered scope holds a direction and VAT lines (VAT-003), stored only through the undoable tool
-``vat.set_lines`` (VAT-004). After filing, the lines ``document.extract_fields`` returned are
-stored when the answer was confident and consistent, else the document's VAT needs review
-(VAT-005, VAT-006). The return, its explanation per box, what needs attention and the payments
-without a document are worked out on request from the stored data (VAT-008 to VAT-012). Private
-use (1d) and the small business scheme reduction (5d) are entered per period (VAT-017,
-VAT-018). Nothing here files anything or makes an outbound request (P3, VAT-013).
+An area that enables ``vat`` files returns covering only itself (VAT-019), per month, quarter or
+year (VAT-002). An invoice or receipt in a filing area holds a direction and VAT lines (VAT-003),
+stored only through the undoable tool ``vat.set_lines`` (VAT-004). After filing, the lines
+``document.extract_fields`` returned are stored when the answer was confident and consistent, else
+the document's VAT needs review (VAT-005, VAT-006). The return, its explanation per box, what
+needs attention and the payments without a document are worked out on request from the stored
+data (VAT-008 to VAT-012). Private use (1d) and the small business scheme reduction (5d) are
+entered per period (VAT-017, VAT-018). Nothing here files anything or makes an outbound request
+(P3, VAT-013).
 """
 
 from __future__ import annotations
@@ -22,8 +22,7 @@ from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
-from autodo.core.scopes import tree
-from autodo.core.scopes.modules import Module, effective_modules
+from autodo.core.scopes.modules import Module
 from autodo.core.vat import (
     CODES,
     CURRENCY,
@@ -67,10 +66,9 @@ class ActionRefused(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Filer:
-    """A scope that files VAT returns and the scopes its returns cover (VAT-001)."""
+    """An area that files VAT returns, covering only itself (VAT-019)."""
 
     scope: Scope
-    covered: tuple[Scope, ...]
     length: Length
 
 
@@ -151,36 +149,21 @@ class VatService:
         with self.instance.store.session() as session:
             yield session
 
-    # ── the module (VAT-001, VAT-004, VAT-013) ──────────────────────────────
+    # ── the module (VAT-019, VAT-004, VAT-013) ──────────────────────────────
     def module(self) -> Module:
         return Module(MODULE, DESCRIPTION, tools=(self._set_lines_tool(),))
 
-    # ── filing scopes (VAT-001, VAT-002) ────────────────────────────────────
+    # ── filing areas (VAT-019, VAT-002) ────────────────────────────────────
     @staticmethod
-    def _filer_id(session: SqliteSession, scope_id: int, scopes: Sequence[Scope]) -> int | None:
-        """The scope whose own module list gives ``scope_id`` the ``vat`` module, if any."""
-        own = {s.id: s.own_modules for s in scopes}
-        enabled = effective_modules(
-            tree.path(scope_id, tree.parents(scopes)), own, session.own_modules
-        )
-        return enabled.from_scope if MODULE in enabled.modules else None
+    def _filer_id(session: SqliteSession, scope_id: int) -> int | None:
+        """``scope_id`` when the area enables the ``vat`` module, else ``None`` (VAT-019)."""
+        return scope_id if MODULE in session.own_modules(scope_id) else None
 
     def _filers(self, session: SqliteSession) -> list[Filer]:
-        scopes = session.list_scopes()
-        by_id = {s.id: s for s in scopes}
-        covered: dict[int, list[Scope]] = {}
-        for scope in scopes:
-            filer = self._filer_id(session, scope.id, scopes)
-            if filer is not None:
-                covered.setdefault(filer, []).append(scope)
-        ordered = [s for s, _ in tree.tree_order(scopes) if s.id in covered]
         return [
-            Filer(
-                by_id[s.id],
-                tuple(sorted(covered[s.id], key=lambda c: (c.id != s.id, c.name))),
-                Length(session.vat_period_length(s.id) or DEFAULT_LENGTH),
-            )
-            for s in ordered
+            Filer(s, Length(session.vat_period_length(s.id) or DEFAULT_LENGTH))
+            for s in session.list_scopes()
+            if self._filer_id(session, s.id) is not None
         ]
 
     def filers(self) -> list[Filer]:
@@ -188,7 +171,7 @@ class VatService:
             return self._filers(session)
 
     def _filer_of(self, session: SqliteSession, scope_id: int) -> Filer | None:
-        filer_id = self._filer_id(session, scope_id, session.list_scopes())
+        filer_id = self._filer_id(session, scope_id)
         if filer_id is None:
             return None
         return next((f for f in self._filers(session) if f.scope.id == filer_id), None)
@@ -257,7 +240,7 @@ class VatService:
         document = session.get_document(document_id)
         if document is None or document.doc_type not in VATABLE:
             raise ActionRefused("VAT lines belong to an invoice or a receipt")
-        if self._filer_id(session, document.scope_id, session.list_scopes()) is None:
+        if self._filer_id(session, document.scope_id) is None:
             raise ActionRefused("the document's area files no VAT return")
         lines = tuple(_line_from(raw) for raw in call.inputs["lines"])
         reason = check(lines, document.amount_minor, document.currency)
@@ -281,7 +264,7 @@ class VatService:
             document = session.get_document(document_id)
             if document is None:
                 return
-            if self._filer_id(session, document.scope_id, session.list_scopes()) is None:
+            if self._filer_id(session, document.scope_id) is None:
                 return
             extracted = session.extracted_vat(document_id)
             review = self._review(document, extracted)
@@ -377,7 +360,7 @@ class VatService:
     def prepare(self, scope_id: int, key: str | None = None) -> Prepared:
         filer = self.filer(scope_id)
         period = self.period(filer, key)
-        covered = [s.id for s in filer.covered]
+        covered = [filer.scope.id]
         with self._session() as session:
             documents = [d for d in session.documents(covered) if d.doc_type in VATABLE]
             states = session.vat_states([d.item_id for d in documents])

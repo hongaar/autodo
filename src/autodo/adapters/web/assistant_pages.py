@@ -17,6 +17,7 @@ from autodo.adapters.web.markdown import render
 from autodo.assistant import ActionRefused, InvalidInput
 from autodo.chat import Event
 from autodo.ports.assistant import Action, State
+from autodo.ports.scopes import Scope
 
 Text = Annotated[str, Form()]
 PAGE = 50
@@ -41,15 +42,15 @@ def routes(app: FastAPI, web: Web) -> None:
         """Only paths on this site are followed after a form (no open redirect)."""
         return path if path.startswith("/") and not path.startswith("//") else fallback
 
-    def scope_tree() -> list[tuple[Any, int]]:
-        return instance.scopes.tree()
+    def scope_list() -> list[Scope]:
+        return instance.scopes.areas()
 
     # ── the Assistant page (UIX-015) ────────────────────────────────────────
     @app.get("/assistant")
     def assistant_home(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
         assistant = instance.assistant
         llm = instance.llm
-        _, done = assistant.list_actions(None, False, "", None, 0, 1)
+        _, done = assistant.list_actions(None, "", None, 0, 1)
         _, sent = llm.egress("", None, 0, 1)
         defaults = llm.all_tasks()
         return web.render(
@@ -61,7 +62,7 @@ def routes(app: FastAPI, web: Web) -> None:
             spent=llm.shared_spent(),
             currency=llm.currency(),
             mode=defaults.mode.value if defaults.mode else "",
-            top=[(s, d) for s, d in scope_tree() if d == 0],
+            top=scope_list(),
             connections=llm.connections(),
             kinds=len(assistant.tools.acting()),
             talks=len(instance.chat.conversations(who.user_name)),
@@ -103,7 +104,6 @@ def routes(app: FastAPI, web: Web) -> None:
         who: Viewer,
         template: str,
         scope: str,
-        descendants: str,
         tool: str,
         states: list[State] | None,
         page: int,
@@ -112,11 +112,8 @@ def routes(app: FastAPI, web: Web) -> None:
     ) -> Response:
         scope_id = optional(scope)
         assistant = instance.assistant
-        ids = assistant.scope_ids(scope_id, descendants == "1")
-        names = {s.id: s.name for s, _ in scope_tree()}
-        views, total = assistant.list_actions(
-            scope_id, descendants == "1", tool, states, max(page, 0), PAGE
-        )
+        areas = scope_list()
+        views, total = assistant.list_actions(scope_id, tool, states, max(page, 0), PAGE)
         stale = {v.action.id: stale_of(v.action) for v in views}
         about: dict[int, list[tuple[int, str]]] = {}
         with instance.store.session() as session:
@@ -136,13 +133,12 @@ def routes(app: FastAPI, web: Web) -> None:
             about=about,
             total=total,
             stale=stale,
-            tree=scope_tree(),
+            areas=areas,
             tools=[t.name for t in assistant.tools.acting()],
             states=[s.value for s in State],
-            included=[names[i] for i in ids or [] if i in names],
+            included=[s.name for s in areas if scope_id in (None, s.id)],
             filters={
                 "scope": scope,
-                "descendants": descendants,
                 "tool": tool,
                 "state": states[0].value if states and len(states) == 1 else "",
             },
@@ -156,26 +152,22 @@ def routes(app: FastAPI, web: Web) -> None:
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
         scope: str = "",
-        descendants: str = "",
         tool: str = "",
         page: int = 0,
     ) -> Response:
         open_states = [State.PROPOSED, State.STALE]
-        return log_page(request, who, "proposals.html", scope, descendants, tool, open_states, page)
+        return log_page(request, who, "proposals.html", scope, tool, open_states, page)
 
     @app.get("/actions")
     def actions(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
         scope: str = "",
-        descendants: str = "",
         tool: str = "",
         state: str = "",
         page: int = 0,
     ) -> Response:
-        return log_page(
-            request, who, "actions.html", scope, descendants, tool, states_of(state), page
-        )
+        return log_page(request, who, "actions.html", scope, tool, states_of(state), page)
 
     # ── one action: Why?, approve, reject, undo (ACT-003 to ACT-005) ────────
     def action_page(
@@ -304,7 +296,7 @@ def routes(app: FastAPI, web: Web) -> None:
             code,
             viewer=who,
             rows=instance.subjects.subject_rows(),
-            tree=scope_tree(),
+            areas=scope_list(),
             form=values.pop("form", {}),
             **values,
         )
@@ -346,7 +338,7 @@ def routes(app: FastAPI, web: Web) -> None:
             s=page,
             p=page.page,
             others=[o for o in others if o.item_id != subject_id and o.merged_into is None],
-            tree=scope_tree(),
+            areas=scope_list(),
             keys=instance.assistant.keys.all(),
             **values,
         )

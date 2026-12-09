@@ -5,8 +5,7 @@
 <div class="vstack">
 {{ ui.page_intro(t("deadlines.intro")) }}
 <form method="get" action="/deadlines" class="row items-end">
-  <label class="field-x"><span class="label-text">{{ t("deadlines.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope, t("deadlines.all_areas")) }}</select></label>
-  <label class="row items-center"><input type="checkbox" class="checkbox checkbox-sm" name="descendants" value="1"{% if descendants %} checked{% endif %}> {{ t("deadlines.descendants") }}</label>
+  <label class="field-x"><span class="label-text">{{ t("deadlines.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(areas, scope, t("deadlines.all_areas")) }}</select></label>
   <button type="submit" class="btn">{{ ui.icon("search") }}{{ t("deadlines.show") }}</button>
 </form>
 <section class="panel"><div class="panel-body py-2">

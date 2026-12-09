@@ -16,6 +16,7 @@ from autodo import running_version
 from autodo.adapters.sqlite.store import SqliteStore
 from autodo.adapters.state import InstanceSettings, StorageSettings, save_settings
 from autodo.adapters.storage.local_dir import DRIVER, FolderRejected, LocalDir, check_folder
+from autodo.core.scopes.stocks import next_stock
 from autodo.core.vault import HEADER_NAME, NewVault
 from autodo.ports.store import Attribution
 
@@ -23,6 +24,8 @@ if TYPE_CHECKING:
     from autodo.instance import Instance
 
 SETUP_ACTOR = "setup"
+FIRST_AREA = {"en": "Household", "nl": "Huishouden"}
+"""The one area a fresh instance starts with, the default area, by setup language (SCP-011)."""
 
 
 class SetupRejected(Exception):
@@ -68,10 +71,16 @@ def commit(
         store = SqliteStore.open(paths.db, new.keys.db)
         try:
             by = Attribution(SETUP_ACTOR, instance_id, instance.clock())
+            first = Attribution(f"user:{user}", instance_id, by.at)
+            area = FIRST_AREA.get(language, FIRST_AREA["en"])
             with store.session() as session:
                 session.add_instance(instance_id, name, by)
                 session.add_user(user, by, running_version())
                 session.add_event(by, "setup", f"set up {name} with the first user {user}", user)
+                area_id = session.add_scope(area, first)
+                session.set_scope_stock(area_id, next_stock(()))
+                session.set_default_scope(area_id)
+                session.add_event(first, "scope", f"{user} created the area {area}", area)
         finally:
             store.close()
         save_settings(

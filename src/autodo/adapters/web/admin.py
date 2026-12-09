@@ -110,10 +110,10 @@ def routes(app: FastAPI, web: Web) -> None:
         briefing = instance.briefing.visit(who.user_name)
         assistant = instance.assistant
         open_states = [State.PROPOSED, State.STALE]
-        views, _ = assistant.list_actions(None, False, "", open_states, 0, 200)
+        views, _ = assistant.list_actions(None, "", open_states, 0, 200)
         proposals = [v for v in views if v.action.tool != RAISE_TOOL]
         scope_ids: dict[str, int] = {}
-        for s, _depth in instance.scopes.tree():
+        for s in instance.scopes.areas():
             scope_ids.setdefault(s.name, s.id)
         return web.render(
             request,
@@ -440,7 +440,7 @@ def routes(app: FastAPI, web: Web) -> None:
             code,
             viewer=who,
             feed=instance.calendar.status(who.user_name),
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             base=str(request.base_url).rstrip("/"),
             **values,
         )
@@ -515,7 +515,7 @@ def routes(app: FastAPI, web: Web) -> None:
 
     # ── quick jump (UIX-011) ────────────────────────────────────────────────
     def jump_entries() -> list[ui.Destination]:
-        return ui.destinations((s.id, s.name) for s, _ in instance.scopes.tree())
+        return ui.destinations((s.id, s.name) for s in instance.scopes.areas())
 
     @app.get("/jump")
     def jump(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]

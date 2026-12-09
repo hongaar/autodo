@@ -28,23 +28,20 @@ def routes(app: FastAPI, web: Web) -> None:
         except ValueError:
             raise StarletteHTTPException(404) from None
 
-    def parent(raw: str) -> int | None:
-        return None if raw.strip() in ("", "none") else number(raw)
-
     def known(scope_id: int) -> None:
         try:
             instance.scopes.scope(scope_id)
         except ActionRefused:
             raise StarletteHTTPException(404) from None
 
-    # ── the tree (SCP-001, SCP-002) ─────────────────────────────────────────
+    # ── areas (SCP-002, SCP-011, SCP-013) ─────────────────────────────────────────
     def scopes_page(request: Request, who: Viewer, code: int = 200, **values: object) -> Response:
         return web.render(
             request,
             "scopes.html",
             code,
             viewer=who,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             form=values.pop("form", {}),
             **values,
         )
@@ -58,24 +55,21 @@ def routes(app: FastAPI, web: Web) -> None:
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
         name: Text = "",
-        parent_id: Text = "",
     ) -> Response:
         try:
-            added = instance.scopes.add_scope(who.user_name, name, parent(parent_id))
+            added = instance.scopes.add_scope(who.user_name, name)
         except ActionRefused as exc:
-            form = {"name": name, "parent_id": parent_id}
+            form = {"name": name}
             return scopes_page(request, who, 400, message=str(exc), form=form)
         return back(f"/areas/{added.id}?new=1")
 
-    # ── a scope (SCP-001 to SCP-005, RED-006) ───────────────────────────────
+    # ── an area (SCP-003, SCP-014, SCP-015, RED-008) ───────────────────────────────
     def scope_page(
         request: Request, who: Viewer, scope_id: int, code: int = 200, **values: object
     ) -> Response:
         svc = instance.scopes
         found = svc.scope(scope_id)
         versions = svc.charter_versions(scope_id)
-        tree = svc.tree()
-        under = set(_under(scope_id, [(s.id, s.parent_id) for s, _ in tree]))
         workloads = [w for w in instance.llm.registry.all() if not w.locked]
         return web.render(
             request,
@@ -83,9 +77,6 @@ def routes(app: FastAPI, web: Web) -> None:
             code,
             viewer=who,
             scope=found,
-            names={s.id: s.name for s, _ in tree},
-            path=svc.path(scope_id),
-            parents=[(s, depth) for s, depth in tree if s.id not in under],
             versions=versions,
             charter=values.pop("draft", None) or (versions[0].text if versions else ""),
             enabled=svc.enabled_modules(scope_id),
@@ -108,21 +99,15 @@ def routes(app: FastAPI, web: Web) -> None:
         known(scope_id)
         svc = instance.scopes
         assistant = instance.assistant
-        tree = svc.tree()
         versions = svc.charter_versions(scope_id)
-        waiting = assistant.list_actions(scope_id, False, "", [State.PROPOSED, State.STALE], 0, 1)[
-            1
-        ]
-        recent, _ = assistant.list_actions(scope_id, False, "", None, 0, 5)
+        waiting = assistant.list_actions(scope_id, "", [State.PROPOSED, State.STALE], 0, 1)[1]
+        recent, _ = assistant.list_actions(scope_id, "", None, 0, 5)
         return web.render(
             request,
             "scope_overview.html",
             viewer=who,
             scope=svc.scope(scope_id),
-            names={s.id: s.name for s, _ in tree},
-            path=svc.path(scope_id),
             charter=versions[0].text if versions else "",
-            children=[s for s, _ in tree if s.parent_id == scope_id],
             enabled=svc.enabled_modules(scope_id),
             waiting=waiting,
             recent=recent,
@@ -160,19 +145,14 @@ def routes(app: FastAPI, web: Web) -> None:
             return refused(request, who, scope_id, exc)
         return back(f"/areas/{scope_id}/settings")
 
-    @app.post("/areas/{raw}/move")
-    def move(  # pyright: ignore[reportUnusedFunction]
-        request: Request,
-        who: Annotated[Viewer, Depends(web.viewer)],
-        raw: str,
-        parent_id: Text = "",
+    @app.post("/areas/{raw}/default")
+    def make_default(  # pyright: ignore[reportUnusedFunction]
+        request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
     ) -> Response:
+        """Make this area the default (SCP-011.d)."""
         scope_id = number(raw)
         known(scope_id)
-        try:
-            instance.scopes.move_scope(who.user_name, scope_id, parent(parent_id))
-        except ActionRefused as exc:
-            return refused(request, who, scope_id, exc)
+        instance.scopes.set_default(who.user_name, scope_id)
         return back(f"/areas/{scope_id}/settings")
 
     @app.post("/areas/{raw}/remove")
@@ -224,7 +204,7 @@ def routes(app: FastAPI, web: Web) -> None:
         tool: Text = "",
         level: Text = "",
     ) -> Response:
-        """Set or clear a tool's level in this scope (AUT-003); an empty level inherits."""
+        """Set or clear a tool's level in this area (AUT-013); an empty level clears it."""
         scope_id = number(raw)
         known(scope_id)
         try:
@@ -242,9 +222,7 @@ def routes(app: FastAPI, web: Web) -> None:
         form = await request.form()
         names = [str(v) for v in form.getlist("module")]
         try:
-            instance.scopes.set_modules(
-                who.user_name, scope_id, form.get("mode") == "inherit", names
-            )
+            instance.scopes.set_modules(who.user_name, scope_id, names)
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
         return back(f"/areas/{scope_id}/settings")
@@ -345,10 +323,10 @@ def routes(app: FastAPI, web: Web) -> None:
     ) -> Response:
         svc = instance.scopes
         q = request.query_params
-        descendants = q.get("descendants") == "1"
+        all_areas = q.get("all") == "1"
         raw_page = q.get("page", "0")
         page = int(raw_page) if raw_page.isdigit() else 0
-        view = svc.memory(scope_id, descendants, page)
+        view = svc.memory(None if all_areas else scope_id, page)
         return web.render(
             request,
             "memory.html",
@@ -357,8 +335,8 @@ def routes(app: FastAPI, web: Web) -> None:
             scope=svc.scope(scope_id),
             view=view,
             names={s.id: s.name for s in svc.scopes()},
-            tree=svc.tree(),
-            descendants=descendants,
+            areas=svc.areas(),
+            all_areas=all_areas,
             page=page,
             more=(page + 1) * EPISODE_PAGE < view.episode_total,
             examples=instance.tuning.examples(scope_id),
@@ -476,10 +454,3 @@ def routes(app: FastAPI, web: Web) -> None:
                 raise StarletteHTTPException(404) from None
             return after(request, who, target, exc)
         return back(f"/areas/{target}/memory" if target else "/areas")
-
-
-def _under(scope_id: int, pairs: list[tuple[int, int | None]]) -> list[int]:
-    """``scope_id`` and its descendants: the parents it may not move under (SCP-001.b)."""
-    from autodo.core.scopes.tree import descendants
-
-    return descendants(scope_id, dict(pairs))

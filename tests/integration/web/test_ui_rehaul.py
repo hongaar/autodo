@@ -102,7 +102,7 @@ def test_getting_started_on_a_fresh_instance(site: Site) -> None:
 def test_getting_started_is_gone_once_set_up(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
     site.logged_in()
     add_model(site)
-    site.instance.scopes.add_scope("alex", "Household", None)
+    site.instance.scopes.default_area()
     monkeypatch.setattr(CloudService, "connected", lambda _self: True)  # pyright: ignore[reportUnknownLambdaType]
     page = site.logged_in().get("/").text
     assert not select(page, "[data-section=getting-started]")
@@ -146,7 +146,7 @@ def test_the_assistant_page(site: Site, ids: Ids) -> None:
 # ── UIX-016 ─────────────────────────────────────────────────────────────────
 @pytest.mark.spec("UIX-016.a")
 def test_an_area_at_its_defaults(site: Site, ids: Ids) -> None:
-    site.instance.scopes.set_modules("alex", ids.example_bv, False, ["mail"])
+    site.instance.scopes.set_modules("alex", ids.example_bv, ["mail"])
     page = site.logged_in().get(f"/areas/{ids.example_bv}/settings").text
     group = one(page, "[data-group=mail]")
     folded = one(group, "details")
@@ -176,7 +176,7 @@ def test_a_changed_level_is_never_hidden(site: Site, ids: Ids) -> None:
 # ── UIX-017 ─────────────────────────────────────────────────────────────────
 @pytest.mark.spec("UIX-017.a")
 def test_from_mail_to_the_mail_actions(site: Site, ids: Ids) -> None:
-    site.instance.scopes.set_modules("alex", ids.household, False, ["mail"])
+    site.instance.scopes.set_modules("alex", ids.household, ["mail"])
     client = site.logged_in()
     page = client.get("/mail").text
     handling = one(page, "[data-testid=mail-handling]")
@@ -241,7 +241,7 @@ def test_irreversible_proposals_say_so(site: Site, ids: Ids) -> None:
 @pytest.mark.spec("BRF-001.b")
 def test_sections_with_something_come_first(site: Site) -> None:
     site.logged_in()
-    household = site.instance.scopes.add_scope("alex", "Household", None).id
+    household = site.instance.scopes.default_area().id
     item = site.instance.scopes.add_item("user:alex", household, "document", "A letter", "user")
     site.instance.assistant.set_level("alex", household, "example.tag", "suggest")
     site.instance.assistant.request("example.tag", household, {"item_id": item, "tag": "x"}, "Why.")
@@ -274,7 +274,7 @@ def proposals(site: Site, scope_id: int, count: int) -> list[int]:
 @pytest.mark.spec("BRF-005.a")
 def test_what_waits(site: Site) -> None:
     site.logged_in()
-    household = site.instance.scopes.add_scope("alex", "Household", None).id
+    household = site.instance.scopes.default_area().id
     made = proposals(site, household, 2)
     page = site.logged_in().get("/").text
     waiting = one(page, "[data-section=waiting]")
@@ -289,7 +289,7 @@ def test_what_waits(site: Site) -> None:
 @pytest.mark.spec("BRF-005.b")
 def test_deciding_on_home(site: Site) -> None:
     site.logged_in()
-    household = site.instance.scopes.add_scope("alex", "Household", None).id
+    household = site.instance.scopes.default_area().id
     made = proposals(site, household, 7)
     client = site.logged_in()
     page = client.get("/").text

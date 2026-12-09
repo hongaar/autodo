@@ -85,17 +85,32 @@ def create_cipher_engine(path: Path, key: bytes) -> Engine:
 
 
 def migrate(engine: Engine) -> None:
+    """Upgrade to the newest schema in one transaction.
+
+    Foreign keys are off while a migration rebuilds a table that others point to, as SQLite asks
+    for table rebuilds, and every key is checked before the transaction commits.
+    """
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS))
     known = {script.revision for script in ScriptDirectory.from_config(config).walk_revisions()}
-    with engine.begin() as connection:
-        current = MigrationContext.configure(connection).get_current_heads()
-        unknown = [revision for revision in current if revision not in known]
-        if unknown:
-            # Written by a newer autodo: upgrading or writing would damage it (REL-007.b).
-            raise NewerDatabase(", ".join(unknown))
-        config.attributes["connection"] = connection
-        command.upgrade(config, "head")
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        connection.commit()
+        try:
+            with connection.begin():
+                current = MigrationContext.configure(connection).get_current_heads()
+                unknown = [revision for revision in current if revision not in known]
+                if unknown:
+                    # Written by a newer autodo: upgrading or writing would damage it (REL-007.b).
+                    raise NewerDatabase(", ".join(unknown))
+                config.attributes["connection"] = connection
+                command.upgrade(config, "head")
+                broken = connection.exec_driver_sql("PRAGMA foreign_key_check").first()
+                if broken is not None:
+                    raise IntegrityError("PRAGMA foreign_key_check", None, Exception(broken[0]))
+        finally:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
 
 
 class SqliteStore:

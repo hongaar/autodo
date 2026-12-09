@@ -10,6 +10,7 @@ import pytest
 from fastapi import APIRouter, Request
 
 from autodo.adapters.web.api import _deps
+from tests.fixtures.areas import area
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.sharing import Pair, pair
 from tests.integration.web.conftest import ORIGIN, Site, _site  # pyright: ignore[reportPrivateUsage]
@@ -18,7 +19,7 @@ from tests.integration.web_api.conftest import fake_build, log_in, next_client
 
 def areas(site: Site) -> dict[str, int]:
     for name in ("Household", "Business"):
-        site.instance.scopes.add_scope("alex", name, None)
+        area(site.instance, name)
     return {s.name: s.id for s in site.instance.scopes.areas()}
 
 
@@ -170,7 +171,7 @@ def with_list(app: Any) -> Any:
 @pytest.mark.spec("API-005.a")
 def test_narrowed_to_business(site: Site, with_list: Any) -> None:
     ids = areas(site)
-    site.instance.scopes.add_scope("alex", "Clients", ids["Business"])
+    site.instance.scopes.add_scope("alex", "Clients")
     both = with_list.get("/api/test-list").json()
     assert {r["area"] for r in both} == {ids["Household"], ids["Business"]}
     only = with_list.get(f"/api/test-list?area={ids['Business']}").json()
@@ -180,7 +181,7 @@ def test_narrowed_to_business(site: Site, with_list: Any) -> None:
 @pytest.mark.spec("API-005.b")
 def test_unknown_area(site: Site, with_list: Any) -> None:
     ids = areas(site)
-    sub = site.instance.scopes.add_scope("alex", "Clients", ids["Business"]).id
+    sub = site.instance.scopes.add_scope("alex", "Clients").id
     for area in (sub, 999):
         answer = with_list.get(f"/api/test-list?area={area}")
         assert answer.status_code == 422

@@ -85,7 +85,7 @@
     <input id="mail-password" name="password" type="password" autocomplete="off" class="input" required>
     {% endcall %}
     {% call ui.field("mail_scope", "mail-scope", errors.get("scope_id"), label=t("mailboxes.scope"), hint=t("mailboxes.scope_hint")) %}
-    <select id="mail-scope" name="scope_id" class="select w-72" required>{{ ui.scope_options(tree, form.scope_id, t("mailboxes.choose_area")) }}</select>
+    <select id="mail-scope" name="scope_id" class="select w-72" required>{{ ui.scope_options(areas, form.scope_id, t("mailboxes.choose_area")) }}</select>
     {% endcall %}
     <label class="row gap-2"><input type="checkbox" name="sweep_sent" class="checkbox checkbox-sm"{% if form.sweep_sent %} checked{% endif %}> {{ t("mailboxes.sweep_sent") }} <span class="hint">{{ t("mailboxes.sweep_sent_hint") }}</span></label>
     {% set preset = presets | selectattr("key", "equalto", chosen) | first %}

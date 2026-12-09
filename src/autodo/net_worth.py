@@ -403,10 +403,9 @@ class NetWorthService:
         return filename, ObjectStore(self.instance.backend, self.instance.keys).get(sha)
 
     def overview(self, scope_id: int | None, day: date) -> Overview:
-        """The page for ``scope_id`` with its descendants, or all scopes (NW-005), on ``day``."""
-        scopes = self.instance.scopes
-        all_scopes = [s for s, _ in scopes.tree()]
-        ids = None if scope_id is None else scopes.subtree(scope_id)
+        """The page for one area, or all areas (NW-010), on ``day``."""
+        all_scopes = self.instance.scopes.scopes()
+        ids = None if scope_id is None else [self.instance.scopes.scope(scope_id).id]
         names = {s.id: s.name for s in all_scopes}
         included = tuple(s.name for s in all_scopes if ids is None or s.id in ids)
         with self._session() as session:

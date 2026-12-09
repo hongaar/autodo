@@ -66,7 +66,7 @@ def routes(app: FastAPI, web: Web) -> None:
             actor=f"user:{who.user_name}",
             user=who.user_name,
         )
-        names = {s.id: s.name for s, _ in instance.scopes.tree()}
+        names = {s.id: s.name for s in instance.scopes.areas()}
         with instance.store.session() as session:
             subjects = {s.item_id: s.name for s in session.subjects()}
 

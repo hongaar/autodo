@@ -22,7 +22,7 @@
       <a class="btn btn-sm" href="/ledger/vat.csv?scope={{ filer.scope.id }}&period={{ prepared.period.key }}" download data-vat-csv>{{ ui.icon("file-text") }}{{ t("vat_return.csv") }}</a>
     </div>
   </div>
-  <p class="muted m-0" data-covers>{{ t("vat_return.covers", areas=filer.covered|map(attribute="name")|join(", ")) }}</p>
+  <p class="muted m-0" data-covers>{{ t("vat_return.covers", area=filer.scope.name) }}</p>
   <ul class="rows">
     {% for code in codes %}{% set b = r[code] %}{% set label = box_label(code) %}
     <li class="document-row" data-box="{{ code }}"><div class="row-main vstack">

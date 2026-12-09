@@ -179,7 +179,7 @@ class ToolRegistry:
         return [t for t in self.all() if t.acting]
 
 
-# ── levels (AUT-003 to AUT-007) ─────────────────────────────────────────────
+# ── levels (AUT-004 to AUT-007, AUT-013) ─────────────────────────────────────────────
 def allowed_levels(tool: Tool) -> tuple[Level, ...]:
     if tool.effect is Effect.EXTERNAL_IRREVERSIBLE or tool.always_ask:
         return IRREVERSIBLE_LEVELS
@@ -196,20 +196,16 @@ def clamp(tool: Tool, level: Level) -> Level:
 @dataclass(frozen=True, slots=True)
 class EffectiveLevel:
     level: Level
-    from_scope: int | None
-    """The scope whose setting applies; ``None`` when the tool's default applies."""
+    set_here: bool
+    """Whether the area's own setting applies; else the tool's default (AUT-013)."""
 
 
-def effective_level(
-    tool: Tool, path: Sequence[int], settings: Mapping[int, Level]
-) -> EffectiveLevel:
-    """The nearest setting up ``path`` (root first), else the default, clamped (AUT-003)."""
-    for scope_id in reversed(path):
-        found = settings.get(scope_id)
-        if found is not None:
-            return EffectiveLevel(clamp(tool, found), scope_id)
-    default = tool.default_level or Level.OFF
-    return EffectiveLevel(clamp(tool, default), None)
+def effective_level(tool: Tool, scope_id: int, settings: Mapping[int, Level]) -> EffectiveLevel:
+    """The area's own setting, else the default, clamped (AUT-013)."""
+    found = settings.get(scope_id)
+    if found is not None:
+        return EffectiveLevel(clamp(tool, found), True)
+    return EffectiveLevel(clamp(tool, tool.default_level or Level.OFF), False)
 
 
 def raised(tool: Tool, level: Level) -> Level | None:

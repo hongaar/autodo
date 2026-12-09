@@ -22,7 +22,7 @@
 <form method="post" action="/subjects" class="add-subject row flex-wrap items-end">
   <label class="field-x"><span class="label-text">{{ t("subjects.name") }}</span><input name="name" class="input" value="{{ form.name }}" maxlength="200"></label>
   <label class="field-x"><span class="label-text">{{ t("subjects.what_is_it") }}</span><input name="kind" class="input" value="{{ form.kind }}" maxlength="60" placeholder="{{ t('subjects.kind_placeholder') }}"></label>
-  <label class="field-x"><span class="label-text">{{ t("action.area") }}</span><select name="scope_id" class="select">{{ ui.scope_options(tree, form.scope_id or none) }}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("action.area") }}</span><select name="scope_id" class="select">{{ ui.scope_options(areas, form.scope_id or none) }}</select></label>
   <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("common.add") }}</button>
 </form>
 </div></section>

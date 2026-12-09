@@ -123,13 +123,12 @@ def test_everything_about_a_subject(s: Searching) -> None:
 
 
 @pytest.mark.spec("SRH-004.b")
-def test_an_area_includes_the_areas_inside_it(s: Searching) -> None:
-    home = s.scope()
-    garden = s.scope("Garden", home.id)
+def test_an_area_facet_keeps_only_that_area(s: Searching) -> None:
+    garden = s.scope("Garden")
     office = s.scope("Example BV")
     s.todo(garden.id, "Water the plants")
     s.todo(office.id, "Water bill")
-    assert s.titles("water", scope_id=home.id) == ["Water the plants"]
+    assert s.titles("water", scope_id=garden.id) == ["Water the plants"]
 
 
 @pytest.mark.spec("SRH-004.c")

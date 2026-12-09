@@ -173,7 +173,7 @@ def test_folder_layout(cloudy: Claimed, google: FakeGoogle) -> None:
 def test_everything_but_the_header_is_ciphertext(cloudy: Claimed, google: FakeGoogle) -> None:
     instance = cloudy.instance
     ObjectStore(instance.backend, instance.keys).put(OBJECT)
-    instance.scopes.add_scope("alex", f"Area {MARKER}", None)
+    instance.scopes.add_scope("alex", f"Area {MARKER}")
     connect_google(instance)
     instance.run_job("sync")
     for name, data in files(google, instance).items():
@@ -239,13 +239,13 @@ def test_an_interrupted_sync_leaves_the_previous_generation(
     instance = cloudy.instance
     connect_google(instance)
     instance.run_job("sync")
-    instance.scopes.add_scope("alex", "Household", None)
+    instance.scopes.default_area()
     instance.run_job("sync")
     cloud = files(google, instance)
     gen2 = generations.newest(cloud, instance.instance_id)
     assert gen2 is not None and gen2.seq == 2
     assert generations.complete(cloud) == [gen2]  # generation 1 is gone
-    instance.scopes.add_scope("alex", "Example BV", None)
+    instance.scopes.add_scope("alex", "Example BV")
     google.fail_upload = lambda name: name.endswith(generations.MANIFEST_SUFFIX)
     failed = instance.run_job("sync")
     assert failed.status is JobStatus.FAILED
@@ -272,7 +272,7 @@ def test_objects_listed_by_no_kept_generation_are_removed(
     name = objects.object_name(instance.keys, sha)
     assert name in files(google, instance)
     instance.backend.delete(name)  # gone locally, e.g. replaced by a correction
-    instance.scopes.add_scope("alex", "Household", None)
+    instance.scopes.default_area()
     instance.run_job("sync")
     assert name not in files(google, instance)
 

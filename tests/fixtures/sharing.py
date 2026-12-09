@@ -92,7 +92,7 @@ def pair(tmp_path: Path) -> Pair:
     alex = claimed.instance
     alex.sharing.note_user("alex")
     alex.add_user("alex", "sam", PASSWORD, PASSWORD)
-    alex.scopes.add_scope("alex", "Household", None)
+    alex.scopes.default_area()
     ObjectStore(alex.backend, alex.keys).put(b"synthetic shared object")
     connect_google(alex)
     first = alex.run_job("sync")

@@ -59,7 +59,7 @@ retired ID are modified to name its successor.
 | `assistant/memory` | MEM-006 → MEM-013 `Memory page` | MEM-003, MEM-012 (references), MEM-009 (own area first) |
 | `platform/web-ui` | UIX-008 → UIX-030 `Empty states show the next step` | UIX-002, UIX-014, UIX-015, UIX-019 |
 | `assistant/chat` | | CHT-001 (default area), CHT-016 (no ancestors) |
-| `assistant/search` | | SRH-006 (own area first) |
+| `assistant/search` | | SRH-004 (an area facet keeps only that area), SRH-006 (own area first) |
 | `assistant/action-log` | | ACT-003, ACT-006 (one area or all) |
 | `tasks/todos`, `tasks/deadlines` | | TDO-002, TSK-002 (one area or all) |
 | `assistant/subjects`, `llm/gateway`, `mail/imap-source`, `mail/triage` | | SBJ-008, LLM-019, MIN-010, MTR-006 (references), MTR-016 (two areas, not a child) |
@@ -69,7 +69,7 @@ retired ID are modified to name its successor.
 | | IDs |
 |---|---|
 | Added | SCP-002.c, SCP-011.a–d, SCP-013.a–c, SCP-014.a–b, SCP-015.a–c, AUT-013.a–d, TUN-017.a, TUN-018.a, RED-008.a–b, VAT-019.a, NW-010.a, MEM-013.a–e, UIX-030.a |
-| Modified | SCP-002.a, SCP-002.b, CHT-016.a, SRH-006.b, MTR-016.b, TSK-002.a, UIX-002.c, UIX-014.a, UIX-014.b, UIX-015.a, UIX-019.a |
+| Modified | SCP-002.a, SCP-002.b, CHT-016.a, SRH-004.b, SRH-006.b, MTR-016.b, TSK-002.a, UIX-002.c, UIX-014.a, UIX-014.b, UIX-015.a, UIX-019.a |
 | Retired | SCP-001.a–d, SCP-004.a–c, SCP-005.a–c, AUT-003.a–c (and .d–e once `do-it-tell-me-after` has added them), TUN-002.a, TUN-014.a, RED-006.a–c, VAT-001.a–b, NW-005.a, MEM-006.a–e, UIX-008.a–b |
 
 Scenarios carried over unchanged in substance get new IDs: SCP-001.c–d → SCP-013.b–c, SCP-004.c → SCP-014.b,

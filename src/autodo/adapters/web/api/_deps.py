@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Annotated
 from fastapi import Depends, Query, Request
 
 from autodo.adapters.web.api._errors import ApiError
-from autodo.core.scopes import tree
 
 if TYPE_CHECKING:
     from autodo.adapters.web.app import Web
@@ -39,13 +38,13 @@ def user(request: Request) -> str:
 class Areas:
     """The areas and, for any scope, the area it belongs to (API-005)."""
 
-    top: dict[int, int]
-    """Every scope id mapped to the id of the top-level scope above it (or itself)."""
+    ids: frozenset[int]
+    """Every area's id."""
     chosen: int | None
     """The area of the request's ``area`` parameter, ``None`` for All areas."""
 
     def area_of(self, scope_id: int | None) -> int | None:
-        return None if scope_id is None else self.top.get(scope_id)
+        return scope_id if scope_id in self.ids else None
 
     def keeps(self, scope_id: int | None) -> bool:
         """Whether an item of ``scope_id`` is in the list for the chosen area."""
@@ -54,12 +53,10 @@ class Areas:
 
 def areas(request: Request, area: Annotated[int | None, Query()] = None) -> Areas:
     """The ``area`` parameter of a list, checked to be one of the areas (API-005.b)."""
-    found = instance(request).scopes.scopes()
-    parents = tree.parents(found)
-    top = {s.id: tree.path(s.id, parents)[0] for s in found}
-    if area is not None and parents.get(area, -1) is not None:
+    ids = frozenset(s.id for s in instance(request).scopes.scopes())
+    if area is not None and area not in ids:
         raise ApiError(422, "invalid", {"area": "unknown"})
-    return Areas(top, area)
+    return Areas(ids, area)
 
 
 User = Annotated[str, Depends(user)]

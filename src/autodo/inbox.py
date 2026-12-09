@@ -112,11 +112,12 @@ class InboxService:
 
     # ── settings and where the folder is (INB-003, INB-006) ─────────────────
     def default_scope(self) -> int | None:
+        """The inbox's own default area, else the instance's default area (SCP-011)."""
         with self._session() as session:
             raw = session.get_setting(DEFAULT_SCOPE)
-            if raw is None or not raw.isdigit():
-                return None
-            found = session.get_scope(int(raw))
+            found = session.get_scope(int(raw)) if raw is not None and raw.isdigit() else None
+            if found is None:
+                found = next((s for s in session.list_scopes() if s.is_default), None)
         return None if found is None else found.id
 
     def set_default_scope(self, by: str, scope_id: int) -> None:

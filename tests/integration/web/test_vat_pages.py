@@ -60,12 +60,15 @@ def _box(page: str, code: str) -> Tag:
     return one(page, f'[data-box="{code}"]')
 
 
-@pytest.mark.spec("VAT-001.a")
-def test_the_vat_pages_list_the_filing_scopes(p: Pages) -> None:
-    p.v.child("Projects", p.v.bv)
+@pytest.mark.spec("VAT-019.a")
+def test_the_vat_pages_list_the_filing_areas(p: Pages) -> None:
+    p.v.enable(p.v.area("Example Holding"))
     page = p.page()
-    assert texts(page, '[data-vat-choose] select[name="scope"] option') == ["Example BV"]
-    assert text(one(page, "[data-covers]")).startswith("Covers Example BV, Projects.")
+    assert texts(page, '[data-vat-choose] select[name="scope"] option') == [
+        "Example BV",
+        "Example Holding",
+    ]
+    assert text(one(page, "[data-covers]")).startswith("Covers Example BV.")
 
 
 @pytest.mark.spec("VAT-010.a")

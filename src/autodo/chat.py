@@ -129,12 +129,13 @@ class ChatService:
             found = session.conversations(user)
         return [self.view(c.item_id) for c in found]
 
-    def last_scope(self, user: str) -> int | None:
-        """The scope of the user's latest conversation: the one they chose last (CHT-001)."""
+    def last_scope(self, user: str) -> int:
+        """The area of the user's latest conversation, the one they chose last, else the default
+        area (CHT-001, SCP-011.c)."""
         with self._session() as session:
             found = session.conversations(user)
         latest = max(found, key=lambda c: (c.created_at, c.item_id), default=None)
-        return None if latest is None else latest.scope_id
+        return self.instance.scopes.default_area().id if latest is None else latest.scope_id
 
     def send(self, user: str, scope_id: int | None, conversation_id: int | None, text: str) -> int:
         """Store a user's message; the conversation it went to (CHT-001)."""
@@ -145,7 +146,7 @@ class ChatService:
             raise ActionRefused(f"a message has at most {MAX_MESSAGE} characters")
         if conversation_id is None:
             if scope_id is None:
-                raise ActionRefused("choose an area for the conversation")
+                scope_id = self.last_scope(user)
             conversation_id = self.start(user, scope_id, text)
         found = self.conversation(conversation_id)
         if found.user != user:

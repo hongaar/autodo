@@ -10,7 +10,7 @@
   <h2 class="section-title">{{ t("ledger.import_title") }}</h2>
   <form method="post" action="/ledger" enctype="multipart/form-data" class="row items-end flex-wrap" data-statement-upload>
     <label class="field-x grow"><span class="label-text">{{ t("ledger.statement_file") }}</span><input name="statement" type="file" accept=".xml,.053,.sta,.940,.mt940,.txt,application/xml,text/xml,text/plain" class="file-input wide" required></label>
-    <label class="field-x"><span class="label-text">{{ t("ledger.new_account_area") }}</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(tree, None, t("ledger.choose_area")) }}</select></label>
+    <label class="field-x"><span class="label-text">{{ t("ledger.new_account_area") }}</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(areas, None, t("ledger.choose_area")) }}</select></label>
     <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("ledger.import") }}</button>
   </form>
   {% set matches %}<a href="/ledger/reconcile" data-reconcile-link>{{ t("ledger.review_matches") }}</a>{% endset %}{% set returns %}<a href="/ledger/vat" data-vat-link>{{ t("ledger.vat_returns") }}</a>{% endset %}<p class="hint m-0">{{ t("ledger.import_hint", matches=matches, returns=returns) }}</p>

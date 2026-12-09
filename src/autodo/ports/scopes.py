@@ -1,4 +1,4 @@
-"""Scopes, items and memory in the working database (SCP, MEM, RED-006; scopes-and-memory D2)."""
+"""Scopes, items and memory in the working database (SCP, MEM, RED-008; scopes-and-memory D2)."""
 
 from __future__ import annotations
 
@@ -51,12 +51,13 @@ SUBJECT_ANCHOR = "subject"
 class Scope:
     id: int
     name: str
-    parent_id: int | None
     own_modules: bool
     created_at: datetime
     created_by: str
     stock: str | None = None
-    """The paper stock of an area (a top-level scope): mint, sky, butter or lilac (SCP-010)."""
+    """The paper stock of the area: mint, sky, butter or lilac (SCP-010)."""
+    is_default: bool = False
+    """Where things go that are made with no area given (SCP-011)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,12 +156,12 @@ class Proposal:
 
 
 class ScopeSession(Protocol):
-    # scopes (SCP-001 to SCP-004)
-    def add_scope(self, name: str, parent_id: int | None, by: Attribution) -> int: ...
+    # areas (SCP-002, SCP-003, SCP-011, SCP-013, SCP-014)
+    def add_scope(self, name: str, by: Attribution) -> int: ...
     def get_scope(self, scope_id: int) -> Scope | None: ...
     def list_scopes(self) -> list[Scope]: ...
     def rename_scope(self, scope_id: int, name: str) -> None: ...
-    def move_scope(self, scope_id: int, parent_id: int | None) -> None: ...
+    def set_default_scope(self, scope_id: int) -> None: ...
     def set_scope_stock(self, scope_id: int, stock: str | None) -> None: ...
     def remove_scope(self, scope_id: int) -> None: ...
     def count_items(self, scope_id: int) -> int: ...

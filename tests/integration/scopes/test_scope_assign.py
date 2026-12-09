@@ -19,8 +19,8 @@ from tests.fixtures.scopes import assigned, summaries, svc
 
 def _two(rig: Rig) -> tuple[int, int]:
     s = svc(rig)
-    household = s.add_scope("alex", "Household", None)
-    bv = s.add_scope("alex", "Example BV", None)
+    household = s.default_area()
+    bv = s.add_scope("alex", "Example BV")
     s.set_charter("alex", household.id, "Family of four")
     s.set_charter("alex", bv.id, "Dutch BV, quarterly BTW")
     return household.id, bv.id

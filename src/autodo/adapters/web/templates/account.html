@@ -31,7 +31,7 @@
   <p class="m-0" data-calendar-state="on">{{ ui.status("ok", t("common.on")) }} {% if feed.last_fetch_at %}{% set fetched %}<span data-calendar-fetched>{{ day(feed.last_fetch_at) }}{{ feed.last_fetch_at.strftime(" %H:%M") }}</span>{% endset %}{% set client %}<span data-calendar-client>{{ feed.last_fetch_client or "?" }}</span>{% endset %}{{ t("account.last_fetched", when=fetched, client=client) }}{% else %}{{ t("account.not_fetched") }}{% endif %}</p>
   <form method="post" action="/account/calendar/areas" class="vstack" data-calendar-areas>
     <fieldset class="vstack"><legend class="label-text">{{ t("account.calendar_areas") }}</legend>
-    {% for s, depth in tree %}<label class="row items-center"><input type="checkbox" class="checkbox checkbox-sm" name="scope_ids" value="{{ s.id }}"{% if feed.scope_ids and s.id in feed.scope_ids %} checked{% endif %}> {{ "· " * depth }}{{ s.name }}</label>{% endfor %}
+    {% for s in areas %}<label class="row items-center"><input type="checkbox" class="checkbox checkbox-sm" name="scope_ids" value="{{ s.id }}"{% if feed.scope_ids and s.id in feed.scope_ids %} checked{% endif %}> {{ s.name }}</label>{% endfor %}
     </fieldset>
     <div><button type="submit" class="btn btn-sm">{{ t("account.save_areas") }}</button></div>
   </form>
