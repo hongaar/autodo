@@ -1,0 +1,133 @@
+## ADDED Requirements
+
+### Requirement: UIX-022 The new app is self-contained
+The new app SHALL be built into the image as static files: the runtime image SHALL contain no Node and start no
+second process. Its scripts, styles and the typefaces Fraunces and DM Mono SHALL be files served by the instance,
+with no inline script or style, so the content security policy of WEB-003 stays as it is.
+
+#### Scenario: UIX-022.a Nothing is loaded from elsewhere
+- **GIVEN** the new app switched on (API-001)
+- **WHEN** a browser logs in and opens Today, Mail, Papers, Money, Find and the kit's gallery
+- **THEN** every resource the browser requests SHALL be served by the instance, the fonts in use SHALL be
+  Fraunces and DM Mono, and the console SHALL report no content security policy violation
+
+#### Scenario: UIX-022.b No Node at runtime
+- **WHEN** the runtime image is built
+- **THEN** it SHALL hold the built app under the web adapter's files and SHALL hold no `node` executable
+
+### Requirement: UIX-023 Ink on coloured paper, in two themes
+The new app SHALL draw every colour from the tokens of the guidelines: `paper`, `sheet`, `ink`, `ink-deep`,
+`highlighter` and `stamp`, the five paper stocks, and a night shift in which paper is deep ink and text is pink.
+The theme SHALL follow the user's choice of UIX-006 and SHALL be set by the server in the entry page, so it
+never flashes in the other theme; `Match my device` SHALL follow the browser's colour-scheme preference.
+
+#### Scenario: UIX-023.a Night shift without a flash
+- **GIVEN** `alex` has chosen `Dark`
+- **WHEN** `alex` opens `/next/` in a browser whose device prefers light
+- **THEN** the entry page SHALL arrive with the night theme set on its root element, before any script runs
+
+#### Scenario: UIX-023.b Ink reads on every stock
+- **WHEN** the accessibility check runs on the kit's gallery on each of the five paper stocks, in the light
+  theme and in the night shift
+- **THEN** it SHALL report no colour-contrast violation
+
+### Requirement: UIX-024 One kit, shown in a gallery
+Screens SHALL be built from one kit: sheet, card with an area edge, stamp, pill, the three buttons (yellow acts
+here and now, ink with an arrow opens something, underlined text is secondary), filter row, opened sheet, find
+field and the done line with Undo. A gallery at `/next/gallery`, behind the login, SHALL show every piece of
+the kit in every state it has, in both themes side by side.
+
+#### Scenario: UIX-024.a The gallery passes the accessibility check
+- **WHEN** the accessibility check (axe-core, WCAG 2.1 AA) runs on the gallery in the light theme and in the
+  night shift
+- **THEN** it SHALL report no violation of impact `serious` or `critical`
+
+#### Scenario: UIX-024.b Every piece works from the keyboard
+- **WHEN** a user tabs through the gallery
+- **THEN** every button, pill, filter, field and the opened sheet SHALL be reachable with a visible focus ring
+  and operable with Enter or Space, and the filter row SHALL move with the arrow keys
+
+### Requirement: UIX-025 Four places and Find
+The new app SHALL have four places, Today, Mail, Papers and Money, plus Find or ask: below 900px wide a bottom
+bar with four tabs and the find field under them, from 900px a rail on the left with the wordmark and the four
+places, and the find field on top of the page. The current place SHALL be marked as current for assistive
+technology. The app SHALL open on Today, and the wordmark SHALL lead there.
+
+#### Scenario: UIX-025.a On a phone
+- **WHEN** a logged-in user opens `/next/` at 390×844
+- **THEN** Today SHALL be shown with a bottom bar of four tabs, Today marked current, and a find field under them
+
+#### Scenario: UIX-025.b On a wide screen
+- **WHEN** a logged-in user opens `/next/mail` at 1280×800
+- **THEN** the rail SHALL show the wordmark, Today, Mail, Papers and Money with Mail marked current, and the
+  find field SHALL be on top of the page
+
+#### Scenario: UIX-025.c Moving between places keeps the app
+- **WHEN** the user presses Papers and then the wordmark
+- **THEN** the address SHALL become `/next/papers` and then `/next/` without a full page load
+
+### Requirement: UIX-026 The area switch
+From a second area on, one control SHALL show the area in view and offer All areas and the user's areas.
+Picking one SHALL set the page's paper to that area's stock (pink for All areas), narrow every list to it
+(API-005) and be remembered (API-006). In All areas, each card and row SHALL have its area's left edge, named
+for assistive technology. With one area there SHALL be no switch, and the paper is that area's stock.
+
+#### Scenario: UIX-026.a Picking Business
+- **WHEN** `alex` opens the area switch and picks `Business`
+- **THEN** the page's paper SHALL become the `sky` stock, the switch SHALL show `Business`, and the screen's
+  lists SHALL be requested with the area of `Business`
+
+#### Scenario: UIX-026.b Edges in All areas
+- **GIVEN** All areas is in view and a list holds one row of `Household` and one of `Business`
+- **WHEN** the list is shown
+- **THEN** the `Household` row SHALL have the strong `mint` edge and the `Business` row the strong `sky` edge,
+  each named for assistive technology
+
+#### Scenario: UIX-026.c Remembered
+- **WHEN** `alex` picks `Household` and reloads the page
+- **THEN** `Household` SHALL still be in view
+
+#### Scenario: UIX-026.d One area, no switch
+- **GIVEN** a user whose only area is `Household`
+- **WHEN** the user opens the app on a phone and on a wide screen
+- **THEN** there SHALL be no area switch, the paper SHALL be the `mint` stock, and no card SHALL have an area
+  edge
+
+### Requirement: UIX-027 Your menu
+The user's avatar (top right on a phone, the name at the bottom of the rail) SHALL open a menu with `Back
+office` and `Log out`. Nothing else in the new app SHALL lead to the Back office. Escape SHALL close the menu and
+return focus to the avatar.
+
+#### Scenario: UIX-027.a The menu
+- **WHEN** a logged-in user opens their menu
+- **THEN** it SHALL hold exactly `Back office` and `Log out`, and `Back office` SHALL open `/next/office`
+
+#### Scenario: UIX-027.b Log out
+- **WHEN** the user presses `Log out`
+- **THEN** the session SHALL end and the browser SHALL be on the login page; a later request to `/api/shell`
+  with the old cookie SHALL answer `401`
+
+### Requirement: UIX-028 Opened things
+An opened item SHALL take the whole screen on a phone, with `‹ Back` on top, and SHALL be a floating sheet on the
+right on a wide screen, with its own scroll, while the row it belongs to gets an ink outline. Escape and
+`‹ Back` SHALL close it and return focus to the row it came from. The item's address SHALL be in the URL, so
+the browser's back button closes it.
+
+#### Scenario: UIX-028.a Phone and wide
+- **WHEN** a row in the gallery's list is opened at 390×844 and at 1280×800
+- **THEN** at 390 it SHALL fill the screen with `‹ Back`, and at 1280 it SHALL be a sheet on the right with the
+  row outlined
+
+#### Scenario: UIX-028.b Closing returns focus
+- **WHEN** an opened item is closed with Escape, and another with the browser's back button
+- **THEN** each SHALL close and focus SHALL be on the row it was opened from
+
+### Requirement: UIX-029 Motion is short and can be switched off
+Motion in the new app SHALL last 0.25 to 0.45 seconds (a card leaving with its stamp about one second) and
+never loop. With the device's reduced-motion preference set, nothing SHALL animate and every change SHALL be
+instant.
+
+#### Scenario: UIX-029.a Reduced motion
+- **GIVEN** a browser that emulates `prefers-reduced-motion: reduce`
+- **WHEN** the user opens and closes an item and picks an area
+- **THEN** no element SHALL have a running animation or transition

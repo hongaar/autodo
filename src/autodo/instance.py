@@ -369,6 +369,22 @@ class Instance:
         with self.store.session() as session:
             session.set_theme(name, THEMES[theme], self.attribution(f"user:{name}"))
 
+    def chosen_area(self, name: str) -> int | None:
+        """The area ``name`` has in view in the new app, ``None`` for All areas (API-006)."""
+        with self.store.session() as session:
+            found = session.get_user(name)
+        if found is None or found.area_id is None:
+            return None
+        areas = {a.id for a in self.scopes.areas()}
+        return found.area_id if found.area_id in areas else None
+
+    def choose_area(self, name: str, area_id: int | None) -> None:
+        """Store the area in view; ``None`` is All areas. A preference, not an audit event."""
+        if area_id is not None and area_id not in {a.id for a in self.scopes.areas()}:
+            raise ActionRefused("there is no such area")
+        with self.store.session() as session:
+            session.set_user_area(name, area_id)
+
     # ── What's new (REL-008) ────────────────────────────────────────────────
     def last_seen_version(self, name: str) -> str | None:
         with self.store.session() as session:

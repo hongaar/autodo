@@ -67,3 +67,7 @@ Thumbs.db
 # Website build output (tools.site)
 _site/
 .site-records/
+
+# ── The new frontend (ADR 0018): built into the web adapter by `npm run build`, never committed ──
+src/autodo/adapters/web/next/
+frontend/node_modules/

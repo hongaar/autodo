@@ -1,9 +1,11 @@
 """Run every project gate and summarise the results (specs SPT-008, SPT-009, SPT-010).
 
 ``python -m tools.gate`` runs the full gate. ``--fast`` is the inner loop: lint and format check on
-the changed Python files, then the tests not marked ``slow``, stopping at the first failure. Each
-gate's full output goes to ``.gate/<gate>.log``; only a failing gate's last lines are printed
-(``--verbose`` streams everything).
+the changed Python files, then the tests not marked ``slow``, stopping at the first failure.
+``--push`` checks a slice of the redesign push (docs/redesign/push.md): the changed Python files,
+the frontend gate, the contract drift check, the touched screens' tests and the touched changes'
+trace. Each gate's full output goes to ``.gate/<gate>.log``; only a failing gate's last lines are
+printed (``--verbose`` streams everything).
 """
 
 from __future__ import annotations
@@ -20,6 +22,12 @@ type Gate = tuple[str, list[str]]
 
 GATE_DIR = Path(".gate")
 RESULTS = GATE_DIR / "junit.xml"
+FRONTEND_RESULTS = GATE_DIR / "vitest.xml"
+FRONTEND = [sys.executable, "-m", "tools.gate.frontend"]
+SCREEN_PATHS = (
+    re.compile(r"^frontend/src/screens/([a-z]+)/"),
+    re.compile(r"^src/autodo/adapters/web/api/(?:contracts/)?([a-z]+)\.py$"),
+)
 TAIL_LINES = 40
 PARALLEL = ["-n", "auto"]
 
@@ -45,6 +53,7 @@ def changes_in_progress(root: Path) -> list[str]:
 def default_gates(root: Path) -> list[Gate]:
     py = sys.executable
     trace = [py, "-m", "tools.spec_trace", "--results", str(RESULTS)]
+    trace += ["--results", str(FRONTEND_RESULTS)]
     for change in changes_in_progress(root):
         trace += ["--change", change]
     return [
@@ -53,6 +62,8 @@ def default_gates(root: Path) -> list[Gate]:
         ("types", [py, "-m", "pyright"]),
         ("import-contract", ["lint-imports"]),
         ("ui-assets", [py, "-m", "tools.ui_build", "--check"]),
+        ("frontend", FRONTEND),
+        ("contract", [py, "-m", "tools.contract", "--check"]),
         ("tests", [py, "-m", "pytest", "-q", *PARALLEL, f"--junitxml={RESULTS}"]),
         ("trace", trace),
         ("spec-validate", ["npx", "--no-install", "openspec", "validate", "--all", "--strict"]),
@@ -66,12 +77,69 @@ def _git(root: Path, *args: str) -> list[str]:
     return done.stdout.splitlines() if done.returncode == 0 else []
 
 
-def changed_python_files(root: Path) -> list[str]:
-    """Python files changed since the merge base with ``main``, uncommitted and new ones too."""
-    base = next(iter(_git(root, "merge-base", "HEAD", "main")), "HEAD")
+def changed_files(root: Path, against: str = "main") -> list[str]:
+    """Files changed since the merge base with ``against``, uncommitted and new ones too."""
+    base = next(iter(_git(root, "merge-base", "HEAD", against)), "HEAD")
     names = set(_git(root, "diff", "--name-only", base))
     names.update(_git(root, "ls-files", "--others", "--exclude-standard"))
-    return sorted(n for n in names if n.endswith(".py") and (root / n).is_file())
+    return sorted(n for n in names if (root / n).is_file())
+
+
+def changed_python_files(root: Path, against: str = "main") -> list[str]:
+    """Python files changed since the merge base with ``against``, uncommitted and new ones too."""
+    return [n for n in changed_files(root, against) if n.endswith(".py")]
+
+
+def push_base(root: Path) -> str:
+    """The branch a redesign slice is compared with: ``redesign`` (local or remote), else main."""
+    for ref in ("redesign", "origin/redesign"):
+        if _git(root, "rev-parse", "--verify", "--quiet", ref):
+            return ref
+    return "main"
+
+
+def touched_screens(changed: Sequence[str]) -> list[str]:
+    """The screens whose folder, API module or contract changed."""
+    names = {m.group(1) for path in changed for rx in SCREEN_PATHS if (m := rx.match(path))}
+    return sorted(names)
+
+
+def screen_tests(root: Path, screens: Sequence[str]) -> list[str]:
+    """The pytest files that belong to the touched screens: ``tests/**/test_*<name>*.py``."""
+    found = {
+        path.relative_to(root).as_posix()
+        for name in screens
+        for path in (root / "tests").rglob(f"test_*{name}*.py")
+    }
+    return sorted(found)
+
+
+def push_gates(root: Path, changed: Sequence[str]) -> list[Gate]:
+    py = sys.executable
+    python = [n for n in changed if n.endswith(".py")]
+    gates: list[Gate] = []
+    if python:
+        gates.append(("lint", [py, "-m", "ruff", "check", *python]))
+        gates.append(("format", [py, "-m", "ruff", "format", "--check", *python]))
+        gates.append(("types", [py, "-m", "pyright", *python]))
+    gates.append(("frontend", FRONTEND))
+    gates.append(("contract", [py, "-m", "tools.contract", "--check"]))
+    tests = ["tests/contract/web_api", "tests/integration/web_api"]
+    tests += screen_tests(root, touched_screens(changed))
+    gates.append(("tests", [py, "-m", "pytest", "-q", *PARALLEL, "-m", "not slow", *tests]))
+    trace = [py, "-m", "tools.spec_trace", "--static"]
+    for change in touched_changes(root, changed):
+        gates.append((f"trace-{change}", [*trace, "--change", change]))
+    return gates
+
+
+def touched_changes(root: Path, changed: Sequence[str]) -> list[str]:
+    """The active changes whose folder the slice changed."""
+    return [
+        c
+        for c in active_changes(root)
+        if any(n.startswith(f"openspec/changes/{c}/") for n in changed)
+    ]
 
 
 def fast_gates(changed: Sequence[str]) -> list[Gate]:
@@ -119,7 +187,7 @@ def run_gates(
 
     print("\nGate summary" + (" (fast)" if fast else ""))
     for name, ok, seconds in outcomes:
-        print(f"  {'PASS' if ok else 'FAIL'}  {name:<16} {seconds:6.1f}s")
+        print(f"  {'PASS' if ok else 'FAIL'}  {name:<22} {seconds:6.1f}s")
     if fast and not any(name == "lint" for name, _, _ in outcomes):
         print("no changed Python files: lint and format skipped")
     failed = [name for name, ok, _ in outcomes if not ok]
@@ -136,8 +204,14 @@ def run_gates(
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.gate", description=__doc__)
     parser.add_argument("--fast", action="store_true", help="changed files and quick tests only")
+    parser.add_argument("--push", action="store_true", help="the checks for a redesign slice")
     parser.add_argument("--verbose", "-v", action="store_true", help="stream every gate's output")
     args = parser.parse_args(argv)
     root = Path.cwd()
-    gates = fast_gates(changed_python_files(root)) if args.fast else default_gates(root)
-    return run_gates(gates, cwd=root, verbose=args.verbose, fast=args.fast)
+    if args.push:
+        gates = push_gates(root, changed_files(root, push_base(root)))
+    elif args.fast:
+        gates = fast_gates(changed_python_files(root))
+    else:
+        gates = default_gates(root)
+    return run_gates(gates, cwd=root, verbose=args.verbose, fast=args.fast or args.push)

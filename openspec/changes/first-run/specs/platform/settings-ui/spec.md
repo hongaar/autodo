@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: CFG-020 Setting up this computer in the new look
-With the new frontend on, an unclaimed instance SHALL be set up at `/next/setup` with the steps and rules of CFG-001 and CTR-008, except that cloud storage and updates are asked in First run for a fresh instance. A fresh setup SHALL end logged in, on First run. Using existing data SHALL end on Today.
+With the new frontend on, an unclaimed instance SHALL be set up at `/next/setup` with the steps and rules of CFG-001 and CTR-008, except that cloud storage and updates are asked in First run for a fresh instance. A fresh setup SHALL create one area, `Household` (SCP-011), which can be renamed later in Settings, and end logged in, on First run. Using existing data SHALL end on Today.
 
 #### Scenario: CFG-020.a A fresh instance
 - **GIVEN** a fresh container with an empty `/state` and the new frontend on
 - **WHEN** a user enters the token from the log, chooses to start fresh, enters the name `alex-laptop` and English, the user `alex` with a valid password, and confirms the recovery sheet
-- **THEN** the vault and the database SHALL be created, `alex` SHALL be logged in on the hello screen of First run, and `/next/setup` SHALL answer `404`
+- **THEN** the vault and the database SHALL be created with exactly one area, `Household`, `alex` SHALL be logged in on the hello screen of First run, and `/next/setup` SHALL answer `404`
 
 #### Scenario: CFG-020.b Nothing before the recovery sheet
 - **WHEN** a user stops after entering the user `alex` and the instance restarts

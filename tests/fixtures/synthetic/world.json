@@ -1,0 +1,1121 @@
+{
+  "today": "2026-12-09",
+  "user": {
+    "login": "alex",
+    "name": "Alex",
+    "email": "alex@example.com"
+  },
+  "areas": [
+    {
+      "key": "household",
+      "id": 1,
+      "name": "Household",
+      "stock": "mint"
+    },
+    {
+      "key": "business",
+      "id": 2,
+      "name": "Business",
+      "stock": "sky"
+    }
+  ],
+  "organisations": [
+    {
+      "key": "beer",
+      "name": "De Kleine Beer",
+      "area": "household"
+    },
+    {
+      "key": "bakker",
+      "name": "Bakker Dakwerken",
+      "area": null
+    },
+    {
+      "key": "vos",
+      "name": "Studio Vos",
+      "area": "business"
+    },
+    {
+      "key": "linde",
+      "name": "Tandartspraktijk Linde",
+      "area": "household"
+    },
+    {
+      "key": "smit",
+      "name": "Garage Smit",
+      "area": "household"
+    },
+    {
+      "key": "eneco",
+      "name": "Eneco",
+      "area": "household"
+    },
+    {
+      "key": "regenboog",
+      "name": "De Regenboog",
+      "area": "household"
+    }
+  ],
+  "cards": [
+    {
+      "id": "dentist",
+      "area": "household",
+      "kind": "task",
+      "title": "The dentist bill is due today",
+      "why": "Due today, €86,40. Pay it from your own bank app.",
+      "due": "2026-12-09",
+      "detailed": true,
+      "detailLabel": "Payment details",
+      "doneLabel": "I've paid it",
+      "answers": [],
+      "stamp": "paid",
+      "meta": "Bill · Household",
+      "body": "Pay it from your own bank app. I never move money. Tell me when it is done and I will match the payment.",
+      "facts": [
+        [
+          "Amount",
+          "€ 86,40"
+        ],
+        [
+          "To",
+          "Tandartspraktijk Linde"
+        ],
+        [
+          "Reference",
+          "2026-11-0412"
+        ]
+      ],
+      "steps": [
+        "Open your bank app.",
+        "Make a transfer with the details below.",
+        "Come back and tell me. I'll match the payment when it shows up."
+      ],
+      "go": null,
+      "copy": [
+        [
+          "Amount",
+          "€ 86,40"
+        ],
+        [
+          "To",
+          "Tandartspraktijk Linde"
+        ],
+        [
+          "Account",
+          "NL66 FAKE 0123 4567 89"
+        ],
+        [
+          "Reference",
+          "2026-11-0412"
+        ]
+      ],
+      "sources": [
+        {
+          "place": "papers",
+          "id": "linde",
+          "title": "Bill from Tandartspraktijk Linde, 12 Nov"
+        },
+        {
+          "place": "mail",
+          "id": "linde",
+          "title": "Their mail of 8 Dec: Reminder"
+        }
+      ]
+    },
+    {
+      "id": "daycare",
+      "area": "household",
+      "kind": "task",
+      "title": "Sign the daycare renewal",
+      "why": "Due Friday. Sign it in the parent portal.",
+      "due": "2026-12-11",
+      "detailed": true,
+      "detailLabel": "How to sign",
+      "doneLabel": "I've signed it",
+      "answers": [],
+      "stamp": "done",
+      "meta": "Contract · Household",
+      "body": "De Kleine Beer renews for 2027. Two days a week, same hours. I compared it with last year: only the dates changed.",
+      "facts": [
+        [
+          "From",
+          "1 Jan 2027"
+        ],
+        [
+          "Price",
+          "€ 9,12 per hour"
+        ],
+        [
+          "Notice",
+          "1 month"
+        ]
+      ],
+      "steps": [
+        "Open the parent portal. The link is in their mail of 2 December.",
+        "Go to Contracts, then Renewal 2027.",
+        "Sign with the code they text to your phone."
+      ],
+      "go": "https://portal.example.com/",
+      "copy": [],
+      "sources": [
+        {
+          "place": "mail",
+          "id": "beer",
+          "title": "Mail from De Kleine Beer, 2 Dec: Renewal 2027"
+        },
+        {
+          "place": "papers",
+          "id": "beer",
+          "title": "Renewal-2027.pdf"
+        }
+      ]
+    },
+    {
+      "id": "bakker",
+      "area": "business",
+      "kind": "question",
+      "title": "€240 to Bakker Dakwerken. Home or business?",
+      "why": "",
+      "due": "2026-12-18",
+      "detailed": false,
+      "detailLabel": null,
+      "doneLabel": null,
+      "answers": [
+        "Home",
+        "Business"
+      ],
+      "stamp": "noted",
+      "meta": "Payment",
+      "body": "I could not tell whether this was for the house or for the business.",
+      "facts": [
+        [
+          "Amount",
+          "€ 240,00"
+        ],
+        [
+          "Paid",
+          "7 Dec"
+        ]
+      ],
+      "steps": [],
+      "go": null,
+      "copy": [],
+      "sources": [
+        {
+          "place": "money",
+          "id": "bakker",
+          "title": "Payment of € 240,00 on 7 Dec"
+        }
+      ]
+    },
+    {
+      "id": "vos",
+      "area": "business",
+      "kind": "task",
+      "title": "Studio Vos has not paid invoice 2026-031",
+      "why": "€1.815,00, nine days late. A reminder is drafted for you to send.",
+      "due": "2026-12-14",
+      "detailed": true,
+      "detailLabel": "Read the draft",
+      "doneLabel": "I've sent it",
+      "answers": [],
+      "stamp": "done",
+      "meta": "Invoice · Business",
+      "body": "I wrote a short, friendly reminder in your tone. I never send mail. Copy it into your mail app if you like it.",
+      "facts": [
+        [
+          "Invoice",
+          "2026-031"
+        ],
+        [
+          "Amount",
+          "€ 1.815,00"
+        ],
+        [
+          "Due",
+          "30 Nov"
+        ]
+      ],
+      "steps": [
+        "Read the draft below and change what you like.",
+        "Paste it into a reply to Studio Vos in your mail app.",
+        "Send it yourself. I never send mail."
+      ],
+      "go": null,
+      "copy": [
+        [
+          "Draft",
+          "Hi Sanne, a small nudge about invoice 2026-031 (€ 1.815,00), which was due on 30 November. Could you have a look? Thanks, Alex"
+        ]
+      ],
+      "sources": [
+        {
+          "place": "papers",
+          "id": "vos",
+          "title": "Invoice 2026-031, sent 16 Nov"
+        }
+      ]
+    },
+    {
+      "id": "school",
+      "area": "household",
+      "kind": "task",
+      "title": "The school wants the trip form back",
+      "why": "By Tuesday. It's the paper form in Noor's bag.",
+      "due": "2026-12-15",
+      "detailed": false,
+      "detailLabel": null,
+      "doneLabel": "I've returned it",
+      "answers": [],
+      "stamp": "done",
+      "meta": "Form · Household",
+      "body": "A permission form for the museum trip on 17 December. It needs a signature and an emergency number.",
+      "facts": [
+        [
+          "Trip",
+          "17 Dec"
+        ],
+        [
+          "Return",
+          "by Tue 15 Dec"
+        ]
+      ],
+      "steps": [
+        "The paper form came home in Noor's bag on Monday.",
+        "Lost it? Print the PDF from the school's mail.",
+        "Sign it, add an emergency number and hand it in."
+      ],
+      "go": null,
+      "copy": [],
+      "sources": [
+        {
+          "place": "papers",
+          "id": "trip",
+          "title": "Trip-form.pdf"
+        }
+      ]
+    },
+    {
+      "id": "car",
+      "area": "household",
+      "kind": "task",
+      "title": "Book the car inspection",
+      "why": "It runs out on 14 February. Garage Smit has slots in January.",
+      "due": "2027-01-08",
+      "detailed": false,
+      "detailLabel": null,
+      "doneLabel": "I've booked it",
+      "answers": [],
+      "stamp": "done",
+      "meta": "Car · Household",
+      "body": "Last year you went to Garage Smit. They have slots in the last week of January.",
+      "facts": [
+        [
+          "Expires",
+          "14 Feb 2027"
+        ],
+        [
+          "Last",
+          "Garage Smit, € 59"
+        ]
+      ],
+      "steps": [
+        "Pick a day in the last week of January.",
+        "Book on garagesmit.example or call them.",
+        "Tell me the date and I'll put it in the outlook."
+      ],
+      "go": "https://garagesmit.example/",
+      "copy": [],
+      "sources": [
+        {
+          "place": "mail",
+          "id": "smit",
+          "title": "Mail from Garage Smit, 8 Dec"
+        }
+      ]
+    }
+  ],
+  "mail": [
+    {
+      "id": "beer",
+      "folder": "needs_you",
+      "area": "household",
+      "from": "De Kleine Beer",
+      "address": "info@dekleinebeer.example",
+      "at": "2026-12-02T09:10:00",
+      "subject": "Renewal 2027",
+      "short": "The daycare contract for 2027 is ready to sign. Same days and hours, only the dates changed.",
+      "card": "daycare",
+      "attachments": [
+        {
+          "name": "Renewal-2027.pdf",
+          "paper": "beer"
+        }
+      ],
+      "where": "Household, Daycare",
+      "why": "It is from De Kleine Beer and has a contract attached.",
+      "body": [
+        "Dear parents,",
+        "The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.",
+        "Kind regards, Team De Kleine Beer"
+      ]
+    },
+    {
+      "id": "linde",
+      "folder": "needs_you",
+      "area": "household",
+      "from": "Tandartspraktijk Linde",
+      "address": "balie@linde.example",
+      "at": "2026-12-08T17:20:00",
+      "subject": "Reminder: bill of 12 November",
+      "short": "A reminder for the bill of € 86,40. It is due today.",
+      "card": "dentist",
+      "attachments": [
+        {
+          "name": "Bill-2026-1187.pdf",
+          "paper": "linde"
+        }
+      ],
+      "where": "Household, Health",
+      "why": "It is a bill from a care provider.",
+      "body": [
+        "Dear Alex,",
+        "Our records show that the bill of 12 November is still open. Could you pay it this week? If you already did, you can ignore this message.",
+        "Tandartspraktijk Linde"
+      ]
+    },
+    {
+      "id": "vos",
+      "folder": "needs_you",
+      "area": "business",
+      "from": "Studio Vos",
+      "address": "sanne@studiovos.example",
+      "at": "2026-12-07T10:02:00",
+      "subject": "Question about invoice 2026-031",
+      "short": "They ask whether the hours for November can be split over two projects.",
+      "card": "vos",
+      "attachments": [],
+      "where": "Business, Clients, Studio Vos",
+      "why": "It is a question from a client, so it stays with you.",
+      "body": [
+        "Hi Alex,",
+        "For our own books: can you split the November hours over the website and the campaign? Two lines on the invoice is enough.",
+        "Thanks, Sanne"
+      ]
+    },
+    {
+      "id": "regenboog",
+      "folder": "for_reading",
+      "area": "household",
+      "from": "De Regenboog",
+      "address": "groep5@regenboog.example",
+      "at": "2026-12-08T15:00:00",
+      "subject": "Weekly letter, group 5",
+      "short": "The weekly letter. The museum trip is on 17 December, and Friday is a short day.",
+      "card": null,
+      "attachments": [],
+      "where": "Household, School",
+      "why": "Weekly letters go to For reading.",
+      "body": [
+        "Dear parents,",
+        "Next week group 5 visits the museum. The form went out in a separate mail. On Friday the children are free from 12:00.",
+        "Team group 5"
+      ]
+    },
+    {
+      "id": "plein",
+      "folder": "for_reading",
+      "area": "business",
+      "from": "Ondernemersdesk",
+      "address": "nieuws@ondernemersdesk.example",
+      "at": "2026-12-04T08:00:00",
+      "subject": "News for the self-employed",
+      "short": "A reminder that the VAT return for the fourth quarter is due on 31 January.",
+      "card": null,
+      "attachments": [],
+      "where": "Business",
+      "why": "A newsletter, nothing to do.",
+      "body": [
+        "The fourth quarter ends soon. File your VAT return before 31 January. Also in this edition: what changes for the self-employed in 2027."
+      ]
+    },
+    {
+      "id": "eneco",
+      "folder": "put_away",
+      "area": "household",
+      "from": "Eneco",
+      "address": "noreply@eneco.example",
+      "at": "2026-12-08T16:02:00",
+      "subject": "Your bill for November",
+      "short": "The bill for November, € 142,10. It was paid by direct debit.",
+      "card": null,
+      "attachments": [
+        {
+          "name": "Eneco-2026-11.pdf",
+          "paper": "eneco"
+        }
+      ],
+      "where": "Household, Energy",
+      "why": "The bill is matched to the direct debit of 8 December.",
+      "body": [
+        "Your bill for November is ready. The amount of € 142,10 will be collected around 8 December."
+      ]
+    },
+    {
+      "id": "smit",
+      "folder": "put_away",
+      "area": "household",
+      "from": "Garage Smit",
+      "address": "werkplaats@garagesmit.example",
+      "at": "2026-12-08T11:05:00",
+      "subject": "Free slots in January",
+      "short": "They have free slots for the car inspection in January.",
+      "card": null,
+      "attachments": [],
+      "where": "Household, Car",
+      "why": "I kept it for the inspection on 14 February.",
+      "body": [
+        "We still have free slots in the second and third week of January. Call or reply to book."
+      ]
+    },
+    {
+      "id": "kantoor",
+      "folder": "put_away",
+      "area": "business",
+      "from": "Kantoorhal",
+      "address": "orders@kantoorhal.example",
+      "at": "2026-12-08T14:30:00",
+      "subject": "Order 48213",
+      "short": "Order confirmation, € 64,90. The receipt is filed under Costs.",
+      "card": null,
+      "attachments": [
+        {
+          "name": "Receipt-48213.pdf",
+          "paper": "kantoor"
+        }
+      ],
+      "where": "Business, Costs",
+      "why": "The receipt is matched to the card payment.",
+      "body": [
+        "Thank you for your order 48213. Your receipt is attached."
+      ]
+    }
+  ],
+  "papers": [
+    {
+      "id": "trip",
+      "area": "household",
+      "folder": "School",
+      "sub": "De Regenboog",
+      "year": "2026",
+      "fresh": true,
+      "title": "De Regenboog, trip form",
+      "day": "2026-12-09",
+      "facts": [
+        [
+          "Who",
+          "De Regenboog, group 5"
+        ],
+        [
+          "Trip",
+          "17 Dec 2026"
+        ],
+        [
+          "Return by",
+          "15 Dec 2026"
+        ]
+      ],
+      "links": [
+        {
+          "place": "mail",
+          "id": "regenboog",
+          "title": "Mail from De Regenboog, 8 Dec"
+        }
+      ],
+      "card": "school",
+      "where": "Household, School",
+      "why": "It came with the mail about the museum trip."
+    },
+    {
+      "id": "eneco",
+      "area": "household",
+      "folder": "Bills",
+      "sub": "Energy",
+      "year": "2026",
+      "fresh": true,
+      "title": "Eneco, bill for November",
+      "day": "2026-12-08",
+      "facts": [
+        [
+          "Who",
+          "Eneco"
+        ],
+        [
+          "Amount",
+          "€ 142,10"
+        ],
+        [
+          "Dated",
+          "1 Dec 2026"
+        ],
+        [
+          "Paid",
+          "8 Dec, direct debit"
+        ]
+      ],
+      "links": [
+        {
+          "place": "mail",
+          "id": "eneco",
+          "title": "Mail from Eneco, 8 Dec"
+        },
+        {
+          "place": "money",
+          "id": "eneco",
+          "title": "Direct debit of € 142,10 on 8 Dec"
+        }
+      ],
+      "card": null,
+      "where": "Household, Bills, Energy",
+      "why": "It is matched to the direct debit, so there is nothing to do."
+    },
+    {
+      "id": "kantoor",
+      "area": "business",
+      "folder": "Receipts",
+      "sub": "Costs",
+      "year": "2026",
+      "fresh": true,
+      "title": "Kantoorhal, receipt 48213",
+      "day": "2026-12-08",
+      "facts": [
+        [
+          "Who",
+          "Kantoorhal"
+        ],
+        [
+          "Amount",
+          "€ 64,90"
+        ],
+        [
+          "Of which VAT",
+          "€ 11,26"
+        ],
+        [
+          "Dated",
+          "8 Dec 2026"
+        ]
+      ],
+      "links": [
+        {
+          "place": "mail",
+          "id": "kantoor",
+          "title": "Mail from Kantoorhal, 8 Dec"
+        },
+        {
+          "place": "money",
+          "id": "kantoor",
+          "title": "Card payment of € 64,90 on 8 Dec"
+        }
+      ],
+      "card": null,
+      "where": "Business, Receipts, Costs",
+      "why": "It is matched to the card payment."
+    },
+    {
+      "id": "linde",
+      "area": "household",
+      "folder": "Bills",
+      "sub": "Health",
+      "year": "2026",
+      "fresh": false,
+      "title": "Tandartspraktijk Linde, bill 2026-1187",
+      "day": "2026-11-12",
+      "facts": [
+        [
+          "Who",
+          "Tandartspraktijk Linde"
+        ],
+        [
+          "Amount",
+          "€ 86,40"
+        ],
+        [
+          "Dated",
+          "12 Nov 2026"
+        ],
+        [
+          "Due",
+          "9 Dec 2026"
+        ]
+      ],
+      "links": [
+        {
+          "place": "mail",
+          "id": "linde",
+          "title": "Mail from Tandartspraktijk Linde, 8 Dec"
+        }
+      ],
+      "card": "dentist",
+      "where": "Household, Bills, Health",
+      "why": "It is not paid yet, so it has a card on Today."
+    },
+    {
+      "id": "beer",
+      "area": "household",
+      "folder": "Contracts",
+      "sub": "Daycare",
+      "year": "2026",
+      "fresh": false,
+      "title": "De Kleine Beer, renewal 2027",
+      "day": "2026-12-02",
+      "facts": [
+        [
+          "Who",
+          "De Kleine Beer"
+        ],
+        [
+          "From",
+          "1 Jan 2027"
+        ],
+        [
+          "Price",
+          "€ 9,12 per hour"
+        ],
+        [
+          "Notice",
+          "1 month"
+        ]
+      ],
+      "links": [
+        {
+          "place": "mail",
+          "id": "beer",
+          "title": "Mail from De Kleine Beer, 2 Dec"
+        }
+      ],
+      "card": "daycare",
+      "where": "Household, Contracts, Daycare",
+      "why": "It replaces the contract for 2026 once it is signed."
+    },
+    {
+      "id": "vos",
+      "area": "business",
+      "folder": "Invoices",
+      "sub": "Studio Vos",
+      "year": "2026",
+      "fresh": false,
+      "title": "Invoice 2026-029 to Studio Vos",
+      "day": "2026-11-18",
+      "facts": [
+        [
+          "To",
+          "Studio Vos"
+        ],
+        [
+          "Amount",
+          "€ 1.210,00"
+        ],
+        [
+          "Of which VAT",
+          "€ 210,00"
+        ],
+        [
+          "Paid",
+          "9 Dec 2026"
+        ]
+      ],
+      "links": [
+        {
+          "place": "money",
+          "id": "vos",
+          "title": "Payment of € 1.210,00 on 9 Dec"
+        }
+      ],
+      "card": null,
+      "where": "Business, Invoices",
+      "why": "It is paid, so it is closed."
+    },
+    {
+      "id": "tax24",
+      "area": "household",
+      "folder": "Tax",
+      "sub": "Income tax",
+      "year": "2025",
+      "fresh": false,
+      "title": "Income tax assessment 2024",
+      "day": "2025-06-20",
+      "facts": [
+        [
+          "Who",
+          "Tax office"
+        ],
+        [
+          "Amount",
+          "€ 312,00 back"
+        ],
+        [
+          "Year",
+          "2024"
+        ]
+      ],
+      "links": [],
+      "card": null,
+      "where": "Household, Tax",
+      "why": "Final, nothing to do."
+    }
+  ],
+  "folders": [
+    {
+      "name": "Bills",
+      "subs": [
+        "Energy",
+        "Health",
+        "Telecom",
+        "Local taxes"
+      ],
+      "counts": {
+        "2025": [
+          44,
+          9
+        ],
+        "2026": [
+          41,
+          7
+        ],
+        "older": [
+          96,
+          12
+        ]
+      }
+    },
+    {
+      "name": "Receipts",
+      "subs": [
+        "Costs",
+        "Travel",
+        "Home"
+      ],
+      "counts": {
+        "2025": [
+          19,
+          81
+        ],
+        "2026": [
+          23,
+          73
+        ],
+        "older": [
+          30,
+          140
+        ]
+      }
+    },
+    {
+      "name": "Contracts",
+      "subs": [
+        "Daycare",
+        "Work",
+        "Housing"
+      ],
+      "counts": {
+        "2025": [
+          3,
+          1
+        ],
+        "2026": [
+          4,
+          2
+        ],
+        "older": [
+          9,
+          3
+        ]
+      }
+    },
+    {
+      "name": "Invoices",
+      "subs": [
+        "Studio Vos",
+        "Bakker Dakwerken",
+        "Other clients"
+      ],
+      "counts": {
+        "2025": [
+          0,
+          34
+        ],
+        "2026": [
+          0,
+          29
+        ],
+        "older": [
+          0,
+          61
+        ]
+      }
+    },
+    {
+      "name": "Tax",
+      "subs": [
+        "VAT",
+        "Income tax"
+      ],
+      "counts": {
+        "2025": [
+          4,
+          6
+        ],
+        "2026": [
+          3,
+          6
+        ],
+        "older": [
+          11,
+          14
+        ]
+      }
+    },
+    {
+      "name": "School",
+      "subs": [
+        "De Regenboog",
+        "Swimming lessons"
+      ],
+      "counts": {
+        "2025": [
+          12,
+          0
+        ],
+        "2026": [
+          17,
+          0
+        ],
+        "older": [
+          5,
+          0
+        ]
+      }
+    }
+  ],
+  "accounts": [
+    {
+      "id": "cur",
+      "area": "household",
+      "name": "Current account",
+      "last4": "4821",
+      "balance": 341218
+    },
+    {
+      "id": "sav",
+      "area": "household",
+      "name": "Savings",
+      "last4": "0937",
+      "balance": 2150000
+    },
+    {
+      "id": "biz",
+      "area": "business",
+      "name": "Business account",
+      "last4": "7702",
+      "balance": 791402
+    },
+    {
+      "id": "tax",
+      "area": "business",
+      "name": "Tax savings",
+      "last4": "7710",
+      "balance": 128400
+    }
+  ],
+  "payments": [
+    {
+      "id": "vos",
+      "area": "business",
+      "account": "biz",
+      "who": "Studio Vos",
+      "day": "2026-12-09",
+      "amount": 121000,
+      "state": "matched",
+      "matched": "Invoice 2026-029",
+      "says": "Invoice 2026-029",
+      "paper": "vos",
+      "card": null,
+      "where": "Business, Income, Studio Vos",
+      "why": "Same amount, and they put the invoice number in the description."
+    },
+    {
+      "id": "eneco",
+      "area": "household",
+      "account": "cur",
+      "who": "Eneco",
+      "day": "2026-12-08",
+      "amount": -14210,
+      "state": "matched",
+      "matched": "Bill for November",
+      "says": "Direct debit, customer 55 20 183",
+      "paper": "eneco",
+      "card": null,
+      "where": "Household, Energy",
+      "why": "Same amount, and the bill said it would be collected around this date."
+    },
+    {
+      "id": "kantoor",
+      "area": "business",
+      "account": "biz",
+      "who": "Kantoorhal",
+      "day": "2026-12-08",
+      "amount": -6490,
+      "state": "matched",
+      "matched": "Receipt 48213",
+      "says": "Card payment, order 48213",
+      "paper": "kantoor",
+      "card": null,
+      "where": "Business, Costs, Office",
+      "why": "Receipt 48213 from the order confirmation. Same amount, same day."
+    },
+    {
+      "id": "bakker",
+      "area": null,
+      "account": "cur",
+      "who": "Bakker Dakwerken",
+      "day": "2026-12-07",
+      "amount": -24000,
+      "state": "needs_you",
+      "matched": null,
+      "says": "Gutter repair, invoice 1182",
+      "paper": null,
+      "card": "bakker",
+      "where": "Not put anywhere yet",
+      "why": "It waits for your answer on Today."
+    },
+    {
+      "id": "groen",
+      "area": "household",
+      "account": "cur",
+      "who": "Supermarkt Groen",
+      "day": "2026-12-07",
+      "amount": -5812,
+      "state": "no_paper",
+      "matched": null,
+      "says": "Card payment",
+      "paper": null,
+      "card": null,
+      "where": "Household, Groceries",
+      "why": "Groceries do not need a receipt."
+    },
+    {
+      "id": "salary",
+      "area": "household",
+      "account": "cur",
+      "who": "Noord Onderwijs",
+      "day": "2026-11-25",
+      "amount": 295000,
+      "state": "matched",
+      "matched": "Salary November",
+      "says": "Salary 11-2026",
+      "paper": null,
+      "card": null,
+      "where": "Household, Income, Salary",
+      "why": "The payslip for November. Same net amount."
+    }
+  ],
+  "receipt": [
+    {
+      "id": "trip-mail",
+      "at": "2026-12-09T11:42:00",
+      "place": "mail",
+      "area": "household",
+      "count": 1,
+      "text": "Filed the mail from De Regenboog about the museum trip, and made a card for the form.",
+      "members": [],
+      "undo": "can",
+      "stamp": "filed"
+    },
+    {
+      "id": "trip-pdf",
+      "at": "2026-12-09T11:42:00",
+      "place": "papers",
+      "area": "household",
+      "count": 1,
+      "text": "Filed Trip-form.pdf under School.",
+      "members": [],
+      "undo": "can",
+      "stamp": "filed"
+    },
+    {
+      "id": "vos-match",
+      "at": "2026-12-09T10:15:00",
+      "place": "money",
+      "area": "business",
+      "count": 1,
+      "text": "Matched € 1.210,00 from Studio Vos to invoice 2026-029.",
+      "members": [],
+      "undo": "can",
+      "stamp": "done"
+    },
+    {
+      "id": "news",
+      "at": "2026-12-09T08:05:00",
+      "place": "mail",
+      "area": "household",
+      "count": 14,
+      "text": "Put 14 newsletters and notifications under For reading.",
+      "members": [
+        "NS: Your travel summary for November",
+        "Gemeente: Newsletter December",
+        "LinkedIn: 3 notifications"
+      ],
+      "undo": "can",
+      "stamp": "put_away"
+    },
+    {
+      "id": "backup",
+      "at": "2026-12-09T03:00:00",
+      "place": null,
+      "area": null,
+      "count": 1,
+      "text": "Made the nightly backup.",
+      "members": [],
+      "undo": "never",
+      "stamp": null
+    },
+    {
+      "id": "eneco-bill",
+      "at": "2026-12-08T16:02:00",
+      "place": "papers",
+      "area": "household",
+      "count": 1,
+      "text": "Filed the Eneco bill for November under Energy.",
+      "members": [],
+      "undo": "can",
+      "stamp": "filed"
+    },
+    {
+      "id": "eneco-match",
+      "at": "2026-12-08T16:02:00",
+      "place": "money",
+      "area": "household",
+      "count": 1,
+      "text": "Matched the Eneco direct debit of € 142,10 to that bill.",
+      "members": [],
+      "undo": "can",
+      "stamp": "done"
+    },
+    {
+      "id": "orders",
+      "at": "2026-12-08T14:30:00",
+      "place": "mail",
+      "area": "business",
+      "count": 5,
+      "text": "Filed 5 order confirmations with their receipts.",
+      "members": [
+        "Kantoorhal: Order 48213",
+        "Drukwerkdeal: Your order is on its way",
+        "Transip: Invoice December"
+      ],
+      "undo": "can",
+      "stamp": "filed"
+    }
+  ]
+}

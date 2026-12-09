@@ -1,0 +1,29 @@
+.stamp {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 2px solid var(--stamp);
+  background: var(--sheet);
+  border-radius: 6px;
+  color: var(--stamp);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+
+.landing {
+  animation: land var(--slow) var(--ease) both;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-6deg) scale(1);
+  }
+}

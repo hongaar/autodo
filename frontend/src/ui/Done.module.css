@@ -1,0 +1,31 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius-sheet);
+  animation: unfold var(--slow) var(--ease) both;
+}
+
+.text {
+  flex: 1;
+}
+
+.undo {
+  min-height: var(--control);
+  background: none;
+  border: none;
+  font-family: var(--display);
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

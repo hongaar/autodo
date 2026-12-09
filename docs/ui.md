@@ -334,6 +334,56 @@ Adding an icon: copy the SVG from `lucide-static` into `styles/icons/`, then run
 `uv run python -m tools.ui_build`. The same command rebuilds the CSS after any template or style change; the
 `ui-assets` gate fails when you forget.
 
+## The new app (`/next/`)
+The redesigned app (ADR 0018) is a React app in `frontend/`, served at `/next/` with its JSON API at `/api/`
+when the instance runs with `AUTODO_NEXT_UI=1` (the dev stack sets it). The pages above are the Back office;
+the new app reaches it only through your menu.
+
+**Navigation.** Four places: Today (the house), Mail, Papers and Money. On a phone they are the bottom bar with
+the find field; from 900px wide they are the blue rail, with the find field on top of the page. Your menu (the
+avatar, or your name at the foot of the rail) holds Back office and Log out. Areas are a flat list: from a second
+area on, the area switch shows the area in view and offers All areas and each area. The page's paper takes the
+area's stock (mint, sky, butter or lilac; pink for All areas), every list is narrowed to it, and the choice is
+remembered. In All areas each card and row has its area's left edge, named for screen readers. Things open in a
+full sheet on a phone and a side sheet on a wide screen; Escape closes it and focus returns.
+
+**Design rules.**
+1. Colour, type and spacing come from the tokens in `frontend/src/ui/tokens.css` only: ink on paper, the
+   highlighter for the one thing to do, the stamp for what can't wait. Night shift turns paper into deep ink.
+2. Fraunces for headlines and titles, DM Mono for labels and amounts, both served by the instance.
+3. One yellow (primary) button per sheet. Undo is a done line under the card, not a dialog.
+4. Every screen works with the keyboard, and respects reduced motion.
+5. No spec IDs or code names on screen.
+
+**Components** live in `frontend/src/ui/` and are shown in every state, on every stock, light and night, at
+`/next/gallery` (axe runs on it). Use them instead of new styles:
+
+| Component | Use |
+|---|---|
+| `Sheet`, `Card` | The page's sheet; a card or row, with its area's edge in All areas |
+| `Button`, `OpenLink` | Yellow (does it), ink (goes on), quiet (the rest); a link that opens a thing |
+| `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
+| `FilterRow`, `Tag` | Pills to narrow a list (arrow keys move, one can be cleared); a plain tag |
+| `Headline`, `Title`, `Label`, `Prose` | Type by role |
+| `Opened` | A thing opened: full screen on a phone, side sheet on a wide screen |
+| `DoneLine` | What was done, with Undo |
+| `FindField` | The find field, scoped to the place it sits in |
+
+**Adding a screen.** A screen is one folder, and nothing else needs editing:
+- `frontend/src/screens/<name>/route.tsx` (its path and place), the screen's components and tests,
+  `texts/en.json`, and `mock.ts` with mock answers drawn from the synthetic world (`frontend/src/world/`).
+- `src/autodo/adapters/web/api/contracts/<name>.py` with its pydantic models and `ENDPOINTS`, then
+  `uv run python -m tools.contract` writes `frontend/src/screens/<name>/contract.ts`. Don't edit that file.
+- `src/autodo/adapters/web/api/<name>.py` with a `router`; lists take the `AreaFilter` dependency and every item
+  carries its `area`. Errors answer `{"error": {"code", "fields"}}`.
+- A part in `tools/world/parts/<name>.py` if the dev seed should hold the screen's data.
+
+**Working on it.** `cd frontend && npm ci` once. `VITE_MOCK=1 npm run dev` serves the app on mock answers;
+`uv run python -m tools.world serve` runs a throwaway instance seeded with the synthetic world (log in as
+`alex`). `npm run check` and `npm test` are the inner loop; `uv run python -m tools.gate --push` runs a slice's
+push checks. Component tests use Vitest and Testing Library, find elements by role and text, and are tagged
+with `spec(["UIX-026.a"], "name", ...)`.
+
 ## Help texts
 Every setting has an entry in `ui.HELP`: a title, a one-line hint, an "Explain more" paragraph, the page and
 anchor that hold it, and quick-jump keywords. A setting without one fails UIX-004.

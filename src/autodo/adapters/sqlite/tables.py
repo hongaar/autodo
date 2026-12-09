@@ -46,6 +46,7 @@ app_user = Table(
     Column("theme_at", Text),
     Column("theme_by", Text),
     Column("last_seen_version", Text),
+    Column("area_id", Integer),
     sqlite_strict=True,
 )
 
@@ -230,6 +231,7 @@ scope = Table(
     Column("created_at", Text, nullable=False),
     Column("created_by", Text, nullable=False),
     Column("instance_id", Text, nullable=False),
+    Column("stock", Text),
     sqlite_strict=True,
 )
 Index("ux_scope_name_key", scope.c.name_key, unique=True)
