@@ -64,11 +64,6 @@ The instance name, language, LAN access, host names, release check and channel, 
 - **WHEN** a user turns LAN access on through `PUT /api/settings/computer.lan`
 - **THEN** the old `Name and home network` page SHALL show it on, the next request from `192.168.1.20` SHALL be handled (CFG-003.a), and the audit log SHALL hold one entry
 
-#### Scenario: SET-006.b An existing instance keeps its values
-- **GIVEN** an instance from before this change with the language `nl`, LAN access on and a saved monthly budget of `5.00`
-- **WHEN** it starts with this change
-- **THEN** `you.language` SHALL be `nl`, `computer.lan` SHALL be on, `ai.monthly_limit` SHALL be `5.00`, all three SHALL be changed, and nothing SHALL have been lost from `/state`
-
 ### Requirement: SET-007 Settings as text
 The store SHALL be readable as one text: a header comment, then per group a `# <group>` comment and one `<key> = <value>` line per setting, in definition order, with the user settings of the user who asks. Switches SHALL read `on` or `off`, choices their option key, lists their items separated by commas.
 

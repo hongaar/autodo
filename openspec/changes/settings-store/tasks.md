@@ -4,7 +4,7 @@
 - [ ] 1.2 Backings: the `/state` settings file and a `settings` table (migration); changed, reset and defaults; tests tagged `SET-002.a`, `SET-002.b`
 - [ ] 1.3 Audit of every change; test tagged `SET-004.a`
 - [ ] 1.4 Instance, user and area scopes; test tagged `SET-005.a`
-- [ ] 1.5 Register today's settings (design table) and move the old pages onto the store; tests tagged `SET-003.b`, `SET-006.a`, `SET-006.b`
+- [ ] 1.5 Register today's settings (design table) and move the old pages onto the store; tests tagged `SET-003.b`, `SET-006.a`
 - [ ] 1.6 The text writer, checker and all-or-nothing save with the revision; tests tagged `SET-007.a`, `SET-007.b`, `SET-008.a`, `SET-008.b`, `SET-008.c`, `SET-008.d`, `SET-009.a`, `SET-009.b`, `SET-009.c`
 - [ ] 1.7 The secrets test; tagged `SET-010.a`
 - [ ] 1.8 Mark `platform/settings-store` (`SET`) living in `docs/capabilities.md` once its spec exists

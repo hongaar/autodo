@@ -12,6 +12,8 @@ page and the setup in the new look to this slice.
   use existing data, name of this computer and language, your login, the recovery sheet) move to the new
   frontend with the rules of CFG-001 and CTR-008 unchanged. Using existing data still ends on Today, without
   First run.
+- **One area to start with**: a fresh instance gets exactly one area, `Household`, renamable later in Settings.
+  First run asks nothing about areas; areas are a flat list (owner's decision, 2026-12-09).
 - **The login page in the new look**, with the rules of USR-004 and USR-005 unchanged.
 - **First run**, after setting up a fresh instance, for the person who set it up: a hello screen, then one
   question per screen, then the first report. Progress is one dash per question on a phone and a list of steps in the blue
