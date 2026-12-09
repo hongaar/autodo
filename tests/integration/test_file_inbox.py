@@ -166,7 +166,7 @@ def test_no_sweep_without_a_default_scope(i: Inboxed) -> None:
     before = len(i.proton.calls())
     status, message = i.sweep()
     assert status is JobStatus.SKIPPED
-    assert "choose a default scope on the File inbox page" in message
+    assert "choose a default area on the File inbox page" in message
     assert len(i.proton.calls()) == before
     assert i.instance.inbox.files() == []
 

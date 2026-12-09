@@ -118,7 +118,7 @@ def test_keyboard_only(ui_live: tuple[str, Site, Ids], browser: Browser) -> None
     url, _, ids = ui_live
     context = new_context(browser)
     page = log_in(context, url)
-    for path in ("/", "/settings", f"/scopes/{ids.household}"):
+    for path in ("/", "/settings", f"/areas/{ids.household}"):
         page.goto(f"{url}{path}")
         page.keyboard.press("Tab")
         focused = page.evaluate("document.activeElement.className")
@@ -361,7 +361,7 @@ def test_jumping_to_a_scope(ui_live: tuple[str, Site, Ids], browser: Browser) ->
     page.keyboard.press("ArrowDown")
     page.keyboard.press("ArrowUp")
     page.keyboard.press("Enter")
-    expect(page).to_have_url(f"{url}/scopes/{ids.household}")
+    expect(page).to_have_url(f"{url}/areas/{ids.household}")
     expect(page.locator("h1")).to_have_text("Household")
     page.locator("body").press("/")
     expect(box).to_be_focused()

@@ -57,7 +57,7 @@ def test_changes_are_refused_on_a_reader(p: Pair) -> None:
     before = (titles(p.sam), [u.name for u in p.sam.users()], p.sam.vault.header_bytes())
     attempts = [
         ("/todos", {"scope_id": str(scope.id), "title": "synthetic refused todo"}),
-        (f"/scopes/{scope.id}/settings", {"name": "Renamed"}),
+        (f"/areas/{scope.id}/settings", {"name": "Renamed"}),
         ("/users", {"username": "kim", "password": PASSWORD, "password2": PASSWORD}),
         ("/settings/recovery-key", {}),
     ]

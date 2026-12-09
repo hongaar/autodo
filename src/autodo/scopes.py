@@ -74,11 +74,11 @@ WORKLOADS: tuple[Workload, ...] = (
 
 
 NOT_EMPTY: dict[tuple[str, str], str] = {
-    ("one", "one"): "{name} has 1 child scope and 1 item; move or remove them first",
-    ("one", "other"): "{name} has 1 child scope and {items} items; move or remove them first",
-    ("other", "one"): "{name} has {children} child scopes and 1 item; move or remove them first",
+    ("one", "one"): "{name} has 1 area inside it and 1 item; move or remove them first",
+    ("one", "other"): "{name} has 1 area inside it and {items} items; move or remove them first",
+    ("other", "one"): "{name} has {children} areas inside it and 1 item; move or remove them first",
     ("other", "other"): (
-        "{name} has {children} child scopes and {items} items; move or remove them first"
+        "{name} has {children} areas inside it and {items} items; move or remove them first"
     ),
 }
 """Why a scope can't be removed, one sentence per form, so each has its own Dutch text (#157)."""
@@ -159,7 +159,7 @@ class ScopeService:
         with self._session() as session:
             found = session.get_scope(scope_id)
         if found is None:
-            raise ActionRefused("there is no such scope")
+            raise ActionRefused("there is no such area")
         return found
 
     def _names(self) -> dict[int, str]:
@@ -712,7 +712,7 @@ class ScopeService:
             call_ids=(p.call_id,),
         )
         if done.action_id is None:
-            raise ActionRefused("memory.change is off in this scope")
+            raise ActionRefused("memory.change is off in this area")
         with self._session() as session:
             session.set_proposal_action(p.id, done.action_id)
         return done.action_id
@@ -840,7 +840,7 @@ class ScopeService:
         session: SqliteSession = call.session
         found = session.get_scope(call.scope_id)
         if found is None:
-            raise ActionRefused("there is no such scope")
+            raise ActionRefused("there is no such area")
         try:
             text = tree.check_charter(str(call.inputs["text"]))
         except tree.ScopeRejected as exc:

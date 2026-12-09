@@ -32,7 +32,7 @@
     <label class="field-x"><span class="label-text">{{ t("mail.category") }}</span><select name="category" class="select w-48">{% for c in categories %}<option value="{{ c }}"{% if tr and tr.category == c %} selected{% endif %}>{{ category_label(c) }}</option>{% endfor %}</select></label>
     <button type="submit" class="btn btn-sm">{{ t("mail_item.set_category") }}</button>
   </form>
-  {% if v.scope_id %}<p class="m-0"><a href="/scopes/{{ v.scope_id }}/tuning#mail.triage" data-testid="tuning-link">{{ ui.icon("funnel") }}{{ t("tuning.mail_link") }}</a></p>{% endif %}
+  {% if v.scope_id %}<p class="m-0"><a href="/areas/{{ v.scope_id }}/tuning#mail.triage" data-testid="tuning-link">{{ ui.icon("funnel") }}{{ t("tuning.mail_link") }}</a></p>{% endif %}
   {% if v.pending %}
   <h3 class="label-text m-0">{{ t("mail_item.waiting") }}</h3>
   <ul class="rows proposals">

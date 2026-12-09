@@ -114,7 +114,7 @@ def test_the_panel_in_a_browser(
         answer("Found 2 items"),
     )
     connect(site)
-    page.goto(f"{url}/scopes/{household.id}")
+    page.goto(f"{url}/areas/{household.id}")
     loaded = page.evaluate("performance.timeOrigin")
     panel = open_panel(page)
     expect(panel.get_by_role("button", name="Area: Household")).to_be_visible()
@@ -154,7 +154,7 @@ def test_the_panel_stays_open_across_pages(
     expect(page).to_have_url(f"{url}/conversations/{conversation}")
     assert page.get_by_role("complementary", name="Chat").count() == 0
     page.get_by_role("navigation", name="Main").get_by_role("link", name="Areas").click()
-    expect(page).to_have_url(f"{url}/scopes")
+    expect(page).to_have_url(f"{url}/areas")
     page.get_by_test_id("chat-button").click()
     panel = page.get_by_role("complementary", name="Chat")
     expect(panel.locator("[data-chat-messages] [data-message]")).to_have_count(2)
@@ -243,7 +243,7 @@ def test_enter_and_shift_enter(
     household = site.instance.scopes.add_scope("alex", "Household", None)
     fakes.model("local-a", answer("Noted"))
     connect(site)
-    page.goto(f"{url}/scopes/{household.id}")
+    page.goto(f"{url}/areas/{household.id}")
     panel = open_panel(page)
     box = panel.get_by_label("Message")
     box.press_sequentially("line one")
@@ -263,7 +263,7 @@ def test_send_again_in_the_panel(
     url, site, fakes = assistant_live
     page = log_in(context, url)
     household = site.instance.scopes.add_scope("alex", "Household", None)
-    page.goto(f"{url}/scopes/{household.id}")
+    page.goto(f"{url}/areas/{household.id}")
     panel = open_panel(page)
     panel.get_by_label("Message").fill("Hello?")
     panel.get_by_role("button", name="Send").click()

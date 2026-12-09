@@ -351,12 +351,12 @@ class SearchService:
         if row.kind is EntryKind.CONVERSATION:
             return f"/conversations/{row.item_id}"
         if row.kind is EntryKind.EPISODE:
-            return f"/scopes/{row.scope_id}/memory#episode-{-row.item_id}"
+            return f"/areas/{row.scope_id}/memory#episode-{-row.item_id}"
         if row.subject_id is not None:
             return f"/subjects/{row.subject_id}"
         if row.kind is EntryKind.DEADLINE:
             return "/deadlines"
-        return f"/scopes/{row.scope_id}/memory"
+        return f"/areas/{row.scope_id}/memory"
 
     # ── vectors (SRH-009) ───────────────────────────────────────────────────
     def embeds(self) -> bool:

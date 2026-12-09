@@ -74,14 +74,14 @@
       {{ ui.brand() }}
       {% set path = request.url.path %}
       {% set ns = namespace(top=none) %}
-      {% for id, name in viewer.top_scopes %}{% if path == "/scopes/" ~ id or path.startswith("/scopes/" ~ id ~ "/") %}{% set ns.top = id %}{% endif %}{% endfor %}
+      {% for id, name in viewer.top_scopes %}{% if path == "/areas/" ~ id or path.startswith("/areas/" ~ id ~ "/") %}{% set ns.top = id %}{% endif %}{% endfor %}
       {% macro nav_link(link) %}<a class="nav-link" href="{{ link.href }}" data-nav="{{ link.key }}"{% if place.sidebar == link.key %} aria-current="page"{% endif %}>{{ ui.icon(link.icon) }}{{ link.label }}{% if link.key == "proposals" and viewer.waiting %}<span class="nav-count" aria-label="{{ tn('base.waiting', viewer.waiting) }}">{{ viewer.waiting }}</span>{% endif %}</a>{% endmacro %}
       {% for link in SIDEBAR %}{{ nav_link(link) }}{% endfor %}
       <h2 class="nav-heading">{{ t("base.your_things") }}</h2>
       {% for link in THINGS %}{{ nav_link(link) }}{% endfor %}
       <h2 class="nav-heading"><a href="{{ AREAS.href }}" data-nav="{{ AREAS.key }}"{% if place.sidebar == "scopes" and ns.top is none %} aria-current="page"{% endif %}>{{ AREAS.label }}</a></h2>
-      {% for id, name in viewer.top_scopes %}<a class="nav-link" href="/scopes/{{ id }}" data-scope="{{ name }}"{% if ns.top == id %} aria-current="page"{% endif %}>{{ ui.icon("layers") }}{{ name }}</a>{% endfor %}
-      <a class="nav-link nav-quiet" href="/scopes#new-scope" data-nav="new-area">{{ ui.icon("plus") }}{{ t("base.new_area") }}</a>
+      {% for id, name in viewer.top_scopes %}<a class="nav-link" href="/areas/{{ id }}" data-scope="{{ name }}"{% if ns.top == id %} aria-current="page"{% endif %}>{{ ui.icon("layers") }}{{ name }}</a>{% endfor %}
+      <a class="nav-link nav-quiet" href="/areas#new-scope" data-nav="new-area">{{ ui.icon("plus") }}{{ t("base.new_area") }}</a>
       <div class="grow"></div>
       {{ nav_link(ASSISTANT) }}
       {{ nav_link(SETTINGS) }}

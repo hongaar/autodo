@@ -145,7 +145,7 @@ def shot_plan(
 def shots_env(argv: Sequence[str]) -> dict[str, str]:
     """Arguments of ``scripts/ui shots`` as the variables ``tests/e2e/test_ui_shots.py`` reads."""
     parser = argparse.ArgumentParser(prog="scripts/ui shots")
-    parser.add_argument("pages", nargs="*", help="page names, for example: home settings scopes")
+    parser.add_argument("pages", nargs="*", help="page names, for example: home settings areas")
     parser.add_argument("--light", action="store_const", const="light", dest="scheme")
     parser.add_argument("--dark", action="store_const", const="dark", dest="scheme")
     parser.add_argument("--desktop", action="store_const", const="desktop", dest="size")
