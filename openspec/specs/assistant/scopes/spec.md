@@ -132,3 +132,16 @@ Creating a scope SHALL offer a short interview: its purpose, its legal or househ
 - **GIVEN** no reachable model that the policy allows
 - **WHEN** a user asks for a draft
 - **THEN** the page SHALL show the waiting reason and the answers as entered, and the charter SHALL NOT change
+
+### Requirement: SCP-009 scope.assign sees each scope's subjects
+In a `scope.assign` request (SCP-007), each scope's context SHALL be followed by the name, kind and aliases of each subject the scope administers that is not merged (SBJ-001). The subjects SHALL take at most half of the scope's share of the context size; aliases SHALL be left out first, then subjects, the most recently created first.
+
+#### Scenario: SCP-009.a Only a subject identifies the scope
+- **GIVEN** the scopes `Household` and `Example BV` with charters that do not mention it, the subject `Example Street 1` of kind `property` in `Example BV`, and the subject `the rental` merged into it, no reachable local model and a reachable cloud model
+- **WHEN** the item `Tenant letter about the rental at Example Street 1` with default scope `Household` is assigned
+- **THEN** the context of `Example BV` in the request SHALL list `Example Street 1` with kind `property` and the alias `the rental`, and SHALL NOT list `the rental` as a subject of its own, and the cloud model SHALL receive the same placeholders in the item and in that context, and SHALL NOT receive `Example Street 1` or `the rental`
+
+#### Scenario: SCP-009.b Over budget, aliases and then the newest subjects go first
+- **GIVEN** a scope whose share of the context size fits its charter and two of its three subjects without their aliases
+- **WHEN** an item is assigned
+- **THEN** its context SHALL contain the charter and the two oldest subjects without aliases, and SHALL leave out the newest subject
