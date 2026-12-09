@@ -146,6 +146,7 @@ export const world: World = {
           "Hi Sanne, a small nudge about invoice 2026-031 (€ 1.815,00), which was due on 30 November. Could you have a look? Thanks, Alex",
         ],
       ],
+      draftTo: "sanne@example.com",
       sources: [{ place: "papers", id: "vos", title: "Invoice 2026-031, sent 16 Nov" }],
     },
     {

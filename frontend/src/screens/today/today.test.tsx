@@ -1,0 +1,156 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { TestApp } from "../../app/App";
+import { spec } from "../../test/spec";
+import { type WorldCard, world } from "../../world";
+import { fixProblems, resetTodayMock } from "./mock";
+
+function only(...ids: string[]): WorldCard[] {
+  return ids.map((id) => {
+    const found = world.cards.find((c) => c.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  });
+}
+
+const fog: WorldCard = {
+  id: "fog",
+  area: null,
+  kind: "failure",
+  title: "I can't reach your mailbox alex@example.com.",
+  why: "Since 08:14. Change the password under Connections.",
+  due: null,
+  detailed: false,
+  detailLabel: null,
+  doneLabel: null,
+  answers: [],
+  stamp: "fixed",
+  meta: "Mailbox",
+  body: "",
+  facts: [],
+  steps: [],
+  go: null,
+  copy: [],
+  sources: [],
+};
+
+beforeEach(() => resetTodayMock());
+
+function cardOf(title: string): HTMLElement {
+  const found = screen.getByRole("heading", { name: title }).closest("article");
+  if (!found) throw new Error(title);
+  return found;
+}
+
+spec(["BRF-010.a"], "a question is answered on the card", async () => {
+  resetTodayMock(only("bakker"));
+  render(<TestApp at="/" />);
+  const heading = await screen.findByRole("heading", { name: /Bakker Dakwerken/ });
+  const card = cardOf(heading.textContent ?? "");
+  const buttons = within(card)
+    .getAllByRole("button")
+    .map((b) => b.textContent);
+  expect(buttons).toContain("Home");
+  expect(buttons).toContain("Business");
+  expect(within(card).queryByText(/Open it/)).toBeNull();
+});
+
+spec(["BRF-010.b"], "a thing to do opens, without a done button next to it", async () => {
+  resetTodayMock(only("vos"));
+  render(<TestApp at="/" />);
+  await screen.findByRole("heading", { name: /Studio Vos/ });
+  const card = cardOf("Studio Vos has not paid invoice 2026-031");
+  expect(within(card).getByRole("button", { name: /Read the draft/ })).toBeInTheDocument();
+  expect(within(card).queryByRole("button", { name: "I've sent it" })).toBeNull();
+});
+
+spec(["BRF-010.c"], "next week is reachable from the keyboard and named", async () => {
+  resetTodayMock(only("daycare"));
+  render(<TestApp at="/" />);
+  await screen.findByRole("heading", { name: "Sign the daycare renewal" });
+  const user = userEvent.setup();
+  const tomorrow = screen.getByRole("button", { name: "Tomorrow: Sign the daycare renewal" });
+  expect(screen.queryByRole("button", { name: /Next week/ })).toBeNull();
+  while (document.activeElement !== tomorrow) await user.tab();
+  const next = screen.getByRole("button", { name: "Next week: Sign the daycare renewal" });
+  await user.tab();
+  expect(document.activeElement).toBe(next);
+  await user.keyboard("{Enter}");
+  expect(await screen.findByText("Back next week: sign the daycare renewal.")).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Sign the daycare renewal" })).toBeNull();
+});
+
+spec(["BRF-009.b"], "three cards and N more", async () => {
+  resetTodayMock(only("dentist", "daycare", "vos", "school", "car"));
+  render(<TestApp at="/" />);
+  await screen.findByRole("heading", { name: "The dentist bill is due today" });
+  expect(screen.getAllByRole("article")).toHaveLength(3);
+  await userEvent.setup().click(screen.getByRole("button", { name: "and 2 more" }));
+  expect(screen.getAllByRole("article")).toHaveLength(5);
+});
+
+spec(["BRF-009.c"], "nothing needs you: one line and no card", async () => {
+  resetTodayMock([]);
+  render(<TestApp at="/" />);
+  expect(await screen.findByText("Nothing needs you. Enjoy the quiet.")).toBeInTheDocument();
+  expect(screen.queryAllByRole("article")).toHaveLength(0);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("All clear.");
+});
+
+spec(["BRF-011.a"], "done leaves a stamped line with Undo", async () => {
+  resetTodayMock(only("school"));
+  render(<TestApp at="/" />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "I've returned it" }));
+  const line = await screen.findByRole("status");
+  expect(within(line).getByText("Done")).toBeInTheDocument();
+  expect(screen.getByText("That was the last one. Go outside.")).toBeInTheDocument();
+  await user.click(within(line).getByRole("button", { name: "Undo" }));
+  expect(
+    await screen.findByRole("heading", { name: "The school wants the trip form back" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+spec(
+  ["BRF-012.a", "BRF-012.b"],
+  "an opened card shows what to copy and opens a draft in the mail app",
+  async () => {
+    resetTodayMock(only("dentist", "vos"));
+    render(<TestApp at="/card/dentist" />);
+    const opened = await screen.findByRole("region", { name: "The dentist bill is due today" });
+    for (const key of ["Amount", "Account", "Reference"]) {
+      expect(within(opened).getByRole("button", { name: `Copy: ${key}` })).toBeInTheDocument();
+    }
+    expect(within(opened).getByRole("link", { name: /Tandartspraktijk Linde/ })).toBeInTheDocument();
+    expect(within(opened).getByRole("button", { name: "I've paid it" })).toBeInTheDocument();
+    expect(within(opened).getByRole("button", { name: "This isn't for me" })).toBeInTheDocument();
+    expect(within(opened).getByRole("link", { name: "Change how this works" })).toBeInTheDocument();
+  },
+);
+
+spec(["BRF-012.b"], "a draft opens as a new message to its recipient", async () => {
+  resetTodayMock(only("vos"));
+  render(<TestApp at="/card/vos" />);
+  const write = await screen.findByRole("link", { name: "Write it in my mail app" });
+  expect(write.getAttribute("href")).toMatch(/^mailto:sanne@example\.com\?subject=/);
+  expect(screen.getByRole("button", { name: "Copy: The draft" })).toBeInTheDocument();
+});
+
+spec(["BRF-015.b"], "checking a problem again: it stays while it fails, then leaves", async () => {
+  resetTodayMock([fog, ...only("daycare")]);
+  render(<TestApp at="/" />);
+  const user = userEvent.setup();
+  await screen.findByRole("heading", { name: fog.title });
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Foggy.");
+  const card = cardOf(fog.title);
+  expect(within(card).queryByRole("button", { name: /Tomorrow/ })).toBeNull();
+  await user.click(within(card).getByRole("button", { name: "Check again" }));
+  expect(await screen.findByText(/It still fails/)).toBeInTheDocument();
+  fixProblems();
+  await user.click(within(cardOf(fog.title)).getByRole("button", { name: "Check again" }));
+  await waitFor(() => expect(screen.queryByRole("heading", { name: fog.title })).toBeNull());
+  const line = screen.getByRole("status");
+  expect(within(line).getByText("Fixed")).toBeInTheDocument();
+  expect(within(line).queryByRole("button", { name: "Undo" })).toBeNull();
+});

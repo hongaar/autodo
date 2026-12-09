@@ -37,6 +37,8 @@ export interface WorldCard {
   steps: string[];
   go: string | null;
   copy: [string, string][];
+  /** The recipient of a drafted message, when the card has one. */
+  draftTo?: string;
   sources: { place: Place; id: string; title: string }[];
 }
 
