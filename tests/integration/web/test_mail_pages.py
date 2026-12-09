@@ -99,7 +99,7 @@ def test_adding_a_mail_connection(mail_site: MailSite) -> None:
         ({"port": "70000"}, "port number from 1 to 65535"),
         ({"user": ""}, "user name"),
         ({"password": ""}, "password"),
-        ({"scope_id": ""}, "scope new mail goes to"),
+        ({"scope_id": ""}, "area new mail goes to"),
     ],
 )
 @pytest.mark.spec("CON-008.b")
@@ -450,7 +450,7 @@ def test_the_estimate_on_the_page(mail_site: MailSite) -> None:
 # ── module and health (MIN-010, HLT-010) ────────────────────────────────────
 @pytest.mark.spec("MIN-010.a")
 def test_the_mail_module_is_listed(mail_site: MailSite) -> None:
-    page = mail_site.client.get(f"/scopes/{mail_site.household}/settings").text
+    page = mail_site.client.get(f"/areas/{mail_site.household}/settings").text
     assert 'value="mail"' in page and "Mail" in page
     assert "No features are installed yet." not in page
 

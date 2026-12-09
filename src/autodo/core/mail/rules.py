@@ -171,7 +171,7 @@ def check_connection(
     try:
         scope = int(scope_id)
     except ValueError:
-        raise Rejected("choose the scope new mail goes to") from None
+        raise Rejected("choose the area new mail goes to") from None
     return ConnectionFields(name, checked_host, checked_port, sec, user, scope, sweep_sent)
 
 

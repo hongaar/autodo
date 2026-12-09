@@ -30,7 +30,7 @@ literal value (for example `portable` on an AI model, or an audit actor like `us
 
 | Internal | On screen |
 |---|---|
-| scope | Area |
+| scope | Area (never "scope" on screen, URLs under `/areas`; `plain()` rewrites it in recorded sentences) |
 | scope charter | Description ("Help me write it" opens the interview) |
 | subjects | People and things |
 | users | Who can log in |
@@ -139,18 +139,18 @@ Dates, numbers and amounts go through `formats.py` (`day()`, `when()`, `number()
 ## Navigation
 - Sidebar: Home and Waiting for you; "Your things" (Mail, Todos, Documents, People and things); "Areas" (the
   top areas and New area); then Assistant and Settings at the bottom. Conversations open from the chat panel
-  and the Assistant page, not the sidebar. The header holds Search, the System status button ("All good",
-  "Needs attention", "Problem") and your menu.
+  and the last section of the Assistant page, not the sidebar. The header holds Search, the System status
+  button ("All good", "Needs attention", "Problem") and your menu.
 - Home shows, in order: Getting started (until the model, first area and backup are set up), Needs attention,
-  Waiting for you (the first few proposals with Approve and Reject, "Can't be undone" on irreversible ones, and
-  a count per area), then deadlines, recent activity and what is behind. Empty sections collapse into one quiet
-  line.
+  Waiting for you (the first few proposals with Approve and Reject; one that can't be undone says so and has
+  Review instead, which opens its page; and a count per area), then deadlines, recent activity and what is
+  behind. Empty sections collapse into one quiet line.
 - Warnings (backups, failed jobs, a failing check) appear once, in "Needs attention" at the top
   of Home, each with a button to the page that fixes it. Other pages show only the System status button.
 - **Assistant** (`/assistant`) answers five questions, each with its own section: What it did (the action log),
   Sent to AI services (egress), What it may do (per area, Every kind of action, How it earns trust), What it
-  knows (per area, Kinds of facts and links) and Which AI it uses (Privacy and cost, AI models, scores). These
-  pages show an Assistant sub-menu.
+  knows (per area, Kinds of facts and links) and Which AI it uses (Privacy and cost, AI models, scores). A last
+  section links to Conversations. These pages show an Assistant sub-menu.
 - **Settings** (`/settings`) is a home page of five groups with a state line per page: You (Your account),
   People (Who can log in), Connections (AI models, Mailboxes), Safety (Backups and recovery, Activity) and This
   computer (Name and home network, Security certificate, System status). Its pages show a Settings sub-menu.

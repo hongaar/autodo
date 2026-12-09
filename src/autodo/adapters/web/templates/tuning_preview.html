@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block head %}{% if not preview.done %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
 {% block title %}{{ t("tuning.preview_title") }}{% endblock %}
-{% block crumbs %}{{ ui.crumbs([(t("scopes.title"), "/scopes"), (scope.name, "/scopes/" ~ scope.id), (t("tuning.tab"), "/scopes/" ~ scope.id ~ "/tuning")]) }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("scopes.title"), "/areas"), (scope.name, "/areas/" ~ scope.id), (t("tuning.tab"), "/areas/" ~ scope.id ~ "/tuning")]) }}{% endblock %}
 {% block heading %}{{ t("tuning.preview_heading", label=label) }}{% endblock %}
 {% block content %}
 <div class="vstack" data-testid="preview" data-done="{{ preview.done|lower }}">
@@ -26,8 +26,8 @@
   </ul>
 </div></section>
 <div class="row">
-{% if not preview.done %}<form method="post" action="/scopes/{{ scope.id }}/tuning/{{ workload }}/preview/{{ preview.id }}/cancel" class="inline"><button type="submit" class="btn">{{ t("common.cancel") }}</button></form>{% endif %}
-<a href="/scopes/{{ scope.id }}/tuning#{{ workload }}" class="btn">{{ t("tuning.back") }}</a>
+{% if not preview.done %}<form method="post" action="/areas/{{ scope.id }}/tuning/{{ workload }}/preview/{{ preview.id }}/cancel" class="inline"><button type="submit" class="btn">{{ t("common.cancel") }}</button></form>{% endif %}
+<a href="/areas/{{ scope.id }}/tuning#{{ workload }}" class="btn">{{ t("tuning.back") }}</a>
 </div>
 </div>
 {% endblock %}

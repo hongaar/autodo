@@ -58,7 +58,7 @@ def local_model(site: Site, fakes: FakeFactory, *answers: Any) -> None:
 
 def created_id(response: Any) -> int:
     assert response.status_code == 303, response.text
-    match = re.fullmatch(r"/scopes/(\d+)\?new=1", response.headers["location"])
+    match = re.fullmatch(r"/areas/(\d+)\?new=1", response.headers["location"])
     assert match
     return int(match.group(1))
 
@@ -66,9 +66,9 @@ def created_id(response: Any) -> int:
 @pytest.mark.spec("SCP-001.a")
 def test_creating_a_tree(site: Site) -> None:
     client = site.logged_in()
-    household = created_id(post(client, "/scopes", name="Household"))
-    created_id(post(client, "/scopes", name="Garden", parent_id=str(household)))
-    page = client.get("/scopes").text
+    household = created_id(post(client, "/areas", name="Household"))
+    created_id(post(client, "/areas", name="Garden", parent_id=str(household)))
+    page = client.get("/areas").text
     nodes = re.findall(r'data-scope="([^"]+)" data-depth="(\d)"', page)
     assert nodes == [("Household", "0"), ("Garden", "1")]
     audit = client.get("/audit").text
@@ -80,23 +80,23 @@ def test_creating_a_tree(site: Site) -> None:
 @pytest.mark.spec("SCP-002.a")
 def test_a_scope_in_use_is_not_removed_page(site: Site) -> None:
     client = site.logged_in()
-    household = created_id(post(client, "/scopes", name="Household"))
-    created_id(post(client, "/scopes", name="Garden", parent_id=str(household)))
+    household = created_id(post(client, "/areas", name="Household"))
+    created_id(post(client, "/areas", name="Garden", parent_id=str(household)))
     for fact in ("Bin day is Tuesday", "Four people live here", "The boiler was serviced"):
-        post(client, f"/scopes/{household}/memory/facts", text=fact)
-    asked = post(client, f"/scopes/{household}/remove")
+        post(client, f"/areas/{household}/memory/facts", text=fact)
+    asked = post(client, f"/areas/{household}/remove")
     assert asked.status_code == 200 and "Remove the area Household?" in asked.text
-    response = post(client, f"/scopes/{household}/remove", confirm="yes")
+    response = post(client, f"/areas/{household}/remove", confirm="yes")
     assert response.status_code == 400
-    assert "Household has 1 child scope and 3 items" in response.text
+    assert "Household has 1 area inside it and 3 items" in response.text
 
 
 @pytest.mark.spec("SCP-004.c")
 def test_no_modules_installed(site: Site) -> None:
     site.instance.options = dataclasses.replace(site.instance.options, builtin_modules=False)
     client = site.logged_in()
-    household = created_id(post(client, "/scopes", name="Household"))
-    assert "No features are installed yet." in client.get(f"/scopes/{household}/settings").text
+    household = created_id(post(client, "/areas", name="Household"))
+    assert "No features are installed yet." in client.get(f"/areas/{household}/settings").text
 
 
 @pytest.mark.spec("SCP-005.c")
@@ -123,7 +123,7 @@ def test_preview_with_what_was_left_out(site: Site) -> None:
     registry.workloads["scope.assign"] = dataclasses.replace(
         registry.workloads["scope.assign"], context_tokens=tokens(kept)
     )
-    page = client.get(f"/scopes/{garden}/context?workload=scope.assign").text
+    page = client.get(f"/areas/{garden}/context?workload=scope.assign").text
     assert texts(one(page, "[data-testid=left-out]"), "[data-item]") == [
         "Bin day is Tuesday",
         "The boiler was serviced in May",
@@ -146,15 +146,15 @@ def test_the_assign_workload_is_declared(site: Site) -> None:
 def test_the_interview_drafts_a_charter(site: Site, fakes: FakeFactory) -> None:
     client = site.logged_in()
     local_model(site, fakes, {"charter": "Dutch BV owned by Alex Example.", "confidence": 0.9})
-    bv = created_id(post(client, "/scopes", name="Example BV"))
-    assert "Answer four questions" in client.get(f"/scopes/{bv}?new=1").text
+    bv = created_id(post(client, "/areas", name="Example BV"))
+    assert "Answer four questions" in client.get(f"/areas/{bv}?new=1").text
     answers = {
         "purpose": "Our company",
         "form": "Dutch BV",
         "people": "Alex Example is director",
         "counterparties": "Example Accountants",
     }
-    page = post(client, f"/scopes/{bv}/interview", **answers)
+    page = post(client, f"/areas/{bv}/interview", **answers)
     assert page.status_code == 200
     assert ">Dutch BV owned by Alex Example.</textarea>" in page.text
     assert 'name="onboarding" value="1"' in page.text
@@ -162,7 +162,7 @@ def test_the_interview_drafts_a_charter(site: Site, fakes: FakeFactory) -> None:
     sent = fakes.models["local-a"].received[0]
     assert sent.workload == "scope.draft_charter"
     assert "Alex Example is director" in sent.input_json
-    post(client, f"/scopes/{bv}/charter", text="Dutch BV owned by Alex Example.", onboarding="1")
+    post(client, f"/areas/{bv}/charter", text="Dutch BV owned by Alex Example.", onboarding="1")
     assert scopes(site).charter(bv) == "Dutch BV owned by Alex Example."
     assert "from the onboarding interview" in client.get("/audit").text
 
@@ -170,8 +170,8 @@ def test_the_interview_drafts_a_charter(site: Site, fakes: FakeFactory) -> None:
 @pytest.mark.spec("SCP-008.b")
 def test_a_waiting_draft_keeps_the_answers(site: Site) -> None:
     client = site.logged_in()
-    bv = created_id(post(client, "/scopes", name="Example BV"))
-    page = post(client, f"/scopes/{bv}/interview", purpose="Our company", form="Dutch BV")
+    bv = created_id(post(client, "/areas", name="Example BV"))
+    page = post(client, f"/areas/{bv}/interview", purpose="Our company", form="Dutch BV")
     assert "The draft is waiting: no model reachable" in page.text
     assert ">Our company</textarea>" in page.text and ">Dutch BV</textarea>" in page.text
     assert scopes(site).charter_versions(bv) == []
@@ -207,7 +207,7 @@ def _memory_with_proposal(site: Site, fakes: FakeFactory) -> tuple[int, int, int
 def test_provenance_is_shown(site: Site, fakes: FakeFactory) -> None:
     client = site.logged_in()
     household, _, _ = _memory_with_proposal(site, fakes)
-    page = client.get(f"/scopes/{household}/memory").text
+    page = client.get(f"/areas/{household}/memory").text
     fact = select(page, "[data-kind=fact]")[0]
     rule = select(page, "[data-kind=rule]")[0]
     assert select(fact, "[data-source=user]")
@@ -219,7 +219,7 @@ def test_provenance_is_shown(site: Site, fakes: FakeFactory) -> None:
 def test_episodes_are_read_only_on_the_page(site: Site, fakes: FakeFactory) -> None:
     client = site.logged_in()
     household, _, _ = _memory_with_proposal(site, fakes)
-    page = client.get(f"/scopes/{household}/memory").text
+    page = client.get(f"/areas/{household}/memory").text
     section = one(page, "[data-testid=episodes]")
     outcomes = [attr(e, "data-outcome") for e in select(section, "[data-outcome]")]
     assert outcomes == ["approved", "corrected"]
@@ -231,7 +231,7 @@ def test_a_subtree_view_names_its_scopes(site: Site, fakes: FakeFactory) -> None
     client = site.logged_in()
     household, garden, _ = _memory_with_proposal(site, fakes)
     scopes(site).add_fact("alex", garden, "Plot 12 is ours")
-    page = client.get(f"/scopes/{household}/memory?descendants=1").text
+    page = client.get(f"/areas/{household}/memory?descendants=1").text
     assert [attr(e, "data-scope") for e in select(page, "main [data-scope]")] == [
         "Household",
         "Garden",
@@ -242,24 +242,24 @@ def test_a_subtree_view_names_its_scopes(site: Site, fakes: FakeFactory) -> None
     ]
     assert ("Plot 12 is ours", "Garden") in rows
     assert ("Bin day is Tuesday", "Household") in rows
-    alone = client.get(f"/scopes/{household}/memory").text
+    alone = client.get(f"/areas/{household}/memory").text
     assert "Plot 12 is ours" not in alone
 
 
 @pytest.mark.spec("RED-006.b")
 def test_the_workloads_page_shows_overrides(site: Site) -> None:
     client = site.logged_in()
-    household = created_id(post(client, "/scopes", name="Household"))
+    household = created_id(post(client, "/areas", name="Household"))
     post(
         client,
-        f"/scopes/{household}/redaction",
+        f"/areas/{household}/redaction",
         workload="scope.assign",
         profile="identifiers",
     )
     page = client.get("/workloads").text
     assert "Household: identifiers" in page
     refused = post(
-        client, f"/scopes/{household}/redaction", workload="redact.entities", profile="identifiers"
+        client, f"/areas/{household}/redaction", workload="redact.entities", profile="identifiers"
     )
     assert refused.status_code == 400
     assert "the policy of redact.entities is fixed" in refused.text

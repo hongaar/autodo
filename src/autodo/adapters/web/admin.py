@@ -142,7 +142,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 "area",
                 text("admin.step_area"),
                 bool(instance.scopes.scopes()),
-                "/scopes#new-scope",
+                "/areas#new-scope",
                 text("admin.step_area_why"),
             ),
             (

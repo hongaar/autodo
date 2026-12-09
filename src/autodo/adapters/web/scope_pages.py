@@ -49,11 +49,11 @@ def routes(app: FastAPI, web: Web) -> None:
             **values,
         )
 
-    @app.get("/scopes")
+    @app.get("/areas")
     def scopes(request: Request, who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]
         return scopes_page(request, who)
 
-    @app.post("/scopes")
+    @app.post("/areas")
     def add_scope(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -65,7 +65,7 @@ def routes(app: FastAPI, web: Web) -> None:
         except ActionRefused as exc:
             form = {"name": name, "parent_id": parent_id}
             return scopes_page(request, who, 400, message=str(exc), form=form)
-        return back(f"/scopes/{added.id}?new=1")
+        return back(f"/areas/{added.id}?new=1")
 
     # ── a scope (SCP-001 to SCP-005, RED-006) ───────────────────────────────
     def scope_page(
@@ -101,7 +101,7 @@ def routes(app: FastAPI, web: Web) -> None:
     def refused(request: Request, who: Viewer, scope_id: int, exc: ActionRefused) -> Response:
         return scope_page(request, who, scope_id, 400, message=str(exc))
 
-    @app.get("/scopes/{raw}")
+    @app.get("/areas/{raw}")
     def scope(request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str) -> Response:  # pyright: ignore[reportUnusedFunction]
         """The area's overview: what is in it and what the assistant does there (design D6)."""
         scope_id = number(raw)
@@ -130,7 +130,7 @@ def routes(app: FastAPI, web: Web) -> None:
             new=request.query_params.get("new") == "1",
         )
 
-    @app.get("/scopes/{raw}/settings")
+    @app.get("/areas/{raw}/settings")
     def scope_settings(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -148,7 +148,7 @@ def routes(app: FastAPI, web: Web) -> None:
             notice=i18n.text("common.saved") if saved else None,
         )
 
-    @app.post("/scopes/{raw}/rename")
+    @app.post("/areas/{raw}/rename")
     def rename(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str, name: Text = ""
     ) -> Response:
@@ -158,9 +158,9 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.scopes.rename_scope(who.user_name, scope_id, name)
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
-        return back(f"/scopes/{scope_id}/settings")
+        return back(f"/areas/{scope_id}/settings")
 
-    @app.post("/scopes/{raw}/move")
+    @app.post("/areas/{raw}/move")
     def move(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -173,9 +173,9 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.scopes.move_scope(who.user_name, scope_id, parent(parent_id))
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
-        return back(f"/scopes/{scope_id}/settings")
+        return back(f"/areas/{scope_id}/settings")
 
-    @app.post("/scopes/{raw}/remove")
+    @app.post("/areas/{raw}/remove")
     def remove(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -192,7 +192,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 i18n.text("scope_pages.remove_title", name=name),
                 i18n.text("scope_pages.remove_body"),
                 i18n.text("scope.remove_ok"),
-                f"/scopes/{scope_id}/settings",
+                f"/areas/{scope_id}/settings",
             )
         try:
             instance.scopes.remove_scope(who.user_name, scope_id)
@@ -200,7 +200,7 @@ def routes(app: FastAPI, web: Web) -> None:
             return refused(request, who, scope_id, exc)
         return scopes_page(request, who, notice=i18n.text("scope_pages.removed"))
 
-    @app.post("/scopes/{raw}/charter")
+    @app.post("/areas/{raw}/charter")
     def charter(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -214,9 +214,9 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.scopes.set_charter(who.user_name, scope_id, text, onboarding == "1")
         except ActionRefused as exc:
             return scope_page(request, who, scope_id, 400, message=str(exc), draft=text)
-        return back(f"/scopes/{scope_id}/settings")
+        return back(f"/areas/{scope_id}/settings")
 
-    @app.post("/scopes/{raw}/autonomy")
+    @app.post("/areas/{raw}/autonomy")
     def set_autonomy(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -231,9 +231,9 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.assistant.set_level(who.user_name, scope_id, tool, level)
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
-        return back(f"/scopes/{scope_id}/settings?saved=1#autonomy")
+        return back(f"/areas/{scope_id}/settings?saved=1#autonomy")
 
-    @app.post("/scopes/{raw}/modules")
+    @app.post("/areas/{raw}/modules")
     async def modules(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
     ) -> Response:
@@ -247,9 +247,9 @@ def routes(app: FastAPI, web: Web) -> None:
             )
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
-        return back(f"/scopes/{scope_id}/settings")
+        return back(f"/areas/{scope_id}/settings")
 
-    @app.post("/scopes/{raw}/redaction")
+    @app.post("/areas/{raw}/redaction")
     def redaction(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -263,9 +263,9 @@ def routes(app: FastAPI, web: Web) -> None:
             instance.scopes.set_redaction(who.user_name, scope_id, workload, profile)
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
-        return back(f"/scopes/{scope_id}/settings")
+        return back(f"/areas/{scope_id}/settings")
 
-    @app.get("/scopes/{raw}/context")
+    @app.get("/areas/{raw}/context")
     def context(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -303,7 +303,7 @@ def routes(app: FastAPI, web: Web) -> None:
             **values,
         )
 
-    @app.get("/scopes/{raw}/interview")
+    @app.get("/areas/{raw}/interview")
     def interview(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
     ) -> Response:
@@ -311,7 +311,7 @@ def routes(app: FastAPI, web: Web) -> None:
         known(scope_id)
         return interview_page(request, who, scope_id)
 
-    @app.post("/scopes/{raw}/interview")
+    @app.post("/areas/{raw}/interview")
     async def draft(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
     ) -> Response:
@@ -365,7 +365,7 @@ def routes(app: FastAPI, web: Web) -> None:
             **values,
         )
 
-    @app.get("/scopes/{raw}/memory")
+    @app.get("/areas/{raw}/memory")
     def memory(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
     ) -> Response:
@@ -376,9 +376,9 @@ def routes(app: FastAPI, web: Web) -> None:
     def after(request: Request, who: Viewer, scope_id: int, exc: ActionRefused | None) -> Response:
         if exc is not None:
             return memory_page(request, who, scope_id, 400, message=str(exc))
-        return back(f"/scopes/{scope_id}/memory")
+        return back(f"/areas/{scope_id}/memory")
 
-    @app.post("/scopes/{raw}/memory/facts")
+    @app.post("/areas/{raw}/memory/facts")
     def add_fact(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -394,7 +394,7 @@ def routes(app: FastAPI, web: Web) -> None:
             return after(request, who, scope_id, exc)
         return after(request, who, scope_id, None)
 
-    @app.post("/scopes/{raw}/memory/rules")
+    @app.post("/areas/{raw}/memory/rules")
     def add_rule(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str, text: Text = ""
     ) -> Response:
@@ -432,7 +432,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 i18n.text("memory.delete_title"),
                 i18n.text("memory.delete_body"),
                 i18n.text("memory.delete"),
-                f"/scopes/{target}/memory",
+                f"/areas/{target}/memory",
                 {"back_to": back_to} if back_to else None,
             )
         user = who.user_name
@@ -475,7 +475,7 @@ def routes(app: FastAPI, web: Web) -> None:
             if not target:
                 raise StarletteHTTPException(404) from None
             return after(request, who, target, exc)
-        return back(f"/scopes/{target}/memory" if target else "/scopes")
+        return back(f"/areas/{target}/memory" if target else "/areas")
 
 
 def _under(scope_id: int, pairs: list[tuple[int, int | None]]) -> list[int]:
