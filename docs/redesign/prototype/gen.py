@@ -151,8 +151,12 @@ def donebar(text_on):
         <sc-if value="{{{{openCanLater}}}}" hint-placeholder-val="{{{{true}}}}">
           <span class="later" style="position: relative; display: flex"><button onClick="{{{{openTomorrowClick}}}}" onPointerDown="{{{{openPressStart}}}}" onPointerUp="{{{{openPressEnd}}}}" onPointerLeave="{{{{openPressEnd}}}}" onContextMenu="{{{{openNoMenu}}}}" aria-haspopup="true" aria-expanded="{{{{openLaterOpen}}}}" style="background: transparent; color: {text_on}; border: 2px solid {text_on}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-height: 48px">Tomorrow</button><sc-if value="{{{{openLaterOpen}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-in" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></sc-if></span>
         </sc-if>'''
+import re
+FIELD=re.compile(r'<label style="([^"]*)">\s*(<svg.*?</svg>)\s*<span[^>]*>[^<]*</span>\s*<input type="text" placeholder="([^"]*)"[^>]*>\s*</label>', re.S)
 def page(title, body, w, h, js=None, props=None):
     js = js or logic
+    find = "FindWide.dc.html" if w > 600 else "Find.dc.html"
+    body, nfields = FIELD.subn(lambda m: f'<a href="{find}" style="text-decoration: none; {m.group(1)}">{m.group(2)}<span style="font-size: 16px; opacity: .6">{m.group(3)}</span></a>', body)
     props = props or '"situation":{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"},"nightShift":{"editor":"boolean","default":false}'
     return f'''<!doctype html>
 <html lang="en">
@@ -988,3 +992,124 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 open(out+"/Money.dc.html","w").write(page("Money",yphone,390,844,moneyjs,RPROPS))
 open(out+"/MoneyWide.dc.html","w").write(page("Money, wide",ywide,1280,860,moneyjs,RPROPS))
+
+# ---------------------------------------------------------------- find or ask
+findjs=open("find.js").read()
+def findfield():
+    return f"""<div style="display: flex; align-items: center; gap: 10px; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 16px; padding: 0 8px 0 14px; min-height: 54px; box-sizing: border-box; transition: background-color .4s">
+      {SEARCH}
+      <input type="text" aria-label="Find or ask" autoFocus="{{{{true}}}}" value="{{{{q}}}}" onChange="{{{{type}}}}" onKeyDown="{{{{key}}}}" placeholder="Find anything, or ask" style="border: 0; outline: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 18px; color: inherit; flex-grow: 1; min-width: 0">
+      <sc-if value="{{{{hasQ}}}}" hint-placeholder-val="{{{{false}}}}">
+        <button onClick="{{{{clear}}}}" aria-label="Clear" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center">{X}</button>
+      </sc-if>
+    </div>"""
+def findbody(px):
+    return f"""<sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{true}}}}">
+      <div class="a-in" style="display: flex; flex-direction: column; gap: 22px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="{M}; padding: 0 4px">Find something</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <sc-for list="{{{{tries}}}}" as="t" hint-placeholder-count="3">
+              <button onClick="{{{{t.go}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 14px; min-height: 40px; font-size: 16px">{{{{t.q}}}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="{M}; padding: 0 4px">Asked before</div>
+          <sc-for list="{{{{before}}}}" as="b" hint-placeholder-count="3">
+            <button onClick="{{{{b.ask}}}}" style="width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-radius: 18px; padding: 13px 14px; min-height: 48px; font-size: {px+1}px; line-height: 1.3; transition: background-color .4s">{{{{b.q}}}}</button>
+          </sc-for>
+        </div>
+        <p style="margin: 0; padding: 0 4px; font-size: 15px; line-height: 1.42">A word or a name finds things. A whole sentence is a question, and I answer it from your mail, papers and money.</p>
+      </div>
+    </sc-if>
+    <sc-if value="{{{{isTyping}}}}" hint-placeholder-val="{{{{false}}}}">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <sc-if value="{{{{canAsk}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div class="a-in" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: {{{{sheet}}}}; border-radius: 18px; padding: 10px 10px 10px 14px">
+            <span style="font-size: {px}px; line-height: 1.3; min-width: 0">Ask me this as a question</span>
+            <button onClick="{{{{askNow}}}}" style="flex: none; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 10px 18px; min-height: 44px; font-weight: 600; font-size: 15px">Ask</button>
+          </div>
+        </sc-if>
+        <sc-for list="{{{{groups}}}}" as="g" hint-placeholder-count="2">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="{M}; padding: 0 4px">{{{{g.name}}}}</div>
+            <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="2">
+              <sc-if value="{{{{g.isOther}}}}" hint-placeholder-val="{{{{true}}}}">
+                <a href="{{{{r.href}}}}" style="text-decoration: none; display: flex; flex-direction: column; gap: 3px; background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; transition: background-color .4s">
+                  <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{r.title}}}}</span>
+                  <span style="{M}; font-size: 11px">{{{{r.sub}}}}</span>
+                </a>
+              </sc-if>
+              <sc-if value="{{{{g.isPeople}}}}" hint-placeholder-val="{{{{false}}}}">
+                <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px 4px; display: flex; flex-direction: column; transition: background-color .4s">
+                  <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{r.title}}}}</span>
+                  <span style="{M}; font-size: 11px; padding-top: 3px">{{{{r.sub}}}}</span>
+                  <sc-if value="{{{{r.isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <div class="fold a-unfold"><div>
+                      <div style="display: flex; flex-direction: column; gap: 5px; padding: 10px 0 2px">
+                        <sc-for list="{{{{r.facts}}}}" as="fact" hint-placeholder-count="3">
+                          <div style="display: flex; gap: 12px; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.5"><span style="flex: 0 0 132px; opacity: .75">{{{{fact.k}}}}</span><span>{{{{fact.v}}}}</span></div>
+                        </sc-for>
+                      </div>
+                    </div></div>
+                  </sc-if>
+                  <button onClick="{{{{r.toggle}}}}" aria-expanded="{{{{r.isOpen}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-size: 15px; text-decoration: underline">{{{{r.label}}}}</button>
+                </div>
+              </sc-if>
+            </sc-for>
+            <sc-if value="{{{{g.hasMore}}}}" hint-placeholder-val="{{{{false}}}}">
+              <a href="#" style="font-size: 15px; padding: 4px">{{{{g.more}}}}</a>
+            </sc-if>
+          </div>
+        </sc-for>
+        <sc-if value="{{{{noHits}}}}" hint-placeholder-val="{{{{false}}}}">
+          <p style="margin: 0; padding: 0 4px; font-size: 17px; line-height: 1.42">Nothing with those words. Try fewer words, or ask it as a question.</p>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{{{isAsked}}}}" hint-placeholder-val="{{{{false}}}}">
+      <div style="display: flex; flex-direction: column; gap: 18px">
+        <sc-if value="{{{{isThinking}}}}" hint-placeholder-val="{{{{false}}}}">
+          <p class="a-blink" style="margin: 0; padding: 0 4px; font-size: 17px">Looking through your mail, papers and money…</p>
+        </sc-if>
+        <sc-if value="{{{{hasAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div class="a-in" style="display: flex; flex-direction: column; gap: 18px">
+            <p style="margin: 0; padding: 0 4px; font-size: {px+4}px; line-height: 1.4"><span style="font-weight: 600; font-size: {px+10}px; letter-spacing: -0.01em; background: #FFF04D; color: {{{{hlText}}}}; padding: 0 6px; border-radius: 4px">{{{{figure}}}}</span> {{{{answer}}}}</p>
+            <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+              <div style="{M}">Where I got this</div>
+              <sc-for list="{{{{sources}}}}" as="src" hint-placeholder-count="2">
+                <a href="{{{{src.href}}}}" style="font-size: 16px; padding: 6px 0">{{{{src.label}}}}</a>
+              </sc-for>
+              <a href="#" style="font-size: 15px; padding: 10px 0">Not right? Tell me</a>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{{{noAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
+          <p class="a-in" style="margin: 0; padding: 0 4px; font-size: {px+2}px; line-height: 1.42">I looked, and I can't answer that from what I have. I'd rather say so than guess.</p>
+        </sc-if>
+      </div>
+    </sc-if>"""
+fphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
+  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center">
+    <span style="{M}">Find or ask</span>
+    <a href="Today.dc.html" style="padding: 10px 0; font-size: 16px">Close</a>
+  </div>
+  <div style="padding: 8px 20px 0">{findfield()}</div>
+  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 20px 20px 28px">
+    {findbody(16)}
+  </div>
+</div>"""
+fwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
+  {rail("TodayWide.dc.html","Find")}
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 21px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+    <div style="max-width: 640px">{findfield()}</div>
+    <div style="max-width: 640px">
+      {findbody(17)}
+    </div>
+  </main>
+</div>"""
+i=fwide.index('    <div style="display: flex; flex-direction: column; gap: 4px">\n      <div style="'+M+'; padding: 0 10px 4px">Areas</div>'); j=fwide.index("    </div>\n",i)+len("    </div>\n")
+fwide=fwide[:i]+fwide[j:]
+open(out+"/Find.dc.html","w").write(page("Find or ask",fphone,390,844,findjs.replace("__WIDE__","no"),RPROPS))
+open(out+"/FindWide.dc.html","w").write(page("Find or ask, wide",fwide,1280,860,findjs.replace("__WIDE__","yes"),RPROPS))
