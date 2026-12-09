@@ -23,7 +23,11 @@ export type EndpointTable<E> = { [K in keyof E]: { readonly method: string; read
 export type Args<T extends EndpointShape> = (T["params"] extends undefined
   ? { params?: undefined }
   : { params: T["params"] }) &
-  (T["body"] extends undefined ? { body?: undefined } : { body: T["body"] }) & { query?: T["query"] };
+  (T["body"] extends undefined ? { body?: undefined } : { body: T["body"] }) & {
+    query?: T["query"];
+    /** A file sent as the body itself, with its own type (adding a paper). */
+    file?: Blob;
+  };
 
 /** An error answer: a stable code, and a code per refused field (API-003). */
 export class ApiError extends Error {
@@ -57,12 +61,17 @@ function search(query: object | undefined): string {
   return text ? `?${text}` : "";
 }
 
-async function request(method: string, url: string, body: object | undefined): Promise<unknown> {
+async function request(method: string, url: string, body: object | undefined, file?: Blob): Promise<unknown> {
+  const headers: Record<string, string> = file
+    ? { "Content-Type": file.type || "application/octet-stream" }
+    : body === undefined
+      ? { Accept: "application/json" }
+      : { "Content-Type": "application/json" };
   const response = await fetch(`/api${url}`, {
     method,
     credentials: "same-origin",
-    headers: body === undefined ? { Accept: "application/json" } : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers,
+    body: file ?? (body === undefined ? undefined : JSON.stringify(body)),
   });
   if (response.status === 401) {
     const here = window.location.pathname + window.location.search;
@@ -88,12 +97,13 @@ export function client<E extends { [K in keyof E]: EndpointShape }>(table: Endpo
         if (!handler) throw new ApiError(404, "not_found");
         return structuredClone(await handler(args as never)) as E[K]["answer"];
       }
-      const { params, query, body } = args as {
+      const { params, query, body, file } = args as {
         params?: Record<string, string | number>;
         query?: object;
         body?: object;
+        file?: Blob;
       };
-      return (await request(method, fillPath(path, params) + search(query), body)) as E[K]["answer"];
+      return (await request(method, fillPath(path, params) + search(query), body, file)) as E[K]["answer"];
     },
   };
 }
