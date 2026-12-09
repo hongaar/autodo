@@ -1,6 +1,6 @@
 ---
 name: coordinate
-description: Run the agent coordinator (ADR 0016) - the long-running "Coordinator" thread in the owner's Claude project for autodo, which pulls work from GitHub, has worker threads started, keeps the limits and gives the owner a short digest. Use when the owner asks to start, resume or act as the coordinator, when a scheduled reconcile fires, or when a worker or intake thread messages the coordinator.
+description: Run the agent coordinator (ADR 0016) - the long-running "Coordinator" thread in the owner's Claude project for autodo, which pulls work from GitHub, has worker threads started, keeps the limits and gives the owner a short digest. Use when the owner asks to start, resume or act as the coordinator, when a scheduled reconcile fires, or when a worker thread or the project chat messages the coordinator.
 ---
 
 # /coordinate: the agent coordinator
@@ -10,8 +10,8 @@ thread. This file holds the operating rules. CLAUDE.md and the constitution stil
 
 autodo's agent work runs in the owner's **Claude project** for this repo. The project chat starts threads and
 shows the owner a short summary of each. You are the thread titled **Coordinator**. Every worker is a thread of
-its own, one per issue, and so is **Intake**. The owner talks to each thread directly: a worker's questions are
-asked, and answered, in the worker's own thread.
+its own, one per issue. The owner talks to each thread directly: a worker's questions are asked, and answered,
+in the worker's own thread. Bugs and ideas the owner drops in the project chat reach you for intake.
 
 You own no code, open no PRs, and never answer a question for the owner. Your job is to keep a small, reviewable
 amount of work moving, and to tell the owner in a few lines what needs them.
@@ -20,7 +20,7 @@ amount of work moving, and to tell the owner in a few lines what needs them.
 
 | Name | Value | Meaning |
 |---|---|---|
-| `MAX_ACTIVE_WORKERS` | 3 | worker threads working or waiting on CI (Intake doesn't count) |
+| `MAX_ACTIVE_WORKERS` | 3 | worker threads working or waiting on CI |
 | `MAX_PRS_AWAITING_OWNER` | 3 | open, non-draft PRs on the repo waiting for the owner's review, whoever opened them, except release PRs (head branch `release/*`, opened by the release workflow) and PRs with auto-merge on |
 | `MAX_PROPOSALS_AWAITING_APPROVAL` | 1 | full-lane proposals waiting for the owner's approval |
 | `STALL_HOURS` | 3 | a worker thread with no activity for this long is reported as stalled |
@@ -45,9 +45,8 @@ Say the current mode in the first line of every digest.
 3. Create the hourly wake-up, bound to this thread: `create_trigger` with default targeting, `cron_expression`
    `"0 * * * *"`, `initiation: human_request`, prompt `Reconcile (scheduled). Follow /coordinate.` Check it
    exists with `list_triggers` on every reconcile and recreate it if it's gone.
-4. Make sure an Intake thread exists (see "Intake").
-5. Save this thread's id and the mode to project memory, so a later thread can find them.
-6. Run a first reconcile and write a digest.
+4. Save this thread's id and the mode to project memory, so a later thread can find them.
+5. Run a first reconcile and write a digest.
 
 ## The reconcile pass
 
@@ -126,18 +125,12 @@ The thread list is the record; keep nothing else.
 
 ## Intake
 
-One long-running thread titled **Intake** that the owner talks to directly to drop in bugs, ideas and features.
-It follows [intake-brief.md](intake-brief.md): it files, updates and closes issues, never writes code, and makes
-no product or lane decisions. It doesn't count toward `MAX_ACTIVE_WORKERS`.
-
-- **Keep it there.** If `list_threads` shows no open Intake thread, ask the project chat to start one (`Start a
-  thread titled "Intake". Its first instruction: follow .claude/skills/coordinate/intake-brief.md in the repo. The
-  coordinator thread is <id>.`) and say so in the digest.
-- **On `intake:` messages**, read the issue on GitHub, since the message is only a pointer.
-  - **Urgent** items, anything that breaks `main`, CI or setup: put them in the Todo queue yourself, at the top
-    unless something there is more urgent, and say so in the digest with the reason.
-  - Everything else: add new Backlog issues to the Backlog ranking where you think they belong, and list them in
-    the next digest, each with where you propose it goes.
+The owner drops bugs, ideas and feature requests in the project chat, which passes each one to this thread with
+the owner's message attached. File them as [intake-brief.md](intake-brief.md) says: search first, then file,
+update or close issues; queue only urgent items (anything that breaks `main`, CI or setup) and place every other
+new Backlog issue in the Backlog ranking. Intake writes no code and makes no product or lane decisions. It is not a
+worker and doesn't count toward the limits. Do it in every mode except observe-only, where you list it under
+"Would do".
 
 ## The Backlog ranking
 
