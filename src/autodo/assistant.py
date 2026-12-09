@@ -287,14 +287,27 @@ class AssistantService:
             )
 
     # ── the executor (AUT-004, AUT-005, ACT-001, ACT-002; design D1) ────────
-    def read(self, tool_name: str, scope_id: int, inputs: Mapping[str, Any], actor: str) -> Any:
-        """Run a read tool: always allowed, never logged as an action (AUT-002)."""
+    def read(
+        self,
+        tool_name: str,
+        scope_id: int,
+        inputs: Mapping[str, Any],
+        actor: str,
+        context: Mapping[str, Any] | None = None,
+    ) -> Any:
+        """Run a read tool: always allowed, never logged as an action (AUT-002).
+
+        ``context`` says where it is called from, such as the chat's user and conversation.
+        """
         tool = self.tool(tool_name)
         if tool.acting:
             raise ActionRefused(f"{tool.name} acts, so it goes through autonomy")
         tool.check(inputs)
         with self._session() as session:
-            return tool.run(Call(tool.name, inputs, scope_id, actor, session, self._at(actor)))
+            call = Call(
+                tool.name, inputs, scope_id, actor, session, self._at(actor), dict(context or {})
+            )
+            return tool.run(call)
 
     def request(
         self,

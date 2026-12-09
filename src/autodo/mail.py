@@ -46,7 +46,7 @@ from autodo.core.mail.rules import (
     stable_id,
     swept,
 )
-from autodo.core.objects import ObjectStore
+from autodo.core.objects import ObjectIntegrityError, ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import CREATE as TODO_CREATE
 from autodo.core.todos.rules import TodoRejected, check_title, parse_due
@@ -776,6 +776,20 @@ class MailService:
 
     def raw(self, item_id: int) -> bytes:
         return self._objects().get(self._record(item_id).sha256)
+
+    def searchable(self, mail: MailRecord) -> tuple[str, tuple[str, ...]]:
+        """A mail's text as shown on its page and its attachments' names (SRH-011).
+
+        Never HTML markup, the raw message or attachment contents. Empty when the raw message
+        cannot be read.
+        """
+        try:
+            raw = self._objects().get(mail.sha256)
+        except ObjectIntegrityError:  # a missing object leaves only the headers searchable
+            log.warning("mail %s: raw message not readable for search", mail.item_id)
+            return "", ()
+        names = tuple(a.filename for a in parse.attachments(raw) if a.filename)
+        return parse.text(raw), names
 
     def view(self, item_id: int) -> MailView:
         mail = self._record(item_id)

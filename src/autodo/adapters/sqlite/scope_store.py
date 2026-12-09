@@ -615,6 +615,10 @@ class ScopeStoreMixin:
         )
         return [_episode(r) for r in rows]
 
+    def get_episode(self, episode_id: int) -> Episode | None:
+        row = self.c.execute(select(t.episode).where(t.episode.c.id == episode_id)).first()
+        return None if row is None else _episode(row)
+
     def count_episodes(self, scope_ids: list[int]) -> int:
         return int(
             self.c.execute(

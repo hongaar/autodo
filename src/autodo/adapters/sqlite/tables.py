@@ -1071,6 +1071,7 @@ search_entry = Table(
     Column("sensitive", Integer, nullable=False),
     Column("embed_sha", Text, nullable=False),
     Column("indexed_at", Text, nullable=False),
+    Column("user_name", Text),
     sqlite_strict=True,
 )
 Index("ix_search_entry_scope", search_entry.c.scope_id)

@@ -6,13 +6,14 @@ Pure functions: the service reads the records and the file text, these decide wh
 from __future__ import annotations
 
 import hashlib
-from datetime import date
+from datetime import date, datetime
 
 from autodo.core.assistant.keys import FactKey, ValueType
 from autodo.core.search.query import amount_term, date_term
 from autodo.ports.archive import Document
-from autodo.ports.assistant import Subject
-from autodo.ports.scopes import SUBJECT_ANCHOR, Fact, Rule
+from autodo.ports.assistant import ChatMessage, Conversation, Subject
+from autodo.ports.mail import MailRecord
+from autodo.ports.scopes import SUBJECT_ANCHOR, Episode, Fact, Rule
 from autodo.ports.search import EntryKind, SearchEntry
 from autodo.ports.todos import Todo
 
@@ -42,6 +43,7 @@ def _entry(
     on_date: date | None = None,
     subject_id: int | None = None,
     sensitive: bool = False,
+    user: str | None = None,
 ) -> SearchEntry:
     body = body[:BODY_MAX]
     return SearchEntry(
@@ -56,6 +58,7 @@ def _entry(
         subject_id,
         sensitive,
         embed_text(title, names, body),
+        user,
     )
 
 
@@ -150,4 +153,71 @@ def subject_entry(subject: Subject) -> SearchEntry | None:
         subject.name,
         " ".join((*subject.aliases, subject.kind)),
         subject_id=subject.item_id,
+    )
+
+
+def episode_key(episode_id: int) -> int:
+    """An episode's key in the index: negated, so it never meets an item id (design D1)."""
+    return -episode_id
+
+
+def _day(at: datetime | None) -> date | None:
+    return None if at is None else at.date()
+
+
+def mail_entry(mail: MailRecord, text: str, attachment_names: tuple[str, ...]) -> SearchEntry:
+    """A mail: its subject, its sender, and its text as on its page (SRH-011, SRH-012).
+
+    The sender is its only other field, so its vector is made from the subject, the sender and
+    the start of the text (SRH-011); recipients and attachment names are searched as terms.
+    """
+    day = _day(mail.sent_at or mail.internal_date or mail.imported_at)
+    terms = [mail.recipients, mail.cc, *attachment_names]
+    if day is not None:
+        terms.append(date_term(day))
+    return _entry(
+        mail.item_id,
+        EntryKind.MAIL,
+        mail.scope_id,
+        mail.subject.strip() or "(no subject)",
+        mail.sender,
+        text,
+        tuple(t for t in terms if t),
+        day,
+    )
+
+
+def episode_entry(episode: Episode, item_title: str = "") -> SearchEntry:
+    """What was done, why, by whom and the outcome, in the episode's scope (SRH-012)."""
+    day = episode.at.date()
+    names = " ".join(p for p in (episode.actor, episode.outcome.value, item_title) if p)
+    return _entry(
+        episode_key(episode.id),
+        EntryKind.EPISODE,
+        episode.scope_id,
+        episode.what,
+        names,
+        episode.why,
+        (date_term(day),),
+        day,
+    )
+
+
+CHAT_ROLES = ("user", "assistant")
+"""The messages of a conversation that are searched; tool events never are (SRH-012)."""
+
+
+def conversation_entry(conversation: Conversation, messages: list[ChatMessage]) -> SearchEntry:
+    """A conversation's title and its messages' text, found only by its user (SRH-010)."""
+    body = "\n".join(m.text for m in messages if m.role in CHAT_ROLES and m.text.strip())
+    day = conversation.created_at.date()
+    return _entry(
+        conversation.item_id,
+        EntryKind.CONVERSATION,
+        conversation.scope_id,
+        conversation.title,
+        body=body,
+        terms=(date_term(day),),
+        on_date=day,
+        user=conversation.user,
     )

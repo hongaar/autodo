@@ -364,7 +364,7 @@ class ChatService:
                 if self._stopped(found.item_id):
                     note = STOPPED_BY_USER
                     break
-                event = self._run_tool(call, scope_id, offered, reply, outcome.call_id)
+                event = self._run_tool(call, scope_id, offered, reply, outcome.call_id, found)
                 results.append(event)
                 shown = {k: v for k, v in event.items() if k != "result"}
                 tool_events.append(shown)
@@ -397,7 +397,13 @@ class ChatService:
         emit(Event("end"))
 
     def _run_tool(
-        self, call: Any, scope_id: int, offered: set[str], reply: str, call_id: str
+        self,
+        call: Any,
+        scope_id: int,
+        offered: set[str],
+        reply: str,
+        call_id: str,
+        found: Conversation,
     ) -> dict[str, Any]:
         """Run one tool call; its event with a one-line ``summary`` (CHT-003, CHT-011)."""
         assistant = self.instance.assistant
@@ -412,7 +418,8 @@ class ChatService:
                 raise ActionRefused(f"there is no tool {name}")
             event["description"] = tool.description
             if not tool.acting:
-                result = assistant.read(name, scope_id, inputs, ASSISTANT)
+                context = {"user": found.user, "conversation": found.item_id}
+                result = assistant.read(name, scope_id, inputs, ASSISTANT, context)
                 event["result"] = result
                 event["state"] = "read"
                 event["summary"] = summarize(result)

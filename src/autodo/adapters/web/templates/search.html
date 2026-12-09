@@ -26,7 +26,7 @@
   <li class="list-row-x" data-result="{{ h.item_id }}" data-kind="{{ h.kind.value }}">
     <div class="row-main">
       <a class="row-title" href="{{ h.url }}">{{ h.title }}</a>
-      <span class="row-meta"><span data-result-kind>{{ kind_label(h.kind.value) }}</span> · <span data-result-scope>{{ h.scope }}</span>{% if h.on_date %} · <span data-result-date>{{ day(h.on_date) }}</span>{% endif %}{% if h.subject %} · {{ h.subject }}{% endif %}{% if h.sensitive %} · <span data-sensitive>{{ ui.status("warn", t("search.sensitive")) }}</span>{% endif %}</span>
+      <span class="row-meta"><span data-result-kind>{{ kind_label(h.kind.value) }}</span> · <span data-result-scope>{{ h.scope }}</span>{% if h.on_date %} · <span data-result-date>{{ day(h.on_date) }}</span>{% endif %}{% if h.subject %} · {{ h.subject }}{% endif %}{% if h.sender %} · <span data-result-sender>{{ h.sender }}</span>{% endif %}{% if h.sensitive %} · <span data-sensitive>{{ ui.status("warn", t("search.sensitive")) }}</span>{% endif %}</span>
       {% if h.snippet %}<span class="row-meta" data-snippet>{{ marked(h.snippet) }}</span>{% endif %}
     </div>
   </li>

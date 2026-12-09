@@ -78,6 +78,8 @@ class SearchStoreMixin:
 
     def search_mark_all(self) -> None:
         self.c.execute(text("INSERT OR IGNORE INTO search_dirty (item_id) SELECT id FROM item"))
+        # episodes are not items: their entries are keyed by the negated id (SRH-012)
+        self.c.execute(text("INSERT OR IGNORE INTO search_dirty (item_id) SELECT -id FROM episode"))
 
     def search_clear(self) -> None:
         """Empty the index; the vectors stay, keyed by their text (SRH-002.b)."""
@@ -98,6 +100,7 @@ class SearchStoreMixin:
                 sensitive=int(entry.sensitive),
                 embed_sha=embed_sha,
                 indexed_at=at.astimezone(UTC).isoformat(),
+                user_name=entry.user,
             )
         )
         self.c.execute(
@@ -140,6 +143,14 @@ class SearchStoreMixin:
             params["about"] = ABOUT
         if not filters.include_sensitive:
             where.append("e.sensitive = 0")
+        if filters.user is None:
+            where.append("e.user_name IS NULL")
+        else:
+            where.append("(e.user_name IS NULL OR e.user_name = :user)")
+            params["user"] = filters.user
+        if filters.exclude:
+            where.append("e.item_id NOT IN :exclude")
+            params["exclude"] = sorted(filters.exclude)
         return where
 
     def search_match(self, match: str | None, filters: Filters, limit: int) -> list[int]:
