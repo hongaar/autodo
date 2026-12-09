@@ -44,6 +44,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `assistant/chat` | CHT | living | 4 |
 | `assistant/search` | SRH | living | #21 (change `search-everything`) |
 | `assistant/briefing` | BRF | living | 4 |
+| `assistant/tuning` | TUN | proposed (change `tuning`) | #112 |
 | `mail/imap-source` | MIN | living | 5 |
 | `mail/triage` | MTR | living | 5, 7 (statements from mail) |
 | `mail/mailbox-actions` | MBX | living | 5 |
