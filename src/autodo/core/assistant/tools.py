@@ -66,6 +66,9 @@ class Call:
     """The store session the run writes through; the composition root knows its type."""
     at: Any
     """The :class:`~autodo.ports.store.Attribution` of the run."""
+    context: Mapping[str, Any] = field(default_factory=lambda: {})
+    """Where a read tool is called from: in chat, the ``user`` and the ``conversation`` id
+    (SRH-010)."""
 
 
 Run = Callable[[Call], dict[str, Any]]

@@ -18,6 +18,9 @@ KIND_LABELS = {
     EntryKind.FACT.value: L("search.kind.fact"),
     EntryKind.RULE.value: L("search.kind.rule"),
     EntryKind.SUBJECT.value: L("search.kind.subject"),
+    EntryKind.MAIL.value: L("search.kind.mail"),
+    EntryKind.EPISODE.value: L("search.kind.episode"),
+    EntryKind.CONVERSATION.value: L("search.kind.conversation"),
 }
 MEANING_REASONS = {
     "no model for it is set up": L("search.meaning.no_model"),
@@ -61,6 +64,7 @@ def routes(app: FastAPI, web: Web) -> None:
             scope_id=scope_id,
             subject_id=subject_id,
             actor=f"user:{who.user_name}",
+            user=who.user_name,
         )
         names = {s.id: s.name for s, _ in instance.scopes.tree()}
         with instance.store.session() as session:

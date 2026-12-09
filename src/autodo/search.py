@@ -17,10 +17,13 @@ from autodo.core.assistant.tools import Call, Kind, Tool
 from autodo.core.llm.router import Embedded, GatewayError, Waiting
 from autodo.core.llm.workloads import EMBED_INPUT_SCHEMA, Mode, Policy, Profile, Workload
 from autodo.core.search.entries import (
+    conversation_entry,
     document_entry,
     embed_sha,
     embed_text,
+    episode_entry,
     fact_entry,
+    mail_entry,
     rule_entry,
     subject_entry,
     todo_entry,
@@ -36,7 +39,8 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-INDEX_VERSION = "1"
+INDEX_VERSION = "2"
+"""2: mail, episodes and conversations (search-mail-episodes-conversations)."""
 VERSION_SETTING = "search.index_version"
 EMBED_JOB = "search-embed"
 EMBED_WORKLOAD = "index.embed"
@@ -47,12 +51,16 @@ TOOL_LIMIT = 20
 TOOL_SNIPPET = 200
 KEYWORD_POOL = 200
 NO_EMBEDDING_MODEL = "no model for it is set up"
+MAIL_KIND = "mail"
+CONVERSATION = "conversation"
+"""Item kinds of mail and conversations (SRH-012)."""
 
 INDEX_EMBED = Workload(
     name=EMBED_WORKLOAD,
     description=(
-        "Turns the text of documents, todos, facts and people and things into numbers, so "
-        "search can find items by meaning and not only by their words."
+        "Turns the text of documents, todos, facts, people and things, mail, history and "
+        "conversations into numbers, so search can find items by meaning and not only by "
+        "their words."
     ),
     instructions="",
     input_schema=EMBED_INPUT_SCHEMA,
@@ -80,6 +88,8 @@ class Hit:
     """A piece of the matching text; matched words between ``\\x02`` and ``\\x03``."""
     sensitive: bool
     url: str
+    sender: str | None = None
+    """The sender of a mail (SRH-006)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +116,8 @@ class SearchService:
 
     # ── keeping the index current (SRH-001, SRH-002; design D3) ────────────
     def _entry(self, session: SqliteSession, item_id: int) -> SearchEntry | None:
+        if item_id < 0:
+            return self._episode_entry(session, -item_id)
         item = session.get_item(item_id)
         if item is None or item.deleted_at is not None:
             return None
@@ -129,7 +141,26 @@ class SearchService:
         if item.kind == "subject":
             subject = session.get_subject(item_id)
             return None if subject is None else subject_entry(subject)
+        if item.kind == MAIL_KIND:
+            mail = session.get_mail(item_id)
+            if mail is None:
+                return None
+            text, attachments = self.instance.mail.searchable(mail)
+            return mail_entry(mail, text, attachments)
+        if item.kind == CONVERSATION:
+            conversation = session.get_conversation(item_id)
+            if conversation is None:
+                return None
+            return conversation_entry(conversation, session.messages(item_id))
         return None
+
+    @staticmethod
+    def _episode_entry(session: SqliteSession, episode_id: int) -> SearchEntry | None:
+        episode = session.get_episode(episode_id)
+        if episode is None:
+            return None
+        item = None if episode.item_id is None else session.get_item(episode.item_id)
+        return episode_entry(episode, "" if item is None else item.title)
 
     def refresh(self) -> int:
         """Index every item marked as changed; how many were looked at (SRH-002.a)."""
@@ -198,7 +229,10 @@ class SearchService:
         actor: str = "system",
         limit: int = LIMIT,
         near_scope: int | None = None,
+        user: str | None = None,
+        exclude: frozenset[int] = frozenset(),
     ) -> Results:
+        """Only ``user``'s conversations are searched, none without a user (SRH-010)."""
         self.refresh()
         names, parents = self._scopes()
         filters = Filters(
@@ -206,6 +240,8 @@ class SearchService:
             scope_ids=None if scope_id is None else self._inside(scope_id, parents),
             subject_id=subject_id,
             include_sensitive=include_sensitive,
+            user=user,
+            exclude=exclude,
         )
         query = parse(text)
         match = query.match()
@@ -266,8 +302,12 @@ class SearchService:
     def _hit(self, row: EntryRow, names: dict[int, str], snippet: str) -> Hit:
         state: str | None = None
         subject: str | None = None
+        sender: str | None = None
         with self._session() as session:
-            if row.kind is EntryKind.TODO:
+            if row.kind is EntryKind.MAIL:
+                mail = session.get_mail(row.item_id)
+                sender = None if mail is None else mail.sender
+            elif row.kind is EntryKind.TODO:
                 todo = session.get_todo(row.item_id)
                 state = None if todo is None else todo.state.value
             elif row.kind is EntryKind.DEADLINE and row.on_date is not None:
@@ -295,6 +335,7 @@ class SearchService:
             snippet,
             row.sensitive,
             self._url(row),
+            sender,
         )
 
     @staticmethod
@@ -305,6 +346,12 @@ class SearchService:
             return f"/todos/{row.item_id}"
         if row.kind is EntryKind.SUBJECT:
             return f"/subjects/{row.item_id}"
+        if row.kind is EntryKind.MAIL:
+            return f"/mail/{row.item_id}"
+        if row.kind is EntryKind.CONVERSATION:
+            return f"/conversations/{row.item_id}"
+        if row.kind is EntryKind.EPISODE:
+            return f"/scopes/{row.scope_id}/memory#episode-{-row.item_id}"
         if row.subject_id is not None:
             return f"/subjects/{row.subject_id}"
         if row.kind is EntryKind.DEADLINE:
@@ -364,10 +411,11 @@ class SearchService:
         return [
             Tool(
                 "search.find",
-                "Searches documents (with their file text), todos, deadlines, facts, rules and "
-                "people and things by words and by meaning. Optionally narrow by kind, area id or "
-                "subject id. Returns at most 20 results with their kind, id, title, area, date, "
-                "state, subject and a short piece of the matching text.",
+                "Searches documents (with their file text), todos, deadlines, facts, rules, "
+                "people and things, mail, history (what was done and why) and the user's "
+                "earlier conversations by words and by meaning. Optionally narrow by kind, area "
+                "id or subject id. Returns at most 20 results with their kind, id, title, area, "
+                "date, state, subject, a mail's sender and a short piece of the matching text.",
                 {
                     "type": "object",
                     "additionalProperties": False,
@@ -387,6 +435,8 @@ class SearchService:
     def _find(self, call: Call) -> dict[str, Any]:
         """Never sensitive facts, at most 20 results of at most 200 characters (SRH-006)."""
         inputs = call.inputs
+        user = call.context.get("user")
+        conversation = call.context.get("conversation")
         found = self.search(
             str(inputs["text"]),
             kind=inputs.get("kind"),
@@ -396,12 +446,14 @@ class SearchService:
             actor=call.actor,
             limit=TOOL_LIMIT,
             near_scope=call.scope_id,
+            user=user if isinstance(user, str) else None,
+            exclude=frozenset({conversation}) if isinstance(conversation, int) else frozenset(),
         )
         results: list[dict[str, Any]] = []
         for hit in found.hits:
             result: dict[str, Any] = {
                 "kind": hit.kind.value,
-                "id": hit.item_id,
+                "id": -hit.item_id if hit.kind is EntryKind.EPISODE else hit.item_id,
                 "title": hit.title,
                 "scope": hit.scope,
                 "text": _plain(hit.snippet)[:TOOL_SNIPPET],
@@ -412,5 +464,7 @@ class SearchService:
                 result["state"] = hit.state
             if hit.subject_id is not None and hit.subject is not None:
                 result["subject"] = {"id": hit.subject_id, "name": hit.subject}
+            if hit.sender is not None:
+                result["sender"] = hit.sender
             results.append(result)
         return {"results": results, "counts": found.kinds}

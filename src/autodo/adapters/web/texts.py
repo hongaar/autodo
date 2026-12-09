@@ -1127,6 +1127,9 @@ TEXTS: dict[str, tuple[str, str]] = {
     "search.kind.fact": ("Known fact", "Bekend feit"),
     "search.kind.rule": ("Rule", "Regel"),
     "search.kind.subject": ("Person or thing", "Persoon of ding"),
+    "search.kind.mail": ("Mail", "Mail"),
+    "search.kind.episode": ("History", "Geschiedenis"),
+    "search.kind.conversation": ("Conversation", "Gesprek"),
     # ── ui.html ──
     "ui.explain_more": ("Explain more", "Meer uitleg"),
     "ui.advanced": ("Advanced", "Geavanceerd"),

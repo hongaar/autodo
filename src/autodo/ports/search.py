@@ -19,6 +19,11 @@ class EntryKind(StrEnum):
     FACT = "fact"
     RULE = "rule"
     SUBJECT = "subject"
+    MAIL = "mail"
+    EPISODE = "episode"
+    """Not an item: its entry is keyed by the negated episode id (design D1 of
+    search-mail-episodes-conversations)."""
+    CONVERSATION = "conversation"
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +46,8 @@ class SearchEntry:
     sensitive: bool
     embed_text: str
     """The text its vector is made from: title, fields, the start of its text (SRH-009)."""
+    user: str | None = None
+    """The user a conversation belongs to; only that user finds it (SRH-010)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,3 +74,7 @@ class Filters:
     subject_id: int | None = None
     include_sensitive: bool = True
     """``False`` for the read tool (SRH-007)."""
+    user: str | None = None
+    """The user searching: only their conversations are kept, none without a user (SRH-010)."""
+    exclude: frozenset[int] = frozenset()
+    """Entries left out, such as the conversation ``search.find`` is called from (SRH-010.b)."""

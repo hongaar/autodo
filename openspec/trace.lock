@@ -2881,7 +2881,7 @@
     "LNG-007.a": {
       "tests": {
         "tests/integration/web/test_dutch_decimals.py::test_a_model_price_with_a_decimal_comma": "09b572e810ceb308",
-        "tests/integration/web/test_dutch_decimals.py::test_net_worth_values_with_a_decimal_comma": "be6744c1e2c73ce2",
+        "tests/integration/web/test_dutch_decimals.py::test_net_worth_values_with_a_decimal_comma": "71bcdf5450a7fd8d",
         "tests/unit/test_dutch_decimal_parsing.py::test_dutch_amounts_become_minor_units": "9dbf2309cd57a30b",
         "tests/unit/test_dutch_decimal_parsing.py::test_dutch_prices_and_rates": "b009a98d2ba4bfb0"
       },
@@ -2897,7 +2897,7 @@
     },
     "LNG-007.c": {
       "tests": {
-        "tests/integration/web/test_dutch_decimals.py::test_net_worth_values_with_a_decimal_comma": "be6744c1e2c73ce2",
+        "tests/integration/web/test_dutch_decimals.py::test_net_worth_values_with_a_decimal_comma": "71bcdf5450a7fd8d",
         "tests/unit/test_dutch_decimal_parsing.py::test_ambiguous_dutch_text_is_refused": "85d43f834056e22a",
         "tests/unit/test_dutch_decimal_parsing.py::test_english_keeps_the_decimal_point_only": "123ce7159910af42"
       },
@@ -5283,6 +5283,12 @@
       },
       "text": "124f3e32ccd36b63"
     },
+    "SRH-006.c": {
+      "tests": {
+        "tests/integration/search/test_search_mail_history_conversations.py::test_chat_finds_a_mail": "11ae735daf653d40"
+      },
+      "text": "aac6845ff950da9d"
+    },
     "SRH-007.a": {
       "tests": {
         "tests/integration/search/test_search_page_and_tool.py::test_sensitive_facts_stay_out_of_the_tool": "b50182c56f050195"
@@ -5324,6 +5330,48 @@
         "tests/integration/search/test_search_meaning.py::test_sensitive_facts_are_never_embedded": "37d2755e045a6709"
       },
       "text": "b37b6b28504fc75c"
+    },
+    "SRH-010.a": {
+      "tests": {
+        "tests/integration/search/test_search_mail_history_conversations.py::test_another_users_conversation_is_not_found": "87fb03c203afb75d"
+      },
+      "text": "8a4a5615a5a6f0bd"
+    },
+    "SRH-010.b": {
+      "tests": {
+        "tests/integration/search/test_search_mail_history_conversations.py::test_the_current_conversation_is_left_out": "94c97408ce2c0285"
+      },
+      "text": "446611a45de36c91"
+    },
+    "SRH-011.a": {
+      "tests": {
+        "tests/integration/search/test_search_mail_history_conversations.py::test_what_a_mail_puts_in_the_index_and_the_vector": "c0131bb7f2bf27ac"
+      },
+      "text": "d16755f1a245da9a"
+    },
+    "SRH-012.a": {
+      "tests": {
+        "tests/integration/search/test_search_mail_history_conversations.py::test_text_of_a_mail_is_found": "c34f6eed47cf3e47"
+      },
+      "text": "83111edc8af0660f"
+    },
+    "SRH-012.b": {
+      "tests": {
+        "tests/integration/search/test_search_mail_history_conversations.py::test_an_episode_is_found": "aa8103fff4bcfb51"
+      },
+      "text": "d69800ca5af8cba9"
+    },
+    "SRH-012.c": {
+      "tests": {
+        "tests/integration/search/test_search_mail_history_conversations.py::test_a_conversation_is_found": "154098d4b3456134"
+      },
+      "text": "46260f594a5695bf"
+    },
+    "SRH-012.d": {
+      "tests": {
+        "tests/integration/search/test_search_mail_history_conversations.py::test_mail_history_and_conversations_on_the_search_page": "9e21535a8d70683e"
+      },
+      "text": "f17c30d69548a71b"
     },
     "STO-001.a": {
       "tests": {
