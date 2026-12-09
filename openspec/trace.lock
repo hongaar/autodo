@@ -2236,7 +2236,7 @@
     },
     "LCH-015.d": {
       "tests": {
-        "tests/contract/launcher/test_launcher_windows.py::test_restricted_execution_policy": "65c0b7486ce5cf97"
+        "tests/contract/launcher/test_launcher_windows.py::test_restricted_execution_policy": "62a96d5c8958d6b1"
       },
       "text": "de275dae9d2423e3"
     },
@@ -3713,7 +3713,7 @@
     },
     "MTR-015.a": {
       "tests": {
-        "tests/integration/web/test_tuning_pages.py::test_mail_triage_is_tunable": "2a048cbb44e8eac1"
+        "tests/integration/web/test_tuning_pages.py::test_mail_triage_is_tunable": "e9010f8a63467823"
       },
       "text": "9bb5edd01a4f549d"
     },
@@ -5841,13 +5841,13 @@
     },
     "TUN-001.a": {
       "tests": {
-        "tests/integration/web/test_tuning_pages.py::test_only_opted_in_workloads_are_tunable": "6e21938643e972a3"
+        "tests/integration/web/test_tuning_pages.py::test_only_opted_in_workloads_are_tunable": "cab916b42f2b3be5"
       },
       "text": "3d288d6bf24e9ef5"
     },
     "TUN-002.a": {
       "tests": {
-        "tests/integration/web/test_tuning_pages.py::test_a_child_area_inherits_overrides_and_clears": "02f9d008e221943e"
+        "tests/integration/web/test_tuning_pages.py::test_a_child_area_inherits_overrides_and_clears": "7fc875249ade6067"
       },
       "text": "7ab31da50957bdc6"
     },
@@ -5890,7 +5890,7 @@
     "TUN-006.a": {
       "tests": {
         "tests/integration/test_tuning.py::test_forgetting_an_example": "dd8116e6e21dd1e6",
-        "tests/integration/web/test_tuning_pages.py::test_forgetting_from_the_page": "bee47aff2c240a5f"
+        "tests/integration/web/test_tuning_pages.py::test_forgetting_from_the_page": "ab6d07adde3f5b9f"
       },
       "text": "ad136619c21a7b79"
     },
@@ -5908,7 +5908,7 @@
     },
     "TUN-008.b": {
       "tests": {
-        "tests/integration/web/test_tuning_pages.py::test_the_page_says_what_it_will_send": "8d20e644bda09535"
+        "tests/integration/web/test_tuning_pages.py::test_the_page_says_what_it_will_send": "416017aa50bcd326"
       },
       "text": "76512656a79e4db0"
     },
@@ -5920,13 +5920,13 @@
     },
     "TUN-010.a": {
       "tests": {
-        "tests/integration/web/test_tuning_pages.py::test_a_guidance_line_for_one_workload": "7be0062f10e9e8a2"
+        "tests/integration/web/test_tuning_pages.py::test_a_guidance_line_for_one_workload": "c65b3f9fa92b94a2"
       },
       "text": "972421eff6847cdc"
     },
     "TUN-011.a": {
       "tests": {
-        "tests/integration/web/test_tuning_pages.py::test_the_page_and_its_links": "7da42681d9b22256"
+        "tests/integration/web/test_tuning_pages.py::test_the_page_and_its_links": "4209a8d4d9810edf"
       },
       "text": "6126ec42435f63e3"
     },
