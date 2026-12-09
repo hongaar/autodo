@@ -1349,6 +1349,31 @@ TEXTS: dict[str, tuple[str, str]] = {
     "tuning.value.mail.triage.fyi": ("FYI", "Ter info"),
     "tuning.value.mail.triage.action": ("Action", "Actie"),
     "tuning.value.mail.triage.document": ("Document", "Document"),
+    "tuning.value.mail.extract_actions.todos": ("Todos", "Taken"),
+    "tuning.section.mail.extract_actions": (
+        "How todos are made from mail",
+        "Hoe taken uit mail worden gemaakt",
+    ),
+    "tuning.todo_link": ("How todos are made from mail", "Hoe taken uit mail worden gemaakt"),
+    "tuning.choice.mail.extract_actions.todos": ("Todos from mail", "Taken uit mail"),
+    "tuning.choice.mail.extract_actions.max": ("At most per mail", "Hoogstens per mail"),
+    "tuning.option.todos.clear": ("Only clear requests", "Alleen duidelijke verzoeken"),
+    "tuning.option.todos.every": ("Every action mail", "Elke actiemail"),
+    "tuning.option.todos.never": ("Never", "Nooit"),
+    "tuning.use_inherited_choice": (
+        "Use the inherited setting for {name}",
+        "De overgenomen instelling gebruiken voor {name}",
+    ),
+    "tuning.none": ("None", "Geen"),
+    "tuning.none_needed": ("None needed", "Niet nodig"),
+    "tuning.preview_gone.dismissed": (
+        "{n} of {total} dismissed would no longer be made",
+        "{n} van {total} genegeerde zouden niet meer worden gemaakt",
+    ),
+    "tuning.preview_gone.done": (
+        "{n} of {total} done would no longer be made",
+        "{n} van {total} afgeronde zouden niet meer worden gemaakt",
+    ),
     # ── presets.py ──
     "presets.ollama.title": ("Ollama on this computer", "Ollama op deze computer"),
     "presets.ollama.description": (
@@ -3667,6 +3692,13 @@ TEXTS: dict[str, tuple[str, str]] = {
     "todo.notes": ("Notes", "Notities"),
     "todo.mark_done": ("Mark done", "Markeren als gedaan"),
     "todo.dismiss": ("Dismiss", "Negeren"),
+    "todo.dismiss_why": ("Why (optional)", "Waarom (optioneel)"),
+    "todo.dismiss_reason.none": ("No reason", "Geen reden"),
+    "todo.dismiss_reason.not_wanted": ("Not something to do", "Niets om te doen"),
+    "todo.dismiss_reason.handled": ("Already handled", "Al geregeld"),
+    "todo.dismiss_reason.duplicate": ("Duplicate", "Dubbel"),
+    "todo.dismiss_reason.wrong": ("Wrong details", "Verkeerde gegevens"),
+    "todo.fewer_like_this": ("Make fewer todos like this", "Minder taken zoals deze maken"),
     "todo.reopen": ("Reopen", "Heropenen"),
     "todo.follows_up": ("Follows up", "Volgt op"),
     "todo.no_subject": ("(no subject)", "(geen onderwerp)"),
@@ -3816,6 +3848,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Not sorted yet. It will be sorted by the next mail check.",
         "Nog niet gesorteerd. Dat gebeurt bij de volgende mailcontrole.",
     ),
+    "mail_item.no_todo": ("No todo: {reason}", "Geen taak: {reason}"),
     "mail_item.inbox_only": (
         "Only mail in the inbox is sorted.",
         "Alleen mail in de inbox wordt gesorteerd.",
@@ -3924,6 +3957,16 @@ TEXTS: dict[str, tuple[str, str]] = {
         "{value} is not a value of {workload}",
         "{value} is geen waarde van {workload}",
     ),
+    "msg.tuning.no_setting": (
+        "{workload} has no setting {key}",
+        "{workload} heeft geen instelling {key}",
+    ),
+    "msg.tuning.no_option": ("{name} has no option {option}", "{name} heeft geen optie {option}"),
+    "msg.tuning.not_a_choice": (
+        "{value} is not a choice for {workload}",
+        "{value} is geen keuze voor {workload}",
+    ),
+    "msg.todos.no_reason": ("there is no reason {reason}", "er is geen reden {reason}"),
     "msg.tuning.preview_size": (
         "a preview covers {sizes} items",
         "een voorbeeld beslaat {sizes} items",

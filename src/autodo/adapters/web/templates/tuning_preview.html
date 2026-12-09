@@ -12,6 +12,9 @@
     {% for v in values %}
     <li class="count" data-value="{{ v }}" data-before="{{ before.get(v, 0) }}" data-after="{{ after.get(v, 0) }}"><span class="row-title">{{ names[v] }} {{ before.get(v, 0) }} → {{ after.get(v, 0) }}</span></li>
     {% else %}<li class="muted">{{ t("tuning.preview_none_yet") }}</li>{% endfor %}
+    {% for state, n, total in gone %}
+    <li class="gone" data-state="{{ state }}" data-gone="{{ n }}" data-total="{{ total }}"><span class="row-title">{% if state == "done" %}{{ t("tuning.preview_gone.done", n=n, total=total) }}{% else %}{{ t("tuning.preview_gone.dismissed", n=n, total=total) }}{% endif %}</span></li>
+    {% endfor %}
   </ul>
 </div></section>
 <section class="panel"><div class="panel-body">

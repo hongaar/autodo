@@ -1,9 +1,10 @@
 """Tuning how a sorting workload decides, per area (TUN, change ``tuning``).
 
-A workload opts in by declaring a :class:`Tunable`. This module holds what does not need a
-store: the stops and their bars (TUN-003), the fixed sentence of each stop (TUN-012), settling an
-answer against its bar, and choosing the examples a request carries (TUN-005). No workload
-name is special-cased here.
+A workload opts in by declaring a :class:`Tunable`: a sort, which picks one value of a field, or
+an extraction, which returns a list (TUN-001, TUN-015). This module holds what does not need a
+store: the stops and their bars (TUN-003), the fixed sentence of each stop and choice option
+(TUN-012, TUN-014), settling an answer against its bar, and choosing the examples a request
+carries (TUN-005). No workload name is special-cased here.
 """
 
 from __future__ import annotations
@@ -58,6 +59,36 @@ class Slider:
     fallback: str
 
 
+SORT, EXTRACTION = "sort", "extraction"
+NONE = "None"
+"""An extraction example's value when no entry stands (TUN-015)."""
+JOIN = "; "
+"""How an extraction example joins the entries that stand."""
+
+
+@dataclass(frozen=True, slots=True)
+class Option:
+    """One option of a choice setting, with the sentence it adds to requests, if any."""
+
+    value: str
+    name: str
+    sentence: tuple[str, str] | None = None
+    """English and Dutch."""
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """A setting with a fixed list of options (TUN-014)."""
+
+    key: str
+    name: str
+    options: tuple[Option, ...]
+    default: str
+
+    def option(self, value: str) -> Option | None:
+        return next((o for o in self.options if o.value == value), None)
+
+
 @dataclass(frozen=True, slots=True)
 class Tunable:
     """What a workload declares to opt in to tuning (TUN-001)."""
@@ -71,23 +102,57 @@ class Tunable:
     """Input paths an example carries, like ``mail.from``; the last part names the field."""
     sender_field: str | None = None
     """The input path that identifies an item's sender, if any."""
+    kind: str = SORT
+    """``sort`` or ``extraction``; for an extraction, ``names`` names the field only."""
+    choices: tuple[Choice, ...] = ()
 
     def slider(self, value: str) -> Slider | None:
         return next((s for s in self.sliders if s.value == value), None)
+
+    def choice(self, key: str) -> Choice | None:
+        return next((c for c in self.choices if c.key == key), None)
+
+    @property
+    def extraction(self) -> bool:
+        return self.kind == EXTRACTION
+
+    def options(self, chosen: Mapping[str, str]) -> dict[str, str]:
+        """Every choice's option: ``chosen`` where it names a valid one, else the default."""
+        found: dict[str, str] = {}
+        for c in self.choices:
+            value = chosen.get(c.key, c.default)
+            found[c.key] = value if c.option(value) is not None else c.default
+        return found
 
 
 def bar_pm(stop: Stop, threshold_pm: int) -> int:
     return max(threshold_pm, BARS_PM[stop])
 
 
-def sentences(tunable: Tunable, stops: Mapping[str, Stop], language: str) -> list[str]:
-    """The fixed sentence of each slider's stop, in the instance language (TUN-012)."""
+def sentences(
+    tunable: Tunable,
+    stops: Mapping[str, Stop],
+    language: str,
+    options: Mapping[str, str] | None = None,
+) -> list[str]:
+    """The fixed sentence of each slider's stop and each chosen option that has one, in the
+    instance language (TUN-012, TUN-014)."""
     index = 1 if language == "nl" else 0
     found: list[str] = []
     for s in tunable.sliders:
         stop = stops.get(s.value, s.default)
         found.append(SENTENCES[stop][index].format(value=s.value, fallback=s.fallback))
+    for key, value in tunable.options(options or {}).items():
+        choice = tunable.choice(key)
+        option = choice.option(value) if choice is not None else None
+        if option is not None and option.sentence is not None:
+            found.append(option.sentence[index])
     return found
+
+
+def joined(entries: Sequence[str]) -> str:
+    """An extraction's entries as an example's value, or ``None`` (TUN-015)."""
+    return JOIN.join(entries) if entries else NONE
 
 
 @dataclass(frozen=True, slots=True)

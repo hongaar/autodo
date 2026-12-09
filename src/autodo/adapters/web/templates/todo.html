@@ -3,9 +3,11 @@
 {% block crumbs %}{{ ui.crumbs([(t("todos.title"), "/todos")]) }}{% endblock %}
 {% block content %}
 {% set todo = v.todo %}
+{% set reasons = {"not_wanted": t("todo.dismiss_reason.not_wanted"), "handled": t("todo.dismiss_reason.handled"), "duplicate": t("todo.dismiss_reason.duplicate"), "wrong": t("todo.dismiss_reason.wrong")} %}
 <div class="vstack max-w-4xl" data-todo="{{ todo.item_id }}" data-state="{{ todo.state.value }}">
+{% if fewer %}<p class="m-0" data-fewer><a href="{{ fewer }}" class="btn btn-sm" data-testid="fewer-todos">{{ ui.icon("funnel") }}{{ t("todo.fewer_like_this") }}</a></p>{% endif %}
 <section class="panel"><div class="panel-body vstack">
-  <p class="m-0"><span class="chip" data-state-chip>{% if todo.state.value == "open" %}{{ t("todos.state.open") }}{% elif todo.state.value == "done" %}{{ t("todos.state.done") }}{% elif todo.state.value == "dismissed" %}{{ t("todos.state.dismissed") }}{% else %}{{ todo.state.value }}{% endif %}</span>{% if v.overdue %} {{ ui.status("fail", t("todos.overdue")) }}{% endif %} <span class="chip">{{ v.scope }}</span>{% if todo.source != "user" %} <span class="chip" data-source="{{ todo.source }}">{{ t("todos.from_source", source=workload_label(todo.source)) }}</span>{% endif %}</p>
+  <p class="m-0"><span class="chip" data-state-chip>{% if todo.state.value == "open" %}{{ t("todos.state.open") }}{% elif todo.state.value == "done" %}{{ t("todos.state.done") }}{% elif todo.state.value == "dismissed" %}{{ t("todos.state.dismissed") }}{% else %}{{ todo.state.value }}{% endif %}</span>{% if v.overdue %} {{ ui.status("fail", t("todos.overdue")) }}{% endif %} <span class="chip">{{ v.scope }}</span>{% if todo.source != "user" %} <span class="chip" data-source="{{ todo.source }}">{{ t("todos.from_source", source=workload_label(todo.source)) }}</span>{% endif %}{% if todo.state.value == "dismissed" and todo.dismiss_reason %} <span class="chip" data-dismiss-reason="{{ todo.dismiss_reason }}">{{ reasons.get(todo.dismiss_reason, todo.dismiss_reason) }}</span>{% endif %}</p>
   <form method="post" action="/todos/{{ todo.item_id }}" class="vstack" data-todo-edit>
     <label class="field-x"><span class="label-text">{{ t("todos.title_label") }}</span><input name="title" class="input wide" maxlength="200" required value="{{ todo.title }}"></label>
     <label class="field-x"><span class="label-text">{{ t("todos.due_optional") }}</span><input name="due" type="date" class="input w-44" value="{{ todo.due.isoformat() if todo.due else '' }}"></label>
@@ -18,7 +20,12 @@
   <div class="row">
     {% if todo.state.value == "open" %}
     <form method="post" action="/todos/{{ todo.item_id }}/state"><input type="hidden" name="to" value="done"><button type="submit" class="btn btn-sm" data-done>{{ ui.icon("check") }}{{ t("todo.mark_done") }}</button></form>
-    <form method="post" action="/todos/{{ todo.item_id }}/state"><input type="hidden" name="to" value="dismiss"><button type="submit" class="btn btn-sm btn-ghost" data-dismiss-todo>{{ ui.icon("x") }}{{ t("todo.dismiss") }}</button></form>
+    <form method="post" action="/todos/{{ todo.item_id }}/state" class="row items-end" data-dismiss-form><input type="hidden" name="to" value="dismiss">
+      <label class="field-x"><span class="label-text">{{ t("todo.dismiss_why") }}</span><select name="reason" class="select select-sm w-56">
+        <option value="">{{ t("todo.dismiss_reason.none") }}</option>
+        {% for key in dismiss_reasons %}<option value="{{ key }}">{{ reasons.get(key, key) }}</option>{% endfor %}
+      </select></label>
+      <button type="submit" class="btn btn-sm btn-ghost" data-dismiss-todo>{{ ui.icon("x") }}{{ t("todo.dismiss") }}</button></form>
     {% else %}
     <form method="post" action="/todos/{{ todo.item_id }}/state"><input type="hidden" name="to" value="open"><button type="submit" class="btn btn-sm" data-reopen>{{ t("todo.reopen") }}</button></form>
     {% endif %}

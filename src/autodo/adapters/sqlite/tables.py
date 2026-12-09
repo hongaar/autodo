@@ -755,6 +755,7 @@ mail_triage = Table(
     Column("corrected", Integer, nullable=False, server_default=text("0")),
     Column("completed", Integer, nullable=False, server_default=text("0")),
     Column("answered", Text),
+    Column("no_todo", Text),
     sqlite_strict=True,
 )
 Index(
@@ -809,6 +810,7 @@ todo = Table(
     Column("series_start", Text),
     Column("series_n", Integer, nullable=False, server_default=text("0")),
     Column("next_todo", Integer),
+    Column("dismiss_reason", Text),
     sqlite_strict=True,
 )
 Index("ix_todo_state_due", todo.c.state, todo.c.due)
