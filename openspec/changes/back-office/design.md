@@ -50,7 +50,7 @@ an action applied without a proposal is "on my own". Both are already in the act
 (ACT-002), so no new data is stored.
 
 **Forget with Undo.** "Forget this" marks the item forgotten, which takes it out of prompts at once, and keeps it
-for the undo window of #199; the undo restores it. After that window it is deleted as today. This keeps MEM-006's
+for the undo window of #199; the undo restores it. After that window it is deleted as today. This keeps MEM-013's
 delete semantics and adds no new store.
 
 **Where every old page goes (CFG-014).** The test for CFG-014.a reads this table from a fixture in the test suite.

@@ -49,7 +49,7 @@ What I may do SHALL show the trust setting on top with its three positions and a
 - **THEN** Settings SHALL show the new value, and the audit log SHALL record the change
 
 ### Requirement: CFG-010 What I know
-What I know SHALL show three lists, People and things, Rules and Facts, each item with its area. Every item SHALL say where it comes from (a paper, "you told me", or learned from what you did) and offer "Forget this" with Undo. A field "Tell me something to remember" SHALL add a fact with the source `user` to the chosen area, asking which area first when there is more than one area and All areas is chosen. Every change SHALL be audited (MEM-006).
+What I know SHALL show three lists, People and things, Rules and Facts, each item with its area. Every item SHALL say where it comes from (a paper, "you told me", or learned from what you did) and offer "Forget this" with Undo. A field "Tell me something to remember" SHALL add a fact with the source `user` to the chosen area, asking which area first when there is more than one area and All areas is chosen. Every change SHALL be audited (MEM-013).
 
 #### Scenario: CFG-010.a Where it comes from
 - **GIVEN** a fact added by `alex`, a rule accepted from a `memory.update` proposal, and a fact read from the paper `Eneco, contract 2026`
