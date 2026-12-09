@@ -1536,7 +1536,7 @@ def runbody(big, px, today):
           <h1 style="{Q}; font-size: {big+10}px">Hello. I am <span style="background: #FFF04D; color: {{{{hlText}}}}; border-radius: 10px; padding: 0 8px">autodo</span>.</h1>
           <p style="{P}; font-size: {px+3}px">I read your mail, your papers and your bank statements, and each morning I tell you what needs you. The rest I put away where you can find it.</p>
           <p style="{P}">I can look, file and remind. I cannot pay, and I do not send anything without you.</p>
-          <p style="{P}">Four questions, about two minutes. You can change every answer later.</p>
+          <p style="{P}">Five questions, about two minutes. You can change every answer later.</p>
           <button onClick="{{{{start}}}}" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 14px 22px; min-height: 52px; font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px">Start{ARROW}</button>
         </div>
       </sc-if>
@@ -1588,13 +1588,52 @@ def runbody(big, px, today):
       </sc-if>
       <sc-if value="{{{{isS3}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; flex-direction: column; gap: 16px">
-          <h1 style="{Q}">Where shall I keep your papers?</h1>
-          <p style="{P}">Bills, letters, contracts: everything I file goes in one place. The three differ in two things.</p>
-          {cards("stores")}
-          {nav}
+          <h1 style="{Q}">Where shall I keep a backup?</h1>
+          <p style="{P}">Every night I put a copy of everything in online storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.</p>
+          {pills("drives")}
+          <sc-if value="{{{{bkNone}}}}" hint-placeholder-val="{{{{true}}}}">
+            <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+              <button onClick="{{{{bkSignIn}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 20px; min-height: 48px; font-weight: 600; font-size: 16px">{{{{bkLabel}}}}</button>
+              <p style="{P}; font-size: 15px">You sign in there yourself. I only use a folder of my own there.</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{{{bkConnecting}}}}" hint-placeholder-val="{{{{false}}}}">
+            <p class="a-blink" style="{P}">{{{{bkWait}}}}</p>
+          </sc-if>
+          <sc-if value="{{{{bkDone}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div class="a-in" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: {{{{sheet}}}}; border-radius: 16px; padding: 14px 16px">
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <div style="font-size: 18px; font-weight: 600">{{{{bkTitle}}}}</div>
+                <div style="font-size: 15px">A backup every night at 3. <button onClick="{{{{bkOff}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; font-size: 15px; text-decoration: underline">Take it off</button></div>
+              </div>
+              <span class="a-thump" style="{H(STAMP)}">Connected</span>
+            </div>
+          </sc-if>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px">
+            <button onClick="{{{{back}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button>
+            <sc-if value="{{{{bkDone}}}}" hint-placeholder-val="{{{{false}}}}">
+              <button onClick="{{{{next}}}}" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">Next{ARROW}</button>
+            </sc-if>
+            <sc-if value="{{{{bkNone}}}}" hint-placeholder-val="{{{{true}}}}">
+              <button onClick="{{{{bkLater}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; text-decoration: underline">Not now</button>
+            </sc-if>
+          </div>
         </div>
       </sc-if>
       <sc-if value="{{{{isS4}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <h1 style="{Q}">Where shall I keep your papers?</h1>
+          <p style="{P}">Bills, letters, contracts: everything I file goes in one place.</p>
+          {cards("stores")}
+          <sc-if value="{{{{isHere}}}}" hint-placeholder-val="{{{{false}}}}">
+            <label class="a-in" style="display: flex; flex-direction: column; gap: 6px; {P}">Which folder?
+              <input type="text" value="{{{{folder}}}}" onChange="{{{{typeFolder}}}}" spellCheck="{{{{false}}}}" style="box-sizing: border-box; width: 100%; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: {{{{sheet}}}}; color: {{{{ink}}}}; font-family: 'DM Mono', monospace; font-size: 15px; padding: 10px 14px; min-height: 48px">
+            </label>
+          </sc-if>
+          {nav}
+        </div>
+      </sc-if>
+      <sc-if value="{{{{isS5}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; flex-direction: column; gap: 16px">
           <h1 style="{Q}">When may I do things on my own?</h1>
           <p style="{P}">Whatever you pick, you can put back what I did, and what cannot be undone always asks first.</p>
@@ -1602,7 +1641,7 @@ def runbody(big, px, today):
           {nav}
         </div>
       </sc-if>
-      <sc-if value="{{{{isS5}}}}" hint-placeholder-val="{{{{false}}}}">
+      <sc-if value="{{{{isS6}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; flex-direction: column; gap: 16px">
           <div style="{M}">Your first report</div>
           <div style="display: flex; flex-direction: column; gap: 6px; min-height: 96px">

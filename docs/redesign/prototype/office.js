@@ -113,8 +113,8 @@ class Component extends DCLogic {
             R({ id: 'c5', title: 'A small model, on this computer', line: 'For sorting and for masking. Nothing it reads leaves this computer.', meta: 'Used 1.902 times this month', status: 'Fine' })
           ] },
           { name: 'Papers and backups', rows: [
-            R({ id: 'c6', title: 'Papers are kept on this computer', line: '1.284 papers, 2,1 GB.', status: 'Fine' }),
-            R({ id: 'c7', title: 'Backup', line: 'Every night at 3, kept for 30 days.', meta: F('backup') === 'done' ? 'Last made just now' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') })
+            R({ id: 'c6', title: 'Papers are kept in your Google Drive', line: '1.284 papers, 2,1 GB, in a folder of their own.', status: 'Fine' }),
+            R({ id: 'c7', title: 'Backup, to your Google Drive', line: 'Every night at 3, kept for 30 days. Locked, so only autodo can read it.', meta: F('backup') === 'done' ? 'Last made just now' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') })
           ] }
         ],
         none: '', foot: [{ pre: 'How often I look, and how long I keep things:', label: 'see All settings', href: '__SET__' }]

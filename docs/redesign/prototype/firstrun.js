@@ -1,22 +1,24 @@
 class Component extends DCLogic {
-  cur() { return { step: 0, name: '', lang: 'English', provider: 'Gmail', mail: 'none', store: 'here', trust: 0, read: 0, flip: 0, ...(this.state || {}) }; }
+  cur() { return { step: 0, name: '', lang: 'English', provider: 'Gmail', mail: 'none', drive: 'Google Drive', bk: 'none', store: null, folder: '~/autodo/papers', trust: 0, read: 0, flip: 0, ...(this.state || {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   go(step) {
     this.put({ step, flip: this.cur().flip + 1, read: 0 });
-    if (step === 5) [1, 2, 3, 4].forEach((n) => setTimeout(() => { if (this.cur().step === 5) this.put({ read: n }); }, n * 750));
+    if (step === 6) [1, 2, 3, 4].forEach((n) => setTimeout(() => { if (this.cur().step === 6) this.put({ read: n }); }, n * 750));
   }
   signIn() { this.put({ mail: 'connecting' }); setTimeout(() => { if (this.cur().mail === 'connecting') this.put({ mail: 'done' }); }, 1600); }
+  bkSignIn() { this.put({ bk: 'connecting' }); setTimeout(() => { if (this.cur().bk === 'connecting') this.put({ bk: 'done' }); }, 1600); }
   renderVals() {
     const night = this.props.nightShift ?? false, s = this.cur();
     const paper = night ? '#121750' : '#FFDDE4', sheet = night ? '#1C2370' : '#FFF6F7', ink = night ? '#FFDDE4' : '#1F2DBA', stamp = night ? '#FF9A90' : '#C2271D';
     const name = s.name.trim(), hasMail = s.mail === 'done';
     const pick = (key, value, extra) => ({ on: s[key] === value, bg: s[key] === value ? ink : sheet, fg: s[key] === value ? sheet : ink, pick: () => this.put({ [key]: value, ...(extra || {}) }) });
     const canNext = s.step !== 1 || !!name;
-    const names = ['You', 'Mail', 'Papers', 'Trust', 'First report'];
+    const names = ['You', 'Mail', 'Backup', 'Papers', 'Trust', 'First report'];
+    const hasBk = s.bk === 'done', store = s.store || (hasBk ? 'drive' : 'here');
     const stores = [
-      { id: 'here', title: 'Only on this computer', line: 'In a folder here. Nothing leaves the house.', open: 'Yes, on this computer', broken: 'Gone, unless you make backups' },
-      { id: 'sync', title: 'In a folder that is copied for you', line: 'A folder that an app like iCloud Drive or Dropbox already copies to your other devices.', open: 'Yes, on your phone too', broken: 'Safe' },
-      { id: 'cloud', title: 'In online storage, locked', line: 'I put them online myself, scrambled so that nobody there can read them.', open: 'Only through autodo', broken: 'Safe' }
+      hasBk ? { id: 'drive', title: 'In your ' + s.drive, line: 'In a folder of their own, next to the backup. You can open them there yourself, on your phone too.' }
+        : { id: 'drive', title: 'In online storage', line: 'Google Drive, Dropbox or Proton Drive. Connect one at the backup question first; press here to go back to it.' },
+      { id: 'here', title: 'In a folder on this computer', line: 'A folder you pick. You can open them there yourself.' }
     ];
     const trusts = [
       { title: 'Ask me first', line: 'I ask before I file, match or label anything.', tag: 'A good start' },
@@ -28,9 +30,9 @@ class Component extends DCLogic {
       : ['Looking for mail. There is no mailbox yet.', 'Looking for papers. Nothing yet.', 'That was quick.'];
     return {
       paper, sheet, ink, stamp, hlText: '#1F2DBA', viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
-      isS0: s.step === 0, isS1: s.step === 1, isS2: s.step === 2, isS3: s.step === 3, isS4: s.step === 4, isS5: s.step === 5,
-      isQuestion: s.step >= 1 && s.step <= 4, stepLine: 'Question ' + s.step + ' of 4',
-      steps: names.map((n, i) => ({ name: n, isDone: s.step > i + 1, isNow: s.step === i + 1, op: s.step >= i + 1 ? 1 : 0.55, weight: s.step === i + 1 ? 600 : 400, mark: s.step > i + 1 ? (i === 1 && !hasMail ? '–' : '✓') : String(i + 1) })),
+      isS0: s.step === 0, isS1: s.step === 1, isS2: s.step === 2, isS3: s.step === 3, isS4: s.step === 4, isS5: s.step === 5, isS6: s.step === 6,
+      isQuestion: s.step >= 1 && s.step <= 5, stepLine: 'Question ' + s.step + ' of 5',
+      steps: names.map((n, i) => ({ name: n, isDone: s.step > i + 1, isNow: s.step === i + 1, op: s.step >= i + 1 ? 1 : 0.55, weight: s.step === i + 1 ? 600 : 400, mark: s.step > i + 1 ? ((i === 1 && !hasMail) || (i === 2 && !hasBk) ? '–' : '✓') : String(i + 1) })),
       start: () => this.go(1), back: () => this.go(s.step - 1), next: () => { if (canNext) this.go(s.step + 1); },
       nextOp: canNext ? 1 : 0.4, cantNext: !canNext,
       name: s.name, typeName: (e) => this.put({ name: e.target.value }), nameKey: (e) => { if (e.key === 'Enter' && name) this.go(2); },
@@ -41,12 +43,16 @@ class Component extends DCLogic {
       signIn: () => this.signIn(), signInLabel: s.provider === 'Another' ? 'Sign in at your mail provider' : 'Sign in at ' + s.provider,
       waitLine: 'Waiting for you to sign in at ' + (s.provider === 'Another' ? 'your provider' : s.provider) + '…',
       later: () => { this.put({ mail: 'skipped' }); this.go(3); }, disconnect: () => this.put({ mail: 'none' }),
-      stores: stores.map((x) => ({ ...x, hasFacts: true, hasTag: false, ...pick('store', x.id) })),
+      drives: ['Google Drive', 'Dropbox', 'Proton Drive'].map((l) => ({ label: l, ...pick('drive', l, { bk: 'none' }) })),
+      bkNone: s.bk === 'none' || s.bk === 'skipped', bkConnecting: s.bk === 'connecting', bkDone: hasBk, bkSignIn: () => this.bkSignIn(), bkLabel: 'Sign in at ' + s.drive, bkWait: 'Waiting for you to sign in at ' + s.drive + '…',
+      bkTitle: s.drive + ' of alex@example.com', bkLater: () => { this.put({ bk: 'skipped' }); this.go(4); }, bkOff: () => this.put({ bk: 'none', store: null }),
+      stores: stores.map((x) => ({ ...x, hasFacts: false, hasTag: false, on: store === x.id, bg: store === x.id ? ink : sheet, fg: store === x.id ? sheet : ink, pick: () => { if (x.id === 'drive' && !hasBk) this.go(3); else this.put({ store: x.id }); } })),
+      isHere: store === 'here', folder: s.folder, typeFolder: (e) => this.put({ folder: e.target.value }),
       trusts: trusts.map((x, i) => ({ ...x, hasFacts: false, hasTag: !!x.tag, ...pick('trust', i) })),
       reading: reading.slice(0, s.read).map((text) => ({ text })), isReading: s.read < 3, isReport: s.read >= 4,
       word: hasMail ? 'Mostly clear' : 'Foggy', who: name ? ', ' + name + '.' : '.',
       reportLine: hasMail ? '3 things need you this week. The other 38 are put away, and you can see every one of them on the receipt.' : 'I cannot see your mail yet, so there is not much I can tell you. Connect a mailbox and I will look again.',
-      hasMail, noMail: !hasMail, toMail: () => this.go(2), again: () => { this.put({ name: '', mail: 'none', store: 'here', trust: 0 }); this.go(0); }
+      hasMail, noMail: !hasMail, toMail: () => this.go(2), again: () => { this.put({ name: '', mail: 'none', bk: 'none', store: null, trust: 0 }); this.go(0); }
     };
   }
 }
