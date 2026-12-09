@@ -15,6 +15,7 @@ from autodo.core.archive.fields import DOC_TYPES, FieldRejected, amount_text, si
 from autodo.core.assistant.tools import InvalidInput
 from autodo.core.ledger.money import to_text
 from autodo.core.reconciliation import Status
+from autodo.core.vat import CURRENCY as VAT_CURRENCY
 from autodo.core.vat import Kind as VatKind
 from autodo.core.vat import Line, parse_rate, rate_text
 from autodo.core.vat import money as vat_money
@@ -402,8 +403,10 @@ def routes(app: FastAPI, web: Web) -> None:
                     Line(
                         parse_rate(formats.read(str(form.get(f"rate_{n}") or ""))),
                         VatKind(str(form.get(f"kind_{n}") or VatKind.DOMESTIC.value)),
-                        signed_minor(net),
-                        signed_minor(formats.read(str(form.get(f"vat_{n}") or "")) or "0"),
+                        signed_minor(net, VAT_CURRENCY),
+                        signed_minor(
+                            formats.read(str(form.get(f"vat_{n}") or "")) or "0", VAT_CURRENCY
+                        ),
                     )
                 )
             instance.vat.edit(who.user_name, item_id, str(form.get("direction") or ""), lines)
