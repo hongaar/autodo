@@ -54,7 +54,7 @@ def slider(block: str, value: str) -> dict[str, str]:
 
 @pytest.mark.spec("TUN-001.a")
 def test_only_opted_in_workloads_are_tunable(ts: TuningSite) -> None:
-    page = ts.client.get(f"/scopes/{ts.s.household}/tuning").text
+    page = ts.client.get(f"/areas/{ts.s.household}/tuning").text
     block = section(page, SORT)
     assert slider(block, URGENT) == {"slider": URGENT, "stop": "balanced", "origin": "default"}
     assert slider(block, JUNK) == {"slider": JUNK, "stop": "balanced", "origin": "default"}
@@ -66,17 +66,17 @@ def test_only_opted_in_workloads_are_tunable(ts: TuningSite) -> None:
 def test_a_child_area_inherits_overrides_and_clears(ts: TuningSite) -> None:
     s = ts.s
     s.instance.tuning.set_stop("alex", s.household, SORT, URGENT, "strict")
-    url = f"/scopes/{s.garden}/tuning"
+    url = f"/areas/{s.garden}/tuning"
     assert slider(section(ts.client.get(url).text, SORT), URGENT)["origin"] == "Household"
     assert slider(section(ts.client.get(url).text, SORT), URGENT)["stop"] == "strict"
     post(
         ts.client,
-        f"/scopes/{s.garden}/tuning/{SORT}/stops",
+        f"/areas/{s.garden}/tuning/{SORT}/stops",
         **{"stop.urgent": "eager", "do": "save"},
     )
     shown = slider(section(ts.client.get(url).text, SORT), URGENT)
     assert (shown["stop"], shown["origin"]) == ("eager", "here")
-    post(ts.client, f"/scopes/{s.garden}/tuning/{SORT}/clear", value=URGENT)
+    post(ts.client, f"/areas/{s.garden}/tuning/{SORT}/clear", value=URGENT)
     shown = slider(section(ts.client.get(url).text, SORT), URGENT)
     assert (shown["stop"], shown["origin"]) == ("strict", "Household")
     changes = [
@@ -93,13 +93,13 @@ def test_forgetting_from_the_page(ts: TuningSite) -> None:
     s = ts.s
     thing = s.sort_new("Sale ends tonight")
     s.instance.tuning.change("alex", SORT, thing.item_id, JUNK)
-    page = ts.client.get(f"/scopes/{s.household}/memory").text
+    page = ts.client.get(f"/areas/{s.household}/memory").text
     [example_id] = re.findall(r'data-example="(\d+)"', page)
     assert "Sale ends tonight" in page
-    post(ts.client, f"/scopes/{s.household}/tuning/examples/{example_id}/forget")
+    post(ts.client, f"/areas/{s.household}/tuning/examples/{example_id}/forget")
     assert (
         "Sale ends tonight"
-        not in section(ts.client.get(f"/scopes/{s.household}/tuning").text, SORT).split(
+        not in section(ts.client.get(f"/areas/{s.household}/tuning").text, SORT).split(
             'data-testid="examples"'
         )[1]
     )
@@ -113,7 +113,7 @@ def test_the_page_says_what_it_will_send(ts: TuningSite) -> None:
     for index in range(50):
         s.sort_new(f"Item {index}")
     before = len(s.requests)
-    url = f"/scopes/{s.household}/tuning/{SORT}/stops"
+    url = f"/areas/{s.household}/tuning/{SORT}/stops"
     page = post(ts.client, url, **{"stop.urgent": "strict", "do": "preview", "size": "50"}).text
     assert 'data-calls="50"' in page
     text = html.unescape(re.sub(r"<[^>]+>", " ", page))
@@ -126,8 +126,8 @@ def test_the_page_says_what_it_will_send(ts: TuningSite) -> None:
 @pytest.mark.spec("TUN-010.a")
 def test_a_guidance_line_for_one_workload(ts: TuningSite) -> None:
     s = ts.s
-    post(ts.client, f"/scopes/{s.household}/tuning/{SORT}/lines", text="Parcel updates are junk")
-    memory = ts.client.get(f"/scopes/{s.household}/memory").text
+    post(ts.client, f"/areas/{s.household}/tuning/{SORT}/lines", text="Parcel updates are junk")
+    memory = ts.client.get(f"/areas/{s.household}/memory").text
     rule = re.search(r'<li[^>]* data-kind="rule".*?</li>', memory, re.S)
     assert rule and "Parcel updates are junk" in rule[0]
     assert f'data-workload="{SORT}"' in rule[0] and 'data-source="user"' in rule[0]
@@ -140,9 +140,9 @@ def test_a_guidance_line_for_one_workload(ts: TuningSite) -> None:
 @pytest.mark.spec("TUN-011.a")
 def test_the_page_and_its_links(ts: TuningSite) -> None:
     s = ts.s
-    overview = ts.client.get(f"/scopes/{s.household}").text
+    overview = ts.client.get(f"/areas/{s.household}").text
     link = re.search(
-        r'<a href="(/scopes/\d+/tuning)"[^>]*>(?:<svg[^>]*>.*?</svg>)?How it sorts</a>',
+        r'<a href="(/areas/\d+/tuning)"[^>]*>(?:<svg[^>]*>.*?</svg>)?How it sorts</a>',
         overview,
         re.S,
     )
@@ -167,10 +167,10 @@ def test_mail_triage_is_tunable(tmp_path: Path) -> None:
         item_id = t.mail("Hello").item_id
         page = client.get(f"/mail/{item_id}").text
         link = re.search(r'<a href="([^"]+)" data-testid="tuning-link">', page)
-        assert link and link[1] == f"/scopes/{t.household}/tuning#mail.triage"
+        assert link and link[1] == f"/areas/{t.household}/tuning#mail.triage"
         assert "How mail is sorted" in page
         listing = client.get("/mail").text
-        assert f'href="/scopes/{t.household}/tuning#mail.triage"' in listing
+        assert f'href="/areas/{t.household}/tuning#mail.triage"' in listing
         block = section(client.get(link[1].split("#")[0]).text, "mail.triage")
         assert slider(block, "action") == {
             "slider": "action",

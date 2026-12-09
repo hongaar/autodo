@@ -65,7 +65,7 @@ def test_records_are_rows(site: Site, ids: Ids) -> None:
     for path in (
         "/subjects",
         f"/subjects/{ids.subject}",
-        f"/scopes/{ids.household}/memory",
+        f"/areas/{ids.household}/memory",
         "/actions",
         "/tools",
         "/keys",
@@ -88,7 +88,7 @@ def test_getting_started_on_a_fresh_instance(site: Site) -> None:
     assert list(steps) == ["model", "area", "cloud", "mailbox"]
     assert attr(steps["model"], "data-done") == "true"
     for key, href in (
-        ("area", "/scopes#new-scope"),
+        ("area", "/areas#new-scope"),
         ("cloud", "/settings/cloud#cloud"),
         ("mailbox", "/mailboxes#add"),
     ):
@@ -114,13 +114,14 @@ def test_getting_started_is_gone_once_set_up(site: Site, monkeypatch: pytest.Mon
 def test_the_assistant_page(site: Site, ids: Ids) -> None:
     page = one(site.logged_in().get("/assistant").text, "[data-testid=assistant-page]")
     order = [attr(s, "data-assistant-section") for s in select(page, "[data-assistant-section]")]
-    assert order == ["did", "sent", "may", "knows", "ai"]
+    assert order == ["did", "sent", "may", "knows", "ai", "talk"]
     assert texts(page, "h2") == [
         "What it did",
         "Sent to AI services",
         "What it may do",
         "What it knows",
         "Which AI it uses",
+        "Conversations",
     ]
 
     def hrefs(key: str) -> list[str]:
@@ -131,12 +132,12 @@ def test_the_assistant_page(site: Site, ids: Ids) -> None:
     assert hrefs("sent") == ["/egress"]
     h, b = ids.household, ids.example_bv
     assert set(hrefs("may")) == {
-        f"/scopes/{h}/settings",
-        f"/scopes/{b}/settings",
+        f"/areas/{h}/settings",
+        f"/areas/{b}/settings",
         "/tools",
         "/settings/assistant",
     }
-    assert set(hrefs("knows")) == {f"/scopes/{h}/memory", f"/scopes/{b}/memory", "/keys"}
+    assert set(hrefs("knows")) == {f"/areas/{h}/memory", f"/areas/{b}/memory", "/keys"}
     assert set(hrefs("ai")) == {"/workloads", "/connections", "/scores"}
     picture = one(page, "[data-testid=how-it-works]")
     assert "How the assistant works" in text(picture)
@@ -146,7 +147,7 @@ def test_the_assistant_page(site: Site, ids: Ids) -> None:
 @pytest.mark.spec("UIX-016.a")
 def test_an_area_at_its_defaults(site: Site, ids: Ids) -> None:
     site.instance.scopes.set_modules("alex", ids.example_bv, False, ["mail"])
-    page = site.logged_in().get(f"/scopes/{ids.example_bv}/settings").text
+    page = site.logged_in().get(f"/areas/{ids.example_bv}/settings").text
     group = one(page, "[data-group=mail]")
     folded = one(group, "details")
     assert not folded.has_attr("open")
@@ -162,7 +163,7 @@ def test_an_area_at_its_defaults(site: Site, ids: Ids) -> None:
 
 @pytest.mark.spec("UIX-016.b")
 def test_a_changed_level_is_never_hidden(site: Site, ids: Ids) -> None:
-    page = site.logged_in().get(f"/scopes/{ids.household}/settings").text
+    page = site.logged_in().get(f"/areas/{ids.household}/settings").text
     row = one(page, "[data-tool='example.tag']")
     assert row.find_parent("details") is None
     shown = visible(str(row))
@@ -183,7 +184,7 @@ def test_from_mail_to_the_mail_actions(site: Site, ids: Ids) -> None:
     link = one(handling, "[data-area=Household] a")
     assert text(link) == "What it may do with mail"
     target = attr(link, "href")
-    assert target == f"/scopes/{ids.household}/settings?open=mail#group-mail"
+    assert target == f"/areas/{ids.household}/settings?open=mail#group-mail"
     opened = client.get(target.split("#")[0]).text
     group = one(opened, "[id=group-mail]")
     assert one(group, "details").has_attr("open")
@@ -230,7 +231,8 @@ def test_irreversible_proposals_say_so(site: Site, ids: Ids) -> None:
         send = one(page, f"[data-action='{done.action_id}']")
         badge = one(send, "[data-testid=irreversible]")
         assert text(badge) == "Can't be undone"
-        assert str(send).index("Can't be undone") < str(send).index("Approve")
+        if path == "/proposals":
+            assert str(send).index("Can't be undone") < str(send).index("Approve")
         tag = one(page, f"[data-action='{ids.action}']")
         assert not select(tag, "[data-testid=irreversible]"), path
 

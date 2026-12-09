@@ -93,7 +93,7 @@ def test_the_onboarding_interview_asks_in_dutch(site: Site) -> None:
     client = site.logged_in()
     bv = household(site, "Example BV")
     _dutch(site)
-    started = post(client, f"/scopes/{bv}/onboarding")
+    started = post(client, f"/areas/{bv}/onboarding")
     page = client.get(started.headers["location"]).text
     assert "Waar is dit gebied voor?" in texts(page, "[data-chat-reply]")
     assert "What is this scope for?" not in page

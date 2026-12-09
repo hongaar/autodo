@@ -113,7 +113,7 @@ def test_keys_are_listed(site: Site) -> None:
 
 # ── autonomy on the area's settings (AUT-003) ───────────────────────────────
 def level_row(client: TestClient, scope_id: int, tool: str) -> str:
-    return text(block(client.get(f"/scopes/{scope_id}/settings").text, "tool", tool))
+    return text(block(client.get(f"/areas/{scope_id}/settings").text, "tool", tool))
 
 
 @pytest.mark.spec("AUT-003.a")
@@ -121,7 +121,7 @@ def test_a_child_inherits(site: Site) -> None:
     client = site.logged_in()
     home = household(site)
     garden = household(site, "Garden", home)
-    post(client, f"/scopes/{home}/autonomy", tool="example.tag", level="suggest")
+    post(client, f"/areas/{home}/autonomy", tool="example.tag", level="suggest")
     row = level_row(client, garden, "example.tag")
     assert "Now: Ask me first Same as Household" in row
 
@@ -131,11 +131,11 @@ def test_a_child_overrides_and_clears(site: Site) -> None:
     client = site.logged_in()
     home = household(site)
     garden = household(site, "Garden", home)
-    post(client, f"/scopes/{home}/autonomy", tool="example.tag", level="suggest")
-    response = post(client, f"/scopes/{garden}/autonomy", tool="example.tag", level="off")
+    post(client, f"/areas/{home}/autonomy", tool="example.tag", level="suggest")
+    response = post(client, f"/areas/{garden}/autonomy", tool="example.tag", level="off")
     assert response.status_code == 303
     assert "Now: Never Changed here" in level_row(client, garden, "example.tag")
-    post(client, f"/scopes/{garden}/autonomy", tool="example.tag", level="")
+    post(client, f"/areas/{garden}/autonomy", tool="example.tag", level="")
     assert "Now: Ask me first Same as Household" in level_row(client, garden, "example.tag")
     audit = client.get("/audit").text
     assert "alex set example.tag in Garden from inherited to off" in audit
@@ -147,7 +147,7 @@ def test_irreversible_tools_stay_at_suggest(site: Site) -> None:
     client = site.logged_in()
     home = household(site)
     for value in ("act_with_undo", "act"):
-        response = post(client, f"/scopes/{home}/autonomy", tool="example.send", level=value)
+        response = post(client, f"/areas/{home}/autonomy", tool="example.send", level=value)
         assert response.status_code == 400
         assert "this tool needs an approval for each action" in response.text
         assert "Now: Ask me first The default" in level_row(client, home, "example.send")
@@ -317,7 +317,7 @@ def test_facts_grouped_by_subject(site: Site) -> None:
     car = site.instance.subjects.create("user:alex", home, "Family car", "car")
     assert car
     site.instance.subjects.add_fact("alex", car, "Winter tyres in the shed")
-    page = client.get(f"/scopes/{home}/memory").text
+    page = client.get(f"/areas/{home}/memory").text
     facts = text(one(page, "[data-testid=scope-facts]"))
     assert "Bin day is Tuesday" in facts and "Winter tyres" not in facts
     group = text(block(page, "subject", "Family car"))
@@ -502,9 +502,9 @@ def test_suggestions_offer_the_interview(site: Site) -> None:
     suggested = [text(b) for b in select(page, "[data-chat-suggest]")]
     assert "What needs my attention?" in suggested
     form = one(page, "form[data-chat-open-form]")
-    assert attr(form, "action") == f"/scopes/{bv}/onboarding"
+    assert attr(form, "action") == f"/areas/{bv}/onboarding"
     assert text(form) == "Start the onboarding interview"
-    started = post(client, f"/scopes/{bv}/onboarding")
+    started = post(client, f"/areas/{bv}/onboarding")
     assert started.status_code == 303
     conversation = int(started.headers["location"].rsplit("/", 1)[1])
     assert site.instance.chat.conversation(conversation).scope_id == bv

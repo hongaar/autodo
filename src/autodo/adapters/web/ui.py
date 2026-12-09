@@ -129,7 +129,7 @@ THINGS: tuple[NavLink, ...] = (
 )
 """The sidebar group `Your things` (UIX-002)."""
 
-AREAS = NavLink("scopes", L("nav.areas"), "/scopes", "layers", synonyms=L("nav.areas_keywords"))
+AREAS = NavLink("scopes", L("nav.areas"), "/areas", "layers", synonyms=L("nav.areas_keywords"))
 """The heading of the sidebar group `Areas`, above the top-level areas (UIX-002.c)."""
 
 ASSISTANT = NavLink(
@@ -330,7 +330,7 @@ _SIDEBAR_PREFIXES = {
     "/net-worth": "net_worth",
     "/subjects": "subjects",
     "/items": "subjects",
-    "/scopes": "scopes",
+    "/areas": "scopes",
 }
 # (prefix, section, page); the first match wins
 _SECTION_PREFIXES = (
@@ -1245,6 +1245,7 @@ def _plain_terms(language: str) -> list[tuple[re.Pattern[str], str]]:
         terms |= dict(MODEL_CLASSES) | dict(PROFILES) | dict(DRIVERS)
         terms |= {k: v[0] for k, v in LEVELS.items()}
         terms |= {k: text("glossary.quoted", label=v) for k, v in WORKLOADS.items()}
+        terms |= {"scope": text("glossary.term.scope"), "scopes": text("glossary.term.scopes")}
     ordered = sorted(terms.items(), key=lambda kv: -len(kv[0]))
     return [(re.compile(rf"(?<![\w.]){re.escape(k)}(?![\w])"), v) for k, v in ordered]
 
@@ -1372,7 +1373,7 @@ def destinations(scopes: Iterable[tuple[int, str]]) -> list[Destination]:
         where = text("jump.where_settings", group=str(group))
         found += [Destination(link.label, where, link.href, link.keywords) for link in links]
     area = text("jump.where_area")
-    found += [Destination(name, area, f"/scopes/{scope_id}", "scope") for scope_id, name in scopes]
+    found += [Destination(name, area, f"/areas/{scope_id}", "scope") for scope_id, name in scopes]
     setting = text("jump.where_setting")
     for entry in HELP.values():
         if entry.page:

@@ -227,11 +227,11 @@ def test_settings_are_grouped(site: Site) -> None:
 @pytest.mark.spec("UIX-002.c")
 def test_scopes_in_the_sidebar(site: Site, ids: Ids) -> None:
     client = site.logged_in()
-    for path in ("/", "/settings", f"/scopes/{ids.garden}"):
+    for path in ("/", "/settings", f"/areas/{ids.garden}"):
         nav = sidebar(client.get(path).text)
         subs = [(attr(a, "href"), attr(a, "data-scope")) for a in select(nav, "a[data-scope]")]
         assert sorted(subs) == sorted(
-            [(f"/scopes/{ids.household}", "Household"), (f"/scopes/{ids.example_bv}", "Example BV")]
+            [(f"/areas/{ids.household}", "Household"), (f"/areas/{ids.example_bv}", "Example BV")]
         )
         headings = texts(nav, "h2")
         assert headings == ["Your things", "Areas"]
@@ -340,7 +340,7 @@ class Fields(HTMLParser):
 def test_the_inventory_is_complete(site: Site, ids: Ids) -> None:
     client = site.logged_in()
     pages = {h.page.split("#")[0] for h in ui.HELP.values() if h.page}
-    pages |= {f"/scopes/{ids.household}"}
+    pages |= {f"/areas/{ids.household}"}
     for key, entry in ui.HELP.items():
         assert entry.label.strip() and entry.hint.strip() and entry.explain.strip(), key
     for path in sorted(pages):
@@ -497,7 +497,7 @@ def test_no_ai_model_yet(site: Site) -> None:
 
 @pytest.mark.spec("UIX-008.b")
 def test_no_scopes_yet(site: Site) -> None:
-    page = site.logged_in().get("/scopes").text
+    page = site.logged_in().get("/areas").text
     empty = one(page, "[data-testid=empty-state]")
     assert "for example your household or your business" in text(empty)
     assert "for example your household or your business" in text(empty)

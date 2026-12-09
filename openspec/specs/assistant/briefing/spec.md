@@ -60,7 +60,7 @@ The section SHALL list the deadlines (TSK-001) that are `upcoming` or `overdue`,
 - **THEN** it SHALL list `Example expires: Family car` once, as a todo linking to its page
 
 ### Requirement: BRF-005 Waiting for you
-The section SHALL show up to five proposals, newest first, each with its description, scope and reason, and Approve and Reject that do what they do on the proposals page (ACT-003); then the number of proposals per scope with a link to the queue filtered on that scope. It SHALL also show the proposals to raise autonomy (AUT-006), the open questions (CHT-006), and the subjects the assistant created in the last 7 days, with possible duplicates marked (SBJ-005).
+The section SHALL show up to five proposals, newest first, each with its description, scope and reason, and Approve and Reject as on the proposals page (ACT-003), or `Review` (UIX-021); then the number of proposals per scope with a link to the queue filtered on that scope. It SHALL also show the proposals to raise autonomy (AUT-006), the open questions (CHT-006), and the subjects the assistant created in the last 7 days, with possible duplicates marked (SBJ-005).
 
 #### Scenario: BRF-005.a What waits
 - **GIVEN** two proposals in `Household`, a proposal to raise `example.tag`, one open question, and a subject the assistant created yesterday flagged as a possible duplicate

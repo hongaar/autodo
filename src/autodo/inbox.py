@@ -51,7 +51,7 @@ MAX_SIZE = 50 * 1024 * 1024
 """The largest file the inbox takes (INB-002.b)."""
 TEXT_LIMIT = 2000
 """How much of a file's text ``scope.assign`` sees (INB-004)."""
-NO_DEFAULT = "choose a default scope on the File inbox page first"
+NO_DEFAULT = "choose a default area on the File inbox page first"
 NO_FOLDER = "the connected cloud storage has no inbox folder"
 NOT_CONNECTED = "no cloud storage with an inbox folder is connected"
 GOOGLE_HINT = (
@@ -206,7 +206,7 @@ class InboxService:
                 received.append(Received(shown, refused="it is larger than the 50 MB limit"))
                 continue
             if default is None:
-                received.append(Received(shown, refused=f"to detect its scope, {NO_DEFAULT}"))
+                received.append(Received(shown, refused=f"to detect its area, {NO_DEFAULT}"))
                 continue
             item_id = self._take(
                 f"user:{by}",

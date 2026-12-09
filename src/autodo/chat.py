@@ -145,7 +145,7 @@ class ChatService:
             raise ActionRefused(f"a message has at most {MAX_MESSAGE} characters")
         if conversation_id is None:
             if scope_id is None:
-                raise ActionRefused("choose a scope for the conversation")
+                raise ActionRefused("choose an area for the conversation")
             conversation_id = self.start(user, scope_id, text)
         found = self.conversation(conversation_id)
         if found.user != user:

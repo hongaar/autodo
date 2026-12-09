@@ -122,12 +122,12 @@ def routes(app: FastAPI, web: Web) -> None:
         )
 
     def done(scope_id: int, workload: str) -> Response:
-        return back(f"/scopes/{scope_id}/tuning?saved=1#{workload}")
+        return back(f"/areas/{scope_id}/tuning?saved=1#{workload}")
 
     def refused(request: Request, who: Viewer, scope_id: int, exc: ActionRefused) -> Response:
         return page(request, who, scope_id, 400, message=str(exc))
 
-    @app.get("/scopes/{raw}/tuning")
+    @app.get("/areas/{raw}/tuning")
     def tuning_page(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str
     ) -> Response:
@@ -143,7 +143,7 @@ def routes(app: FastAPI, web: Web) -> None:
                 found[s.value] = value
         return found
 
-    @app.post("/scopes/{raw}/tuning/{workload}/stops")
+    @app.post("/areas/{raw}/tuning/{workload}/stops")
     async def save_stops(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str, workload: str
     ) -> Response:
@@ -178,7 +178,7 @@ def routes(app: FastAPI, web: Web) -> None:
             return refused(request, who, scope_id, exc)
         return done(scope_id, workload)
 
-    @app.post("/scopes/{raw}/tuning/{workload}/clear")
+    @app.post("/areas/{raw}/tuning/{workload}/clear")
     def clear_stop(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -195,7 +195,7 @@ def routes(app: FastAPI, web: Web) -> None:
         return done(scope_id, workload)
 
     # ── preview (TUN-008, TUN-013) ──────────────────────────────────────────
-    @app.post("/scopes/{raw}/tuning/{workload}/preview")
+    @app.post("/areas/{raw}/tuning/{workload}/preview")
     async def start_preview(  # pyright: ignore[reportUnusedFunction]
         request: Request, who: Annotated[Viewer, Depends(web.viewer)], raw: str, workload: str
     ) -> Response:
@@ -209,7 +209,7 @@ def routes(app: FastAPI, web: Web) -> None:
             )
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
-        return back(f"/scopes/{scope_id}/tuning/{workload}/preview/{started.id}")
+        return back(f"/areas/{scope_id}/tuning/{workload}/preview/{started.id}")
 
     def preview_of(scope_id: int, workload: str, preview_id: str) -> Preview:
         found = instance.tuning.preview(preview_id)
@@ -217,7 +217,7 @@ def routes(app: FastAPI, web: Web) -> None:
             raise StarletteHTTPException(404)
         return found
 
-    @app.get("/scopes/{raw}/tuning/{workload}/preview/{preview_id}")
+    @app.get("/areas/{raw}/tuning/{workload}/preview/{preview_id}")
     def show_preview(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -244,7 +244,7 @@ def routes(app: FastAPI, web: Web) -> None:
             values=[v for v in tunable.names if before.get(v) or after.get(v)],
         )
 
-    @app.post("/scopes/{raw}/tuning/{workload}/preview/{preview_id}/cancel")
+    @app.post("/areas/{raw}/tuning/{workload}/preview/{preview_id}/cancel")
     def cancel_preview(  # pyright: ignore[reportUnusedFunction]
         who: Annotated[Viewer, Depends(web.viewer)], raw: str, workload: str, preview_id: str
     ) -> Response:
@@ -253,10 +253,10 @@ def routes(app: FastAPI, web: Web) -> None:
         declared(workload)
         preview_of(scope_id, workload, preview_id)
         instance.tuning.cancel(preview_id)
-        return back(f"/scopes/{scope_id}/tuning/{workload}/preview/{preview_id}")
+        return back(f"/areas/{scope_id}/tuning/{workload}/preview/{preview_id}")
 
     # ── guidance lines (TUN-010) ────────────────────────────────────────────
-    @app.post("/scopes/{raw}/tuning/{workload}/lines")
+    @app.post("/areas/{raw}/tuning/{workload}/lines")
     def add_line(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -272,7 +272,7 @@ def routes(app: FastAPI, web: Web) -> None:
             return refused(request, who, scope_id, exc)
         return done(scope_id, workload)
 
-    @app.post("/scopes/{raw}/tuning/{workload}/lines/{item}/remove")
+    @app.post("/areas/{raw}/tuning/{workload}/lines/{item}/remove")
     def remove_line(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -292,7 +292,7 @@ def routes(app: FastAPI, web: Web) -> None:
         return done(scope_id, workload)
 
     # ── labelling (TUN-007) and examples (TUN-006) ──────────────────────────
-    @app.post("/scopes/{raw}/tuning/{workload}/label")
+    @app.post("/areas/{raw}/tuning/{workload}/label")
     def label(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -310,9 +310,9 @@ def routes(app: FastAPI, web: Web) -> None:
                 instance.tuning.right(who.user_name, workload, number(item))
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
-        return back(f"/scopes/{scope_id}/tuning?saved=1#{workload}-label")
+        return back(f"/areas/{scope_id}/tuning?saved=1#{workload}-label")
 
-    @app.post("/scopes/{raw}/tuning/examples/{example}/forget")
+    @app.post("/areas/{raw}/tuning/examples/{example}/forget")
     def forget(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
@@ -329,5 +329,5 @@ def routes(app: FastAPI, web: Web) -> None:
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
         if back_to == "memory":
-            return back(f"/scopes/{scope_id}/memory")
-        return back(f"/scopes/{scope_id}/tuning?saved=1")
+            return back(f"/areas/{scope_id}/memory")
+        return back(f"/areas/{scope_id}/tuning?saved=1")

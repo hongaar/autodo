@@ -18,12 +18,12 @@ def check_name(name: str, scopes: Sequence[Scope], except_id: int | None = None)
     """A valid, unused scope name (SCP-001.c)."""
     name = " ".join(name.split())
     if not name:
-        raise ScopeRejected("a scope needs a name")
+        raise ScopeRejected("an area needs a name")
     if len(name) > NAME_MAX:
-        raise ScopeRejected(f"a scope name has at most {NAME_MAX} characters")
+        raise ScopeRejected(f"an area name has at most {NAME_MAX} characters")
     for other in scopes:
         if other.id != except_id and other.name.casefold() == name.casefold():
-            raise ScopeRejected(f"a scope named {other.name} already exists")
+            raise ScopeRejected(f"an area named {other.name} already exists")
     return name
 
 
@@ -67,9 +67,9 @@ def check_move(scope_id: int, parent_id: int | None, parent_of: Mapping[int, int
     if parent_id is None:
         return
     if parent_id not in parent_of:
-        raise ScopeRejected("there is no such parent scope")
+        raise ScopeRejected("there is no such parent area")
     if parent_id in descendants(scope_id, parent_of):
-        raise ScopeRejected("a scope cannot move under itself or one of its descendants")
+        raise ScopeRejected("an area cannot move under itself or one of the areas inside it")
 
 
 def tree_order(scopes: Sequence[Scope]) -> list[tuple[Scope, int]]:

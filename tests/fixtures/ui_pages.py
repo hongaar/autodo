@@ -237,13 +237,13 @@ def existing(ids: Ids) -> list[str]:
         "/subjects",
         f"/subjects/{ids.subject}",
         f"/items/{ids.letter}",
-        "/scopes",
-        f"/scopes/{ids.household}",
-        f"/scopes/{ids.garden}",
-        f"/scopes/{ids.household}/memory",
-        f"/scopes/{ids.household}/tuning",
-        f"/scopes/{ids.household}/context",
-        f"/scopes/{ids.household}/interview",
+        "/areas",
+        f"/areas/{ids.household}",
+        f"/areas/{ids.garden}",
+        f"/areas/{ids.household}/memory",
+        f"/areas/{ids.household}/tuning",
+        f"/areas/{ids.household}/context",
+        f"/areas/{ids.household}/interview",
         "/settings",
         "/users",
         "/connections",
@@ -274,7 +274,7 @@ NEW = [
 
 def rehaul_pages(ids: Ids) -> list[str]:
     """Pages added by ui-rehaul: the Assistant, This computer and an area's settings."""
-    return ["/assistant", "/settings/computer", f"/scopes/{ids.household}/settings"]
+    return ["/assistant", "/settings/computer", f"/areas/{ids.household}/settings"]
 
 
 def mail_pages(ids: Ids) -> list[str]:
@@ -332,17 +332,17 @@ NOT_PAGES = {
     "/ledger/vat.csv",  # a VAT return download (VAT-014)
     "/exchange-rates/fetches/{raw}/response",  # a fetch's answer as received (FX-003.a)
     # only while a preview is kept (TUN-008)
-    "/scopes/{raw}/tuning/{workload}/preview/{preview_id}",
+    "/areas/{raw}/tuning/{workload}/preview/{preview_id}",
 }
 
 # Templated routes and the inventory entry that stands for each.
 TEMPLATES = {
-    "/scopes/{raw}": "/scopes/",
-    "/scopes/{raw}/context": "/context",
-    "/scopes/{raw}/interview": "/interview",
-    "/scopes/{raw}/memory": "/memory",
-    "/scopes/{raw}/tuning": "/tuning",
-    "/scopes/{raw}/settings": "/scopes/",
+    "/areas/{raw}": "/areas/",
+    "/areas/{raw}/context": "/context",
+    "/areas/{raw}/interview": "/interview",
+    "/areas/{raw}/memory": "/memory",
+    "/areas/{raw}/tuning": "/tuning",
+    "/areas/{raw}/settings": "/areas/",
     "/connections/{raw}": "/connections/",
     "/actions/{raw}": "/actions/",
     "/items/{raw}": "/items/",

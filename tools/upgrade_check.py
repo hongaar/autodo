@@ -81,6 +81,12 @@ class Client:
         return code, location, body
 
 
+def areas(client: Client) -> str:
+    """Where this image keeps its area pages: ``/areas``, or ``/scopes`` before ui-d11-decisions."""
+    code, _, _ = client.request("GET", "/areas")
+    return "/scopes" if code == 404 else "/areas"
+
+
 def seed(url: str, ca: Path, token: str, state: Path) -> None:
     client = Client(url, ca)
     password = secrets.token_urlsafe(18)
@@ -93,13 +99,14 @@ def seed(url: str, ca: Path, token: str, state: Path) -> None:
     if not groups:
         raise CheckFailed("the setup wizard showed no recovery key")
     client.post("/setup/confirm", last_group=groups[-1])
-    _, location, _ = client.post("/scopes", name=SCOPE)
-    match = re.match(r"/scopes/(\d+)", location)
+    base = areas(client)
+    _, location, _ = client.post(base, name=SCOPE)
+    match = re.match(rf"{base}/(\d+)", location)
     if not match:
         raise CheckFailed(f"adding a scope redirected to {location!r}")
     scope_id = match.group(1)
-    client.post(f"/scopes/{scope_id}/memory/facts", text=FACT)
-    if FACT not in client.get(f"/scopes/{scope_id}/memory"):
+    client.post(f"{base}/{scope_id}/memory/facts", text=FACT)
+    if FACT not in client.get(f"{base}/{scope_id}/memory"):
         raise CheckFailed("the fact isn't on the memory page")
     state.write_text(json.dumps({"password": password, "scope_id": scope_id}), encoding="utf-8")
     print("upgrade-check: seeded a scope and a fact")
@@ -113,9 +120,10 @@ def verify(url: str, ca: Path, state: Path) -> None:
     )
     if code != 303 or location.startswith("/login"):
         raise CheckFailed(f"login after the upgrade answered {code} {location}")
-    if SCOPE not in client.get("/scopes"):
+    base = areas(client)
+    if SCOPE not in client.get(base):
         raise CheckFailed("the scope is gone after the upgrade")
-    if FACT not in client.get(f"/scopes/{saved['scope_id']}/memory"):
+    if FACT not in client.get(f"{base}/{saved['scope_id']}/memory"):
         raise CheckFailed("the fact is gone after the upgrade")
     print("upgrade-check: the scope and the fact survived")
 

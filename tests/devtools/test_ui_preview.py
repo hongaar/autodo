@@ -79,13 +79,13 @@ def test_narrowed_screenshots() -> None:
         "UI_SHOTS_SCHEMES": "dark",
         "UI_SHOTS_SIZES": "phone",
     }
-    paths = ["/", "/settings", "/scopes/1", "/scopes/1/memory", "/scopes"]
+    paths = ["/", "/settings", "/areas/1", "/areas/1/memory", "/areas"]
     plan = shot_plan(paths, ["home"], ["dark"], ["phone"])
     assert [s.file for s in plan] == ["home-phone-dark.png"]
-    scopes = shot_plan(paths, ["scopes-1"], ["light"], ["desktop"])
-    assert [s.file for s in scopes] == [
-        "scopes-1-desktop-light.png",
-        "scopes-1-memory-desktop-light.png",
+    areas = shot_plan(paths, ["areas-1"], ["light"], ["desktop"])
+    assert [s.file for s in areas] == [
+        "areas-1-desktop-light.png",
+        "areas-1-memory-desktop-light.png",
     ]
     everything = shot_plan(paths)
     assert len(everything) == len(paths) * 4
