@@ -225,7 +225,10 @@ height; nothing jumps.
 With "reduce motion" set on the device, nothing animates and every change is instant.
 
 ### Layout
-- Phone first. One column, 20px gutters, the bottom bar holds Mail, Papers, Money and the find-or-ask field.
+- Phone first. One column, 20px gutters. The bottom bar holds four tabs (Today as a pen-drawn house icon, then
+  Mail, Papers, Money; the current one is a filled pill) and the find-or-ask field, with the same padding above
+  the tabs as below the field. Top-level places have no "back to Today" link; only a page opened from Today
+  (the receipt) has one.
   Today is where the app opens and where the wordmark leads.
 - On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, the areas with their paper
   colour, and Back office and your name at the bottom. Find-or-ask sits at the top of the content. Today is
