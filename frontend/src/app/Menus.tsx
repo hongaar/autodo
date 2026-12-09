@@ -1,0 +1,148 @@
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router";
+import { useT } from "./i18n";
+import styles from "./Shell.module.css";
+import { useShell } from "./shell-state";
+
+/** A button that opens a small menu next to it; Escape or a choice closes it and returns focus. */
+function useMenu() {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    menu.current?.querySelector<HTMLElement>("[role^=menuitem]")?.focus();
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+      }
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const items = [...(menu.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        const next = items[(at + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length];
+        next?.focus();
+        event.preventDefault();
+      }
+    };
+    const outside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (!menu.current?.contains(target) && !button.current?.contains(target)) setOpen(false);
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("mousedown", outside);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("mousedown", outside);
+    };
+  }, [open]);
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+  return { open, setOpen, button, menu, close };
+}
+
+function Popup({
+  id,
+  label,
+  menu,
+  children,
+}: {
+  id: string;
+  label: string;
+  menu: RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}) {
+  return (
+    <div id={id} role="menu" aria-label={label} className={styles.menu} ref={menu}>
+      {children}
+    </div>
+  );
+}
+
+/** The area switch (UIX-026): the area in view with its colour dot; opens All areas and the areas. */
+export function AreaSwitch() {
+  const t = useT();
+  const { shell, area, chooseArea, areaById, stock } = useShell();
+  const { open, setOpen, button, menu, close } = useMenu();
+  const id = useId();
+  const current = areaById(area);
+  return (
+    <div className={styles.switch}>
+      <button
+        type="button"
+        ref={button}
+        className={styles.switchButton}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        <span className={styles.dot} data-dot={stock} aria-hidden="true" />
+        <span className="visually-hidden">{t("area.switch")}: </span>
+        {current?.name ?? t("area.all")}
+      </button>
+      {open && (
+        <Popup id={id} label={t("area.switch")} menu={menu}>
+          {[null, ...(shell?.areas.map((a) => a.id) ?? [])].map((choice) => {
+            const found = areaById(choice);
+            return (
+              <button
+                key={choice ?? "all"}
+                type="button"
+                role="menuitemradio"
+                aria-checked={choice === area}
+                className={styles.item}
+                onClick={() => {
+                  chooseArea(choice);
+                  close();
+                }}
+              >
+                <span className={styles.dot} data-dot={found?.stock ?? "pink"} aria-hidden="true" />
+                {found?.name ?? t("area.all")}
+              </button>
+            );
+          })}
+        </Popup>
+      )}
+    </div>
+  );
+}
+
+/** Your menu (UIX-027): Back office and Log out, nothing else. */
+export function YourMenu({ wide }: { wide: boolean }) {
+  const t = useT();
+  const { shell } = useShell();
+  const { open, setOpen, button, menu, close } = useMenu();
+  const id = useId();
+  const name = shell?.user ?? "";
+  return (
+    <div className={styles.you}>
+      <button
+        type="button"
+        ref={button}
+        className={wide ? styles.youName : styles.avatar}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        aria-label={t("menu.open")}
+        onClick={() => setOpen(!open)}
+      >
+        {wide ? name : <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+      </button>
+      {open && (
+        <Popup id={id} label={t("menu.open")} menu={menu}>
+          <Link to="/office" role="menuitem" className={styles.item} onClick={close}>
+            {t("menu.back_office")}
+          </Link>
+          <form method="post" action="/logout" className={styles.logout}>
+            <button type="submit" role="menuitem" className={styles.item}>
+              {t("menu.log_out")}
+            </button>
+          </form>
+        </Popup>
+      )}
+    </div>
+  );
+}

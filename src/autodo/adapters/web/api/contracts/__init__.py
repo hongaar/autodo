@@ -18,7 +18,12 @@ Method = Literal["GET", "POST", "PUT", "DELETE"]
 class Model(BaseModel):
     """Every contract model: no unknown fields, not changed after it is made."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        json_schema_serialization_defaults_required=True,
+        use_attribute_docstrings=True,
+    )
 
 
 @dataclass(frozen=True)
