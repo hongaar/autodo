@@ -50,18 +50,17 @@ its own paper colour (section 4), so you can see which one you are in without re
    the receipt (section 5).
 
 ### What a card's buttons do
-A card has at most one filled button, and its shape tells you what happens:
+Colour says what a button does, so you can tell before you press:
 
 | On the card | What it does |
 |---|---|
-| A filled button in your words ("I've returned it") | Finishes the thing right there. Used when the action is simple and happens away from autodo |
-| "How" next to it | Lifts a short sheet from the bottom with where to do it. You stay on Today |
-| A filled button with an arrow ("Payment details →") | Goes to the card's full screen, because there is something to copy, read or check first. Done is on that screen |
-| Yellow buttons | Answers to a question |
-| "Later" at the right | Unfolds "Tomorrow" and "Next week" inside the card |
+| **Yellow** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
+| **Ink** button with an arrow ("Payment details →") | Opens the card's full screen, because there is something to copy, read or check first. The yellow done button is on that screen |
+| "How", plain text next to a yellow button | Lifts a short sheet from the bottom with where to do it. You stay on Today |
+| "Later", plain text at the right | Unfolds "Tomorrow" and "Next week" inside the card |
 
-So an arrow always means a page, "How" always means a sheet, and a plain filled button always acts. No card
-has both a done button and an arrow button.
+Yellow always acts, ink always opens, and an arrow always means a page. The same holds inside a sheet or a
+full screen: the done button there is yellow. No card has both a yellow done button and an ink arrow button.
 
 ### A card, opened
 - **Short (a bottom sheet):** the steps under "Where to do it", the go-there button, the done button and
@@ -153,12 +152,13 @@ The app looks like a note written in blue ink on coloured paper, marked with a h
 | `sheet` | `#FFF6F7` | Cards and inputs on paper |
 | `ink` | `#1F2DBA` | All text, primary buttons, the bottom bar |
 | `ink-deep` | `#0E1670` | Hover and pressed ink |
-| `highlighter` | `#FFF04D` | The one most important thing on a screen; answer buttons |
+| `highlighter` | `#FFF04D` | The state headline, and buttons that act right away (done, answers) |
 | `stamp` | `#C2271D` | Overdue, errors, destructive actions, and stamps. Nothing else |
 
 - **Ink is the text colour.** There is no black and no grey. Quiet text is ink at a smaller size or lighter
   weight, never a paler colour that fails contrast.
-- **Highlighter once per screen** for emphasis, plus answer buttons. If everything is highlighted, nothing is.
+- **Highlighter means "this is it".** One highlighted phrase per screen (the state headline, or "Where to do
+  it"), plus the buttons that act. Nothing else is yellow.
 - **Paper stock per area.** The background changes with the area filter. Pink is the brand: it is the paper when
   no area is chosen, and areas use the other stocks.
 

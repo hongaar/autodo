@@ -51,7 +51,7 @@ def cards(title_px, why_px):
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
             <sc-if value="{{{{card.isSimple}}}}" hint-placeholder-val="{{{{false}}}}">
-              {btn("ink","card.finish","{{card.doneLabel}}")}
+              {btn("hl","card.finish","{{card.doneLabel}}")}
               {quiet("card.open","How")}
             </sc-if>
             <sc-if value="{{{{card.isDetailed}}}}" hint-placeholder-val="{{{{true}}}}">
