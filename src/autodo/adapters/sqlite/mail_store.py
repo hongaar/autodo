@@ -125,7 +125,10 @@ def _mail(row: Row[Any]) -> MailRecord:
 
 
 def _triage(row: Row[Any]) -> Triage:
-    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    return _triage_of(row._mapping)  # pyright: ignore[reportPrivateUsage]
+
+
+def _triage_of(m: Any) -> Triage:
     return Triage(
         int(m["item_id"]),
         int(m["connection_id"]),
@@ -147,6 +150,7 @@ def _triage(row: Row[Any]) -> Triage:
         bool(m["completed"]),
         m["answered"],
         m["no_todo"],
+        m["gist"],
     )
 
 
@@ -581,6 +585,7 @@ class MailStoreMixin:
                 completed=int(triage.completed),
                 answered=triage.answered,
                 no_todo=triage.no_todo,
+                gist=triage.gist,
             )
         )
 
@@ -607,6 +612,42 @@ class MailStoreMixin:
             select(t.mail_triage).where(t.mail_triage.c.item_id == item_id)
         ).first()
         return None if row is None else _triage(row)
+
+    # ── the Mail shelf (MTR-021, MTR-023) ──────────────────────────────────
+    def shelf(self, scope_ids: list[int] | None) -> list[tuple[MailRecord, Triage | None]]:
+        """Every mail in the scopes with its triage, newest first."""
+        query = (
+            self._mail_query(scope_ids, None)
+            .add_columns(*[c.label(f"triage_{c.name}") for c in t.mail_triage.c])
+            .outerjoin(t.mail_triage, t.mail_triage.c.item_id == t.mail_message.c.item_id)
+            .order_by(
+                func.coalesce(t.mail_message.c.internal_date, t.mail_message.c.sent_at).desc(),
+                t.mail_message.c.item_id.desc(),
+            )
+        )
+        found: list[tuple[MailRecord, Triage | None]] = []
+        for row in self.c.execute(query):
+            m = row._mapping  # pyright: ignore[reportPrivateUsage]
+            triage = None
+            if m["triage_item_id"] is not None:
+                triage = _triage_of({c.name: m[f"triage_{c.name}"] for c in t.mail_triage.c})
+            found.append((_mail(row), triage))
+        return found
+
+    def put_away_ids(self) -> set[int]:
+        return {int(r[0]) for r in self.c.execute(select(t.mail_put_away.c.item_id))}
+
+    def put_mail_away(self, item_id: int, at: datetime, by: str) -> None:
+        self.c.execute(
+            insert(t.mail_put_away)
+            .values(item_id=item_id, put_at=_ts(at), put_by=by)
+            .prefix_with("OR IGNORE")
+        )
+
+    def take_mail_back(self, item_id: int) -> bool:
+        """Undo putting away; whether it was put away."""
+        done = self.c.execute(delete(t.mail_put_away).where(t.mail_put_away.c.item_id == item_id))
+        return bool(done.rowcount)
 
     def triage_due(self, connection_id: int, limit: int | None) -> list[Triage]:
         """Mail not triaged yet, oldest first (MTR-005)."""

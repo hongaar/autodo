@@ -1,0 +1,9 @@
+{
+  "firstrun.question_of": "Vraag {n} van {total}",
+  "firstrun.next": "Volgende",
+  "firstrun.back": "Terug",
+  "firstrun.not_now": "Nu niet",
+  "firstrun.mail.title": "Welke mail zal ik lezen?",
+  "firstrun.mail.line": "Ik lees elke paar minuten je nieuwe mail, sorteer die en berg op wat niets van je vraagt. Ik verstuur of verwijder nooit mail.",
+  "firstrun.mail.connect": "Verbinden"
+}

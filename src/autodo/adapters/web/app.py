@@ -36,7 +36,14 @@ from autodo.ports.scopes import Scope
 HERE = Path(__file__).parent
 HEALTH_MAX_AGE = timedelta(minutes=5)
 COOKIE = "__Host-autodo_session"
-UNCLAIMED_PATHS = ("/setup", "/healthz", "/tls")
+UNCLAIMED_PATHS = (
+    "/setup",
+    "/healthz",
+    "/tls",
+    "/next/setup",
+    "/next/assets",
+    "/api/firstrun/setup",
+)
 """Paths an unclaimed instance serves instead of redirecting to ``/setup`` (CTR-008.b)."""
 LANGUAGE_COOKIE = "__Host-autodo_language"
 """The wizard's language choice until the instance is set up (CFG-001, LNG-001.c)."""
@@ -337,8 +344,10 @@ def create_web_app(context: WebContext) -> FastAPI:
     # Starlette runs the last-added middleware first: LAN gate, then WEB-002/WEB-004, then setup.
     @app.middleware("http")
     async def setup_redirect(request: Request, call_next: CallNext) -> Response:  # pyright: ignore[reportUnusedFunction]
-        if not instance.claimed() and not _path_in(request.url.path, UNCLAIMED_PATHS):
-            return RedirectResponse("/setup", status_code=303)
+        path = request.url.path
+        if not instance.claimed() and not _path_in(path, UNCLAIMED_PATHS):
+            new_look = context.next_ui and (path == "/next" or path.startswith("/next/"))
+            return RedirectResponse("/next/setup" if new_look else "/setup", status_code=303)
         return await call_next(request)
 
     app.middleware("http")(security_middleware)

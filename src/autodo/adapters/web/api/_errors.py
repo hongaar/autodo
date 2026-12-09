@@ -27,22 +27,39 @@ for parsing errors and ``invalid`` otherwise."""
 class ApiError(Exception):
     """An answer with an error code: ``raise ApiError(404, "not_found")``."""
 
-    def __init__(self, status: int, code: str, fields: Mapping[str, str] | None = None) -> None:
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        fields: Mapping[str, str] | None = None,
+        detail: Mapping[str, Any] | None = None,
+    ) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.fields = dict(fields or {})
+        self.detail = None if detail is None else dict(detail)
+        """Numbers and keys the frontend needs to say why, never a sentence (SET-003)."""
 
 
-def body(code: str, fields: Mapping[str, str] | None = None) -> dict[str, Any]:
+def body(
+    code: str, fields: Mapping[str, str] | None = None, detail: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
     error: dict[str, Any] = {"code": code}
     if fields:
         error["fields"] = dict(fields)
+    if detail is not None:
+        error["detail"] = dict(detail)
     return {"error": error}
 
 
-def answer(status: int, code: str, fields: Mapping[str, str] | None = None) -> JSONResponse:
-    return JSONResponse(body(code, fields), status_code=status)
+def answer(
+    status: int,
+    code: str,
+    fields: Mapping[str, str] | None = None,
+    detail: Mapping[str, Any] | None = None,
+) -> JSONResponse:
+    return JSONResponse(body(code, fields, detail), status_code=status)
 
 
 def field_code(kind: str) -> str:

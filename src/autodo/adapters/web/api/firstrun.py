@@ -1,0 +1,358 @@
+"""First run's endpoints (CFG-021 to CFG-030): logging in, the questions, the first report.
+
+Each answer is passed to the service that owns it; this module holds no rules of its own (P6).
+"""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse, Response
+
+from autodo.adapters.web.api import _deps, _setup
+from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api.contracts import Done
+from autodo.adapters.web.api.contracts.firstrun import (
+    Backup,
+    BackupChoice,
+    Driver,
+    Login,
+    Mailbox,
+    MailChoice,
+    MailPresets,
+    ModelAnswer,
+    ModelChoice,
+    PapersChoice,
+    Recovery,
+    Report,
+    Runtime,
+    SignInPrompt,
+    State,
+    TrustChoice,
+    UpdatesChoice,
+    Where,
+    You,
+)
+from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
+from autodo.cloud import CloudRefused
+from autodo.core.hostservices import find_host
+from autodo.firstrun import FirstRun, FirstRunRefused, papers_folder
+from autodo.instance import ActionRefused, Instance, LoginFailed, LoginLocked
+from autodo.ports.store import NewerDatabase
+
+router = APIRouter()
+router.include_router(_setup.router)
+Inst = Annotated[Instance, Depends(_deps.instance)]
+HOME = "/next/"
+FIRST_RUN = "/next/firstrun"
+RUNTIMES = ("ollama", "lmstudio")
+
+
+def first_run(request: Request) -> FirstRun:
+    return FirstRun(_deps.instance(request), _deps.web(request).context.start_job)
+
+
+Run = Annotated[FirstRun, Depends(first_run)]
+
+
+def refused(exc: FirstRunRefused) -> ApiError:
+    code = str(exc)
+    if code == "not_for_you":
+        return ApiError(409, "conflict")
+    return ApiError(422, "invalid", {"answer": code})
+
+
+# ── logging in (CFG-021) ─────────────────────────────────────────────────────
+def safe_next(target: str) -> str | None:
+    from autodo.adapters.web.next_app import safe_next as check
+
+    return check(target)
+
+
+@router.post("/firstrun/login", response_model=Where)
+def login(body: Login, request: Request, instance: Inst) -> Response:
+    """The login of USR-004 and USR-005: a session cookie, then back where the user was."""
+    from autodo.adapters.web.app import COOKIE
+
+    try:
+        token = instance.login(body.user.strip(), body.password)
+    except LoginLocked:
+        raise ApiError(429, "locked") from None
+    except LoginFailed:
+        raise ApiError(401, "wrong_login") from None
+    except NewerDatabase:
+        raise ApiError(409, "newer_database") from None
+    run = first_run(request)
+    to = FIRST_RUN if run.for_user(body.user.strip()) else safe_next(body.next) or HOME
+    response = JSONResponse(Where(to=to).model_dump())
+    response.set_cookie(COOKIE, token, path="/", secure=True, httponly=True, samesite="strict")
+    return response
+
+
+@router.post("/firstrun/recovery", response_model=Done)
+def recover(body: Recovery, instance: Inst) -> Done:
+    """A new password with the recovery key (VLT-005)."""
+    try:
+        instance.recover(body.recovery_key, body.user.strip(), body.password, body.password2)
+    except LoginLocked:
+        raise ApiError(429, "locked") from None
+    except LoginFailed:
+        raise ApiError(401, "wrong_key") from None
+    except ActionRefused:
+        raise ApiError(422, "invalid", {"password": "invalid"}) from None
+    return Done()
+
+
+# ── where First run stands (CFG-022) ─────────────────────────────────────────
+@router.get("/firstrun", response_model=State)
+def state(user: _deps.User, run: Run, instance: Inst) -> State:
+    mail = instance.mail
+    boxes = [c for c in mail.connections() if mail.here(c)]
+    llm = instance.llm
+    models = [c for c in llm.connections() if llm.here(c)]
+    cloud = instance.cloud
+    pending = cloud.pending()
+    if pending is not None and pending.by == user:
+        try:
+            if cloud.poll():
+                run.start_job(lambda: instance.run_job("sync", started_by=f"user:{user}"))
+                if run.for_user(user):
+                    run.backup_connected(user)
+        except CloudRefused:
+            cloud.cancel()
+    settings = cloud.settings()
+    pending = cloud.pending()
+    prompt = pending.sign_in.prompt if pending is not None and pending.by == user else None
+    check = instance.release_check
+    return State(
+        for_you=run.for_user(user),
+        done=run.done(),
+        questions=run.questions(),  # type: ignore[arg-type]
+        answered=run.answered(),  # type: ignore[arg-type]
+        skipped=run.skipped(),  # type: ignore[arg-type]
+        next=run.next(),  # type: ignore[arg-type]
+        name=run.name(user),
+        language=instance.language(),  # type: ignore[arg-type]
+        mailbox=Mailbox(address=boxes[0].user, connected=boxes[0].last_test_ok is not False)
+        if boxes
+        else None,
+        model=ModelAnswer(name=models[0].name, connected=models[0].last_test_ok is True)
+        if models
+        else None,
+        model_reachable=run.model_reachable(),
+        backup=Backup(
+            driver=settings.driver,
+            label=cloud.label() or settings.driver,
+            account=settings.account,
+        )
+        if settings is not None
+        else None,
+        backup_pending=None if prompt is None else SignInPrompt(url=prompt.url, code=prompt.code),
+        drivers=[Driver(id=key, label=label) for key, label in cloud.choices()],
+        papers=run.copy_to(),  # type: ignore[arg-type]
+        papers_folder=papers_folder(),
+        trust=run.trust(),  # type: ignore[arg-type]
+        updates=check.enabled() if check.answered() else None,
+        updates_host=check.host,
+    )
+
+
+# ── the questions ────────────────────────────────────────────────────────────
+@router.put("/firstrun/you", response_model=Done)
+def you(body: You, user: _deps.User, run: Run) -> Done:
+    try:
+        run.answer_you(user, body.name, body.language)
+    except FirstRunRefused as exc:
+        if str(exc) == "missing":
+            raise ApiError(422, "invalid", {"name": "missing"}) from None
+        raise refused(exc) from None
+    return Done()
+
+
+@router.get("/firstrun/mail", response_model=MailPresets)
+def presets(_user: _deps.User) -> MailPresets:
+    return MailPresets.model_validate(
+        {"presets": [{"key": p.key, "host": p.host, "port": p.port} for p in MAIL_PRESETS]}
+    )
+
+
+@router.post("/firstrun/mail", response_model=Done)
+def connect_mail(body: MailChoice, request: Request, user: _deps.User, run: Run) -> Done:
+    """Save a mailbox with a preset, then test it before it counts as connected (CFG-024)."""
+    instance = run.instance
+    mail = instance.mail
+    if run.has_mailbox():
+        raise ApiError(409, "conflict")
+    preset = MAIL_PRESET[body.preset]
+    host = body.host.strip()
+    if not host and preset.service is not None:
+        address = request.client.host if request.client else None
+        host = find_host(preset.service, address, _deps.web(request).context.host_probe) or ""
+        if not host:
+            raise ApiError(422, "invalid", {"host": "not_found"})
+    host = host or preset.host
+    if not host:
+        raise ApiError(422, "invalid", {"host": "missing"})
+    areas = instance.scopes.areas()
+    try:
+        added = mail.add_connection(
+            user,
+            body.address.strip(),
+            host,
+            str(body.port or preset.port),
+            preset.security,
+            body.address.strip(),
+            body.password,
+            str(areas[0].id) if areas else "",
+            False,
+        )
+    except ActionRefused:
+        raise ApiError(422, "invalid", {"address": "invalid"}) from None
+    result = mail.test_connection(user, added.id)
+    if not result.ok:
+        mail.remove_connection(user, added.id)
+        raise ApiError(422, "invalid", {"password": result.state.replace(" ", "_")})
+    try:
+        run.mail_connected(user)
+    except FirstRunRefused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+def _runtime(request: Request) -> tuple[str, str, str] | None:
+    """The first runtime that answers on this computer: (preset, label, base URL)."""
+    address = request.client.host if request.client else None
+    probe = _deps.web(request).context.host_probe
+    for key in RUNTIMES:
+        preset = BY_KEY[key]
+        assert preset.service is not None  # noqa: S101 - runtimes run on this computer
+        found = find_host(preset.service, address, probe)
+        if found:
+            return key, preset.title, preset.url_for(found)
+    return None
+
+
+@router.get("/firstrun/model", response_model=Runtime)
+def runtime(request: Request, _user: _deps.User) -> Runtime:
+    found = _runtime(request)
+    return Runtime(url=found[2] if found else None, label=found[1] if found else None)
+
+
+@router.post("/firstrun/model", response_model=Done)
+def connect_model(body: ModelChoice, request: Request, user: _deps.User, run: Run) -> Done:
+    """The runtime found here (CON-013) or a model with a key (CON-001), saved and tested."""
+    llm = run.instance.llm
+    if not body.model.strip():
+        raise ApiError(422, "invalid", {"model": "missing"})
+    if body.way == "runtime":
+        found = _runtime(request)
+        if found is None:
+            raise ApiError(422, "invalid", {"way": "not_found"})
+        key, label, url = found
+        kind, model_class, api_key = BY_KEY[key].kind, "local", ""
+    else:
+        if body.preset is None or not body.api_key.strip():
+            raise ApiError(422, "invalid", {"api_key": "missing"})
+        preset = BY_KEY[body.preset]
+        label, url, kind, model_class, api_key = (
+            preset.title,
+            preset.base_url,
+            preset.kind,
+            "frontier",
+            body.api_key,
+        )
+    try:
+        added = llm.add_connection(user, label, kind, url, body.model, model_class, api_key, "", "")
+    except ActionRefused:
+        raise ApiError(422, "invalid", {"model": "invalid"}) from None
+    llm.test_connection(user, added.id)
+    try:
+        run.model_connected(user)
+    except FirstRunRefused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+@router.post("/firstrun/backup", response_model=Done)
+def connect_backup(body: BackupChoice, user: _deps.User, run: Run) -> Done:
+    """Start the provider's sign-in (STO-006); ``GET /firstrun`` follows it."""
+    cloud = run.instance.cloud
+    if cloud.connected():
+        raise ApiError(409, "conflict")
+    pending = cloud.pending()
+    if pending is not None:
+        cloud.cancel()
+    try:
+        cloud.start(body.driver, user)
+    except CloudRefused:
+        raise ApiError(422, "invalid", {"driver": "unknown"}) from None
+    return Done()
+
+
+@router.put("/firstrun/papers", response_model=Done)
+def papers(body: PapersChoice, user: _deps.User, run: Run) -> Done:
+    try:
+        run.answer_papers(user, body.copy_to, body.confirm)
+    except FirstRunRefused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+@router.put("/firstrun/trust", response_model=Done)
+def trust(body: TrustChoice, user: _deps.User, run: Run) -> Done:
+    try:
+        run.answer_trust(user, body.trust)
+    except FirstRunRefused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+@router.put("/firstrun/updates", response_model=Done)
+def updates(body: UpdatesChoice, user: _deps.User, run: Run) -> Done:
+    try:
+        run.answer_updates(user, body.check)
+    except FirstRunRefused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+@router.post("/firstrun/{question}/skip", response_model=Done)
+def skip(question: str, user: _deps.User, run: Run) -> Done:
+    try:
+        run.skip(user, question)
+    except FirstRunRefused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+# ── the first report (CFG-029) ───────────────────────────────────────────────
+@router.post("/firstrun/report", response_model=Done)
+def start_report(user: _deps.User, run: Run) -> Done:
+    try:
+        run.start_report(user)
+    except FirstRunRefused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+@router.get("/firstrun/report", response_model=Report)
+def report(_user: _deps.User, run: Run) -> Report:
+    counts = run.counts()
+    mailbox = run.has_mailbox()
+    if not mailbox:
+        weather = "fog"
+    elif counts.need_you == 0:
+        weather = "clear"
+    else:
+        weather = "mostly_clear"
+    return Report(
+        started=counts.started,
+        finished=counts.finished,
+        mailbox=mailbox,
+        read=counts.read,
+        filed=counts.filed,
+        put_away=counts.put_away,
+        need_you=counts.need_you,
+        weather=weather,
+    )

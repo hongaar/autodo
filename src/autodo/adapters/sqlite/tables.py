@@ -90,6 +90,20 @@ setting = Table(
     sqlite_strict=True,
 )
 
+user_setting = Table(
+    "user_setting",
+    metadata,
+    Column("user_name", Text, nullable=False),
+    Column("key", Text, nullable=False),
+    Column("value", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    PrimaryKeyConstraint("user_name", "key"),
+    sqlite_strict=True,
+)
+"""A user's own value of a user setting (SET-005); no row means the default."""
+
 # ── LLM gateway (llm-gateway, design D4). Ratios in per-mille, money in micro-units. ──
 llm_connection = Table(
     "llm_connection",
@@ -759,6 +773,7 @@ mail_triage = Table(
     Column("completed", Integer, nullable=False, server_default=text("0")),
     Column("answered", Text),
     Column("no_todo", Text),
+    Column("gist", Text),
     sqlite_strict=True,
 )
 Index(
@@ -766,6 +781,15 @@ Index(
     mail_triage.c.connection_id,
     mail_triage.c.state,
     mail_triage.c.sort_at,
+)
+
+mail_put_away = Table(
+    "mail_put_away",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("put_at", Text, nullable=False),
+    Column("put_by", Text, nullable=False),
+    sqlite_strict=True,
 )
 
 mail_action = Table(

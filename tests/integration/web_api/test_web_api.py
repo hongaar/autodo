@@ -55,7 +55,7 @@ def test_without_a_session_the_login_returns_to_the_app(site: Site, built: Path)
     client = next_client(site, built)
     first = client.get("/next/money")
     assert first.status_code == 303
-    assert first.headers["location"] == "/login?next=/next/money"
+    assert first.headers["location"] == "/next/login?next=/next/money"
     form = client.get("/login?next=/next/money")
     assert 'name="next" value="/next/money"' in form.text
     done = client.post(

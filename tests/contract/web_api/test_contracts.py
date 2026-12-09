@@ -69,6 +69,8 @@ def test_answers_match_the_contract(client: TestClient) -> None:
         for e in endpoints:
             if (e.method, e.path) not in routes or e.method != "GET" or "{" in e.path:
                 continue
+            if e.path.startswith("/firstrun/setup"):
+                continue  # answers only while the instance is unclaimed (CFG-020)
             answer = client.get(f"/api{e.path}")
             assert answer.status_code == 200, (e.name, answer.text)
             assert e.answer is not None

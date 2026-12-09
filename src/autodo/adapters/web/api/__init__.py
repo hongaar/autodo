@@ -44,7 +44,7 @@ def build(web: Web) -> FastAPI:
 
     @api.exception_handler(_errors.ApiError)
     async def _api_error(_request: Request, exc: _errors.ApiError) -> Response:  # pyright: ignore[reportUnusedFunction]
-        return _errors.answer(exc.status, exc.code, exc.fields)
+        return _errors.answer(exc.status, exc.code, exc.fields, exc.detail)
 
     @api.exception_handler(RequestValidationError)
     async def _invalid(_request: Request, exc: RequestValidationError) -> Response:  # pyright: ignore[reportUnusedFunction]

@@ -22,6 +22,8 @@ from autodo.core.assistant.chat import (
     MAX_REQUESTS,
     STOPPED,
     SUBJECTS_HEADING,
+    checked_sources,
+    seen_ids,
 )
 from autodo.core.assistant.tools import InvalidInput, Level
 from autodo.core.llm.router import Answered, GatewayError
@@ -70,6 +72,20 @@ class ConversationView:
 
 Emit = Callable[[Event], None]
 STOPPED_BY_USER = "Stopped by you."
+
+
+def said(message_id: int, sources: list[int], known: bool) -> dict[str, str]:
+    """What a reply named, kept with its conversation by the reply's id (CHT-018, CHT-020)."""
+    return {
+        f"sources:{message_id}": ",".join(str(i) for i in sources),
+        f"known:{message_id}": "yes" if known else "no",
+    }
+
+
+def told(found: Conversation, message_id: int) -> tuple[list[int], bool]:
+    """The sources a reply named, and whether it knew the answer."""
+    ids = found.answers.get(f"sources:{message_id}", "")
+    return [int(i) for i in ids.split(",") if i], found.answers.get(f"known:{message_id}") != "no"
 
 
 def summarize(result: object) -> str:
@@ -289,6 +305,9 @@ class ChatService:
         tool_events: list[dict[str, Any]] = []
         reply, call_id, note = "", None, ""
         answered: tuple[str, str] | None = None
+        seen = seen_ids(context, [])
+        sources: list[int] = []
+        known = True
         last_class: list[int] = []
 
         def progress(name: str, model_class: ModelClass) -> None:
@@ -354,6 +373,8 @@ class ChatService:
             call_id = outcome.call_id
             answered = (outcome.connection, outcome.model_class.value)
             reply = str(outcome.output.get("reply", "")).strip()
+            sources = checked_sources(outcome.output.get("sources"), seen)
+            known = outcome.output.get("known") is not False
             calls: list[Any] = list(outcome.output.get("tool_calls") or [])
             if not calls:
                 break
@@ -367,6 +388,7 @@ class ChatService:
                     break
                 event = self._run_tool(call, scope_id, offered, reply, outcome.call_id, found)
                 results.append(event)
+                seen |= seen_ids("", [{"result": event.get("result")}])
                 shown = {k: v for k, v in event.items() if k != "result"}
                 tool_events.append(shown)
                 emit(Event("tool", shown))
@@ -381,6 +403,9 @@ class ChatService:
             message_id = session.add_message(
                 found.item_id, REPLY, text, DONE, at, call_id, tool_events, answered
             )
+            if sources or not known:
+                answers = {**found.answers, **said(message_id, sources, known)}
+                session.set_conversation_step(found.item_id, found.step, answers)
         acted = [e["action_id"] for e in tool_events if e.get("action_id")]
         emit(
             Event(
@@ -389,6 +414,8 @@ class ChatService:
                     "text": text,
                     "message_id": message_id,
                     "actions": acted,
+                    "sources": sources,
+                    "known": known,
                     "model": None
                     if answered is None
                     else {"name": answered[0], "class": answered[1]},

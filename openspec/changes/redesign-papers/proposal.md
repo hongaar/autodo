@@ -26,18 +26,18 @@ None.
 
 ### Modified Capabilities
 
-- `documents/archive`: ADDED ARC-014 to ARC-019.
+- `documents/archive`: ADDED ARC-017 to ARC-022.
 
 ## Scenario IDs
 
 | ID | State |
 |---|---|
-| ARC-014.a, ARC-014.b | new |
-| ARC-015.a | new |
-| ARC-016.a | new |
 | ARC-017.a, ARC-017.b | new |
 | ARC-018.a | new |
 | ARC-019.a | new |
+| ARC-020.a, ARC-020.b | new |
+| ARC-021.a | new |
+| ARC-022.a | new |
 
 ## Constitution check
 

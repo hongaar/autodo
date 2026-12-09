@@ -24,6 +24,8 @@ class EntryKind(StrEnum):
     """Not an item: its entry is keyed by the negated episode id (design D1 of
     search-mail-episodes-conversations)."""
     CONVERSATION = "conversation"
+    TRANSACTION = "transaction"
+    """A payment on a bank account: its counterparty, description, amount and date (SRH-013)."""
 
 
 @dataclass(frozen=True, slots=True)

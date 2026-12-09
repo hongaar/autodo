@@ -27,3 +27,5 @@ ACT-010 lists them.
 
 - [A triage answer without a gist] → the subject stands in (MTR-020.b).
 - [A mail with several todos, some done] → it stays in `needs_you` while any is open.
+- [Today's cards are built in parallel] → Mail counts as a card an open todo that follows the mail up, or
+  a mail that needs review (MTR-004); joining with Today's card service is wave 2.
