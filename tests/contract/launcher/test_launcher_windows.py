@@ -116,8 +116,10 @@ def test_restricted_execution_policy(ps_host: Host) -> None:
     assert _shim_target(host) == host.launcher_path
     on_path = {"PATH": f"{host.bin_dir};{host.env()['PATH']}"}
     if WINDOWS:
-        policy = _powershell(host, "Get-ExecutionPolicy", **restricted)
-        assert policy.stdout.strip() == "Restricted"
+        # The policy is in force: the launcher itself, run as a script file, is refused.
+        refused = _powershell(host, f"& '{host.launcher_path}' status", **restricted)
+        assert refused.returncode != 0
+        assert "running scripts is disabled" in " ".join((refused.stdout + refused.stderr).split())
         typed = [
             _powershell(host, "autodo status; exit $LASTEXITCODE", **restricted, **on_path),
             subprocess.run(
