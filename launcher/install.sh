@@ -5,12 +5,14 @@
 #   curl -fsSL https://autodo.now/install.sh | sh -s -- --channel next --port 8443 --lan
 #
 # Checks the platform and the container runtime, downloads the `autodo` launcher, verifies it
-# against SHA256SUMS, installs it to ~/.local/bin and runs `autodo install` with these arguments.
-# It installs nothing else on this computer.
+# against SHA256SUMS, installs it to ~/.local/bin and runs `autodo install` with these arguments (or,
+# when autodo is already installed, only updates the launcher). It installs nothing else on this computer.
 set -eu
 
 SITE=${AUTODO_SITE:-https://autodo.now}
 BIN_DIR=${AUTODO_BIN_DIR:-$HOME/.local/bin}
+INSTANCE=${AUTODO_INSTANCE:-autodo}
+SETTINGS=${XDG_CONFIG_HOME:-$HOME/.config}/autodo/$INSTANCE.env
 INSTALL_PAGE=https://autodo.now/install/
 WORK=
 
@@ -75,4 +77,9 @@ case ":$PATH:" in
     ;;
 esac
 
+if [ -f "$SETTINGS" ]; then
+  # shellcheck disable=SC2016 # the backticks are meant literally: they quote commands in the message
+  printf '%s is already installed; its launcher is now up to date. Use `autodo upgrade` for a newer version, `autodo start` to start it, or `autodo status`.\n' "$INSTANCE"
+  exit 0
+fi
 exec "$BIN_DIR/autodo" install "$@"

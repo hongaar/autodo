@@ -125,6 +125,9 @@ class Host:
 
     @property
     def launcher_path(self) -> Path:
+        """The twin sits one folder below ``bin``, behind the ``autodo.cmd`` shim (LCH-015)."""
+        if self.ps:
+            return self.bin_dir / "launcher" / self.launcher_name
         return self.bin_dir / self.launcher_name
 
     def settings_path(self, instance: str = "autodo") -> Path:
