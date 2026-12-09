@@ -145,7 +145,7 @@ def test_restricted_execution_policy(ps_host: Host) -> None:
         assert "autodo 1.1.0-rc.1 (next)" in result.stdout
     if WINDOWS:  # the shim passes the exit code on, and survives `uninstall` deleting it
         wrong = _powershell(host, "autodo rollback; exit $LASTEXITCODE", **restricted, **on_path)
-        assert wrong.returncode != 0  # nothing to roll back to (LCH-007.b)
+        assert wrong.returncode == 1  # nothing to roll back to (LCH-007.b)
         assert "no earlier version" in wrong.stdout + wrong.stderr
         gone = _powershell(host, "autodo uninstall; exit $LASTEXITCODE", **restricted, **on_path)
         assert gone.returncode == 0, gone.stderr

@@ -605,7 +605,7 @@ function Invoke-SelfUpdate {
     $staged = Join-Path $LauncherDir ".autodo.new.$PID.ps1"
     Copy-Item -LiteralPath $new -Destination $staged -Force
     Move-Item -LiteralPath $staged -Destination (Join-Path $LauncherDir 'autodo.ps1') -Force
-    $shim = "@powershell -NoProfile -ExecutionPolicy Bypass -File ""%~dp0launcher\autodo.ps1"" %* & exit /b`r`n"
+    $shim = "@goto #_undefined_# 2>NUL || powershell -NoProfile -ExecutionPolicy Bypass -File ""%~dp0launcher\autodo.ps1"" %*`r`n"
     [IO.File]::WriteAllText((Join-Path $BinDir 'autodo.cmd'), $shim, (New-Object Text.ASCIIEncoding))
     # An earlier installer put the launcher itself on PATH, where PowerShell runs it before the shim.
     $old = Join-Path $BinDir 'autodo.ps1'
