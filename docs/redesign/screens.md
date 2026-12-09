@@ -203,6 +203,27 @@ screen.
 7. **The first report.** Three lines appear one by one, then the weather word and "Open Today →". Without a
    mailbox the word is "Foggy", with "Connect a mailbox first".
 
+## 11. The site, autodo.now
+![Home](screens/site-home-wide.png) ![Home on a phone](screens/site-home-phone.png)
+![Install](screens/site-install-wide.png)
+
+Replaces the look and the wording of the public site (`site/`). What the site says about releases and how
+it is built stay as they are.
+
+- The same look as the app: ink on pink paper, Fraunces and DM Mono bundled, yellow for the one thing to do
+  now. Night theme follows the visitor's system.
+- The same voice: autodo speaks as "I" ("I read your mail", "Install me").
+- **Home**, top to bottom: the headline with a small Today report beside it (synthetic, with area edges); the
+  install command with a Linux/Windows switch and Copy; the five weather words; how it works in three steps;
+  what it does today as cards; "Coming next" in dashed outlines; an ink band "What I will never do" with a
+  Never stamp per line; the install command once more; the footer.
+- Shipped and coming features still come from `site/features.toml` and the newest stable release, reworded
+  to the new voice and the names Mail, Papers, Money, Find or ask.
+- **Install**: a short introduction on the left, then one sheet each for Linux, Windows, "Upgrade, roll
+  back, remove" and "Check the download", with the commands the site has today.
+- Not drawn: the home page before the first stable release, the changelog and the 404 page. They follow the
+  Install page: one column of sheets under the same header.
+
 ## What the prototype does not decide
 - The Dutch wording, including the weather words. Check them with the owner in the voice slice.
 - The real list of kinds of action and which of them count as "less sure". The prototype's list is an example.
