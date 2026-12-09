@@ -1,6 +1,6 @@
 {
   "workload": "mail.extract_actions",
-  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Only due dates are compared.",
+  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Only due dates are compared. The last cases need no todo.",
   "cases": [
     {
       "input": {
@@ -289,6 +289,57 @@
         ]
       },
       "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Energy <billing@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your monthly payment changes",
+          "date": "2027-05-02T09:00:00+00:00",
+          "attachments": [],
+          "text": "From June 2027 your monthly payment is EUR 112. It will be collected by direct debit. You don't need to do anything."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": []
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Parcel <track@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your parcel is on its way",
+          "date": "2027-05-03T07:30:00+00:00",
+          "attachments": [],
+          "text": "Your parcel will be delivered tomorrow between 10:00 and 12:00. Track it with your tracking number."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": []
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Dentist <desk@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Reminder: appointment on Friday",
+          "date": "2027-05-04T08:00:00+00:00",
+          "attachments": [],
+          "text": "This is a reminder of your appointment on Friday 7 May 2027 at 10:30. See you then."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": []
+      }
     }
   ]
 }

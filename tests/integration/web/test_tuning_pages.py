@@ -1,6 +1,6 @@
 """How it sorts, on the web pages (assistant/tuning, mail/triage, assistant/memory).
 
-TUN-001.a, TUN-002.a, TUN-006.a (page), TUN-008.b, TUN-010.a, TUN-011.a, MTR-015.a.
+TUN-001.a, TUN-002.a, TUN-006.a (page), TUN-008.b, TUN-010.a, TUN-011.a, TUN-014.a, MTR-015.a.
 """
 
 from __future__ import annotations
@@ -15,9 +15,20 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.fixtures.scopes import events
+from tests.fixtures.scopes import events, summaries
 from tests.fixtures.triage import triaged
-from tests.fixtures.tuning import JUNK, SORT, URGENT, Sorting, sorting
+from tests.fixtures.tuning import (
+    ENTRIES,
+    EXTRACT,
+    JUNK,
+    MANY,
+    MANY_SENTENCE,
+    SORT,
+    URGENT,
+    Extracting,
+    Sorting,
+    sorting,
+)
 from tests.integration.web.conftest import ORIGIN, _site  # pyright: ignore[reportPrivateUsage]
 
 
@@ -179,3 +190,29 @@ def test_mail_triage_is_tunable(tmp_path: Path) -> None:
         }
         assert slider(block, "noise") == {"slider": "noise", "stop": "strict", "origin": "default"}
         assert "How sure before Action" in block and "How sure before Noise" in block
+
+
+def choice(block: str, key: str) -> dict[str, str]:
+    found = re.search(rf'<fieldset[^>]* data-choice="{key}"[^>]*>', block)
+    assert found, f"no choice {key}"
+    return dict(re.findall(r'data-([a-z]+)="([^"]*)"', found[0]))
+
+
+@pytest.mark.spec("TUN-014.a")
+def test_a_choice_is_inherited_and_reaches_its_workload(ts: TuningSite) -> None:
+    s = ts.s
+    post(
+        ts.client,
+        f"/areas/{s.household}/tuning/{EXTRACT}/stops",
+        **{"choice.entries": MANY, "do": "save"},
+    )
+    block = section(ts.client.get(f"/areas/{s.garden}/tuning").text, EXTRACT)
+    assert choice(block, ENTRIES) == {"choice": ENTRIES, "option": MANY, "origin": "Household"}
+    assert "Many" in block and "Few" in block
+    x = Extracting(s)
+    sent = x.handle(x.add("A list", [], scope=s.garden))
+    assert MANY_SENTENCE in sent["guidance"]
+    assert MANY_SENTENCE in s.extract_requests[-1]["guidance"]
+    s.sort_new("Sorted too", scope=s.garden)
+    assert MANY_SENTENCE not in html.unescape(str(s.requests[-1]))
+    assert "alex set Entries of example.extract in Household from Few to Many" in summaries(s.rig)

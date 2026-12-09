@@ -57,7 +57,7 @@ A todo's page SHALL show its fields, its source and, inline, each item it follow
 - **THEN** the page SHALL show `Family car`, `Example expires` and `2027-03-01` and link to the fact
 
 ### Requirement: TDO-005 Corrections of the assistant's todos
-When a user dismisses, or edits the title or due date of, a todo that came from a workload call, an episode SHALL be recorded in its scope (`rejected` for a dismissal, `corrected` for an edit) naming the todo (MEM-003), and `disagree` SHALL be recorded as feedback on the call (MSC-006). An edit SHALL also be kept as a personal eval case (MSC-007).
+When a user dismisses, or edits the title or due date of, a todo that came from a workload call, an episode SHALL be recorded in its scope (`rejected` for a dismissal, `corrected` for an edit) naming the todo (MEM-003), and `disagree` SHALL be recorded as feedback on the call (MSC-006), except for a dismissal as `Already handled` or `Duplicate` (TDO-009). An edit SHALL also be kept as a personal eval case (MSC-007).
 
 #### Scenario: TDO-005.a Dismissing an assistant's todo
 - **GIVEN** a todo created by `todo.create` from a `mail.extract_actions` call
@@ -105,3 +105,11 @@ Dismissing a repeating todo, or removing its recurrence, SHALL end the series: n
 - **GIVEN** the todo `Pay the rent` due `2027-01-31`, marked done, with its next todo due `2027-02-28` untouched
 - **WHEN** `alex` reopens the first todo
 - **THEN** the first todo SHALL be open, and no todo due `2027-02-28` SHALL exist
+
+### Requirement: TDO-009 Why a todo was dismissed
+A user dismissing a todo SHALL be able to give a reason: `Not something to do`, `Already handled`, `Duplicate` or `Wrong details`, or none. The reason SHALL be shown on the todo's page and named in its episode.
+
+#### Scenario: TDO-009.a Already handled teaches nothing
+- **GIVEN** a todo created by `todo.create` from a `mail.extract_actions` call
+- **WHEN** `alex` dismisses it as `Already handled`
+- **THEN** its page SHALL show `Already handled`, its scope SHALL get an episode `rejected` naming `Already handled`, no feedback SHALL be recorded on the call, and no example SHALL be stored (MTR-017)

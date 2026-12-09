@@ -15,6 +15,7 @@
   <div class="row">
   <form method="post" action="/areas/{{ scope.id }}/tuning/{{ confirm.workload }}/preview" class="inline">
     {% for value, stop in confirm.stops.items() %}<input type="hidden" name="stop.{{ value }}" value="{{ stop }}">{% endfor %}
+    {% for key, option in confirm.options.items() %}<input type="hidden" name="choice.{{ key }}" value="{{ option }}">{% endfor %}
     <input type="hidden" name="size" value="{{ confirm.size }}">
     <button type="submit" class="btn btn-primary" data-testid="preview-start">{{ ui.icon("play") }}{{ t("tuning.preview_start") }}</button>
   </form>
@@ -44,6 +45,17 @@
           · <span class="origin">{% if s.origin == default %}{{ t("tuning.origin_default") }}{% elif s.origin == here %}{{ t("tuning.origin_here") }}{% else %}{{ t("tuning.origin_from", name=s.origin) }}{% endif %}</span></p>
       </fieldset>
       {% endfor %}
+      {% for c in sec.choices %}
+      <fieldset class="choice" data-choice="{{ c.key }}" data-option="{{ c.option }}" data-origin="{{ c.origin }}">
+        <legend class="font-semibold">{{ sec.choice_names[c.key] }}</legend>
+        <div class="row flex-wrap">
+        {% for o in c.choice.options %}
+          <label class="row"><input type="radio" class="radio radio-sm" name="choice.{{ c.key }}" value="{{ o.value }}"{% if o.value == c.option %} checked{% endif %}> {{ sec.option_names[(c.key, o.value)] }}</label>
+        {% endfor %}
+        </div>
+        <p class="hint m-0"><span class="origin">{% if c.origin == default %}{{ t("tuning.origin_default") }}{% elif c.origin == here %}{{ t("tuning.origin_here") }}{% else %}{{ t("tuning.origin_from", name=c.origin) }}{% endif %}</span></p>
+      </fieldset>
+      {% endfor %}
       <div class="row flex-wrap items-end">
         <button type="submit" name="do" value="save" class="btn btn-primary">{{ t("common.save") }}</button>
         <label class="row"><span class="label-text">{{ t("tuning.preview_over") }}</span>
@@ -54,6 +66,9 @@
     </form>
     {% for s in sec.settings if s.origin == here %}
     <form method="post" action="/areas/{{ scope.id }}/tuning/{{ sec.name }}/clear" class="inline"><input type="hidden" name="value" value="{{ s.value }}"><button type="submit" class="btn btn-sm btn-ghost">{{ t("tuning.use_inherited", value=sec.names[s.value]) }}</button></form>
+    {% endfor %}
+    {% for c in sec.choices if c.origin == here %}
+    <form method="post" action="/areas/{{ scope.id }}/tuning/{{ sec.name }}/clear" class="inline"><input type="hidden" name="value" value="{{ c.key }}"><button type="submit" class="btn btn-sm btn-ghost">{{ t("tuning.use_inherited_choice", name=sec.choice_names[c.key]) }}</button></form>
     {% endfor %}
 
     <h3 class="mt-4 text-sm font-semibold">{{ t("tuning.lines") }}</h3>
@@ -78,11 +93,15 @@
       <div class="row-main"><span class="row-title"><a href="/items/{{ item.item_id }}">{{ item.title }}</a></span>
         <span class="row-meta"><strong>{{ sec.names.get(item.value, item.value) }}</strong>{% if item.reason %} · {{ item.reason }}{% endif %}{% if item.answered %} · {{ t("tuning.model_answered", value=sec.names.get(item.answered, item.answered)) }}{% endif %}</span></div>
       <form method="post" action="/areas/{{ scope.id }}/tuning/{{ sec.name }}/label" class="inline"><input type="hidden" name="item" value="{{ item.item_id }}"><button type="submit" class="btn btn-sm" data-testid="right">{{ ui.icon("check") }}{{ t("tuning.right") }}</button></form>
+      {% if sec.extraction %}
+      <form method="post" action="/areas/{{ scope.id }}/tuning/{{ sec.name }}/label" class="inline"><input type="hidden" name="item" value="{{ item.item_id }}"><input type="hidden" name="value" value="None"><button type="submit" class="btn btn-sm" data-testid="none-needed">{{ ui.icon("x") }}{{ t("tuning.none_needed") }}</button></form>
+      {% else %}
       <form method="post" action="/areas/{{ scope.id }}/tuning/{{ sec.name }}/label" class="row">
         <input type="hidden" name="item" value="{{ item.item_id }}">
         <select name="value" class="select select-sm" aria-label="{{ t('tuning.other_value') }}">{% for v, n in sec.names.items() if v != item.value %}<option value="{{ v }}">{{ n }}</option>{% endfor %}</select>
         <button type="submit" class="btn btn-sm">{{ t("tuning.change_to") }}</button>
       </form>
+      {% endif %}
     </li>
     {% else %}<li class="muted">{{ t("tuning.nothing_sorted") }}</li>{% endfor %}
   </ul>
@@ -91,7 +110,7 @@
   <p class="muted m-0">{{ t("tuning.examples_intro") }}</p>
   <ul class="rows" data-testid="examples">
     {% for e in sec.examples %}
-    <li class="example" data-example="{{ e.id }}" data-value="{{ e.value }}">
+    <li class="example" id="example-{{ e.id }}" data-example="{{ e.id }}" data-value="{{ e.value }}"{% if focus == e.id %} data-focus aria-current="true"{% endif %}>
       <div class="row-main"><span class="row-title">{{ e.fields.values()|select|join(" · ") }} → <strong>{{ sec.names.get(e.value, e.value) }}</strong></span>
         <span class="row-meta">{{ actor_label(e.created_by) }} · {{ when(e.created_at) }} · <a href="/items/{{ e.item_id }}">{{ t("tuning.the_item") }}</a></span></div>
       <form method="post" action="/areas/{{ scope.id }}/tuning/examples/{{ e.id }}/forget" class="inline"><button type="submit" class="btn btn-sm btn-ghost" data-testid="forget">{{ t("tuning.forget") }}</button></form>

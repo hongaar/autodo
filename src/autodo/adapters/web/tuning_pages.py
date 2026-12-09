@@ -1,4 +1,4 @@
-"""How it sorts: an area's tuning of each sorting workload (TUN-001 to TUN-013)."""
+"""How it sorts: an area's tuning of each sorting workload (TUN-001 to TUN-016)."""
 
 from dataclasses import dataclass
 from typing import Annotated, Any
@@ -12,7 +12,7 @@ from autodo.adapters.web.app import Viewer, Web
 from autodo.core import tuning as tu
 from autodo.core.llm.workloads import Workload
 from autodo.scopes import ActionRefused
-from autodo.tuning import DEFAULT, HERE, Preview, Setting, Sorted
+from autodo.tuning import DEFAULT, DISMISSED, DONE, HERE, ChoiceSetting, Preview, Setting, Sorted
 
 Text = Annotated[str, Form()]
 
@@ -22,8 +22,44 @@ VALUE_NAMES: dict[tuple[str, str], i18n.L] = {
     ("mail.triage", "fyi"): i18n.L("tuning.value.mail.triage.fyi"),
     ("mail.triage", "action"): i18n.L("tuning.value.mail.triage.action"),
     ("mail.triage", "document"): i18n.L("tuning.value.mail.triage.document"),
+    ("mail.extract_actions", "todos"): i18n.L("tuning.value.mail.extract_actions.todos"),
 }
 """Values with a translated name; others show the name their workload declares."""
+
+CHOICE_NAMES: dict[tuple[str, str], i18n.L] = {
+    ("mail.extract_actions", "todos"): i18n.L("tuning.choice.mail.extract_actions.todos"),
+    ("mail.extract_actions", "max"): i18n.L("tuning.choice.mail.extract_actions.max"),
+}
+OPTION_NAMES: dict[tuple[str, str, str], i18n.L] = {
+    ("mail.extract_actions", "todos", "clear"): i18n.L("tuning.option.todos.clear"),
+    ("mail.extract_actions", "todos", "every"): i18n.L("tuning.option.todos.every"),
+    ("mail.extract_actions", "todos", "never"): i18n.L("tuning.option.todos.never"),
+}
+"""Choices and options with a translated name; others show the name their workload declares."""
+
+
+SECTION_NAMES: dict[str, i18n.L] = {
+    "mail.extract_actions": i18n.L("tuning.section.mail.extract_actions"),
+}
+"""Sections named for what they tune rather than by their workload's label."""
+
+
+def section_label(workload: str) -> str:
+    found = SECTION_NAMES.get(workload)
+    return str(found) if found is not None else ui.workload_label(workload)
+
+
+def choice_name(workload: str, choice: tu.Choice) -> str:
+    found = CHOICE_NAMES.get((workload, choice.key))
+    return str(found) if found is not None else choice.name
+
+
+def option_name(workload: str, choice: tu.Choice, value: str) -> str:
+    found = OPTION_NAMES.get((workload, choice.key, value))
+    if found is not None:
+        return str(found)
+    option = choice.option(value)
+    return option.name if option is not None else value
 
 
 def value_name(workload: str, tunable: tu.Tunable, value: str | None) -> str:
@@ -47,10 +83,17 @@ class Section:
     recent: list[Sorted]
     examples: list[tu.Example]
     names: dict[str, str]
+    choices: list[ChoiceSetting]
+    choice_names: dict[str, str]
+    option_names: dict[tuple[str, str], str]
 
     @property
     def name(self) -> str:
         return self.workload.name
+
+    @property
+    def extraction(self) -> bool:
+        return self.tunable.extraction
 
 
 def routes(app: FastAPI, web: Web) -> None:
@@ -90,16 +133,30 @@ def routes(app: FastAPI, web: Web) -> None:
         lines = tuning.lines(scope_id, w.name)
         examples = tuning.examples(scope_id, w.name)
         names = {v: value_name(w.name, w.tuning, v) for v in w.tuning.names}
+        names[tu.NONE] = i18n.text("tuning.none")
+        choices = tuning.choice_settings(scope_id, w.name)
+        at_defaults = (
+            all(s.origin == DEFAULT for s in settings)
+            and all(c.origin == DEFAULT for c in choices)
+            and not lines
+        )
         return Section(
             w,
             w.tuning,
-            ui.workload_label(w.name),
+            section_label(w.name),
             settings,
-            all(s.origin == DEFAULT for s in settings) and not lines,
+            at_defaults,
             lines,
             recent,
             examples,
             names,
+            choices,
+            {c.key: choice_name(w.name, c) for c in w.tuning.choices},
+            {
+                (c.key, o.value): option_name(w.name, c, o.value)
+                for c in w.tuning.choices
+                for o in c.options
+            },
         )
 
     def page(
@@ -133,7 +190,14 @@ def routes(app: FastAPI, web: Web) -> None:
     ) -> Response:
         scope_id = known(raw)
         saved = request.query_params.get("saved")
-        return page(request, who, scope_id, notice=i18n.text("common.saved") if saved else None)
+        focus = request.query_params.get("example", "")
+        return page(
+            request,
+            who,
+            scope_id,
+            notice=i18n.text("common.saved") if saved else None,
+            focus=int(focus) if focus.isdigit() else None,
+        )
 
     def chosen(form: Any, tunable: tu.Tunable) -> dict[str, str]:
         found: dict[str, str] = {}
@@ -141,6 +205,15 @@ def routes(app: FastAPI, web: Web) -> None:
             value = str(form.get(f"stop.{s.value}", ""))
             if value in tu.STOPS:
                 found[s.value] = value
+        return found
+
+    def picked(form: Any, tunable: tu.Tunable) -> dict[str, str]:
+        """The choices' options on the page (TUN-014)."""
+        found: dict[str, str] = {}
+        for c in tunable.choices:
+            value = str(form.get(f"choice.{c.key}", ""))
+            if c.option(value) is not None:
+                found[c.key] = value
         return found
 
     @app.post("/areas/{raw}/tuning/{workload}/stops")
@@ -151,10 +224,11 @@ def routes(app: FastAPI, web: Web) -> None:
         _, tunable = declared(workload)
         form = await request.form()
         stops = chosen(form, tunable)
+        options = picked(form, tunable)
         if form.get("do") == "preview":
             size = int(str(form.get("size", "20")) or 20)
             try:
-                calls, cloud = instance.tuning.plan(scope_id, workload, size)
+                calls, cloud = instance.tuning.plan(scope_id, workload, size, options)
             except ActionRefused as exc:
                 return refused(request, who, scope_id, exc)
             return page(
@@ -164,16 +238,21 @@ def routes(app: FastAPI, web: Web) -> None:
                 confirm={
                     "workload": workload,
                     "stops": stops,
+                    "options": options,
                     "size": size,
                     "calls": calls,
                     "cloud": cloud,
                 },
             )
         current = instance.tuning.stops(scope_id, workload)
+        current_options = instance.tuning.options(scope_id, workload)
         try:
             for value, stop in stops.items():
                 if current.get(value) != stop:
                     instance.tuning.set_stop(who.user_name, scope_id, workload, value, stop)
+            for key, option in options.items():
+                if current_options.get(key) != option:
+                    instance.tuning.set_option(who.user_name, scope_id, workload, key, option)
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
         return done(scope_id, workload)
@@ -187,9 +266,12 @@ def routes(app: FastAPI, web: Web) -> None:
         value: Text = "",
     ) -> Response:
         scope_id = known(raw)
-        declared(workload)
+        _, tunable = declared(workload)
         try:
-            instance.tuning.set_stop(who.user_name, scope_id, workload, value, "")
+            if tunable.choice(value) is not None:
+                instance.tuning.set_option(who.user_name, scope_id, workload, value, "")
+            else:
+                instance.tuning.set_stop(who.user_name, scope_id, workload, value, "")
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
         return done(scope_id, workload)
@@ -205,7 +287,12 @@ def routes(app: FastAPI, web: Web) -> None:
         size = int(str(form.get("size", "20")) or 20)
         try:
             started = instance.tuning.start_preview(
-                who.user_name, scope_id, workload, chosen(form, tunable), size
+                who.user_name,
+                scope_id,
+                workload,
+                chosen(form, tunable),
+                size,
+                options=picked(form, tunable),
             )
         except ActionRefused as exc:
             return refused(request, who, scope_id, exc)
@@ -230,18 +317,25 @@ def routes(app: FastAPI, web: Web) -> None:
         found = preview_of(scope_id, workload, preview_id)
         before, after = found.counts()
         names = {v: value_name(workload, tunable, v) for v in tunable.names}
+        names[tu.NONE] = i18n.text("tuning.none")
+        if tunable.extraction:
+            entries_before, entries_after = found.entry_counts()
+            before, after = {tunable.field: entries_before}, {tunable.field: entries_after}
         return web.render(
             request,
             "tuning_preview.html",
             viewer=who,
             scope=instance.scopes.scope(scope_id),
-            label=ui.workload_label(w.name),
+            label=section_label(w.name),
             workload=workload,
             preview=found,
             names=names,
             before=before,
             after=after,
             values=[v for v in tunable.names if before.get(v) or after.get(v)],
+            gone=[(state, *found.gone(state)) for state in (DISMISSED, DONE)]
+            if tunable.extraction
+            else [],
         )
 
     @app.post("/areas/{raw}/tuning/{workload}/preview/{preview_id}/cancel")

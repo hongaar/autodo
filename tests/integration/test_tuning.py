@@ -1,7 +1,8 @@
 """Tuning how sorting workloads decide, per area (assistant/tuning), with ``example.sort``.
 
 TUN-003.a/b, TUN-004.a/b, TUN-005.a/b, TUN-006.a, TUN-007.a, TUN-008.a, TUN-009.a, TUN-012.a,
-TUN-013.a, MEM-002.b. The page scenarios are in ``tests/integration/web/test_tuning_pages.py``.
+TUN-013.a, TUN-015.a, TUN-016.a, MEM-002.b. The page scenarios are in
+``tests/integration/web/test_tuning_pages.py``.
 """
 
 from __future__ import annotations
@@ -13,9 +14,21 @@ from pathlib import Path
 
 import pytest
 
-from autodo.core.tuning import Stop
+from autodo.core.tuning import NONE, Stop
+from autodo.scopes import ActionRefused
 from tests.fixtures.scopes import events
-from tests.fixtures.tuning import JUNK, NORMAL, SORT, URGENT, Sorting, sorting
+from tests.fixtures.tuning import (
+    ENTRIES,
+    EXTRACT,
+    FEW,
+    JUNK,
+    NORMAL,
+    SORT,
+    URGENT,
+    Extracting,
+    Sorting,
+    sorting,
+)
 from tests.unit.test_llm_redaction import make_iban
 
 
@@ -266,3 +279,45 @@ def test_a_rule_for_one_workload(s: Sorting) -> None:
     assert "Parcel updates are junk" not in json.dumps(s.other_requests[-1])
     [rule] = s.instance.scopes.memory(s.household).rules
     assert rule.workload == SORT
+
+
+# ── extractions (TUN-015, TUN-016) ──────────────────────────────────────────
+@pytest.mark.spec("TUN-015.a")
+def test_none_needed_becomes_an_example(s: Sorting) -> None:
+    x = Extracting(s)
+    item_id = x.add("Two things", [("Call back", "open"), ("Pay", "open")])
+    tuning = s.instance.tuning
+    assert [r.value for r in tuning.recent(s.household, EXTRACT)] == ["Call back; Pay"]
+    tuning.change("alex", EXTRACT, item_id, NONE)
+    (example,) = tuning.examples(s.household, EXTRACT)
+    assert (example.item_id, example.value, example.created_by) == (item_id, NONE, "user:alex")
+    assert all(not e.stands for e in s.listed[item_id].entries)
+    tuning.change("alex", EXTRACT, item_id, NONE)
+    assert len(tuning.examples(s.household, EXTRACT)) == 1
+    with pytest.raises(ActionRefused):
+        tuning.change("alex", EXTRACT, item_id, "Call back")
+
+
+@pytest.mark.spec("TUN-016.a")
+def test_before_and_after_for_an_extraction(s: Sorting) -> None:
+    x = Extracting(s)
+    ids = [
+        x.add("One", [("Read one", "dismissed")]),
+        x.add("Two", [("Read two", "dismissed")]),
+        x.add("Three", [("Read three", "dismissed")]),
+        x.add("Four", [("Pay four", "done")]),
+        x.add("Five", [("Check five", "open")]),
+    ]
+    s.entries["Four"] = ["Pay four"]
+    tuning = s.instance.tuning
+    assert tuning.plan(s.household, EXTRACT, 20)[0] == 5
+    preview = tuning.start_preview(
+        "alex", s.household, EXTRACT, {}, 20, run=_inline, options={ENTRIES: FEW}
+    )
+    _wait(s, preview.id)
+    assert preview.entry_counts() == (5, 1)
+    assert preview.gone("dismissed") == (3, 3)
+    assert preview.gone("done") == (0, 1)
+    assert sorted(r.item_id for r in preview.changed) == sorted(i for i in ids if i != ids[3])
+    assert all(r.after == NONE for r in preview.changed)
+    assert tuning.examples(s.household, EXTRACT) == []

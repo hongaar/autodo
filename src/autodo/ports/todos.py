@@ -52,6 +52,8 @@ class Todo:
     next_todo: int | None = None
     """The next todo of its series, created when this one was marked done (TDO-008)."""
     updated_at: datetime | None = None
+    dismiss_reason: str | None = None
+    """Why a user dismissed it (TDO-009): a key of ``DISMISS_REASONS``, or none."""
 
     @property
     def closed(self) -> bool:
