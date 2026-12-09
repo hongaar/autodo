@@ -67,10 +67,10 @@ technology. The app SHALL open on Today, and the wordmark SHALL lead there.
 - **THEN** the address SHALL become `/next/papers` and then `/next/` without a full page load
 
 ### Requirement: UIX-026 The area switch
-One control SHALL show the area in view with its colour dot and open a list of All areas and the user's areas.
-Picking one SHALL change the paper of the whole page to that area's stock (pink for All areas), narrow every
-list on the screen to that area (API-005), and be remembered for the user (API-006). In All areas, every card
-and row of one area SHALL have a coloured left edge, named for assistive technology.
+From a second area on, one control SHALL show the area in view and offer All areas and the user's areas.
+Picking one SHALL set the page's paper to that area's stock (pink for All areas), narrow every list to it
+(API-005) and be remembered (API-006). In All areas, each card and row SHALL have its area's left edge, named
+for assistive technology. With one area there SHALL be no switch, and the paper is that area's stock.
 
 #### Scenario: UIX-026.a Picking Business
 - **WHEN** `alex` opens the area switch and picks `Business`
@@ -86,6 +86,12 @@ and row of one area SHALL have a coloured left edge, named for assistive technol
 #### Scenario: UIX-026.c Remembered
 - **WHEN** `alex` picks `Household` and reloads the page
 - **THEN** `Household` SHALL still be in view
+
+#### Scenario: UIX-026.d One area, no switch
+- **GIVEN** a user whose only area is `Household`
+- **WHEN** the user opens the app on a phone and on a wide screen
+- **THEN** there SHALL be no area switch, the paper SHALL be the `mint` stock, and no card SHALL have an area
+  edge
 
 ### Requirement: UIX-027 Your menu
 The user's avatar (top right on a phone, the name at the bottom of the rail) SHALL open a menu with `Back

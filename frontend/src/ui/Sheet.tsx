@@ -26,7 +26,7 @@ interface CardProps extends HTMLAttributes<HTMLElement> {
 /** A card or a row. In All areas it carries the coloured edge of its area, named for screen readers. */
 export function Card({ area, current, children, className, ...rest }: CardProps) {
   const shell = useShell();
-  const found = shell.area === null ? shell.areaById(area) : undefined;
+  const found = shell.several && shell.area === null ? shell.areaById(area) : undefined;
   return (
     <article
       className={`${styles.sheet} ${styles.card} ${current ? styles.current : ""} ${className ?? ""}`}

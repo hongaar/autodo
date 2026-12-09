@@ -1,6 +1,7 @@
 /**
  * What every screen knows about the shell (API-006): who is here, the areas, and the area in view.
- * Picking an area sets the paper of the whole page (UIX-026) and is stored for the user.
+ * Picking an area sets the paper of the whole page (UIX-026) and is stored for the user. With one area there is
+ * nothing to pick: the paper is that area's stock and lists are not narrowed.
  */
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -13,8 +14,10 @@ export type Stock = Area["stock"] | "pink";
 
 export interface ShellState {
   shell: Shell | undefined;
-  /** The area in view, or `null` for All areas. */
+  /** The area in view, or `null` for All areas (and while there is only one area). */
   area: number | null;
+  /** Whether the user has more than one area, so there is an area switch and edges. */
+  several: boolean;
   chooseArea: (area: number | null) => void;
   /** The area with this id, for an item's edge and name. */
   areaById: (id: number | null | undefined) => Area | undefined;
@@ -25,6 +28,7 @@ export interface ShellState {
 const Context = createContext<ShellState>({
   shell: undefined,
   area: null,
+  several: false,
   chooseArea: () => {},
   areaById: () => undefined,
   stock: "pink",
@@ -45,7 +49,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   }, []);
   const value = useMemo<ShellState>(() => {
     const areaById = (id: number | null | undefined) => shell?.areas.find((a) => a.id === id);
-    return { shell, area, chooseArea, areaById, stock: areaById(area)?.stock ?? "pink" };
+    const areas = shell?.areas ?? [];
+    const several = areas.length > 1;
+    const inView = several ? area : null;
+    const only = areas.length === 1 ? areas[0] : undefined;
+    const stock = only?.stock ?? areaById(inView)?.stock ?? "pink";
+    return { shell, area: inView, several, chooseArea, areaById, stock };
   }, [shell, area, chooseArea]);
   useEffect(() => {
     document.documentElement.dataset.stock = value.stock;

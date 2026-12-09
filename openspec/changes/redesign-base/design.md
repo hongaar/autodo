@@ -65,8 +65,8 @@ creates each folder with an empty route and its contract, so a worker starts in 
   read-only middleware answers `423 {"error":{"code":"read_only"}}` under `/api`.
 - Errors: `ApiError(status, code, fields)`; FastAPI's validation errors are mapped to `422 invalid` with a code
   per field (`missing`, `unknown`, `too_long`, `wrong_type`, …). No sentences in any error.
-- Area: a shared dependency `area: AreaFilter` reads `?area=`, checks it is a top-level scope, and gives the
-  list of scope ids below it. Every list item model has `area: str | None`.
+- Area: a shared dependency `area: AreaFilter` reads `?area=`, checks it is one of the areas, and keeps the
+  items in it. Every list item model has `area: str | None`.
 - Data: ISO 8601 strings for dates and times; money as `{"minor": int, "currency": "EUR"}`.
 
 ## D4. The contract per screen
@@ -121,7 +121,11 @@ creates each folder with an empty route and its contract, so a worker starts in 
   stage copies only the built files.
 
 ## D8. Areas and the chosen area
-- Scopes get a `stock` column (migration; existing top-level scopes get stocks in tree order). The old area
+- Areas are a flat list (owner's decision, 2026-12-09: no nesting, a fresh instance starts with one area,
+  `Household`, which can be renamed). The base needs nothing from nesting: an area is a scope, and the shell
+  shows the area switch only from the second area on (UIX-026.d). Removing nesting from the scopes themselves,
+  and the default `Household`, belong to the scopes slice, not to the base.
+- Scopes get a `stock` column (migration; existing areas get stocks in name order). The old area
   settings page is frozen, so changing a stock is available through the API (`PUT /api/shell/areas/{id}`) until
   the Back office (#202) draws it.
 - Users get `chosen_area` (nullable), stored like the theme.

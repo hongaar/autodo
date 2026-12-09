@@ -28,8 +28,8 @@ one piece of work.
   row (answers #69), the opened sheet (full screen on a phone, side sheet on a wide screen), the find field, the
   done line with Undo. A gallery page shows every piece in both themes, checked with axe.
 - **The shell** (#197): bottom bar with four places and the find field on a phone, the blue rail on a wide
-  screen; the area switch (All areas and the user's areas) that recolours the paper, filters every list and is
-  remembered per user; the coloured left edge on every card and row in All areas; your menu with Back office
+  screen; the area switch (All areas and the user's areas, shown once there is a second area; areas are a flat
+  list) that recolours the paper, filters every list and is remembered per user; the coloured left edge on every card and row in All areas; your menu with Back office
   and Log out. The four places and Find start as empty screens that their slices fill.
 - **An area's paper stock** is stored with the area (mint, sky, butter, lilac; All areas is pink), picked in
   order for new areas and changeable.

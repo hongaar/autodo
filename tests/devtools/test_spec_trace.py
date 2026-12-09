@@ -196,6 +196,42 @@ def test_malformed_tag_is_rejected(
     assert "tests/test_example.py::test_bad" in out
 
 
+@pytest.mark.spec("SPT-002.c")
+def test_frontend_tests_count(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
+    repo.spec()
+    repo.tests(TESTS_BOTH.split("@pytest.mark.spec(\"ABC-001.a\", ")[0])
+    test_file = repo.root / "frontend" / "src" / "ui" / "Pill.test.tsx"
+    test_file.parent.mkdir(parents=True)
+    test_file.write_text(
+        'import { spec } from "../test/spec";\n\n'
+        'spec(["ABC-001.b"], "a pill can be chosen", async () => {\n'
+        '  expect(choose("(")).toBe(true);\n'
+        "});\n"
+    )
+    pytest_results = repo.junit({"test_first": "passed"})
+    frontend_results = repo.root / "vitest.xml"
+
+    def vitest(outcome: str) -> Path:
+        inner = "<failure message='x'/>" if outcome == "failed" else ""
+        frontend_results.write_text(
+            "<testsuites><testsuite name='src/ui/Pill.test.tsx'>"
+            '<testcase classname="src/ui/Pill.test.tsx" name="a pill can be chosen">'
+            f"{inner}</testcase></testsuite></testsuites>"
+        )
+        return frontend_results
+
+    args = ["--root", str(repo.root), "--results", str(pytest_results), "--results"]
+    passing = main([*args, str(vitest("passed"))])
+    passing_out = capsys.readouterr().out
+    failing = main([*args, str(vitest("failed"))])
+    failing_out = capsys.readouterr().out
+
+    assert passing == EXIT_OK, passing_out
+    assert failing == EXIT_FINDINGS
+    assert "failing   ABC-001.b" in failing_out
+    assert "frontend/src/ui/Pill.test.tsx::a pill can be chosen" in failing_out
+
+
 # ── SPT-003 coverage ─────────────────────────────────────────────────────
 
 
@@ -323,7 +359,7 @@ def test_skipped_only_coverage_counts_as_uncovered(repo: Repo) -> None:
     repo.tests(TESTS_BOTH)
     results = repo.junit({"test_first[x]": "passed", "test_both": "skipped"})
 
-    findings = _findings(repo.root, results=results)
+    findings = _findings(repo.root, results=[results])
 
     assert ("uncovered", "ABC-001.b") in findings
     assert ("uncovered", "ABC-001.a") not in findings

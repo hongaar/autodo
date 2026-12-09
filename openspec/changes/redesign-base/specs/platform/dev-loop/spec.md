@@ -1,11 +1,10 @@
 ## ADDED Requirements
 
 ### Requirement: DEV-006 One synthetic world
-The repository SHALL hold one synthetic world: the people, areas, mail, papers, payments and cards of the
-redesign's prototype, with fake names, `example.com` addresses and `FAKE` IBANs generated at runtime. The same
-world SHALL be the frontend's mock answers and a seed for a dev instance. `python -m tools.world seed` SHALL
-fill a fresh dev instance with it, and SHALL refuse the default instance `autodo` and any instance that already
-holds data.
+The repository SHALL hold one synthetic world: the prototype's people, areas (`Household` and a second one, so
+the area switch shows), mail, papers, payments and cards, with fake names, `example.com` addresses and `FAKE`
+IBANs made at runtime. It SHALL be the frontend's mock answers and a dev seed: `python -m tools.world seed`
+SHALL fill a fresh dev instance and refuse the instance `autodo` and any instance that holds data.
 
 #### Scenario: DEV-006.a Seeding a throwaway instance
 - **GIVEN** a fresh instance named `autodo-test`

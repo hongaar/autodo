@@ -6,6 +6,7 @@ import { Card } from "../ui/Sheet";
 import { TestApp } from "./App";
 import { client } from "./api";
 import { type Endpoints, endpoints } from "./contract";
+import { answerWithOneArea } from "./mock";
 import { ShellProvider } from "./shell-state";
 
 const api = client<Endpoints>(endpoints);
@@ -36,6 +37,25 @@ spec(["UIX-026.b"], "in All areas a card has the strong edge of its area, named"
   await waitFor(() => expect(household).toHaveAttribute("data-edge", "mint"));
   expect(screen.getByText(/Business row/)).toHaveAttribute("data-edge", "sky");
   expect(within(household).getByText("Household:")).toHaveClass("visually-hidden");
+});
+
+spec(["UIX-026.d"], "with one area there is no switch and no edge", async () => {
+  answerWithOneArea();
+  for (const wide of [false, true]) {
+    setWide(wide);
+    const view = render(
+      <>
+        <TestApp at="/mail" />
+        <ShellProvider>
+          <Card area={1}>Household row</Card>
+        </ShellProvider>
+      </>,
+    );
+    await waitFor(() => expect(document.documentElement.dataset.stock).toBe("mint"));
+    expect(screen.queryByRole("button", { name: /area/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Household row/)).not.toHaveAttribute("data-edge");
+    view.unmount();
+  }
 });
 
 spec(["UIX-026.c"], "the area in view is remembered", async () => {

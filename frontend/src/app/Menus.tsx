@@ -64,10 +64,11 @@ function Popup({
 /** The area switch (UIX-026): the area in view with its colour dot; opens All areas and the areas. */
 export function AreaSwitch() {
   const t = useT();
-  const { shell, area, chooseArea, areaById, stock } = useShell();
+  const { shell, area, several, chooseArea, areaById, stock } = useShell();
   const { open, setOpen, button, menu, close } = useMenu();
   const id = useId();
   const current = areaById(area);
+  if (!several) return null;
   return (
     <div className={styles.switch}>
       <button

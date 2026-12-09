@@ -66,8 +66,8 @@ be generated from the same contract, so that a difference fails a check before i
 - **THEN** the contract check SHALL fail and name the screen whose types are out of date
 
 ### Requirement: API-005 Every list can be narrowed to an area
-Every endpoint that answers a list SHALL accept an optional `area` parameter with the id of a top-level scope
-and then answer only items whose scope is that area or below it. Every item in a list SHALL carry the id of
+Every endpoint that answers a list SHALL accept an optional `area` parameter with the id of an area and
+then answer only the items in that area. Every item in a list SHALL carry the id of
 its area, so the frontend can draw its edge. An unknown area SHALL be refused with the code `invalid`.
 
 #### Scenario: API-005.a Narrowed to Business
@@ -77,12 +77,12 @@ its area, so the frontend can draw its edge. An unknown area SHALL be refused wi
   be in it
 
 #### Scenario: API-005.b Unknown area
-- **WHEN** a list is requested with an `area` that is no top-level scope
+- **WHEN** a list is requested with an `area` that is not one of the user's areas
 - **THEN** it SHALL answer `422` with the code `invalid` and `fields` naming `area`
 
 ### Requirement: API-006 The shell's answer
 `GET /api/shell` SHALL answer the user's name, the instance's language, the user's theme choice (UIX-006), the
-areas (id, name, paper stock) in the order of the scope tree, and the user's chosen area or none for All
+areas (id, name, paper stock) in name order, and the user's chosen area or none for All
 areas. `PUT /api/shell/area` SHALL store the chosen area with the user, as the theme is stored.
 
 #### Scenario: API-006.a The shell knows Alex
