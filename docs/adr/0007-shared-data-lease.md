@@ -125,4 +125,5 @@ Built on the cloud drivers (owner approval Q74 to Q78, PR #145). Where this diff
 - **Readers keep a full copy**, imported and verified like a restore, so reading works offline and a takeover
   is cheap. Instances that join are registered in the data by the holder.
 - **Same account only:** instances share a folder only when they sign in to the same cloud account (owner answer
-  Q75); sharing between accounts is spike #146.
+  Q75). Spike #146 found sharing between accounts not viable with Google Drive's `drive.file`, and the owner
+  kept both drivers to one account (Q108 A, Q109 A).
