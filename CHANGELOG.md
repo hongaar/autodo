@@ -2,6 +2,25 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.0.0-rc.5 (2026-12-09)
+
+### New
+- You can now use your data from cloud storage on another computer, or restore a lost one with your recovery key, right in setup. Computers that share the data take turns: one makes changes while the others show it read-only, and you can hand over, take over or pick between two versions on the Cloud storage page.
+- autodo now speaks Dutch. Choose Nederlands or English when you set it up, or later under Settings › Name and home network: every page, date and amount follows it, and the assistant writes its replies, todos and suggestions in that language.
+- A file inbox for letters, scans, contracts, receipts and bank statements that don't come by mail. Upload them on the new File inbox page, or with Proton Drive drop them in the inbox folder. autodo picks the right area, files documents and imports statements, and then moves the files to an archive folder.
+- Search across everything: find documents (including the text in their files), todos, deadlines, facts and people and things from the quick jump, filter by kind, area or person or thing, and the assistant can now find what you filed before. Add an embedding model to search by meaning too; it stays on this computer unless you choose otherwise.
+- Search now also finds your mail (including its text and attachment names), what the assistant did and why, and your own earlier conversations. The assistant can find them in chat too.
+
+### Better
+- In Dutch, you can type amounts and prices with a decimal comma, such as 1.234,56, and fields that show an amount show it the Dutch way.
+- When autodo sorts incoming mail and files into your areas, it now also looks at the people, places and things each area looks after. A letter that only names one of them, such as a property, lands in the area that holds it. Names are still replaced with placeholders before anything goes to a cloud model.
+
+### Fixed
+- Proton Drive sync works again: autodo now allows Proton's storage servers in Frankfurt and Zurich. If Proton Drive needs a storage server autodo doesn't allow yet, the error now names it instead of showing a long technical trace.
+
+### Heads-up
+- The monthly restore drill is gone, for now. autodo no longer downloads your cloud copy to test it, and Home and System status no longer warn about drills. Syncing to cloud storage and its warnings stay as they were.
+
 ## 1.0.0-rc.4 (2026-12-08)
 
 ### New
