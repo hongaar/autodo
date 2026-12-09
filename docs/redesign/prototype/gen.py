@@ -415,9 +415,9 @@ def daylist(px):
       <sc-for list="{{{{days}}}}" as="day" hint-placeholder-count="2">
         <div style="display: flex; flex-direction: column; gap: 8px">
           <div style="{M}; padding: 0 4px">{{{{day.label}}}}</div>
-          <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 2px 14px; display: flex; flex-direction: column; transition: background-color .4s">
+          <div style="display: flex; flex-direction: column; gap: 8px">
             <sc-for list="{{{{day.rows}}}}" as="row" hint-placeholder-count="4">
-              <div style="border-top: {{{{row.line}}}}; padding: 12px 0; display: flex; flex-direction: column; gap: 4px">
+              <div style="background: {{{{sheet}}}}; border-left: 6px solid {{{{row.strip}}}}; border-radius: 18px; padding: 10px 14px 4px; display: flex; flex-direction: column; gap: 4px; transition: background-color .4s">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 22px">
                   <span style="{M}">{{{{row.meta}}}}</span>
                   <sc-if value="{{{{row.isBack}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -525,7 +525,7 @@ def maillist(px, receipt):
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column">
         <sc-for list="{{{{rows}}}}" as="row" hint-placeholder-count="3">
           <div class="{{{{row.cls}}}}"><div>
-            <button onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; transition: background-color .4s, outline-color .2s">
+            <button onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{row.strip}}}}; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; transition: background-color .4s, outline-color .2s">
               <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
                 <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{row.from}}}}</span>
                 <span style="{M}; flex: none">{{{{row.date}}}}</span>
@@ -660,7 +660,7 @@ PLUS='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="n
 STAMP="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{stamp}}; border: 2px solid {{stamp}}; border-radius: 6px; padding: 2px 6px"
 def paperrows(lst, px):
     return f"""<sc-for list="{{{{{lst}}}}}" as="row" hint-placeholder-count="3">
-          <button onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
+          <button onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{row.strip}}}}; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
             <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
               <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{row.title}}}}</span>
               <span style="{M}; flex: none">{{{{row.date}}}}</span>
@@ -874,7 +874,7 @@ def accounts(px):
     return f"""<div style="display: flex; flex-direction: column; gap: 8px">
       <div style="{M}; padding: 0 4px">Accounts</div>
       <sc-for list="{{{{accounts}}}}" as="a" hint-placeholder-count="5">
-        <button onClick="{{{{a.pick}}}}" aria-pressed="{{{{a.on}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; outline: 2px solid {{{{a.ring}}}}; outline-offset: -2px; border-radius: 16px; padding: 10px 14px; min-height: 56px; transition: background-color .4s, outline-color .2s">
+        <button onClick="{{{{a.pick}}}}" aria-pressed="{{{{a.on}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{a.strip}}}}; outline: 2px solid {{{{a.ring}}}}; outline-offset: -2px; border-radius: 16px; padding: 10px 14px; min-height: 56px; transition: background-color .4s, outline-color .2s">
           <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
             <span style="font-weight: 600; font-size: {px}px">{{{{a.name}}}}</span>
             <span style="{M}; font-size: 11px">{{{{a.sub}}}}</span>
@@ -894,7 +894,7 @@ def moves(px):
       </div>
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column; gap: 8px">
         <sc-for list="{{{{moves}}}}" as="m" hint-placeholder-count="5">
-          <button onClick="{{{{m.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; outline: 2px solid {{{{m.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
+          <button onClick="{{{{m.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{m.strip}}}}; outline: 2px solid {{{{m.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
             <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
               <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{m.who}}}}</span>
               <span style="flex: none; font-family: 'DM Mono', monospace; font-size: 14px; font-weight: {{{{m.weight}}}}">{{{{m.amt}}}}</span>
@@ -1045,13 +1045,13 @@ def findbody(px):
             <div style="{M}; padding: 0 4px">{{{{g.name}}}}</div>
             <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="2">
               <sc-if value="{{{{g.isOther}}}}" hint-placeholder-val="{{{{true}}}}">
-                <button onClick="{{{{r.open}}}}" style="width: 100%; box-sizing: border-box; text-align: left; display: flex; flex-direction: column; gap: 3px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; outline: 2px solid {{{{r.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
+                <button onClick="{{{{r.open}}}}" style="width: 100%; box-sizing: border-box; text-align: left; display: flex; flex-direction: column; gap: 3px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{r.strip}}}}; outline: 2px solid {{{{r.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
                   <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{r.title}}}}</span>
                   <span style="{M}; font-size: 11px">{{{{r.sub}}}}</span>
                 </button>
               </sc-if>
               <sc-if value="{{{{g.isPeople}}}}" hint-placeholder-val="{{{{false}}}}">
-                <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px 4px; display: flex; flex-direction: column; transition: background-color .4s">
+                <div style="background: {{{{sheet}}}}; border-left: 6px solid {{{{r.strip}}}}; border-radius: 18px; padding: 12px 14px 4px; display: flex; flex-direction: column; transition: background-color .4s">
                   <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{r.title}}}}</span>
                   <span style="{M}; font-size: 11px; padding-top: 3px">{{{{r.sub}}}}</span>
                   <sc-if value="{{{{r.isOpen}}}}" hint-placeholder-val="{{{{false}}}}">

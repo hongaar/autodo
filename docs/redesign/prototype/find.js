@@ -55,7 +55,7 @@ class Component extends DCLogic {
     const groups = ['People and things', 'Mail', 'Papers', 'Money'].map((g) => {
       const all = found.filter((it) => it.g === g);
       return { name: g, isPeople: g === 'People and things', isOther: g !== 'People and things', more: all.length > 3 ? 'and ' + (all.length - 3) + ' more' : '', hasMore: all.length > 3,
-        rows: all.slice(0, 3).map((it) => ({ title: it.title, sub: it.sub, href: href(g), ring: s.open === it.g + it.title ? ink : 'transparent', open: () => this.put({ open: it.g + it.title, closing: false }), isOpen: s.person === it.title, label: s.person === it.title ? 'Less' : 'What I know', facts: (it.facts || []).map(([k, v]) => ({ k, v })), toggle: () => this.put({ person: s.person === it.title ? null : it.title }) })) };
+        rows: all.slice(0, 3).map((it) => ({ strip: /Business|Tax savings| paid | due /.test(it.sub) ? '#4A9DFF' : '#2FC27D', title: it.title, sub: it.sub, href: href(g), ring: s.open === it.g + it.title ? ink : 'transparent', open: () => this.put({ open: it.g + it.title, closing: false }), isOpen: s.person === it.title, label: s.person === it.title ? 'Less' : 'What I know', facts: (it.facts || []).map(([k, v]) => ({ k, v })), toggle: () => this.put({ person: s.person === it.title ? null : it.title }) })) };
     }).filter((g) => g.rows.length);
     const op = s.open ? this.items().find((it) => it.g + it.title === s.open) : null;
     const known = this.answers();

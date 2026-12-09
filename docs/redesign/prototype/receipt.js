@@ -40,7 +40,7 @@ class Component extends DCLogic {
       const back = !!s.back[l.id];
       d.rows.push({
         meta: l.time + ' · ' + l.kind + (l.area ? ' · ' + l.area : ''), text: l.text, deco: back ? 'line-through' : 'none', fade: back ? 0.55 : 1,
-        line: d.rows.length ? '1px solid ' + ink : '0',
+        line: d.rows.length ? '1px solid ' + ink : '0', strip: s.area === 'Everything' && l.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[l.area] : 'transparent',
         canUndo: !l.fixed, fixed: !!l.fixed, isBack: back, btn: back ? 'Undo' : (l.n > 1 ? 'Put them back' : 'Put it back'),
         stampCls: s.fresh === l.id ? 'a-thump' : '',
         toggle: () => { const b = { ...s.back }; if (back) delete b[l.id]; else b[l.id] = true; this.put({ back: b, fresh: back ? null : l.id }); },

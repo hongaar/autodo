@@ -38,7 +38,7 @@ class Component extends DCLogic {
     const needs = n('Needs you'), reading = n('For reading');
     const open = s.open ? this.mails().find((m) => m.id === s.open) : null;
     const rows = inArea.filter((m) => tabOf(m) === s.tab).map((m, i) => ({
-      from: m.from, date: m.date, short: m.short, meta: m.area, hasCard: !!m.card && s.tab === 'Needs you',
+      strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), from: m.from, date: m.date, short: m.short, meta: m.area, hasCard: !!m.card && s.tab === 'Needs you',
       cls: s.leaving === m.id ? 'fold a-fold-now' : 'fold', ring: s.open === m.id ? ink : 'transparent',
       open: () => this.put({ open: m.id, closing: false, fresh: null })
     }));

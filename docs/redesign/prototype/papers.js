@@ -43,7 +43,7 @@ class Component extends DCLogic {
     const inArea = (p) => s.area === 'Everything' || p.area === s.area;
     const pick = (c) => (s.area === 'Household' ? c[0] : s.area === 'Business' ? c[1] : c[0] + c[1]);
     const count = (f) => (s.year ? pick(f.n[s.year]) : pick(f.n['2026']) + pick(f.n['2025']) + pick(f.n.Older));
-    const row = (p) => ({ title: p.title, fact: p.fact, date: p.date, meta: p.folder + ' · ' + p.sub + ' · ' + p.area, ring: s.open === p.id ? ink : 'transparent', open: () => this.put({ open: p.id, closing: false }) });
+    const row = (p) => ({ strip: (s.area === 'Everything' && p.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[p.area] : 'transparent'), title: p.title, fact: p.fact, date: p.date, meta: p.folder + ' · ' + p.sub + ' · ' + p.area, ring: s.open === p.id ? ink : 'transparent', open: () => this.put({ open: p.id, closing: false }) });
     const fresh = this.papers().filter((p) => p.fresh && inArea(p)).map(row);
     const folder = s.folder ? this.folders().find((f) => f.name === s.folder) : null;
     const inYear = (p) => !s.year || p.year === s.year || (s.year === 'Older' && Number(p.year) < 2025);

@@ -24,7 +24,8 @@ These came out of the owner's feedback and apply everywhere.
   and the find field under it. On a wide screen: the blue rail on the left, the find field on top of the page.
 - **Areas are a small switch.** One control that shows the current area with a colour dot; it opens a list of
   three. Top left on the phone, above the name in the rail. Picking an area changes the paper colour of the
-  whole page. In "All areas" each Today card has a coloured left edge for its area.
+  whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
+  cards, receipt lines, rows in Mail, Papers and Money, accounts, and results in Find.
 - **Your menu.** The avatar (top right on the phone, bottom of the rail) opens a menu with "Back office" and
   "Log out". Nothing else leads to the Back office, and Settings is inside it.
 - **Night shift** is the dark version of every screen; every colour comes from the same six values.
@@ -63,11 +64,12 @@ Replaces the proposal detail, the todo detail and the mail-to-todo views.
 
 Replaces Activity and "What the assistant did" as the daily view. It is a child of Today, not a place.
 
-- Everything autodo put away, by day, with tabs All, Mail, Papers, Money and their counts.
+- Everything autodo put away, by day, with tabs All, Mail, Papers, Money and their counts. Each line is its own
+  card.
 - Similar lines are one line ("Filed 14 newsletters") with "Show them".
 - "Put it back" undoes a line: it is struck through, stamped "Put back", and can be undone again. A grouped
   line is put back as a whole or not at all.
-- A line with nothing to put back (the nightly backup) has no button.
+- A line with nothing to put back (the nightly backup) says "Nothing to put back."
 
 ## 4. Mail
 ![Mail on a phone](screens/mail-phone.png) ![Mail on a wide screen](screens/mail-wide.png)

@@ -36,9 +36,11 @@ its own paper colour (section 4), so you can see which one you are in without re
 
 The filter is small, because most people stay in "All areas": one switch that shows the current area with a
 colour dot (top left on the phone, above your name in the rail on desktop) and opens a list of three. In All
-areas each card on Today carries a 6px edge in the strong colour of its area (pink `#FF6F91` is the dot for
-All, green `#2FC27D` Household, blue `#4A9DFF` Business); rows in Mail, Papers, Money and the receipt name
-their area in the small line. Inside one area the page takes that area's paper and the edges go.
+areas every card and row that belongs to one area carries a 6px edge in the strong colour of that area (pink
+`#FF6F91` is the dot for All, green `#2FC27D` Household, blue `#4A9DFF` Business): the cards on Today, the
+lines of the receipt, the rows in Mail, Papers and Money, the accounts, and the results in Find. A row that
+belongs to no area (the nightly backup) has no edge. Inside one area the page takes that area's paper and
+the edges go.
 
 ### Today, top to bottom
 1. **State headline.** One weather phrase (section 3) and one sentence. This is the whole answer to "how am
