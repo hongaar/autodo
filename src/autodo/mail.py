@@ -73,6 +73,7 @@ from autodo.ports.mail import (
 )
 from autodo.ports.scopes import Outcome, ScopeMissing
 from autodo.ports.todos import Todo
+from autodo.tuning import Sorted
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -145,6 +146,7 @@ class MailView:
     """The todos that follow it up (MTR-010)."""
     documents: tuple[Document, ...] = ()
     """The documents filed from it (MTR-011)."""
+    scope_id: int | None = None
 
     @property
     def pending(self) -> list[Action]:
@@ -817,6 +819,7 @@ class MailService:
             tuple(waiting),
             tuple(self.instance.todos.following(item_id)),
             tuple(self.instance.archive.documents_from(item_id)),
+            scope.id if scope else None,
         )
 
     def attachment(self, item_id: int, index: int) -> tuple[parse.Attachment, bytes]:
@@ -996,8 +999,12 @@ class MailService:
                 session.save_triage(dataclasses.replace(found, state=DONE))
             return
         scope_id = self.instance.scopes.item(mail.item_id).scope_id
-        context = self.instance.scopes.context(scope_id, tr.MAIL_TRIAGE.context_tokens).text
-        data = {"mail": summary, "scope_context": context}
+        context = self.instance.scopes.context(
+            scope_id, tr.MAIL_TRIAGE.context_tokens, tr.MAIL_TRIAGE.name
+        ).text
+        data = self.instance.tuning.request(
+            tr.MAIL_TRIAGE.name, scope_id, {"mail": summary, "scope_context": context}
+        )
         gateway = self.instance.llm.gateway
         now = self._now()
         try:
@@ -1017,12 +1024,22 @@ class MailService:
             return
         category = outcome.output.get("category")
         confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
+        threshold = gateway.policy(tr.MAIL_TRIAGE).threshold_pm
         review: str | None = None
         if category not in tr.CATEGORIES:
             review = "invalid category"
-        elif confidence < gateway.policy(tr.MAIL_TRIAGE).threshold_pm:
+        elif confidence < threshold:
             review = "low confidence"
         chosen = None if review else str(category)
+        reason = str(outcome.output.get("reason", "")).strip() or None
+        answered: str | None = None
+        if chosen is not None:
+            # Below its value's bar, an answer gets the value's fallback (TUN-003, MTR-015).
+            settled = self.instance.tuning.settle(
+                tr.MAIL_TRIAGE.name, scope_id, chosen, confidence, threshold
+            )
+            chosen, answered = settled.value, settled.replaced
+            reason = settled.reason or reason
         found = dataclasses.replace(
             found,
             state=DONE,
@@ -1030,7 +1047,8 @@ class MailService:
             extract=DUE if chosen == tr.ACTION else None,
             file=DUE if chosen in (tr.FYI, tr.ACTION, tr.DOCUMENT) else None,
             confidence_pm=confidence,
-            reason=str(outcome.output.get("reason", "")).strip() or None,
+            reason=reason,
+            answered=answered,
             review=review,
             call_id=outcome.call_id,
             model=outcome.connection,
@@ -1175,7 +1193,7 @@ class MailService:
     ) -> str:
         """Todos from an action mail; an unsure answer only proposes them (MTR-010)."""
         context = self.instance.scopes.context(
-            scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens
+            scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens, tr.MAIL_EXTRACT_ACTIONS.name
         ).text
         data = {"mail": summary, "scope_context": context}
         gateway = self.instance.llm.gateway
@@ -1412,6 +1430,15 @@ class MailService:
                 str(item_id),
             )
             action_ids = session.mail_action_ids(item_id)
+        self.instance.tuning.remember(
+            at.actor,
+            self.instance.scopes.item(item_id).scope_id,
+            tr.MAIL_TRIAGE.name,
+            item_id,
+            {"mail": self._summary(mail)},
+            category,
+        )
+        with self._session() as session:
             others = {w.create_action_id for w in session.waiting_actions() if w.item_id != item_id}
             session.delete_waiting_for_item(item_id)
         assistant = self.instance.assistant
@@ -1447,6 +1474,10 @@ class MailService:
         return count
 
     # ── the mailbox tools (MBX-002 to MBX-007) ──────────────────────────────
+    def sorter(self) -> MailSorter:
+        """How the tuning page sees triaged mail (TUN-007, MTR-015)."""
+        return MailSorter(self)
+
     def module(self) -> Module:
         return Module("mail", DESCRIPTION, tools=tuple(self._tools()), workloads=WORKLOADS)
 
@@ -1756,3 +1787,46 @@ class MailService:
                 describe=self._describe,
             ),
         ]
+
+
+class MailSorter:
+    """Triaged mail for the tuning of ``mail.triage`` (TUN-007, TUN-008)."""
+
+    def __init__(self, mail: MailService) -> None:
+        self.mail = mail
+
+    def _sorted(self, item_id: int) -> Sorted | None:
+        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
+            record = session.get_mail(item_id)
+            found = session.triage(item_id)
+        if record is None or found is None:
+            return None
+        return Sorted(
+            item_id,
+            record.subject or "(no subject)",
+            found.category,
+            found.reason,
+            found.answered,
+        )
+
+    def sorted(self, item_id: int) -> Sorted | None:
+        return self._sorted(item_id)
+
+    def recent(self, scope_id: int, limit: int) -> list[Sorted]:
+        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
+            ids = session.triaged_recently(scope_id, limit)
+        return [s for s in (self._sorted(i) for i in ids) if s is not None]
+
+    def correct(self, by: str, item_id: int, value: str) -> None:
+        self.mail.set_category(by, item_id, value)
+
+    def request(self, item_id: int) -> tuple[int, dict[str, Any]] | None:
+        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
+            record = session.get_mail(item_id)
+        if record is None:
+            return None
+        scopes = self.mail.instance.scopes
+        scope_id = scopes.item(item_id).scope_id
+        context = scopes.context(scope_id, tr.MAIL_TRIAGE.context_tokens, tr.MAIL_TRIAGE.name).text
+        summary = self.mail._summary(record)  # pyright: ignore[reportPrivateUsage]
+        return scope_id, {"mail": summary, "scope_context": context}

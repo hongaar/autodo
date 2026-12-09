@@ -515,11 +515,19 @@ class ScopeStoreMixin:
         f = t.memory_fact
         return self._facts(f.c.fact_key.is_not(None), f.c.replaced_by.is_(None))
 
-    def add_rule(self, item_id: int, text: str, proposal_id: int | None, by: Attribution) -> None:
+    def add_rule(
+        self,
+        item_id: int,
+        text: str,
+        proposal_id: int | None,
+        by: Attribution,
+        workload: str | None = None,
+    ) -> None:
         self.c.execute(
             t.memory_rule.insert().values(
                 item_id=item_id,
                 text=text,
+                workload=workload,
                 pinned=0,
                 proposal_id=proposal_id,
                 updated_at=_ts(by.at),
@@ -569,6 +577,7 @@ class ScopeStoreMixin:
                 _dt(m["created_at"]),
                 _dt(m["updated_at"]),
                 str(m["updated_by"]),
+                m["workload"],
             )
             for m in (_m(row) for row in rows)
         ]

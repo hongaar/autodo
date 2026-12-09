@@ -66,7 +66,7 @@
     {% for r in view.rules %}
     <li class="rule" data-kind="rule" data-item="{{ r.item_id }}" data-pinned="{{ r.pinned|lower }}">
       <div class="row-main"><span class="row-title text" data-testid="item-text">{{ r.text }}{% if r.pinned %} <span class="tag chip chip-accent">{{ ui.icon("pin") }}{{ t("memory.pinned") }}</span>{% endif %}</span>
-        <span class="row-meta"><span class="scope" data-testid="item-scope">{{ names[r.scope_id] }}</span> · {{ source(r.source, r.proposal_id) }}</span></div>
+        <span class="row-meta"><span class="scope" data-testid="item-scope">{{ names[r.scope_id] }}</span> · {{ source(r.source, r.proposal_id) }}{% if r.workload %} · <a href="/scopes/{{ r.scope_id }}/tuning#{{ r.workload }}" class="rule-workload" data-workload="{{ r.workload }}">{{ t("tuning.for_workload", label=workload_label(r.workload)) }}</a>{% endif %}</span></div>
       {{ actions(r, scope.id) }}
     </li>
     {% else %}
@@ -77,6 +77,20 @@
     <label class="field-x grow"><span class="label-text">{{ t("memory.new_rule") }}</span><input name="text" class="input wide" maxlength="1000"></label>
     <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("memory.add_rule") }}</button>
   </form>
+</div></section>
+
+<section class="examples panel" data-testid="memory-examples"><div class="panel-body">
+  <h2 class="section-title">{{ t("tuning.examples") }}</h2>
+  <p class="muted m-0">{{ t("tuning.examples_intro") }} <a href="/scopes/{{ scope.id }}/tuning">{{ t("tuning.tab") }}</a></p>
+  <ul class="rows">
+    {% for e in examples %}
+    <li class="example" data-example="{{ e.id }}" data-workload="{{ e.workload }}" data-value="{{ e.value }}">
+      <div class="row-main"><span class="row-title">{{ e.fields.values()|select|join(" · ") }} → <strong>{{ e.value }}</strong></span>
+        <span class="row-meta">{{ workload_label(e.workload) }} · {{ actor_label(e.created_by) }} · {{ when(e.created_at) }} · <a href="/items/{{ e.item_id }}">{{ t("tuning.the_item") }}</a></span></div>
+      <form method="post" action="/scopes/{{ scope.id }}/tuning/examples/{{ e.id }}/forget" class="inline"><input type="hidden" name="back_to" value="memory"><button type="submit" class="btn btn-sm btn-ghost">{{ t("tuning.forget") }}</button></form>
+    </li>
+    {% else %}<li class="muted">{{ t("tuning.no_examples") }}</li>{% endfor %}
+  </ul>
 </div></section>
 
 <section class="proposals panel"><div class="panel-body">

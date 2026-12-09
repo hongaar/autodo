@@ -32,6 +32,7 @@ from autodo.adapters.sqlite.net_worth_store import NetWorthStoreMixin
 from autodo.adapters.sqlite.reconcile_store import ReconcileStoreMixin
 from autodo.adapters.sqlite.scope_store import ScopeStoreMixin
 from autodo.adapters.sqlite.search_store import SearchStoreMixin
+from autodo.adapters.sqlite.tuning_store import TuningStoreMixin
 from autodo.adapters.sqlite.vat_store import VatStoreMixin
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
 from autodo.ports.llm import (
@@ -167,6 +168,7 @@ class SqliteSession(
     VatStoreMixin,
     InboxStoreMixin,
     SearchStoreMixin,
+    TuningStoreMixin,
 ):
     def __init__(self, connection: Connection) -> None:
         self.c = connection

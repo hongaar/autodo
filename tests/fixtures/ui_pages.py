@@ -241,6 +241,7 @@ def existing(ids: Ids) -> list[str]:
         f"/scopes/{ids.household}",
         f"/scopes/{ids.garden}",
         f"/scopes/{ids.household}/memory",
+        f"/scopes/{ids.household}/tuning",
         f"/scopes/{ids.household}/context",
         f"/scopes/{ids.household}/interview",
         "/settings",
@@ -330,6 +331,8 @@ NOT_PAGES = {
     "/ledger/statements/{raw}/file",  # a statement file download (NW-008.a)
     "/ledger/vat.csv",  # a VAT return download (VAT-014)
     "/exchange-rates/fetches/{raw}/response",  # a fetch's answer as received (FX-003.a)
+    # only while a preview is kept (TUN-008)
+    "/scopes/{raw}/tuning/{workload}/preview/{preview_id}",
 }
 
 # Templated routes and the inventory entry that stands for each.
@@ -338,6 +341,7 @@ TEMPLATES = {
     "/scopes/{raw}/context": "/context",
     "/scopes/{raw}/interview": "/interview",
     "/scopes/{raw}/memory": "/memory",
+    "/scopes/{raw}/tuning": "/tuning",
     "/scopes/{raw}/settings": "/scopes/",
     "/connections/{raw}": "/connections/",
     "/actions/{raw}": "/actions/",

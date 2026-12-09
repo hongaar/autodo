@@ -17,6 +17,7 @@ from sqlalchemy import (
     PrimaryKeyConstraint,
     Table,
     Text,
+    UniqueConstraint,
     text,
 )
 
@@ -316,8 +317,44 @@ memory_rule = Table(
     Column("proposal_id", Integer),
     Column("updated_at", Text, nullable=False),
     Column("updated_by", Text, nullable=False),
+    Column("workload", Text),
     sqlite_strict=True,
 )
+
+tuning_setting = Table(
+    "tuning_setting",
+    metadata,
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("workload", Text, nullable=False),
+    Column("value", Text, nullable=False),
+    Column("stop", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    PrimaryKeyConstraint("scope_id", "workload", "value"),
+    sqlite_strict=True,
+)
+
+tuning_example = Table(
+    "tuning_example",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
+    Column("workload", Text, nullable=False),
+    Column("item_id", Integer, ForeignKey("item.id"), nullable=False),
+    Column("sender", Text, nullable=False),
+    Column("domain", Text, nullable=False),
+    Column("fields", Text, nullable=False),
+    Column("value", Text, nullable=False),
+    Column("created_at", Text, nullable=False),
+    Column("created_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    Column("forgotten_at", Text),
+    Column("forgotten_by", Text),
+    UniqueConstraint("workload", "item_id", name="uq_tuning_example_item"),
+    sqlite_strict=True,
+)
+Index("ix_tuning_example_scope", tuning_example.c.scope_id, tuning_example.c.workload)
 
 episode = Table(
     "episode",
@@ -717,6 +754,7 @@ mail_triage = Table(
     Column("file", Text),
     Column("corrected", Integer, nullable=False, server_default=text("0")),
     Column("completed", Integer, nullable=False, server_default=text("0")),
+    Column("answered", Text),
     sqlite_strict=True,
 )
 Index(

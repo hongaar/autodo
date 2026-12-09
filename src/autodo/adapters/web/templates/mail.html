@@ -12,6 +12,7 @@
   <ul class="rows">
   {% for area_id, area_name, summary in handling %}
     <li data-area="{{ area_name }}"><div class="row-main"><span class="row-title">{{ t("mail.in_area", area=area_name) }}</span><span class="row-meta">{{ summary }}</span></div><a class="btn btn-sm" href="/scopes/{{ area_id }}/settings?open=mail#group-mail">{{ t("mail.may_do") }}</a></li>
+    <li data-tuning-area="{{ area_name }}"><div class="row-main"><span class="row-title">{{ t("tuning.mail_sorted_in", area=area_name) }}</span></div><a class="btn btn-sm btn-ghost" href="/scopes/{{ area_id }}/tuning#mail.triage" data-testid="tuning-link">{{ t("tuning.mail_link") }}</a></li>
   {% endfor %}
   {% for c in connections %}
     <li data-tidy="{{ c.name }}"><div class="row-main"><span class="row-title">{{ c.name }}</span><span class="row-meta">{% if c.tidy %}{{ t("mail.tidy_on") }}{% else %}{{ t("mail.tidy_off", name=c.name) }}{% endif %}</span></div><a class="btn btn-sm btn-ghost" href="/mailboxes/{{ c.id }}#tidy">{{ t("mail.tidying") }}</a></li>

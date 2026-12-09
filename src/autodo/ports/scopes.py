@@ -115,6 +115,8 @@ class Rule:
     created_at: datetime
     updated_at: datetime
     updated_by: str
+    workload: str | None = None
+    """The one workload it is for, or ``None`` for every workload (MEM-002)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,7 +225,12 @@ class ScopeSession(Protocol):
     ) -> list[Fact]: ...
     def keyed_facts(self) -> list[Fact]: ...
     def add_rule(
-        self, item_id: int, text: str, proposal_id: int | None, by: Attribution
+        self,
+        item_id: int,
+        text: str,
+        proposal_id: int | None,
+        by: Attribution,
+        workload: str | None = None,
     ) -> None: ...
     def update_rule(
         self,
