@@ -2,6 +2,24 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.0.0-rc.6 (2026-12-09)
+
+### New
+- The new autodo token command prints the setup token again, so you don't have to look for it in the log. The setup pages now point to it.
+- Each area has a new How it sorts page: set how sure the assistant must be before it marks mail as action or noise, correct recent items, and preview the effect before saving. Your corrections now count on the very next mail. By default fewer mails are marked action or noise, and Eager keeps the old behaviour.
+
+### Better
+- Mail now makes todos only for clear requests by default, at most two per mail, and you can change that per area under How it sorts. When you dismiss a todo you can say why, and dismissing one as not something to do teaches the assistant straight away.
+- Home and System status now show each problem once. A failing sync is one warning with one fix instead of five or six copies, checks that fail for the same reason point to it, and long error messages are shortened with the full text a click away.
+- Areas are called areas everywhere now, and their pages moved to /areas, so update any bookmark to an area. Home asks you to review an action that can't be undone on its own page before you approve it. The Assistant page links to your conversations.
+
+### Fixed
+- Filed documents in currencies without cents, such as yen, or with three decimals, such as the Kuwaiti dinar, now get the right amount. An amount with more decimals than its currency allows, or an unknown currency, is no longer stored: the document is marked for review instead.
+- On Windows, the PowerShell window you install autodo from now stays open when the installer finishes or fails, so you can read its output, such as the setup token or what went wrong.
+- On Windows, the autodo command now works in PowerShell with the default execution policy, which used to refuse it. Running the installer again when autodo is already installed now updates the launcher and finishes without an error, so it also repairs an earlier install.
+- The setup pages now tell you to use the autodo logs command to find the setup token, instead of a Docker command that only fits some installations.
+- VAT amounts read from an invoice in a currency without cents, or with three decimals, now match the invoice's total instead of being off by a factor of 100 or 10.
+
 ## 1.0.0-rc.5 (2026-12-09)
 
 ### New
