@@ -213,7 +213,7 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
   <sc-if value="{{{{menuOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div class="a-in" style="position: absolute; right: 20px; top: 60px; z-index: 5; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
       <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
-      <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Settings</a>
+      <a href="Settings.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Settings</a>
       <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
     </div>
   </sc-if>
@@ -1201,12 +1201,15 @@ def may(px):
       </sc-for>
       <p style="margin: 0; font-size: 15px; line-height: 1.42">Each line here is also a setting. <a href="#">See them in All settings</a></p>
     </div>"""
-def section(px, receipt):
+def section(px, receipt, settings):
     return f"""<sc-if value="{{{{isMay}}}}" hint-placeholder-val="{{{{true}}}}">
-      {may(px)}
+      {may(px).replace('href="#"',f'href="{settings}"')}
     </sc-if>
     <sc-if value="{{{{isDid}}}}" hint-placeholder-val="{{{{false}}}}">
       <p style="margin: 0; font-size: {px}px; line-height: 1.42">This is the receipt, with more filters. <a href="{receipt}">Open the receipt</a></p>
+    </sc-if>
+    <sc-if value="{{{{isSet}}}}" hint-placeholder-val="{{{{false}}}}">
+      <p style="margin: 0; font-size: {px}px; line-height: 1.42">A short list of sentences, and every setting in one table. <a href="{settings}">Open Settings</a></p>
     </sc-if>
     <sc-if value="{{{{isOther}}}}" hint-placeholder-val="{{{{false}}}}">
       <p style="margin: 0; font-size: {px}px; line-height: 1.42; opacity: .8">This section is not drawn in the prototype yet.</p>
@@ -1240,7 +1243,7 @@ ophone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
       <div class="{{{{viewCls}}}}" style="display: flex; flex-direction: column; gap: 16px">
         <button onClick="{{{{home}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 4px; min-height: 40px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back office</button>
         <h1 style="margin: 0; font-weight: 600; font-size: 30px; line-height: 1.05; letter-spacing: -0.02em">{{{{secName}}}}</h1>
-        {section(16,"Receipt.dc.html")}
+        {section(16,"Receipt.dc.html","Settings.dc.html")}
       </div>
     </sc-if>
   </div>
@@ -1262,10 +1265,179 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
           <h1 style="margin: 0; font-weight: 600; font-size: 34px; line-height: 1.05; letter-spacing: -0.02em">{{{{secName}}}}</h1>
           <p style="margin: 0; font-size: 16px; line-height: 1.42; opacity: .8">{{{{secState}}}}</p>
         </div>
-        {section(16,"ReceiptWide.dc.html")}
+        {section(16,"ReceiptWide.dc.html","SettingsWide.dc.html")}
       </div>
     </main>
   </div>
 </div>"""
 open(out+"/BackOffice.dc.html","w").write(page("Back office",ophone,390,844,officejs.replace("'__START__'","null"),RPROPS))
 open(out+"/BackOfficeWide.dc.html","w").write(page("Back office, wide",owide,1280,860,officejs.replace("'__START__'","'may'"),RPROPS))
+
+# ---------------------------------------------------------------- settings: the short list, the table, as text
+setjs=open("settings.js").read()
+def H(s): return s.replace("{{","{{{{").replace("}}","}}}}")
+PILL="border: 2px solid {{ink}}; border-radius: 999px; padding: 3px 11px; min-height: 34px; font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color .2s, color .2s"
+def control(v, px=16):
+    return f"""<sc-if value="{{{{{v}.isField}}}}" hint-placeholder-val="{{{{false}}}}">
+                <input type="text" inputMode="{{{{{v}.mode}}}}" aria-label="{{{{{v}.label}}}}" value="{{{{{v}.raw}}}}" onChange="{{{{{v}.type}}}}" onBlur="{{{{{v}.blur}}}}" style="width: {{{{{v}.width}}}}; box-sizing: border-box; border: 0; border-bottom: 2px dashed {{{{{v}.line}}}}; border-radius: 6px 6px 0 0; background: {{{{soft}}}}; color: {{{{{v}.line}}}}; font: inherit; font-size: {px}px; font-weight: 600; padding: 3px 8px; min-height: 34px; text-align: center">
+              </sc-if>
+              <sc-if value="{{{{{v}.isChoice}}}}" hint-placeholder-val="{{{{false}}}}">
+                <span role="group" aria-label="{{{{{v}.label}}}}" style="display: inline-flex; gap: 4px; flex-wrap: wrap">
+                  <sc-for list="{{{{{v}.opts}}}}" as="o" hint-placeholder-count="2">
+                    <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {H(PILL)}">{{{{o.label}}}}</button>
+                  </sc-for>
+                </span>
+              </sc-if>
+              <sc-if value="{{{{{v}.isBool}}}}" hint-placeholder-val="{{{{false}}}}">
+                <button role="switch" aria-checked="{{{{{v}.on}}}}" aria-label="{{{{{v}.label}}}}" onClick="{{{{{v}.toggle}}}}" style="background: {{{{{v}.boolBg}}}}; color: {{{{{v}.boolFg}}}}; {H(PILL)}; min-width: 52px">{{{{{v}.boolText}}}}</button>
+              </sc-if>"""
+def easyview(px):
+    return f"""<div style="display: flex; flex-direction: column; gap: 24px">
+      <sc-for list="{{{{groups}}}}" as="g" hint-placeholder-count="5">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="{M}; padding-bottom: 6px; border-bottom: 2px solid {{{{ink}}}}">{{{{g.name}}}}</div>
+          <sc-for list="{{{{g.lines}}}}" as="l" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; row-gap: 6px; font-size: {px}px; line-height: 1.5">
+                <sc-for list="{{{{l.items}}}}" as="p" hint-placeholder-count="5">
+                  <span style="display: inline-flex; align-items: center; margin-right: {{{{p.gap}}}}">
+                    <sc-if value="{{{{p.isWord}}}}" hint-placeholder-val="{{{{true}}}}"><span>{{{{p.word}}}}</span></sc-if>
+              {control("p", px-2)}<span>{{{{p.after}}}}</span>
+                  </span>
+                </sc-for>
+              </div>
+              <sc-if value="{{{{l.hasBad}}}}" hint-placeholder-val="{{{{false}}}}">
+                <div class="a-in" role="alert" style="font-size: 14px; line-height: 1.35; color: {{{{stamp}}}}">{{{{l.bad}}}}</div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+      <p style="margin: 0; font-size: 15px; line-height: 1.42">These are the ones most people change. <button onClick="{{{{goAll}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; font-size: 15px; text-decoration: underline">See all settings</button></p>
+    </div>"""
+def allview(px):
+    return f"""<div style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 10px; background: {{{{bg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 0 6px 0 12px; min-height: 48px; box-sizing: border-box">
+        {SEARCH}
+        <input type="text" aria-label="Find a setting" value="{{{{q}}}}" onChange="{{{{typeQ}}}}" placeholder="Find a setting" style="border: 0; outline: 0; background: transparent; font: inherit; font-size: 17px; color: inherit; flex-grow: 1; min-width: 0">
+        <sc-if value="{{{{hasQ}}}}" hint-placeholder-val="{{{{false}}}}">
+          <button onClick="{{{{clearQ}}}}" aria-label="Clear" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center">{X}</button>
+        </sc-if>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap">
+        <span style="font-size: 15px; opacity: .8">{{{{countLine}}}}</span>
+        <span style="display: flex; gap: 6px; flex-wrap: wrap">
+          <button onClick="{{{{toggleChanged}}}}" aria-pressed="{{{{changedOnly}}}}" style="background: {{{{chBg}}}}; color: {{{{chFg}}}}; {H(PILL)}">{{{{changedLabel}}}}</button>
+          <button onClick="{{{{goText}}}}" style="background: transparent; color: {{{{ink}}}}; {H(PILL)}">Edit as text</button>
+        </span>
+      </div>
+      <sc-if value="{{{{noRows}}}}" hint-placeholder-val="{{{{false}}}}">
+        <p class="a-in" style="margin: 0; font-size: {px}px; line-height: 1.42">{{{{noRowsLine}}}}</p>
+      </sc-if>
+      <sc-for list="{{{{tgroups}}}}" as="g" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; margin-top: 8px">
+          <div style="{M}; padding-bottom: 6px; border-bottom: 2px solid {{{{ink}}}}">{{{{g.name}}}}</div>
+          <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid {{{{ink}}}}">
+              <div style="flex: 1 1 230px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <div style="font-size: {px}px; font-weight: 500; line-height: 1.3">{{{{r.label}}}}</div>
+                <div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.help}}}}</div>
+                <div style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: .6">{{{{r.key}}}}</div>
+                <sc-if value="{{{{r.hasBad}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div class="a-in" role="alert" style="font-size: 14px; line-height: 1.35; color: {{{{stamp}}}}">{{{{r.bad}}}}</div>
+                </sc-if>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+              {control("r")}
+                <sc-if value="{{{{r.changed}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <button onClick="{{{{r.reset}}}}" title="{{{{r.was}}}}" class="a-in" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 4px; padding: 2px 6px; {M}; font-size: 11px">Changed · reset</button>
+                </sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+      <p style="margin: 6px 0 0; font-size: 14px; line-height: 1.42; opacity: .8">Passwords and keys are not here. They have their own screens under Connections.</p>
+    </div>"""
+MONO="font-family: 'DM Mono', monospace; font-size: 13px; line-height: 22px; font-variant-ligatures: none"
+def textview(px):
+    return f"""<div style="display: flex; flex-direction: column; gap: 14px">
+      <button onClick="{{{{goTable}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 4px; min-height: 40px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}The table</button>
+      <p style="margin: 0; font-size: {px}px; line-height: 1.42">The same settings as text. I check every line while you type, and nothing changes until you save.</p>
+      <div style="display: flex; border: 2px solid {{{{ink}}}}; border-radius: 12px; overflow: hidden; background: {{{{bg}}}}">
+        <div aria-hidden="true" style="flex: none; padding: 12px 8px 12px 10px; text-align: right; {MONO}; border-right: 1px solid {{{{ink}}}}; user-select: none">
+          <sc-for list="{{{{gutter}}}}" as="n" hint-placeholder-count="30"><div style="color: {{{{n.color}}}}; font-weight: {{{{n.weight}}}}; opacity: {{{{n.op}}}}">{{{{n.n}}}}</div></sc-for>
+        </div>
+        <textarea aria-label="Settings as text" spellCheck="{{{{false}}}}" wrap="off" rows="{{{{rowsN}}}}" value="{{{{text}}}}" onChange="{{{{typeText}}}}" style="flex: 1 1 0; min-width: 0; border: 0; outline: 0; resize: none; background: transparent; color: {{{{ink}}}}; {MONO}; padding: 12px; white-space: pre; overflow-x: auto; overflow-y: hidden"></textarea>
+      </div>
+      <sc-if value="{{{{hasErrors}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div class="a-in" role="alert" style="display: flex; flex-direction: column; gap: 8px; border: 2px solid {{{{stamp}}}}; border-radius: 12px; padding: 12px 14px; color: {{{{stamp}}}}">
+          <div style="font-size: 16px; font-weight: 600">{{{{errorHead}}}}</div>
+          <sc-for list="{{{{errors}}}}" as="e" hint-placeholder-count="1">
+            <div style="display: flex; flex-direction: column; gap: 1px">
+              <div style="font-family: 'DM Mono', monospace; font-size: 12px"><b>{{{{e.where}}}}</b> · {{{{e.line}}}}</div>
+              <div style="font-size: 15px; line-height: 1.35">{{{{e.why}}}}</div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{{{isClean}}}}" hint-placeholder-val="{{{{true}}}}">
+        <p style="margin: 0; font-size: 15px; line-height: 1.42; opacity: .8">This is what is set now.</p>
+      </sc-if>
+      <sc-if value="{{{{isReady}}}}" hint-placeholder-val="{{{{false}}}}">
+        <p class="a-in" style="margin: 0; font-size: 15px; line-height: 1.42">{{{{readyLine}}}}</p>
+      </sc-if>
+      <div style="display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap">
+        <button onClick="{{{{save}}}}" aria-disabled="{{{{cantSave}}}}" style="background: {{{{saveBg}}}}; color: {{{{saveFg}}}}; border: {{{{saveBorder}}}}; opacity: {{{{saveOp}}}}; border-radius: 12px; padding: 10px 20px; min-height: 44px; font-weight: 600; font-size: 15px">Save</button>
+        <sc-if value="{{{{edited}}}}" hint-placeholder-val="{{{{false}}}}">
+          <button onClick="{{{{discard}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; font-size: 15px; text-decoration: underline">Throw away my edits</button>
+        </sc-if>
+        <sc-if value="{{{{saved}}}}" hint-placeholder-val="{{{{false}}}}">
+          <span class="a-thump" style="{H(STAMP)}">Saved</span>
+        </sc-if>
+      </div>
+    </div>"""
+def setbody(px, title):
+    return f"""<div style="display: flex; flex-direction: column; gap: 16px">
+        <h1 style="margin: 0; font-weight: 600; font-size: {title}px; line-height: 1.05; letter-spacing: -0.02em">Settings</h1>
+        <div role="group" aria-label="Which view" style="display: flex; gap: 6px; flex-wrap: wrap">
+          <sc-for list="{{{{tabs}}}}" as="t" hint-placeholder-count="2">
+            <button onClick="{{{{t.pick}}}}" aria-pressed="{{{{t.on}}}}" style="background: {{{{t.bg}}}}; color: {{{{t.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; min-height: 42px; font-weight: 600; font-size: 15px; transition: background-color .2s, color .2s">{{{{t.label}}}}</button>
+          </sc-for>
+        </div>
+        <div class="{{{{viewCls}}}}">
+          <sc-if value="{{{{isEasy}}}}" hint-placeholder-val="{{{{true}}}}">{easyview(px+3)}</sc-if>
+          <sc-if value="{{{{isAll}}}}" hint-placeholder-val="{{{{false}}}}">{allview(px)}</sc-if>
+          <sc-if value="{{{{isText}}}}" hint-placeholder-val="{{{{false}}}}">{textview(px)}</sc-if>
+        </div>
+      </div>"""
+sphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
+  <div style="padding: 14px 20px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
+    <span style="{M}">autodo · Back office</span>
+    <a href="Today.dc.html" style="padding: 8px 0; font-size: 16px">Back to Today</a>
+  </div>
+  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 12px 20px 32px">
+    <a href="BackOffice.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; min-height: 40px; box-sizing: border-box; font-size: 16px; text-decoration: none; margin-bottom: 10px">{BACK}Back office</a>
+    {setbody(16,30)}
+  </div>
+</div>"""
+SECS=["What I did","What I may do","What I know","Connections","Privacy","This computer"]
+swide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
+  <div style="padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
+    <span style="{M}">autodo · Back office</span>
+    <a href="TodayWide.dc.html" style="padding: 6px 0; font-size: 16px">Back to Today</a>
+  </div>
+  <div style="flex: 1 1 auto; display: flex; flex-wrap: wrap">
+    <nav aria-label="Back office" style="flex: 1 1 250px; max-width: 320px; box-sizing: border-box; padding: 22px 16px 22px 32px; display: flex; flex-direction: column; gap: 2px">
+      {"".join(f'<a href="BackOfficeWide.dc.html" style="text-decoration: none; border-radius: 10px; padding: 9px 12px; min-height: 40px; box-sizing: border-box; font-size: 16px; font-weight: 500">{n}</a>' for n in SECS)}
+      <span aria-current="page" style="background: {{{{ink}}}}; color: {{{{bg}}}}; border-radius: 10px; padding: 9px 12px; min-height: 40px; box-sizing: border-box; font-size: 16px; font-weight: 500">Settings</span>
+    </nav>
+    <main style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 26px 40px 56px 24px">
+      <div style="max-width: 760px">
+        {setbody(16,34)}
+      </div>
+    </main>
+  </div>
+</div>"""
+open(out+"/Settings.dc.html","w").write(page("Settings",sphone,390,844,setjs,RPROPS))
+open(out+"/SettingsWide.dc.html","w").write(page("Settings, wide",swide,1280,860,setjs,RPROPS))

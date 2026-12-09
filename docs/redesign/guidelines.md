@@ -270,7 +270,8 @@ Every setting has a key, a type, a default, a plain name and one line of help. T
 same values; changing one changes the other.
 
 **Settings (the easy view).** About a dozen settings, written as sentences with the control inside the
-sentence, grouped under You, Areas, Trust and Appearance. For example:
+sentence, grouped under You, Areas, Trust, Today, Look and Cost. A choice shows all its options as pills;
+a wrong value is refused in a line under the sentence, which says what was kept. For example:
 - "Call me [Alex] and speak [English]."
 - "Do things on your own: [Carefully | Mostly | As much as you can]." This one dial sets the level of every
   reversible kind of action. Irreversible ones always ask, and the sentence says so.
@@ -281,7 +282,8 @@ sentence, grouped under You, Areas, Trust and Appearance. For example:
 - a mark on every row that differs from its default, a "changed only" filter, and reset per row;
 - the right control per type (switch, choice, number with unit, text), validated as you type, with the
   refusal next to the field;
-- **Edit as text** shows the same settings as one text document. It is checked before it is saved, a wrong
+- **Edit as text** shows the same settings as one text document: one `key = value` on a line, `#` for a
+  comment, the wrong line numbers in stamp red. It is checked before it is saved, a wrong
   line is pointed out with the reason, and nothing is applied until the whole document is valid. The table
   and the text always round-trip.
 

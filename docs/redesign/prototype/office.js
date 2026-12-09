@@ -55,7 +55,7 @@ class Component extends DCLogic {
     return {
       bg, ink, soft, hlText: '#1F2DBA',
       sections: sec.map((x, i) => ({ name: x.name, state: x.state, on: s.sec === x.id, navBg: s.sec === x.id ? ink : 'transparent', navFg: s.sec === x.id ? bg : ink, line: i ? '1px solid ' + ink : '0', open: () => this.put({ sec: x.id, flip: s.flip + 1 }) })),
-      isHome: !cur, isMay: s.sec === 'may', isDid: s.sec === 'did', isOther: !!cur && s.sec !== 'may' && s.sec !== 'did',
+      isHome: !cur, isMay: s.sec === 'may', isDid: s.sec === 'did', isSet: s.sec === 'set', isOther: !!cur && !['may', 'did', 'set'].includes(s.sec),
       secName: cur ? cur.name : '', secState: cur ? cur.state : '', home: () => this.put({ sec: null, flip: s.flip + 1 }), viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
       dials: dials.map((label, i) => ({ label, on: s.dial === i, bg: s.dial === i ? ink : 'transparent', fg: s.dial === i ? bg : ink, pick: () => this.put({ dial: i }) })),
       dialSays: says[s.dial], groups, hasChanged: nChanged > 0, changedLine: nChanged + (nChanged === 1 ? ' kind is' : ' kinds are') + ' set by hand.', resetAll: () => this.put({ ov: {} })
