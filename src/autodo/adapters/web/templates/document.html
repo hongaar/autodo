@@ -23,7 +23,7 @@
       <label class="field-x grow"><span class="label-text">{{ t("document.from") }}</span><input name="counterparty" class="input wide" maxlength="200" value="{{ d.counterparty or '' }}"></label>
     </div>
     <div class="row flex-wrap items-end">
-      <label class="field-x"><span class="label-text">{{ t("document.amount") }}</span><input name="amount" class="input w-40" inputmode="decimal" value="{{ entry(amount_text(d.amount_minor)) }}"></label>
+      <label class="field-x"><span class="label-text">{{ t("document.amount") }}</span><input name="amount" class="input w-40" inputmode="decimal" value="{{ entry(amount_text(d.amount_minor, d.currency)) }}"></label>
       <label class="field-x"><span class="label-text">{{ t("document.currency") }}</span><input name="currency" class="input w-24" maxlength="3" value="{{ d.currency or '' }}"></label>
       <label class="field-x"><span class="label-text">{{ t("document.ends") }}</span><input name="end_date" type="date" class="input w-44" value="{{ d.end_date.isoformat() if d.end_date else '' }}"></label>
     </div>
