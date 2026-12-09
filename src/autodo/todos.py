@@ -21,8 +21,10 @@ from autodo.core.scopes.modules import Module
 from autodo.core.todos import rules
 from autodo.core.todos.rules import (
     CREATE,
+    DISMISS_REASONS,
     DONE,
     FOLLOWS_UP,
+    NO_FAULT,
     TODO_KIND,
     TodoRejected,
     check_every,
@@ -321,28 +323,56 @@ class TodoService:
                 f"{when.isoformat() if when else 'none'}",
                 str(item_id),
             )
-            if (clean, when) != (found.title, found.due):
+            changed = (clean, when) != (found.title, found.due)
+            if changed:
                 self._corrected(session, found, by, at, Outcome.CORRECTED, (clean, when))
+        if changed:
+            self._teach(found, at)
 
-    def set_state(self, by: str, item_id: int, state: TodoState) -> None:
+    def set_state(self, by: str, item_id: int, state: TodoState, reason: str | None = None) -> None:
+        """Mark done, reopen, or dismiss with an optional reason (TDO-002, TDO-009)."""
         found = self.todo(item_id)
-        if found.state is state:
+        if reason and reason not in DISMISS_REASONS:
+            raise ActionRefused(f"there is no reason {reason}")
+        reason = (reason or None) if state is TodoState.DISMISSED else None
+        if found.state is state and found.dismiss_reason == reason:
             return
         at = self._at(f"user:{by}")
         words = {TodoState.DONE: "marked done", TodoState.OPEN: "reopened"}
         with self._session() as session:
-            self.change_state(session, found, state, at)
+            self.change_state(session, found, state, at, reason)
             word = words.get(state, "dismissed")
-            session.add_event(at, "todo", f"{by} {word} the todo “{found.title}”", str(item_id))
+            why = f" as {DISMISS_REASONS[reason]}" if reason else ""
+            session.add_event(
+                at, "todo", f"{by} {word} the todo “{found.title}”{why}", str(item_id)
+            )
             if state is TodoState.DISMISSED:
-                self._corrected(session, found, by, at, Outcome.REJECTED, None)
+                self._corrected(session, found, by, at, Outcome.REJECTED, None, reason)
+        if state is TodoState.DISMISSED and reason not in NO_FAULT:
+            self._teach(found, at)
         self._tell(item_id, state is not TodoState.OPEN)
 
+    def _teach(self, found: Todo, at: Attribution) -> None:
+        """What stands for the item a workload's todo follows up becomes that workload's
+        example, when the workload is tunable (MTR-017, TUN-004)."""
+        if found.source == USER:
+            return
+        tunable = self.instance.llm.registry.get(found.source)
+        if tunable is None or tunable.tuning is None:
+            return
+        for item_id in self.followed_items(found.item_id):
+            self.instance.tuning.relearn(at.actor, found.source, item_id)
+
     def change_state(
-        self, session: SqliteSession, found: Todo, state: TodoState, at: Attribution
+        self,
+        session: SqliteSession,
+        found: Todo,
+        state: TodoState,
+        at: Attribution,
+        reason: str | None = None,
     ) -> None:
         """Change a todo's state and keep its series going or take it back (TDO-007, TDO-008)."""
-        session.set_todo_state(found.item_id, state, at)
+        session.set_todo_state(found.item_id, state, at, reason)
         if state is TodoState.DONE and found.repeat is not None:
             self._next(session, found, at)
         elif state is TodoState.OPEN and found.next_todo is not None:
@@ -404,14 +434,17 @@ class TodoService:
         at: Attribution,
         outcome: Outcome,
         edited: tuple[str, date | None] | None,
+        reason: str | None = None,
     ) -> None:
-        """A user's change to a workload's todo teaches the assistant (TDO-005)."""
+        """A user's change to a workload's todo teaches the assistant (TDO-005, TDO-009)."""
         if found.source == USER:
             return
         what = f"todo “{found.title}”"
         why = "dismissed by the user" if outcome is Outcome.REJECTED else "edited by the user"
+        if reason:
+            why = f"{why} as {DISMISS_REASONS[reason]}"
         session.add_episode(found.scope_id, found.item_id, what, why, outcome, at)
-        if found.call_id is None:
+        if found.call_id is None or reason in NO_FAULT:
             return
         session.set_feedback(found.call_id, by, "disagree", at.at)
         if edited is None:

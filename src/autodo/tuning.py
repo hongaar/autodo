@@ -3,7 +3,8 @@
 A module whose workload declares a :class:`~autodo.core.tuning.Tunable` registers a
 :class:`Sorter` here, which knows its items: the recent ones, how to correct one, and the request
 input of one. This service keeps the settings (TUN-002), the examples (TUN-004 to TUN-006), the
-labelling list (TUN-007), guidance lines (TUN-010) and previews (TUN-008, TUN-013).
+labelling list (TUN-007), guidance lines (TUN-010), choice settings (TUN-014) and previews (TUN-008,
+TUN-013, TUN-016). An extraction's sorter is also an :class:`Extractor` (TUN-015).
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import time
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from autodo.core import tuning as tu
 from autodo.core.llm.router import Answered, GatewayError
@@ -34,6 +35,19 @@ PREVIEW_ACTOR = "preview"
 KEEP_PREVIEW_S = 24 * 3600
 
 
+DISMISSED, DONE = "dismissed", "done"
+
+
+@dataclass(frozen=True, slots=True)
+class Entry:
+    """One entry an extraction made for an item, with its state (``open``, ``done`` or
+    ``dismissed``) and whether it stands as what the user wanted (TUN-015)."""
+
+    title: str
+    state: str
+    stands: bool = True
+
+
 @dataclass(frozen=True, slots=True)
 class Sorted:
     """An item a workload sorted, as the labelling list and the preview see it."""
@@ -44,6 +58,8 @@ class Sorted:
     reason: str | None
     answered: str | None = None
     """The answer a fallback replaced (TUN-003)."""
+    entries: tuple[Entry, ...] = ()
+    """For an extraction: every entry it made for the item."""
 
 
 class Sorter(Protocol):
@@ -64,6 +80,19 @@ class Sorter(Protocol):
         ...
 
 
+@runtime_checkable
+class Extractor(Sorter, Protocol):
+    """The sorter of an extraction, which also knows what its choices do (TUN-015, TUN-016)."""
+
+    def asks(self, options: Mapping[str, str]) -> bool:
+        """Whether a request is made at all with these options."""
+        ...
+
+    def kept(self, output: Mapping[str, Any], options: Mapping[str, str]) -> list[str]:
+        """The entries of an answer that are kept with these options."""
+        ...
+
+
 @dataclass(frozen=True, slots=True)
 class Setting:
     value: str
@@ -74,6 +103,15 @@ class Setting:
     fallback: str
 
 
+@dataclass(frozen=True, slots=True)
+class ChoiceSetting:
+    key: str
+    name: str
+    option: str
+    origin: str
+    choice: tu.Choice
+
+
 @dataclass
 class PreviewRow:
     item_id: int
@@ -81,6 +119,10 @@ class PreviewRow:
     before: str | None
     after: str | None
     reason: str | None = None
+    entries: tuple[Entry, ...] = ()
+    """For an extraction: the entries the item has now."""
+    kept: tuple[str, ...] | None = None
+    """For an extraction: the entries the preview would make, if it got an answer."""
 
 
 @dataclass
@@ -92,6 +134,8 @@ class Preview:
     workload: str
     stops: dict[str, tu.Stop]
     total: int
+    options: dict[str, str] = field(default_factory=dict[str, str])
+    extraction: bool = False
     rows: list[PreviewRow] = field(default_factory=list[PreviewRow])
     done: bool = False
     cancelled: bool = False
@@ -104,6 +148,19 @@ class Preview:
     @property
     def changed(self) -> list[PreviewRow]:
         return [r for r in self.rows if r.before != r.after]
+
+    def entry_counts(self) -> tuple[int, int]:
+        """An extraction's entries now and with the preview (TUN-016)."""
+        return (
+            sum(len(r.entries) for r in self.rows),
+            sum(len(r.kept) for r in self.rows if r.kept is not None),
+        )
+
+    def gone(self, state: str) -> tuple[int, int]:
+        """How many entries in ``state`` belong to items that would get none, of how many."""
+        total = sum(1 for r in self.rows for e in r.entries if e.state == state)
+        found = sum(1 for r in self.rows if r.kept == () for e in r.entries if e.state == state)
+        return found, total
 
 
 class TuningService:
@@ -159,6 +216,64 @@ class TuningService:
 
     def stops(self, scope_id: int, workload: str) -> dict[str, tu.Stop]:
         return {s.value: s.stop for s in self.settings(scope_id, workload)}
+
+    # ── choices (TUN-014) ───────────────────────────────────────────────────
+    def choice_settings(self, scope_id: int, workload: str) -> list[ChoiceSetting]:
+        """Each choice's option for the scope: its own, else the nearest ancestor's, else the
+        default, with where it comes from (TUN-014, TUN-002)."""
+        _, tunable = self.workload(workload)
+        names = {s.id: s.name for s in self.instance.scopes.scopes()}
+        with self._session() as session:
+            own = session.tuning_stops(workload)
+            parent_of = tree.parents(session.list_scopes())
+        path = tree.path(scope_id, parent_of)
+        found: list[ChoiceSetting] = []
+        for choice in tunable.choices:
+            option, origin = choice.default, DEFAULT
+            for current in reversed(path):
+                set_here = own.get((current, choice.key))
+                if set_here is not None and choice.option(set_here) is not None:
+                    option = set_here
+                    origin = HERE if current == scope_id else names.get(current, "?")
+                    break
+            found.append(ChoiceSetting(choice.key, choice.name, option, origin, choice))
+        return found
+
+    def options(self, scope_id: int, workload: str) -> dict[str, str]:
+        return {c.key: c.option for c in self.choice_settings(scope_id, workload)}
+
+    def set_option(self, by: str, scope_id: int, workload: str, key: str, option: str) -> None:
+        """Set a scope's own option of a choice, or clear it with an empty ``option``; audited
+        with its old and new option (TUN-014)."""
+        _, tunable = self.workload(workload)
+        choice = tunable.choice(key)
+        if choice is None:
+            raise ActionRefused(f"{workload} has no setting {key}")
+        if option and choice.option(option) is None:
+            raise ActionRefused(f"{choice.name} has no option {option}")
+        found = self.instance.scopes.scope(scope_id)
+        with self._session() as session:
+            own = session.tuning_stops(workload).get((scope_id, key))
+        if own == (option or None):
+            return
+        before = self.options(scope_id, workload)[key]
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            session.set_tuning_stop(scope_id, workload, key, option or None, at)
+        after = self.options(scope_id, workload)[key]
+
+        def name(value: str) -> str:
+            chosen = choice.option(value)
+            return chosen.name if chosen is not None else value
+
+        with self._session() as session:
+            session.add_event(
+                at,
+                "tuning",
+                f"{by} set {choice.name} of {workload} in {found.name} from {name(before)} to "
+                f"{name(after)}" + ("" if option else " (inherited)"),
+                found.name,
+            )
 
     def set_stop(self, by: str, scope_id: int, workload: str, value: str, stop: str) -> None:
         """Set a scope's own stop, or clear it with an empty ``stop``; audited (TUN-002)."""
@@ -242,17 +357,19 @@ class TuningService:
         scope_id: int,
         data: Mapping[str, Any],
         stops: Mapping[str, tu.Stop] | None = None,
+        options: Mapping[str, str] | None = None,
     ) -> dict[str, Any]:
-        """``data`` with the examples it carries and the stops' sentences."""
+        """``data`` with the examples it carries and the stops' and options' sentences."""
         declared, tunable = self.workload(workload)
         chosen_stops = self.stops(scope_id, workload) if stops is None else stops
+        chosen_options = self.options(scope_id, workload) if options is None else options
         with self._session() as session:
             every = session.examples(self.instance.scopes.path(scope_id), workload)
         sender = tu.sender_of(tunable, data)
         chosen = tu.choose(every, sender, self.instance.clock())
         used = tokens(str(data.get("scope_context", "")))
         fitted = tu.fit(chosen, tunable.field, max(0, declared.context_tokens - used))
-        guidance = tu.sentences(tunable, chosen_stops, self.instance.language())
+        guidance = tu.sentences(tunable, chosen_stops, self.instance.language(), chosen_options)
         found = dict(data)
         if fitted:
             found["examples"] = [e.line(tunable.field) for e in fitted]
@@ -295,10 +412,32 @@ class TuningService:
         self.remember(f"user:{by}", scope_id, workload, item_id, data, current.value)
 
     def change(self, by: str, workload: str, item_id: int, value: str) -> None:
+        """Another value, or ``None needed`` for an extraction (TUN-007, TUN-015)."""
         _, tunable = self.workload(workload)
-        if value not in tunable.names:
+        if tunable.extraction:
+            if value != tu.NONE:
+                raise ActionRefused(f"{value} is not a choice for {workload}")
+        elif value not in tunable.names:
             raise ActionRefused(f"{value} is not a value of {workload}")
         self.sorter(workload).correct(by, item_id, value)
+
+    def relearn(self, actor: str, workload: str, item_id: int) -> None:
+        """Store the example of what stands for an item now, after a correction made elsewhere
+        (TUN-004, TUN-015)."""
+        sorter = self.sorter(workload)
+        found = sorter.request(item_id)
+        current = sorter.sorted(item_id)
+        if found is None or current is None or current.value is None:
+            return
+        scope_id, data = found
+        self.remember(actor, scope_id, workload, item_id, data, current.value)
+
+    def example_of(self, workload: str, item_id: int) -> tu.Example | None:
+        """The example stored for an item, if it is not forgotten."""
+        with self._session() as session:
+            scope_id = self.instance.scopes.item(item_id).scope_id
+            found = session.examples([scope_id], workload)
+        return next((e for e in found if e.item_id == item_id), None)
 
     # ── guidance lines (TUN-010) ────────────────────────────────────────────
     def lines(self, scope_id: int, workload: str) -> list[Rule]:
@@ -310,13 +449,19 @@ class TuningService:
         return self.instance.scopes.add_rule(by, scope_id, text, workload)
 
     # ── preview (TUN-008, TUN-013) ──────────────────────────────────────────
-    def plan(self, scope_id: int, workload: str, size: int) -> tuple[int, bool]:
+    def plan(
+        self, scope_id: int, workload: str, size: int, options: Mapping[str, str] | None = None
+    ) -> tuple[int, bool]:
         """How many calls a preview makes, and whether a cloud model may receive them."""
-        declared, _ = self.workload(workload)
+        declared, tunable = self.workload(workload)
         if size not in tu.PREVIEW_SIZES:
             sizes = " or ".join(map(str, tu.PREVIEW_SIZES))
             raise ActionRefused(f"a preview covers {sizes} items")
         calls = len(self.recent(scope_id, workload, size))
+        sorter = self.sorter(workload)
+        draft = tunable.options({**self.options(scope_id, workload), **(options or {})})
+        if isinstance(sorter, Extractor) and not sorter.asks(draft):
+            calls = 0
         policy = self.instance.llm.gateway.policy(declared)
         return calls, any(c in CLOUD_CLASSES for c in policy.classes)
 
@@ -328,6 +473,7 @@ class TuningService:
         stops: Mapping[str, str],
         size: int,
         run: Callable[[Callable[[], None]], None] | None = None,
+        options: Mapping[str, str] | None = None,
     ) -> Preview:
         """Start a preview in the background; ``run`` runs the work (a thread by default)."""
         _, tunable = self.workload(workload)
@@ -335,11 +481,20 @@ class TuningService:
         for value, stop in stops.items():
             if tunable.slider(value) is not None and stop in tu.STOPS:
                 draft[value] = tu.Stop(stop)
+        chosen = tunable.options({**self.options(scope_id, workload), **(options or {})})
         items = self.recent(scope_id, workload, size)
         with self._lock:
             self._forget()
             self._count += 1
-            preview = Preview(f"p{self._count}", scope_id, workload, draft, len(items))
+            preview = Preview(
+                f"p{self._count}",
+                scope_id,
+                workload,
+                draft,
+                len(items),
+                chosen,
+                tunable.extraction,
+            )
             self._previews[preview.id] = preview
 
         def work() -> None:
@@ -357,8 +512,11 @@ class TuningService:
         return preview
 
     def _run(self, by: str, preview: Preview, items: list[Sorted]) -> None:
-        declared, _ = self.workload(preview.workload)
         sorter = self.sorter(preview.workload)
+        if isinstance(sorter, Extractor):
+            self._run_extraction(by, preview, items, sorter)
+            return
+        declared, _ = self.workload(preview.workload)
         gateway = self.instance.llm.gateway
         threshold = gateway.policy(declared).threshold_pm
         for found in items:
@@ -368,7 +526,7 @@ class TuningService:
             if asked is None:
                 continue
             scope_id, data = asked
-            payload = self.request(preview.workload, scope_id, data, preview.stops)
+            payload = self.request(preview.workload, scope_id, data, preview.stops, preview.options)
             after: str | None = None
             reason: str | None = None
             try:
@@ -398,6 +556,54 @@ class TuningService:
             elif outcome is not None:
                 reason = outcome.reason
             preview.rows.append(PreviewRow(found.item_id, found.title, found.value, after, reason))
+
+    def _run_extraction(
+        self, by: str, preview: Preview, items: list[Sorted], sorter: Extractor
+    ) -> None:
+        """What an extraction would make for each item with the draft options (TUN-016)."""
+        declared, _ = self.workload(preview.workload)
+        gateway = self.instance.llm.gateway
+        threshold = gateway.policy(declared).threshold_pm
+        asks = sorter.asks(preview.options)
+        for found in items:
+            if preview.cancelled:
+                return
+            asked = sorter.request(found.item_id)
+            if asked is None:
+                continue
+            scope_id, data = asked
+            kept: tuple[str, ...] | None = ()
+            reason: str | None = None
+            if asks:
+                payload = self.request(
+                    preview.workload, scope_id, data, preview.stops, preview.options
+                )
+                try:
+                    outcome = gateway.call(
+                        preview.workload,
+                        payload,
+                        f"{PREVIEW_ACTOR}:user:{by}",
+                        judge=False,
+                        scope=scope_id,
+                    )
+                except GatewayError as exc:
+                    outcome, reason = None, exc.kind
+                if isinstance(outcome, Answered):
+                    confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
+                    kept = tuple(sorter.kept(outcome.output, preview.options))
+                    if confidence < threshold:
+                        reason = "low confidence"
+                    else:
+                        reason = str(outcome.output.get("reason", "")).strip() or None
+                else:
+                    kept = None
+                    if outcome is not None:
+                        reason = outcome.reason
+            after = tu.joined(kept) if kept is not None else None
+            before = tu.joined([e.title for e in found.entries])
+            preview.rows.append(
+                PreviewRow(found.item_id, found.title, before, after, reason, found.entries, kept)
+            )
 
     def preview(self, preview_id: str) -> Preview | None:
         with self._lock:

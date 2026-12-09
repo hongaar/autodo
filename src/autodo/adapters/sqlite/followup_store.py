@@ -61,6 +61,7 @@ def _todo(row: Row[Any]) -> Todo:
         _repeat(m),
         m["next_todo"],
         _dt(m["updated_at"]),
+        m["dismiss_reason"],
     )
 
 
@@ -191,7 +192,9 @@ class FollowupStoreMixin:
         )
         self.c.execute(update(t.item).where(t.item.c.id == item_id).values(title=title))
 
-    def set_todo_state(self, item_id: int, state: TodoState, by: Attribution) -> None:
+    def set_todo_state(
+        self, item_id: int, state: TodoState, by: Attribution, reason: str | None = None
+    ) -> None:
         closed = None if state is TodoState.OPEN else _ts(by.at)
         self.c.execute(
             update(t.todo)
@@ -199,6 +202,7 @@ class FollowupStoreMixin:
             .values(
                 state=state.value,
                 closed_at=closed,
+                dismiss_reason=reason if state is TodoState.DISMISSED else None,
                 updated_at=_ts(by.at),
                 updated_by=by.actor,
             )

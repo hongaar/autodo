@@ -16,6 +16,22 @@ EVERY_MAX = 99
 FOLLOWS_UP = "follows_up"
 CREATE = "todo.create"
 DONE = "todo.done"
+NOT_WANTED, HANDLED, DUPLICATE, WRONG = "not_wanted", "handled", "duplicate", "wrong"
+DISMISS_REASONS: dict[str, str] = {
+    NOT_WANTED: "Not something to do",
+    HANDLED: "Already handled",
+    DUPLICATE: "Duplicate",
+    WRONG: "Wrong details",
+}
+"""Why a user may dismiss a todo (TDO-009)."""
+NO_FAULT = frozenset({HANDLED, DUPLICATE})
+"""Dismissals that are not the model's error: no feedback, no example (TDO-005, MTR-017)."""
+
+
+def stands(todo: Todo) -> bool:
+    """Whether a todo stands as what its user wanted: not dismissed, or dismissed for a reason
+    that is not the model's error (MTR-017)."""
+    return todo.state is not TodoState.DISMISSED or todo.dismiss_reason in NO_FAULT
 
 
 class TodoRejected(Exception):
