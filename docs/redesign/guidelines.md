@@ -258,8 +258,8 @@ can tell you have left the daily app.
 | Settings | Section 7 |
 
 **What I may do** has one setting on top, "When I may do things on my own", with three positions: Ask me first (asks
-before everything), When you are sure (does what can be undone and tells you after, asks where it is less sure), As much
-as you can (does everything that can be undone). Below it every kind of action is a row, grouped by Mail,
+before everything), When you are sure (does what can be undone and tells you after, asks where it is less sure), Whenever
+you can (does everything that can be undone). Below it every kind of action is a row, grouped by Mail,
 Papers and Money, with two levels in words: "Asks first" and "Does it, tells you after". A row follows the
 setting on top until you change it; then it is marked "By hand" and one press puts it back. Kinds that cannot
 be undone show a lock and "Always asks" with the reason, and paying or moving money shows "Never". Each
