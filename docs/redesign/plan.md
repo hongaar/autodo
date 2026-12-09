@@ -1,0 +1,99 @@
+# autodo redesign: plan
+
+How the redesign gets from approved guidelines to a changed app. The design itself is in
+[guidelines.md](guidelines.md); read that first. Tracking issue: #177.
+
+## Where things are
+| Thing | Where | State |
+|---|---|---|
+| Guidelines | `docs/redesign/guidelines.md` | Approved 2026-12-09 |
+| Prototype | Claude canvas "autodo redesign" (private to the owner), page **Prototype** | Today is built; the rest is outlined below |
+| Explored directions, brand sheet | Same canvas, page **Directions and brand** | Kept for reference. Board D is the chosen one |
+
+## Phase 1: the prototype
+One screen at a time. Each screen is shown to the owner and changed until they say it is right, then the next
+one starts. Do not build ahead: a later screen often changes because of feedback on an earlier one.
+
+### How a screen is built
+- One artboard per screen on the **Prototype** page of the canvas, 390×844, `"is_interactive": true`,
+  `"page": "proto"`, 80px apart in a row. Follow the canvas type's own instructions for the file format.
+- Copy the shell from `Today.dc.html`: the colour values come from `renderVals()` (`paper`, `sheet`, `ink`,
+  `stamp`, `bar`, `barText`) so the area filter and the `nightShift` tweak work everywhere. Keep the bottom
+  bar and the area chips identical on every daily screen.
+- Screens link to each other with plain `<a href="Other.dc.html">`. Today's links to Mail, Papers, Money and
+  the receipt are `href="#"` for now; point them at the new artboard when it exists.
+- State that must survive between screens does not exist in this format. Each screen starts from its own
+  realistic sample data. That is fine for a prototype.
+- Synthetic data only, the same cast everywhere: Alex; areas Household and Business; De Kleine Beer
+  (daycare), Bakker Dakwerken, Studio Vos, Tandartspraktijk Linde, Garage Smit, Eneco; today is Wed 9 Dec 2026.
+- A wide-screen version of a screen is a second artboard (1280 wide, `"expand": "fill"`) made after the phone
+  version is approved.
+- After each approved screen: update the checklist on #177. If feedback changes a rule, change
+  `guidelines.md` in the same commit, so the guidelines stay true.
+
+### Screens, in order
+| # | Screen | What it must show and let you do |
+|---|---|---|
+| 1 | **Today** (built) | Five states through the `situation` tweak; area chips recolour the paper and filter cards; a card opens a sheet; done, answered and "Tomorrow" leave a stamped line with Undo; "and 2 more" |
+| 2 | **A card, opened** | Today uses a bottom sheet. Decide with the owner whether that is enough or whether a thing gets a full page: the document or mail it came from, what autodo knows about it, "Change how this works" |
+| 3 | **The receipt** | Opened from Put away. Grouped by day, one sentence per line, "Put it back" on each, lines that cannot be undone say so. Filter by Mail, Papers, Money |
+| 4 | **Mail** | Search at the top. Folder tabs: Needs you, For reading, Put away. Rows are sender, one-line summary, date. A mail opened shows autodo's summary first, then the mail, then where it was filed and why. No compose, no send |
+| 5 | **Papers** | Search, then folders by kind and year. A paper opened shows the picture or PDF, the facts read from it (amount, date, who), and what it is linked to. A drop zone to add one |
+| 6 | **Money** | Sentences first: what is left to pay this month, what is owed to you, VAT set aside and when it is due, net worth with its change. Then accounts, then transactions. A transaction opened shows the matched invoice or receipt. Business-only parts (VAT) show only when a business area exists |
+| 7 | **Find or ask** | Focusing the field opens a full screen. Typing shows matches grouped by Mail, Papers, Money, People and things. A question gets an answer in prose with the sources as links. Earlier questions are listed below |
+| 8 | **Back office** | Plain `sheet` background. Seven sections from the guidelines as a list with one state line each. Build "What I may do" in full: the trust dial, then kinds of action grouped by Mail, Papers, Money, each with its level in words; irreversible ones locked to "Always asks" |
+| 9 | **Settings, easy view** | About a dozen sentences with the control inside the sentence; a link to All settings |
+| 10 | **Settings, full view** | Search, table of every setting, changed mark, "changed only" filter, reset per row, right control per type, a refusal shown next to a wrong value. "Edit as text" with a line marked wrong and the reason; Save is disabled until it is valid |
+| 11 | **First run** | Name and language, connect a mailbox, pick where files live, choose the trust level, first report. Four or five steps, one question per screen, the look at full strength |
+| 12 | **Wide screens** | Today, Mail and Settings (full view) at 1280 |
+
+### Open questions to settle while prototyping
+Ask each one when its screen comes up, not before.
+- Card opened: sheet or page? (screen 2)
+- Where do People and things live for daily use: only through Find, or a fourth shelf? (screen 7)
+- Does Mail show noise at all, or only a count? (screen 4)
+- Net worth on Money by default, or behind a tab? (screen 6)
+- What exactly are the dozen easy settings? (screen 9)
+- Dutch: the prototype is English. Check the Dutch weather words with the owner before the spec work.
+
+## Phase 2: backlog
+When the prototype is approved as a whole:
+1. Write `docs/redesign/screens.md`: one short section per approved screen with a screenshot name, the rules
+   that came out of feedback, and the existing pages it replaces. This is what spec authors read; they cannot
+   open the canvas.
+2. Rework the backlog through issues (CLAUDE.md, "Work items live in GitHub issues"). One issue per slice
+   below, each `Part of #177`. For every existing issue listed under "Absorbs or answers" on #177, either fold
+   it into a slice and close it as Duplicate of that slice, or leave it and say why.
+3. Put the slices in the Backlog ranking in the order below. The owner moves them to Todo.
+
+### Slices, in build order
+Each slice leaves the app usable and is its own OpenSpec change. Lane per CLAUDE.md.
+
+| # | Slice | Lane | Main specs touched |
+|---|---|---|---|
+| 1 | **The look**: tokens, bundled fonts, sheets, marks, both themes, on the pages as they are | Quick (UIX-012, UIX-013 design rules) | `platform/web-ui` |
+| 2 | **The voice**: tone rules, first person, glossary changes; rewrite `docs/ui.md` tone and both languages | Quick | `platform/web-ui`, `platform/language` |
+| 3 | **Shell and navigation**: bottom bar or rail, five places, areas as a filter with paper stocks, Back office entry | Full (removes and renames requirements: UIX-001, UIX-002, UIX-015) | `platform/web-ui`, `assistant/scopes` |
+| 4 | **Today**: state headline from counts, cards with one next step and Later, outlook and put-away paragraphs, fog | Full (rewrites BRF-001 to BRF-005, UIX-014) | `assistant/briefing`, `tasks/todos`, `tasks/deadlines`, `platform/system-health` |
+| 5 | **Do it, tell me after**: new defaults for reversible actions, proposals as questions, the receipt as the one timeline | Full (autonomy, effects) | `assistant/tools-and-autonomy`, `assistant/action-log` |
+| 6 | **Shelves**: Mail, Papers, Money | Quick each, three changes | `mail/triage`, `documents/archive`, `ledger/*`, `accounting/*`, `finance/*` |
+| 7 | **Find or ask** | Full (merges search, quick jump and chat) | `assistant/search`, `assistant/chat`, `platform/web-ui` (UIX-011) |
+| 8 | **Back office** | Quick (moves pages, no behaviour change beyond navigation) | `platform/web-ui`, `platform/settings-ui` |
+| 9 | **Settings store and two views** | Full (new store, text editor) | `platform/settings-ui`, new capability if the store needs one (register it in `docs/capabilities.md`) |
+| 10 | **First run** | Quick | `platform/settings-ui` (CFG-001) |
+
+Slices 1 and 2 can start before the whole prototype is approved: they depend only on the guidelines.
+
+## Phase 3: build
+The usual loop per slice: `/spec` (full lane stops for approval), tests, gate, archive, PR. UI tests find
+elements by `data-*`, role and text, so the restyle in slice 1 should not break them; where a test asserts
+old wording, the voice slice changes the test with the spec.
+
+## Guardrails for whoever continues
+- The constitution still wins. The redesign changes how autodo talks about its work, not what it may do:
+  nothing sends, pays or deletes on its own, and irreversible effects keep asking per action (P3, P16).
+- No real data in the prototype, the docs or the issues (P2).
+- Fonts are bundled, not loaded from the internet, in the app (P1, P14). The canvas may load them from
+  Google Fonts; the app may not.
+- Do not let machine words back onto the daily screens. If a screen needs the word "proposal", "model" or
+  "autonomy" to make sense, the design is wrong, not the vocabulary.

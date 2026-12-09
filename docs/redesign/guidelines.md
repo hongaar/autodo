@@ -1,11 +1,11 @@
 # autodo redesign: brand and UX guidelines
 
-Status: **draft, waiting for the owner's approval** (2026-12-09). Prototypes are built on this file. Once the
+Status: **approved by the owner on 2026-12-09** as the base for the prototype. Prototypes are built on this file. Once the
 UX is settled, it replaces the tone, navigation and display parts of [`docs/ui.md`](../ui.md) through OpenSpec
 changes; until then the living specs and `docs/ui.md` describe the app as it is.
 
-Design canvas with the explored directions and the chosen one (board D): private Claude artifact
-"autodo redesign directions".
+The prototype and the explored directions are on the private Claude canvas "autodo redesign". How the
+prototype is built and what comes next: [plan.md](plan.md).
 
 ## 1. Why
 - The app looks formal and reads like a control panel. It should be recognisable at a glance and a bit odd.
@@ -85,8 +85,8 @@ The state headline uses a fixed scale. The app picks it from counts, never from 
 | State | When | English | Dutch |
 |---|---|---|---|
 | clear | nothing needs you, nothing due within 7 days | All clear. | Helder. |
-| mostly clear | 1 or 2 things need you, none due within 2 days | Mostly clear. | Overwegend helder. |
-| cloudy | 3 or more things need you, or one is due within 2 days | Clouding over. | Het trekt dicht. |
+| mostly clear | 1 or 2 things need you, none due today or tomorrow | Mostly clear. | Overwegend helder. |
+| cloudy | 3 or more things need you, or one is due tomorrow | Clouding over. | Het trekt dicht. |
 | rain | something is due today or is overdue | Rain today. | Regen vandaag. |
 | fog | autodo cannot see or cannot work (mailbox, storage, backup, model) | Foggy. | Mistig. |
 
@@ -114,7 +114,7 @@ The app looks like a note written in blue ink on coloured paper, marked with a h
 ### Colour
 | Token | Light | Use |
 |---|---|---|
-| `paper` | `#FFDDE4` | Page background (the default and "everything" view) |
+| `paper` | `#FFDDE4` | Page background when no area is chosen |
 | `sheet` | `#FFF6F7` | Cards and inputs on paper |
 | `ink` | `#1F2DBA` | All text, primary buttons, the bottom bar |
 | `ink-deep` | `#0E1670` | Hover and pressed ink |
@@ -124,15 +124,16 @@ The app looks like a note written in blue ink on coloured paper, marked with a h
 - **Ink is the text colour.** There is no black and no grey. Quiet text is ink at a smaller size or lighter
   weight, never a paler colour that fails contrast.
 - **Highlighter once per screen** for emphasis, plus answer buttons. If everything is highlighted, nothing is.
-- **Paper stock per area.** The background changes with the area filter. Pink is the brand and the default.
+- **Paper stock per area.** The background changes with the area filter. Pink is the brand: it is the paper when
+  no area is chosen, and areas use the other stocks.
 
   | Stock | Light | Suggested for |
   |---|---|---|
-  | pink | `#FFDDE4` | Everything, and the first area |
-  | mint | `#CFF3DD` | second area |
-  | sky | `#CFE6FF` | third area |
-  | butter | `#FFEDB0` | fourth area |
-  | lilac | `#E3D6FF` | fifth area |
+  | pink | `#FFDDE4` | All areas together |
+  | mint | `#CFF3DD` | first area |
+  | sky | `#CFE6FF` | second area |
+  | butter | `#FFEDB0` | third area |
+  | lilac | `#E3D6FF` | fourth area |
 
   The user picks a stock per area. Ink must reach 4.5:1 on every stock; `sheet` is the stock mixed 75% with
   white.
