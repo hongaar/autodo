@@ -1,0 +1,696 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { ApiError, client } from "../../app/api";
+import { type Language, LanguageContext, useT } from "../../app/i18n";
+import { Button, OpenLink } from "../../ui/Button";
+import { FilterRow } from "../../ui/Pill";
+import { Stamp } from "../../ui/Stamp";
+import { Label } from "../../ui/Type";
+import { type Endpoints as TodayEndpoints, endpoints as todayEndpoints } from "../today/contract";
+import { type Endpoints, endpoints, type MailChoice, type Report, type State } from "./contract";
+import { Field, Frame, Option, type ProgressStep } from "./Frame";
+import styles from "./firstrun.module.css";
+
+const api = client<Endpoints>(endpoints);
+const today = client<TodayEndpoints>(todayEndpoints);
+
+type Question = State["questions"][number];
+type View = "hello" | Question | "report";
+type Weather = Report["weather"];
+
+const LINE_GAP = 750;
+const REPORT_LIMIT = 60_000;
+
+function errorCode(error: unknown, field: string): string {
+  return error instanceof ApiError ? (error.fields[field] ?? error.code) : "failed";
+}
+
+/** The buttons under a question: Back, "Not now" where a question can be skipped, and Next. */
+function Nav({
+  onBack,
+  onSkip,
+  onNext,
+  canNext = true,
+}: {
+  onBack?: () => void;
+  onSkip?: () => void;
+  onNext?: () => void;
+  canNext?: boolean;
+}) {
+  const t = useT();
+  return (
+    <div className={styles.nav}>
+      {onBack ? (
+        <Button kind="plain" onClick={onBack}>
+          <span aria-hidden="true">‹ </span>
+          {t("firstrun.back")}
+        </Button>
+      ) : (
+        <span />
+      )}
+      <div className={styles.navEnd}>
+        {onSkip && (
+          <Button kind="plain" onClick={onSkip}>
+            {t("firstrun.not_now")}
+          </Button>
+        )}
+        {onNext && (
+          <Button
+            kind="open"
+            aria-disabled={!canNext}
+            className={canNext ? "" : styles.faded}
+            onClick={() => canNext && onNext()}
+          >
+            {t("firstrun.next")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Hello({ state, onStart }: { state: State; onStart: () => void }) {
+  const t = useT();
+  return (
+    <section data-view="hello">
+      <h1 className={styles.hello}>
+        {t("firstrun.hello.title")} <mark className={styles.word}>{t("firstrun.hello.name")}</mark>.
+      </h1>
+      <p className={styles.big}>{t("firstrun.hello.what")}</p>
+      <p className={styles.small}>{t("firstrun.hello.cannot")}</p>
+      <p className={styles.small}>{t("firstrun.hello.how_long", { count: state.questions.length })}</p>
+      <Button kind="open" onClick={onStart}>
+        {t("firstrun.hello.start")}
+      </Button>
+    </section>
+  );
+}
+
+function Heading({ number, total, title }: { number: number; total: number; title: string }) {
+  const t = useT();
+  return (
+    <>
+      <Label as="span">{t("firstrun.question_of", { n: number, total })}</Label>
+      <h1 className={styles.question}>{title}</h1>
+    </>
+  );
+}
+
+interface QuestionProps {
+  state: State;
+  number: number;
+  total: number;
+  onBack: () => void;
+  onDone: () => void;
+  reload: () => Promise<State>;
+  setLanguage: (language: Language) => void;
+}
+
+function You({ state, number, total, onBack, onDone, setLanguage }: QuestionProps) {
+  const t = useT();
+  const [name, setName] = useState(state.name ?? "");
+  const [language, setChosen] = useState<Language>(state.language);
+  const filled = name.trim().length > 0;
+  const next = async () => {
+    await api.call("firstrun.you", { body: { name: name.trim(), language } });
+    setLanguage(language);
+    onDone();
+  };
+  return (
+    <section data-view="you">
+      <Heading number={number} total={total} title={t("firstrun.you.title")} />
+      <Field
+        name="name"
+        label={t("firstrun.you.name")}
+        value={name}
+        onChange={setName}
+        autoComplete="given-name"
+      />
+      <Label as="span">{t("firstrun.you.language")}</Label>
+      <FilterRow
+        label={t("firstrun.you.language")}
+        choices={[
+          { value: "en", label: "English" },
+          { value: "nl", label: "Nederlands" },
+        ]}
+        value={language}
+        onChange={setChosen}
+      />
+      {filled && <p className={styles.big}>{t("firstrun.you.hello", { name: name.trim() })}</p>}
+      <Nav onBack={onBack} onNext={() => void next()} canNext={filled} />
+    </section>
+  );
+}
+
+type Preset = MailChoice["preset"];
+
+function Mail({ state, number, total, onBack, onDone, reload }: QuestionProps) {
+  const t = useT();
+  const [preset, setPreset] = useState<Preset>("gmail");
+  const [address, setAddress] = useState("");
+  const [password, setPassword] = useState("");
+  const [host, setHost] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string>();
+  const connect = async () => {
+    setBusy(true);
+    setFailed(undefined);
+    try {
+      await api.call("firstrun.mail", { body: { preset, address, password, host } });
+      await reload();
+    } catch (error) {
+      const code = errorCode(error, "password");
+      setFailed(code === "login_failed" || code === "not_reachable" ? code : "other");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const skip = async () => {
+    await api.call("firstrun.skip", { params: { question: "mail" } });
+    onDone();
+  };
+  return (
+    <section data-view="mail">
+      <Heading number={number} total={total} title={t("firstrun.mail.title")} />
+      <p className={styles.big}>{t("firstrun.mail.line")}</p>
+      {state.mailbox ? (
+        <>
+          <p className={styles.row}>
+            <Stamp word="connected" landing />
+            {t("firstrun.mail.connected", { address: state.mailbox.address })}
+          </p>
+          <Nav onBack={onBack} onNext={onDone} />
+        </>
+      ) : (
+        <>
+          <FilterRow
+            label={t("firstrun.mail.provider")}
+            choices={(["gmail", "proton-bridge", "other"] as Preset[]).map((value) => ({
+              value,
+              label: t(`firstrun.mail.${value}`),
+            }))}
+            value={preset}
+            onChange={setPreset}
+          />
+          <p className={styles.small}>{t(`firstrun.mail.help.${preset}`)}</p>
+          <Field
+            name="address"
+            label={t("firstrun.mail.address")}
+            value={address}
+            onChange={setAddress}
+            type="email"
+          />
+          <Field
+            name="app-password"
+            label={t("firstrun.mail.password")}
+            value={password}
+            onChange={setPassword}
+            type="password"
+            autoComplete="off"
+            error={failed ? t(`firstrun.mail.failed.${failed}`) : undefined}
+          />
+          {preset === "other" && (
+            <Field name="host" label={t("firstrun.mail.host")} value={host} onChange={setHost} />
+          )}
+          <div className={styles.row}>
+            <Button kind="act" disabled={busy} onClick={() => void connect()}>
+              {t("firstrun.mail.connect")}
+            </Button>
+            {busy && <span role="status">{t("firstrun.mail.connecting")}</span>}
+          </div>
+          <Nav onBack={onBack} onSkip={() => void skip()} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
+  const t = useT();
+  const [runtime, setRuntime] = useState<{ url: string | null; label: string | null }>();
+  const [way, setWay] = useState<"runtime" | "key">("runtime");
+  const [preset, setPreset] = useState<"anthropic" | "openai">("anthropic");
+  const [model, setModel] = useState("");
+  const [key, setKey] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    void api.call("firstrun.runtime").then((found) => {
+      setRuntime(found);
+      if (!found.url) setWay("key");
+    });
+  }, []);
+  const connect = async () => {
+    setFailed(false);
+    try {
+      await api.call("firstrun.model", {
+        body: { way, preset: way === "key" ? preset : null, model, api_key: key },
+      });
+      await reload();
+    } catch {
+      setFailed(true);
+    }
+  };
+  const skip = async () => {
+    await api.call("firstrun.skip", { params: { question: "ai" } });
+    onDone();
+  };
+  return (
+    <section data-view="ai">
+      <Heading number={number} total={total} title={t("firstrun.ai.title")} />
+      <p className={styles.big}>{t("firstrun.ai.line")}</p>
+      {state.model ? (
+        <>
+          <p className={styles.row}>
+            <Stamp word="connected" landing />
+            {t("firstrun.ai.connected", { name: state.model.name })}
+          </p>
+          <Nav onBack={onBack} onNext={onDone} />
+        </>
+      ) : (
+        <>
+          <div role="radiogroup" className={styles.options} aria-label={t("firstrun.ai.title")}>
+            {runtime?.url ? (
+              <Option
+                name="runtime"
+                title={t("firstrun.ai.runtime", { label: runtime.label ?? "" })}
+                line={t("firstrun.ai.runtime_line")}
+                chosen={way === "runtime"}
+                onPick={() => setWay("runtime")}
+              />
+            ) : (
+              runtime && <p className={styles.small}>{t("firstrun.ai.none_here")}</p>
+            )}
+            <Option
+              name="key"
+              title={t("firstrun.ai.key")}
+              line={t("firstrun.ai.key_line")}
+              chosen={way === "key"}
+              onPick={() => setWay("key")}
+            />
+          </div>
+          {way === "key" && (
+            <>
+              <FilterRow
+                label={t("firstrun.ai.key")}
+                choices={[
+                  { value: "anthropic", label: "Anthropic" },
+                  { value: "openai", label: "OpenAI" },
+                ]}
+                value={preset}
+                onChange={setPreset}
+              />
+              <Field
+                name="api-key"
+                label={t("firstrun.ai.api_key")}
+                value={key}
+                onChange={setKey}
+                type="password"
+              />
+            </>
+          )}
+          <Field
+            name="model"
+            label={t("firstrun.ai.model")}
+            value={model}
+            onChange={setModel}
+            error={failed ? t("firstrun.ai.failed") : undefined}
+          />
+          <div className={styles.row}>
+            <Button kind="act" onClick={() => void connect()}>
+              {t("firstrun.ai.connect")}
+            </Button>
+          </div>
+          <Nav onBack={onBack} onSkip={() => void skip()} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function Backup({ state, number, total, onBack, onDone, reload }: QuestionProps) {
+  const t = useT();
+  const [driver, setDriver] = useState(state.drivers[0]?.id ?? "google_drive");
+  const label = state.drivers.find((d) => d.id === driver)?.label ?? driver;
+  const waiting = state.backup_pending;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => void reload(), 2000);
+    return () => window.clearInterval(timer);
+  }, [waiting, reload]);
+  const signIn = async () => {
+    await api.call("firstrun.backup", { body: { driver } });
+    await reload();
+  };
+  const skip = async () => {
+    await api.call("firstrun.skip", { params: { question: "backup" } });
+    onDone();
+  };
+  return (
+    <section data-view="backup">
+      <Heading number={number} total={total} title={t("firstrun.backup.title")} />
+      <p className={styles.big}>{t("firstrun.backup.line")}</p>
+      {state.backup ? (
+        <>
+          <p className={styles.row}>
+            <Stamp word="connected" landing />
+            {t("firstrun.backup.connected", {
+              label: state.backup.label,
+              account: state.backup.account ?? "",
+            })}
+          </p>
+          <Nav onBack={onBack} onNext={onDone} />
+        </>
+      ) : (
+        <>
+          <FilterRow
+            label={t("firstrun.backup.drive")}
+            choices={state.drivers.map((d) => ({ value: d.id, label: d.label }))}
+            value={driver}
+            onChange={setDriver}
+          />
+          {waiting ? (
+            <div role="status">
+              <p className={styles.big}>{t("firstrun.backup.waiting", { label })}</p>
+              <p className={styles.small}>{t("firstrun.backup.open", { url: waiting.url })}</p>
+              {waiting.code && <span className={styles.code}>{waiting.code}</span>}
+            </div>
+          ) : (
+            <>
+              <div className={styles.row}>
+                <Button kind="act" onClick={() => void signIn()}>
+                  {t("firstrun.backup.sign_in", { label })}
+                </Button>
+              </div>
+              <p className={styles.small}>{t("firstrun.backup.sign_in_line")}</p>
+            </>
+          )}
+          <Nav onBack={onBack} onSkip={() => void skip()} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function Papers({ state, number, total, onBack, onDone, goTo }: QuestionProps & { goTo: (v: View) => void }) {
+  const t = useT();
+  const [place, setPlace] = useState<"drive" | "this_computer" | null>(
+    state.papers === "nowhere" ? null : state.papers,
+  );
+  const [failed, setFailed] = useState(false);
+  const keep = async () => {
+    if (!place) return;
+    try {
+      await api.call("firstrun.papers", { body: { copy_to: place, confirm: true } });
+      onDone();
+    } catch {
+      setFailed(true);
+    }
+  };
+  const skip = async () => {
+    await api.call("firstrun.skip", { params: { question: "papers" } });
+    onDone();
+  };
+  const folder = state.papers_folder;
+  return (
+    <section data-view="papers">
+      <Heading number={number} total={total} title={t("firstrun.papers.title")} />
+      <p className={styles.big}>{t("firstrun.papers.line")}</p>
+      <div role="radiogroup" className={styles.options} aria-label={t("firstrun.papers.title")}>
+        {state.backup ? (
+          <Option
+            name="drive"
+            title={t("firstrun.papers.drive", { label: state.backup.label })}
+            line={t("firstrun.papers.drive_line")}
+            chosen={place === "drive"}
+            onPick={() => setPlace("drive")}
+          />
+        ) : (
+          <Option
+            name="drive"
+            title={t("firstrun.papers.no_drive")}
+            line={t("firstrun.papers.no_drive_line")}
+            chosen={false}
+            onPick={() => goTo("backup")}
+          />
+        )}
+        <Option
+          name="this_computer"
+          title={t("firstrun.papers.folder")}
+          line={
+            folder ? t("firstrun.papers.folder_line", { path: folder }) : t("firstrun.papers.no_folder_line")
+          }
+          chosen={place === "this_computer"}
+          onPick={() => setPlace("this_computer")}
+        />
+      </div>
+      {place === "this_computer" && !folder ? (
+        <div data-papers-command>
+          <p className={styles.small}>{t("firstrun.papers.command")}</p>
+          <code className={styles.code}>autodo papers ~/autodo-papers</code>
+        </div>
+      ) : (
+        place && (
+          <>
+            <p className={`${styles.small} ${styles.warning}`}>{t("firstrun.papers.not_locked")}</p>
+            <div className={styles.row}>
+              <Button kind="act" onClick={() => void keep()}>
+                {t("firstrun.papers.confirm")}
+              </Button>
+            </div>
+            {failed && (
+              <p className={styles.error} role="alert">
+                {t("firstrun.mail.failed.other")}
+              </p>
+            )}
+          </>
+        )
+      )}
+      <Nav
+        onBack={onBack}
+        onSkip={() => void skip()}
+        onNext={state.answered.includes("papers") ? onDone : undefined}
+      />
+    </section>
+  );
+}
+
+const TRUST = ["ask_first", "when_sure", "whenever_can"] as const;
+
+function Trust({ state, number, total, onBack, onDone }: QuestionProps) {
+  const t = useT();
+  const [level, setLevel] = useState<State["trust"]>(state.trust);
+  const next = async () => {
+    await api.call("firstrun.trust", { body: { trust: level } });
+    onDone();
+  };
+  return (
+    <section data-view="trust">
+      <Heading number={number} total={total} title={t("firstrun.trust.title")} />
+      <div role="radiogroup" className={styles.options} aria-label={t("firstrun.trust.title")}>
+        {TRUST.map((value) => (
+          <Option
+            key={value}
+            name={value}
+            title={t(`firstrun.trust.${value}`)}
+            line={t(`firstrun.trust.${value}_line`)}
+            tag={value === "when_sure" ? t("firstrun.trust.good_start") : undefined}
+            chosen={level === value}
+            onPick={() => setLevel(value)}
+          />
+        ))}
+      </div>
+      <Nav onBack={onBack} onNext={() => void next()} />
+    </section>
+  );
+}
+
+function Updates({ state, number, total, onBack, onDone }: QuestionProps) {
+  const t = useT();
+  const [on, setOn] = useState<"on" | "off">(state.updates === false ? "off" : "on");
+  const next = async () => {
+    await api.call("firstrun.updates", { body: { check: on === "on" } });
+    onDone();
+  };
+  return (
+    <section data-view="updates">
+      <Heading number={number} total={total} title={t("firstrun.updates.title")} />
+      <p className={styles.big}>{t("firstrun.updates.line", { host: state.updates_host })}</p>
+      <FilterRow
+        label={t("firstrun.updates.title")}
+        choices={[
+          { value: "on", label: t("firstrun.updates.on") },
+          { value: "off", label: t("firstrun.updates.off") },
+        ]}
+        value={on}
+        onChange={setOn}
+      />
+      <Nav onBack={onBack} onNext={() => void next()} />
+    </section>
+  );
+}
+
+function FirstReport({ state, onMail }: { state: State; onMail: () => void }) {
+  const t = useT();
+  const [report, setReport] = useState<Report>();
+  const [shown, setShown] = useState(0);
+  const [word, setWord] = useState<Weather>();
+  useEffect(() => {
+    let live = true;
+    const began = Date.now();
+    const poll = async () => {
+      const found = await api.call("firstrun.report");
+      if (!live) return;
+      setReport(found);
+      if (found.mailbox && found.started && !found.finished && Date.now() - began < REPORT_LIMIT) {
+        window.setTimeout(() => void poll(), 1000);
+      }
+    };
+    void poll();
+    return () => {
+      live = false;
+    };
+  }, []);
+  const settled = report !== undefined && (!report.mailbox || !report.started || report.finished);
+  useEffect(() => {
+    if (!settled || shown >= 3) return;
+    const timer = window.setTimeout(() => setShown((n) => n + 1), LINE_GAP);
+    return () => window.clearTimeout(timer);
+  }, [settled, shown]);
+  useEffect(() => {
+    if (!settled || !report) return;
+    if (!report.mailbox) {
+      setWord("fog");
+      return;
+    }
+    today
+      .call("today.get", { query: { area: null } })
+      .then((found) => setWord(found.weather))
+      .catch(() => setWord(report.weather));
+  }, [settled, report]);
+  if (!report) return null;
+  const lines = report.mailbox
+    ? [
+        t("firstrun.report.read", { count: report.read }),
+        t("firstrun.report.filed", { count: report.filed }),
+        t("firstrun.report.put_away", { count: report.put_away, need: report.need_you }),
+      ]
+    : [t("firstrun.report.no_mail"), t("firstrun.report.no_papers"), t("firstrun.report.quick")];
+  return (
+    <section data-view="report">
+      <Label as="span">{t("firstrun.report.label")}</Label>
+      <ol className={styles.lines} aria-live="polite">
+        {lines.slice(0, shown).map((line) => (
+          <li key={line} className={styles.line} data-report-line>
+            {line}
+          </li>
+        ))}
+      </ol>
+      {shown >= 3 && word && (
+        <>
+          <h1 className={styles.hello} data-weather={word}>
+            <mark className={styles.word}>{t(`weather.${word}`).replace(/\.$/, "")}</mark>
+            {state.name ? `, ${state.name}.` : "."}
+          </h1>
+          <p className={styles.big}>
+            {report.mailbox
+              ? t("firstrun.report.line", { need: report.need_you, away: report.put_away })
+              : t("firstrun.report.line_none")}
+          </p>
+          {report.mailbox && !report.finished && <p className={styles.small}>{t("firstrun.report.rest")}</p>}
+          <div className={styles.row}>
+            {report.mailbox ? (
+              <OpenLink to="/">{t("firstrun.report.open_today")}</OpenLink>
+            ) : (
+              <Button kind="open" onClick={onMail}>
+                {t("firstrun.report.connect_mail")}
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** First run (CFG-022 to CFG-030): hello, one question per screen, then the first report. */
+export function FirstRun() {
+  const navigate = useNavigate();
+  const [state, setState] = useState<State>();
+  const [view, setView] = useState<View>();
+  const [language, setLanguage] = useState<Language>("en");
+  const moving = useRef(false);
+  const reload = useCallback(async () => {
+    const found = await api.call("firstrun.state");
+    setState(found);
+    return found;
+  }, []);
+  useEffect(() => {
+    void reload().then((found) => {
+      if (!found.for_you && found.done) navigate("/", { replace: true });
+      setLanguage(found.language);
+      setView(found.next);
+    });
+  }, [reload, navigate]);
+  if (!state || !view) return null;
+  const questions = state.questions;
+  const index = view === "report" ? questions.length : questions.indexOf(view as Question);
+  const goTo = (next: View) => {
+    setView(next);
+    window.scrollTo?.(0, 0);
+  };
+  const back = () => goTo(index <= 0 ? "hello" : (questions[index - 1] ?? "hello"));
+  const done = async () => {
+    if (moving.current) return; // a second press while the first one moves on
+    moving.current = true;
+    try {
+      const found = await reload();
+      const following = found.done
+        ? undefined
+        : found.questions[found.questions.indexOf(view as Question) + 1];
+      if (following) {
+        goTo(following);
+        return;
+      }
+      await api.call("firstrun.start_report");
+      await reload();
+      goTo("report");
+    } finally {
+      moving.current = false;
+    }
+  };
+  const steps: ProgressStep[] = [...questions, "report" as const].map((key, i) => ({
+    key,
+    mark:
+      key === view
+        ? "now"
+        : state.skipped.includes(key as Question)
+          ? "skipped"
+          : state.answered.includes(key as Question) || (view === "report" && i < questions.length)
+            ? "done"
+            : "later",
+  }));
+  const props: QuestionProps = {
+    state,
+    number: index + 1,
+    total: questions.length,
+    onBack: back,
+    onDone: () => void done(),
+    reload,
+    setLanguage,
+  };
+  return (
+    <LanguageContext.Provider value={language}>
+      <Frame steps={view === "hello" ? undefined : steps}>
+        {view === "hello" && <Hello state={state} onStart={() => goTo(questions[0] ?? "you")} />}
+        {view === "you" && <You key="you" {...props} />}
+        {view === "mail" && <Mail key="mail" {...props} />}
+        {view === "ai" && <Ai key="ai" {...props} />}
+        {view === "backup" && <Backup key="backup" {...props} />}
+        {view === "papers" && <Papers key="papers" {...props} goTo={goTo} />}
+        {view === "trust" && <Trust key="trust" {...props} />}
+        {view === "updates" && <Updates key="updates" {...props} />}
+        {view === "report" && <FirstReport state={state} onMail={() => goTo("mail")} />}
+      </Frame>
+    </LanguageContext.Provider>
+  );
+}

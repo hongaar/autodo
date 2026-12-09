@@ -78,6 +78,15 @@ delete semantics and adds no new store.
 | `/settings`, `/account/theme` | Settings (#203) |
 | `/exchange-rates` | Money (#200); its switch is a setting (#203) |
 
+**How each part gets its data.** The home answer (`GET /office`) holds the lines the instance works
+out itself; What I may do takes its line from `office.may` (#199) and Settings from `settings.list` (#203),
+the answers those sections give anyway, so the home holds no copy of their rules. Until those slices land,
+both lines come from the mock answers. Where an action shows (Mail, Papers or Money) follows its tool's
+name until tools declare their place (#199, AUT-008). "What was sent last" needs the number of masked
+values, so each egress log entry keeps that count next to "whether entities were redacted" (LLM-009);
+the values themselves are never kept. Undoing a put back asks the same tool again as the user's own
+action, which is what ACT-012 (#199) records.
+
 **Data that leaves the machine.** None new. "Check now" is the release check of REL-019, sent only while it is on.
 Privacy shows what the egress log keeps (LLM-009), not payloads.
 

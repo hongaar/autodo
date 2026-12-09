@@ -211,6 +211,8 @@ class Attempt:
     actor: str
     instance_id: str
     at: datetime
+    masked: int = 0
+    """How many values were replaced by placeholders before sending; never the values (CFG-012)."""
 
 
 @dataclass(frozen=True, slots=True)

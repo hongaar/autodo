@@ -117,6 +117,14 @@ export interface WorldLine {
   stamp: "filed" | "put_away" | "done" | null;
 }
 
+export interface WorldSubject {
+  key: string;
+  name: string;
+  kind: string;
+  area: AreaKey;
+  facts: { text: string; sensitive: boolean }[];
+}
+
 export interface World {
   today: string;
   user: { login: string; name: string; email: string };
@@ -129,4 +137,5 @@ export interface World {
   accounts: WorldAccount[];
   payments: WorldPayment[];
   receipt: WorldLine[];
+  subjects: WorldSubject[];
 }

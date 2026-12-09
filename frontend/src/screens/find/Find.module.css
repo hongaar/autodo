@@ -1,0 +1,281 @@
+/* Find or ask (screens.md 7): the field on top, then matches, an answer, or things to try. */
+.find {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.close {
+  padding: 10px 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 0 8px 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--sheet);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 18px;
+}
+
+.field::placeholder {
+  color: var(--ink);
+  opacity: 0.75;
+}
+
+.form:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.clear,
+.plain {
+  min-height: 40px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.inPlace {
+  margin: 0;
+  font-size: 15px;
+}
+
+.results,
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group > h2 {
+  margin: 0;
+}
+
+.row {
+  padding: 0;
+}
+
+.rowButton {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px 12px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowTitle {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.rowSub {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.more {
+  font-size: 15px;
+  padding: 4px;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 0 2px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fact {
+  display: flex;
+  gap: 12px;
+}
+
+.fact dt {
+  flex: 0 0 132px;
+  opacity: 0.8;
+}
+
+.fact dd {
+  margin: 0;
+}
+
+.fact .plain {
+  min-height: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.question {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+}
+
+.thinking {
+  margin: 0;
+  font-size: 17px;
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prose {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+
+.sources a {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--ink);
+}
+
+.tries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.try {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.asked {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.askedButton {
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 14px;
+  border: 0;
+  border-radius: var(--radius-sheet);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.foundIn {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.short {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shortText {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 500;
+}
