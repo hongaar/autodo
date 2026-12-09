@@ -17,8 +17,8 @@ then `/welcome/cloud` and `/welcome/updates` logged in, then Home with Getting s
 - A first report that shows real work.
 
 **Non-Goals**
-- New ways to connect: no sign-in at a mail provider, no Dropbox driver, no readable papers folder (proposal,
-  questions 2 to 4).
+- New ways to connect: no sign-in at a mail provider and no Dropbox driver (owner's answers 3 and 4). The
+  readable papers folder itself is the change `papers-folder`; First run only asks the question.
 - The weather word itself: it is Today's (#198). The report asks Today's API for it.
 - The trust levels and their meaning (#199).
 
@@ -43,6 +43,7 @@ the mail and model connections and the cloud storage, so the Back office and Set
 | `POST /api/firstrun/mail`, `POST /api/firstrun/mail/skip` | test and save a mail connection with a preset (CON-010, CON-011) |
 | `POST /api/firstrun/model`, `POST /api/firstrun/model/skip` | the runtime found here, or a model with a key (CON-001, CON-013) |
 | `POST /api/firstrun/backup`, `GET /api/firstrun/backup`, `POST /api/firstrun/backup/skip` | start the provider sign-in of STO-006 and follow it |
+| `PUT /api/firstrun/papers`, `POST /api/firstrun/papers/skip` | `papers.copy_to` with its confirmation (ARC-016, change `papers-folder`) |
 | `PUT /api/firstrun/trust` | the trust level, through the settings store |
 | `PUT /api/firstrun/updates` | the release check answer (REL-017) |
 | `POST /api/firstrun/report`, `GET /api/firstrun/report` | start the first mail check and follow its counts |
@@ -60,7 +61,7 @@ model or mailbox gives the word Today gives for it (Foggy).
 answering. It offers the first runtime found by CON-013's search (Ollama, LM Studio), else the CON-001 form.
 
 **Data that leaves the machine.** Only what the user starts: the mail connection to its server, the provider
-sign-in for cloud storage, a model test, and the release check after Keep on. All through their existing
+sign-in for cloud storage, the readable papers copy to the drive when picked, a model test, and the release check after Keep on. All through their existing
 adapters and declared hosts.
 
 ## Risks / Trade-offs

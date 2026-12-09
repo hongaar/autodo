@@ -10,6 +10,7 @@
 - [ ] 2.3 Mail with presets and skip; tests tagged `CFG-024.a`, `CFG-024.b`
 - [ ] 2.4 The AI question when none is reachable; tests tagged `CFG-025.a`, `CFG-025.b`
 - [ ] 2.5 Backup through STO-006 and skip; tests tagged `CFG-026.a`, `CFG-026.b`
+- [ ] 2.6a Papers, against the `papers-folder` change; tests tagged `CFG-030.a`, `CFG-030.b`, `CFG-030.c`
 - [ ] 2.6 Trust; test tagged `CFG-027.a`
 - [ ] 2.7 Updates; tests tagged `CFG-028.a`, `CFG-028.b`
 - [ ] 2.8 The first report; tests tagged `CFG-029.a`, `CFG-029.b`

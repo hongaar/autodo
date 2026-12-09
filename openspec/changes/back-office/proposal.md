@@ -32,8 +32,8 @@ Issue #202, slice 8 of the redesign.
 
 ## Questions for the owner
 
-The prototype draws four things that the constitution does not allow, or that would be new abilities rather than
-a new shape. This proposal takes the recommended answer for each; say if you want another.
+Answered by the owner in the project thread on 2026-12-09 (recorded on PR #209): all four as recommended. Restart
+and the helper report are filed as #211 and #212. The questions as they were asked:
 
 1. **"What was sent last" shows the masked text.** P5 says payloads are not logged in plain text, and LLM-009
    keeps no input or output text, masked or not. *Recommended:* each item shows the task, the time, the fields

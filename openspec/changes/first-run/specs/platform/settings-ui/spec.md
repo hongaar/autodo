@@ -72,7 +72,7 @@ When no AI model is reachable after the mail question, First run SHALL ask which
 #### Scenario: CFG-025.b Not asked when there is one
 - **GIVEN** a reachable model connection
 - **WHEN** a user answers the mail question
-- **THEN** First run SHALL go to the backup question, and the progress SHALL show five questions
+- **THEN** First run SHALL go to the backup question, and the progress SHALL show six questions
 
 ### Requirement: CFG-026 Where shall I keep a backup
 The backup question SHALL offer the cloud storage drivers that exist and connect one by signing in at the provider (STO-006), showing what to open while it waits. "Not now" SHALL skip it, and the warning of STO-005 SHALL then stay on Today.
@@ -117,3 +117,21 @@ After the last question, First run SHALL start the first mail check and show thr
 - **GIVEN** the mail question was skipped
 - **WHEN** a user answers the last question
 - **THEN** the report SHALL say there is no mailbox yet, the word SHALL be Foggy, and "Connect a mailbox first" SHALL go back to the mail question
+
+### Requirement: CFG-030 Where shall I keep your papers
+After the backup question, First run SHALL ask where to keep a readable copy of the papers: in the drive connected for the backup, or in a folder on this computer (ARC-014), each saying that the copy is not encrypted, or "Not now". The drive SHALL be offered only when one is connected; the folder only when `/papers` is mounted, else with the launcher command.
+
+#### Scenario: CFG-030.a In the drive
+- **GIVEN** a fake Google Drive connected at the backup question
+- **WHEN** the user picks the drive and confirms
+- **THEN** `papers.copy_to` SHALL be `drive`, the audit log SHALL record it, and the next question SHALL open
+
+#### Scenario: CFG-030.b No folder mounted
+- **GIVEN** no folder mounted at `/papers`
+- **WHEN** the user picks a folder on this computer
+- **THEN** the question SHALL show the command `autodo papers` with a folder, say that it restarts autodo, and leave `papers.copy_to` at `nowhere`
+
+#### Scenario: CFG-030.c Not now
+- **GIVEN** the backup question was skipped
+- **WHEN** the papers question opens and the user presses "Not now"
+- **THEN** the drive SHALL be offered only as a way back to the backup question, and `papers.copy_to` SHALL stay `nowhere`
