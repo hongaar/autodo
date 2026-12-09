@@ -2,7 +2,8 @@
 
 - Status: accepted 2026-12-07, chosen by the owner
 - Date: 2026-12-07
-- Amended 2026-12-09: the coordinator, workers and intake are threads of the owner's Claude project for autodo
+- Amended 2026-12-09: the coordinator and workers are threads of the owner's Claude project for autodo, and intake
+  runs through its project chat
 
 ## Context
 Development happens in Claude Code cloud sessions, one per piece of work. Coordinating them by hand costs the owner
@@ -31,10 +32,10 @@ Facts about the platform that shape the design:
 
 ## Decision
 
-### Shape: a Coordinator thread, one worker thread per issue, and an Intake thread
+### Shape: a Coordinator thread and one worker thread per issue
 1. **The Coordinator thread** keeps the queue moving and the limits. It owns no code and opens no PRs.
-2. **It is woken, never left running**: by an hourly scheduled task bound to it, by messages from worker and
-   Intake threads, and by the owner writing. Every wake runs the same **reconcile** pass.
+2. **It is woken, never left running**: by an hourly scheduled task bound to it, by messages from worker threads
+   and the project chat, and by the owner writing. Every wake runs the same **reconcile** pass.
 3. **It keeps no state it can't rebuild.** Each reconcile reads the truth from GitHub (issues, labels, PRs, CI
    status) and from the project's thread list. Any new Coordinator thread started from the skill could take over.
 4. **Workers are threads**, one per issue (or OpenSpec change, tweak or spike), each on its own `claude/<topic>`
@@ -44,8 +45,8 @@ Facts about the platform that shape the design:
    `main`** (the `main` ruleset requires up-to-date branches): it merges `main` in whenever it falls behind,
    never rebases or force-pushes, and keeps CI green after. It tells the Coordinator `done:`, `stuck:`,
    `needs-owner:` and `merged:`, so the Coordinator can act without waiting for the hourly wake.
-5. **The rules live in a committed skill**, `.claude/skills/coordinate/SKILL.md`, with a worker brief and an
-   intake brief that threads read from the repo. Changing the way of working means changing the skill.
+5. **The rules live in a committed skill**, `.claude/skills/coordinate/SKILL.md`, with a worker brief that
+   worker threads read from the repo, and the intake rules (`intake-brief.md`). Changing the way of working means changing the skill.
 
 ### The reconcile pass (every wake)
 1. **Observe**: the Todo queue, the Backlog ranking, issues in progress, open spikes, open PRs (author, CI,
@@ -101,17 +102,16 @@ start; list it in the digest.
 If nothing passes, the Coordinator **halts**: it keeps waking hourly to observe, but starts nothing and says so.
 
 ### Intake (Q84)
-The owner drops bugs, ideas and feature requests into one long-running thread, **Intake**, which they talk to
-directly. It keeps that stream out of the Coordinator and worker threads.
-- **It only keeps issues.** For each piece of input it searches existing issues, open and recently closed, then
-  files a new thin issue (status Backlog, label `bug` or `spike` where they apply), updates an overlapping one, or
-  closes one as Not planned or Duplicate with a comment. It never writes code or opens PRs, makes no product or
-  lane decisions, asks the owner when something is unclear, and turns any real data into synthetic examples (P2).
-- **It tells the Coordinator** one line per change: `intake: new #n (bug) — …`, `intake: updated #n — …`,
-  `intake: closed #n as duplicate of #m`.
-- **The Coordinator** puts urgent items (anything that breaks `main`, CI or setup) into the Todo queue itself, and
-  lists everything else in its next digest with a proposed place.
-- Its rules are in `.claude/skills/coordinate/intake-brief.md`.
+The owner drops bugs, ideas and feature requests in the project chat. The project chat passes each one to the
+Coordinator thread with the owner's message attached, and the Coordinator files it.
+- **Intake only keeps issues.** For each piece of input it searches existing issues, open and recently closed,
+  then files a new thin issue (status Backlog, label `bug` or `spike` where they apply), updates an overlapping
+  one, or closes one as Not planned or Duplicate with a comment. It never writes code or opens PRs, makes no
+  product or lane decisions, asks the owner when something is unclear, and turns any real data into synthetic
+  examples (P2).
+- **Urgent items** (anything that breaks `main`, CI or setup) go into the Todo queue; every other new Backlog issue
+  goes into the Backlog ranking where it belongs. The Coordinator reports each change in its thread with a link.
+- The rules are in `.claude/skills/coordinate/intake-brief.md`.
 
 ### The Backlog ranking (Q85 B)
 A second pinned issue, labelled `backlog-ranking`, in the Todo queue's format: the open Backlog issues, most
