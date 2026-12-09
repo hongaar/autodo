@@ -51,6 +51,9 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 
 ### Open questions to settle while prototyping
 Ask each one when its screen comes up, not before.
+- Areas: chips on every screen (the main boards), or the quieter alternative (`TodayQuiet`, `TodayQuietWide`: one
+  small "All areas" switch, and a strong colour edge on each card in All areas: pink `#FF6F91`, green `#2FC27D`,
+  blue `#4A9DFF`)? The owner keeps it as an alternative for now; do not roll it into the main boards until decided.
 - Where do People and things live for daily use: only through Find, or a fourth shelf? (screen 7)
 - Does Mail show noise at all, or only a count? (screen 4) Built as: only a count, as one sentence at the end of Put away that links to the receipt. Owner to confirm.
 - Net worth on Money by default, or behind a tab? (screen 6) Built as: by default, as the last sentence, with the accounts behind "How so?". Owner to confirm.

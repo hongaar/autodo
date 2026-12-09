@@ -76,6 +76,7 @@ class Component extends DCLogic {
     const all = this.all();
     const stocks = { Everything: '#FFDDE4', Household: '#CFF3DD', Business: '#CFE6FF' };
     const sheets = { Everything: '#FFF6F7', Household: '#F3FCF6', Business: '#F3F9FF' };
+    const strong = { Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' };
     const paper = night ? '#121750' : stocks[s.area];
     const sheet = night ? '#1C2370' : sheets[s.area];
     const ink = night ? '#FFDDE4' : '#1F2DBA';
@@ -98,7 +99,7 @@ class Component extends DCLogic {
       const leaving = !!s.leaving && s.leaving.id === c.id;
       const task = c.kind === 'task';
       return {
-        title: c.title, why: c.why, strip: s.area === 'Everything' && c.area ? stocks[c.area] : 'transparent', whyColor: c.due <= 0 && c.id !== 'fog' ? stamp : ink,
+        title: c.title, why: c.why, strip: s.area === 'Everything' && c.area ? strong[c.area] : 'transparent', whyColor: c.due <= 0 && c.id !== 'fog' ? stamp : ink,
         cls: leaving ? 'a-fold' : (s.fresh['card:' + c.id] || (s.fresh.more && i >= 3)) ? 'a-unfold' : '',
         leaving, stampWord: leaving ? s.leaving.stamp : '', ring: s.open === c.id && !s.closing ? ink : 'transparent',
         isSimple: task && !!c.light, isDetailed: task && !c.light, doneLabel: c.done, detailLabel: c.detail,
@@ -121,8 +122,8 @@ class Component extends DCLogic {
       hasMore: !s.more && inArea.length > 3, moreLabel: 'and ' + (inArea.length - 3) + ' more', showMore: () => { this.put({ more: true, fresh: { more: true } }); this.after(800, () => this.put({ fresh: {} })); },
       isEmpty: n === 0,
       notes: s.notes.map((note) => ({ ...note, cls: s.noteLeaving === note.id ? 'a-fold-now' : s.fresh['note:' + note.id] ? 'a-unfold-late' : '', stampCls: s.fresh['note:' + note.id] ? 'a-thump-late' : '', undo: () => this.undo(note.id) })),
-      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.change({ area: label, more: false, laterFor: null, amenu: false }) })),
-      areaOpen: !!s.amenu, toggleAreas: () => this.put({ amenu: !s.amenu, menu: false }), areaLabel: s.area === 'Everything' ? 'All areas' : s.area, areaDot: stocks[s.area],
+      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: strong[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.change({ area: label, more: false, laterFor: null, amenu: false }) })),
+      areaOpen: !!s.amenu, toggleAreas: () => this.put({ amenu: !s.amenu, menu: false }), areaLabel: s.area === 'Everything' ? 'All areas' : s.area, areaDot: strong[s.area],
       menuOpen: s.menu, toggleMenu: () => this.put({ menu: !s.menu }),
       sheetOpen: isFull, miniOpen: !!open && !isFull, sideOpen: !!open,
       scrimCls: inOut('a-fade', 'a-out'), miniCls: inOut('a-up', 'a-down'), fullCls: inOut('a-slidein', 'a-slideout'),
