@@ -426,6 +426,12 @@
       },
       "text": "2a7f6fa44eb949a5"
     },
+    "BRF-003.b": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_a_failed_job_is_not_listed_twice": "2d77f69b5b6f7e5d"
+      },
+      "text": "343e1cc293c41509"
+    },
     "BRF-004.a": {
       "tests": {
         "tests/integration/assistant/test_briefing.py::test_deadlines_within_and_outside_the_lead_time": "1ab02a38207e7474"
@@ -1685,9 +1691,9 @@
     },
     "HLT-004.c": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "1379ee1c58d6709d"
+        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "dd28f0db4b49f4e7"
       },
-      "text": "4741dcfbe94f82af"
+      "text": "286e4fcf278ed08a"
     },
     "HLT-004.d": {
       "tests": {
@@ -1717,7 +1723,7 @@
     },
     "HLT-007.a": {
       "tests": {
-        "tests/integration/web/test_health_page.py::test_health_page_lists_every_check": "33fb161b2e370599",
+        "tests/integration/web/test_health_page.py::test_health_page_lists_every_check": "27533b0d101e4390",
         "tests/integration/web/test_health_page.py::test_real_checks_on_the_page": "fc9a9109970bb773"
       },
       "text": "5eab661848bda5dd"
@@ -1726,7 +1732,7 @@
       "tests": {
         "tests/integration/web/test_health_page.py::test_indicator_and_alert_on_every_page": "73d62263af30c73f"
       },
-      "text": "bfacd3e0eb20cd0e"
+      "text": "e576568f33fe14fa"
     },
     "HLT-007.c": {
       "tests": {
@@ -1774,6 +1780,20 @@
         "tests/integration/web/test_mail_pages.py::test_a_connection_that_is_behind": "dc6297371fdcfdc4"
       },
       "text": "19ab0f2494e32ae2"
+    },
+    "HLT-011.a": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_one_failing_sync_on_system_status": "458f3c81e334451f",
+        "tests/unit/test_health_rules.py::test_checks_point_to_the_failed_sync": "4b26d863b1ddc91f"
+      },
+      "text": "6d22614b9d7dad7c"
+    },
+    "HLT-011.b": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_no_alert_for_a_failure_already_listed": "090c0b3e307e395d",
+        "tests/unit/test_health_rules.py::test_failing_checks_that_a_warning_already_shows": "16aafb55eb3139c7"
+      },
+      "text": "a9ca6eaf2f432d10"
     },
     "INB-001.a": {
       "tests": {
@@ -1990,6 +2010,13 @@
         "tests/integration/web/test_health_page.py::test_back_up_now": "d169f9bf99290031"
       },
       "text": "0acff54546c8b06a"
+    },
+    "JOB-006.a": {
+      "tests": {
+        "tests/integration/web/test_warnings.py::test_one_failing_sync_is_one_warning": "3b50d838f7beca0a",
+        "tests/unit/test_generations_core.py::test_one_failing_sync_is_one_warning": "51dc96d710a0550d"
+      },
+      "text": "294c2ac93f5033ab"
     },
     "LCH-001.a": {
       "tests": {
@@ -2292,6 +2319,8 @@
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_contract_check_catches_violations": "e20e770a82139076",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_copy_runs_without_network_on_the_old_image": "33cc49ba079f7761",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_launcher_stays_while_another_instance_uses_it": "9c91a3bca04f813d",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_token_prints_the_newest_setup_token": "29e360cf8460d00c",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_token_without_a_setup_token_in_the_log": "e054e1fc1182617d",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_uninstall_keeps_the_data": "540d2e6ebc89e0ed",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_up_to_date": "d35b07183af886d2",
         "tests/contract/launcher/test_launcher_signature.py::test_check_and_rollback_do_not_verify": "e3926dbb940924c9",
@@ -2305,7 +2334,7 @@
         "tests/contract/launcher/test_launcher_signature.py::test_override_is_for_one_command_only": "0d313cc977c8976b",
         "tests/contract/launcher/test_launcher_signature.py::test_upgrade_checks_only_the_new_digest": "4c21dd8de28adcf7"
       },
-      "text": "4804704dc5d1e7e7"
+      "text": "2dff195ab23006a5"
     },
     "LCH-017.a": {
       "tests": {
@@ -2342,6 +2371,24 @@
         "tests/contract/launcher/test_launcher_windows.py::test_install_ps1_again": "3b6fc343156dda4b"
       },
       "text": "e6575fc184ad264a"
+    },
+    "LCH-020.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_token_prints_the_newest_setup_token": "29e360cf8460d00c"
+      },
+      "text": "f142a76a2e41d913"
+    },
+    "LCH-020.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_token_without_a_setup_token_in_the_log": "e054e1fc1182617d"
+      },
+      "text": "e1e307ac8386ead8"
+    },
+    "LCH-020.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_not_installed": "200775e4db51bd53"
+      },
+      "text": "4a383cc8e9f28a65"
     },
     "LED-008.a": {
       "tests": {
@@ -2831,7 +2878,7 @@
         "tests/e2e/test_language_browser.py::test_no_english_on_a_dutch_page": "3d273596fcd523d8",
         "tests/integration/web/test_dutch_core_refusals.py::test_link_types_on_a_dutch_related_section": "291fade8dd3392b0",
         "tests/integration/web/test_dutch_core_texts.py::test_dashboard_warnings_read_in_dutch": "126d0b214fe0e3b3",
-        "tests/integration/web/test_dutch_core_texts.py::test_failed_jobs_read_in_dutch_on_the_health_page": "e5b226f4ee55d229",
+        "tests/integration/web/test_dutch_core_texts.py::test_failed_jobs_read_in_dutch_on_the_health_page": "36890acc459136bb",
         "tests/integration/web/test_dutch_core_texts.py::test_health_summaries_and_hints_read_in_dutch": "460b92885d0d4005",
         "tests/integration/web/test_dutch_core_texts.py::test_the_onboarding_interview_asks_in_dutch": "d2d32458f230cded",
         "tests/integration/web/test_dutch_core_texts.py::test_the_write_lease_reads_in_dutch": "0abd10412e4a6d19",

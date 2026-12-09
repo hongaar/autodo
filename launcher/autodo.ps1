@@ -6,7 +6,7 @@
 # that carry its own label. https://autodo.now/install/#windows
 #
 #   autodo install [--channel stable|next] [--port N] [--lan] [--skip-signature-check]
-#   autodo status | logs [-f] | start | stop | open
+#   autodo status | logs [-f] | token | start | stop | open
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
 #
@@ -381,6 +381,15 @@ function Invoke-Status {
     if ($S.lan -eq '1') { Say "lan      published on all addresses (port $($S.port))" }
 }
 
+function Invoke-Token {
+    Read-Settings
+    $token = Get-Token
+    if (-not $token) {
+        Die 'no setup token in the log: autodo is probably set up already, so sign in instead. `autodo logs` shows the whole log.'
+    }
+    Say $token.Substring('setup token: '.Length)
+}
+
 function Invoke-Logs([string[]]$Options) {
     Read-Settings
     $follow = $false
@@ -629,6 +638,7 @@ switch -CaseSensitive ($command) {
     'install' { Invoke-Install $rest }
     'status' { Invoke-Status }
     'logs' { Invoke-Logs $rest }
+    'token' { Invoke-Token }
     'start' { Invoke-Start }
     'stop' { Invoke-Stop }
     'open' { Invoke-Open }

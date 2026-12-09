@@ -237,12 +237,12 @@ The option `--skip-signature-check` on `install` and `upgrade` SHALL skip the ch
 
 ### Requirement: LCH-016 The PowerShell twin behaves as the launcher
 `autodo.ps1` SHALL offer the same commands, options, output and exit codes as the POSIX launcher, and SHALL meet
-LCH-002 to LCH-014. It SHALL drive `wslc` with the differences in LCH-017. It SHALL use only features of
+LCH-002 to LCH-014 and LCH-020. It SHALL drive `wslc` with the differences in LCH-017. It SHALL use only features of
 Windows PowerShell 5.1.
 
 #### Scenario: LCH-016.a Every launcher scenario holds for the twin
 - **GIVEN** a fake `wslc` that behaves as `wslc` 3.0.5 does (LCH-017)
-- **WHEN** the contract tests for the scenarios of LCH-002 to LCH-014 run against `autodo.ps1`
+- **WHEN** the contract tests for the scenarios of LCH-002 to LCH-014 and LCH-020 run against `autodo.ps1`
 - **THEN** each SHALL pass with the expectations of LCH-017 in place of the POSIX runtime's
 
 ### Requirement: LCH-017 Driving `wslc`
@@ -282,3 +282,21 @@ When the instance is already installed (its settings file exists), `install.sh` 
 - **GIVEN** an instance installed by the twin and a leftover `autodo.ps1` in `%LOCALAPPDATA%\autodo\bin` from an earlier install
 - **WHEN** `install.ps1 --channel next` runs again
 - **THEN** it SHALL exit 0, `%LOCALAPPDATA%\autodo\bin\launcher\autodo.ps1` SHALL be byte-identical to the site's `autodo.ps1`, `%LOCALAPPDATA%\autodo\bin` SHALL hold no `.ps1` file, the output SHALL say autodo is already installed and name `autodo upgrade`, `autodo start` and `autodo status`, and `wslc` SHALL record no `pull` and no `run`
+
+### Requirement: LCH-020 Printing the setup token
+`autodo token` SHALL read the container log and print the setup token from its newest `setup token:` line, on a line of its own. When the log has no such line, it SHALL exit non-zero and say there is no setup token because autodo is probably set up already. It SHALL exit non-zero with "not installed, run `autodo install`" when there is no settings file, as the commands of LCH-004 do.
+
+#### Scenario: LCH-020.a Newest setup token
+- **GIVEN** an installed instance whose container log holds `setup token: OLD-TOKEN` and later `setup token: NEW-TOKEN`
+- **WHEN** `autodo token` runs
+- **THEN** it SHALL print `NEW-TOKEN` alone on a line, exit 0, and the runtime SHALL record `logs autodo`
+
+#### Scenario: LCH-020.b No setup token in the log
+- **GIVEN** an installed instance whose container log holds no `setup token:` line
+- **WHEN** `autodo token` runs
+- **THEN** it SHALL exit non-zero, print nothing on standard output, and say there is no setup token and autodo is probably set up already
+
+#### Scenario: LCH-020.c Not installed
+- **GIVEN** no settings file
+- **WHEN** `autodo token` runs
+- **THEN** it SHALL exit non-zero, say the instance is not installed and to run `autodo install`, and record no runtime call

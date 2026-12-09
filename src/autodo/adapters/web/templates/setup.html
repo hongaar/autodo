@@ -3,9 +3,9 @@
 {% block card_heading %}{{ t("setup.heading") }}{% endblock %}
 {% block content %}
 <section class="vstack login setup">
-  {% set autodo_logs %}<code>{{ "autodo logs" }}</code>{% endset %}
+  {% set autodo_token %}<code>{{ "autodo token" }}</code>{% endset %}
   {% set docker_logs %}<code>{{ "docker logs" }}</code>{% endset %}
-  <p class="m-0">{{ t("setup.no_users", command=autodo_logs, alternative=docker_logs) }}</p>
+  <p class="m-0">{{ t("setup.no_users", command=autodo_token, alternative=docker_logs) }}</p>
   <form method="post" action="/setup" class="vstack">
     <label class="field-x"><span class="label-text">{{ t("setup.token") }}</span><input class="input wide" name="token" autocomplete="off" spellcheck="false" required autofocus></label>
     <label class="field-x"><span class="label-text">{{ t("auth.user_name") }}</span><input class="input wide" name="username" autocomplete="username" required></label>

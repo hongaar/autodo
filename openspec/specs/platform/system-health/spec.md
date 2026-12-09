@@ -22,7 +22,7 @@ The `disk-space` check SHALL measure the free space of the filesystem holding `/
 - **THEN** the check SHALL be `OK` and name `/state` with its free space
 
 ### Requirement: HLT-007 Health on the dashboard
-A health page SHALL list every check with its status (`OK`, `WARN` or `FAIL`), summary, fix hint and the time the checks ran, running them afresh. Every logged-in page SHALL show an indicator, linking there, that says `OK` or the counts of warnings and failures in a word, an icon and a colour, from results at most 5 minutes old. Home alone SHALL show an alert when a check fails. The login page SHALL show no health information.
+A health page SHALL list every check with its status (`OK`, `WARN` or `FAIL`), summary, fix hint and the time the checks ran, running them afresh. Every logged-in page SHALL show an indicator, linking there, that says `OK` or the counts of warnings and failures in a word, an icon and a colour, from results at most 5 minutes old. Home alone SHALL show an alert when a check fails that `Needs attention` does not already show (HLT-011). The login page SHALL show no health information.
 
 #### Scenario: HLT-007.a Health page
 - **GIVEN** a logged-in user and one failing and one warning check
@@ -30,7 +30,7 @@ A health page SHALL list every check with its status (`OK`, `WARN` or `FAIL`), s
 - **THEN** it SHALL list every check with its status, summary and hint, and the time the checks ran
 
 #### Scenario: HLT-007.b Indicator and alert on every page
-- **GIVEN** one check warns and one fails
+- **GIVEN** one check warns and the `disk-space` check fails
 - **WHEN** a logged-in user opens any dashboard page
 - **THEN** the page SHALL show an indicator with 1 warning and 1 failure that links to the health page and says it in a word and an icon; Home SHALL also show an alert saying a health check is failing, and other pages SHALL NOT; when every check is `OK` the indicator SHALL say `OK` and no health alert SHALL be shown
 
@@ -75,7 +75,7 @@ The health page SHALL list each mail connection tied to this instance with its s
 - **THEN** the connection SHALL be shown as behind, with the time of its last successful sweep
 
 ### Requirement: HLT-004 Cloud storage and jobs
-The `cloud-storage` check SHALL use the thresholds of STO-005 and STO-012: it SHALL fail when no cloud storage is connected or when no `sync` run succeeded in the last 48 hours. The `jobs` check SHALL warn for each job whose latest run failed, as in JOB-004.
+The `cloud-storage` check SHALL use the thresholds of STO-005 and STO-012: it SHALL fail when no cloud storage is connected or when no `sync` run succeeded in the last 48 hours. The `jobs` check SHALL warn naming each job whose latest run failed, as in JOB-004, and point to the jobs list, which shows each failed job's time and message (HLT-011).
 
 #### Scenario: HLT-004.a Backup not configured or stale
 - **WHEN** no cloud storage is connected, or the last successful `sync` run is more than 48 hours old or missing
@@ -84,8 +84,21 @@ The `cloud-storage` check SHALL use the thresholds of STO-005 and STO-012: it SH
 #### Scenario: HLT-004.c Failed jobs
 - **GIVEN** the latest `mail-sweep` run failed and the latest run of every other job succeeded
 - **WHEN** the checks run
-- **THEN** the `jobs` check SHALL be `WARN`, naming `mail-sweep` with the time and message of its failed run and no other job
+- **THEN** the `jobs` check SHALL be `WARN`, naming `mail-sweep` and no other job and pointing to the jobs list, and its fix SHALL say to start the job again once the cause is fixed
 
 #### Scenario: HLT-004.d All fresh
 - **WHEN** cloud storage is connected, a `sync` run succeeded within 48 hours, and no job's latest run failed
 - **THEN** the `cloud-storage` and `jobs` checks SHALL both be `OK`
+
+### Requirement: HLT-011 Each problem once
+The health page SHALL show each failed job's time and message once, in the jobs list; a job that failed with the same message as a job listed above it SHALL say so instead. The `cloud-storage` check, and the `storage` check when its cloud error is the one the latest `sync` run failed with, SHALL point to the failed sync instead of giving their own fix. Jobs autodo no longer runs SHALL NOT be listed. Long summaries and messages SHALL be shortened, the full text behind a toggle.
+
+#### Scenario: HLT-011.a One failing sync on System status
+- **GIVEN** connected cloud storage whose sign-in has expired, nothing synced yet, and the latest `sync` and `search-embed` runs failed with the expired sign-in message
+- **WHEN** a user opens the health page
+- **THEN** the `cloud-storage` and `storage` checks SHALL point to the failed sync without a fix of their own, the jobs list SHALL show the message once, with `sync`, and SHALL say `search-embed` failed for the same reason, and the jobs list SHALL NOT list `drill`
+
+#### Scenario: HLT-011.b No alert for a failure already listed
+- **GIVEN** connected cloud storage that nothing has been synced to, so the `cloud-storage` check fails, and the latest `sync` run failed
+- **WHEN** a user opens Home
+- **THEN** `Needs attention` SHALL show the failed sync and SHALL NOT show the alert that a health check is failing

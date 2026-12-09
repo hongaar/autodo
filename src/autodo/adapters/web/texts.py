@@ -1137,6 +1137,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "ui.advanced": ("Advanced", "Geavanceerd"),
     "ui.changed": ("{n} changed", "{n} gewijzigd"),
     "ui.technical_details": ("Technical details", "Technische details"),
+    "ui.full_message": ("Show the full message", "Toon het hele bericht"),
     "ui.brand": ("autodo", "autodo"),
     "ui.please_fix.one": ("Please fix this:", "Los dit op:"),
     "ui.please_fix.other": ("Please fix these {n} things:", "Los deze {n} dingen op:"),
@@ -1499,8 +1500,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     "setup.heading": ("Set up autodo", "autodo installeren"),
     "setup.token": ("Setup token", "Setuptoken"),
     "setup.no_users": (
-        "This instance has no users yet. Enter the setup token from the container log and choose the first user's name and password. To see the log, run {command}, or {alternative} with the container's name if you run the container yourself.",
-        "Deze instantie heeft nog geen gebruikers. Voer het setuptoken uit het containerlog in en kies de naam en het wachtwoord van de eerste gebruiker. Het log zie je met {command}, of met {alternative} en de naam van de container als je die zelf draait.",
+        "This instance has no users yet. Enter the setup token and choose the first user's name and password. To print the token, run {command}, or look in the container log with {alternative} and the container's name if you run the container yourself.",
+        "Deze instantie heeft nog geen gebruikers. Voer het setuptoken in en kies de naam en het wachtwoord van de eerste gebruiker. Het token zie je met {command}, of in het containerlog met {alternative} en de naam van de container als je die zelf draait.",
     ),
     "setup.create_user": ("Create user", "Gebruiker maken"),
     "setup.trust_link": ("Trust this instance", "Deze instantie vertrouwen"),
@@ -1509,8 +1510,8 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Je browser waarschuwt voor het certificaat tot je de certificaatautoriteit van deze instantie vertrouwt: zie {link}.",
     ),
     "setup_token.intro": (
-        "Enter the setup token from the container log. To see the log, run {command}, or {alternative} with the container's name if you run the container yourself.",
-        "Voer het setuptoken uit het containerlog in. Het log zie je met {command}, of met {alternative} en de naam van de container als je die zelf draait.",
+        "Enter the setup token. To print it, run {command}, or look in the container log with {alternative} and the container's name if you run the container yourself.",
+        "Voer het setuptoken in. Het token zie je met {command}, of in het containerlog met {alternative} en de naam van de container als je die zelf draait.",
     ),
     # ── setup_user.html ──
     "setup_user.title": ("Set up: first user", "Installeren: eerste gebruiker"),
@@ -1955,6 +1956,10 @@ TEXTS: dict[str, tuple[str, str]] = {
     "health.due_on_demand": ("when there is something to do", "zodra er iets te doen is"),
     "health.due_asap": ("as soon as possible", "zo snel mogelijk"),
     "health.run_now": ("Run now", "Nu uitvoeren"),
+    "health.same_reason": (
+        "Failed for the same reason as {job}.",
+        "Mislukt om dezelfde reden als {job}.",
+    ),
     "health.mailboxes": ("Mailboxes", "Mailboxen"),
     "health.behind": ("Behind", "Achter"),
     "health.mail_meta.one": (
@@ -3131,6 +3136,10 @@ TEXTS: dict[str, tuple[str, str]] = {
     "home.attention": ("Needs attention", "Aandacht nodig"),
     "home.health_failing": ("A system check is failing.", "Een systeemcontrole mislukt."),
     "home.see_status": ("See System status", "Naar Systeemstatus"),
+    "home.same_reason": (
+        "{jobs} failed for the same reason.",
+        "{jobs} mislukte om dezelfde reden.",
+    ),
     "home.nothing_waiting": ("Nothing is waiting for you", "Er wacht niets op jou"),
     "home.waiting": ("Waiting for you", "Wacht op jou"),
     "home.proposals.one": ("{scope}: {n} proposal", "{scope}: {n} voorstel"),
@@ -3182,8 +3191,6 @@ TEXTS: dict[str, tuple[str, str]] = {
         "{n} verzoeken voor “{workload}” moesten de afgelopen 7 dagen wachten: {reason}.",
     ),
     "home.privacy_cost": ("Privacy and cost", "Privacy en kosten"),
-    "home.job_failed": ("{job} failed: {message}.", "{job} mislukt: {message}."),
-    "home.system_status": ("System status", "Systeemstatus"),
     # ── exchange_rates.html ──
     "exchange_rates.title": ("Exchange rates", "Wisselkoersen"),
     "exchange_rates.intro": (
@@ -5144,31 +5151,38 @@ TEXTS: dict[str, tuple[str, str]] = {
         "nothing has been synced yet",
         "er is nog niets gesynchroniseerd",
     ),
-    "msg.health.start_sync": ("start the sync", "start de synchronisatie"),
-    "msg.health.cloud_page": (
-        "start it on the Cloud storage page (/settings/cloud)",
-        "start hem op de pagina Cloudopslag (/settings/cloud)",
+    "msg.health.start_sync": (
+        "start the sync on the Cloud storage page (/settings/cloud)",
+        "start de synchronisatie op de pagina Cloudopslag (/settings/cloud)",
+    ),
+    "msg.health.sign_in_again_page": (
+        "sign in again on the Cloud storage page (/settings/cloud)",
+        "log opnieuw in op de pagina Cloudopslag (/settings/cloud)",
+    ),
+    "msg.health.see_sync": (
+        "the latest sync failed, see Sync to cloud storage under Background jobs",
+        "de laatste synchronisatie is mislukt, zie Synchroniseren met cloudopslag onder Achtergrondtaken",
+    ),
+    "msg.health.see_jobs": (
+        "see Background jobs for what happened",
+        "zie Achtergrondtaken voor wat er gebeurde",
+    ),
+    "msg.health.latest_failed": (
+        "latest run failed: {jobs}",
+        "laatste uitvoering mislukt: {jobs}",
     ),
     "msg.health.sync_old": (
         "the last successful sync was at {at}, {hours} hours ago",
         "de laatste geslaagde synchronisatie was op {at}, {hours} uur geleden",
-    ),
-    "msg.health.check_sync": (
-        "start the sync and check its latest run",
-        "start de synchronisatie en bekijk de laatste uitvoering",
     ),
     "msg.health.last_sync": ("last sync {at}", "laatste synchronisatie {at}"),
     "msg.health.no_job_failed": (
         "no job's latest run failed",
         "bij geen enkele taak is de laatste uitvoering mislukt",
     ),
-    "msg.health.job_failed": (
-        "{job} failed at {at}: {message}",
-        "{job} is mislukt op {at}: {message}",
-    ),
     "msg.health.fix_jobs": (
-        "fix the cause shown, then start {jobs} again",
-        "los de getoonde oorzaak op en start daarna {jobs} opnieuw",
+        "fix the cause shown under Background jobs, then start the job again with Run now",
+        "los de oorzaak op die onder Achtergrondtaken staat en start de taak daarna opnieuw met Nu uitvoeren",
     ),
     "msg.health.no_filesystem": (
         "no filesystem could be measured",

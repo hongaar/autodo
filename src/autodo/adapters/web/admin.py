@@ -21,11 +21,12 @@ from autodo.assistant import NUMBERS, RAISE_TOOL
 from autodo.assistant import ActionRefused as Refused
 from autodo.calendar_feed import FeedRefused
 from autodo.core import auth
+from autodo.core import health as health_rules
 from autodo.core.health import Status
 from autodo.core.vault import Header, group_matches
 from autodo.instance import ActionRefused
 from autodo.ports.assistant import State
-from autodo.ports.jobs import JOBS, JobHistory
+from autodo.ports.jobs import JOBS, RETIRED_JOBS, JobHistory, JobRun, JobStatus
 from autodo.whats_new import bundled_changelog, releases, unseen
 
 AUDIT_PAGE = 50
@@ -42,11 +43,15 @@ class JobRow:
     status: str
     message: str
     next_due: str
+    same_as: str = ""
+    """An earlier listed job that failed with the same message (HLT-011)."""
 
 
 def _job_rows(histories: dict[str, JobHistory], intervals: Mapping[str, timedelta]) -> list[JobRow]:
     rows: list[JobRow] = []
     for job in JOBS:
+        if job in RETIRED_JOBS:
+            continue
         h = histories.get(job, JobHistory(None, None))
         latest = h.latest
         interval = intervals.get(job)
@@ -64,9 +69,21 @@ def _job_rows(histories: dict[str, JobHistory], intervals: Mapping[str, timedelt
                 "" if latest is None else latest.status.value,
                 "" if latest is None else latest.message,
                 due,
+                _same_failure(rows, latest),
             )
         )
     return rows
+
+
+def _same_failure(rows: list[JobRow], latest: JobRun | None) -> str:
+    """The first listed job whose latest run failed with the message ``latest`` failed with."""
+    if latest is None or latest.status is not JobStatus.FAILED:
+        return ""
+    for row in rows:
+        failed = row.status == JobStatus.FAILED.value and not row.same_as
+        if failed and health_rules.same_error(row.message, latest.message):
+            return row.name
+    return ""
 
 
 @dataclass
@@ -112,6 +129,9 @@ def routes(app: FastAPI, web: Web) -> None:
                 bundled_changelog(), instance.last_seen_version(who.user_name), running_version()
             ),
             release_notice=instance.release_check.notice(who.user_name),
+            unlisted_checks=(
+                health_rules.unlisted(who.health.results, who.warnings) if who.health else []
+            ),
         )
 
     @app.post("/whats-new/dismiss")

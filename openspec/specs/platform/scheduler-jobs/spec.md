@@ -31,7 +31,7 @@ Only one run of a given job SHALL execute at a time.
 - **THEN** a `skipped` run SHALL be recorded saying another run is in progress, and nothing else SHALL happen
 
 ### Requirement: JOB-004 Failed jobs are shown on the dashboard
-Home SHALL show a warning for each job whose latest recorded run failed, except a job autodo no longer runs (`drill`), with the job name, the time and the message, linking to the page where it can be fixed: the job's settings page when it has one, else the job on the health page. The health indicator on every dashboard page SHALL count failed jobs; pages other than Home SHALL NOT repeat the warnings.
+Home SHALL show a warning for each job whose latest recorded run failed, except a job autodo no longer runs (`drill`), with the job name, the time and the message, linking to the page where it can be fixed: the job's settings page when it has one, else the job on the health page. Several jobs that failed for the same reason SHALL be one warning (JOB-006). The health indicator on every dashboard page SHALL count failed jobs; pages other than Home SHALL NOT repeat the warnings.
 
 #### Scenario: JOB-004.a Failed job warning
 - **GIVEN** the latest `ingest` run failed and the latest `sync` run succeeded
@@ -55,3 +55,11 @@ A logged-in user SHALL be able to start any job from the health page. The page S
 - **GIVEN** a logged-in user `alex` and connected cloud storage
 - **WHEN** `alex` starts `sync` from the health page
 - **THEN** a `sync` run SHALL start, its record SHALL carry actor `job:sync` and name `alex` as the user who started it, the page SHALL show it as running and then with its outcome, and the next scheduled run SHALL be counted from this run's start
+
+### Requirement: JOB-006 One problem, one warning
+Jobs whose latest runs failed with the same message SHALL be one warning on Home, for `sync` when it is one of them, naming the other jobs as failed for the same reason. A failed `sync` warning SHALL replace the warning that nothing has been synced yet or that the last sync is too old (STO-012). A message longer than one short line SHALL be shortened, with the full text behind a toggle.
+
+#### Scenario: JOB-006.a One failing sync is one warning
+- **GIVEN** connected cloud storage that nothing has been synced to, and the latest `sync` and `search-embed` runs failed with the same message of more than 200 characters
+- **WHEN** a user opens Home
+- **THEN** `Needs attention` SHALL show one warning, naming `sync` with a shortened message and `search-embed` as failed for the same reason, with the full message behind a toggle, and SHALL NOT show a warning that nothing has been synced yet
