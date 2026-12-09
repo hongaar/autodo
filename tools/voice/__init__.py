@@ -11,6 +11,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = ROOT / "frontend" / "src"
@@ -90,14 +91,17 @@ def is_label(text: str) -> bool:
 
 def load(path: Path) -> tuple[dict[str, str] | None, list[Problem]]:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data: object = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         return None, [Problem(path, "-", f"not readable as JSON ({error})")]
-    if not isinstance(data, dict) or not all(
-        isinstance(k, str) and isinstance(v, str) for k, v in data.items()
-    ):
+    if not isinstance(data, dict):
         return None, [Problem(path, "-", "not a flat map of keys to strings")]
-    return data, []
+    texts: dict[str, str] = {}
+    for key, text in cast("dict[object, object]", data).items():
+        if not isinstance(key, str) or not isinstance(text, str):
+            return None, [Problem(path, "-", "not a flat map of keys to strings")]
+        texts[key] = text
+    return texts, []
 
 
 def text_problems(
