@@ -49,6 +49,17 @@ RAISE_TOOL = "autonomy.raise"
 REASON_REQUIRED = "reason required"
 NEEDS_APPROVAL = "this tool needs an approval for each action, so it stays at suggest or off"
 ALREADY_APPLIED = "already applied"
+ACTION_IS: dict[State, str] = {
+    State.PROPOSED: "this action is proposed",
+    State.APPROVED: "this action is approved",
+    State.APPLIED: "this action is applied",
+    State.FAILED: "this action is failed",
+    State.REJECTED: "this action is rejected",
+    State.UNDONE: "this action is undone",
+    State.STALE: "this action is stale",
+}
+"""Why an action can't be decided or undone, one sentence per state, so each has its own Dutch
+text (#157)."""
 OFF = "off"
 AGREE, DISAGREE = "agree", "disagree"
 
@@ -386,7 +397,7 @@ class AssistantService:
     def _not_open(action: Action) -> str:
         if action.state in (State.APPLIED, State.APPROVED, State.UNDONE):
             return ALREADY_APPLIED
-        return f"this action is {action.state.value}"
+        return ACTION_IS[action.state]
 
     def stale_reason(self, action: Action) -> str | None:
         tool = self.tools.get(action.tool)
@@ -457,7 +468,7 @@ class AssistantService:
         if not tool.undoable or tool.inverse is None:
             raise ActionRefused(f"{tool.name} cannot be undone")
         if action.state is not State.APPLIED:
-            raise ActionRefused(f"this action is {action.state.value}")
+            raise ActionRefused(ACTION_IS[action.state])
         actor = f"user:{by}"
         at = self._at(actor)
         error: str | None = None
@@ -476,7 +487,7 @@ class AssistantService:
             else:
                 savepoint.commit()
                 if not session.mark_undone(action_id, at):
-                    raise ActionRefused(f"this action is {self.action(action_id).state.value}")
+                    raise ActionRefused(ACTION_IS[self.action(action_id).state])
                 session.add_event(at, "action", f"{by} undid action {action_id}", str(action_id))
                 self._learn(session, action, Outcome.UNDONE, by, at)
         if error is not None:

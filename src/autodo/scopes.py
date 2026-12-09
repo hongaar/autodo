@@ -73,6 +73,17 @@ WORKLOADS: tuple[Workload, ...] = (
 )
 
 
+NOT_EMPTY: dict[tuple[str, str], str] = {
+    ("one", "one"): "{name} has 1 child scope and 1 item; move or remove them first",
+    ("one", "other"): "{name} has 1 child scope and {items} items; move or remove them first",
+    ("other", "one"): "{name} has {children} child scopes and 1 item; move or remove them first",
+    ("other", "other"): (
+        "{name} has {children} child scopes and {items} items; move or remove them first"
+    ),
+}
+"""Why a scope can't be removed, one sentence per form, so each has its own Dutch text (#157)."""
+
+
 class ActionRefused(Exception):
     """A user action that may not be done. The message is user-facing."""
 
@@ -206,9 +217,9 @@ class ScopeService:
         with self._session() as session:
             items = session.count_items(scope_id)
         if children or items:
+            form = ("one" if children == 1 else "other", "one" if items == 1 else "other")
             raise ActionRefused(
-                f"{old.name} has {children} child scope{'s' if children != 1 else ''} and "
-                f"{items} item{'s' if items != 1 else ''}; move or remove them first"
+                NOT_EMPTY[form].format(name=old.name, children=children, items=items)
             )
         at = self._at(f"user:{by}")
         with self._session() as session:

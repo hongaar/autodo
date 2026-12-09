@@ -5,18 +5,18 @@
   <h2 class="section-title">{{ t("links.related") }}</h2>
   {% if not p.outgoing and not p.incoming %}<p class="muted m-0">{{ t("links.none") }}</p>{% endif %}
   {% for type, rows in p.outgoing.items() %}
-  <h3 class="link-type m-0 text-sm font-semibold" data-user-text>{{ type|replace("_", " ")|capitalize }}</h3>
+  <h3 class="link-type m-0 text-sm font-semibold">{{ link_label(type) }}</h3>
   <ul class="outgoing m-0 list-none p-0" data-type="{{ type }}">{% for r in rows %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow"><a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ r.other_scope }}</span></span>
     {{ remove(r) }}</li>{% endfor %}</ul>
   {% endfor %}
   {% for type, rows in p.incoming.items() %}
-  <h3 class="link-type m-0 text-sm font-semibold" data-user-text>{{ t("links.incoming", type=type|replace("_", " ")|capitalize) }}</h3>
+  <h3 class="link-type m-0 text-sm font-semibold">{{ link_label(type, True) }}</h3>
   <ul class="incoming m-0 list-none p-0" data-type="{{ type }}">{% for r in rows %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow"><a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ r.other_scope }}</span></span>
     {{ remove(r) }}</li>{% endfor %}</ul>
   {% endfor %}
   {% if p.proposed %}
   <h3 class="m-0 text-sm font-semibold">{{ t("links.suggested") }}</h3>
-  <ul class="proposed-links m-0 list-none p-0">{% for r in p.proposed %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow">{{ r.link.type|replace("_", " ")|capitalize }}: <a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ t("links.scope_sure", scope=r.other_scope, ratio=number(ratio(r.link.confidence_pm))) }}</span></span>
+  <ul class="proposed-links m-0 list-none p-0">{% for r in p.proposed %}<li class="link-row list-row-x" data-link="{{ r.link.id }}"><span class="grow">{{ link_label(r.link.type) }}: <a href="{{ href(r) }}">{{ r.other_title }}</a> <span class="muted text-sm">{{ t("links.scope_sure", scope=r.other_scope, ratio=number(ratio(r.link.confidence_pm))) }}</span></span>
     <form method="post" action="/links/{{ r.link.id }}/confirm" class="inline"><input type="hidden" name="back_to" value="{{ here }}"><button type="submit" class="btn btn-primary btn-sm">{{ t("links.confirm") }}</button></form>
     {{ remove(r) }}</li>{% endfor %}</ul>
   {% endif %}

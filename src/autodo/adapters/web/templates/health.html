@@ -14,11 +14,11 @@
       <span class="check-status w-32 shrink-0 self-start pt-0.5">{{ ui.status(result.status.value, {"ok": t("health.status_ok"), "warn": t("health.status_warn"), "fail": t("health.status_fail")}.get(result.status.value, result.status.label)) }}</span>
       <div class="row-main">
         <span class="row-title">{{ check_label(result.name) }}</span>
-        {% for line in lines(result.summary) %}<span class="check-line">{{ line }}</span>{% endfor %}
+        {% for line in lines(result.summary) %}<span class="check-line" data-check-line>{{ line }}</span>{% endfor %}
         {% if result.status != Status.OK and result.hint %}
         <div class="fix mt-1.5 rounded-field bg-base-200 px-3 py-2">
           <span class="font-semibold">{{ t("health.how_to_fix") }}</span>
-          <ul class="m-0 list-disc pl-5">{% for line in lines(result.hint) if "health page" not in line %}<li>{{ line }}</li>{% endfor %}</ul>
+          <ul class="m-0 list-disc pl-5">{% for line in lines(result.hint) %}<li data-check-hint>{{ line }}</li>{% endfor %}</ul>
         </div>
         {% endif %}
         {{ ui.tech([(t("health.check"), result.name), (t("health.as_recorded"), result.summary)] + ([(t("health.hint"), result.hint)] if result.hint else [])) }}
