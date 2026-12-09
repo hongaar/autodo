@@ -26,8 +26,9 @@ one starts. Do not build ahead: a later screen often changes because of feedback
   realistic sample data. That is fine for a prototype.
 - Synthetic data only, the same cast everywhere: Alex; areas Household and Business; De Kleine Beer
   (daycare), Bakker Dakwerken, Studio Vos, Tandartspraktijk Linde, Garage Smit, Eneco; today is Wed 9 Dec 2026.
-- A wide-screen version of a screen is a second artboard (1280 wide, `"expand": "fill"`) made after the phone
-  version is approved.
+- Every screen gets a wide version right after its phone version is approved: a second artboard (1280 wide,
+  `"expand": "fill"`), placed to the right of it. Copy the rail and two-column shell from
+  `TodayWide.dc.html`. The logic class is duplicated between the phone and wide artboards; change both.
 - After each approved screen: update the checklist on #177. If feedback changes a rule, change
   `guidelines.md` in the same commit, so the guidelines stay true.
 
@@ -35,7 +36,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 | # | Screen | What it must show and let you do |
 |---|---|---|
 | 1 | **Today** (built) | Five states through the `situation` tweak; area chips recolour the paper and filter cards; a card opens a sheet; done, answered and "Tomorrow" leave a stamped line with Undo; "and 2 more" |
-| 2 | **A card, opened** (built, inside the Today artboard so done and undo carry back) | Full screen, not a sheet. Where to do it with steps, a go-there button or copyable details; where it came from; what was read; "This isn't for me"; done and Tomorrow in the bar |
+| 2 | **A card, opened** (built, inside the Today artboard so done and undo carry back) | Two sizes: a short bottom sheet for simple ones (car, school form, mailbox), full screen for the rest. Where to do it with steps, a go-there button or copyable details; where it came from; what was read; "This isn't for me"; done and Tomorrow in the bar |
 | 3 | **The receipt** | Opened from Put away. Grouped by day, one sentence per line, "Put it back" on each, lines that cannot be undone say so. Filter by Mail, Papers, Money |
 | 4 | **Mail** | Search at the top. Folder tabs: Needs you, For reading, Put away. Rows are sender, one-line summary, date. A mail opened shows autodo's summary first, then the mail, then where it was filed and why. No compose, no send |
 | 5 | **Papers** | Search, then folders by kind and year. A paper opened shows the picture or PDF, the facts read from it (amount, date, who), and what it is linked to. A drop zone to add one |
@@ -45,7 +46,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 | 9 | **Settings, easy view** | About a dozen sentences with the control inside the sentence; a link to All settings |
 | 10 | **Settings, full view** | Search, table of every setting, changed mark, "changed only" filter, reset per row, right control per type, a refusal shown next to a wrong value. "Edit as text" with a line marked wrong and the reason; Save is disabled until it is valid |
 | 11 | **First run** | Name and language, connect a mailbox, pick where files live, choose the trust level, first report. Four or five steps, one question per screen, the look at full strength |
-| 12 | **Wide screens** | Today, Mail and Settings (full view) at 1280 |
+| 12 | **Today, wide** (built) | Left rail, find-or-ask on top, report left, outlook and put away right; an opened card takes the right pane |
 
 ### Open questions to settle while prototyping
 Ask each one when its screen comes up, not before.

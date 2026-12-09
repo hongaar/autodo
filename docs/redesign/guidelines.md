@@ -50,7 +50,17 @@ its own paper colour (section 4), so you can see which one you are in without re
    the receipt (section 5).
 
 ### A card, opened
-Opening a card fills the screen; it is not a pop-up. Top to bottom:
+A card opens in one of two sizes, chosen by how much there is to show.
+
+- **Short (a bottom sheet):** when there is one place to go, nothing to copy and nothing to read first. It
+  shows the title, the steps under "Where to do it", the go-there button, the done button and "Tomorrow".
+  "All details" turns it into the full one.
+- **Full (the whole screen):** when there are details to copy (payment details, a drafted text), a document
+  to check, or autodo's read of it matters for the decision.
+
+On a wide screen there is one size: the card opens in the right-hand pane next to the report.
+
+The full card, top to bottom:
 1. Title and autodo's short read of it ("only the dates changed").
 2. **Where to do it.** Numbered steps in sentences, and whatever gets you there fastest: a button that opens
    the portal, site or file; or the payment details or drafted text, each with Copy. autodo never does the
@@ -179,9 +189,11 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 ### Layout
 - Phone first. One column, 20px gutters, the bottom bar holds Mail, Papers, Money and the find-or-ask field.
   Today is where the app opens and where the wordmark leads.
-- On a wide screen the report stays a single readable column (max 640px) on the paper. Mail, Papers and Money
-  use the extra width for a list next to the open item. The bottom bar becomes a left rail with the same
-  four entries.
+- On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, the areas with their paper
+  colour, and Back office and your name at the bottom. Find-or-ask sits at the top of the content. Today is
+  two columns: the state headline and the cards on the left; on the right the outlook and put away, which
+  make room for a card when one is opened.
+- Mail, Papers and Money use the same two columns: the list on the left, the open item on the right.
 
 ## 5. The receipt
 "Put away" opens the receipt: everything autodo did, newest first, grouped by day, in sentences ("Filed the
