@@ -226,6 +226,7 @@ class SqliteSession(
 
     def remove_user(self, name: str) -> None:
         self.c.execute(delete(t.calendar_feed).where(t.calendar_feed.c.user_name == name))
+        self.c.execute(delete(t.user_setting).where(t.user_setting.c.user_name == name))
         self.c.execute(delete(t.app_user).where(t.app_user.c.name == name))
 
     def set_theme(self, name: str, theme: str | None, by: Attribution) -> None:
@@ -304,6 +305,37 @@ class SqliteSession(
         done = self.c.execute(update(t.setting).where(t.setting.c.key == key).values(**values))
         if done.rowcount == 0:
             self.c.execute(t.setting.insert().values(key=key, **values))
+
+    def delete_setting(self, key: str) -> None:
+        self.c.execute(delete(t.setting).where(t.setting.c.key == key))
+
+    # ── a user's own settings (SET-005) ─────────────────────────────────────
+    def get_user_setting(self, user: str, key: str) -> str | None:
+        value = self.c.execute(
+            select(t.user_setting.c.value).where(
+                t.user_setting.c.user_name == user, t.user_setting.c.key == key
+            )
+        ).scalar_one_or_none()
+        return None if value is None else str(value)
+
+    def set_user_setting(self, user: str, key: str, value: str, by: Attribution) -> None:
+        mine = (t.user_setting.c.user_name == user, t.user_setting.c.key == key)
+        values = {
+            "value": value,
+            "updated_at": _ts(by.at),
+            "updated_by": by.actor,
+            "instance_id": by.instance_id,
+        }
+        done = self.c.execute(update(t.user_setting).where(*mine).values(**values))
+        if done.rowcount == 0:
+            self.c.execute(t.user_setting.insert().values(user_name=user, key=key, **values))
+
+    def delete_user_setting(self, user: str, key: str) -> None:
+        self.c.execute(
+            delete(t.user_setting).where(
+                t.user_setting.c.user_name == user, t.user_setting.c.key == key
+            )
+        )
 
     # ── job runs ────────────────────────────────────────────────────────────
     def start_job_run(

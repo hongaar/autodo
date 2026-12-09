@@ -21,6 +21,7 @@ KIND_LABELS = {
     EntryKind.MAIL.value: L("search.kind.mail"),
     EntryKind.EPISODE.value: L("search.kind.episode"),
     EntryKind.CONVERSATION.value: L("search.kind.conversation"),
+    EntryKind.TRANSACTION.value: L("search.kind.transaction"),
 }
 MEANING_REASONS = {
     "no model for it is set up": L("search.meaning.no_model"),

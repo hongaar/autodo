@@ -26,6 +26,8 @@ from fastapi.responses import (
 from autodo.adapters.web.app import LoginRequired, Web
 
 PREFIX = "/next"
+OPEN = ("login", "recovery")
+"""Pages of the new app that need no session (CFG-021); ``setup`` only while unclaimed (CFG-020)."""
 ROOT_TAG = re.compile(r"<html[^>]*>", re.IGNORECASE)
 NOT_BUILT = (
     "The new app is not built. Run `npm run build` in frontend/."  # text-ok: a note for developers
@@ -71,9 +73,16 @@ def routes(app: FastAPI, web: Web, built: Path) -> None:
             if path.startswith("assets/"):
                 response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
             return response
+        page_name = path.strip("/")
+        if page_name == "setup":
+            if instance.claimed():
+                return PlainTextResponse("Not Found", status_code=404)
+            return HTMLResponse(entry_page(index, instance.language(), None))
+        if page_name in OPEN:
+            return HTMLResponse(entry_page(index, instance.language(), None))
         try:
             viewer = web.viewer(request)
         except LoginRequired:
             where = quote(f"{PREFIX}/{path}", safe="/")
-            return RedirectResponse(f"/login?next={where}", status_code=303)
+            return RedirectResponse(f"{PREFIX}/login?next={where}", status_code=303)
         return HTMLResponse(entry_page(index, instance.language(), viewer.theme))

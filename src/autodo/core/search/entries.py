@@ -13,6 +13,7 @@ from autodo.core.ledger.money import MoneyRejected, to_text
 from autodo.core.search.query import amount_term, date_term
 from autodo.ports.archive import Document
 from autodo.ports.assistant import ChatMessage, Conversation, Subject
+from autodo.ports.ledger import Transaction
 from autodo.ports.mail import MailRecord
 from autodo.ports.scopes import SUBJECT_ANCHOR, Episode, Fact, Rule
 from autodo.ports.search import EntryKind, SearchEntry
@@ -224,4 +225,24 @@ def conversation_entry(conversation: Conversation, messages: list[ChatMessage]) 
         terms=(date_term(day),),
         on_date=day,
         user=conversation.user,
+    )
+
+
+def transaction_entry(tx: Transaction) -> SearchEntry:
+    """A payment: who, what it says, its amount and its day (SRH-013).
+
+    Its title is the counterparty, or the description when there is none; the amount is searched
+    as a term without its sign, so ``142,10`` finds a payment of -142.10.
+    """
+    title = tx.counterparty or tx.description or "Payment"
+    amount = abs(tx.amount_minor)
+    return _entry(
+        tx.item_id,
+        EntryKind.TRANSACTION,
+        tx.scope_id,
+        title,
+        " ".join(p for p in (tx.counterparty or "", _amount_text(amount, tx.currency)) if p),
+        tx.description,
+        (amount_term(amount), date_term(tx.booked)),
+        tx.booked,
     )

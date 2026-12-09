@@ -6,6 +6,9 @@ calls. Core runs them, so every provider the gateway supports can chat.
 
 from __future__ import annotations
 
+import re
+from typing import Any, cast
+
 from autodo.core.llm.workloads import (
     Mode,
     Policy,
@@ -19,6 +22,8 @@ MAX_REQUESTS = 4
 STOPPED = "The assistant stopped here: it reached the limit of 4 requests for one message."
 MAX_MESSAGE = 4000
 SUBJECTS_HEADING = "Subjects you know (name, kind, area, id):"
+SUBJECT_ID = re.compile(r"\bsubject (\d+)\)")
+"""How the context names a subject's id (``- Eneco (supplier, Household, subject 7)``)."""
 
 CHAT_RESPOND = Workload(
     name="chat.respond",
@@ -36,7 +41,11 @@ CHAT_RESPOND = Workload(
         "and find others with subject.find. Names may appear as placeholders such as [CAR_1]: "
         "use them as the names they stand for. "
         "Write the reply in plain, everyday language for someone who is not technical: refer "
-        "to things by their names, and never mention tool names, ids or placeholders."
+        "to things by their names, and never mention tool names, ids or placeholders. "
+        "When what you can see does not answer the question, say so plainly in reply and set "
+        "known to false, rather than guess. "
+        "List in sources the ids of the items from the context or the tool results that your "
+        "reply is based on."
     ),
     input_schema={
         "type": "object",
@@ -66,6 +75,8 @@ CHAT_RESPOND = Workload(
                     "required": ["tool", "input"],
                 },
             },
+            "known": {"type": "boolean"},
+            "sources": {"type": "array", "items": {"type": "integer"}, "maxItems": 20},
         },
         ["reply", "tool_calls"],
     ),
@@ -79,3 +90,35 @@ CHAT_RESPOND = Workload(
     eval_fields=("tool_calls",),
     writes_for_people=True,
 )
+
+
+def seen_ids(context: str, results: list[dict[str, Any]]) -> set[int]:
+    """The item ids an answer saw: the subjects in its context and every ``id`` in its tool
+    results (CHT-018, design D3)."""
+    found = {int(m) for m in SUBJECT_ID.findall(context)}
+
+    def walk(value: object) -> None:
+        if isinstance(value, dict):
+            for key, inner in cast("dict[str, object]", value).items():
+                if key == "id" and isinstance(inner, int) and not isinstance(inner, bool):
+                    found.add(inner)
+                else:
+                    walk(inner)
+        elif isinstance(value, list):
+            for inner in cast("list[object]", value):
+                walk(inner)
+
+    walk(results)
+    return found
+
+
+def checked_sources(named: object, seen: set[int]) -> list[int]:
+    """The ids an answer named that it saw, in its order, each once (CHT-018)."""
+    if not isinstance(named, list):
+        return []
+    found: list[int] = []
+    for value in cast("list[object]", named):
+        known = isinstance(value, int) and not isinstance(value, bool) and value in seen
+        if known and value not in found:
+            found.append(cast("int", value))
+    return found
