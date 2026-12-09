@@ -33,8 +33,10 @@ The installer checks the platform and the runtime, verifies the `autodo` launche
 `~/.local/bin`, and runs `autodo install` (spec `platform/launcher`). That pulls the image by the digest in
 `releases.json`, creates the `autodo-state` volume, starts container `autodo` with `--restart unless-stopped`, and
 prints the URL and the setup token. Options: `--channel stable|next`, `--port N`, `--lan` (publish beyond this
-computer, see section 6). There is no folder to mount: autodo keeps its data in the volume, and you connect
-cloud storage in the app ([cloud-storage.md](cloud-storage.md)). The launcher keeps the options in
+computer, see section 6), `--papers DIR` (a folder on this computer for a readable copy of your papers, mounted at
+`/papers`). autodo keeps its data in the volume, and you connect cloud storage in the app
+([cloud-storage.md](cloud-storage.md)). The papers folder is the one host folder the launcher ever mounts: autodo
+writes a plain, unencrypted copy of every paper there once you turn the copy on in the app, and never reads from it. The launcher keeps the options in
 `~/.config/autodo/autodo.env`, so an upgrade recreates the container with the same flags.
 
 | Command | What it does |
@@ -45,6 +47,7 @@ cloud storage in the app ([cloud-storage.md](cloud-storage.md)). The launcher ke
 | `autodo upgrade --check` | is there a newer version on my channel, and what's new |
 | `autodo upgrade` | pulls the new image, stops autodo, copies `autodo-state` to `autodo-state-pre-<old version>` (the two newest copies are kept), starts the new version and waits until it is healthy. If it isn't, it restores the copy and the old version on its own |
 | `autodo rollback` | back to the version before the last upgrade, with the state copied before it |
+| `autodo papers DIR`, `autodo papers --none` | mounts DIR as the papers folder, or stops mounting it, by recreating the container from the same image with the same flags; your data volume is not touched |
 | `autodo uninstall` | removes the container, the images, the settings and the launcher; keeps your data volume |
 | `autodo uninstall --purge` | also deletes the data, after you type the instance name. Only the cloud copy and the recovery key restore the data |
 | `autodo self-update` | replaces the launcher with the one on autodo.now, checked against `SHA256SUMS` |

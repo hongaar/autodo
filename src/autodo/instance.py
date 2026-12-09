@@ -38,6 +38,8 @@ from autodo.core.scheduler import (
     INBOX_INTERVAL,
     INBOX_JOB,
     INTERVALS,
+    PAPER_COPY_INTERVAL,
+    PAPER_COPY_JOB,
     RELEASE_INTERVAL,
     RELEASE_JOB,
     SEARCH_EMBED_INTERVAL,
@@ -69,6 +71,7 @@ if TYPE_CHECKING:
     from autodo.llm import LlmService
     from autodo.mail import MailService
     from autodo.net_worth import NetWorthService
+    from autodo.paper_copy import PaperCopyService
     from autodo.ports.fx_rates import RateSource
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
@@ -178,6 +181,9 @@ class Options:
     """Fetches exchange rates; ``None`` means the ECB data API (FX-002)."""
     ocr_engine: OcrEngine | None = None
     """Reads scans and photos; ``None`` means OCRmyPDF and Tesseract (ADR 0015)."""
+    papers_dir: Path | None = None
+    """Where the folder on this computer for the readable copy of the papers is; ``None`` means
+    ``/papers``, mounted by the launcher (ARC-014, LCH-022)."""
     release_feed: ReleaseFeed | None = None
     """Lists the newest releases; ``None`` means ``releases.json`` on autodo.now (REL-018)."""
     """Reads the text of filed files; ``None`` means PDFs with ``pypdf`` (documents/archive)."""
@@ -624,6 +630,14 @@ class Instance:
         return InboxService(self)
 
     @service
+    def paper_copy(self) -> PaperCopyService:
+        from autodo.adapters.storage.papers_dir import PapersDir
+        from autodo.paper_copy import PaperCopyService
+
+        folder = self.options.papers_dir
+        return PaperCopyService(self, PapersDir(folder) if folder is not None else None)
+
+    @service
     def net_worth(self) -> NetWorthService:
         from autodo.net_worth import NetWorthService
 
@@ -716,6 +730,8 @@ class Instance:
             intervals[SWEEP_JOB] = timedelta(minutes=self.mail.interval())
         if self.unlocked and self.inbox.sweeps():
             intervals[INBOX_JOB] = INBOX_INTERVAL
+        if self.unlocked and self.paper_copy.place() == "this_computer":
+            intervals[PAPER_COPY_JOB] = PAPER_COPY_INTERVAL
         if self.unlocked and self.fx_rates.enabled():
             intervals[FX_JOB] = FX_INTERVAL
         if self.unlocked and self.search.embeds():
@@ -757,6 +773,17 @@ class Instance:
 
             def work() -> str:
                 return self.inbox.sweep(interrupted)
+
+        elif job == PAPER_COPY_JOB:
+            work = self.paper_copy.update
+        elif job == "sync":
+            synced = self.cloud.work(job, interrupted)
+
+            def work() -> str:
+                done = synced()
+                if self.holds_lease() and self.paper_copy.place() == "drive":
+                    return f"{done}; {self.paper_copy.update()}"
+                return done
 
         else:
             work = self.cloud.work(job, interrupted)

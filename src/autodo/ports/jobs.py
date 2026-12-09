@@ -17,6 +17,7 @@ JOBS = (
     "release-check",
     "search-reindex",
     "search-embed",
+    "paper-copy",
 )
 
 RETIRED_JOBS = frozenset({"drill", "restore-drill"})

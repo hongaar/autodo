@@ -5,7 +5,8 @@
 # (wslc). It only drives wslc, keeps one settings file, and acts only on containers and volumes
 # that carry its own label. https://autodo.now/install/#windows
 #
-#   autodo install [--channel stable|next] [--port N] [--lan] [--skip-signature-check]
+#   autodo install [--channel stable|next] [--port N] [--lan] [--papers DIR] [--skip-signature-check]
+#   autodo papers DIR | --none   keep the readable copy of the papers in DIR, or stop mounting it
 #   autodo status | logs [-f] | token | start | stop | open
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
@@ -78,7 +79,7 @@ $HealthTimeout = [int]$HealthTimeout
 
 # -- settings (LCH-010): parsed key by key, never run -------------------------
 $S = [ordered]@{
-    runtime = ''; channel = 'stable'; port = '8443'; lan = '0'; image = ''
+    runtime = ''; channel = 'stable'; port = '8443'; lan = '0'; papers = ''; image = ''
     version = ''; digest = ''; previous_version = ''; previous_digest = ''
 }
 
@@ -256,6 +257,10 @@ function Start-Container([string]$Ref) {
     # address (CTR-005.c).
     $runArgs = @('run', '-d', '--name', $Instance, '--label', "$Label=$Instance", '--restart', 'always',
         '-p', $publish, '-e', 'AUTODO_RUNTIME=wslc', '-v', "${State}:/state")
+    if ($S.papers) {
+        # The one host folder (LCH-022, P14): the readable copy of the papers.
+        $runArgs += @('-v', "$($S.papers):/papers", '-e', "AUTODO_PAPERS_HOST_PATH=$($S.papers)")
+    }
     $runArgs += $Ref
     $null = Invoke-Rt @runArgs
     if ($LASTEXITCODE -ne 0) { Die "could not start the $Instance container from $Ref" }
@@ -271,6 +276,13 @@ function Wait-Healthy {
         Start-Sleep -Seconds 1
         $waited += 1
     }
+}
+
+function Resolve-PapersFolder([string]$Folder) {
+    if (-not $Folder -or -not (Test-Path -LiteralPath $Folder -PathType Container)) {
+        Die "the folder $Folder does not exist; make it first, then run this again"
+    }
+    return (Resolve-Path -LiteralPath $Folder).ProviderPath
 }
 
 function Remove-Container { if (Test-Container) { $null = Invoke-Rt remove -f $Instance } }
@@ -318,12 +330,13 @@ function Show-LastLogs {
 
 # -- commands -----------------------------------------------------------------
 function Invoke-Install([string[]]$Options) {
-    $channel = 'stable'; $port = '8443'; $lan = '0'; $skip = $false
+    $channel = 'stable'; $port = '8443'; $lan = '0'; $skip = $false; $papers = ''
     for ($i = 0; $i -lt $Options.Count; $i++) {
         switch -CaseSensitive ($Options[$i]) {
             '--channel' { if ($i + 1 -ge $Options.Count) { Die '--channel needs stable or next' }; $i++; $channel = $Options[$i] }
             '--port' { if ($i + 1 -ge $Options.Count) { Die '--port needs a number' }; $i++; $port = $Options[$i] }
             '--lan' { $lan = '1' }
+            '--papers' { if ($i + 1 -ge $Options.Count) { Die '--papers needs a folder' }; $i++; $papers = Resolve-PapersFolder $Options[$i] }
             '--backup' { Die '--backup is gone: autodo keeps its data in its volume, and you connect cloud storage in the app (Settings, Cloud storage)' }
             '--skip-signature-check' { $skip = $true }
             default { Die "unknown option for install: $($Options[$i])" }
@@ -350,7 +363,7 @@ function Invoke-Install([string[]]$Options) {
     if ($LASTEXITCODE -ne 0) { Die "could not pull $ref; nothing was installed" }
     if (-not (Test-Volume $State)) { New-Volume $State }
 
-    $S.runtime = $Runtime; $S.channel = $channel; $S.port = $port; $S.lan = $lan
+    $S.runtime = $Runtime; $S.channel = $channel; $S.port = $port; $S.lan = $lan; $S.papers = $papers
     $S.image = $N.image; $S.version = $N.version; $S.digest = $N.digest
     Start-Container $ref
     Save-Settings
@@ -400,6 +413,27 @@ function Invoke-Logs([string[]]$Options) {
     $ErrorActionPreference = 'Continue'
     if ($follow) { & $Runtime logs -f $Instance } else { & $Runtime logs $Instance }
     Exit-Launcher $LASTEXITCODE
+}
+
+# LCH-022: mount a folder for the readable copy of the papers, or stop mounting it, by recreating
+# the container from the same digest with the saved flags. The state volume is not touched.
+function Invoke-Papers([string[]]$Options) {
+    if ($Options.Count -ne 1) { Die 'use `autodo papers DIR` or `autodo papers --none`' }
+    $folder = ''
+    if ($Options[0] -cne '--none') { $folder = Resolve-PapersFolder $Options[0] }
+    Read-Settings
+    Find-Runtime
+    Assert-OwnContainer
+    $S.papers = $folder
+    Remove-Container
+    Start-Container "$($S.image)@$($S.digest)"
+    Save-Settings
+    if (-not (Wait-Healthy)) { Die "autodo did not become healthy within $HealthTimeout seconds; see ``autodo logs``" }
+    if ($folder) {
+        Say "autodo keeps a readable copy of the papers in $folder once you turn it on in the app."
+    } else {
+        Say 'autodo no longer has a papers folder on this computer. Files it wrote there are left as they are.'
+    }
 }
 
 function Invoke-Start {
@@ -644,6 +678,7 @@ switch -CaseSensitive ($command) {
     'open' { Invoke-Open }
     'upgrade' { Invoke-Upgrade $rest }
     'rollback' { Invoke-Rollback }
+    'papers' { Invoke-Papers $rest }
     'uninstall' { Invoke-Uninstall $rest }
     'self-update' { Invoke-SelfUpdate }
     { $_ -in @('help', '-h', '--help') } { Show-Usage }
