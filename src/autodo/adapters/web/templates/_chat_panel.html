@@ -9,7 +9,7 @@
       <p class="m-0 font-medium">{% if scope_name %}{{ t("chat.ask_about", scope=scope_name) }}{% else %}{{ t("chat.choose_to_start") }}{% endif %}</p>
       <div class="chat-suggestions">
         {% for s in suggestions %}<button type="button" class="btn btn-sm chat-suggestion" data-chat-suggest="{{ s }}">{{ s }}</button>{% endfor %}
-        {% if interview %}<form method="post" action="/scopes/{{ scope_id }}/onboarding" data-chat-open-form><button type="submit" class="btn btn-sm chat-suggestion">{{ ui.icon("sparkles") }}{{ t("chat.start_interview") }}</button></form>{% endif %}
+        {% if interview %}<form method="post" action="/areas/{{ scope_id }}/onboarding" data-chat-open-form><button type="submit" class="btn btn-sm chat-suggestion">{{ ui.icon("sparkles") }}{{ t("chat.start_interview") }}</button></form>{% endif %}
       </div>
     </div>
     {% endif %}

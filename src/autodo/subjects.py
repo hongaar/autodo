@@ -381,7 +381,7 @@ class SubjectService:
             raise ActionRefused(NO_SUCH_SUBJECT) from None
         target = int(call.inputs["scope_id"])
         if session.get_scope(target) is None:
-            raise ActionRefused("there is no such scope")
+            raise ActionRefused("there is no such area")
         item = session.get_item(subject_id)
         if item is None:
             raise ActionRefused(NO_SUCH_SUBJECT)

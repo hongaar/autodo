@@ -71,8 +71,12 @@
         <span class="row-meta"><span class="chip">{{ v.scope }}</span> {{ v.action.reason }}</span></div>
       <div class="row-side">
         {{ ui.irreversible(v.action) }}
+        {% if cannot_undo(v.action.effect) %}
+        <a href="/actions/{{ v.action.id }}" class="btn btn-primary btn-sm" data-testid="review">{{ t("home.review") }}</a>
+        {% else %}
         <form method="post" action="/actions/{{ v.action.id }}/approve" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-primary btn-sm">{{ ui.icon("check") }}{{ t("common.approve") }}</button></form>
         <form method="post" action="/actions/{{ v.action.id }}/reject" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-sm">{{ t("common.reject") }}</button></form>
+        {% endif %}
       </div>
     </li>
   {% endfor %}

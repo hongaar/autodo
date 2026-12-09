@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ t("memory.title", name=scope.name) }}{% endblock %}
-{% block crumbs %}{{ ui.crumbs([(t("scopes.title"), "/scopes")]) }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("scopes.title"), "/areas")]) }}{% endblock %}
 {% block heading %}{{ scope.name }}{% endblock %}
 {% block content %}
 {% set tab = "memory" %}{% include "_scope_tabs.html" %}
 <div class="vstack">
 <p class="includes m-0">{{ t("memory.showing") }} {% for s in view.scopes %}<span class="included chip" data-scope="{{ s.name }}">{{ s.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}
-{% if descendants %}<a href="/scopes/{{ scope.id }}/memory">{{ t("memory.only", name=scope.name) }}</a>{% else %}<a href="/scopes/{{ scope.id }}/memory?descendants=1">{{ t("memory.also_inside") }}</a>{% endif %}</p>
+{% if descendants %}<a href="/areas/{{ scope.id }}/memory">{{ t("memory.only", name=scope.name) }}</a>{% else %}<a href="/areas/{{ scope.id }}/memory?descendants=1">{{ t("memory.also_inside") }}</a>{% endif %}</p>
 
 {% macro source(item_source, proposal_id) -%}
 <span class="source muted text-sm" data-source="{{ item_source }}">{{ source_label(item_source) }}{% if proposal_id %} (<a href="#proposal-{{ proposal_id }}" class="proposal-link" data-testid="proposal-link">{{ t("memory.suggestion", id=proposal_id) }}</a>){% endif %}</span>
@@ -38,13 +38,13 @@
     <li class="muted">{{ t("memory.no_facts") }}</li>
     {% endfor %}
   </ul>
-  <form method="post" action="/scopes/{{ scope.id }}/memory/facts" class="add-fact row flex-wrap items-end">
+  <form method="post" action="/areas/{{ scope.id }}/memory/facts" class="add-fact row flex-wrap items-end">
     <label class="field-x grow"><span class="label-text">{{ t("memory.new_fact") }}</span><input name="text" class="input wide" maxlength="1000" placeholder="{{ t('memory.fact_placeholder') }}"></label>
     <label class="row"><input type="checkbox" class="checkbox checkbox-sm" name="sensitive" value="1"> {{ t("memory.private_box") }}</label>
     <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("memory.add_fact") }}</button>
   </form>
   <p class="hint m-0">{{ HELP.sensitive.hint }}</p>
-  <p class="m-0"><a href="/scopes/{{ scope.id }}/context">{{ t("memory.preview") }}</a></p>
+  <p class="m-0"><a href="/areas/{{ scope.id }}/context">{{ t("memory.preview") }}</a></p>
 </div></section>
 
 <section class="subject-facts panel"><div class="panel-body">
@@ -73,7 +73,7 @@
     <li class="muted">{{ t("memory.no_rules") }}</li>
     {% endfor %}
   </ul>
-  <form method="post" action="/scopes/{{ scope.id }}/memory/rules" class="add-rule row items-end">
+  <form method="post" action="/areas/{{ scope.id }}/memory/rules" class="add-rule row items-end">
     <label class="field-x grow"><span class="label-text">{{ t("memory.new_rule") }}</span><input name="text" class="input wide" maxlength="1000"></label>
     <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("memory.add_rule") }}</button>
   </form>

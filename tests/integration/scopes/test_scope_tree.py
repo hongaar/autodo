@@ -19,7 +19,9 @@ def test_cycles_are_refused(rig: Rig) -> None:
     s = svc(rig)
     household = s.add_scope("alex", "Household", None)
     garden = s.add_scope("alex", "Garden", household.id)
-    with pytest.raises(ActionRefused, match="cannot move under itself or one of its descendants"):
+    with pytest.raises(
+        ActionRefused, match="cannot move under itself or one of the areas inside it"
+    ):
         s.move_scope("alex", household.id, garden.id)
     with pytest.raises(ActionRefused, match="cannot move under itself"):
         s.move_scope("alex", household.id, household.id)
@@ -47,7 +49,7 @@ def test_a_scope_in_use_is_not_removed(rig: Rig) -> None:
     s.add_scope("alex", "Garden", household.id)
     for text in ("Bin day is Tuesday", "The boiler was serviced in May", "Four people live here"):
         s.add_fact("alex", household.id, text)
-    with pytest.raises(ActionRefused, match="has 1 child scope and 3 items"):
+    with pytest.raises(ActionRefused, match="has 1 area inside it and 3 items"):
         s.remove_scope("alex", household.id)
     assert s.scope(household.id).name == "Household"
 

@@ -362,6 +362,8 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Vindt namen, adressen en bedragen, zodat ze verborgen zijn voordat er iets naar cloud-AI "
         "gaat.",
     ),
+    "glossary.term.scope": ("area", "gebied"),
+    "glossary.term.scopes": ("areas", "gebieden"),
     "glossary.workload.scope.assign.label": (
         "Put new items in the right area",
         "Nieuwe items in het juiste gebied zetten",
@@ -2305,6 +2307,12 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Where it may run, what is hidden, the spending limit",
         "Waar hij mag draaien, wat verborgen wordt, de bestedingslimiet",
     ),
+    "assistant.talk_state.one": ("{n} conversation", "{n} gesprek"),
+    "assistant.talk_state.other": ("{n} conversations", "{n} gesprekken"),
+    "assistant.talk_meta": (
+        "What you asked, per area, with search",
+        "Wat je vroeg, per gebied, met zoeken",
+    ),
     "assistant.models_row": ("AI models", "AI-modellen"),
     "assistant.models_none": ("None yet", "Nog geen"),
     # ── action.html ──
@@ -2418,7 +2426,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "antwoorden; er wordt niets bewaard tot je het opslaat.",
     ),
     "interview.skip": ("Skip this", "Overslaan"),
-    "interview.purpose": ("What is this scope for?", "Waar is dit gebied voor?"),
+    "interview.purpose": ("What is this area for?", "Waar is dit gebied voor?"),
     "interview.form": (
         "What is its legal or household form (for example a Dutch BV, a household)?",
         "Wat is de rechts- of huishoudvorm (bijvoorbeeld een bv, een huishouden)?",
@@ -2804,7 +2812,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "scope.remove_button": ("Remove this area", "Dit gebied verwijderen"),
     "scope.remove_title": ("Remove the area {name}?", "Het gebied {name} verwijderen?"),
     "scope.remove_body_form": (
-        "Only an empty scope can be removed: move or delete what is in it first.",
+        "Only an empty area can be removed: move or delete what is in it first.",
         "Alleen een leeg gebied kan weg: verplaats of verwijder eerst wat erin zit.",
     ),
     "scope.remove_ok": ("Remove area", "Gebied verwijderen"),
@@ -3012,6 +3020,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "home.proposals.one": ("{scope}: {n} proposal", "{scope}: {n} voorstel"),
     "home.proposals.other": ("{scope}: {n} proposals", "{scope}: {n} voorstellen"),
     "home.all_waiting": ("All {n} in Waiting for you", "Alle {n} in Wacht op jou"),
+    "home.review": ("Review", "Bekijken"),
     "home.answer_label": ("Answer", "Antwoord"),
     "home.answer_button": ("Answer", "Antwoorden"),
     "home.dismiss": ("Dismiss", "Negeren"),
@@ -3777,7 +3786,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     # ── refusals: inbox.py ──
     "msg.inbox.no_default": (
-        "choose a default scope on the File inbox page first",
+        "choose a default area on the File inbox page first",
         "kies eerst een standaardgebied op de pagina Bestandeninbox",
     ),
     "msg.inbox.no_folder": (
@@ -3797,7 +3806,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "het is groter dan de limiet van 50 MB",
     ),
     "msg.inbox.detect_needs_default": (
-        "to detect its scope, choose a default scope on the File inbox page first",
+        "to detect its area, choose a default area on the File inbox page first",
         "om het gebied te bepalen, kies eerst een standaardgebied op de pagina Bestandeninbox",
     ),
     "msg.inbox.not_recorded": ("{name} could not be recorded", "{name} kon niet worden vastgelegd"),
@@ -3888,7 +3897,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "een bericht heeft hoogstens {max} tekens",
     ),
     "msg.chat.choose_scope": (
-        "choose a scope for the conversation",
+        "choose an area for the conversation",
         "kies een gebied voor het gesprek",
     ),
     "msg.chat.someone_else": (
@@ -4160,7 +4169,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "vul de gebruikersnaam in die de server verwacht, vaak je e-mailadres",
     ),
     "msg.mail.choose_scope": (
-        "choose the scope new mail goes to",
+        "choose the area new mail goes to",
         "kies het gebied waar nieuwe mail naartoe gaat",
     ),
     "msg.mail.minutes": (
@@ -4172,13 +4181,13 @@ TEXTS: dict[str, tuple[str, str]] = {
         "vul een aantal dagen van {low} tot {high} in",
     ),
     # ── refusals: core/scopes/tree.py ──
-    "msg.scopes.needs_name": ("a scope needs a name", "een gebied heeft een naam nodig"),
+    "msg.scopes.needs_name": ("an area needs a name", "een gebied heeft een naam nodig"),
     "msg.scopes.name_long": (
-        "a scope name has at most {max} characters",
+        "an area name has at most {max} characters",
         "de naam van een gebied heeft hoogstens {max} tekens",
     ),
     "msg.scopes.name_taken": (
-        "a scope named {name} already exists",
+        "an area named {name} already exists",
         "er bestaat al een gebied met de naam {name}",
     ),
     "msg.scopes.charter_long": (
@@ -4186,11 +4195,11 @@ TEXTS: dict[str, tuple[str, str]] = {
         "een beschrijving heeft hoogstens {max} tekens",
     ),
     "msg.scopes.no_parent": (
-        "there is no such parent scope",
+        "there is no such parent area",
         "dit bovenliggende gebied bestaat niet",
     ),
     "msg.scopes.move_under_self": (
-        "a scope cannot move under itself or one of its descendants",
+        "an area cannot move under itself or one of the areas inside it",
         "een gebied kan niet onder zichzelf of een van zijn subgebieden worden geplaatst",
     ),
     # ── refusals: core/todos/rules.py ──
@@ -4346,7 +4355,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     # ── refusals: release_check.py ──
     "msg.release.choose_channel": ("choose stable or next", "kies stable of next"),
     # ── refusals: scopes.py ──
-    "msg.scopes.no_scope": ("there is no such scope", "dit gebied bestaat niet"),
+    "msg.scopes.no_scope": ("there is no such area", "dit gebied bestaat niet"),
     "msg.scopes.no_module": ("there is no module {name}", "er is geen functie {name}"),
     "msg.scopes.no_profile": (
         "there is no redaction profile {name}",
@@ -4370,7 +4379,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "dit openstaande voorstel bestaat niet",
     ),
     "msg.scopes.memory_change_off": (
-        "memory.change is off in this scope",
+        "memory.change is off in this area",
         "memory.change staat uit in dit gebied",
     ),
     # ── refusals: setup.py ──
@@ -4790,19 +4799,19 @@ TEXTS: dict[str, tuple[str, str]] = {
         "de map {path} bevat nog {documents} documenten en {folders} mappen",
     ),
     "msg.scopes.not_empty_one_one": (
-        "{name} has 1 child scope and 1 item; move or remove them first",
+        "{name} has 1 area inside it and 1 item; move or remove them first",
         "{name} heeft 1 subgebied en 1 item; verplaats of verwijder die eerst",
     ),
     "msg.scopes.not_empty_one_other": (
-        "{name} has 1 child scope and {items} items; move or remove them first",
+        "{name} has 1 area inside it and {items} items; move or remove them first",
         "{name} heeft 1 subgebied en {items} items; verplaats of verwijder die eerst",
     ),
     "msg.scopes.not_empty_other_one": (
-        "{name} has {children} child scopes and 1 item; move or remove them first",
+        "{name} has {children} areas inside it and 1 item; move or remove them first",
         "{name} heeft {children} subgebieden en 1 item; verplaats of verwijder die eerst",
     ),
     "msg.scopes.not_empty_other_other": (
-        "{name} has {children} child scopes and {items} items; move or remove them first",
+        "{name} has {children} areas inside it and {items} items; move or remove them first",
         "{name} heeft {children} subgebieden en {items} items; verplaats of verwijder die eerst",
     ),
     "msg.assistant.action_proposed": ("this action is proposed", "deze actie is een voorstel"),

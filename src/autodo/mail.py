@@ -265,7 +265,7 @@ class MailService:
             raise ActionRefused(str(exc)) from None
         scopes = {s.id for s in self.instance.scopes.scopes()}
         if fields.scope_id not in scopes:
-            raise ActionRefused("choose the scope new mail goes to")
+            raise ActionRefused("choose the area new mail goes to")
         for other in self.connections():
             if other.name == fields.name and other.id != except_id:
                 raise ActionRefused(f"a mailbox named {fields.name} already exists")
