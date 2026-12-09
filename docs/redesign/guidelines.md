@@ -112,6 +112,9 @@ These go beyond a restyle and each needs its own OpenSpec change (section 8).
 autodo speaks as "I", to "you", in short plain sentences. It sounds like a calm, slightly dry person who is
 good at paperwork and does not make a fuss about it.
 
+- One voice everywhere, also in settings and choices: autodo is always "I" and the person is always "you".
+  Never "me" or "my" for the person ("Ask me first", "Call me Alex"), and never autodo in the third person
+  ("Asks first"). So: "I always ask first", "I call you Alex".
 - Say what happened and what comes next. "I filed 23 mails." "Sign it before Friday."
 - Exact numbers, dates and names. Never "some", "a few", "soon".
 - Sentences, not labels, wherever something is being reported. Labels are for navigation and buttons.
@@ -243,7 +246,9 @@ say so. A line that covers several things ("Put 14 newsletters under For reading
 them, and is put back as a whole, not one by one. The receipt is the same list the Back office calls Activity; there is one timeline, not two.
 
 ## 6. The Back office
-Opened from your menu, labelled "Back office". A plain, denser part of the app for when you want to see or
+Opened from your menu (the avatar: top right on the phone, bottom of the rail on desktop), labelled "Back
+office". It is the only entry there besides logging out: Settings is a section inside the Back office, not a
+menu item of its own, and the rail has no Back office item. A plain, denser part of the app for when you want to see or
 change how autodo works. It uses the same ink and type on `sheet` white instead of coloured paper, so you
 can tell you have left the daily app.
 
@@ -257,12 +262,12 @@ can tell you have left the daily app.
 | This computer | Name, network, certificate, system status, version |
 | Settings | Section 7 |
 
-**What I may do** has one setting on top, "When I may do things on my own", with three positions: Ask me first (asks
-before everything), When you are sure (does what can be undone and tells you after, asks where it is less sure), Whenever
-you can (does everything that can be undone). Below it every kind of action is a row, grouped by Mail,
-Papers and Money, with two levels in words: "Asks first" and "Does it, tells you after". A row follows the
+**What I may do** has one setting on top, "How much I do on my own", with three positions: I always ask first (asks
+before everything), I act when I am sure (does what can be undone and tells you after, asks where it is less sure), I act
+whenever I can (does everything that can be undone). Below it every kind of action is a row, grouped by Mail,
+Papers and Money, with two levels in words: "I ask first" and "I do it, then tell you". A row follows the
 setting on top until you change it; then it is marked "By hand" and one press puts it back. Kinds that cannot
-be undone show a lock and "Always asks" with the reason, and paying or moving money shows "Never". Each
+be undone show a lock and "I always ask" with the reason, and paying or moving money shows "I never do this". Each
 section's line on the Back office home says its state in one sentence.
 
 ## 7. Settings: two views of one store
@@ -272,8 +277,8 @@ same values; changing one changes the other.
 **Settings (the easy view).** About a dozen settings, written as sentences with the control inside the
 sentence, grouped under You, Areas, Trust, Today, Look and Cost. A choice shows all its options as pills;
 a wrong value is refused in a line under the sentence, which says what was kept. For example:
-- "Call me [Alex] and speak [English]."
-- "May I do things on my own? [Ask me first | When you are sure | Whenever you can]." This one dial sets the level of every
+- "I call you [Alex] and write in [English]."
+- "How much I do on my own: [I always ask first | I act when I am sure | I act whenever I can]." This one dial sets the level of every
   reversible kind of action. Irreversible ones always ask, and the sentence says so.
 - "Household is on [pink] paper."
 

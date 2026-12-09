@@ -6,13 +6,13 @@ class Component extends DCLogic {
       { g: 'You', key: 'you.language', type: 'choice', def: 'English', opts: ['English', 'Nederlands'], name: 'Language', help: 'The language I write in.' },
       { g: 'You', key: 'you.week_starts', type: 'choice', def: 'Monday', opts: ['Monday', 'Sunday'], name: 'First day of the week', help: 'For "this week" and "next week".' },
       { g: 'Areas', key: 'areas.household.paper', type: 'choice', def: 'Mint', opts: paper, name: 'Paper for Household', help: 'The colour of the page when you look at Household.' },
-      { g: 'Areas', key: 'areas.business.on', type: 'bool', def: true, name: 'Keep a Business area', help: 'Off hides Business, VAT and invoices. Nothing is thrown away.' },
+      { g: 'Areas', key: 'areas.business.on', type: 'bool', def: true, name: 'I keep a Business area', help: 'Off hides Business, VAT and invoices. Nothing is thrown away.' },
       { g: 'Areas', key: 'areas.business.paper', type: 'choice', def: 'Sky', opts: paper, name: 'Paper for Business', help: 'The colour of the page when you look at Business.' },
-      { g: 'Trust', key: 'trust.level', type: 'choice', def: 'When you are sure', opts: ['Ask me first', 'When you are sure', 'Whenever you can'], name: 'When I may do things on my own', help: 'Sets every kind of action that can be undone. The rest always asks.' },
+      { g: 'Trust', key: 'trust.level', type: 'choice', def: 'I act when I am sure', opts: ['I always ask first', 'I act when I am sure', 'I act whenever I can'], name: 'How much I do on my own', help: 'Sets every kind of action that can be undone. For the rest I always ask.' },
       { g: 'Trust', key: 'trust.undo_days', type: 'num', def: 30, min: 7, max: 365, unit: 'days', name: 'How long you can put things back', help: 'After this, a line on the receipt can no longer be undone.' },
       { g: 'Today', key: 'today.soon_days', type: 'num', def: 7, min: 2, max: 30, unit: 'days', name: 'What "soon" means', help: 'How far ahead Today looks.' },
       { g: 'Today', key: 'today.tomorrow_hour', type: 'num', def: 7, min: 0, max: 23, unit: "o'clock", name: 'When "Tomorrow" comes back', help: 'A card you move to tomorrow returns at this hour.' },
-      { g: 'Today', key: 'today.report_by_mail', type: 'bool', def: false, name: 'Mail me the report', help: 'One mail each morning with the headline and what needs you.' },
+      { g: 'Today', key: 'today.report_by_mail', type: 'bool', def: false, name: 'I mail you the report', help: 'One mail each morning with the headline and what needs you.' },
       { g: 'Mail', key: 'mail.check_minutes', type: 'num', def: 15, min: 5, max: 120, unit: 'minutes', name: 'How often I look for new mail', help: 'Shorter is quicker, and costs a little more.' },
       { g: 'Mail', key: 'mail.noise_folder', type: 'text', def: 'Newsletters', name: 'Folder for newsletters', help: 'Where mail that asks nothing of you goes.', w: 11 },
       { g: 'Papers', key: 'papers.name_pattern', type: 'text', def: '{date} {who} {what}', name: 'How I name a paper', help: 'Use {date}, {who}, {what} and {amount}.', w: 18 },
@@ -30,12 +30,12 @@ class Component extends DCLogic {
   }
   easy() {
     return [
-      { g: 'You', s: [['Call me', '@you.name', 'and speak', '@you.language']] },
-      { g: 'Areas', s: [['Household is on', '@areas.household.paper', 'paper.'], ['Keep a Business area:', '@areas.business.on', '.'], ['Business is on', '@areas.business.paper', 'paper.']] },
-      { g: 'Trust', s: [['May I do things on my own?', '@trust.level'], ['What cannot be undone always asks first, whatever you pick.'], ['I can put things back for', '@trust.undo_days', 'days.']] },
+      { g: 'You', s: [['I call you', '@you.name', 'and write in', '@you.language']] },
+      { g: 'Areas', s: [['Household is on', '@areas.household.paper', 'paper.'], ['I keep a Business area:', '@areas.business.on', '.'], ['Business is on', '@areas.business.paper', 'paper.']] },
+      { g: 'Trust', s: [['How much I do on my own:', '@trust.level'], ['For what cannot be undone I always ask first, whatever you pick.'], ['I can put things back for', '@trust.undo_days', 'days.']] },
       { g: 'Today', s: [['"Soon" means the next', '@today.soon_days', 'days.'], ['What I move to tomorrow comes back at', '@today.tomorrow_hour', "o'clock."]] },
       { g: 'Look', s: [['Night shift:', '@look.night_shift'], ['Text is', '@look.text_size'], ['Things move when they change:', '@look.motion', '.']] },
-      { g: 'Cost', s: [['Spend at most', '@ai.monthly_limit', 'euro a month on AI.']] }
+      { g: 'Cost', s: [['I spend at most', '@ai.monthly_limit', 'euro a month on AI.']] }
     ];
   }
   optLabels(d) { return d.opts.map((o) => (typeof o === 'string' ? o : o.label)); }

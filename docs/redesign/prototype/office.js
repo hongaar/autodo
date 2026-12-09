@@ -5,16 +5,16 @@ class Component extends DCLogic {
       { g: 'Mail', id: 'mail.file', name: 'File a mail in a folder', help: 'Moves it out of your inbox. Put it back from the receipt.' },
       { g: 'Mail', id: 'mail.read', name: 'Mark a mail as read', help: 'Only for mail that is put away.' },
       { g: 'Mail', id: 'mail.card', name: 'Make a card on Today from a mail', help: 'When a mail asks something of you.', sure: false },
-      { g: 'Mail', id: 'mail.unsub', name: 'Unsubscribe from a newsletter', lock: 'Always asks', why: 'It tells the sender something, and that cannot be taken back.' },
-      { g: 'Mail', id: 'mail.send', name: 'Send a reply', lock: 'Always asks', why: 'I write the draft. You send it.' },
+      { g: 'Mail', id: 'mail.unsub', name: 'Unsubscribe from a newsletter', lock: 'I always ask', why: 'It tells the sender something, and that cannot be taken back.' },
+      { g: 'Mail', id: 'mail.send', name: 'Send a reply', lock: 'I always ask', why: 'I write the draft. You send it.' },
       { g: 'Papers', id: 'paper.file', name: 'File a paper in a folder', help: 'Put it back from the receipt.' },
       { g: 'Papers', id: 'paper.read', name: 'Read the facts from a paper', help: 'Amount, date, who. You can fix what I read.' },
       { g: 'Papers', id: 'paper.name', name: 'Give a paper a clear name', help: 'The original name is kept.', sure: false },
-      { g: 'Papers', id: 'paper.dup', name: 'Throw away a double', lock: 'Always asks', why: 'A paper that is gone is gone.' },
+      { g: 'Papers', id: 'paper.dup', name: 'Throw away a double', lock: 'I always ask', why: 'A paper that is gone is gone.' },
       { g: 'Money', id: 'money.match', name: 'Match a payment to a paper', help: 'Same amount and date, or a reference that fits.' },
       { g: 'Money', id: 'money.cat', name: 'Put a payment in a category', help: 'Groceries, energy, costs and so on.' },
       { g: 'Money', id: 'money.area', name: 'Decide if a payment is home or business', help: 'It changes your VAT, so I am careful.', sure: false },
-      { g: 'Money', id: 'money.pay', name: 'Pay a bill or move money', lock: 'Never', why: 'I can only look at your accounts. That is built in and cannot be changed.' }
+      { g: 'Money', id: 'money.pay', name: 'Pay a bill or move money', lock: 'I never do this', why: 'I can only look at your accounts. That is built in and cannot be changed.' }
     ];
   }
   sections() {
@@ -176,7 +176,7 @@ class Component extends DCLogic {
     const night = this.props.nightShift ?? false;
     const s = this.cur();
     const bg = night ? '#121750' : '#FFF6F7', ink = night ? '#FFDDE4' : '#1F2DBA', soft = night ? '#1C2370' : '#FFDDE4';
-    const dials = ['Ask me first', 'When you are sure', 'Whenever you can'];
+    const dials = ['I always ask first', 'I act when I am sure', 'I act whenever I can'];
     const says = ['I ask before I file, match or label anything. You decide every time.', 'I do what can be undone and tell you after. Where I am less sure, I ask first.', 'I do everything that can be undone and tell you after, also where I am less sure.'];
     const base = (k) => (s.dial === 0 ? 'ask' : s.dial === 2 ? 'do' : k.sure === false ? 'ask' : 'do');
     const kinds = this.kinds();
@@ -185,13 +185,13 @@ class Component extends DCLogic {
       const lv = level(k), changed = !!s.ov[k.id] && s.ov[k.id] !== base(k);
       const set = (v) => () => { const ov = { ...s.ov }; if (v === base(k)) delete ov[k.id]; else ov[k.id] = v; this.put({ ov }); };
       const opt = (v, label) => ({ label, on: lv === v, bg: lv === v ? ink : 'transparent', fg: lv === v ? bg : ink, pick: set(v) });
-      return { name: k.name, help: k.help || '', key: k.id, isLocked: !!k.lock, isFree: !k.lock, lock: k.lock || '', why: k.why || '', changed, reset: set(base(k)), opts: [opt('ask', 'Asks first'), opt('do', 'Does it, tells you after')] };
+      return { name: k.name, help: k.help || '', key: k.id, isLocked: !!k.lock, isFree: !k.lock, lock: k.lock || '', why: k.why || '', changed, reset: set(base(k)), opts: [opt('ask', 'I ask first'), opt('do', 'I do it, then tell you')] };
     };
     const groups = ['Mail', 'Papers', 'Money'].map((g) => ({ name: g, rows: kinds.filter((k) => k.g === g).map(row) }));
     const free = kinds.filter((k) => !k.lock);
     const nDo = free.filter((k) => level(k) === 'do').length, nLock = kinds.filter((k) => k.lock).length;
     const nChanged = free.filter((k) => s.ov[k.id] && s.ov[k.id] !== base(k)).length;
-    const mayState = '"' + dials[s.dial] + '": ' + nDo + ' kinds on my own, ' + (free.length - nDo) + ' ask first, ' + nLock + ' are fixed.';
+    const mayState = dials[s.dial] + '. ' + nDo + ' kinds I do on my own, for ' + (free.length - nDo) + ' I ask first, ' + nLock + ' are fixed.';
     const sec = this.sections().map((x) => ({ ...x, state: x.id === 'may' ? mayState : x.state }));
     const cur = sec.find((x) => x.id === s.sec);
     const stamp = night ? '#FF9A90' : '#C2271D';
@@ -200,7 +200,7 @@ class Component extends DCLogic {
     return {
       hasTell: false, tell: '', intro: rv.intro, filters: rv.filters, foot: rv.foot, none: rv.none, typeTell: rv.typeTell, tellKey: rv.tellKey, remember: rv.remember, tellOp: rv.tellOp, ...(rv.hasTell ? { hasTell: true, tell: rv.tell } : {}), rgroups, noRows: rgroups.length === 0, stamp,
       bg, ink, soft, hlText: '#1F2DBA',
-      sections: sec.map((x, i) => ({ name: x.name, state: x.state, on: s.sec === x.id, navBg: s.sec === x.id ? ink : 'transparent', navFg: s.sec === x.id ? bg : ink, line: i ? '1px solid ' + ink : '0', open: () => this.put({ sec: x.id, flip: s.flip + 1 }) })),
+      sections: sec.map((x, i) => ({ isLink: x.id === 'set', isBtn: x.id !== 'set', href: '__SET__', name: x.name, state: x.state, on: s.sec === x.id, navBg: s.sec === x.id ? ink : 'transparent', navFg: s.sec === x.id ? bg : ink, line: i ? '1px solid ' + ink : '0', open: () => this.put({ sec: x.id, flip: s.flip + 1 }) })),
       isHome: !cur, isMay: s.sec === 'may', isDid: s.sec === 'did', isSet: s.sec === 'set', isRows: !!cur && !['may', 'set'].includes(s.sec),
       secName: cur ? cur.name : '', secState: cur ? cur.state : '', home: () => this.put({ sec: null, flip: s.flip + 1 }), viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
       dials: dials.map((label, i) => ({ label, on: s.dial === i, bg: s.dial === i ? ink : 'transparent', fg: s.dial === i ? bg : ink, pick: () => this.put({ dial: i }) })),

@@ -213,7 +213,6 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
   <sc-if value="{{{{menuOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div class="a-in" style="position: absolute; right: 20px; top: 60px; z-index: 5; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
       <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
-      <a href="Settings.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Settings</a>
       <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
     </div>
   </sc-if>
@@ -280,8 +279,13 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
       </sc-for>
     </div>
     <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
-      <a href="BackOfficeWide.dc.html" style="text-decoration: none; padding: 10px; font-size: 16px">Back office</a>
-      <a href="#" style="text-decoration: none; padding: 10px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</a>
+      <details style="position: relative">
+        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</summary>
+        <div class="a-in" style="position: absolute; left: 0; bottom: 100%; margin-bottom: 6px; z-index: 6; min-width: 190px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column">
+          <a href="BackOfficeWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
+          <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
+        </div>
+      </details>
     </div>
   </nav>
   <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 40px 48px; display: flex; flex-direction: column; gap: 28px">
@@ -351,7 +355,7 @@ strip='<div style="position: relative; background: {{sheet}}; border-left: 6px s
 qphone=qphone.replace(card,strip)
 i=wide.index('    <div style="display: flex; flex-direction: column; gap: 4px">\n      <div style="'+M+'; padding: 0 10px 4px">Areas</div>'); j=wide.index("    </div>\n",i)+len("    </div>\n")
 qwide=wide[:i]+wide[j:]
-k=qwide.index('      <a href="BackOfficeWide.dc.html" style="text-decoration: none; padding: 10px; font-size: 16px">Back office</a>')
+k=qwide.index('      <details style="position: relative">\n        <summary aria-label="Your menu"')
 qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
         {areaswitch("inherit")}
         <sc-if value="{{{{areaOpen}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -391,8 +395,13 @@ def rail(today_href, cur='Today'):
       </sc-for>
     </div>
     <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
-      <a href="BackOfficeWide.dc.html" style="text-decoration: none; padding: 10px; font-size: 16px">Back office</a>
-      <a href="#" style="text-decoration: none; padding: 10px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</a>
+      <details style="position: relative">
+        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</summary>
+        <div class="a-in" style="position: absolute; left: 0; bottom: 100%; margin-bottom: 6px; z-index: 6; min-width: 190px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column">
+          <a href="BackOfficeWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
+          <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
+        </div>
+      </details>
     </div>
   </nav>"""
 def tabs():
@@ -1157,8 +1166,8 @@ SEG="border: 2px solid {{ink}}; border-radius: 999px; padding: 5px 12px; min-hei
 def may(px):
     return f"""<div style="display: flex; flex-direction: column; gap: 26px">
       <div style="display: flex; flex-direction: column; gap: 10px">
-        <div style="{M}">When I may do things on my own</div>
-        <div role="group" aria-label="When autodo may do things on its own" style="display: flex; gap: 6px; flex-wrap: wrap">
+        <div style="{M}">How much I do on my own</div>
+        <div role="group" aria-label="How much autodo does on its own" style="display: flex; gap: 6px; flex-wrap: wrap">
           <sc-for list="{{{{dials}}}}" as="d" hint-placeholder-count="3">
             <button onClick="{{{{d.pick}}}}" aria-pressed="{{{{d.on}}}}" style="background: {{{{d.bg}}}}; color: {{{{d.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 9px 16px; min-height: 44px; font-weight: 600; font-size: 16px; transition: background-color .2s, color .2s">{{{{d.label}}}}</button>
           </sc-for>
@@ -1282,6 +1291,7 @@ ophone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
         </div>
         <div style="display: flex; flex-direction: column; border-top: 2px solid {{{{ink}}}}">
           <sc-for list="{{{{sections}}}}" as="x" hint-placeholder-count="7">
+            <sc-if value="{{{{x.isBtn}}}}" hint-placeholder-val="{{{{true}}}}">
             <button onClick="{{{{x.open}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; background: transparent; color: {{{{ink}}}}; border: 0; border-bottom: 1px solid {{{{ink}}}}; padding: 13px 0; min-height: 60px">
               <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
                 <span style="font-weight: 600; font-size: 17px">{{{{x.name}}}}</span>
@@ -1289,6 +1299,16 @@ ophone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
               </span>
               <span style="flex: none; rotate: 180deg; display: flex">{BACK}</span>
             </button>
+            </sc-if>
+            <sc-if value="{{{{x.isLink}}}}" hint-placeholder-val="{{{{false}}}}">
+            <a href="{{{{x.href}}}}" style="text-decoration: none; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; background: transparent; color: {{{{ink}}}}; border: 0; border-bottom: 1px solid {{{{ink}}}}; padding: 13px 0; min-height: 60px">
+              <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <span style="font-weight: 600; font-size: 17px">{{{{x.name}}}}</span>
+                <span style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{x.state}}}}</span>
+              </span>
+              <span style="flex: none; rotate: 180deg; display: flex">{BACK}</span>
+            </a>
+            </sc-if>
           </sc-for>
         </div>
       </div>
@@ -1310,7 +1330,12 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   <div style="flex: 1 1 auto; display: flex; flex-wrap: wrap">
     <nav aria-label="Back office" style="flex: 1 1 250px; max-width: 320px; box-sizing: border-box; padding: 22px 16px 22px 32px; display: flex; flex-direction: column; gap: 2px">
       <sc-for list="{{{{sections}}}}" as="x" hint-placeholder-count="7">
+        <sc-if value="{{{{x.isBtn}}}}" hint-placeholder-val="{{{{true}}}}">
         <button onClick="{{{{x.open}}}}" aria-current="{{{{x.on}}}}" style="text-align: left; background: {{{{x.navBg}}}}; color: {{{{x.navFg}}}}; border: 0; border-radius: 10px; padding: 9px 12px; min-height: 40px; font-size: 16px; font-weight: 500; transition: background-color .2s, color .2s">{{{{x.name}}}}</button>
+        </sc-if>
+        <sc-if value="{{{{x.isLink}}}}" hint-placeholder-val="{{{{false}}}}">
+        <a href="{{{{x.href}}}}" style="text-decoration: none; box-sizing: border-box; text-align: left; background: {{{{x.navBg}}}}; color: {{{{x.navFg}}}}; border: 0; border-radius: 10px; padding: 9px 12px; min-height: 40px; font-size: 16px; font-weight: 500; transition: background-color .2s, color .2s">{{{{x.name}}}}</a>
+        </sc-if>
       </sc-for>
     </nav>
     <main style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 26px 40px 56px 24px">
@@ -1635,8 +1660,8 @@ def runbody(big, px, today):
       </sc-if>
       <sc-if value="{{{{isS5}}}}" hint-placeholder-val="{{{{false}}}}">
         <div style="display: flex; flex-direction: column; gap: 16px">
-          <h1 style="{Q}">When may I do things on my own?</h1>
-          <p style="{P}">Whatever you pick, you can put back what I did, and what cannot be undone always asks first.</p>
+          <h1 style="{Q}">How much shall I do on my own?</h1>
+          <p style="{P}">Whatever you pick, you can put back what I did, and for what cannot be undone I always ask first.</p>
           {cards("trusts", True)}
           {nav}
         </div>

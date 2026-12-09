@@ -21,9 +21,9 @@ class Component extends DCLogic {
       { id: 'here', title: 'In a folder on this computer', line: 'A folder you pick. You can open them there yourself.' }
     ];
     const trusts = [
-      { title: 'Ask me first', line: 'I ask before I file, match or label anything.', tag: 'A good start' },
-      { title: 'When you are sure', line: 'I do what can be undone and tell you after. Where I am less sure, I ask.', tag: '' },
-      { title: 'Whenever you can', line: 'I do everything that can be undone and tell you after.', tag: '' }
+      { title: 'I always ask first', line: 'I ask before I file, match or label anything.', tag: 'A good start' },
+      { title: 'I act when I am sure', line: 'I do what can be undone and tell you after. Where I am less sure, I ask.', tag: '' },
+      { title: 'I act whenever I can', line: 'I do everything that can be undone and tell you after.', tag: '' }
     ];
     const reading = hasMail
       ? ['Reading your mail. 212 mails in the last month.', 'Found 9 papers in them, and filed them.', 'Put 38 mails away. 3 things need you.']
