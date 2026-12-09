@@ -182,14 +182,16 @@ and their order wins. Issues that move to Todo or further, or close, drop off on
 ### The owner's dashboard (2026-12-08, spike #161, #163)
 A private Claude artifact the owner opens instead of scrolling the chat. It shows only the digest's "Needs you"
 items: **approvals**, **open questions** (option buttons, "Other", free text) and **PRs ready to merge** (links
-only; merging stays on GitHub). PRs with auto-merge on are shown apart and don't count as waiting on the owner,
-since they merge by themselves (2026-12-09). The owner fills in any number of answers and approvals and sends them **all at
+only; merging stays on GitHub). Last, for information only, a **running** section: workers (issue, short state,
+link) and every other open PR, including those with auto-merge on, which merge by themselves and don't count as
+waiting on the owner (2026-12-09). The owner fills in any number of answers and approvals and sends them **all at
 once**. The chat stays an equal channel. Owner's decisions in #161: everything lives in Claude (no dashboard code
 in the repo, no GitHub API on the page), and answers sent from it count as the owner's words.
 - **Data in.** On every reconcile, in every mode, the coordinator writes one document `state/current` into the
-  artifact's database (`ArtifactData`): the "Needs you" items with the same `Q` handles as the digest, an "as of"
-  time, and its own session id for the wake-up. Only what is already on GitHub goes in (P2): handles, issue and
-  PR numbers, titles, the question text and options already posted on the PR, and CI state.
+  artifact's database (`ArtifactData`): the "Needs you" items with the same `Q` handles as the digest, the running
+  workers and other open PRs, an "as of" time, and its own session id for the wake-up. Only what is already on
+  GitHub goes in (P2): handles, issue and PR numbers, titles, the question text and options already posted on the
+  PR, CI and auto-merge state, and a short worker state, never worker message bodies.
 - **Answers out.** The page saves one `outbox` row per batch, each item with its `kind` (question or approval),
   `handle`, `ref` and `words`: exactly what the owner would type in the chat (`Q12: B`, `approve #91: <note>`).
   The coordinator checks each item against the open handles, relays it verbatim with the usual marker (the

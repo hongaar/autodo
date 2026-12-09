@@ -216,9 +216,9 @@ answer on the dashboard, which saves the same words in a batch (see "Dashboard b
 
 A private Claude artifact titled "Coordinator Desk": the owner's one-screen view of the digest's "Needs you"
 items, answered with buttons and sent as one batch. It shows only approvals, open questions and PRs ready to
-merge (links; merging stays on GitHub). PRs with auto-merge on appear apart from the PRs to review, and the page
-doesn't count them. No status line, intake, queue or ranking, and the page never calls
-GitHub. Its source lives only in the artifact, never in the repo (owner's decisions, #161; ADR 0016).
+merge (links; merging stays on GitHub), then, last and for information only, what is running: workers and the
+other open PRs (auto-merge on, CI running or red, drafts, release PRs). Those don't need the owner, and the page
+doesn't count them. No status line, intake, queue or ranking, and the page never calls GitHub. Its source lives only in the artifact, never in the repo (owner's decisions, #161; ADR 0016).
 
 - **Find or publish it** at setup: `Artifact` `action: "list"`, title "Coordinator Desk". If there is none, read
   the spike prototype (https://claude.ai/artifact/UBLbqSp3cRJhouw5MLjsuK), drop its synthetic sample, and
@@ -232,12 +232,18 @@ GitHub. Its source lives only in the artifact, never in the repo (owner's decisi
    "approvals": [{"handle": "Qn", "ref": "#n", "url": "<PR link>", "title": "…", "text": "<one-line ask>"}],
    "questions": [{"handle": "Qn", "ref": "#n", "url": "…", "title": "…", "text": "<the question>",
                   "options": [{"id": "A", "label": "…", "rec": true}]}],
-   "merge": [{"n": 88, "url": "…", "title": "…", "ci": "CI green", "autoMerge": false}]}
+   "merge": [{"n": 88, "url": "…", "title": "…", "ci": "CI green"}],
+   "running": {
+     "workers": [{"ref": "#n", "title": "…", "state": "<short state>", "url": "<PR or issue link>"}],
+     "prs": [{"n": 89, "url": "…", "title": "…", "ci": "CI green | CI running | CI red", "autoMerge": true,
+              "draft": false}]}}
   ```
-  `autoMerge` is `true` when the PR's `auto_merge` is non-null. The page reads it from here; it never calls
-  GitHub.
-  The lists are the digest's "Needs you" items with the same handles, plus the PRs with auto-merge on in `merge`
-  (`autoMerge: true`). A question without clear options gets
+  `approvals`, `questions` and `merge` are the digest's "Needs you" items with the same handles. `merge` holds
+  only PRs that are ready for review, with auto-merge off and CI green. `running.prs` holds every other open PR:
+  auto-merge on, CI running or red, drafts, and release PRs. `autoMerge` is `true` when the PR's `auto_merge` is
+  non-null. `running.workers` lists your workers (the intake session isn't one) with only their issue, a short
+  state (`implementing`, `CI red`, `waiting on Q12`, …) and a link, never message bodies. The page reads all of
+  this from here; it never calls GitHub. A question without clear options gets
   `options: []` (free text only). Write only what is already on GitHub (P2): no worker message bodies,
   transcripts or secrets.
 - **Answers out**: the page writes one `outbox/<batch-id>` row per batch: `{items: [{kind: "question" |
