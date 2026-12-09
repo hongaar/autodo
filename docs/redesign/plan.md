@@ -22,8 +22,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 - Copy the shell from `Today.dc.html`: the colour values come from `renderVals()` (`paper`, `sheet`, `ink`,
   `stamp`, `bar`, `barText`) so the area filter and the `nightShift` tweak work everywhere. Keep the bottom
   bar and the area chips identical on every daily screen.
-- Screens link to each other with plain `<a href="Other.dc.html">`. Links to Money are
-  `href="#"` for now; point them at the new artboard when it exists.
+- Screens link to each other with plain `<a href="Other.dc.html">`.
 - State that must survive between screens does not exist in this format. Each screen starts from its own
   realistic sample data. That is fine for a prototype.
 - Synthetic data only, the same cast everywhere: Alex; areas Household and Business; De Kleine Beer
@@ -42,7 +41,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 | 3 | **The receipt** (built, phone and wide) | Opened from Put away. Grouped by day, one sentence per line, "Put it back" on each, lines that cannot be undone say so. Filter by Mail, Papers, Money |
 | 4 | **Mail** (built, phone and wide, waiting for review) | The find-or-ask field is scoped to mail ("Find in mail, or ask"), not a second search box. Folder tabs: Needs you, For reading, Put away. Rows are sender, one-line summary, date. A mail opened shows autodo's summary first, then the mail, then where it was filed and why. No compose, no send |
 | 5 | **Papers** (built, phone and wide, waiting for review) | The find-or-ask field scoped to papers, "Add a paper" with its result right below it, then folders by kind with a year switch, then "Just in". A folder shows its subfolders as outlined tiles and keeps the year switch; pressing the chosen year again shows all years. A paper opened shows the picture or PDF, the facts read from it (amount, date, who), and what it is linked to. A drop zone to add one |
-| 6 | **Money** | Sentences first: what is left to pay this month, what is owed to you, VAT set aside and when it is due, net worth with its change. Then accounts, then transactions. A transaction opened shows the matched invoice or receipt. Business-only parts (VAT) show only when a business area exists |
+| 6 | **Money** (built, phone and wide, waiting for review) | Sentences first: what is left to pay this month, what is owed to you, VAT set aside and when it is due, net worth with its change. Then accounts, then transactions. A transaction opened shows the matched invoice or receipt. Business-only parts (VAT) show only when a business area exists |
 | 7 | **Find or ask** | Focusing the field opens a full screen. Typing shows matches grouped by Mail, Papers, Money, People and things. A question gets an answer in prose with the sources as links. Earlier questions are listed below |
 | 8 | **Back office** | Plain `sheet` background. Seven sections from the guidelines as a list with one state line each. Build "What I may do" in full: the trust dial, then kinds of action grouped by Mail, Papers, Money, each with its level in words; irreversible ones locked to "Always asks" |
 | 9 | **Settings, easy view** | About a dozen sentences with the control inside the sentence; a link to All settings |
@@ -54,7 +53,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 Ask each one when its screen comes up, not before.
 - Where do People and things live for daily use: only through Find, or a fourth shelf? (screen 7)
 - Does Mail show noise at all, or only a count? (screen 4) Built as: only a count, as one sentence at the end of Put away that links to the receipt. Owner to confirm.
-- Net worth on Money by default, or behind a tab? (screen 6)
+- Net worth on Money by default, or behind a tab? (screen 6) Built as: by default, as the last sentence, with the accounts behind "How so?". Owner to confirm.
 - What exactly are the dozen easy settings? (screen 9)
 - Dutch: the prototype is English. Check the Dutch weather words with the owner before the spec work.
 

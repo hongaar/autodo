@@ -188,7 +188,7 @@ def bottombar(cur=None, find='Find anything, or ask'):
       <a href="Today.dc.html" aria-label="Today" {ac}style="flex: 0 0 52px; display: flex; align-items: center; justify-content: center; text-decoration: none; {st}">{HOME}</a>
       {it("Mail","Mail.dc.html")}
       {it("Papers","Papers.dc.html")}
-      {it("Money","#")}
+      {it("Money","Money.dc.html")}
     </nav>
     <label style="display: flex; align-items: center; gap: 10px; background: {{{{barText}}}}; color: {{{{bar}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
       {SEARCH}
@@ -261,7 +261,7 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
 def nav(label,cur):
     extra='aria-current="page" ' if cur else ''
     st="font-weight: 600; background: {{barText}}; color: {{bar}}" if cur else "font-weight: 500"
-    href = {"Mail": "MailWide.dc.html", "Papers": "PapersWide.dc.html"}.get(label, "#")
+    href = {"Mail": "MailWide.dc.html", "Papers": "PapersWide.dc.html", "Money": "MoneyWide.dc.html"}.get(label, "#")
     return f'<a href="{href}" {extra}style="text-decoration: none; padding: 11px 10px; border-radius: 12px; font-size: 19px; {st}">{label}</a>'
 wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
   <nav aria-label="Main" style="flex: 1 1 220px; box-sizing: border-box; background: {{{{bar}}}}; color: {{{{barText}}}}; padding: 28px 18px 22px; display: flex; flex-direction: column; gap: 26px; transition: color .4s">
@@ -340,7 +340,7 @@ def rail(today_href, cur='Today'):
     return f"""<nav aria-label="Main" style="flex: 1 1 220px; box-sizing: border-box; background: {{{{bar}}}}; color: {{{{barText}}}}; padding: 28px 18px 22px; display: flex; flex-direction: column; gap: 26px; transition: color .4s">
     <div style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em; padding: 0 10px">autodo</div>
     <div style="display: flex; flex-direction: column; gap: 2px">
-      {item("Today",today_href,cur=="Today")}{item("Mail","MailWide.dc.html",cur=="Mail")}{item("Papers","PapersWide.dc.html",cur=="Papers")}{item("Money","#",cur=="Money")}
+      {item("Today",today_href,cur=="Today")}{item("Mail","MailWide.dc.html",cur=="Mail")}{item("Papers","PapersWide.dc.html",cur=="Papers")}{item("Money","MoneyWide.dc.html",cur=="Money")}
     </div>
     <div style="display: flex; flex-direction: column; gap: 4px">
       <div style="{M}; padding: 0 10px 4px">Areas</div>
@@ -798,3 +798,155 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 open(out+"/Papers.dc.html","w").write(page("Papers",pphone,390,844,papersjs,RPROPS))
 open(out+"/PapersWide.dc.html","w").write(page("Papers, wide",pwide,1280,860,papersjs,RPROPS))
+
+# ---------------------------------------------------------------- money
+moneyjs=open("money.js").read()
+def sentences(px):
+    return f"""<div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 2px 16px; display: flex; flex-direction: column; transition: background-color .4s">
+      <sc-for list="{{{{lines}}}}" as="l" hint-placeholder-count="4">
+        <div style="border-top: {{{{l.line}}}}; padding: 13px 0 6px; display: flex; flex-direction: column">
+          <p style="margin: 0; font-size: {px}px; line-height: 1.4"><span style="font-weight: 600; font-size: {px+6}px; letter-spacing: -0.01em; background: #FFF04D; color: {{{{hlText}}}}; padding: 0 5px; border-radius: 4px">{{{{l.figure}}}}</span> {{{{l.text}}}}</p>
+          <sc-if value="{{{{l.isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div class="fold a-unfold"><div>
+              <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0 2px 14px; margin-top: 8px; border-left: 2px solid {{{{ink}}}}">
+                <sc-for list="{{{{l.rows}}}}" as="r" hint-placeholder-count="2">
+                  <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 14px; font-size: 15px; line-height: 1.35"><span>{{{{r.k}}}}</span><span style="flex: none; font-family: 'DM Mono', monospace; font-size: 13px">{{{{r.v}}}}</span></div>
+                </sc-for>
+              </div>
+            </div></div>
+          </sc-if>
+          <button onClick="{{{{l.toggle}}}}" aria-expanded="{{{{l.isOpen}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-size: 15px; text-decoration: underline">{{{{l.label}}}}</button>
+        </div>
+      </sc-for>
+    </div>"""
+def accounts(px):
+    return f"""<div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="{M}; padding: 0 4px">Accounts</div>
+      <sc-for list="{{{{accounts}}}}" as="a" hint-placeholder-count="5">
+        <button onClick="{{{{a.pick}}}}" aria-pressed="{{{{a.on}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; outline: 2px solid {{{{a.ring}}}}; outline-offset: -2px; border-radius: 16px; padding: 10px 14px; min-height: 56px; transition: background-color .4s, outline-color .2s">
+          <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+            <span style="font-weight: 600; font-size: {px}px">{{{{a.name}}}}</span>
+            <span style="{M}; font-size: 11px">{{{{a.sub}}}}</span>
+          </span>
+          <span style="flex: none; font-family: 'DM Mono', monospace; font-size: 14px">{{{{a.bal}}}}</span>
+        </button>
+      </sc-for>
+      <p style="margin: 0; padding: 4px; font-size: 15px; line-height: 1.4">I can only look. I can't pay or move money.</p>
+    </div>"""
+def moves(px):
+    return f"""<div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px; min-height: 32px">
+        <div style="{M}">{{{{movesTitle}}}}</div>
+        <sc-if value="{{{{hasAcc}}}}" hint-placeholder-val="{{{{false}}}}">
+          <button onClick="{{{{clearAcc}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; min-height: 32px; font-size: 15px; text-decoration: underline">All accounts</button>
+        </sc-if>
+      </div>
+      <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{{{moves}}}}" as="m" hint-placeholder-count="5">
+          <button onClick="{{{{m.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; outline: 2px solid {{{{m.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
+            <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+              <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{m.who}}}}</span>
+              <span style="flex: none; font-family: 'DM Mono', monospace; font-size: 14px; font-weight: {{{{m.weight}}}}">{{{{m.amt}}}}</span>
+            </span>
+            <span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+              <span style="{M}; font-size: 11px">{{{{m.date}}}}</span>
+              <sc-if value="{{{{m.needs}}}}" hint-placeholder-val="{{{{false}}}}">
+                <span style="{M}; font-size: 11px; background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">On Today</span>
+              </sc-if>
+              <span style="font-size: {px-1}px; line-height: 1.3">{{{{m.what}}}}</span>
+            </span>
+          </button>
+        </sc-for>
+        <sc-if value="{{{{movesEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
+          <p style="margin: 0; padding: 4px; font-size: 17px; line-height: 1.42">Nothing in or out here lately.</p>
+        </sc-if>
+        <a href="#" style="font-size: 16px; padding: 8px 4px">Earlier</a>
+      </div>
+    </div>"""
+def movebody(panel, today):
+    papers=today.replace("Today","Papers")
+    return f"""<div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="{M}">{{{{openMeta}}}}</div>
+        <h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{{{openWho}}}}</h2>
+        <div style="font-weight: 600; font-size: 40px; line-height: 1.05; letter-spacing: -0.02em">{{{{openAmt}}}}</div>
+      </div>
+      <div style="background: {panel}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; transition: background-color .4s">
+        <div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">{{{{openTag}}}}</span></div>
+        <div style="font-size: 17px; line-height: 1.4; font-weight: 500">{{{{openWhy}}}}</div>
+        <sc-if value="{{{{openHasPaper}}}}" hint-placeholder-val="{{{{true}}}}">
+          <a href="{papers}" style="align-self: flex-start; font-size: 16px; padding: 6px 0">{{{{openPaper}}}}</a>
+        </sc-if>
+        <sc-if value="{{{{openHasCard}}}}" hint-placeholder-val="{{{{false}}}}">
+          <a href="{today}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>On Today: {{{{openCard}}}}</span>{ARROW}</a>
+        </sc-if>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="{M}">What the bank says</div>
+        <div style="display: flex; flex-direction: column; gap: 5px">
+          <sc-for list="{{{{openFacts}}}}" as="fact" hint-placeholder-count="4">
+            <div style="display: flex; gap: 12px; font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.5"><span style="flex: 0 0 112px; opacity: .75">{{{{fact.k}}}}</span><span>{{{{fact.v}}}}</span></div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="{M}">Where I put it</div>
+        <div style="font-size: 16px; line-height: 1.42">{{{{openFiled}}}}</div>
+        <a href="#" style="align-self: flex-start; font-size: 15px; padding: 10px 0">Put it somewhere else</a>
+      </div>"""
+yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
+  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    {chips()}
+    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+  </div>
+  <div style="padding: 18px 24px 0">
+    <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Money</h1>
+  </div>
+  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 22px">
+    {sentences(16)}
+    {accounts(16)}
+    {moves(16)}
+  </div>
+  {bottombar("Money","Find in money, or ask")}
+  <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div role="dialog" aria-label="{{{{openWho}}}}" class="{{{{openCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
+      <div style="padding: 14px 20px 0">
+        <button onClick="{{{{closeMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Money</button>
+      </div>
+      <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 6px 24px 32px; display: flex; flex-direction: column; gap: 20px">
+        {movebody("{{sheet}}","Today.dc.html")}
+      </div>
+    </div>
+  </sc-if>
+</div>"""
+ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
+  {rail("TodayWide.dc.html","Money")}
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+    <label style="max-width: 520px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; background: {{{{sheet}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
+      {SEARCH}
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find in money, or ask</span>
+      <input type="text" placeholder="Find in money, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+    </label>
+    <h1 style="margin: 0; font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em">Money</h1>
+    <div style="display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start">
+      <div style="flex: 1 1 420px; min-width: 0; max-width: 520px; display: flex; flex-direction: column; gap: 24px">
+        {sentences(17)}
+        {moves(17)}
+      </div>
+      <div style="flex: 1 1 260px; max-width: 320px">
+        {accounts(16)}
+      </div>
+    </div>
+  </main>
+  <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <aside aria-label="{{{{openWho}}}}" class="{{{{openCls}}}}" style="position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 10; width: 456px; max-width: calc(100% - 24px); box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column">
+      <div style="display: flex; justify-content: flex-end; padding: 10px 12px 0">
+        <button onClick="{{{{closeMove}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{X}</button>
+      </div>
+      <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 22px 26px; display: flex; flex-direction: column; gap: 20px">
+        {movebody("{{paper}}","TodayWide.dc.html")}
+      </div>
+    </aside>
+  </sc-if>
+</div>"""
+open(out+"/Money.dc.html","w").write(page("Money",yphone,390,844,moneyjs,RPROPS))
+open(out+"/MoneyWide.dc.html","w").write(page("Money, wide",ywide,1280,860,moneyjs,RPROPS))

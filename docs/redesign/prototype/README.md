@@ -7,6 +7,7 @@ so the phone and wide versions share one logic class and one set of markup piece
 - `receipt.js`: the same for the receipt (lines, put back, kind tabs).
 - `mail.js`: the same for Mail (folders, a mail opened, read it and put it away, undo).
 - `papers.js`: the same for Papers (folders, years, a paper opened, adding one).
+- `money.js`: the same for Money (the sentences, accounts, in and out, a payment opened).
 - `gen.py`: the markup for both boards. `python3 gen.py <folder>` writes `Today.dc.html` and
   `TodayWide.dc.html` into `<folder>`; publish those two files to the canvas under `project/`.
 
