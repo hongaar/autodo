@@ -17,6 +17,17 @@ import uvicorn
 START_TIMEOUT = 10
 
 
+def released_port() -> int:
+    """A port that was free a moment ago, for code that only takes a port number.
+
+    Another worker can bind it before the code under test does, so the caller must notice that
+    (an "address already in use" exit, or a listener that isn't its own) and retry on a new one.
+    """
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
 @contextmanager
 def closed_port() -> Iterator[int]:
     """A port that refuses connections: bound but not listening, so no other test can take it."""

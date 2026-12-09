@@ -14,6 +14,7 @@ import os
 import shutil
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 import time
@@ -66,11 +67,20 @@ def _running(name: str) -> bool:
 
 
 def _healthy(name: str) -> bool:
+    """Running, and answering a TLS handshake against its own CA, so a listener that another
+    process put on the same port never counts as this container."""
     if not _running(name):
         return False
     port = int((_box(name) / "port").read_text())
+    ca = Path((_box(name) / "state").read_text()) / "tls" / "ca.pem"
+    if not ca.exists():
+        return False
+    context = ssl.create_default_context(cafile=str(ca))
     try:
-        with socket.create_connection(("127.0.0.1", port), timeout=1):
+        with (
+            socket.create_connection(("127.0.0.1", port), timeout=1) as sock,
+            context.wrap_socket(sock, server_hostname="localhost"),
+        ):
             return True
     except OSError:
         return False

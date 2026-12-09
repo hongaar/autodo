@@ -27,18 +27,12 @@ from autodo.adapters.web.server import build_server
 from autodo.runtime import healthcheck
 from tests.fixtures.container import FakeContainer, fake_container
 from tests.fixtures.instance import Clock, claim, new_instance
-from tests.fixtures.ports import closed_port, serving
+from tests.fixtures.ports import closed_port, released_port, serving
 
 START_TIMEOUT = 30
 START_ATTEMPTS = 5
 STOP_BUDGET = 10
 ENTRY = "from autodo.cli import main; raise SystemExit(main())"
-
-
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
 
 
 @dataclass
@@ -95,7 +89,7 @@ def _start(container: FakeContainer) -> Running:
     start. A TLS handshake against this instance's CA tells our server apart from anyone else's.
     """
     for _ in range(START_ATTEMPTS):
-        running = _launch(container, _free_port())
+        running = _launch(container, released_port())
         if running is not None:
             return running
     raise AssertionError(f"no free port after {START_ATTEMPTS} tries")

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import os
-import socket
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -13,10 +12,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.fixtures.ports import released_port
+
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "upgrade-test"
 FAKE = REPO / "tests" / "fixtures" / "fake_runtime.py"
 TIMEOUT = 300
+ATTEMPTS = 5
 
 
 @dataclass
@@ -51,12 +53,6 @@ class Result:
         ]
 
 
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
 @pytest.fixture
 def runtime(tmp_path: Path) -> Path:
     root = tmp_path / "runtime"
@@ -68,13 +64,30 @@ def runtime(tmp_path: Path) -> Path:
 
 
 def _upgrade_test(runtime: Path, versions: str, *, other: str = "someone-elses-volume") -> Result:
+    """Run the script on a free port, and again on another one if a parallel test took it first.
+
+    The script takes its port as a number, so another worker can bind it between the pick and a
+    start. The fake runtime only calls an instance healthy after a TLS handshake against that
+    instance's own CA, so a foreign listener shows up as an "address already in use" exit.
+    """
+    outputs: list[str] = []
+    for _ in range(ATTEMPTS):
+        result = _run_script(runtime, versions, other, released_port())
+        if "address already in use" not in result.output.lower():
+            return result
+        outputs.append(result.output)
+    raise AssertionError(f"no free port after {ATTEMPTS} tries:\n{outputs[-1]}")
+
+
+def _run_script(runtime: Path, versions: str, other: str, port: int) -> Result:
+    (runtime / "ledger.jsonl").unlink(missing_ok=True)  # one run's names only
     (runtime / "volumes" / other).mkdir()
     env = {
         **os.environ,
         "AUTODO_CONTAINER_RUNTIME": str(runtime.parent / "fake-runtime"),
         "FAKE_RUNTIME_ROOT": str(runtime),
         "FAKE_RUNTIME_VERSIONS": versions,
-        "UPGRADE_PORT": str(_free_port()),
+        "UPGRADE_PORT": str(port),
         "UPGRADE_PYTHON": sys.executable,
     }
     done = subprocess.run(
