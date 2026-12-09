@@ -17,7 +17,7 @@ in this chat or on the dashboard (see "The dashboard").
 | Name | Value | Meaning |
 |---|---|---|
 | `MAX_ACTIVE_WORKERS` | 3 | worker sessions running or waiting on CI (the intake session doesn't count) |
-| `MAX_PRS_AWAITING_OWNER` | 3 | open, non-draft PRs on the repo waiting for the owner's review, whoever opened them, except release PRs (head branch `release/*`, such as `release/next` and `release/promote`, opened by the release workflow) |
+| `MAX_PRS_AWAITING_OWNER` | 3 | open, non-draft PRs on the repo waiting for the owner's review, whoever opened them, except release PRs (head branch `release/*`, such as `release/next` and `release/promote`, opened by the release workflow), and PRs with auto-merge on |
 | `MAX_PROPOSALS_AWAITING_APPROVAL` | 1 | full-lane proposals waiting for the owner's approval |
 | `STALL_HOURS` | 3 | a worker with no new events for this long is reported as stalled |
 
@@ -35,16 +35,17 @@ Say the current mode in the first line of every digest.
 
 ## Setup (once per coordinator session)
 
-1. Read ADR 0016, CLAUDE.md, `docs/roadmap.md`, the Todo queue and the Backlog ranking. Find those two by
+1. Make sure this session is titled `coordinator` (`set_session_title` with your own id from `get_session`).
+2. Read ADR 0016, CLAUDE.md, `docs/roadmap.md`, the Todo queue and the Backlog ranking. Find those two by
    label: `gh api "repos/hongaar/autodo/issues?labels=todo-queue&state=open"` (and `labels=backlog-ranking`).
    Note their numbers for this session, but look them up again if a lookup by number fails.
-2. Check that the label `needs-owner` exists (`gh api repos/hongaar/autodo/labels`).
-3. Create the hourly wake-up: a scheduled task bound to this session (`create_trigger`, default targeting,
+3. Check that the label `needs-owner` exists (`gh api repos/hongaar/autodo/labels`).
+4. Create the hourly wake-up: a scheduled task bound to this session (`create_trigger`, default targeting,
    `cron_expression: "0 * * * *"`, `initiation: human_request`), prompt: `Reconcile (scheduled). Follow
    /coordinate.` Check it exists with `list_triggers` on every reconcile and recreate it if it's gone.
-4. Make sure the intake session runs (see "The intake session").
-5. Find the dashboard, or publish it (see "The dashboard").
-6. Run a first reconcile and write a digest.
+5. Make sure the intake session runs (see "The intake session").
+6. Find the dashboard, or publish it (see "The dashboard").
+7. Run a first reconcile and write a digest.
 
 ## The reconcile pass
 
@@ -56,9 +57,11 @@ the picture from scratch each time. Don't trust memory of earlier passes.
      with status In progress or In review, and open issues labelled `spike` or `needs-owner`. Issues are linked by `#n` references and
      status only; there are no sub-issues.
    - PRs: every open PR (`…/pulls?state=open`) with CI status (`…/commits/{sha}/check-runs`), draft flag,
-     labels, and comments since your last digest.
-   - Workers: `list_sessions` with `children: true`, and for each the latest result (`list_events`,
-     `kinds: ["result"]`). The intake session is among them (title `autodo intake`); it is not a worker.
+     labels, comments since your last digest, and `auto_merge` from `…/pulls/{n}` (non-null means auto-merge is
+     on: the PR merges by itself once its checks pass, so it no longer needs the owner's review).
+   - Workers: `list_sessions` with `children: true`, plus the sessions named in your handover (see "Rotation"),
+     and for each the latest result (`list_events`,
+     `kinds: ["result"]`). The intake session is among them (title `intake`); it is not a worker.
    - The Backlog ranking (label `backlog-ranking`), and open issues with status Backlog that aren't in it.
    - The dashboard's `outbox` rows with `status: "pending"` (see "The dashboard").
    - Note anything you didn't cause: owner edits, new issues, merges, PRs from manually started agents.
@@ -121,13 +124,13 @@ When unsure whether something is independent, don't start it; list it as "could 
 
 ## The intake session
 
-One long-running cloud session titled `autodo intake` that the owner talks to directly, to drop in bugs, ideas
+One long-running cloud session titled `intake` that the owner talks to directly, to drop in bugs, ideas
 and features. It files, updates and closes issues, never writes code or opens PRs, and makes no product or lane
 decisions. Its rules are in [intake-brief.md](intake-brief.md). It doesn't count toward `MAX_ACTIVE_WORKERS`.
 
 - **Keep it running.** On setup and every reconcile, look for it in `list_sessions` (`children: true`, title
-  `autodo intake`). If it is missing, archived or failed, start it with `create_session`: `source_url`
-  `https://github.com/hongaar/autodo`, `source_revision` `main`, `title` `autodo intake`, `tags`
+  `intake`). If it is missing, archived or failed, start it with `create_session`: `source_url`
+  `https://github.com/hongaar/autodo`, `source_revision` `main`, `title` `intake`, `tags`
   `["autodo-intake"]`, `prompt` the intake brief with its placeholders filled in, and no `permission_mode`,
   `extra_allowed_tools` or `effort`. Say so under "Noticed". Never archive it. In observe-only mode, list the
   start under "Would do" instead.
@@ -213,24 +216,34 @@ answer on the dashboard, which saves the same words in a batch (see "Dashboard b
 
 A private Claude artifact titled "Coordinator Desk": the owner's one-screen view of the digest's "Needs you"
 items, answered with buttons and sent as one batch. It shows only approvals, open questions and PRs ready to
-merge (links; merging stays on GitHub). No status line, intake, queue or ranking, and the page never calls
-GitHub. Its source lives only in the artifact, never in the repo (owner's decisions, #161; ADR 0016).
+merge (links; merging stays on GitHub), then, last and for information only, what is running: workers and the
+other open PRs (auto-merge on, CI running or red, drafts, release PRs). Those don't need the owner, and the page
+doesn't count them. No status line, intake, queue or ranking, and the page never calls GitHub. Its source lives only in the artifact, never in the repo (owner's decisions, #161; ADR 0016).
 
 - **Find or publish it** at setup: `Artifact` `action: "list"`, title "Coordinator Desk". If there is none, read
   the spike prototype (https://claude.ai/artifact/UBLbqSp3cRJhouw5MLjsuK), drop its synthetic sample, and
   publish it as a new private artifact with the capabilities `db` (rules `{"path": "state", "read": "admin",
-  "write": "owner"}` and the same for `outbox`), `mcp` (server `Claude Code Remote`, tool `send_message`) and
-  `user`. Tell the owner the link in the chat. Change the page only by reading it and republishing to the same
-  URL. Never share it.
+  "write": "owner"}` and the same for `outbox`), `user` and `comments`. The page uses no connector (no `mcp`
+  capability). Tell the owner the link in the chat. Change the page only by reading it and republishing to the
+  same URL. Never share it.
 - **Data in**: on every reconcile, in every mode, write one document `state/current` with `ArtifactData`:
   ```json
   {"asOf": "<ISO time>", "wakeSession": "<your session id, from get_session>",
    "approvals": [{"handle": "Qn", "ref": "#n", "url": "<PR link>", "title": "…", "text": "<one-line ask>"}],
    "questions": [{"handle": "Qn", "ref": "#n", "url": "…", "title": "…", "text": "<the question>",
                   "options": [{"id": "A", "label": "…", "rec": true}]}],
-   "merge": [{"n": 88, "url": "…", "title": "…", "ci": "CI green"}]}
+   "merge": [{"n": 88, "url": "…", "title": "…", "ci": "CI green"}],
+   "running": {
+     "workers": [{"ref": "#n", "title": "…", "state": "<short state>", "url": "<PR or issue link>"}],
+     "prs": [{"n": 89, "url": "…", "title": "…", "ci": "CI green | CI running | CI red", "autoMerge": true,
+              "draft": false}]}}
   ```
-  The lists are the digest's "Needs you" items with the same handles. A question without clear options gets
+  `approvals`, `questions` and `merge` are the digest's "Needs you" items with the same handles. `merge` holds
+  only PRs that are ready for review, with auto-merge off and CI green. `running.prs` holds every other open PR:
+  auto-merge on, CI running or red, drafts, and release PRs. `autoMerge` is `true` when the PR's `auto_merge` is
+  non-null. `running.workers` lists your workers (the intake session isn't one) with only their issue, a short
+  state (`implementing`, `CI red`, `waiting on Q12`, …) and a link, never message bodies. The page reads all of
+  this from here; it never calls GitHub. A question without clear options gets
   `options: []` (free text only). Write only what is already on GitHub (P2): no worker message bodies,
   transcripts or secrets.
 - **Answers out**: the page writes one `outbox/<batch-id>` row per batch: `{items: [{kind: "question" |
@@ -238,11 +251,47 @@ GitHub. Its source lives only in the artifact, never in the repo (owner's decisi
   (`Q12: B`, `Q12: B. <note>`, `Q12: <free text>`, `approve #91`, `approve #91: <note>`). Relay it as
   "Relaying" says, then update the row: `status: "relayed"`, `relayedAt`, and per item `result` (`relayed
   <comment link>` or `not relayed: <reason>`). Write nothing else to `outbox`.
-- **Wake-up**: after saving, the page `send_message`s you `dashboard: new outbox row <batch-id>. …`. It is only a
-  pointer: read the row yourself with `ArtifactData` and run a reconcile. `dashboard: test …` (the page's "Check
-  wake-up" button) needs no action. If the page can't wake you, the hourly reconcile picks the row up.
+- **Wake-up**: after saving, the page sends a comment to Claude on the artifact (`comments.sendToClaude`) saying
+  `dashboard: new outbox row <batch-id>`. Comments sent to Claude wake the session that last published the page,
+  which is why each coordinator republishes it once (see "Rotation"). The comment is only a pointer: read the
+  row yourself with `ArtifactData`, run a reconcile and relay it, then reply in that comment thread
+  (`ArtifactComments`) with the result, one line per item (`relayed <comment link>` or `not relayed: <reason>`).
+  A `dashboard: test …` comment needs only a reply. If the page can't wake you, the hourly reconcile picks the
+  row up.
 - **Echo**: list every relayed dashboard item, with its words verbatim, in the next digest under "Relayed from
   the dashboard", so the owner sees everything sent in their name.
+
+## Rotation
+
+A long chat is hard for the owner to scroll, so the coordinator hands over to a fresh session once a day: at the
+first reconcile after 06:00 UTC, and whenever the owner asks. Finish that reconcile first (relays included), then
+hand over. In observe-only mode, rotate all the same: rotation changes no GitHub state.
+
+1. **Start the new session** with `create_session`: same environment (omit `environment_id`) and repo
+   (`source_url` `https://github.com/hongaar/autodo`, `source_revision` `main`), title `coordinator`, no
+   `permission_mode`, `extra_allowed_tools` or `effort`. Its prompt is the handover:
+   - `Act as the autodo coordinator: follow /coordinate. You take over from session <old id>.`
+   - the mode (active, observe-only or paused)
+   - each active worker session id with its issue and PR, and the intake session id
+   - each open `Q` handle with its link, and the next free `Q` number
+   - items held back, and what each waits on
+   - notes: owner instructions still in force, anything half-done
+2. **Move the hourly wake-up**: delete this session's reconcile task (`delete_trigger`), then create the same one
+   bound to the new session (`create_trigger`, `persistent_session_id` the new id, `cron_expression`
+   `"0 * * * *"`, `initiation: human_request`, prompt `Reconcile (scheduled). Follow /coordinate.`).
+3. **The new coordinator takes the dashboard**: on its first turn it writes its own session id into
+   `state/current` `wakeSession`, and republishes the dashboard page once (read it, publish the same content to
+   the same URL), so comments sent to Claude wake the new chat. Skip setup steps it doesn't need: the wake-up
+   task already exists and the intake session already runs.
+4. **Tell the others**: `send_message` every worker and the intake session `coordinator moved: send your
+   messages to <new session id>.`
+5. **Hand over to the owner**: give the owner the new session's link in this chat, then archive this session
+   (`archive_session` with your own id). The new session reconciles on its first turn and gives the first digest.
+
+The workers and the intake session keep running through a rotation; only the coordinator changes. `Q` numbers
+continue across rotations and are never reused. Sessions an earlier coordinator started are not your children,
+so `list_sessions` with `children: true` doesn't show them: track them by the ids in the handover (`get_session`,
+`list_events`), and pass every live one on in your own handover.
 
 ## The digest
 
@@ -259,6 +308,8 @@ Relayed from the dashboard
   Q1 "Q1: B. <note>" → <comment link> · Q2 not relayed: handle already answered
 Done since last time
   #91 <title> merged · #92 ready for review · spike #42 closed
+Auto-merge on
+  #93 <title> — CI running / CI green — <link>
 In progress
   <worker title> — <state> — <link>
 Held back
@@ -275,6 +326,9 @@ Noticed
 Would do (observe-only)
   start worker on <item>
 ```
+
+A PR with auto-merge on doesn't count toward "PRs awaiting you" and isn't listed under "Needs you": it goes under
+"Auto-merge on".
 
 Number questions `Q1, Q2, …` across the coordinator's lifetime. Never reuse a handle. A question keeps its handle
 until it's answered.
