@@ -25,6 +25,7 @@ from autodo.ports.mail import MailSource
 from tests.fixtures.html import one
 from tests.fixtures.imap_server import ImapTestServer, running
 from tests.fixtures.mail import PASS, USER, Tls, tls
+from tests.fixtures.ports import closed_port
 from tests.fixtures.synthetic.mail import message, numbered
 from tests.integration.web.conftest import ORIGIN, Site
 
@@ -196,13 +197,9 @@ def test_a_working_connection(mail_site: MailSite) -> None:
 
 @pytest.mark.spec("CON-010.b")
 def test_nothing_listening(mail_site: MailSite) -> None:
-    import socket
-
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    mail_site.add(port=str(port))
-    page = post(mail_site.client, f"/mailboxes/{mail_site.connection_id()}/test").text
+    with closed_port() as port:
+        mail_site.add(port=str(port))
+        page = post(mail_site.client, f"/mailboxes/{mail_site.connection_id()}/test").text
     assert 'data-state="not reachable"' in page
     assert "The mail server isn't answering" in html.unescape(page)
     assert "mail bridge on this computer" in page and "running and logged in" in page

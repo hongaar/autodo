@@ -44,15 +44,10 @@ from tests.fixtures.llm_servers import (
     embeddings_reply,
     openai_reply,
 )
+from tests.fixtures.ports import closed_port
 
 CASSETTES = Path(__file__).parents[1] / "fixtures" / "synthetic" / "llm" / "cassettes"
 OTHER = "https://other.example.net/v1/next"
-
-
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
 
 
 class SdkHarness:
@@ -76,7 +71,8 @@ class SdkHarness:
 
     @contextmanager
     def down(self) -> Iterator[LlmProvider]:
-        yield self._provider(f"http://127.0.0.1:{free_port()}")
+        with closed_port() as port:
+            yield self._provider(f"http://127.0.0.1:{port}")
 
     @contextmanager
     def redirecting(self) -> Iterator[LlmProvider]:
