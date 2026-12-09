@@ -1500,8 +1500,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     "setup.heading": ("Set up autodo", "autodo installeren"),
     "setup.token": ("Setup token", "Setuptoken"),
     "setup.no_users": (
-        "This instance has no users yet. Enter the setup token from the container log and choose the first user's name and password. To see the log, run {command}, or {alternative} with the container's name if you run the container yourself.",
-        "Deze instantie heeft nog geen gebruikers. Voer het setuptoken uit het containerlog in en kies de naam en het wachtwoord van de eerste gebruiker. Het log zie je met {command}, of met {alternative} en de naam van de container als je die zelf draait.",
+        "This instance has no users yet. Enter the setup token and choose the first user's name and password. To print the token, run {command}, or look in the container log with {alternative} and the container's name if you run the container yourself.",
+        "Deze instantie heeft nog geen gebruikers. Voer het setuptoken in en kies de naam en het wachtwoord van de eerste gebruiker. Het token zie je met {command}, of in het containerlog met {alternative} en de naam van de container als je die zelf draait.",
     ),
     "setup.create_user": ("Create user", "Gebruiker maken"),
     "setup.trust_link": ("Trust this instance", "Deze instantie vertrouwen"),
@@ -1510,8 +1510,8 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Je browser waarschuwt voor het certificaat tot je de certificaatautoriteit van deze instantie vertrouwt: zie {link}.",
     ),
     "setup_token.intro": (
-        "Enter the setup token from the container log. To see the log, run {command}, or {alternative} with the container's name if you run the container yourself.",
-        "Voer het setuptoken uit het containerlog in. Het log zie je met {command}, of met {alternative} en de naam van de container als je die zelf draait.",
+        "Enter the setup token. To print it, run {command}, or look in the container log with {alternative} and the container's name if you run the container yourself.",
+        "Voer het setuptoken in. Het token zie je met {command}, of in het containerlog met {alternative} en de naam van de container als je die zelf draait.",
     ),
     # ── setup_user.html ──
     "setup_user.title": ("Set up: first user", "Installeren: eerste gebruiker"),

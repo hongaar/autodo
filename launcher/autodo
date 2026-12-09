@@ -6,7 +6,7 @@
 # volumes that carry its own label. https://autodo.now/install/
 #
 #   autodo install [--channel stable|next] [--port N] [--lan] [--skip-signature-check]
-#   autodo status | logs [-f] | start | stop | open
+#   autodo status | logs [-f] | token | start | stop | open
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
 #
@@ -334,6 +334,13 @@ cmd_logs() {
   esac
 }
 
+cmd_token() {
+  load
+  t=$(token)
+  [ -n "$t" ] || die "no setup token in the log: autodo is probably set up already, so sign in instead. \`autodo logs\` shows the whole log."
+  say "${t#setup token: }"
+}
+
 cmd_start() {
   load
   own_container
@@ -545,6 +552,7 @@ case $command in
   install) cmd_install "$@" ;;
   status) cmd_status ;;
   logs) cmd_logs "$@" ;;
+  token) cmd_token ;;
   start) cmd_start ;;
   stop) cmd_stop ;;
   open) cmd_open ;;
