@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: CFG-020 Setting up this computer in the new look
-With the new frontend on, an unclaimed instance SHALL be set up at `/next/setup` with the steps and rules of CFG-001 and CTR-008, except that cloud storage and updates are asked in First run for a fresh instance. A fresh setup SHALL create one area, `Household`, which can be renamed later in Settings, and end logged in, on First run. Using existing data SHALL end on Today.
+With the new frontend on, an unclaimed instance SHALL be set up at `/next/setup` with the steps and rules of CFG-001 and CTR-008, except that cloud storage and updates are asked in First run for a fresh instance. A fresh setup SHALL create one area, `Household` (SCP-011), which can be renamed later in Settings, and end logged in, on First run. Using existing data SHALL end on Today.
 
 #### Scenario: CFG-020.a A fresh instance
 - **GIVEN** a fresh container with an empty `/state` and the new frontend on
