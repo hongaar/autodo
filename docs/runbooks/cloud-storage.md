@@ -34,6 +34,11 @@ second one with **Use existing data from cloud storage** and your own user name 
 ([restore.md](restore.md)). One computer at a time makes changes; it holds the *write lease*
 (spec `platform/shared-data`, ADR 0007).
 
+Sharing between two different accounts is not supported, also not through a folder shared from one account to
+another. Google Drive's `drive.file` access can't see files another account adds, and the owner chose to keep
+Proton Drive the same (spike #146, owner answers Q108 and Q109). If each person has their own account, sign
+every computer in to one of them, or use a separate account just for the shared autodo data.
+
 - The others are **read-only**. A banner on every page says who is making changes on which computer, and they
   follow that computer's newest copy within a few minutes.
 - **Request handover** on the **Cloud storage** page asks the holder for the lease. The holder sees the request
