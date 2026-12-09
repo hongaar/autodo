@@ -8,7 +8,7 @@
 - [ ] 1.4 Set by hand, per place, reset; test `"AUT-011.a"`, `"AUT-011.b"`
 - [ ] 1.5 Offers in place of raise proposals; test `"AUT-006.a"` to `"AUT-006.d"`
 - [ ] 1.6 Stepping down where the level came from, on the receipt; test `"AUT-007.a"`, `"AUT-007.b"`, `"AUT-007.c"`, `"AUT-007.d"`
-- [ ] 1.7 Area overrides fall back to the kind's level; keep AUT-003's tests green; test `"AUT-003.d"`, `"AUT-003.e"`
+- [ ] 1.7 Area overrides fall back to the kind's level; keep AUT-003's tests green; test `"AUT-010.d"`, `"AUT-010.e"`
 
 ## 2. The receipt (core)
 

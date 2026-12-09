@@ -25,7 +25,7 @@ The instance SHALL have one setting for how much autodo does on its own: `ask_fi
 - **THEN** it SHALL be `ask_first`, and the audit log SHALL record the change by `user:alex`
 
 ### Requirement: AUT-010 The level of a kind
-Each kind SHALL have one level on the instance, `ask` or `do`, which an area can override (AUT-003). A kind set by hand SHALL keep that level; otherwise `ask_first` SHALL give `ask`, `when_sure` SHALL give `do` for `sure` kinds and `ask` for `less_sure` ones, and `whenever_can` SHALL give `do`. An `external_irreversible` kind SHALL always be `ask`. `ask` SHALL act as `suggest` and `do` as `act_with_undo` (AUT-004).
+Each kind SHALL have one level on the instance, `ask` or `do`, which an area can override (AUT-013). A kind set by hand SHALL keep that level; otherwise `ask_first` SHALL give `ask`, `when_sure` SHALL give `do` for `sure` kinds and `ask` for `less_sure` ones, and `whenever_can` SHALL give `do`. An `external_irreversible` kind SHALL always be `ask`. `ask` SHALL act as `suggest` and `do` as `act_with_undo` (AUT-004).
 
 #### Scenario: AUT-010.a The setting decides
 - **GIVEN** the `sure` kind `example.file` and the `less_sure` kind `example.rename`, neither set by hand
@@ -41,6 +41,16 @@ Each kind SHALL have one level on the instance, `ask` or `do`, which an area can
 - **GIVEN** an `external_irreversible` kind and the setting `whenever_can`
 - **WHEN** a user sets that kind by hand to `do`
 - **THEN** the request SHALL be refused as `locked`, and the kind SHALL stay `ask`
+
+#### Scenario: AUT-010.d An area overrides the setting
+- **GIVEN** the `sure` kind `example.file`, the setting `when_sure`, and `Business` set to `suggest` for it
+- **WHEN** the assistant calls `example.file` for `Business` and for `Household`
+- **THEN** the call for `Business` SHALL be recorded as a proposal, and the call for `Household` SHALL be applied
+
+#### Scenario: AUT-010.e Without an override, the setting decides
+- **GIVEN** the kind `example.file` with no scope setting anywhere
+- **WHEN** a user opens the page of `Household` with the setting `when_sure`, and then with `ask_first`
+- **THEN** `example.file` SHALL show `act_with_undo` and then `suggest`, with the origin `default`
 
 ### Requirement: AUT-011 Setting kinds by hand, and back
 A user SHALL be able to set a kind by hand to `ask` or `do`, set every kind of one place at once, and reset a kind or all kinds to follow the setting. Each change SHALL be recorded in the audit log, one entry per kind, naming the user.
@@ -87,17 +97,6 @@ Each acting tool SHALL have a level in each scope: `off`, `suggest`, `act_with_u
 - **WHEN** a user sets it to `act_with_undo` or `act` on a scope
 - **THEN** the page SHALL say that this tool needs an approval for each action, and the level SHALL NOT change
 
-#### Scenario: AUT-003.d An area overrides the setting
-- **GIVEN** the `sure` kind `example.file`, the setting `when_sure`, and `Business` set to `suggest` for it
-- **WHEN** the assistant calls `example.file` for `Business` and for `Household`
-- **THEN** the call for `Business` SHALL be recorded as a proposal, and the call for `Household` SHALL be applied
-
-#### Scenario: AUT-003.e Without an override, the setting decides
-- **GIVEN** the kind `example.file` with no scope setting anywhere
-- **WHEN** a user opens the page of `Household` with the setting `when_sure`, and then with `ask_first`
-- **THEN** `example.file` SHALL show `act_with_undo` and then `suggest`, with the origin `default`
-
-
 ### Requirement: AUT-006 Proposing more autonomy
 When a kind at `ask` had its last N proposals approved without edits, autodo SHALL offer, in What I may do (AUT-012) and nowhere else, to do that kind on its own. Only a user accepting the offer SHALL change the level, to `do` set by hand, audited. A declined offer SHALL restart the count. N SHALL be a setting, default `10`. Nothing SHALL be offered for an `external_irreversible` kind, and no offer SHALL be a proposal or a card on Today.
 
@@ -122,7 +121,7 @@ When a kind at `ask` had its last N proposals approved without edits, autodo SHA
 - **THEN** nothing SHALL be offered
 
 ### Requirement: AUT-007 Stepping down after undos
-When U of a kind's last W actions that autodo applied on its own in one area have been put back by a user, the level they came from SHALL be lowered to `ask`: that area's override (AUT-003) if it has one, else the kind's level, marked stepped down, which counts as set by hand until reset. U and W SHALL be settings, default `3` and `10`. The change SHALL be recorded in the audit log with the actor `assistant` and SHALL be a line on the receipt (ACT-009).
+When U of a kind's last W actions that autodo applied on its own in one area have been put back by a user, the level they came from SHALL be lowered to `ask`: that area's override (AUT-013) if it has one, else the kind's level, marked stepped down, which counts as set by hand until reset. U and W SHALL be settings, default `3` and `10`. The change SHALL be recorded in the audit log with the actor `assistant` and SHALL be a line on the receipt (ACT-009).
 
 #### Scenario: AUT-007.a Three undos lower the level
 - **GIVEN** `example.file` at `do`, and 10 actions of it that autodo applied on its own

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: LED-016 Money in sentences
-For the areas in view the Money API SHALL return, in minor units and each with the items behind it: what is left to pay on open or partly paid invoices that are not `sales` (REC-006); what is owed on such `sales` invoices; the VAT of the current period so far (VAT-008) and the day it is due; and the net worth (NW-004, NW-009) with its change over 30 days. The owed and VAT figures SHALL come only when a VAT-filing scope (VAT-001) is in view.
+For the areas in view the Money API SHALL return, in minor units and each with the items behind it: what is left to pay on open or partly paid invoices that are not `sales` (REC-006); what is owed on such `sales` invoices; the VAT of the current period so far (VAT-008) and the day it is due; and the net worth (NW-004, NW-009) with its change over 30 days. The owed and VAT figures SHALL come only when a VAT-filing scope (VAT-019) is in view.
 
 #### Scenario: LED-016.a Household only
 - **GIVEN** in `Household` an open bill of `€ 86,40` and a partly paid bill of `€ 100,00` with `€ 40,00` paid, and no scope in view that files a VAT return

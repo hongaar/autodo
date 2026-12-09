@@ -27,12 +27,12 @@ shown. *Alternative:* replace the four levels everywhere. Rejected: it rewrites 
 specs for no visible gain.
 
 **D2. An area can override a kind's level (owner's decision, 2026-12-09).** The instance has one setting
-and one level per kind (AUT-009, AUT-010); a level set on an area and inherited down its tree (AUT-003) wins
+and one level per kind (AUT-009, AUT-010); a level set on an area (AUT-003, AUT-013 once areas are flat) wins
 over it, as today. AUT-003's last fallback becomes the kind's level instead of the tool's default, so a new
 instance with no area settings follows the setting. Stepping down lowers the level where it came from: the
 area's override in that area, else the kind (AUT-007). What I may do (AUT-012) returns each kind's area
-overrides so #202 can show them. With flat areas (owner, 2026-12-09) an override applies to its own area only; removing AUT-003's
-inheritance down the tree belongs to the change that makes areas flat, which removes nesting everywhere.
+overrides so #202 can show them. With flat areas (owner, 2026-12-09) an override applies to its own area only; the `flat-areas` change
+replaces AUT-003 with AUT-013 (no inheritance), which keeps this fallback to the kind's level.
 *Alternative considered:* one level per kind for the whole instance with
 per-area levels removed; the owner chose to keep the overrides.
 
@@ -64,7 +64,7 @@ defines what they look like and that answering them is ACT-003's approve or reje
 
 ## Risks / Trade-offs
 
-- [Two places set a level: the kind and the area] → AUT-003 lists the origin of each effective level, and What I may do shows the area overrides per kind.
+- [Two places set a level: the kind and the area] → the area's page (AUT-013) lists the origin of each effective level, and What I may do shows the area overrides per kind.
 - [`when_sure` does more on its own than before for some tools] → only reversible kinds, every one on the
   receipt with Put it back, and AUT-007 steps down after put-backs.
 - [Group put back across a mailbox] → D6, and the error stays visible.
