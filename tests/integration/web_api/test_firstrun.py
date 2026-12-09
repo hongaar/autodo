@@ -1,0 +1,485 @@
+"""Setting up, logging in and First run through the API (CFG-020 to CFG-030). Synthetic only:
+the test IMAP server, fake drives, a fake model runtime and a recording release feed."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from autodo.adapters.mail.imap import ImapSource
+from autodo.core.jobs import JobStatus
+from autodo.instance import Instance
+from tests.fixtures.cloud import fake_google
+from tests.fixtures.imap_server import ImapTestServer, running
+from tests.fixtures.instance import PASSWORD, Clock, new_instance
+from tests.fixtures.mail import PASS, USER, tls
+from tests.fixtures.releases import Network, feed, releases_json
+from tests.fixtures.sharing import Pair, drivers, pair
+from tests.fixtures.triage import Triaged, triaged
+from tests.integration.web.conftest import ORIGIN, Site, _site  # pyright: ignore[reportPrivateUsage]
+from tests.integration.web_api.conftest import next_client
+
+HEADERS = {"Origin": ORIGIN}
+NEW_PASSWORD = "a new synthetic passphrase"  # noqa: S105 - synthetic
+
+
+def call(client: TestClient, method: str, path: str, body: object = None) -> Any:
+    return client.request(method, f"/api{path}", json=body, headers=HEADERS)
+
+
+def to_sheet(site: Site, client: TestClient, user: str = "alex") -> None:
+    assert call(client, "POST", "/firstrun/setup/token", {"token": site.setup.issue()}).is_success
+    assert call(client, "POST", "/firstrun/setup/start", {"existing": False}).is_success
+    machine = {"computer": "alex-laptop", "language": "en"}
+    assert call(client, "PUT", "/firstrun/setup/machine", machine).is_success
+    made = {"user": user, "password": PASSWORD, "password2": PASSWORD}
+    assert call(client, "PUT", "/firstrun/setup/user", made).is_success
+
+
+def set_up(site: Site, built: Path) -> TestClient:
+    """A fresh instance set up in the new look; ``alex`` is logged in, on First run."""
+    client = next_client(site, built)
+    to_sheet(site, client)
+    sheet = call(client, "GET", "/firstrun/setup").json()["sheet"]
+    done = call(client, "POST", "/firstrun/setup/confirm", {"last_group": sheet["groups"][-1]})
+    assert done.status_code == 200, done.text
+    assert done.json() == {"to": "/next/firstrun"}
+    return client
+
+
+def state(client: TestClient) -> dict[str, Any]:
+    found = call(client, "GET", "/firstrun")
+    assert found.status_code == 200, found.text
+    return found.json()
+
+
+def login(site: Site, built: Path, user: str = "alex", next: str = "") -> tuple[TestClient, Any]:
+    client = next_client(site, built)
+    body = {"user": user, "password": PASSWORD, "next": next}
+    return client, call(client, "POST", "/firstrun/login", body)
+
+
+@pytest.fixture
+def started(fresh: Site, built: Path) -> Iterator[tuple[Site, TestClient]]:
+    yield fresh, set_up(fresh, built)
+
+
+# ── setting up this computer (CFG-020) ───────────────────────────────────────
+@pytest.mark.spec("CFG-020.a")
+def test_a_fresh_instance(fresh: Site, built: Path) -> None:
+    unclaimed = next_client(fresh, built)
+    assert unclaimed.get("/next/").headers["location"] == "/next/setup"
+    assert unclaimed.get("/next/setup").status_code == 200
+    client = set_up(fresh, built)
+    instance = fresh.instance
+    assert instance.claimed()
+    assert [a.name for a in instance.scopes.areas()] == ["Household"]
+    found = state(client)
+    assert found["for_you"] and found["next"] == "hello"
+    assert client.get("/next/setup").status_code == 404
+    assert call(client, "GET", "/firstrun/setup").status_code == 404
+
+
+@pytest.mark.spec("CFG-020.b")
+def test_nothing_before_the_recovery_sheet(fresh: Site, built: Path) -> None:
+    client = next_client(fresh, built)
+    to_sheet(fresh, client)
+    assert call(client, "GET", "/firstrun/setup").json()["step"] == "sheet"
+    paths = fresh.instance.paths
+    fresh.instance.close()
+    restarted = _site(Instance(paths.root, fresh.clock, fresh.instance.options), fresh.clock)
+    assert not paths.instance_file.exists() and not paths.db.exists()
+    assert not (paths.default_storage / "vault.json").exists()
+    again = next_client(restarted, built)
+    assert call(again, "GET", "/firstrun/setup").json()["step"] == "token"
+    restarted.instance.close()
+
+
+@pytest.mark.spec("CFG-020.c")
+def test_existing_data(tmp_path: Path, built: Path) -> None:
+    p: Pair = pair(tmp_path)
+    try:
+        p.alex.run_job("sync")
+        p.clock.advance(minutes=11)
+        instance = new_instance(
+            tmp_path / "fresh", p.clock, cloud_drivers=drivers(p.google, tmp_path / "fresh-p")
+        )
+        site = _site(instance, p.clock)
+        client = next_client(site, built)
+        assert call(client, "POST", "/firstrun/setup/token", {"token": site.setup.issue()}).is_success
+        assert call(client, "POST", "/firstrun/setup/start", {"existing": True}).is_success
+        assert call(client, "POST", "/firstrun/setup/cloud", {"driver": "google_drive"}).is_success
+        for _ in range(10):
+            found = call(client, "GET", "/firstrun/setup").json()
+            if found["step"] == "folder":
+                break
+        assert found["step"] == "folder" and p.vault_id in found["vaults"]
+        assert call(client, "PUT", "/firstrun/setup/vault", {"vault": p.vault_id}).is_success
+        machine = {"computer": "alex-new-laptop", "language": "en"}
+        assert call(client, "PUT", "/firstrun/setup/machine", machine).is_success
+        unlock = {
+            "user": "alex",
+            "recovery_key": p.alex_claimed.recovery_key,
+            "new_password": NEW_PASSWORD,
+            "new_password2": NEW_PASSWORD,
+            "take_over": True,
+        }
+        done = call(client, "POST", "/firstrun/setup/unlock", unlock)
+        assert done.status_code == 200, done.text
+        assert done.json() == {"to": "/next/"}
+        found = state(client)
+        assert not found["for_you"] and found["done"]
+        instance.close()
+    finally:
+        p.close()
+
+
+# ── logging in (CFG-021) ─────────────────────────────────────────────────────
+@pytest.mark.spec("CFG-021.a")
+def test_back_where_you_were(site: Site, built: Path) -> None:
+    client = next_client(site, built)
+    first = client.get("/next/money")
+    assert first.status_code == 303
+    assert first.headers["location"] == "/next/login?next=/next/money"
+    assert client.get("/next/login").status_code == 200
+    _, done = login(site, built, next="/next/money")
+    assert done.status_code == 200 and done.json() == {"to": "/next/money"}
+    assert "autodo_session" in done.headers["set-cookie"]
+    _, elsewhere = login(site, built, next="https://elsewhere.example/")
+    assert elsewhere.json() == {"to": "/next/"}
+    wrong = {"user": "sam", "password": "not the password", "next": ""}
+    answers = [call(client, "POST", "/firstrun/login", wrong).status_code for _ in range(5)]
+    assert answers == [401] * 5
+    _, locked = login(site, built, user="sam")
+    assert locked.status_code == 429
+
+
+# ── First run comes once (CFG-022) ───────────────────────────────────────────
+@pytest.mark.spec("CFG-022.a")
+def test_coming_back_halfway(started: tuple[Site, TestClient], built: Path) -> None:
+    site, client = started
+    assert call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"}).is_success
+    assert call(client, "POST", "/firstrun/mail/skip").is_success
+    again, done = login(site, built)
+    assert done.json() == {"to": "/next/firstrun"}
+    found = state(again)
+    assert found["next"] == "ai" and found["name"] == "Alex"
+    assert found["answered"] == ["you"] and found["skipped"] == ["mail"]
+
+
+@pytest.mark.spec("CFG-022.b")
+def test_only_once(started: tuple[Site, TestClient], built: Path) -> None:
+    site, client = started
+    call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+    for question in ("mail", "ai", "backup", "papers"):
+        assert call(client, "POST", f"/firstrun/{question}/skip").is_success
+    call(client, "PUT", "/firstrun/trust", {"trust": "when_sure"})
+    call(client, "PUT", "/firstrun/updates", {"check": False})
+    assert state(client)["next"] == "report"
+    assert call(client, "POST", "/firstrun/report").is_success
+    site.instance.add_user("alex", "sam", PASSWORD, PASSWORD)
+    for user in ("alex", "sam"):
+        again, done = login(site, built, user=user)
+        assert done.json() == {"to": "/next/"}, user
+        assert state(again)["done"]
+        assert not state(again)["for_you"]
+
+
+@pytest.mark.spec("CFG-022.c")
+def test_back_keeps_the_answers(started: tuple[Site, TestClient], tmp_path: Path) -> None:
+    site, client = started
+    cert = tls("imap.example.com")
+    source = ImapSource(cafile=cert.cafile(tmp_path), resolve=lambda _host: "127.0.0.1")
+    site.instance.mail.source = source
+    with running(ImapTestServer(context=cert.context, implicit_tls=True)) as server:
+        call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+        mailbox = {"preset": "gmail", "address": USER, "password": PASS}
+        mailbox |= {"host": "imap.example.com", "port": server.port}
+        assert call(client, "POST", "/firstrun/mail", mailbox).is_success
+        call(client, "POST", "/firstrun/ai/skip")
+        before = state(client)
+        # Back twice shows what is stored; Next twice sends the same answers again
+        call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+        again = call(client, "POST", "/firstrun/mail", mailbox)
+        assert again.status_code == 409
+        after = state(client)
+        assert after["name"] == before["name"] == "Alex" and after["language"] == "en"
+        assert after["mailbox"] == before["mailbox"] == {"address": USER, "connected": True}
+        assert len(site.instance.mail.connections()) == 1
+        assert after["next"] == "backup"
+
+
+# ── the questions (CFG-023 to CFG-028, CFG-030) ──────────────────────────────
+@pytest.mark.spec("CFG-023.a")
+def test_a_name_is_needed(started: tuple[Site, TestClient]) -> None:
+    site, client = started
+    empty = call(client, "PUT", "/firstrun/you", {"name": "  ", "language": "en"})
+    assert empty.status_code == 422 and empty.json()["error"]["fields"] == {"name": "missing"}
+    assert state(client)["next"] == "hello"
+    assert call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "nl"}).is_success
+    found = state(client)
+    assert found["name"] == "Alex" and found["language"] == "nl" and found["next"] == "mail"
+    assert site.instance.language() == "nl"
+
+
+@pytest.mark.spec("CFG-024.a")
+def test_connecting_a_mailbox(started: tuple[Site, TestClient], tmp_path: Path) -> None:
+    site, client = started
+    cert = tls("imap.example.com")
+    source = ImapSource(cafile=cert.cafile(tmp_path), resolve=lambda _host: "127.0.0.1")
+    site.instance.mail.source = source
+    with running(ImapTestServer(context=cert.context, implicit_tls=True)) as server:
+        call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+        wrong = {"preset": "gmail", "address": USER, "password": "not-the-app-password"}
+        wrong |= {"host": "imap.example.com", "port": server.port}
+        refused = call(client, "POST", "/firstrun/mail", wrong)
+        assert refused.status_code == 422 and site.instance.mail.connections() == []
+        right = wrong | {"password": PASS}
+        done = call(client, "POST", "/firstrun/mail", right)
+        assert done.status_code == 200, done.text
+        assert "LOGIN" in server.names()
+    (saved,) = site.instance.mail.connections()
+    assert saved.user == USER and saved.last_test_ok
+    found = call(client, "GET", "/firstrun")
+    assert found.json()["mailbox"] == {"address": USER, "connected": True}
+    assert PASS not in found.text
+    assert "mail" in found.json()["answered"]
+
+
+@pytest.mark.spec("CFG-024.b")
+def test_mail_not_now(started: tuple[Site, TestClient]) -> None:
+    site, client = started
+    call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+    assert call(client, "POST", "/firstrun/mail/skip").is_success
+    found = state(client)
+    assert site.instance.mail.connections() == []
+    assert found["skipped"] == ["mail"] and found["next"] == "ai"
+
+
+@pytest.mark.spec("CFG-025.a")
+def test_a_runtime_on_this_computer(
+    started: tuple[Site, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    site, client = started
+    site.host_probe.names["host.docker.internal"] = ["192.168.65.254"]
+    site.host_probe.open.add(("192.168.65.254", 11434))
+    tested: list[str] = []
+
+    def probe(connection: Any, actor: str) -> tuple[bool, str]:
+        tested.append(connection.base_url)
+        return True, "answered"
+
+    monkeypatch.setattr(site.instance.llm.gateway, "probe", probe)
+    found = state(client)
+    assert "ai" in found["questions"] and not found["model_reachable"]
+    runtime = call(client, "GET", "/firstrun/model").json()
+    assert runtime["url"] == "http://host.docker.internal:11434/v1"
+    chosen = {"way": "runtime", "model": "llama3.2"}
+    assert call(client, "POST", "/firstrun/model", chosen).is_success
+    (saved,) = site.instance.llm.connections()
+    assert saved.base_url == "http://host.docker.internal:11434/v1"
+    assert tested == [saved.base_url]
+    after = state(client)
+    assert after["model"] == {"name": saved.name, "connected": True}
+    assert "ai" in after["answered"] and "ai" in after["questions"]
+
+
+@pytest.mark.spec("CFG-025.b")
+def test_not_asked_when_there_is_one(started: tuple[Site, TestClient]) -> None:
+    site, client = started
+    site.instance.llm.add_connection(
+        "alex", "local-a", "openai_compatible", "http://127.0.0.1:9/v1", "m", "local", "", "", ""
+    )
+    call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+    call(client, "POST", "/firstrun/mail/skip")
+    found = state(client)
+    assert found["next"] == "backup"
+    assert found["questions"] == ["you", "mail", "backup", "papers", "trust", "updates"]
+
+
+@pytest.mark.spec("CFG-026.a")
+def test_google_drive(started: tuple[Site, TestClient]) -> None:
+    site, client = started
+    assert call(client, "POST", "/firstrun/backup", {"driver": "google_drive"}).is_success
+    waiting = state(client)
+    assert waiting["backup_pending"]["code"] == "ABCD-EFGH"
+    for _ in range(10):
+        found = state(client)
+        if found["backup"] is not None:
+            break
+    assert found["backup"] == {
+        "driver": "google_drive",
+        "label": "Google Drive",
+        "account": "alex@example.com",
+    }
+    assert "backup" in found["answered"]
+    history = site.instance.histories().get("sync")
+    assert history is not None and history.last_success is not None
+    google = fake_google(site.instance)
+    assert google.folder(site.instance.keys.vault_id) is not None
+
+
+@pytest.mark.spec("CFG-026.b")
+def test_backup_not_now(started: tuple[Site, TestClient]) -> None:
+    site, client = started
+    assert call(client, "POST", "/firstrun/backup/skip").is_success
+    assert not site.instance.cloud.connected()
+    assert "backup" in state(client)["skipped"]
+    with site.instance.store.session() as session:
+        summaries = [e.summary for e in session.list_events(0, 20)]
+    assert any("chose to go without cloud storage" in s for s in summaries)
+
+
+@pytest.mark.spec("CFG-030.a")
+def test_papers_in_the_drive(started: tuple[Site, TestClient]) -> None:
+    site, client = started
+    call(client, "POST", "/firstrun/backup", {"driver": "google_drive"})
+    for _ in range(10):
+        if state(client)["backup"] is not None:
+            break
+    unconfirmed = call(client, "PUT", "/firstrun/papers", {"copy_to": "drive"})
+    assert unconfirmed.status_code == 422 and state(client)["papers"] == "nowhere"
+    done = call(client, "PUT", "/firstrun/papers", {"copy_to": "drive", "confirm": True})
+    assert done.is_success
+    found = state(client)
+    assert found["papers"] == "drive" and "papers" in found["answered"]
+    assert found["next"] != "papers"
+    with site.instance.store.session() as session:
+        summaries = [e.summary for e in session.list_events(0, 20)]
+    assert any("readable copy of the papers goes to drive" in s for s in summaries)
+
+
+@pytest.mark.spec("CFG-030.b")
+def test_no_folder_mounted(
+    started: tuple[Site, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, client = started
+    monkeypatch.delenv("AUTODO_PAPERS_HOST_PATH", raising=False)
+    assert state(client)["papers_folder"] is None
+    body = {"copy_to": "this_computer", "confirm": True}
+    refused = call(client, "PUT", "/firstrun/papers", body)
+    assert refused.status_code == 422
+    assert refused.json()["error"]["fields"] == {"answer": "no_folder"}
+    assert state(client)["papers"] == "nowhere"
+
+
+@pytest.mark.spec("CFG-030.c")
+def test_papers_not_now(started: tuple[Site, TestClient]) -> None:
+    _, client = started
+    call(client, "POST", "/firstrun/backup/skip")
+    drive = call(client, "PUT", "/firstrun/papers", {"copy_to": "drive", "confirm": True})
+    assert drive.status_code == 422
+    assert drive.json()["error"]["fields"] == {"answer": "no_drive"}
+    assert call(client, "POST", "/firstrun/papers/skip").is_success
+    found = state(client)
+    assert found["papers"] == "nowhere" and "papers" in found["skipped"]
+
+
+@pytest.mark.spec("CFG-027.a")
+def test_the_trust_default(started: tuple[Site, TestClient]) -> None:
+    site, client = started
+    assert state(client)["trust"] == "when_sure"
+    assert call(client, "PUT", "/firstrun/trust", {"trust": "when_sure"}).is_success
+    assert state(client)["trust"] == "when_sure"
+    with site.instance.store.session() as session:
+        events = session.list_events(0, 20)
+    assert any(
+        e.actor == "user:alex" and "answered how much autodo does on its own: when_sure" in e.summary
+        for e in events
+    )
+
+
+@pytest.fixture
+def network() -> Network:
+    return Network().serve(releases_json("1.2.0"))
+
+
+@pytest.fixture
+def recorded(tmp_path: Path, network: Network, built: Path) -> Iterator[tuple[Site, TestClient]]:
+    clock = Clock()
+    instance = new_instance(tmp_path / "fresh", clock, release_feed=feed(network))
+    site = _site(instance, clock)
+    yield site, set_up(site, built)
+    instance.close()
+
+
+@pytest.mark.spec("CFG-028.a")
+def test_keep_on(recorded: tuple[Site, TestClient], network: Network) -> None:
+    site, client = recorded
+    call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+    assert state(client)["updates"] is None
+    assert network.requests == []
+    assert call(client, "PUT", "/firstrun/updates", {"check": True}).is_success
+    assert site.instance.release_check.enabled()
+    assert len(network.requests) == 1
+    with site.instance.store.session() as session:
+        summaries = [e.summary for e in session.list_events(0, 30)]
+    assert "alex switched the release check on during setup" in " ".join(summaries)
+
+
+@pytest.mark.spec("CFG-028.b")
+def test_turn_off(recorded: tuple[Site, TestClient], network: Network) -> None:
+    site, client = recorded
+    assert call(client, "PUT", "/firstrun/updates", {"check": False}).is_success
+    assert not site.instance.release_check.enabled()
+    assert site.instance.release_check.answered()
+    assert state(client)["updates"] is False
+    assert network.requests == []
+
+
+# ── the first report (CFG-029) ───────────────────────────────────────────────
+@pytest.fixture
+def mailbox(tmp_path: Path, built: Path) -> Iterator[tuple[Triaged, TestClient]]:
+    with triaged(tmp_path) as t:
+        site = _site(t.instance, t.instance.clock)  # type: ignore[arg-type]
+        t.add(tidy=False)
+        from autodo.firstrun import FirstRun
+
+        FirstRun(t.instance, lambda job: job()).begin("alex")
+        client, done = login(site, built)
+        assert done.json() == {"to": "/next/firstrun"}
+        client.cookies.update(done.cookies)
+        yield t, client
+
+
+@pytest.mark.spec("CFG-029.a")
+def test_the_first_report(mailbox: tuple[Triaged, TestClient]) -> None:
+    t, client = mailbox
+    for n in range(9):
+        t.deliver(f"Synthetic newsletter {n}")
+    for n in range(3):
+        subject = f"Synthetic question {n}"
+        t.decisions[subject] = ("action", 0.95, "someone must reply")
+        t.deliver(subject)
+    for question in ("you", "mail", "backup", "papers", "trust", "updates"):
+        if question == "you":
+            call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
+        elif question == "trust":
+            call(client, "PUT", "/firstrun/trust", {"trust": "when_sure"})
+        elif question == "updates":
+            call(client, "PUT", "/firstrun/updates", {"check": False})
+        elif question != "mail":
+            call(client, "POST", f"/firstrun/{question}/skip")
+    assert call(client, "GET", "/firstrun/report").json()["started"] is False
+    assert call(client, "POST", "/firstrun/report").is_success
+    report = call(client, "GET", "/firstrun/report").json()
+    assert report["finished"] and report["mailbox"]
+    assert (report["read"], report["put_away"], report["need_you"]) == (12, 9, 3)
+    assert report["weather"] == "mostly_clear"
+    history = t.instance.histories()["mail-sweep"]
+    assert history.last_success is not None
+    assert history.last_success.status is JobStatus.SUCCEEDED
+
+
+@pytest.mark.spec("CFG-029.b")
+def test_the_report_without_a_mailbox(started: tuple[Site, TestClient]) -> None:
+    _, client = started
+    call(client, "POST", "/firstrun/mail/skip")
+    assert call(client, "POST", "/firstrun/report").is_success
+    report = call(client, "GET", "/firstrun/report").json()
+    assert not report["mailbox"] and not report["started"]
+    assert report["weather"] == "fog"

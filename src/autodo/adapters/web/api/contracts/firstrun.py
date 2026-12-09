@@ -1,4 +1,5 @@
-"""First run (screens.md 10): five questions, then the first report."""
+"""First run (screens.md 10, CFG-020 to CFG-030): setting up this computer, logging in, the
+questions one per screen, and the first report."""
 
 from __future__ import annotations
 
@@ -6,48 +7,246 @@ from typing import Literal
 
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model
 
-Step = Literal["hello", "name", "mailbox", "backup", "papers", "trust", "report"]
+Language = Literal["en", "nl"]
+Question = Literal["you", "mail", "ai", "backup", "papers", "trust", "updates"]
+"""The questions in their order; ``ai`` is asked only while no model is reachable (CFG-025)."""
+Next = Literal["hello", "you", "mail", "ai", "backup", "papers", "trust", "updates", "report"]
+Trust = Literal["ask_first", "when_sure", "whenever_can"]
+CopyTo = Literal["nowhere", "drive", "this_computer"]
+Weather = Literal["clear", "mostly_clear", "cloudy", "rain", "fog"]
+
+
+# ── setting up this computer (CFG-020), before anyone is logged in ─────────────
+SetupStep = Literal["token", "start", "machine", "user", "sheet", "cloud", "folder", "unlock"]
+
+
+class Driver(Model):
+    id: str
+    label: str
+
+
+class SignInPrompt(Model):
+    """What to open and type while the provider waits for the user (STO-006)."""
+
+    url: str
+    code: str | None
+
+
+class Sheet(Model):
+    """The recovery sheet, shown once and never stored (VLT-006)."""
+
+    groups: list[str]
+    computer: str
+    vault_id: str
+    created: str
+
+
+class Setup(Model):
+    step: SetupStep
+    existing: bool
+    computer: str
+    language: Language
+    user: str
+    drivers: list[Driver]
+    pending: SignInPrompt | None
+    pending_driver: str | None
+    vaults: list[str]
+    sheet: Sheet | None
+
+
+class Token(Model):
+    token: str
+
+
+class Start(Model):
+    existing: bool
+
+
+class Machine(Model):
+    computer: str
+    language: Language
+
+
+class NewUser(Model):
+    user: str
+    password: str
+    password2: str
+
+
+class LastGroup(Model):
+    last_group: str
+
+
+class DriverChoice(Model):
+    driver: str
+
+
+class VaultChoice(Model):
+    vault: str
+
+
+class Unlock(Model):
+    user: str
+    password: str = ""
+    recovery_key: str = ""
+    new_password: str = ""
+    new_password2: str = ""
+    take_over: bool = False
+
+
+class Where(Model):
+    """Where the browser goes next, an address of the new app."""
+
+    to: str
+
+
+# ── logging in (CFG-021) ─────────────────────────────────────────────────────
+class Login(Model):
+    user: str
+    password: str
+    next: str = ""
+
+
+class Recovery(Model):
+    recovery_key: str
+    user: str
+    password: str
+    password2: str
+
+
+# ── First run (CFG-022 to CFG-030) ───────────────────────────────────────────
+class Mailbox(Model):
+    address: str
+    connected: bool
+
+
+class ModelAnswer(Model):
+    name: str
+    connected: bool
+
+
+class Backup(Model):
+    driver: str
+    label: str
+    account: str | None
 
 
 class State(Model):
-    step: Step
+    for_you: bool
+    """Whether First run is for the user asking: the one who set up a fresh instance."""
+    done: bool
+    questions: list[Question]
+    answered: list[Question]
+    skipped: list[Question]
+    next: Next
     name: str | None
-    language: Literal["en", "nl"]
-    mailbox: bool
-    backup: Literal["google_drive", "dropbox", "proton_drive"] | None
-    papers: Literal["storage", "folder"] | None
-    trust: Literal["ask", "sure", "always"]
+    language: Language
+    mailbox: Mailbox | None
+    model: ModelAnswer | None
+    model_reachable: bool
+    backup: Backup | None
+    backup_pending: SignInPrompt | None
+    drivers: list[Driver]
+    papers: CopyTo
+    papers_folder: str | None
+    """The host path of the folder mounted at ``/papers``, or ``None`` when none is (ARC-014)."""
+    trust: Trust
+    updates: bool | None
+    updates_host: str
 
 
-class Name(Model):
+class You(Model):
     name: str
-    language: Literal["en", "nl"]
+    language: Language
 
 
-class Papers(Model):
-    where: Literal["storage", "folder"]
-    path: str | None = None
+class MailPreset(Model):
+    key: str
+    host: str
+    port: int
+
+
+class MailChoice(Model):
+    preset: Literal["gmail", "proton-bridge", "other"]
+    address: str
+    password: str
+    host: str = ""
+    port: int | None = None
+
+
+class MailPresets(Model):
+    presets: list[MailPreset]
+
+
+class Runtime(Model):
+    """A model runtime found on this computer (CON-013), or none."""
+
+    url: str | None
+    label: str | None
+
+
+class ModelChoice(Model):
+    """The runtime found here (``runtime``), or a model with a key (``key``)."""
+
+    way: Literal["runtime", "key"]
+    preset: Literal["anthropic", "openai"] | None = None
+    model: str = ""
+    api_key: str = ""
+
+
+class BackupChoice(Model):
+    driver: str
+
+
+class PapersChoice(Model):
+    copy_to: CopyTo
+    confirm: bool = False
+    """The user saw that the copy is not encrypted (ARC-016)."""
 
 
 class TrustChoice(Model):
-    trust: Literal["ask", "sure", "always"]
+    trust: Trust
 
 
-class Skip(Model):
-    step: Literal["mailbox", "backup"]
+class UpdatesChoice(Model):
+    check: bool
 
 
 class Report(Model):
-    lines: list[str]
-    """autodo's first report, read out line by line."""
-    weather: Literal["clear", "mostly_clear", "cloudy", "rain", "fog"]
+    started: bool
+    finished: bool
+    mailbox: bool
+    read: int
+    filed: int
+    put_away: int
+    need_you: int
+    weather: Weather
 
 
 ENDPOINTS = [
+    Endpoint("firstrun.setup", "GET", "/firstrun/setup", Setup),
+    Endpoint("firstrun.setup_token", "POST", "/firstrun/setup/token", Done, body=Token),
+    Endpoint("firstrun.setup_start", "POST", "/firstrun/setup/start", Done, body=Start),
+    Endpoint("firstrun.setup_back", "POST", "/firstrun/setup/back", Done),
+    Endpoint("firstrun.setup_machine", "PUT", "/firstrun/setup/machine", Done, body=Machine),
+    Endpoint("firstrun.setup_user", "PUT", "/firstrun/setup/user", Done, body=NewUser),
+    Endpoint("firstrun.setup_confirm", "POST", "/firstrun/setup/confirm", Where, body=LastGroup),
+    Endpoint("firstrun.setup_cloud", "POST", "/firstrun/setup/cloud", Done, body=DriverChoice),
+    Endpoint("firstrun.setup_vault", "PUT", "/firstrun/setup/vault", Done, body=VaultChoice),
+    Endpoint("firstrun.setup_unlock", "POST", "/firstrun/setup/unlock", Where, body=Unlock),
+    Endpoint("firstrun.login", "POST", "/firstrun/login", Where, body=Login),
+    Endpoint("firstrun.recover", "POST", "/firstrun/recovery", Done, body=Recovery),
     Endpoint("firstrun.state", "GET", "/firstrun", State),
-    Endpoint("firstrun.name", "PUT", "/firstrun/name", Done, body=Name),
-    Endpoint("firstrun.papers", "PUT", "/firstrun/papers", Done, body=Papers),
+    Endpoint("firstrun.you", "PUT", "/firstrun/you", Done, body=You),
+    Endpoint("firstrun.presets", "GET", "/firstrun/mail", MailPresets),
+    Endpoint("firstrun.mail", "POST", "/firstrun/mail", Done, body=MailChoice),
+    Endpoint("firstrun.runtime", "GET", "/firstrun/model", Runtime),
+    Endpoint("firstrun.model", "POST", "/firstrun/model", Done, body=ModelChoice),
+    Endpoint("firstrun.backup", "POST", "/firstrun/backup", Done, body=BackupChoice),
+    Endpoint("firstrun.papers", "PUT", "/firstrun/papers", Done, body=PapersChoice),
     Endpoint("firstrun.trust", "PUT", "/firstrun/trust", Done, body=TrustChoice),
-    Endpoint("firstrun.skip", "POST", "/firstrun/skip", Done, body=Skip),
+    Endpoint("firstrun.updates", "PUT", "/firstrun/updates", Done, body=UpdatesChoice),
+    Endpoint("firstrun.skip", "POST", "/firstrun/{question}/skip", Done),
+    Endpoint("firstrun.start_report", "POST", "/firstrun/report", Done),
     Endpoint("firstrun.report", "GET", "/firstrun/report", Report),
 ]
