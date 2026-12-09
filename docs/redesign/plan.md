@@ -35,7 +35,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 | # | Screen | What it must show and let you do |
 |---|---|---|
 | 1 | **Today** (built) | Five states through the `situation` tweak; area chips recolour the paper and filter cards; a card opens a sheet; done, answered and "Tomorrow" leave a stamped line with Undo; "and 2 more" |
-| 2 | **A card, opened** | Today uses a bottom sheet. Decide with the owner whether that is enough or whether a thing gets a full page: the document or mail it came from, what autodo knows about it, "Change how this works" |
+| 2 | **A card, opened** (built, inside the Today artboard so done and undo carry back) | Full screen, not a sheet. Where to do it with steps, a go-there button or copyable details; where it came from; what was read; "This isn't for me"; done and Tomorrow in the bar |
 | 3 | **The receipt** | Opened from Put away. Grouped by day, one sentence per line, "Put it back" on each, lines that cannot be undone say so. Filter by Mail, Papers, Money |
 | 4 | **Mail** | Search at the top. Folder tabs: Needs you, For reading, Put away. Rows are sender, one-line summary, date. A mail opened shows autodo's summary first, then the mail, then where it was filed and why. No compose, no send |
 | 5 | **Papers** | Search, then folders by kind and year. A paper opened shows the picture or PDF, the facts read from it (amount, date, who), and what it is linked to. A drop zone to add one |
@@ -49,7 +49,6 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 
 ### Open questions to settle while prototyping
 Ask each one when its screen comes up, not before.
-- Card opened: sheet or page? (screen 2)
 - Where do People and things live for daily use: only through Find, or a fourth shelf? (screen 7)
 - Does Mail show noise at all, or only a count? (screen 4)
 - Net worth on Money by default, or behind a tab? (screen 6)

@@ -40,13 +40,27 @@ its own paper colour (section 4), so you can see which one you are in without re
 2. **Needs you.** Cards, most urgent first. Each card has a title, one line of why or when, exactly one
    primary next step, and one way to push it away ("Tomorrow", "Next week"). At most three are shown; the
    rest fold into "and 4 more". There are two kinds:
-   - a **thing to do** (sign, pay, reply, book), with the button that starts it;
+   - a **thing to do** (sign, pay, reply, book). The line under the title says when and **where**: "Due
+     Friday. Sign it in the parent portal." The button opens the card;
    - a **question** autodo could not answer itself ("Home or business?"), with the answers as buttons. An
      answer is remembered, so the same question is not asked twice.
 3. **The outlook.** One short paragraph about what is coming, with its state where autodo knows it ("ready,
    €1,284 set aside"). The named things are links.
 4. **Put away.** One short paragraph about what autodo did since you last looked. The counts are links to
    the receipt (section 5).
+
+### A card, opened
+Opening a card fills the screen; it is not a pop-up. Top to bottom:
+1. Title and autodo's short read of it ("only the dates changed").
+2. **Where to do it.** Numbered steps in sentences, and whatever gets you there fastest: a button that opens
+   the portal, site or file; or the payment details or drafted text, each with Copy. autodo never does the
+   irreversible part itself, so this block is how the user finishes the job quickly.
+3. **Where this came from.** The mail and the paper it was read from, as links.
+4. **What I read in it.** The facts, in mono.
+5. "This isn't for me" (autodo was wrong; it drops the card and learns) and "Change how this works".
+6. A bar with the done button in the user's words ("I've signed it") and "Tomorrow".
+
+A thing to do without a known place is not ready to be a card: autodo asks where, once, as a question.
 
 When nothing needs you, part 2 is replaced by a single line and the page is mostly empty. That emptiness is
 the product working; do not fill it.
