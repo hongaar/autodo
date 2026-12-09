@@ -57,4 +57,4 @@ A `fact.add` or `fact.remove` call SHALL be decided by the autonomy level (AUT-0
 
 ### Requirement: MEM-006 Memory page
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by MEM-013; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by MEM-013. Existing data is not carried over: before v1.0.0, an instance is installed fresh.

@@ -52,4 +52,4 @@ When a tool's last N actions in one scope were all kept, the assistant SHALL pro
 
 ### Requirement: AUT-003 Autonomy per scope and tool, inherited
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by AUT-013; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by AUT-013. Existing data is not carried over: before v1.0.0, an instance is installed fresh.

@@ -72,8 +72,8 @@ request. Forgetting SHALL be audited, and SHALL NOT change the item, its episode
 
 ### Requirement: TUN-002 Tuning per area, inherited
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by TUN-017; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by TUN-017. Existing data is not carried over: before v1.0.0, an instance is installed fresh.
 
 ### Requirement: TUN-014 Choice settings
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by TUN-018; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by TUN-018. Existing data is not carried over: before v1.0.0, an instance is installed fresh.

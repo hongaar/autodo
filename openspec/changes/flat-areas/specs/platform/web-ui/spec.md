@@ -64,4 +64,4 @@ An area's pages SHALL be under `/areas`, the name users see for a scope. The for
 
 ### Requirement: UIX-008 Empty states show the next step
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by UIX-030; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by UIX-030. Existing data is not carried over: before v1.0.0, an instance is installed fresh.

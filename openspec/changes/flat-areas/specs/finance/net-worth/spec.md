@@ -12,4 +12,4 @@ The net worth page SHALL show one chosen area, or all areas, and SHALL name the 
 
 ### Requirement: NW-005 Scopes on the overview
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by NW-010; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by NW-010. Existing data is not carried over: before v1.0.0, an instance is installed fresh.

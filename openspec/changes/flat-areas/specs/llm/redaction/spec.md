@@ -41,4 +41,4 @@ Each workload SHALL declare its profile: `identifiers` (pattern rules only) or `
 
 ### Requirement: RED-006 A scope can tighten or loosen a workload's profile
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by RED-008; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by RED-008. Existing data is not carried over: before v1.0.0, an instance is installed fresh.

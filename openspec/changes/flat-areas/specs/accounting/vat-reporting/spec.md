@@ -12,4 +12,4 @@ The `vat` module SHALL be declared. An area that enables `vat` (SCP-014) SHALL f
 
 ### Requirement: VAT-001 Scopes that file a VAT return
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by VAT-019; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by VAT-019. Existing data is not carried over: before v1.0.0, an instance is installed fresh.

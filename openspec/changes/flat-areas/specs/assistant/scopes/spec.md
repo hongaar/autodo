@@ -22,24 +22,6 @@ Setting up a fresh instance SHALL create one area named `Household` in the langu
 - **WHEN** `alex` makes `Example BV` the default area
 - **THEN** `Example BV` SHALL be the default, `Household` SHALL NOT be, and the audit log SHALL record the change
 
-### Requirement: SCP-012 Upgrading makes nested areas flat
-On upgrade, every scope SHALL become an area without a parent, keeping its id, name and items. A former child SHALL keep every setting it inherited (modules, autonomy, tuning, redaction) as its own, and SHALL get a new charter version that ends with its ancestors' charters, nearest first, each under `From <name>:`. The oldest former top-level scope, else a new `Household`, SHALL become the default area. Each change SHALL be audited with actor `system`.
-
-#### Scenario: SCP-012.a Nothing is lost or changes behaviour
-- **GIVEN** a synthetic database with `Household`, its child `Garden` and grandchild `Shed`, and `Example BV` with its child `Projects`; `Household` with the charter `Family of four`, the module `alpha`, `example.tag` at `suggest` and `urgent` of `example.sort` at `Strict`; `Garden` with `example.tag` at `off`; and one fact in each scope
-- **WHEN** the instance is upgraded
-- **THEN** all five SHALL be areas without a parent; each fact SHALL be in the same area; `Shed` SHALL have `alpha`, `example.tag` at `off` and `urgent` at `Strict`, each `set here`; and the effective context of `Shed` SHALL hold `From Household:` followed by `Family of four`
-
-#### Scenario: SCP-012.b The default after upgrade
-- **GIVEN** a database whose oldest top-level scope is `Household`
-- **WHEN** the instance is upgraded
-- **THEN** `Household` SHALL be the default area
-
-#### Scenario: SCP-012.c An instance without areas
-- **GIVEN** a database of an instance set up before this change, with no scopes
-- **WHEN** the instance is upgraded
-- **THEN** it SHALL have one area, `Household`, marked as the default, and the audit log SHALL record its creation with actor `system`
-
 ### Requirement: SCP-013 Areas are a flat list
 A user SHALL be able to create and rename areas (scopes) on the areas page. An area SHALL have a name and SHALL NOT have a parent or children. Names SHALL be non-empty, at most 80 characters and unique on the instance, ignoring case. Every change SHALL be recorded in the audit log (USR-006). No behaviour SHALL depend on an area's name (constitution P11).
 
@@ -125,12 +107,12 @@ Each scope's page SHALL let a user edit its charter, up to 8000 characters. A sa
 
 ### Requirement: SCP-001 Scopes are a user-defined tree
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by SCP-013; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by SCP-013. Existing data is not carried over: before v1.0.0, an instance is installed fresh.
 
 ### Requirement: SCP-004 Enabled modules are inherited
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by SCP-014; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by SCP-014. Existing data is not carried over: before v1.0.0, an instance is installed fresh.
 
 ### Requirement: SCP-005 Effective context
 **Reason**: areas are a flat list (change `flat-areas`); its inherited behaviour has no place.
-**Migration**: replaced by SCP-015; the upgrade (SCP-012) stores every inherited value as the area's own.
+**Migration**: replaced by SCP-015. Existing data is not carried over: before v1.0.0, an instance is installed fresh.

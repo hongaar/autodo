@@ -5,12 +5,11 @@
 - [ ] 1.3 `openspec/config.yaml` context, `docs/architecture.md`, `docs/ui.md`, `docs/capabilities.md` and the
       Purpose of `assistant/scopes`: areas are a flat list, no inheritance
 
-## 2. Store and migration (SCP-011, SCP-012)
+## 2. Store and default area (SCP-011)
 
-- [ ] 2.1 Test SCP-012.a, SCP-012.b and SCP-012.c on a synthetic nested database (`tests/integration/scopes/`)
-- [ ] 2.2 Alembic revision: copy inherited module lists, autonomy levels, tuning settings and redaction profiles;
-      add charter versions `From <name>:`; mark the default area or create `Household`; audit with actor
-      `system`; drop `parent_id`
+- [ ] 2.1 Alembic revision (next free number after 0027): drop `parent_id`, add the default mark; no data
+      conversion
+- [ ] 2.2 Fixtures and tests that build nested scopes build flat areas instead
 - [ ] 2.3 Ports and SQLite store: no `parent_id`, no `move_scope`; the default mark with a partial unique index
 - [ ] 2.4 Tests SCP-011.a to SCP-011.d; setup creates `Household` (`Huishouden` in Dutch) marked default; making
       another area the default; things without an area go to the default area
