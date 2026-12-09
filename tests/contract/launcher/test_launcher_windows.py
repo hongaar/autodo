@@ -104,16 +104,13 @@ def test_no_wslc(ps_host: Host) -> None:
 def test_restricted_execution_policy(ps_host: Host) -> None:
     host = ps_host
     host.runtime("wslc").releases(("1.0.0", "stable"), ("1.1.0-rc.1", "next"))
-    # `PSExecutionPolicyPreference` is the Process scope of the execution policy, the scope that wins
-    # over CurrentUser and LocalMachine. PowerShell enforces the policy only on Windows.
+    # `PSExecutionPolicyPreference` is the Process scope of the execution policy, which wins over
+    # CurrentUser and LocalMachine. PowerShell enforces the policy only on Windows.
     restricted = {"PSExecutionPolicyPreference": "Restricted"}
     # As `irm https://autodo.now/install.ps1 | iex` runs it: a script block, never a script file.
     source = str(PS_INSTALLER).replace("'", "''")
-    result = _powershell(
-        host,
-        f"& ([scriptblock]::Create([IO.File]::ReadAllText('{source}'))) --channel next; exit $LASTEXITCODE",
-        **restricted,
-    )
+    block = f"[scriptblock]::Create([IO.File]::ReadAllText('{source}'))"
+    result = _powershell(host, f"& ({block}) --channel next; exit $LASTEXITCODE", **restricted)
     assert result.returncode == 0, result.stderr
     assert _ps1_in_bin(host) == []
     assert _shim_target(host) == host.launcher_path

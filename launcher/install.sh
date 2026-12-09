@@ -78,6 +78,7 @@ case ":$PATH:" in
 esac
 
 if [ -f "$SETTINGS" ]; then
+  # shellcheck disable=SC2016 # the backticks are meant literally: they quote commands in the message
   printf '%s is already installed; its launcher is now up to date. Use `autodo upgrade` for a newer version, `autodo start` to start it, or `autodo status`.\n' "$INSTANCE"
   exit 0
 fi

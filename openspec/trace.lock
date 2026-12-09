@@ -2218,13 +2218,13 @@
     },
     "LCH-015.a": {
       "tests": {
-        "tests/contract/launcher/test_launcher_windows.py::test_fresh_install_on_windows": "afbe288326798362"
+        "tests/contract/launcher/test_launcher_windows.py::test_fresh_install_on_windows": "9e223c60b20ded25"
       },
-      "text": "4755d1a29b5fb214"
+      "text": "f22fb2a0c622c1cc"
     },
     "LCH-015.b": {
       "tests": {
-        "tests/contract/launcher/test_launcher_windows.py::test_windows_checksum_mismatch_installs_nothing": "fbc9bf1dc73d38dd"
+        "tests/contract/launcher/test_launcher_windows.py::test_windows_checksum_mismatch_installs_nothing": "93fafe18032eb888"
       },
       "text": "a5a8a7cc22817ef3"
     },
@@ -2233,6 +2233,12 @@
         "tests/contract/launcher/test_launcher_windows.py::test_no_wslc": "340187e098820038"
       },
       "text": "466e0aea718a7b42"
+    },
+    "LCH-015.d": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_restricted_execution_policy": "65c0b7486ce5cf97"
+      },
+      "text": "de275dae9d2423e3"
     },
     "LCH-016.a": {
       "tests": {
@@ -2245,6 +2251,7 @@
         "tests/contract/launcher/test_launcher_install.py::test_fresh_install_from_the_site": "3339186d96b70472",
         "tests/contract/launcher/test_launcher_install.py::test_install_leaves_a_foreign_container_alone": "debd8f7d4162437f",
         "tests/contract/launcher/test_launcher_install.py::test_install_leaves_a_foreign_volume_alone": "884656c05f4bedaa",
+        "tests/contract/launcher/test_launcher_install.py::test_install_sh_again": "44beebfdcb4c0cc1",
         "tests/contract/launcher/test_launcher_install.py::test_macos_is_not_supported_yet": "b6f54e152efa00fa",
         "tests/contract/launcher/test_launcher_install.py::test_no_container_runtime": "978f993ea462c7ac",
         "tests/contract/launcher/test_launcher_install.py::test_no_release_on_the_channel_yet": "e3a1c4ff37d08298",
@@ -2311,6 +2318,24 @@
         "tests/contract/launcher/test_launcher_windows.py::test_windows_paths": "f155b42ade983c0a"
       },
       "text": "7e8251d10db2ca68"
+    },
+    "LCH-018.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_self_update_and_uninstall_keep_the_shim_layout": "b6a48cfdc0c50f86"
+      },
+      "text": "62531b98c943460e"
+    },
+    "LCH-019.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_install.py::test_install_sh_again": "44beebfdcb4c0cc1"
+      },
+      "text": "d5e0bd6fa79e722e"
+    },
+    "LCH-019.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_install_ps1_again": "3b6fc343156dda4b"
+      },
+      "text": "e6575fc184ad264a"
     },
     "LED-008.a": {
       "tests": {
