@@ -27,7 +27,7 @@ class Component extends DCLogic {
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
-    return (this.state && this.state.sit === sit) ? this.state : { sit, gone: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, full: false, copied: null, leaving: null, fresh: null, closing: false, opening: false, flash: false, laterFor: null };
+    return (this.state && this.state.sit === sit) ? this.state : { sit, gone: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, full: false, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, laterFor: null };
   }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
@@ -41,16 +41,33 @@ class Component extends DCLogic {
     const s = this.cur();
     const flash = this.head({ ...s, ...patch }) !== this.head(s);
     this.put({ ...patch, flash });
-    this.after(750, () => this.put({ fresh: null, flash: false }));
+    this.after(800, () => this.put({ fresh: {}, flash: false }));
   }
+  shown(s) { const l = this.live(s); return s.more ? l : l.slice(0, 3); }
   remove(id, stamp, text) {
     const s = this.cur();
     if (s.leaving) return;
-    this.put({ leaving: { id, stamp }, closing: !!s.open, laterFor: null });
-    if (s.open) this.after(240, () => this.put({ open: null, closing: false, full: false }));
-    this.after(820, () => { const c = this.cur(); this.change({ gone: { ...c.gone, [id]: true }, leaving: null, notes: [{ id, stamp, text }, ...c.notes], fresh: 'note:' + id }); });
+    const start = () => {
+      const c = this.cur();
+      this.put({ leaving: { id, stamp }, laterFor: null, notes: [{ id, stamp, text }, ...c.notes], fresh: { ['note:' + id]: true } });
+      this.after(1000, () => {
+        const d = this.cur();
+        const before = this.shown(d).map((x) => x.id);
+        const next = { gone: { ...d.gone, [id]: true }, leaving: null };
+        const fresh = {};
+        this.shown({ ...d, ...next }).forEach((x) => { if (!before.includes(x.id)) fresh['card:' + x.id] = true; });
+        this.change({ ...next, fresh });
+      });
+    };
+    if (s.open) { this.close(); this.after(280, start); } else start();
   }
-  undo(id) { const s = this.cur(); const gone = { ...s.gone }; delete gone[id]; this.change({ gone, notes: s.notes.filter((x) => x.id !== id), fresh: 'card:' + id }); }
+  undo(id) {
+    const s = this.cur();
+    if (s.noteLeaving) return;
+    const gone = { ...s.gone }; delete gone[id];
+    this.change({ gone, noteLeaving: id, fresh: { ['card:' + id]: true } });
+    this.after(440, () => { const c = this.cur(); this.put({ notes: c.notes.filter((x) => x.id !== id), noteLeaving: null }); });
+  }
   open(id) { this.put({ open: id, full: false, opening: true, menu: false, copied: null, laterFor: null }); this.after(400, () => this.put({ opening: false })); }
   close() { this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, full: false })); }
   renderVals() {
@@ -82,7 +99,7 @@ class Component extends DCLogic {
       const task = c.kind === 'task';
       return {
         title: c.title, why: c.why, whyColor: c.due <= 0 && c.id !== 'fog' ? stamp : ink,
-        cls: leaving ? 'a-leave' : (s.fresh === 'card:' + c.id || (s.fresh === 'more' && i >= 3)) ? 'a-in' : '',
+        cls: leaving ? 'a-fold' : (s.fresh['card:' + c.id] || (s.fresh.more && i >= 3)) ? 'a-unfold' : '',
         leaving, stampWord: leaving ? s.leaving.stamp : '',
         isSimple: task && !!c.light, isDetailed: task && !c.light, doneLabel: c.done, detailLabel: c.detail,
         finish: () => this.remove(c.id, c.stamp, c.said), open: () => this.open(c.id),
@@ -101,9 +118,9 @@ class Component extends DCLogic {
     return {
       paper, sheet, ink, stamp, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       headline, sub: subs[headline], headCls: s.flash ? 'a-sweep' : '', subCls: s.flash ? 'a-in' : '', cards,
-      hasMore: !s.more && inArea.length > 3, moreLabel: 'and ' + (inArea.length - 3) + ' more', showMore: () => { this.put({ more: true, fresh: 'more' }); this.after(750, () => this.put({ fresh: null })); },
+      hasMore: !s.more && inArea.length > 3, moreLabel: 'and ' + (inArea.length - 3) + ' more', showMore: () => { this.put({ more: true, fresh: { more: true } }); this.after(800, () => this.put({ fresh: {} })); },
       isEmpty: n === 0,
-      notes: s.notes.map((note) => ({ ...note, cls: s.fresh === 'note:' + note.id ? 'a-in' : '', stampCls: s.fresh === 'note:' + note.id ? 'a-thump' : '', undo: () => this.undo(note.id) })),
+      notes: s.notes.map((note) => ({ ...note, cls: s.noteLeaving === note.id ? 'a-fold-now' : s.fresh['note:' + note.id] ? 'a-unfold-late' : '', stampCls: s.fresh['note:' + note.id] ? 'a-thump-late' : '', undo: () => this.undo(note.id) })),
       areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.change({ area: label, more: false, laterFor: null }) })),
       menuOpen: s.menu, toggleMenu: () => this.put({ menu: !s.menu }),
       sheetOpen: isFull, miniOpen: !!open && !isFull, sideOpen: !!open,

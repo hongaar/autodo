@@ -20,18 +20,21 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 @keyframes fade{from{opacity:0}}
 @keyframes out{to{opacity:0}}
 @keyframes thump{0%{opacity:0;scale:2.2}60%{opacity:1;scale:.9}100%{opacity:1;scale:1}}
-@keyframes leave{0%,55%{max-height:280px;opacity:1}100%{max-height:0;opacity:0;padding-top:0;padding-bottom:0;margin-bottom:-8px}}
+@keyframes fold{from{grid-template-rows:1fr;opacity:1}to{grid-template-rows:0fr;opacity:0}}
+@keyframes unfold{from{grid-template-rows:0fr;opacity:0}to{grid-template-rows:1fr;opacity:1}}
 @keyframes sweep{from{background-size:0 100%}}
 @keyframes pop{50%{scale:1.1}}
 .a-in{animation:in .4s ease-out both}
 .a-up{animation:up .34s cubic-bezier(.2,.8,.2,1) both}.a-down{animation:down .24s ease-in both}
 .a-slidein{animation:slidein .34s cubic-bezier(.2,.8,.2,1) both}.a-slideout{animation:slideout .24s ease-in both}
 .a-fade{animation:fade .3s both}.a-out{animation:out .24s both}
-.a-leave{animation:leave .8s ease-in-out both;overflow:hidden}
-.a-thump{animation:thump .34s .1s cubic-bezier(.3,1.4,.5,1) both}
+.fold{display:grid;grid-template-rows:1fr}.fold>div{min-height:0;overflow:hidden}
+.a-fold{animation:fold .45s .5s cubic-bezier(.4,0,.2,1) both}.a-fold-now{animation:fold .4s cubic-bezier(.4,0,.2,1) both}
+.a-unfold{animation:unfold .45s cubic-bezier(.4,0,.2,1) both}.a-unfold-late{animation:unfold .45s .5s cubic-bezier(.4,0,.2,1) both}
+.a-thump{animation:thump .34s .05s cubic-bezier(.3,1.4,.5,1) both}.a-thump-late{animation:thump .34s .8s cubic-bezier(.3,1.4,.5,1) both}
 .a-sweep{animation:sweep .6s ease-out both}
 .a-pop{animation:pop .3s}
-.later .pop{visibility:hidden;opacity:0;transition:opacity .2s .3s,visibility 0s .3s}.later:hover .pop,.later:focus-within .pop{visibility:visible;opacity:1}
+.later .pop{visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}.later:hover .pop,.later>button:focus-visible+.pop{visibility:visible;opacity:1;transition:opacity .2s .7s,visibility 0s .7s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>'''
 def btn(kind, click, label, extra=""):
@@ -45,7 +48,8 @@ POP='<button onClick="{{card.nextWeek}}" style="background: {{sheet}}; color: {{
 def cards(title_px, why_px, hover=False):
     hoverpop = f'<span class="pop" style="position: absolute; right: 0; bottom: 100%; padding-bottom: 4px; z-index: 3">{POP}</span>' if hover else ''
     return f'''<sc-for list="{{{{cards}}}}" as="card" hint-placeholder-count="2">
-        <div class="{{{{card.cls}}}}" style="position: relative; background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
+        <div class="fold {{{{card.cls}}}}"><div>
+        <div style="position: relative; background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
           <div style="display: flex; flex-direction: column; gap: 2px">
             <div style="font-weight: 600; font-size: {title_px}px; line-height: 1.25">{{{{card.title}}}}</div>
             <sc-if value="{{{{card.why}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -77,6 +81,7 @@ def cards(title_px, why_px, hover=False):
             <span class="a-thump" style="position: absolute; right: 14px; top: 12px; rotate: -8deg; background: {{{{sheet}}}}; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2.5px solid {{{{stamp}}}}; border-radius: 8px; padding: 6px 12px">{{{{card.stampWord}}}}</span>
           </sc-if>
         </div>
+        </div></div>
       </sc-for>
       <sc-if value="{{{{hasMore}}}}" hint-placeholder-val="{{{{false}}}}">
         <button onClick="{{{{showMore}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 4px; min-height: 44px; text-align: left; font-size: 16px; text-decoration: underline">{{{{moreLabel}}}}</button>
@@ -85,11 +90,13 @@ def cards(title_px, why_px, hover=False):
         <p class="a-in" style="margin: 0; padding: 4px; font-size: 17px; line-height: 1.42">That is everything. Go outside.</p>
       </sc-if>
       <sc-for list="{{{{notes}}}}" as="note" hint-placeholder-count="0">
-        <div class="{{{{note.cls}}}}" style="display: flex; align-items: center; gap: 10px; padding: 2px 4px; font-size: 15px; line-height: 1.35">
+        <div class="fold {{{{note.cls}}}}"><div>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 2px 4px; font-size: 15px; line-height: 1.35">
           <span class="{{{{note.stampCls}}}}" style="rotate: -5deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 3px 6px; flex-shrink: 0">{{{{note.stamp}}}}</span>
           <span style="flex-grow: 1">{{{{note.text}}}}</span>
           {quiet("note.undo","Undo")}
         </div>
+        </div></div>
       </sc-for>'''
 def headline(px,pad):
     return f'<h1 style="margin: 0; font-weight: 600; font-size: {px}px; line-height: 1; letter-spacing: -0.02em"><span class="{{{{headCls}}}}" style="background: linear-gradient(#FFF04D, #FFF04D) no-repeat 0 0 / 100% 100%; color: {{{{hlText}}}}; padding: 0 {pad}px; margin-left: -{pad}px; border-radius: {pad}px">{{{{headline}}}}</span></h1>'
@@ -186,7 +193,7 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
     <p class="{{{{subCls}}}}" style="margin: 0; font-size: 17px; line-height: 1.4; font-weight: 500">{{{{sub}}}}</p>
   </div>
   <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
-    <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; flex-direction: column">
       {cards(18,15)}
     </div>
     {prose(16)}
@@ -272,7 +279,7 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
           {headline(64,8)}
           <p class="{{{{subCls}}}}" style="margin: 0; font-size: 19px; line-height: 1.4; font-weight: 500">{{{{sub}}}}</p>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-direction: column">
           {cards(19,16,True)}
         </div>
       </div>

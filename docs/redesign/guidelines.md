@@ -57,7 +57,7 @@ Colour says what a button does, so you can tell before you press:
 | **Yellow** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
 | **Ink** button with an arrow ("Payment details →") | Opens the card's full screen, because there is something to copy, read or check first. The yellow done button is on that screen |
 | "How", plain text next to a yellow button | Lifts a short sheet from the bottom with where to do it. You stay on Today |
-| "Tomorrow", plain text at the right | Puts the card off until tomorrow. Holding it (phone) or hovering or focusing it (wide) shows "Next week" above it |
+| "Tomorrow", plain text at the right | Puts the card off until tomorrow. Holding it (phone) or resting the pointer on it for a moment (wide; holding the click works too) shows "Next week" above it. Passing over it shows nothing |
 
 Holding a button is a shortcut, never the only way: "Next week" must also be reachable by keyboard and from
 the opened card.
@@ -201,14 +201,15 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 - **Folder tabs** mark sub-views inside Mail, Papers and Money.
 
 ### Motion
-Every action shows where its result went. Motion is short (0.25 to 0.4s; 0.8s for a card leaving) and never
-loops.
+Every action shows where its result went. Motion is short (0.25 to 0.45s; a card leaving takes about a
+second including its stamp) and never loops. Things that change height fold open and shut at their real
+height; nothing jumps.
 
 | When | What moves |
 |---|---|
-| A card is finished, answered or put off | Its stamp lands on the card ("DONE", "PAID", "LATER", "NOTED"), the card folds away, and a stamped line with Undo drops in where the cards end |
+| A card is finished, answered or put off | Its stamp lands on the card ("DONE", "PAID", "LATER", "NOTED"). Then the card folds shut while its stamped line with Undo opens where the cards end, in one movement, so what is below moves once and by little |
 | The state changes | The highlighter sweeps across the new headline and the sentence under it drops in |
-| Undo | The card drops back into its place |
+| Undo | The card opens back in its place while its line folds shut |
 | "How" | The sheet rises from the bottom over a dimmed report; it sinks on close |
 | An arrow button | The full screen slides in from the right, and back out on "Today" |
 | Wide: any card opened | The side sheet slides in from the right edge |
