@@ -23,6 +23,7 @@ from autodo.adapters.net.hostprobe import SocketHostProbe
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsFiles
 from autodo.adapters.web import core_texts, formats, i18n, ui
+from autodo.adapters.web.api import _errors as api_errors
 from autodo.adapters.web.security import CallNext, forbidden, security_middleware
 from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import Warning as StatusWarning
@@ -84,6 +85,10 @@ class WebContext:
     """Runs a job started from the health page (JOB-005); tests run it inline."""
     host_probe: HostProbe = field(default_factory=SocketHostProbe)
     """Finds services on this computer for the presets (CON-013); tests use a fake."""
+    next_ui: bool = False
+    """Serve the new app at ``/next/`` and its API at ``/api/`` (API-001; ``AUTODO_NEXT_UI=1``)."""
+    next_dir: Path = HERE / "next"
+    """Where ``npm run build`` writes the new app (design D2); tests point it at a fake build."""
 
     @property
     def clock(self) -> Callable[[], datetime]:
@@ -302,6 +307,7 @@ def logged_in(token: str, to: str = "/") -> Response:
 def create_web_app(context: WebContext) -> FastAPI:
     from autodo.adapters.web import (
         admin,
+        api,
         assistant_pages,
         auth,
         cloud_pages,
@@ -312,6 +318,7 @@ def create_web_app(context: WebContext) -> FastAPI:
         llm_pages,
         mail_pages,
         net_worth_pages,
+        next_app,
         runtime_routes,
         scope_pages,
         search_pages,
@@ -371,6 +378,8 @@ def create_web_app(context: WebContext) -> FastAPI:
             and instance.cloud.connected()
             and not instance.holds_lease()
         ):
+            if request.url.path.startswith("/api/"):
+                return api_errors.answer(423, "read_only")
             return web.render(
                 request,
                 "read_only.html",
@@ -390,6 +399,9 @@ def create_web_app(context: WebContext) -> FastAPI:
     async def _http_error(request: Request, exc: StarletteHTTPException) -> Response:  # pyright: ignore[reportUnusedFunction]
         return web.render(request, "error.html", exc.status_code, status=exc.status_code)
 
+    if context.next_ui:
+        app.mount("/api", api.build(web))
+        next_app.routes(app, web, context.next_dir)
     auth.routes(app, web)
     admin.routes(app, web)
     cloud_pages.routes(app, web)

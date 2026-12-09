@@ -89,5 +89,5 @@ areas. `PUT /api/shell/area` SHALL store the chosen area with the user, as the t
 - **GIVEN** the synthetic world
 - **WHEN** `alex` requests `/api/shell`, chooses `Business` with `PUT /api/shell/area`, and requests
   `/api/shell` again from a second browser
-- **THEN** the first answer SHALL name `Alex`, list `Household` with stock `mint` and `Business` with stock
+- **THEN** the first answer SHALL name the user `alex`, list `Household` with stock `mint` and `Business` with stock
   `sky`, and have no chosen area, and the second answer SHALL have `Business` chosen

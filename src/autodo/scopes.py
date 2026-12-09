@@ -27,7 +27,7 @@ from autodo.core.memory.items import (
     has_identifier,
     sensitivity,
 )
-from autodo.core.scopes import tree
+from autodo.core.scopes import stocks, tree
 from autodo.core.scopes.context import (
     ContextScope,
     EffectiveContext,
@@ -178,9 +178,31 @@ class ScopeService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             new_id = session.add_scope(name, parent_id, at)
+            if parent_id is None:
+                session.set_scope_stock(new_id, stocks.next_stock(s.stock for s in scopes))
             where = f" under {parent.name}" if parent else ""
             session.add_event(at, "scope", f"{by} created the scope {name}{where}", name)
         return self.scope(new_id)
+
+    def areas(self) -> list[Scope]:
+        """The top-level scopes in the order of the tree (SCP-010, API-006)."""
+        return [s for s, depth in self.tree() if depth == 0]
+
+    def set_stock(self, by: str, scope_id: int, stock: str) -> None:
+        """Give an area another paper stock (SCP-010.b)."""
+        area = self.scope(scope_id)
+        if area.parent_id is not None:
+            raise ActionRefused("only an area at the top has its own paper")
+        try:
+            stock = stocks.check_stock(stock)
+        except stocks.StockRejected as exc:
+            raise ActionRefused(str(exc)) from None
+        if stock == area.stock:
+            return
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            session.set_scope_stock(scope_id, stock)
+            session.add_event(at, "scope", f"{by} gave {area.name} the {stock} paper", area.name)
 
     def rename_scope(self, by: str, scope_id: int, name: str) -> None:
         old = self.scope(scope_id)
@@ -209,6 +231,9 @@ class ScopeService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.move_scope(scope_id, parent_id)
+            if parent_id is None and old.stock is None:
+                used = (s.stock for s in scopes if s.parent_id is None)
+                session.set_scope_stock(scope_id, stocks.next_stock(used))
             session.add_event(at, "scope", f"{by} moved the scope {old.name} {where}", old.name)
 
     def remove_scope(self, by: str, scope_id: int) -> None:

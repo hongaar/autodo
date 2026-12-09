@@ -33,7 +33,7 @@ def _secure_headers(request: Request, response: Response) -> Response:
     headers["X-Frame-Options"] = "DENY"
     headers["Referrer-Policy"] = "same-origin"
     headers["X-Content-Type-Options"] = "nosniff"
-    if not request.url.path.startswith("/static/"):
+    if not request.url.path.startswith(("/static/", "/next/assets/")):
         headers["Cache-Control"] = "no-store"
     return response
 

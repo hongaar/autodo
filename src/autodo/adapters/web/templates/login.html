@@ -4,6 +4,7 @@
 {% block content %}
 <section class="vstack login">
   <form method="post" action="/login" class="vstack">
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <label class="field-x"><span class="label-text">{{ t("auth.user_name") }}</span><input class="input wide" name="username" autocomplete="username" required autofocus></label>
     <label class="field-x"><span class="label-text">{{ t("auth.password") }}</span><input class="input wide" name="password" type="password" autocomplete="current-password" required></label>
     <button type="submit" class="btn btn-primary">{{ t("login.log_in") }}</button>

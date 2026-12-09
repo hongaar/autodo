@@ -61,6 +61,7 @@ def _scope(row: Row[Any]) -> Scope:
         bool(m["own_modules"]),
         _dt(m["created_at"]),
         str(m["created_by"]),
+        None if m.get("stock") is None else str(m["stock"]),
     )
 
 
@@ -142,6 +143,9 @@ class ScopeStoreMixin:
 
     def list_scopes(self) -> list[Scope]:
         return [_scope(r) for r in self.c.execute(select(t.scope).order_by(t.scope.c.name_key))]
+
+    def set_scope_stock(self, scope_id: int, stock: str | None) -> None:
+        self.c.execute(update(t.scope).where(t.scope.c.id == scope_id).values(stock=stock))
 
     def rename_scope(self, scope_id: int, name: str) -> None:
         self.c.execute(
