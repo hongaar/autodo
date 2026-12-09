@@ -5,16 +5,51 @@ How autodo's screens look, talk and are built. The requirements are in
 [ADR 0012](adr/0012-web-ui-components.md).
 
 ## Who we write for
-Someone who runs a household or a small business and is not technical. They should be able to use every page
+Someone who runs a household or a small business and is not technical. They should be able to use every screen
 without knowing what a model, a workload or a redaction profile is.
 
-## Tone
-- Plain words, short sentences, second person ("your data", "you can undo this").
-- Say what happens, not how: "Runs on this computer", not `local`.
-- Messages name what changed: "Saved. This computer is called Laptop." Errors say what to do next, next to the
-  field they are about.
-- Every message is a full sentence with a capital and a full stop (`sentence()` in `app.py`).
-- No exclamation marks, no jokes, no blame.
+## Voice
+autodo speaks as "I", to "you", in short plain sentences: a calm, slightly dry person who is good at paperwork
+and does not make a fuss about it. The design behind it is in [the redesign guidelines](redesign/guidelines.md),
+section 3; the requirements are LNG-008 to LNG-010.
+
+- **One voice everywhere**, also in settings, choices and pills. autodo is always "I" and the person is always
+  "you": "I always ask first", "I call you Alex", "How much I do on my own". Never "me" or "my" for the person
+  ("Ask me first", "Call me Alex"), and never autodo in the third person ("Asks first", "The assistant filed it").
+- **The person's own words** are the one exception: a button that is their answer speaks for them ("I've signed
+  it", "This isn't for me", "Home", "Business"). Their keys start with `reply.`.
+- **Say what happened and what comes next.** "I filed 23 mails." "Sign it before Friday." Messages name what
+  changed; errors say what to do next, next to the thing they are about.
+- **Exact numbers, dates and names.** Never "some", "a few" or "soon".
+- **Sentences where something is reported**, labels only for navigation and buttons. Every sentence has a
+  capital and a full stop.
+- **Buttons say what happens**: "Open the contract", "Put it back". Yellow acts, ink with an arrow opens.
+- No exclamation marks, no emoji, no praise for doing your admin, no guilt for not doing it, no blame.
+- **No machine words on the daily screens** (Today, Mail, Papers, Money, Find or ask, first run): no proposal,
+  autonomy, model, task, scope, workload, redaction or token. The Back office may use the plain labels of the
+  glossary below ("AI model"); "scope" is never shown anywhere.
+
+### Weather words
+The state headline on Today uses a fixed scale, picked from counts, never by a language model. The words live
+in the shared catalogue under these keys and nowhere else.
+
+| Key | When | Text |
+|---|---|---|
+| `weather.clear` | Nothing needs you, nothing is due within 7 days | All clear. |
+| `weather.mostly_clear` | 1 or 2 things need you, none due today or tomorrow | Mostly clear. |
+| `weather.cloudy` | 3 or more things need you, or one is due tomorrow | Clouding over. |
+| `weather.rain` | Something is due today or is overdue | Rain today. |
+| `weather.fog` | I can't see or can't work: mailbox, storage, backup or AI | Foggy. |
+
+Fog wins when both apply, and the sentence under it names the other state too. The weather is only in the
+headline and in the name of "The outlook": no weather icons, no storm, thunder or umbrella, and the sentence
+under the headline is literal ("Two small things today, then you're free.").
+
+### Where the quirk goes
+A little oddness is allowed in the state headline, empty states, the moment something is done and the first-run
+screens: "That was the last one. Go outside." "Nothing by that name. I looked everywhere I'm allowed to." It is
+never in amounts, deadlines, errors, anything that can't be undone, or the security and recovery screens:
+"I couldn't reach your mailbox since 08:14. Check the password."
 
 ## Three layers on every page
 1. **At first sight:** the label, the current value and one line of help.
@@ -26,9 +61,38 @@ Internal names never appear outside Technical details, except where another capa
 literal value (for example `portable` on an AI model, or an audit actor like `user:alex`).
 
 ## Glossary
-`ui.py` maps internal values to plain labels. `plain()` replaces them inside free text.
+What things are called on screen, for the frontend in `frontend/`. Internal names stay in the code and in
+Technical details.
 
 | Internal | On screen |
+|---|---|
+| scope | Area; "All areas" when none is picked |
+| proposal that can be undone | Done, and a line under Put away with Put it back |
+| proposal that needs the person | A question on Today, its answers as buttons ("Home", "Business") |
+| todo, deadline | A card on Today: a thing to do, with when and where |
+| snooze | Tomorrow; holding it gives Next week |
+| dismiss | This isn't for me |
+| tuning | Change how this works |
+| undo | Undo right after; Put it back on the receipt |
+| action log, audit | The receipt (from Put away), What I did (Back office) |
+| trust setting | How much I do on my own: I always ask first / I act when I am sure / I act whenever I can |
+| level of one kind of action | I ask first / I do it, then tell you; By hand when set apart from the dial |
+| irreversible effect | I always ask, with the reason |
+| moving money | I never do this |
+| memory, facts, rules, subjects | What I know; People and things |
+| egress, workloads, cost | Privacy |
+| connections, LLM connection | Connections; AI model |
+| health problem | A Foggy card on Today with one fix |
+| instance, TLS, system status | This computer; Security certificate; How it is running |
+| documents, archive | Papers |
+| ledger, transactions, VAT, net worth | Money |
+| search, quick jump, chat | Find or ask |
+| dark theme | Night shift |
+
+### The server-rendered pages
+`ui.py` maps internal values to plain labels. `plain()` replaces them inside free text.
+
+| Internal | On the server-rendered pages |
 |---|---|
 | scope | Area (never "scope" on screen, URLs under `/areas`; `plain()` rewrites it in recorded sentences) |
 | scope charter | Description ("Help me write it" opens the interview) |
@@ -59,6 +123,14 @@ literal value (for example `portable` on an AI model, or an audit actor like `us
 New internal values get an entry before they reach a template. The UIX-003 tests fail on unknown jargon.
 
 ## Languages
+The frontend's texts live in flat JSON catalogues, `texts/en.json` and `texts/nl.json`, one pair per folder:
+`frontend/src/texts/` for the words every screen shares (places, the area switch, the menu, card actions,
+stamps, section names, trust levels, weather words, errors) and `frontend/src/screens/<name>/texts/` for each
+screen. A key maps to a string with `{name}` placeholders; a count has `key.one` and `key.other`. Use a shared
+key before adding a screen key. `uv run python -m tools.voice` checks every catalogue against the voice above
+(LNG-008 to LNG-010); the folders `screens/office` and `screens/settings` are the Back office.
+
+The server-rendered pages take theirs from a key table instead:
 Every visible text comes from the key table in `src/autodo/adapters/web/texts.py`: a key maps to its English and
 its Dutch text (LNG-002, change `dutch-language`). Templates call `t("key")`, or `tn("key", n)` for a count
 (`key.one` / `key.other`); Python code calls `text()` / `textn()` from `i18n.py`; scripts call `T("key")`.
