@@ -31,7 +31,9 @@ and one level per kind (AUT-009, AUT-010); a level set on an area and inherited 
 over it, as today. AUT-003's last fallback becomes the kind's level instead of the tool's default, so a new
 instance with no area settings follows the setting. Stepping down lowers the level where it came from: the
 area's override in that area, else the kind (AUT-007). What I may do (AUT-012) returns each kind's area
-overrides so #202 can show them. *Alternative considered:* one level per kind for the whole instance with
+overrides so #202 can show them. With flat areas (owner, 2026-12-09) an override applies to its own area only; removing AUT-003's
+inheritance down the tree belongs to the change that makes areas flat, which removes nesting everywhere.
+*Alternative considered:* one level per kind for the whole instance with
 per-area levels removed; the owner chose to keep the overrides.
 
 **D3. The setting and the hand-set levels are stored like other instance settings**, in the settings store
