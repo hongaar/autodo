@@ -17,7 +17,7 @@
         <h2 id="linux">Linux</h2>
         <pre><code>curl -fsSL {{ site_url }}/install.sh | sh{{ channel_flag }}</code></pre>
         <p>This installs the <code>autodo</code> command to <code>~/.local/bin</code>, starts autodo and prints the
-          address and a one-time setup token.</p>
+          address and a one-time setup token. <code>autodo token</code> prints the token again.</p>
       </section>
 
 {% set ps_channel = "" if stable else " --channel next" %}
@@ -32,7 +32,8 @@
         <p>Once there is a stable release, <code>irm {{ site_url }}/install.ps1 | iex</code> is all it takes.</p>
 {% endif %}
         <p>This installs the <code>autodo</code> command to <code>%LOCALAPPDATA%\autodo\bin</code> and adds it to your
-          PATH, starts autodo and prints the address and a one-time setup token. Mail bridges and local AI on this
+          PATH, starts autodo and prints the address and a one-time setup token (<code>autodo token</code> prints it
+          again). Mail bridges and local AI on this
           computer, such as Proton Bridge or Ollama, are found from inside the container without extra setup.</p>
       </section>
 

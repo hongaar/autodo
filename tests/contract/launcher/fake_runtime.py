@@ -292,7 +292,9 @@ def dispatch(world: dict[str, Any], name: str, args: list[str]) -> int:
             del containers[target]
         elif cmd == "logs":
             print(f"autodo {box['image']} starting")
-            print(f"setup token: {world['token']}")
+            tokens = world["token"]  # a string, a list of them (oldest first), or None for none
+            for token in [tokens] if isinstance(tokens, str) else tokens or []:
+                print(f"setup token: {token}")
         elif cmd == "exec":
             ok = rest[1:] == ["autodo", "healthcheck"] and box["status"] == "running"
             return 0 if ok and _healthy(world, box["image"]) else 1

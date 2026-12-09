@@ -77,8 +77,10 @@ def test_open(installed: Host, env: dict[str, str], opener: str) -> None:
 
 
 @pytest.mark.spec("LCH-004.c")
+@pytest.mark.spec("LCH-020.c")
 @pytest.mark.parametrize(
-    "command", ["status", "start", "stop", "logs", "open", "upgrade", "rollback", "uninstall"]
+    "command",
+    ["status", "start", "stop", "logs", "token", "open", "upgrade", "rollback", "uninstall"],
 )
 def test_not_installed(host: Host, command: str) -> None:
     host.runtime("docker").releases(("1.0.0", "stable"))
@@ -87,6 +89,26 @@ def test_not_installed(host: Host, command: str) -> None:
     assert "not installed" in result.stderr
     assert "autodo install" in result.stderr
     assert host.calls() == []
+
+
+# ── LCH-020 printing the setup token ────────────────────────────────────────
+@pytest.mark.spec("LCH-020.a")
+def test_token_prints_the_newest_setup_token(installed: Host) -> None:
+    installed.set(token=["OLD-TOKEN", "NEW-TOKEN"])
+    result = installed.run("token")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ["NEW-TOKEN"]
+    assert ["logs", "autodo"] in installed.calls()
+
+
+@pytest.mark.spec("LCH-020.b")
+def test_token_without_a_setup_token_in_the_log(installed: Host) -> None:
+    installed.set(token=None)
+    result = installed.run("token")
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert "no setup token" in result.stderr
+    assert "set up already" in result.stderr
 
 
 # ── LCH-005 checking for an upgrade ─────────────────────────────────────────

@@ -41,6 +41,7 @@ cloud storage in the app ([cloud-storage.md](cloud-storage.md)). The launcher ke
 |---|---|
 | `autodo status` | version, channel, digest, state and health, URL (no network) |
 | `autodo logs [-f]`, `start`, `stop`, `open` | what they say |
+| `autodo token` | prints the setup token from the log again, until autodo is set up |
 | `autodo upgrade --check` | is there a newer version on my channel, and what's new |
 | `autodo upgrade` | pulls the new image, stops autodo, copies `autodo-state` to `autodo-state-pre-<old version>` (the two newest copies are kept), starts the new version and waits until it is healthy. If it isn't, it restores the copy and the old version on its own |
 | `autodo rollback` | back to the version before the last upgrade, with the state copied before it |
