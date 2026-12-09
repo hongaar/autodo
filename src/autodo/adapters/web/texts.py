@@ -4025,7 +4025,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     "msg.ledger.bad_amount": (
         "“{amount}” is not an amount like 123.45",
-        "“{amount}” is geen bedrag zoals 123.45",
+        "“{amount}” is geen bedrag zoals 123,45",
     ),
     "msg.ledger.too_many_decimals": (
         "{amount} has more decimals than {currency} allows",

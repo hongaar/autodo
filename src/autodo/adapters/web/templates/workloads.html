@@ -30,7 +30,7 @@
     {% endcall %}
     </div>
     {% call ui.field("budget", "budget-defaults", derr.get("budget"), label=t("workloads.budget_label", currency=currency)) %}
-    <input id="budget-defaults" name="budget" value="{{ d.budget }}" inputmode="decimal" class="input w-40"{% if derr.get('budget') %} aria-invalid="true"{% endif %}>
+    <input id="budget-defaults" name="budget" value="{{ entry(d.budget) }}" inputmode="decimal" class="input w-40"{% if derr.get('budget') %} aria-invalid="true"{% endif %}>
     {% endcall %}
     {% set changed = [d.threshold != recommended.threshold, d.cloud_start != recommended.cloud_start, d.judge_rate != recommended.judge_rate, d.thinking != recommended.thinking]|select|list|length %}
     {% call ui.advanced(changed, open=("threshold" in derr or "cloud_start" in derr or "judge_rate" in derr or "thinking" in derr)) %}
@@ -41,13 +41,13 @@
       </fieldset>
       {% endcall %}
       {% call ui.field("threshold", "threshold-defaults", derr.get("threshold")) %}
-      <input id="threshold-defaults" name="threshold" value="{{ d.threshold }}" inputmode="decimal" class="input w-28"{% if derr.get('threshold') %} aria-invalid="true" aria-describedby="threshold-defaults-error"{% endif %}>
+      <input id="threshold-defaults" name="threshold" value="{{ entry(d.threshold) }}" inputmode="decimal" class="input w-28"{% if derr.get('threshold') %} aria-invalid="true" aria-describedby="threshold-defaults-error"{% endif %}>
       {% endcall %}
       {% call ui.field("cloud_start", "cloud-start-defaults", derr.get("cloud_start")) %}
       <select id="cloud-start-defaults" name="cloud_start" class="select w-60"><option value="">{{ t("workloads.choose_for_me") }}</option>{% for c in cloud_classes %}<option value="{{ c }}"{% if d.cloud_start == c %} selected{% endif %}>{{ class_label(c) }}</option>{% endfor %}</select>
       {% endcall %}
       {% call ui.field("judge_rate", "judge-defaults", derr.get("judge_rate"), cls="judge-rate") %}
-      <input id="judge-defaults" name="judge_rate" value="{{ d.judge_rate }}" inputmode="decimal" class="input w-28"{% if derr.get('judge_rate') %} aria-invalid="true"{% endif %}>
+      <input id="judge-defaults" name="judge_rate" value="{{ entry(d.judge_rate) }}" inputmode="decimal" class="input w-28"{% if derr.get('judge_rate') %} aria-invalid="true"{% endif %}>
       {% endcall %}
     {% endcall %}
     <div><button type="submit" class="btn btn-primary">{{ t("workloads.save_defaults") }}</button></div>
@@ -109,7 +109,7 @@
     <label class="row"><input type="checkbox" class="toggle toggle-primary" name="enabled" value="1"{% if g.enabled %} checked{% endif %}> {{ t("workloads.pause_label") }}</label>
     <div class="row flex-wrap">
     <label class="field-x"><span class="label-text">{{ t("workloads.window_label") }}</span><input name="window" value="{{ g.window }}" class="input input-sm w-28"></label>
-    <label class="field-x"><span class="label-text">{{ t("workloads.rate_label") }}</span><input name="rate" value="{{ ratio(g.rate_pm) }}" class="input input-sm w-28"></label>
+    <label class="field-x"><span class="label-text">{{ t("workloads.rate_label") }}</span><input name="rate" value="{{ entry(ratio(g.rate_pm)) }}" class="input input-sm w-28"></label>
     </div>
     <div><button type="submit" class="btn btn-sm">{{ t("common.save") }}</button></div>
   </form></details>
