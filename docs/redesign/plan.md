@@ -17,6 +17,8 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 ### How a screen is built
 - One artboard per screen on the **Prototype** page of the canvas, 390×844, `"is_interactive": true`,
   `"page": "proto"`, 80px apart in a row. Follow the canvas type's own instructions for the file format.
+- The Today boards are generated from `docs/redesign/prototype/` (see its README). Build new screens the
+  same way when they have a phone and a wide version.
 - Copy the shell from `Today.dc.html`: the colour values come from `renderVals()` (`paper`, `sheet`, `ink`,
   `stamp`, `bar`, `barText`) so the area filter and the `nightShift` tweak work everywhere. Keep the bottom
   bar and the area chips identical on every daily screen.
@@ -28,7 +30,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
   (daycare), Bakker Dakwerken, Studio Vos, Tandartspraktijk Linde, Garage Smit, Eneco; today is Wed 9 Dec 2026.
 - Every screen gets a wide version right after its phone version is approved: a second artboard (1280 wide,
   `"expand": "fill"`), placed to the right of it. Copy the rail and two-column shell from
-  `TodayWide.dc.html`. The logic class is duplicated between the phone and wide artboards; change both.
+  `TodayWide.dc.html`. Give every interaction its motion (guidelines, Motion).
 - After each approved screen: update the checklist on #177. If feedback changes a rule, change
   `guidelines.md` in the same commit, so the guidelines stay true.
 
@@ -36,7 +38,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 | # | Screen | What it must show and let you do |
 |---|---|---|
 | 1 | **Today** (built) | Five states through the `situation` tweak; area chips recolour the paper and filter cards; a card opens a sheet; done, answered and "Tomorrow" leave a stamped line with Undo; "and 2 more" |
-| 2 | **A card, opened** (built, inside the Today artboard so done and undo carry back) | Two sizes: a short bottom sheet for simple ones (car, school form, mailbox), full screen for the rest. Where to do it with steps, a go-there button or copyable details; where it came from; what was read; "This isn't for me"; done and Tomorrow in the bar |
+| 2 | **A card, opened** (built, inside the Today artboard so done and undo carry back) | Simple cards finish on the card and have "How" (bottom sheet); detailed ones have an arrow button (full screen). Wide: a side sheet. Where to do it with steps, a go-there button or copyable details; where it came from; what was read; "This isn't for me"; done and Tomorrow in the bar |
 | 3 | **The receipt** | Opened from Put away. Grouped by day, one sentence per line, "Put it back" on each, lines that cannot be undone say so. Filter by Mail, Papers, Money |
 | 4 | **Mail** | Search at the top. Folder tabs: Needs you, For reading, Put away. Rows are sender, one-line summary, date. A mail opened shows autodo's summary first, then the mail, then where it was filed and why. No compose, no send |
 | 5 | **Papers** | Search, then folders by kind and year. A paper opened shows the picture or PDF, the facts read from it (amount, date, who), and what it is linked to. A drop zone to add one |

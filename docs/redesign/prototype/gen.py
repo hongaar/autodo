@@ -1,0 +1,295 @@
+import sys
+out=sys.argv[1]
+logic=open("logic.js").read()
+M="font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase"
+X='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l10 10M14 4L4 14"/></svg>'
+ARROW='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>'
+OUT='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l6-6M6 5h5v5"/></svg>'
+HEAD='''<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,1&family=DM+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.75}
+button{font:inherit;cursor:pointer;transition:transform .12s}button:active{transform:scale(.96)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF04D;outline-offset:2px}
+.scroll::-webkit-scrollbar{width:0}
+@keyframes in{from{opacity:0;transform:translateY(-10px)}}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes down{to{transform:translateY(100%)}}
+@keyframes slidein{from{transform:translateX(100%)}}
+@keyframes slideout{to{transform:translateX(100%)}}
+@keyframes fade{from{opacity:0}}
+@keyframes out{to{opacity:0}}
+@keyframes thump{0%{opacity:0;scale:2.2}60%{opacity:1;scale:.9}100%{opacity:1;scale:1}}
+@keyframes leave{0%,55%{max-height:280px;opacity:1}100%{max-height:0;opacity:0;padding-top:0;padding-bottom:0;margin-bottom:-8px}}
+@keyframes sweep{from{background-size:0 100%}}
+@keyframes pop{50%{scale:1.1}}
+.a-in{animation:in .4s ease-out both}
+.a-up{animation:up .34s cubic-bezier(.2,.8,.2,1) both}.a-down{animation:down .24s ease-in both}
+.a-slidein{animation:slidein .34s cubic-bezier(.2,.8,.2,1) both}.a-slideout{animation:slideout .24s ease-in both}
+.a-fade{animation:fade .3s both}.a-out{animation:out .24s both}
+.a-leave{animation:leave .8s ease-in-out both;overflow:hidden}
+.a-thump{animation:thump .34s .1s cubic-bezier(.3,1.4,.5,1) both}
+.a-sweep{animation:sweep .6s ease-out both}
+.a-pop{animation:pop .3s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>'''
+def btn(kind, click, label, extra=""):
+    st={"ink":"background: {{ink}}; color: {{sheet}}; border: 0; padding: 12px 16px",
+        "line":"background: transparent; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
+        "hl":"background: #FFF04D; color: {{hlText}}; border: 0; padding: 12px 20px"}[kind]
+    return f'<button onClick="{{{{{click}}}}}" style="{st}; border-radius: 12px; font-weight: 600; font-size: 15px; min-height: 44px; display: flex; align-items: center; gap: 8px; {extra}">{label}</button>'
+def quiet(click,label,extra=""):
+    return f'<button onClick="{{{{{click}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-size: 15px; text-decoration: underline; {extra}">{label}</button>'
+def cards(title_px, why_px):
+    return f'''<sc-for list="{{{{cards}}}}" as="card" hint-placeholder-count="2">
+        <div class="{{{{card.cls}}}}" style="position: relative; background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <div style="font-weight: 600; font-size: {title_px}px; line-height: 1.25">{{{{card.title}}}}</div>
+            <sc-if value="{{{{card.why}}}}" hint-placeholder-val="{{{{true}}}}">
+              <div style="font-size: {why_px}px; line-height: 1.3; color: {{{{card.whyColor}}}}">{{{{card.why}}}}</div>
+            </sc-if>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+            <sc-if value="{{{{card.isSimple}}}}" hint-placeholder-val="{{{{false}}}}">
+              {btn("ink","card.finish","{{card.doneLabel}}")}
+              {quiet("card.open","How")}
+            </sc-if>
+            <sc-if value="{{{{card.isDetailed}}}}" hint-placeholder-val="{{{{true}}}}">
+              {btn("ink","card.open","{{card.detailLabel}}"+ARROW)}
+            </sc-if>
+            <sc-for list="{{{{card.answers}}}}" as="ans" hint-placeholder-count="0">
+              {btn("hl","ans.pick","{{ans.label}}")}
+            </sc-for>
+            <sc-if value="{{{{card.canLater}}}}" hint-placeholder-val="{{{{true}}}}">
+              <button onClick="{{{{card.toggleLater}}}}" aria-expanded="{{{{card.laterOpen}}}}" style="margin-left: auto; background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-size: 15px">Later</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{{{card.laterOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div class="a-in" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid {{{{ink}}}}; padding-top: 10px">
+              <span style="font-size: 15px; margin-right: auto">Bring it back</span>
+              {btn("line","card.tomorrow","Tomorrow")}
+              {btn("line","card.nextWeek","Next week")}
+            </div>
+          </sc-if>
+          <sc-if value="{{{{card.leaving}}}}" hint-placeholder-val="{{{{false}}}}">
+            <span class="a-thump" style="position: absolute; right: 14px; top: 12px; rotate: -8deg; background: {{{{sheet}}}}; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2.5px solid {{{{stamp}}}}; border-radius: 8px; padding: 6px 12px">{{{{card.stampWord}}}}</span>
+          </sc-if>
+        </div>
+      </sc-for>
+      <sc-if value="{{{{hasMore}}}}" hint-placeholder-val="{{{{false}}}}">
+        <button onClick="{{{{showMore}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 4px; min-height: 44px; text-align: left; font-size: 16px; text-decoration: underline">{{{{moreLabel}}}}</button>
+      </sc-if>
+      <sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
+        <p class="a-in" style="margin: 0; padding: 4px; font-size: 17px; line-height: 1.42">That is everything. Go outside.</p>
+      </sc-if>
+      <sc-for list="{{{{notes}}}}" as="note" hint-placeholder-count="0">
+        <div class="{{{{note.cls}}}}" style="display: flex; align-items: center; gap: 10px; padding: 2px 4px; font-size: 15px; line-height: 1.35">
+          <span class="{{{{note.stampCls}}}}" style="rotate: -5deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 3px 6px; flex-shrink: 0">{{{{note.stamp}}}}</span>
+          <span style="flex-grow: 1">{{{{note.text}}}}</span>
+          {quiet("note.undo","Undo")}
+        </div>
+      </sc-for>'''
+def headline(px,pad):
+    return f'<h1 style="margin: 0; font-weight: 600; font-size: {px}px; line-height: 1; letter-spacing: -0.02em"><span class="{{{{headCls}}}}" style="background: linear-gradient(#FFF04D, #FFF04D) no-repeat 0 0 / 100% 100%; color: {{{{hlText}}}}; padding: 0 {pad}px; margin-left: -{pad}px; border-radius: {pad}px">{{{{headline}}}}</span></h1>'
+def prose(px):
+    return f'''<div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+      <div style="{M}">The outlook</div>
+      <p style="margin: 0; font-size: {px}px; line-height: 1.42">The <a href="#">VAT return</a> on 31 January is ready, with €1,284 set aside. The <a href="#">car inspection</a> is on 14 February, and <a href="#">Noor's passport</a> runs out in April.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+      <div style="{M}">Put away</div>
+      <p style="margin: 0; font-size: {px}px; line-height: 1.42">Since yesterday I filed <a href="#">23 mails</a> and <a href="#">4 papers</a>, and matched <a href="#">6 payments</a>. Nothing looked odd.</p>
+    </div>'''
+WHERE=f'''<div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">Where to do it</span></div>
+          <sc-for list="{{{{openSteps}}}}" as="step" hint-placeholder-count="3">
+            <div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.4"><span style="font-family: 'DM Mono', monospace; font-size: 14px; padding-top: 2px">{{{{step.n}}}}</span><span>{{{{step.text}}}}</span></div>
+          </sc-for>'''
+GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
+            <a href="#" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{{{{openGo}}}}{OUT}</a>
+          </sc-if>'''
+def detail(panel_bg):
+    return f'''<div style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-weight: 600; font-size: 30px; line-height: 1.08; letter-spacing: -0.02em">{{{{openTitle}}}}</h2>
+          <p style="margin: 0; font-size: 16px; line-height: 1.45">{{{{openBody}}}}</p>
+        </div>
+        <div style="background: {panel_bg}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+          {WHERE}
+          <sc-for list="{{{{openCopy}}}}" as="row" hint-placeholder-count="0">
+            <div style="display: flex; align-items: center; gap: 10px; border-top: 1px solid {{{{ink}}}}; padding-top: 8px">
+              <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0"><span style="{M}">{{{{row.k}}}}</span><span style="font-family: 'DM Mono', monospace; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere">{{{{row.v}}}}</span></div>
+              <button class="{{{{row.cls}}}}" onClick="{{{{row.copy}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 6px 12px; min-height: 40px; font-weight: 600; font-size: 14px; flex-shrink: 0">{{{{row.label}}}}</button>
+            </div>
+          </sc-for>
+          {GO}
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="{M}">Where this came from</div>
+          <sc-for list="{{{{openSources}}}}" as="src" hint-placeholder-count="2">
+            <a href="#" style="font-size: 16px; line-height: 1.4; padding: 4px 0">{{{{src.label}}}}</a>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="{M}">What I read in it</div>
+          <div style="font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.6; white-space: pre-line">{{{{openFacts}}}}</div>
+        </div>
+        <div style="display: flex; gap: 18px; font-size: 15px; flex-wrap: wrap">
+          {quiet("dropOpen","This isn't for me")}
+          <a href="#" style="padding: 12px 0">Change how this works</a>
+        </div>'''
+def donebar(text_on):
+    return f'''<button onClick="{{{{finishOpen}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 15px; min-height: 48px; flex-grow: 1">{{{{openDone}}}}</button>
+        <sc-if value="{{{{openCanLater}}}}" hint-placeholder-val="{{{{true}}}}">
+          <button onClick="{{{{laterOpen}}}}" style="background: transparent; color: {text_on}; border: 2px solid {text_on}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; min-height: 48px">Tomorrow</button>
+        </sc-if>'''
+def page(title, body, w, h):
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+{HEAD}
+</helmet>
+{body}
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"situation":{{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Clouding over"}},"nightShift":{{"editor":"boolean","default":false}},"$preview":{{"width":{w},"height":{h}}}}}'>
+{logic}</script>
+</body>
+</html>
+'''
+FONT="font-family: Fraunces, Georgia, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1"
+phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
+  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    <div style="display: flex; gap: 6px">
+      <sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
+        <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: {{{{area.bg}}}}; color: {{{{area.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 12px; min-height: 36px; {M}; transition: background-color .3s, color .3s, transform .12s">{{{{area.label}}}}</button>
+      </sc-for>
+    </div>
+    <button onClick="{{{{toggleMenu}}}}" aria-label="Your menu" aria-expanded="{{{{menuOpen}}}}" style="width: 40px; height: 40px; border-radius: 999px; border: 0; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px">A</button>
+  </div>
+  <sc-if value="{{{{menuOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div class="a-in" style="position: absolute; right: 20px; top: 60px; z-index: 5; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
+      <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
+      <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Settings</a>
+      <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
+    </div>
+  </sc-if>
+  <div style="padding: 14px 24px 0; display: flex; flex-direction: column; gap: 8px">
+    <div style="{M}">Wed 9 Dec · today's report</div>
+    {headline(44,6)}
+    <p class="{{{{subCls}}}}" style="margin: 0; font-size: 17px; line-height: 1.4; font-weight: 500">{{{{sub}}}}</p>
+  </div>
+  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      {cards(18,15)}
+    </div>
+    {prose(16)}
+  </div>
+  <div style="padding: 10px 20px 22px; background: {{{{bar}}}}; display: flex; flex-direction: column; gap: 10px; border-radius: 26px 26px 0 0; transition: background-color .4s">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: {{{{barText}}}}">
+      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Mail</a>
+      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Papers</a>
+      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Money</a>
+    </div>
+    <label style="display: flex; align-items: center; gap: 10px; background: {{{{barText}}}}; color: {{{{bar}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find or ask</span>
+      <input type="text" placeholder="Find anything, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+    </label>
+  </div>
+  <sc-if value="{{{{miniOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div class="{{{{scrimCls}}}}" style="position: absolute; inset: 0; z-index: 8; background: rgba(14, 22, 112, 0.45)"></div>
+    <div role="dialog" aria-label="{{{{openTitle}}}}" class="{{{{miniCls}}}}" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; background: {{{{sheet}}}}; color: {{{{ink}}}}; border-radius: 26px 26px 0 0; padding: 10px 22px 24px; display: flex; flex-direction: column; gap: 14px">
+      <div aria-hidden="true" style="align-self: center; width: 44px; height: 5px; border-radius: 999px; background: {{{{ink}}}}; opacity: .35"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center"><div style="{M}">{{{{openMeta}}}}</div><button onClick="{{{{closeSheet}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; margin: -10px -12px -10px 0">{X}</button></div>
+      <div style="font-weight: 600; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em">{{{{openTitle}}}}</div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        {WHERE}
+      </div>
+      <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap">
+        {GO}
+        <button onClick="{{{{showAll}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 0; min-height: 44px; font-size: 15px; display: flex; align-items: center; gap: 6px"><span style="text-decoration: underline">All details</span>{ARROW}</button>
+      </div>
+      <div style="display: flex; gap: 8px; border-top: 1px solid {{{{ink}}}}; padding-top: 14px">
+        {donebar("{{ink}}")}
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{{{sheetOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div role="dialog" aria-label="{{{{openTitle}}}}" class="{{{{fullCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
+      <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center">
+        <button onClick="{{{{closeSheet}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 0; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg>Today</button>
+        <div style="{M}">{{{{openMeta}}}}</div>
+      </div>
+      <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 10px 24px 20px; display: flex; flex-direction: column; gap: 18px">
+        {detail("{{sheet}}")}
+      </div>
+      <div style="padding: 12px 20px 22px; background: {{{{bar}}}}; border-radius: 26px 26px 0 0; display: flex; gap: 8px">
+        {donebar("{{barText}}")}
+      </div>
+    </div>
+  </sc-if>
+</div>'''
+def nav(label,cur):
+    extra='aria-current="page" ' if cur else ''
+    st="font-weight: 600; background: {{barText}}; color: {{bar}}" if cur else "font-weight: 500"
+    return f'<a href="#" {extra}style="text-decoration: none; padding: 11px 10px; border-radius: 12px; font-size: 19px; {st}">{label}</a>'
+wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
+  <nav aria-label="Main" style="flex: 1 1 220px; box-sizing: border-box; background: {{{{bar}}}}; color: {{{{barText}}}}; padding: 28px 18px 22px; display: flex; flex-direction: column; gap: 26px; transition: color .4s">
+    <div style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em; padding: 0 10px">autodo</div>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      {nav("Today",True)}{nav("Mail",False)}{nav("Papers",False)}{nav("Money",False)}
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="{M}; padding: 0 10px 4px">Areas</div>
+      <sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
+        <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: transparent; color: inherit; border: 0; padding: 9px 10px; min-height: 40px; display: flex; align-items: center; gap: 10px; font-size: 16px; text-align: left"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 5px; background: {{{{area.dot}}}}; border: 2px solid {{{{area.ring}}}}; box-sizing: border-box; transition: border-color .3s"></span><span style="font-weight: {{{{area.weight}}}}">{{{{area.longLabel}}}}</span></button>
+      </sc-for>
+    </div>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
+      <a href="#" style="text-decoration: none; padding: 10px; font-size: 16px">Back office</a>
+      <a href="#" style="text-decoration: none; padding: 10px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</a>
+    </div>
+  </nav>
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 40px 48px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap">
+      <label style="flex: 1 1 320px; max-width: 520px; display: flex; align-items: center; gap: 10px; background: {{{{sheet}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find or ask</span>
+        <input type="text" placeholder="Find anything, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+      </label>
+      <div style="{M}">Wed 9 Dec · today's report</div>
+    </div>
+    <div style="display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-start">
+      <div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          {headline(64,8)}
+          <p class="{{{{subCls}}}}" style="margin: 0; font-size: 19px; line-height: 1.4; font-weight: 500">{{{{sub}}}}</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          {cards(19,16)}
+        </div>
+      </div>
+      <div style="flex: 1 1 320px; min-width: 0; max-width: 440px; display: flex; flex-direction: column; gap: 24px; padding-top: 14px">
+        {prose(18)}
+      </div>
+    </div>
+  </main>
+  <sc-if value="{{{{sideOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <aside aria-label="{{{{openTitle}}}}" class="{{{{fullCls}}}}" style="position: fixed; top: 0; right: 0; bottom: 0; z-index: 10; width: 480px; max-width: 100%; box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border-left: 2px solid {{{{ink}}}}; display: flex; flex-direction: column">
+      <div style="padding: 18px 24px 0; display: flex; justify-content: space-between; align-items: center"><div style="{M}">{{{{openMeta}}}}</div><button onClick="{{{{closeSheet}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; margin-right: -12px">{X}</button></div>
+      <div style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px">
+        {detail("{{paper}}")}
+      </div>
+      <div style="padding: 14px 24px 20px; border-top: 2px solid {{{{ink}}}}; display: flex; gap: 8px">
+        {donebar("{{ink}}")}
+      </div>
+    </aside>
+  </sc-if>
+</div>'''
+open(out+"/Today.dc.html","w").write(page("Today",phone,390,844))
+open(out+"/TodayWide.dc.html","w").write(page("Today, wide",wide,1280,860))

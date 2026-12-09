@@ -41,7 +41,7 @@ its own paper colour (section 4), so you can see which one you are in without re
    primary next step, and one way to push it away ("Tomorrow", "Next week"). At most three are shown; the
    rest fold into "and 4 more". There are two kinds:
    - a **thing to do** (sign, pay, reply, book). The line under the title says when and **where**: "Due
-     Friday. Sign it in the parent portal." The button opens the card;
+     Friday. Sign it in the parent portal.";
    - a **question** autodo could not answer itself ("Home or business?"), with the answers as buttons. An
      answer is remembered, so the same question is not asked twice.
 3. **The outlook.** One short paragraph about what is coming, with its state where autodo knows it ("ready,
@@ -49,16 +49,27 @@ its own paper colour (section 4), so you can see which one you are in without re
 4. **Put away.** One short paragraph about what autodo did since you last looked. The counts are links to
    the receipt (section 5).
 
+### What a card's buttons do
+A card has at most one filled button, and its shape tells you what happens:
+
+| On the card | What it does |
+|---|---|
+| A filled button in your words ("I've returned it") | Finishes the thing right there. Used when the action is simple and happens away from autodo |
+| "How" next to it | Lifts a short sheet from the bottom with where to do it. You stay on Today |
+| A filled button with an arrow ("Payment details →") | Goes to the card's full screen, because there is something to copy, read or check first. Done is on that screen |
+| Yellow buttons | Answers to a question |
+| "Later" at the right | Unfolds "Tomorrow" and "Next week" inside the card |
+
+So an arrow always means a page, "How" always means a sheet, and a plain filled button always acts. No card
+has both a done button and an arrow button.
+
 ### A card, opened
-A card opens in one of two sizes, chosen by how much there is to show.
-
-- **Short (a bottom sheet):** when there is one place to go, nothing to copy and nothing to read first. It
-  shows the title, the steps under "Where to do it", the go-there button, the done button and "Tomorrow".
-  "All details" turns it into the full one.
-- **Full (the whole screen):** when there are details to copy (payment details, a drafted text), a document
-  to check, or autodo's read of it matters for the decision.
-
-On a wide screen there is one size: the card opens in the right-hand pane next to the report.
+- **Short (a bottom sheet):** the steps under "Where to do it", the go-there button, the done button and
+  "Tomorrow". "All details" (with an arrow) goes on to the full screen.
+- **Full (the whole screen):** for cards with details to copy (payment details, a drafted text), a document
+  to check, or a read by autodo that matters for the decision.
+- **On a wide screen** both open as a side sheet on the right. It has its own scroll and its own done bar;
+  the report stays where it was behind it.
 
 The full card, top to bottom:
 1. Title and autodo's short read of it ("only the dates changed").
@@ -186,13 +197,32 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
   "FILED") appears when something is finished, briefly, and on the receipt. Never as decoration.
 - **Folder tabs** mark sub-views inside Mail, Papers and Money.
 
+### Motion
+Every action shows where its result went. Motion is short (0.25 to 0.4s; 0.8s for a card leaving) and never
+loops.
+
+| When | What moves |
+|---|---|
+| A card is finished, answered or put off | Its stamp lands on the card ("DONE", "PAID", "LATER", "NOTED"), the card folds away, and a stamped line with Undo drops in where the cards end |
+| The state changes | The highlighter sweeps across the new headline and the sentence under it drops in |
+| Undo | The card drops back into its place |
+| "How" | The sheet rises from the bottom over a dimmed report; it sinks on close |
+| An arrow button | The full screen slides in from the right, and back out on "Today" |
+| Wide: any card opened | The side sheet slides in from the right edge |
+| "Later", "and 2 more", the menu | The new rows drop in under the thing that was pressed |
+| An area is picked | The paper changes colour gradually |
+| Copy | The button reads "Copied" with a small pop |
+| Any button pressed | It dips slightly |
+
+With "reduce motion" set on the device, nothing animates and every change is instant.
+
 ### Layout
 - Phone first. One column, 20px gutters, the bottom bar holds Mail, Papers, Money and the find-or-ask field.
   Today is where the app opens and where the wordmark leads.
 - On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, the areas with their paper
   colour, and Back office and your name at the bottom. Find-or-ask sits at the top of the content. Today is
   two columns: the state headline and the cards on the left; on the right the outlook and put away, which
-  make room for a card when one is opened.
+  stay put. An opened card slides in over them as a side sheet.
 - Mail, Papers and Money use the same two columns: the list on the left, the open item on the right.
 
 ## 5. The receipt
