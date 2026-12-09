@@ -201,7 +201,7 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
   </div>
   <div style="padding: 10px 20px 22px; background: {{{{bar}}}}; display: flex; flex-direction: column; gap: 10px; border-radius: 26px 26px 0 0; transition: background-color .4s">
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: {{{{barText}}}}">
-      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Mail</a>
+      <a href="Mail.dc.html" style="text-decoration: none; text-align: center; padding: 13px 0">Mail</a>
       <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Papers</a>
       <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Money</a>
     </div>
@@ -247,7 +247,8 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
 def nav(label,cur):
     extra='aria-current="page" ' if cur else ''
     st="font-weight: 600; background: {{barText}}; color: {{bar}}" if cur else "font-weight: 500"
-    return f'<a href="#" {extra}style="text-decoration: none; padding: 11px 10px; border-radius: 12px; font-size: 19px; {st}">{label}</a>'
+    href = "MailWide.dc.html" if label == "Mail" else "#"
+    return f'<a href="{href}" {extra}style="text-decoration: none; padding: 11px 10px; border-radius: 12px; font-size: 19px; {st}">{label}</a>'
 wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
   <nav aria-label="Main" style="flex: 1 1 220px; box-sizing: border-box; background: {{{{bar}}}}; color: {{{{barText}}}}; padding: 28px 18px 22px; display: flex; flex-direction: column; gap: 26px; transition: color .4s">
     <div style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em; padding: 0 10px">autodo</div>
@@ -318,20 +319,24 @@ def chips():
         <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: {{{{area.bg}}}}; color: {{{{area.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 12px; min-height: 36px; {M}; transition: background-color .3s, color .3s, transform .12s">{{{{area.label}}}}</button>
       </sc-for>
     </div>"""
-def bottombar():
+def bottombar(cur=None, find='Find anything, or ask'):
+    def it(label, href):
+        st = 'background: {{barText}}; color: {{bar}}; border-radius: 10px; font-weight: 500' if cur == label else ''
+        ac = 'aria-current="page" ' if cur == label else ''
+        return f'<a href="{href}" {ac}style="text-decoration: none; text-align: center; padding: 13px 0; {st}">{label}</a>'
     return f"""<div style="padding: 10px 20px 22px; background: {{{{bar}}}}; display: flex; flex-direction: column; gap: 10px; border-radius: 26px 26px 0 0; transition: background-color .4s">
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: {{{{barText}}}}">
-      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Mail</a>
-      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Papers</a>
-      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Money</a>
+      {it("Mail","Mail.dc.html")}
+      {it("Papers","#")}
+      {it("Money","#")}
     </div>
     <label style="display: flex; align-items: center; gap: 10px; background: {{{{barText}}}}; color: {{{{bar}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
       {SEARCH}
       <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find or ask</span>
-      <input type="text" placeholder="Find anything, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+      <input type="text" placeholder="{find}" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
     </label>
   </div>"""
-def rail(today_href):
+def rail(today_href, cur='Today'):
     def item(label, href, cur):
         extra='aria-current="page" ' if cur else ''
         st="font-weight: 600; background: {{barText}}; color: {{bar}}" if cur else "font-weight: 500"
@@ -339,7 +344,7 @@ def rail(today_href):
     return f"""<nav aria-label="Main" style="flex: 1 1 220px; box-sizing: border-box; background: {{{{bar}}}}; color: {{{{barText}}}}; padding: 28px 18px 22px; display: flex; flex-direction: column; gap: 26px; transition: color .4s">
     <div style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em; padding: 0 10px">autodo</div>
     <div style="display: flex; flex-direction: column; gap: 2px">
-      {item("Today",today_href,True)}{item("Mail","#",False)}{item("Papers","#",False)}{item("Money","#",False)}
+      {item("Today",today_href,cur=="Today")}{item("Mail","MailWide.dc.html",cur=="Mail")}{item("Papers","#",cur=="Papers")}{item("Money","#",cur=="Money")}
     </div>
     <div style="display: flex; flex-direction: column; gap: 4px">
       <div style="{M}; padding: 0 10px 4px">Areas</div>
@@ -452,3 +457,153 @@ rwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 RPROPS='"nightShift":{"editor":"boolean","default":false}'
 open(out+"/Receipt.dc.html","w").write(page("Put away",rphone,390,844,receipt,RPROPS))
 open(out+"/ReceiptWide.dc.html","w").write(page("Put away, wide",rwide,1280,860,receipt,RPROPS))
+
+# ---------------------------------------------------------------- mail
+mailjs=open("mail.js").read()
+def mailtabs():
+    return tabs().replace('aria-label="Kind"','aria-label="Folder"').replace('padding: 10px 14px; min-height: 44px;','padding: 10px 11px; min-height: 44px; white-space: nowrap;').replace('font-size: 13px; display: flex; gap: 8px','font-size: 12px; display: flex; gap: 6px')
+def notes():
+    return f"""<sc-for list="{{{{notes}}}}" as="note" hint-placeholder-count="0">
+        <div class="{{{{note.cls}}}}"><div>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 0 4px 12px">
+            <span class="{{{{note.stampCls}}}}" style="flex: none; rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 2px 6px">Put away</span>
+            <span style="font-size: 15px; line-height: 1.35; flex-grow: 1; min-width: 0">{{{{note.text}}}}</span>
+            <button onClick="{{{{note.undo}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-size: 15px; text-decoration: underline">Undo</button>
+          </div>
+        </div></div>
+      </sc-for>"""
+def maillist(px, receipt):
+    return f"""<div style="display: flex; flex-direction: column">
+      {notes()}
+      <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column">
+        <sc-for list="{{{{rows}}}}" as="row" hint-placeholder-count="3">
+          <div class="{{{{row.cls}}}}"><div>
+            <button onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; transition: background-color .4s, outline-color .2s">
+              <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+                <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{row.from}}}}</span>
+                <span style="{M}; flex: none">{{{{row.date}}}}</span>
+              </span>
+              <span style="font-size: {px-1}px; line-height: 1.38">{{{{row.short}}}}</span>
+              <span style="display: flex; gap: 8px; align-items: center; padding-top: 2px">
+                <sc-if value="{{{{row.hasCard}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <span style="{M}; font-size: 11px; background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">On Today</span>
+                </sc-if>
+                <span style="{M}; font-size: 11px">{{{{row.meta}}}}</span>
+              </span>
+            </button>
+          </div></div>
+        </sc-for>
+        <sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
+          <p style="margin: 0; padding: 4px; font-size: 17px; line-height: 1.42">{{{{emptyText}}}}</p>
+        </sc-if>
+        <sc-if value="{{{{showNoise}}}}" hint-placeholder-val="{{{{false}}}}">
+          <p style="margin: 0; padding: 8px 4px; font-size: 16px; line-height: 1.42">And 14 newsletters and notifications I did not show you. They are on <a href="{receipt}">the receipt</a>.</p>
+        </sc-if>
+      </div>
+    </div>"""
+def mailbody(panel, today):
+    return f"""<div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="{M}">{{{{openFrom}}}} · {{{{openDate}}}} · {{{{openArea}}}}</div>
+        <h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{{{openSubject}}}}</h2>
+      </div>
+      <div style="background: {panel}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; transition: background-color .4s">
+        <div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">In short</span></div>
+        <div style="font-size: 17px; line-height: 1.4; font-weight: 500">{{{{openShort}}}}</div>
+        <sc-if value="{{{{openHasCard}}}}" hint-placeholder-val="{{{{false}}}}">
+          <a href="{today}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; min-height: 22px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>On Today: {{{{openCard}}}}</span>{ARROW}</a>
+        </sc-if>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="{M}">The mail</div>
+        <sc-for list="{{{{openBody}}}}" as="para" hint-placeholder-count="3">
+          <p style="margin: 0; font-size: 16px; line-height: 1.5">{{{{para.text}}}}</p>
+        </sc-for>
+      </div>
+      <sc-if value="{{{{openHasAttach}}}}" hint-placeholder-val="{{{{true}}}}">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <div style="{M}">With it</div>
+          <sc-for list="{{{{openAttach}}}}" as="att" hint-placeholder-count="1">
+            <a href="#" style="font-size: 16px; padding: 6px 0">{{{{att.label}}}}</a>
+          </sc-for>
+        </div>
+      </sc-if>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="{M}">Where I put it, and why</div>
+        <div style="font-size: 16px; line-height: 1.42">{{{{openFiled}}}}</div>
+        <div style="display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px">
+          <a href="#" style="padding: 10px 0">Put it somewhere else</a>
+          <a href="#" style="padding: 10px 0">Answer in your mail app</a>
+        </div>
+      </div>"""
+def mailbar():
+    return f"""<sc-if value="{{{{openCanAway}}}}" hint-placeholder-val="{{{{false}}}}">
+        <button onClick="{{{{openPutAway}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 600; font-size: 15px; min-height: 44px">Read it, put it away</button>
+      </sc-if>
+      <sc-if value="{{{{openIsAway}}}}" hint-placeholder-val="{{{{false}}}}">
+        <span style="font-size: 15px; padding: 10px 6px">Put away. Nothing to do.</span>
+      </sc-if>
+      <sc-if value="{{{{openHasCard}}}}" hint-placeholder-val="{{{{false}}}}">
+        <span style="font-size: 15px; padding: 10px 6px">It goes away when the card on Today is done.</span>
+      </sc-if>"""
+mphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
+  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    {chips()}
+    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+  </div>
+  <div style="padding: 6px 24px 0; display: flex; flex-direction: column; gap: 6px">
+    <a href="Today.dc.html" style="align-self: flex-start; text-decoration: none; padding: 10px 0; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Today</a>
+    <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Mail</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 500">{{{{summary}}}}</p>
+  </div>
+  <div style="padding: 14px 20px 0">{mailtabs()}</div>
+  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 20px 20px">
+    {maillist(16,"Receipt.dc.html")}
+  </div>
+  {bottombar("Mail","Find in mail, or ask")}
+  <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <div role="dialog" aria-label="{{{{openSubject}}}}" class="{{{{openCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
+      <div style="padding: 14px 20px 0">
+        <button onClick="{{{{closeMail}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Mail</button>
+      </div>
+      <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 6px 24px 24px; display: flex; flex-direction: column; gap: 20px">
+        {mailbody("{{sheet}}","Today.dc.html")}
+      </div>
+      <div style="padding: 14px 20px 24px; background: {{{{bar}}}}; color: {{{{barText}}}}; border-radius: 26px 26px 0 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+        {mailbar()}
+      </div>
+    </div>
+  </sc-if>
+</div>"""
+mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
+  {rail("TodayWide.dc.html","Mail")}
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+    <label style="max-width: 520px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; background: {{{{sheet}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
+      {SEARCH}
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find in mail, or ask</span>
+      <input type="text" placeholder="Find in mail, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+    </label>
+    <div style="max-width: 520px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h1 style="margin: 0; font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em">Mail</h1>
+        <p style="margin: 0; font-size: 18px; line-height: 1.4; font-weight: 500">{{{{summary}}}}</p>
+      </div>
+      {mailtabs()}
+      {maillist(17,"ReceiptWide.dc.html")}
+    </div>
+  </main>
+  <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+    <aside aria-label="{{{{openSubject}}}}" class="{{{{openCls}}}}" style="position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 10; width: 456px; max-width: calc(100% - 24px); box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column">
+      <div style="display: flex; justify-content: flex-end; padding: 10px 12px 0">
+        <button onClick="{{{{closeMail}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{X}</button>
+      </div>
+      <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 22px 22px; display: flex; flex-direction: column; gap: 20px">
+        {mailbody("{{paper}}","TodayWide.dc.html")}
+      </div>
+      <div style="margin: 0 10px 10px; padding: 10px; background: {{{{paper}}}}; border-radius: 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; transition: background-color .4s">
+        {mailbar()}
+      </div>
+    </aside>
+  </sc-if>
+</div>"""
+open(out+"/Mail.dc.html","w").write(page("Mail",mphone,390,844,mailjs,RPROPS))
+open(out+"/MailWide.dc.html","w").write(page("Mail, wide",mwide,1280,860,mailjs,RPROPS))
