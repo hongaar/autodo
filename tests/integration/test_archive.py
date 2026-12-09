@@ -1,6 +1,6 @@
 """Filing documents from mail: fields, idempotence, undo, contracts, pages (documents/archive).
 
-ARC-001.a, ARC-002.a/b, ARC-003.a/b/c/e, ARC-004.a, ARC-005.a/b, ARC-013.a/b, MIN-010.c.
+ARC-001.a, ARC-002.a/b, ARC-003.a/b/c/e, ARC-004.a, ARC-005.a/b, ARC-013.a/b/c, MIN-010.c.
 """
 
 from __future__ import annotations
@@ -203,6 +203,32 @@ def test_direction_and_vat_lines_from_the_answer(s: ArchiveSite) -> None:
     }
     (request,) = s.t.file_requests
     assert "Dutch BV, quarterly BTW" in request["scope_context"]
+
+
+@pytest.mark.spec("ARC-013.c")
+def test_vat_lines_use_the_document_currency_decimals(s: ArchiveSite) -> None:
+    yen_line = {"rate": "10%", "kind": "domestic", "net": "1100", "vat": "110"}
+    yen = s.file(
+        "Yen VAT",
+        "yen-vat.pdf",
+        invoice_pdf(),
+        {**SALE, "amount": "1210", "currency": "JPY", "vat_lines": [yen_line]},
+    )
+    excess_line = {"rate": "21%", "kind": "domestic", "net": "100.00", "vat": "21.005"}
+    excess = s.file(
+        "Excess VAT", "excess-vat.pdf", invoice_pdf(), {**SALE, "vat_lines": [excess_line]}
+    )
+    with s.t.instance.store.session() as session:
+        kept_yen = session.extracted_vat(yen.item_id)
+        kept_excess = session.extracted_vat(excess.item_id)
+    assert yen.amount_minor == 1210
+    assert kept_yen == {
+        "direction": "sales",
+        "lines": [{"rate_bp": 1000, "kind": "domestic", "net": 1100, "vat": 110}],
+    }
+    assert kept_excess is not None
+    assert "lines" not in kept_excess
+    assert "21.005" in kept_excess["error"]
 
 
 @pytest.mark.spec("ARC-013.b")
