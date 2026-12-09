@@ -42,7 +42,7 @@ def load(root: Path = Path()) -> dict[str, Any]:
     return json.loads((root / WORLD).read_text(encoding="utf-8"))
 
 
-def parts() -> list[str]:
+def part_names() -> list[str]:
     package = importlib.import_module("tools.world.parts")
 
     found = sorted(
@@ -62,7 +62,7 @@ def check_target(state: Path, instance: str | None) -> None:
 
 
 def fill(instance: Instance, world: dict[str, Any]) -> None:
-    for name in parts():
+    for name in part_names():
         importlib.import_module(f"tools.world.parts.{name}").seed(instance, world)
 
 

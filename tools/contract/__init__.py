@@ -112,11 +112,12 @@ def _interface(name: str, schema: Schema) -> list[str]:
 def _models(endpoints: Sequence[Any]) -> list[tuple[type[BaseModel], JsonSchemaMode]]:
     found: list[tuple[type[BaseModel], JsonSchemaMode]] = []
     for e in endpoints:
-        for model, mode in (
+        pairs: tuple[tuple[type[BaseModel] | None, JsonSchemaMode], ...] = (
             (e.answer, "serialization"),
             (e.query, "validation"),
             (e.body, "validation"),
-        ):
+        )
+        for model, mode in pairs:
             if model is not None and (model, mode) not in found:
                 found.append((model, mode))
     return found

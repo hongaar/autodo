@@ -2,6 +2,7 @@
   display: inline-block;
   padding: 2px 8px;
   border: 2px solid var(--stamp);
+  background: var(--sheet);
   border-radius: 6px;
   color: var(--stamp);
   font-family: var(--mono);
