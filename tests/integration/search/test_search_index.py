@@ -1,4 +1,4 @@
-"""The search index, matching and facets (SRH-001 to SRH-004)."""
+"""The search index, matching and facets (SRH-001 to SRH-003, SRH-018)."""
 
 from __future__ import annotations
 
@@ -102,8 +102,8 @@ def test_every_word_must_match_titles_first(s: Searching) -> None:
     assert s.titles("boiler service") == ["Book the boiler service", "Example Plumbing invoice"]
 
 
-# ── SRH-004 ────────────────────────────────────────────────────────────────
-@pytest.mark.spec("SRH-004.a")
+# ── SRH-018 ────────────────────────────────────────────────────────────────
+@pytest.mark.spec("SRH-018.a")
 def test_everything_about_a_subject(s: Searching) -> None:
     home = s.scope()
     house = s.subject(home.id, "Example house")
@@ -122,7 +122,7 @@ def test_everything_about_a_subject(s: Searching) -> None:
     assert "Roof of the shed" not in [h.title for h in everything.hits]
 
 
-@pytest.mark.spec("SRH-004.b")
+@pytest.mark.spec("SRH-018.b")
 def test_an_area_facet_keeps_only_that_area(s: Searching) -> None:
     garden = s.scope("Garden")
     office = s.scope("Example BV")
@@ -131,7 +131,7 @@ def test_an_area_facet_keeps_only_that_area(s: Searching) -> None:
     assert s.titles("water", scope_id=garden.id) == ["Water the plants"]
 
 
-@pytest.mark.spec("SRH-004.c")
+@pytest.mark.spec("SRH-018.c")
 def test_counts_per_facet(s: Searching) -> None:
     home = s.scope()
     office = s.scope("Example BV")

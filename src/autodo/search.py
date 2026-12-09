@@ -1,7 +1,7 @@
 """Search across everything on an instance (assistant/search, change search-everything).
 
 The composition root for ``core/search``: it keeps the index current from the items (SRH-001,
-SRH-002), answers searches by keyword and by meaning (SRH-003, SRH-004, SRH-008), embeds items in
+SRH-002), answers searches by keyword and by meaning (SRH-003, SRH-018, SRH-008), embeds items in
 the background (SRH-009), and registers the ``search.find`` read tool (SRH-006, SRH-007).
 """
 

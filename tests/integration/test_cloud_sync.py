@@ -239,7 +239,7 @@ def test_an_interrupted_sync_leaves_the_previous_generation(
     instance = cloudy.instance
     connect_google(instance)
     instance.run_job("sync")
-    instance.scopes.default_area()
+    instance.scopes.add_scope("alex", "Garden")
     instance.run_job("sync")
     cloud = files(google, instance)
     gen2 = generations.newest(cloud, instance.instance_id)

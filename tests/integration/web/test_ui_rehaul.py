@@ -85,10 +85,9 @@ def test_getting_started_on_a_fresh_instance(site: Site) -> None:
     ]
     assert sections[0] == "getting-started"
     steps = {attr(s, "data-step"): s for s in select(page, "[data-step]")}
-    assert list(steps) == ["model", "area", "cloud", "mailbox"]
+    assert list(steps) == ["model", "cloud", "mailbox"]
     assert attr(steps["model"], "data-done") == "true"
     for key, href in (
-        ("area", "/areas#new-scope"),
         ("cloud", "/settings/cloud#cloud"),
         ("mailbox", "/mailboxes#add"),
     ):
@@ -102,7 +101,6 @@ def test_getting_started_on_a_fresh_instance(site: Site) -> None:
 def test_getting_started_is_gone_once_set_up(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
     site.logged_in()
     add_model(site)
-    site.instance.scopes.default_area()
     monkeypatch.setattr(CloudService, "connected", lambda _self: True)  # pyright: ignore[reportUnknownLambdaType]
     page = site.logged_in().get("/").text
     assert not select(page, "[data-section=getting-started]")
@@ -130,14 +128,20 @@ def test_the_assistant_page(site: Site, ids: Ids) -> None:
 
     assert hrefs("did") == ["/actions"]
     assert hrefs("sent") == ["/egress"]
-    h, b = ids.household, ids.example_bv
+    h, b, g = ids.household, ids.example_bv, ids.garden
     assert set(hrefs("may")) == {
         f"/areas/{h}/settings",
         f"/areas/{b}/settings",
+        f"/areas/{g}/settings",
         "/tools",
         "/settings/assistant",
     }
-    assert set(hrefs("knows")) == {f"/areas/{h}/memory", f"/areas/{b}/memory", "/keys"}
+    assert set(hrefs("knows")) == {
+        f"/areas/{h}/memory",
+        f"/areas/{b}/memory",
+        f"/areas/{g}/memory",
+        "/keys",
+    }
     assert set(hrefs("ai")) == {"/workloads", "/connections", "/scores"}
     picture = one(page, "[data-testid=how-it-works]")
     assert "How the assistant works" in text(picture)

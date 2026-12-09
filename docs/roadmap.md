@@ -55,7 +55,7 @@ pull requests as `alpha#n`; they are not public.
 - Connections are portable or tied to one machine (Proton Bridge, local folders, local models)
 - Hybrid LLM: per-workload policy (`local_only` / `local_first` / `cloud_only`), redaction before anything leaves
   the machine, routing on measured performance
-- Scopes are data: a tree with charter text, inherited context and memory; no behaviour tied to scope names
+- Scopes are data: a flat list of areas, each with charter text and memory, one the default; no behaviour tied to scope names
 - Accountable autonomy: tools with effect classes, autonomy per scope and tool, action log with why and undo
 - Subjects (ADR 0011, change `subjects-decision`): people, houses, cars and other things are thin anchor items
   with one owning scope; items link to them with `about` links; facts with optional well-known keys drive

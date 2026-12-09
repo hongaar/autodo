@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.8 (2026-12-08, change `remove-restore-drill`).** These principles override any spec, design, task
+**Version 1.9 (2026-12-09, change `flat-areas`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -104,12 +104,12 @@ describes is a defect.
 Amounts are integer minor units plus an ISO 4217 currency code. Each FX conversion stores its rate, source and
 date. No floats anywhere in money paths. VAT and budgeting arithmetic has property-based tests.
 
-## P11 Scopes are data
-Scopes are a tree that the users define, each with descriptive text that the assistant uses as context. Child
-scopes inherit their ancestors' context. No code may branch on a scope's name or kind: scopes differ only in
-their text, their enabled modules, their connections and their autonomy settings. Every item (mail, document,
-todo, transaction, memory, and so on) belongs to exactly one scope. Aggregated views say which scopes they
-include. Every action is attributed to the user who performed it, or to the assistant acting on a user's
+## P11 Areas are data
+Areas (scopes in the code) are a flat list that the users define, each with descriptive text that the assistant
+uses as context. An instance always has at least one area, and one of them is the default. No code may branch on
+an area's name or kind: areas differ only in their text, their enabled modules, their connections and their
+autonomy settings. Every item (mail, document, todo, transaction, memory, and so on) belongs to exactly one area.
+Aggregated views say which areas they include. Every action is attributed to the user who performed it, or to the assistant acting on a user's
 instance, and to the instance it ran on. There is no authorization model yet: every user can see and do
 everything.
 

@@ -64,6 +64,17 @@ def test_the_conversation_follows_the_scope(rig: Rig) -> None:
     assert "A one-person BV" in sent(local)["context"]
 
 
+@pytest.mark.spec("SCP-011.c")
+def test_things_without_an_area_go_to_the_default_area(rig: Rig) -> None:
+    household = scope(rig)
+    scope(rig, "Example BV")
+    local = rig.model("local-a", answer("Hello"))
+    rig.add("local-a", "local")
+    conversation, _ = say(rig, None, "Hello")
+    assert chat(rig).conversation(conversation).scope_id == household.id
+    assert f"Scope {household.id}: Household" in sent(local)["context"]
+
+
 @pytest.mark.spec("CHT-001.b")
 def test_conversations_are_kept(rig: Rig) -> None:
     household = scope(rig)

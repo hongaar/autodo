@@ -47,11 +47,9 @@ def test_creating_areas(rig: Rig) -> None:
     s.add_scope("alex", "Example BV")
     s.add_scope("alex", "Garden")
     assert sorted(a.name for a in s.areas()) == ["Example BV", "Garden", "Household"]
-    made = [e for e in events(rig) if e.summary.startswith("alex created the area ")]
-    assert [(e.summary, e.actor) for e in made][-2:] == [
-        ("alex created the area Example BV", "user:alex"),
-        ("alex created the area Garden", "user:alex"),
-    ]
+    made = {(e.summary, e.actor) for e in events(rig)}
+    assert ("alex created the area Example BV", "user:alex") in made
+    assert ("alex created the area Garden", "user:alex") in made
 
 
 @pytest.mark.spec("SCP-013.b")

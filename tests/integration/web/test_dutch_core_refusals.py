@@ -54,13 +54,12 @@ def test_link_types_on_a_dutch_related_section(site: Site) -> None:
 def test_removing_a_scope_in_use_is_refused_in_dutch(site: Site) -> None:
     client = site.logged_in()
     site.instance.set_language("alex", "nl")
-    household = site.instance.scopes.default_area().id
-    site.instance.scopes.add_scope("alex", "Garden")
+    garden = site.instance.scopes.add_scope("alex", "Garden").id
     for fact in ("Bin day is Tuesday", "Four people live here"):
-        site.instance.scopes.add_fact("alex", household, fact)
-    response = _post(client, f"/areas/{household}/remove", confirm="yes")
+        site.instance.scopes.add_fact("alex", garden, fact)
+    response = _post(client, f"/areas/{garden}/remove", confirm="yes")
     assert response.status_code == 400
-    assert "Household heeft 1 subgebied en 2 items" in text(response.text)
+    assert "Garden heeft 2 items" in text(response.text)
 
 
 @pytest.mark.spec("LNG-002.d")

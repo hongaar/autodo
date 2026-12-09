@@ -180,12 +180,10 @@ def test_narrowed_to_business(site: Site, with_list: Any) -> None:
 
 @pytest.mark.spec("API-005.b")
 def test_unknown_area(site: Site, with_list: Any) -> None:
-    ids = areas(site)
-    sub = site.instance.scopes.add_scope("alex", "Clients").id
-    for area in (sub, 999):
-        answer = with_list.get(f"/api/test-list?area={area}")
-        assert answer.status_code == 422
-        assert answer.json() == {"error": {"code": "invalid", "fields": {"area": "unknown"}}}
+    areas(site)
+    answer = with_list.get("/api/test-list?area=999")
+    assert answer.status_code == 422
+    assert answer.json() == {"error": {"code": "invalid", "fields": {"area": "unknown"}}}
 
 
 # ── API-006 the shell ────────────────────────────────────────────────────────────

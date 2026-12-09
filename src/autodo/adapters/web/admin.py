@@ -159,13 +159,6 @@ def routes(app: FastAPI, web: Web) -> None:
                 text("admin.step_model_why"),
             ),
             (
-                "area",
-                text("admin.step_area"),
-                bool(instance.scopes.scopes()),
-                "/areas#new-scope",
-                text("admin.step_area_why"),
-            ),
-            (
                 "cloud",
                 text("admin.step_cloud"),
                 instance.cloud.connected(),

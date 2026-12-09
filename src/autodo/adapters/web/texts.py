@@ -2006,11 +2006,6 @@ TEXTS: dict[str, tuple[str, str]] = {
         "The assistant needs one before it can do anything.",
         "De assistent heeft er een nodig voordat hij iets kan doen.",
     ),
-    "admin.step_area": ("Create an area", "Maak een gebied"),
-    "admin.step_area_why": (
-        "For example your household or your business.",
-        "Bijvoorbeeld je huishouden of je bedrijf.",
-    ),
     "admin.step_cloud": ("Connect cloud storage", "Koppel cloudopslag"),
     "admin.step_cloud_why": (
         "So you can get everything back when this computer breaks.",

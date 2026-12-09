@@ -42,7 +42,7 @@ class SearchEntry:
     """Amount and date tokens (``a12345``, ``d20270120``) so typed amounts and dates match."""
     on_date: date | None
     subject_id: int | None
-    """The subject a fact or deadline is about, or the subject itself (SRH-004)."""
+    """The subject a fact or deadline is about, or the subject itself (SRH-018)."""
     sensitive: bool
     embed_text: str
     """The text its vector is made from: title, fields, the start of its text (SRH-009)."""
@@ -66,7 +66,7 @@ class EntryRow:
 
 @dataclass(frozen=True, slots=True)
 class Filters:
-    """The facets a search is narrowed by (SRH-004); ``None`` is not narrowed."""
+    """The facets a search is narrowed by (SRH-018); ``None`` is not narrowed."""
 
     kind: EntryKind | None = None
     scope_ids: frozenset[int] | None = None

@@ -69,7 +69,8 @@ def test_creating_areas_page(site: Site) -> None:
     created_id(post(client, "/areas", name="Example BV"))
     created_id(post(client, "/areas", name="Garden"))
     page = client.get("/areas").text
-    assert re.findall(r'data-scope="([^"]+)"', page) == ["Example BV", "Garden", "Household"]
+    listed = [attr(e, "data-scope") for e in select(page, "main [data-scope]")]
+    assert listed == ["Example BV", "Garden", "Household"]
     assert "data-depth" not in page and 'name="parent_id"' not in page
     audit = client.get("/audit").text
     assert "alex created the area Example BV" in audit

@@ -1,3 +1,25 @@
+## ADDED Requirements
+
+### Requirement: SRH-018 Facets
+A search MAY be narrowed by kind, by area and by subject, which SHALL keep the subject, the facts and deadlines anchored to it, and every item linked `about` it (LNK-001). With no text and at least one facet, a search SHALL list everything the facets keep, newest first. A search SHALL give the number of its results per kind, per scope and per subject.
+
+#### Scenario: SRH-018.a Everything about a subject
+- **GIVEN** the subject `Example house` with the fact `Roof checked in 2026` and the deadline fact `example.expiry` `2027-03-01`, the document `Roof repair quote` and the todo `Call the roofer` both `about` `Example house`, and the document `Roof of the shed` about no subject
+- **WHEN** a user searches for `roof` narrowed to the subject `Example house`
+- **THEN** the results SHALL hold the fact, the document `Roof repair quote` and the todo, and SHALL NOT hold `Roof of the shed`
+- **AND WHEN** the same subject facet is used with no text
+- **THEN** the results SHALL also hold the subject itself and the deadline
+
+#### Scenario: SRH-018.b An area facet keeps only that area
+- **GIVEN** the todo `Water the plants` in `Garden` and the todo `Water bill` in `Example BV`
+- **WHEN** a user searches for `water` narrowed to `Garden`
+- **THEN** the results SHALL hold `Water the plants` and SHALL NOT hold `Water bill`
+
+#### Scenario: SRH-018.c Counts per facet
+- **GIVEN** in `Household` two documents and one todo matching `permit`, and in `Example BV` one todo matching it
+- **WHEN** a user searches for `permit`
+- **THEN** the counts SHALL be `document` 2 and `todo` 2, and `Household` 3 and `Example BV` 1
+
 ## MODIFIED Requirements
 
 ### Requirement: SRH-006 The search.find read tool
@@ -18,22 +40,8 @@ The read tool `search.find` SHALL take a text and optional kind, scope and subje
 - **WHEN** a user sends a message in a `Household` conversation
 - **THEN** the second request SHALL contain the mail's id, subject, sender and scope, and SHALL NOT contain more than 200 characters of its text
 
+## REMOVED Requirements
+
 ### Requirement: SRH-004 Facets
-A search MAY be narrowed by kind, by area and by subject, which SHALL keep the subject, the facts and deadlines anchored to it, and every item linked `about` it (LNK-001). With no text and at least one facet, a search SHALL list everything the facets keep, newest first. A search SHALL give the number of its results per kind, per scope and per subject.
-
-#### Scenario: SRH-004.a Everything about a subject
-- **GIVEN** the subject `Example house` with the fact `Roof checked in 2026` and the deadline fact `example.expiry` `2027-03-01`, the document `Roof repair quote` and the todo `Call the roofer` both `about` `Example house`, and the document `Roof of the shed` about no subject
-- **WHEN** a user searches for `roof` narrowed to the subject `Example house`
-- **THEN** the results SHALL hold the fact, the document `Roof repair quote` and the todo, and SHALL NOT hold `Roof of the shed`
-- **AND WHEN** the same subject facet is used with no text
-- **THEN** the results SHALL also hold the subject itself and the deadline
-
-#### Scenario: SRH-004.b An area facet keeps only that area
-- **GIVEN** the todo `Water the plants` in `Garden` and the todo `Water bill` in `Example BV`
-- **WHEN** a user searches for `water` narrowed to `Garden`
-- **THEN** the results SHALL hold `Water the plants` and SHALL NOT hold `Water bill`
-
-#### Scenario: SRH-004.c Counts per facet
-- **GIVEN** in `Household` two documents and one todo matching `permit`, and in `Example BV` one todo matching it
-- **WHEN** a user searches for `permit`
-- **THEN** the counts SHALL be `document` 2 and `todo` 2, and `Household` 3 and `Example BV` 1
+**Reason**: areas are a flat list (change `flat-areas`); an area facet no longer includes areas inside it.
+**Migration**: replaced by SRH-018. Existing data is not carried over: before v1.0.0, an instance is installed fresh.
