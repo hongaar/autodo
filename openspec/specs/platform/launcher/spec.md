@@ -300,3 +300,11 @@ When the instance is already installed (its settings file exists), `install.sh` 
 - **GIVEN** no settings file
 - **WHEN** `autodo token` runs
 - **THEN** it SHALL exit non-zero, say the instance is not installed and to run `autodo install`, and record no runtime call
+
+### Requirement: LCH-021 The Windows installer keeps the user's session
+Run as a script block in the user's PowerShell session, as `irm https://autodo.now/install.ps1 | iex` does, `install.ps1` SHALL never end that session, SHALL leave the session's settings as they were, and SHALL set `$LASTEXITCODE` to the exit code it gives when run as a script file.
+
+#### Scenario: LCH-021.a A script block leaves the session running
+- **GIVEN** a fake `wslc` and a synthetic site
+- **WHEN** `install.ps1` runs as a script block in a PowerShell session, once where it installs and once where `wslc` is missing, and the session then runs another command
+- **THEN** the other command SHALL run each time, `$LASTEXITCODE` SHALL be 0 after the install and 1 after the failure, and the session's `$ErrorActionPreference` SHALL be what it was before

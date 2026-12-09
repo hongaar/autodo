@@ -2390,6 +2390,12 @@
       },
       "text": "4a383cc8e9f28a65"
     },
+    "LCH-021.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_windows.py::test_script_block_leaves_the_session_running": "320661e3708797d8"
+      },
+      "text": "45132e2a2ef654be"
+    },
     "LED-008.a": {
       "tests": {
         "tests/integration/test_ledger.py::test_first_import_places_the_account_in_the_chosen_scope": "d586343df544e507"
