@@ -29,6 +29,6 @@ def test_the_chat_set_is_valid_input() -> None:
     assert cases and len(cases) >= 8
     for case in cases:
         jsonschema.validate(case.input, CHAT_RESPOND.input_schema)
-        assert set(case.expect) == {"tool_calls"}
+        assert set(case.expect) <= {"tool_calls", "known"} and "tool_calls" in case.expect
         offered = {t["name"] for t in case.input["tools"]}
         assert {c["tool"] for c in case.expect["tool_calls"]} <= offered
