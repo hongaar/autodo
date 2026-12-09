@@ -13,6 +13,8 @@ How to work:
   whenever the coordinator says `main` moved), `git fetch origin main`, `git merge origin/main`, resolve any
   conflicts, run the fast gate, and push. Never rebase or force-push. Then keep CI green as usual.
 - Read "Running as a worker" in the `/spec` skill.
+- Before `v1.0.0` write no migration path for existing data: no upgrade step, data migration or compatibility
+  code. Assume all data in release candidates is wiped before install, and edit the stored schema in place.
 
 When you need the owner (a decision, a product question, approval of a full-lane proposal):
 1. Post the question on your PR, or on the issue if there's no PR yet: the options, your recommendation and why,
