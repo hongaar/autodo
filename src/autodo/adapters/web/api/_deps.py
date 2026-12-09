@@ -53,7 +53,7 @@ class Areas:
 
 
 def areas(request: Request, area: Annotated[int | None, Query()] = None) -> Areas:
-    """The ``area`` parameter of a list, checked to be a top-level scope (API-005.b)."""
+    """The ``area`` parameter of a list, checked to be one of the areas (API-005.b)."""
     found = instance(request).scopes.scopes()
     parents = tree.parents(found)
     top = {s.id: tree.path(s.id, parents)[0] for s in found}
