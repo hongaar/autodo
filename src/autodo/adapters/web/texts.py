@@ -4658,8 +4658,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     "existing.title": ("Set up: existing data", "Instellen: bestaande gegevens"),
     "existing.cloud_heading": ("Your cloud storage", "Je cloudopslag"),
     "existing.cloud_intro": (
-        "Sign in to the cloud storage that holds your autodo data. Computers share data only when they use the same account.",
-        "Log in bij de cloudopslag met je autodo-gegevens. Computers delen gegevens alleen als ze hetzelfde account gebruiken.",
+        "Sign in to the cloud storage that holds your autodo data. Computers share data only when they use the same account, so if each of you has your own, use the one that holds the data or one just for autodo.",
+        "Log in bij de cloudopslag met je autodo-gegevens. Computers delen gegevens alleen als ze hetzelfde account gebruiken. Heeft ieder een eigen account, gebruik dan het account met de gegevens of een apart account alleen voor autodo.",
     ),
     "existing.sign_in_to": ("Sign in to {name}", "Inloggen bij {name}"),
     "existing.folder_heading": ("Your autodo data", "Je autodo-gegevens"),
