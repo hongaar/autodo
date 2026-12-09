@@ -174,18 +174,38 @@ def _messages() -> tuple[dict[str, str], list[tuple[re.Pattern[str], str]]]:
     return exact, patterns
 
 
-def message_key(english: str) -> tuple[str, dict[str, str]] | None:
-    """The ``msg.*`` key and fields whose English text is ``english``, or ``None``."""
+def _matches(english: str) -> list[tuple[str, dict[str, str]]]:
     exact, patterns = _messages()
     stripped = english.strip()
     for candidate in (stripped, stripped.rstrip(".")):
         if candidate in exact:
-            return exact[candidate], {}
+            return [(exact[candidate], {})]
+    found: list[tuple[str, dict[str, str]]] = []
     for pattern, key in patterns:
-        found = pattern.match(stripped) or pattern.match(stripped.rstrip("."))
-        if found:
-            return key, found.groupdict()
-    return None
+        match = pattern.match(stripped) or pattern.match(stripped.rstrip("."))
+        if match:
+            found.append((key, match.groupdict()))
+    return found
+
+
+def message_key(english: str) -> tuple[str, dict[str, str]] | None:
+    """The ``msg.*`` key and fields whose English text is ``english``, or ``None``. A message
+    that wraps another (``the value: {problem}``) wins over a general one that would swallow the
+    wrapper into a field."""
+    found = _matches(english)
+    for key, fields in found:
+        if any(_matches(value) for value in fields.values()):
+            return key, fields
+    return found[0] if found else None
+
+
+def _field(value: str) -> str:
+    """A field of a message that is itself a message from core, translated (LNG-007.c)."""
+    found = message_key(value)
+    if found is None:
+        return value
+    key, fields = found
+    return text(key, **{name: _field(v) for name, v in fields.items()})
 
 
 def message(english: str) -> str:
@@ -196,16 +216,18 @@ def message(english: str) -> str:
     sent, for example)."""
     if current() == DEFAULT:
         return english
-    found = message_key(english)
+    found = None
     capital = False
-    if found is None and english[:1].isupper():
+    if english[:1].isupper():
         # sentence() may have capitalised the refusal already (UIX-007).
         found = message_key(english[:1].lower() + english[1:])
         capital = found is not None
     if found is None:
+        found = message_key(english)
+    if found is None:
         return english
     key, fields = found
-    translated = text(key, **fields)
+    translated = text(key, **{name: _field(value) for name, value in fields.items()})
     if capital:
         translated = translated[:1].upper() + translated[1:]
     if english.strip().endswith(".") and not translated.endswith((".", "!", "?")):

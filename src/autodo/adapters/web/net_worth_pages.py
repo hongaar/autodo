@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from autodo.adapters.web import formats
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.adapters.web.i18n import L, text
 from autodo.core.net_worth import KINDS
@@ -142,8 +143,8 @@ def routes(app: FastAPI, web: Web) -> None:
                 holding_id,
                 on,
                 found.currency,
-                amount,
-                payout=payout,
+                formats.read(amount),
+                payout=formats.read(payout),
                 payout_from=payout_from,
                 note=note,
                 document_id=int(document) if document.isdigit() else None,

@@ -94,3 +94,21 @@ The design rules (UIX-013) and the accessibility check (UIX-010) SHALL hold in b
 #### Scenario: LNG-006.b Design rules in Dutch
 - **WHEN** the design-rule checks of UIX-013 run on every page of the inventory on a Dutch instance, at 1280px and at 390px wide
 - **THEN** every check SHALL pass, no control's text SHALL overflow it, and no page SHALL scroll sideways
+
+### Requirement: LNG-007 Decimal fields take the instance format
+On a Dutch instance, every field where a user types an amount, a price or a share SHALL accept a decimal comma with dots between thousands, and also a decimal point. Without a comma, a single dot SHALL be a decimal point. Other text SHALL be refused, not guessed. A field showing a stored value SHALL show it in the instance format. English instances SHALL stay as they are.
+
+#### Scenario: LNG-007.a Dutch amounts are read
+- **GIVEN** a Dutch instance with a net worth asset in `EUR` and an AI connection
+- **WHEN** a user records the value `1.234,56`, later the value `1234.56`, and sets the connection's input price to `0,15`
+- **THEN** the values SHALL be stored as `123456` and `123456` minor units, and the price as `150000` micro-units
+
+#### Scenario: LNG-007.b Fields show the instance format
+- **GIVEN** a Dutch instance with an invoice whose VAT line has a net of `123450` minor units at `21%`, and an AI connection with an input price of `0.15`
+- **WHEN** a user opens the invoice's VAT lines and the connection's edit page
+- **THEN** the net field SHALL hold `1.234,50` and the price field `0,15`, and saving them unchanged SHALL keep the same values
+
+#### Scenario: LNG-007.c Ambiguous text is refused
+- **GIVEN** a Dutch instance with a net worth asset in `EUR`
+- **WHEN** a user records the value `1.234`, and then the value `1,234.56`
+- **THEN** both SHALL be refused with a message in Dutch and nothing SHALL be recorded, and on an English instance the value `1234,56` SHALL be refused as before

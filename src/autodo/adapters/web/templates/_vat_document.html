@@ -20,10 +20,10 @@
     </select></label>
     {% for n in range(vat_rows) %}{% set line = s.lines[n] if s and s.lines|length > n else none %}
     <div class="row flex-wrap items-end" data-vat-row="{{ n }}">
-      <label class="field-x"><span class="label-text">{{ t("vat_document.rate") }}</span><input name="rate_{{ n }}" class="input w-24" value="{{ rate_text(line.rate_bp) if line else '21%' }}"></label>
+      <label class="field-x"><span class="label-text">{{ t("vat_document.rate") }}</span><input name="rate_{{ n }}" class="input w-24" value="{{ entry(rate_text(line.rate_bp)) if line else '21%' }}"></label>
       <label class="field-x"><span class="label-text">{{ t("vat_document.kind") }}</span><select name="kind_{{ n }}" class="select w-44">{% for k in vat_kinds %}<option value="{{ k }}"{% if line and line.kind == k %} selected{% endif %}>{{ kind_label(k) }}</option>{% endfor %}</select></label>
-      <label class="field-x"><span class="label-text">{{ t("vat_document.net") }}</span><input name="net_{{ n }}" class="input w-32" inputmode="decimal" value="{{ vat_money(line.net) if line else '' }}"></label>
-      <label class="field-x"><span class="label-text">{{ t("vat_document.vat") }}</span><input name="vat_{{ n }}" class="input w-32" inputmode="decimal" value="{{ vat_money(line.vat) if line else '' }}"></label>
+      <label class="field-x"><span class="label-text">{{ t("vat_document.net") }}</span><input name="net_{{ n }}" class="input w-32" inputmode="decimal" value="{{ entry(vat_money(line.net)) if line else '' }}"></label>
+      <label class="field-x"><span class="label-text">{{ t("vat_document.vat") }}</span><input name="vat_{{ n }}" class="input w-32" inputmode="decimal" value="{{ entry(vat_money(line.vat)) if line else '' }}"></label>
     </div>{% endfor %}
     <p class="hint m-0">{{ t("vat_document.hint") }}</p>
     <div class="row"><button type="submit" class="btn btn-primary btn-sm">{{ t("vat_document.save") }}</button></div>
