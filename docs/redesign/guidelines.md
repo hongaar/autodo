@@ -71,7 +71,9 @@ full screen: the done button there is yellow. No card has both a yellow done but
 - **Full (the whole screen):** for cards with details to copy (payment details, a drafted text), a document
   to check, or a read by autodo that matters for the decision.
 - **On a wide screen** both open as a side sheet on the right. It has its own scroll and its own done bar;
-  the report stays where it was behind it.
+  the report stays where it was behind it, not dimmed. It is the bottom sheet turned on its side: a `sheet`
+  panel with 26px corners on its free edge and no outline, and the done bar is the same ink bar with rounded
+  top corners as on the phone.
 
 The full card, top to bottom:
 1. Title and autodo's short read of it ("only the dates changed").

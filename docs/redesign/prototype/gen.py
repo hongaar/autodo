@@ -289,13 +289,13 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
     </div>
   </main>
   <sc-if value="{{{{sideOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-    <aside aria-label="{{{{openTitle}}}}" class="{{{{fullCls}}}}" style="position: fixed; top: 0; right: 0; bottom: 0; z-index: 10; width: 480px; max-width: 100%; box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border-left: 2px solid {{{{ink}}}}; display: flex; flex-direction: column">
+    <aside aria-label="{{{{openTitle}}}}" class="{{{{fullCls}}}}" style="position: fixed; top: 0; right: 0; bottom: 0; z-index: 10; width: 480px; max-width: 100%; box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border-radius: 26px 0 0 26px; overflow: hidden; display: flex; flex-direction: column">
       <div style="padding: 18px 24px 0; display: flex; justify-content: space-between; align-items: center"><div style="{M}">{{{{openMeta}}}}</div><button onClick="{{{{closeSheet}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; margin-right: -12px">{X}</button></div>
       <div style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px">
         {detail("{{paper}}")}
       </div>
-      <div style="padding: 14px 24px 20px; border-top: 2px solid {{{{ink}}}}; display: flex; gap: 8px">
-        {donebar("{{ink}}")}
+      <div style="padding: 12px 24px 20px; background: {{{{bar}}}}; border-radius: 26px 26px 0 0; display: flex; gap: 8px">
+        {donebar("{{barText}}")}
       </div>
     </aside>
   </sc-if>
