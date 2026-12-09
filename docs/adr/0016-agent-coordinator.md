@@ -182,7 +182,8 @@ and their order wins. Issues that move to Todo or further, or close, drop off on
 ### The owner's dashboard (2026-12-08, spike #161, #163)
 A private Claude artifact the owner opens instead of scrolling the chat. It shows only the digest's "Needs you"
 items: **approvals**, **open questions** (option buttons, "Other", free text) and **PRs ready to merge** (links
-only; merging stays on GitHub). The owner fills in any number of answers and approvals and sends them **all at
+only; merging stays on GitHub). PRs with auto-merge on are shown apart and don't count as waiting on the owner,
+since they merge by themselves (2026-12-09). The owner fills in any number of answers and approvals and sends them **all at
 once**. The chat stays an equal channel. Owner's decisions in #161: everything lives in Claude (no dashboard code
 in the repo, no GitHub API on the page), and answers sent from it count as the owner's words.
 - **Data in.** On every reconcile, in every mode, the coordinator writes one document `state/current` into the

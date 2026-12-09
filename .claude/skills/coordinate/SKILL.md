@@ -17,7 +17,7 @@ in this chat or on the dashboard (see "The dashboard").
 | Name | Value | Meaning |
 |---|---|---|
 | `MAX_ACTIVE_WORKERS` | 3 | worker sessions running or waiting on CI (the intake session doesn't count) |
-| `MAX_PRS_AWAITING_OWNER` | 3 | open, non-draft PRs on the repo waiting for the owner's review, whoever opened them, except release PRs (head branch `release/*`, such as `release/next` and `release/promote`, opened by the release workflow) |
+| `MAX_PRS_AWAITING_OWNER` | 3 | open, non-draft PRs on the repo waiting for the owner's review, whoever opened them, except release PRs (head branch `release/*`, such as `release/next` and `release/promote`, opened by the release workflow), and PRs with auto-merge on |
 | `MAX_PROPOSALS_AWAITING_APPROVAL` | 1 | full-lane proposals waiting for the owner's approval |
 | `STALL_HOURS` | 3 | a worker with no new events for this long is reported as stalled |
 
@@ -57,7 +57,8 @@ the picture from scratch each time. Don't trust memory of earlier passes.
      with status In progress or In review, and open issues labelled `spike` or `needs-owner`. Issues are linked by `#n` references and
      status only; there are no sub-issues.
    - PRs: every open PR (`…/pulls?state=open`) with CI status (`…/commits/{sha}/check-runs`), draft flag,
-     labels, and comments since your last digest.
+     labels, comments since your last digest, and `auto_merge` from `…/pulls/{n}` (non-null means auto-merge is
+     on: the PR merges by itself once its checks pass, so it no longer needs the owner's review).
    - Workers: `list_sessions` with `children: true`, plus the sessions named in your handover (see "Rotation"),
      and for each the latest result (`list_events`,
      `kinds: ["result"]`). The intake session is among them (title `intake`); it is not a worker.
@@ -215,7 +216,8 @@ answer on the dashboard, which saves the same words in a batch (see "Dashboard b
 
 A private Claude artifact titled "Coordinator Desk": the owner's one-screen view of the digest's "Needs you"
 items, answered with buttons and sent as one batch. It shows only approvals, open questions and PRs ready to
-merge (links; merging stays on GitHub). No status line, intake, queue or ranking, and the page never calls
+merge (links; merging stays on GitHub). PRs with auto-merge on appear apart from the PRs to review, and the page
+doesn't count them. No status line, intake, queue or ranking, and the page never calls
 GitHub. Its source lives only in the artifact, never in the repo (owner's decisions, #161; ADR 0016).
 
 - **Find or publish it** at setup: `Artifact` `action: "list"`, title "Coordinator Desk". If there is none, read
@@ -230,9 +232,12 @@ GitHub. Its source lives only in the artifact, never in the repo (owner's decisi
    "approvals": [{"handle": "Qn", "ref": "#n", "url": "<PR link>", "title": "…", "text": "<one-line ask>"}],
    "questions": [{"handle": "Qn", "ref": "#n", "url": "…", "title": "…", "text": "<the question>",
                   "options": [{"id": "A", "label": "…", "rec": true}]}],
-   "merge": [{"n": 88, "url": "…", "title": "…", "ci": "CI green"}]}
+   "merge": [{"n": 88, "url": "…", "title": "…", "ci": "CI green", "autoMerge": false}]}
   ```
-  The lists are the digest's "Needs you" items with the same handles. A question without clear options gets
+  `autoMerge` is `true` when the PR's `auto_merge` is non-null. The page reads it from here; it never calls
+  GitHub.
+  The lists are the digest's "Needs you" items with the same handles, plus the PRs with auto-merge on in `merge`
+  (`autoMerge: true`). A question without clear options gets
   `options: []` (free text only). Write only what is already on GitHub (P2): no worker message bodies,
   transcripts or secrets.
 - **Answers out**: the page writes one `outbox/<batch-id>` row per batch: `{items: [{kind: "question" |
@@ -297,6 +302,8 @@ Relayed from the dashboard
   Q1 "Q1: B. <note>" → <comment link> · Q2 not relayed: handle already answered
 Done since last time
   #91 <title> merged · #92 ready for review · spike #42 closed
+Auto-merge on
+  #93 <title> — CI running / CI green — <link>
 In progress
   <worker title> — <state> — <link>
 Held back
@@ -313,6 +320,9 @@ Noticed
 Would do (observe-only)
   start worker on <item>
 ```
+
+A PR with auto-merge on doesn't count toward "PRs awaiting you" and isn't listed under "Needs you": it goes under
+"Auto-merge on".
 
 Number questions `Q1, Q2, …` across the coordinator's lifetime. Never reuse a handle. A question keeps its handle
 until it's answered.
