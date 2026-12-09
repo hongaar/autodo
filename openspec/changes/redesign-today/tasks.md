@@ -2,7 +2,7 @@
 
 ## 1. Todos: putting off and card details
 
-- [ ] 1.1 Add the put-off mark and the card detail fields to todos, with a migration; test with `@pytest.mark.spec("TDO-010.a")`, `"TDO-010.b"`, `"TDO-010.c"`
+- [ ] 1.1 Add the put-off mark and the card detail fields to todos; test with `@pytest.mark.spec("TDO-010.a")`, `"TDO-010.b"`, `"TDO-010.c"`
 - [ ] 1.2 Extend `todo.create`'s schema with the card details; test `"TDO-011.a"`, `"TDO-011.b"`
 - [ ] 1.3 Return card details from `mail.extract_actions` and pass them on, with 3 eval cases with details; test `"MTR-019.a"`, `"MTR-019.b"`
 

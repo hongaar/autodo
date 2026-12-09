@@ -68,8 +68,3 @@ defines what they look like and that answering them is ACT-003's approve or reje
 - [`when_sure` does more on its own than before for some tools] → only reversible kinds, every one on the
   receipt with Put it back, and AUT-007 steps down after put-backs.
 - [Group put back across a mailbox] → D6, and the error stays visible.
-
-## Migration Plan
-
-No stored levels change. New rows: the setting (default `when_sure`) and hand-set kind levels. Text
-references to AUT-003 in MTR-006 and MEM-012 stay true.

@@ -80,8 +80,3 @@ Pressing done runs the check again synchronously (with the check's own timeout).
   the headline counts them, which is honest.
 - [Card ids go stale between read and press] → D3's 409 and a refresh.
 - [Fixed values before #203 lands] → named constants in one place, replaced by settings in #203's join.
-
-## Migration Plan
-
-No stored data changes shape except new nullable todo fields and the put-off mark. Both are added by a
-migration; the old UI ignores them. Backup and restore round-trip them as any todo field.

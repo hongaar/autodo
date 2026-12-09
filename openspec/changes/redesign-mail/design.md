@@ -25,5 +25,5 @@ ACT-010 lists them.
 
 ## Risks / Trade-offs
 
-- [Mail triaged before this change has no gist] → its subject stands in (MTR-020.b); no backfill call.
+- [A triage answer without a gist] → the subject stands in (MTR-020.b).
 - [A mail with several todos, some done] → it stays in `needs_you` while any is open.

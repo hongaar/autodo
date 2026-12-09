@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: MTR-020 A mail in one line
-A `mail.triage` answer SHALL also hold a gist: one sentence of at most 160 characters, in the instance language (LNG-003), that says what the mail is about for the person. The gist SHALL be kept with the mail and SHALL NOT be sent to any model again. A mail triaged without a gist, or before this change, SHALL use its subject in its place.
+A `mail.triage` answer SHALL also hold a gist: one sentence of at most 160 characters, in the instance language (LNG-003), that says what the mail is about for the person. The gist SHALL be kept with the mail and SHALL NOT be sent to any model again. A mail whose triage gave no gist SHALL use its subject in its place.
 
 #### Scenario: MTR-020.a The gist is kept
 - **GIVEN** a fake model that triages `Weekly letter, group 5` as `fyi` with the gist `The museum trip is on 17 December, and Friday is a short day.`
@@ -9,7 +9,7 @@ A `mail.triage` answer SHALL also hold a gist: one sentence of at most 160 chara
 - **THEN** the mail SHALL keep that gist
 
 #### Scenario: MTR-020.b No gist, the subject
-- **GIVEN** a mail triaged before gists existed, with the subject `Your bill for November`
+- **GIVEN** a fake model that triages the mail `Your bill for November` as `fyi` without a gist
 - **WHEN** the Mail API lists it
 - **THEN** its line SHALL be `Your bill for November`
 
