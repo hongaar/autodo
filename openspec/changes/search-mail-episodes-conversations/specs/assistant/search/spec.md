@@ -14,7 +14,7 @@ The read tool `search.find` SHALL take a text and optional kind, scope and subje
 - **THEN** the results from `Household` and `Garden` SHALL come before the one from `Example BV`, and no result SHALL hold more than 200 characters of text
 
 #### Scenario: SRH-006.c Chat finds a mail
-- **GIVEN** a mail in `Household` from `info@plumbing.example.com` with the subject `Your appointment`, whose text holds `boiler service` and is 5,000 characters long, and a fake model that calls `search.find` with `boiler` and then replies `Found it`
+- **GIVEN** a mail in `Household` from `plumber@example.com` with the subject `Your appointment`, whose text holds `boiler service` and is 5,000 characters long, and a fake model that calls `search.find` with `boiler` and then replies `Found it`
 - **WHEN** a user sends a message in a `Household` conversation
 - **THEN** the second request SHALL contain the mail's id, subject, sender and scope, and SHALL NOT contain more than 200 characters of its text
 
@@ -45,8 +45,8 @@ A mail's entry SHALL hold its text as shown on its page (MIN-008) and the names 
 The index (SRH-001) SHALL also hold every mail (subject, sender, recipients, date, attachment names and its text, SRH-011), every memory episode (what, why, actor and outcome, in its scope, MEM-003) and every conversation (title, and the text of the user's and the assistant's messages, never tool events). The search page SHALL label them `Mail`, `History` and `Conversation`, and link a mail to its page, an episode to the history on its scope's memory page, and a conversation to the conversation.
 
 #### Scenario: SRH-012.a Text of a mail is found
-- **GIVEN** a mail in `Household` from `info@plumbing.example.com` with the subject `Your appointment`, whose text holds `boiler service`
-- **WHEN** a user searches for `boiler`, then for `plumbing`
+- **GIVEN** a mail in `Household` from `plumber@example.com` with the subject `Your appointment`, whose text holds `boiler service`
+- **WHEN** a user searches for `boiler`, then for `plumber`
 - **THEN** each search SHALL find the mail as `mail`, with its subject as title, its scope and its date
 
 #### Scenario: SRH-012.b An episode is found
