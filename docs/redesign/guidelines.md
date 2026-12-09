@@ -38,7 +38,7 @@ its own paper colour (section 4), so you can see which one you are in without re
 1. **State headline.** One weather phrase (section 3) and one sentence. This is the whole answer to "how am
    I doing?".
 2. **Needs you.** Cards, most urgent first. Each card has a title, one line of why or when, exactly one
-   primary next step, and one way to push it away ("Tomorrow", "Next week"). At most three are shown; the
+   primary next step, and "Tomorrow" to push it away (hold or hover for "Next week"). At most three are shown; the
    rest fold into "and 4 more". There are two kinds:
    - a **thing to do** (sign, pay, reply, book). The line under the title says when and **where**: "Due
      Friday. Sign it in the parent portal.";
@@ -57,7 +57,10 @@ Colour says what a button does, so you can tell before you press:
 | **Yellow** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
 | **Ink** button with an arrow ("Payment details →") | Opens the card's full screen, because there is something to copy, read or check first. The yellow done button is on that screen |
 | "How", plain text next to a yellow button | Lifts a short sheet from the bottom with where to do it. You stay on Today |
-| "Later", plain text at the right | Unfolds "Tomorrow" and "Next week" inside the card |
+| "Tomorrow", plain text at the right | Puts the card off until tomorrow. Holding it (phone) or hovering or focusing it (wide) shows "Next week" above it |
+
+Holding a button is a shortcut, never the only way: "Next week" must also be reachable by keyboard and from
+the opened card.
 
 Yellow always acts, ink always opens, and an arrow always means a page. The same holds inside a sheet or a
 full screen: the done button there is yellow. No card has both a yellow done button and an ink arrow button.
@@ -99,7 +102,7 @@ These go beyond a restyle and each needs its own OpenSpec change (section 8).
   on Today with one fix button, not a warning list plus a status button plus a "behind" section.
 - **One field** for search and chat. Short input finds; a question gets an answer, with the things it used
   as links.
-- **Later is a first-class answer.** Every card can be pushed to tomorrow or next week without guilt.
+- **Tomorrow is a first-class answer.** Every card can be pushed to tomorrow or next week without guilt.
 
 ## 3. Voice
 autodo speaks as "I", to "you", in short plain sentences. It sounds like a calm, slightly dry person who is
@@ -209,7 +212,7 @@ loops.
 | "How" | The sheet rises from the bottom over a dimmed report; it sinks on close |
 | An arrow button | The full screen slides in from the right, and back out on "Today" |
 | Wide: any card opened | The side sheet slides in from the right edge |
-| "Later", "and 2 more", the menu | The new rows drop in under the thing that was pressed |
+| "and 2 more", the menu, "Next week" | They drop in next to the thing that was pressed |
 | An area is picked | The paper changes colour gradually |
 | Copy | The button reads "Copied" with a small pop |
 | Any button pressed | It dips slightly |

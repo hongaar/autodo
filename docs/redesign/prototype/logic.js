@@ -86,8 +86,11 @@ class Component extends DCLogic {
         leaving, stampWord: leaving ? s.leaving.stamp : '',
         isSimple: task && !!c.light, isDetailed: task && !c.light, doneLabel: c.done, detailLabel: c.detail,
         finish: () => this.remove(c.id, c.stamp, c.said), open: () => this.open(c.id),
-        canLater: task && !c.noLater, laterOpen: s.laterFor === c.id, toggleLater: () => this.put({ laterFor: s.laterFor === c.id ? null : c.id }),
-        tomorrow: () => this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'),
+        canLater: task && !c.noLater, laterOpen: s.laterFor === c.id,
+        pressStart: () => { clearTimeout(this._t); this._long = false; this._t = setTimeout(() => { this._long = true; this.put({ laterFor: c.id }); }, 480); },
+        pressEnd: () => clearTimeout(this._t),
+        noMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); },
+        tomorrowClick: () => { if (this._long) { this._long = false; return; } this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'); },
         nextWeek: () => this.remove(c.id, 'Later', 'Back next week: ' + lower(c.title) + '.'),
         answers: (c.answers || []).map((label) => ({ label, pick: () => this.remove(c.id, 'Noted', label + ". I'll remember that for Bakker Dakwerken.") }))
       };

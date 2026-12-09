@@ -31,6 +31,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 .a-thump{animation:thump .34s .1s cubic-bezier(.3,1.4,.5,1) both}
 .a-sweep{animation:sweep .6s ease-out both}
 .a-pop{animation:pop .3s}
+.later .pop{visibility:hidden;opacity:0;transition:opacity .2s .3s,visibility 0s .3s}.later:hover .pop,.later:focus-within .pop{visibility:visible;opacity:1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>'''
 def btn(kind, click, label, extra=""):
@@ -40,7 +41,9 @@ def btn(kind, click, label, extra=""):
     return f'<button onClick="{{{{{click}}}}}" style="{st}; border-radius: 12px; font-weight: 600; font-size: 15px; min-height: 44px; display: flex; align-items: center; gap: 8px; {extra}">{label}</button>'
 def quiet(click,label,extra=""):
     return f'<button onClick="{{{{{click}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-size: 15px; text-decoration: underline; {extra}">{label}</button>'
-def cards(title_px, why_px):
+POP='<button onClick="{{card.nextWeek}}" style="background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button>'
+def cards(title_px, why_px, hover=False):
+    hoverpop = f'<span class="pop" style="position: absolute; right: 0; bottom: 100%; padding-bottom: 4px; z-index: 3">{POP}</span>' if hover else ''
     return f'''<sc-for list="{{{{cards}}}}" as="card" hint-placeholder-count="2">
         <div class="{{{{card.cls}}}}" style="position: relative; background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
           <div style="display: flex; flex-direction: column; gap: 2px">
@@ -61,16 +64,15 @@ def cards(title_px, why_px):
               {btn("hl","ans.pick","{{ans.label}}")}
             </sc-for>
             <sc-if value="{{{{card.canLater}}}}" hint-placeholder-val="{{{{true}}}}">
-              <button onClick="{{{{card.toggleLater}}}}" aria-expanded="{{{{card.laterOpen}}}}" style="margin-left: auto; background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-size: 15px">Later</button>
+              <span class="later" style="margin-left: auto; position: relative; display: flex">
+                <button onClick="{{{{card.tomorrowClick}}}}" onPointerDown="{{{{card.pressStart}}}}" onPointerUp="{{{{card.pressEnd}}}}" onPointerLeave="{{{{card.pressEnd}}}}" onContextMenu="{{{{card.noMenu}}}}" aria-haspopup="true" aria-expanded="{{{{card.laterOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-size: 15px; text-decoration: underline; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">Tomorrow</button>
+                {hoverpop}
+                <sc-if value="{{{{card.laterOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <span class="a-in" style="position: absolute; right: 0; bottom: 100%; padding-bottom: 4px; z-index: 4">{POP}</span>
+                </sc-if>
+              </span>
             </sc-if>
           </div>
-          <sc-if value="{{{{card.laterOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-            <div class="a-in" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid {{{{ink}}}}; padding-top: 10px">
-              <span style="font-size: 15px; margin-right: auto">Bring it back</span>
-              {btn("line","card.tomorrow","Tomorrow")}
-              {btn("line","card.nextWeek","Next week")}
-            </div>
-          </sc-if>
           <sc-if value="{{{{card.leaving}}}}" hint-placeholder-val="{{{{false}}}}">
             <span class="a-thump" style="position: absolute; right: 14px; top: 12px; rotate: -8deg; background: {{{{sheet}}}}; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2.5px solid {{{{stamp}}}}; border-radius: 8px; padding: 6px 12px">{{{{card.stampWord}}}}</span>
           </sc-if>
@@ -271,7 +273,7 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
           <p class="{{{{subCls}}}}" style="margin: 0; font-size: 19px; line-height: 1.4; font-weight: 500">{{{{sub}}}}</p>
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px">
-          {cards(19,16)}
+          {cards(19,16,True)}
         </div>
       </div>
       <div style="flex: 1 1 320px; min-width: 0; max-width: 440px; display: flex; flex-direction: column; gap: 24px; padding-top: 14px">
