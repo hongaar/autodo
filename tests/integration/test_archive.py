@@ -1,6 +1,6 @@
 """Filing documents from mail: fields, idempotence, undo, contracts, pages (documents/archive).
 
-ARC-001.a, ARC-002.a/b, ARC-003.a/b/c, ARC-004.a, ARC-005.a/b, ARC-013.a/b, MIN-010.c.
+ARC-001.a, ARC-002.a/b, ARC-003.a/b/c/e, ARC-004.a, ARC-005.a/b, ARC-013.a/b, MIN-010.c.
 """
 
 from __future__ import annotations
@@ -148,6 +148,23 @@ def test_an_unsure_answer_files_without_fields(s: ArchiveSite) -> None:
         assert found.review
     page = s.client.get(f"/documents/{odd.item_id}").text
     assert "data-review" in page
+
+
+@pytest.mark.spec("ARC-003.e")
+def test_amounts_use_the_currency_decimals(s: ArchiveSite) -> None:
+    yen = s.file("Yen", "yen.pdf", invoice_pdf(), {**INVOICE, "amount": "1500", "currency": "JPY"})
+    dinar = s.file(
+        "Dinar", "kwd.pdf", invoice_pdf(), {**INVOICE, "amount": "12.345", "currency": "KWD"}
+    )
+    assert (yen.amount_minor, yen.currency, yen.review) == (1500, "JPY", None)
+    assert (dinar.amount_minor, dinar.currency, dinar.review) == (12345, "KWD", None)
+    assert 'value="1500"' in s.client.get(f"/documents/{yen.item_id}").text
+    assert 'value="12.345"' in s.client.get(f"/documents/{dinar.item_id}").text
+    excess = s.file("Excess", "excess.pdf", invoice_pdf(), {**INVOICE, "amount": "1.234"})
+    unknown = s.file("Unknown", "xyz.pdf", invoice_pdf(), {**INVOICE, "currency": "XYZ"})
+    for found in (excess, unknown):
+        assert (found.doc_type, found.amount_minor, found.currency) == ("other", None, None)
+        assert found.review
 
 
 @pytest.mark.spec("ARC-003.c")

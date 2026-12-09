@@ -34,7 +34,7 @@ The `archive` module SHALL declare the tool `archive.file` with effect class `in
 - **THEN** the folder `Insurance / Travel` SHALL no longer exist, and `Insurance` SHALL remain
 
 ### Requirement: ARC-003 The document.extract_fields workload
-The `archive` module SHALL declare `document.extract_fields` (profile `identifiers_and_entities`, LLM-016) returning type, title, date, counterparty, amount as decimal text with a currency, end date, folder (ARC-008) and superseded document (ARC-011), with a confidence. Its input SHALL be the source's summary, the file's text up to 4000 characters, and the scope's effective context. Amounts SHALL be parsed without floats. It SHALL ship a synthetic eval set with at least 2 cases per type.
+The `archive` module SHALL declare `document.extract_fields` (profile `identifiers_and_entities`, LLM-016) returning type, title, date, counterparty, amount and currency, end date, folder (ARC-008) and superseded document (ARC-011), with a confidence. Its input SHALL be the source's summary, the file's text up to 4000 characters, and the scope's effective context. Amounts SHALL be parsed as money (LED-009). It SHALL ship a synthetic eval set with at least 2 cases per type.
 
 #### Scenario: ARC-003.a Fields from the answer
 - **GIVEN** a fake model that answers type `invoice`, amount `123.45` `EUR` and confidence `0.9`
@@ -54,6 +54,11 @@ The `archive` module SHALL declare `document.extract_fields` (profile `identifie
 - **GIVEN** a fake model that answers folder `A / B / C / D` and supersedes a document of another scope
 - **WHEN** a PDF is filed
 - **THEN** it SHALL be filed in `Unsorted` with no `supersedes` link, and its other fields SHALL be kept
+
+#### Scenario: ARC-003.e Amounts use the currency's decimals
+- **GIVEN** fake models that answer amount `1500` `JPY`, `12.345` `KWD`, `1.234` `EUR` and `10.00` `XYZ`
+- **WHEN** a PDF is filed for each
+- **THEN** the first two SHALL hold `1500` `JPY` and `12345` `KWD`, shown as `1500` and `12.345`, and the last two SHALL be filed with type `other`, no extracted fields, and marked `needs review`
 
 ### Requirement: ARC-004 Contracts become a deadline and a todo
 When a contract is filed with an end date, the `archive` module SHALL record the fact `contract.end_date` with that date in the document's scope, with the document as its source. The key SHALL be registered as a `date` with the label `Decide on renewal` and a deadline rule of 60 days (SBJ-002), so the contract is a deadline (TSK-001) that gets its todo when it comes up (TSK-003). The `archive` module SHALL NOT create a todo of its own.
