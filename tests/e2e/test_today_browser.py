@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import Browser, expect
 
 from tests.e2e.test_next_app import WIDE, App, log_in, new_context
-from tests.e2e.test_next_app import app as app  # noqa: PLC0414 - the fixture, used by name
+from tests.e2e.test_next_app import app as app  # the fixture, used by name
 
 
 @pytest.mark.spec("BRF-006.a")
