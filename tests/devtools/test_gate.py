@@ -174,8 +174,11 @@ def test_a_waiting_proposal_does_not_fail_the_gate(tmp_path: Path) -> None:
 
 
 def test_push_gates_cover_the_touched_screen(tmp_path: Path) -> None:
-    (tmp_path / "openspec" / "changes" / "today-screen").mkdir(parents=True)
-    (tmp_path / "openspec" / "changes" / "other-slice").mkdir()
+    changes = tmp_path / "openspec" / "changes"
+    for name in ("today-screen", "other-slice", "waiting-proposal"):
+        (changes / name).mkdir(parents=True)
+    (changes / "today-screen" / "tasks.md").write_text("- [x] 1.1 Test\n")
+    (changes / "waiting-proposal" / "tasks.md").write_text("- [ ] 1.1 Test\n")
     (tmp_path / "tests" / "integration").mkdir(parents=True)
     (tmp_path / "tests" / "integration" / "test_today.py").write_text("")
     (tmp_path / "tests" / "integration" / "test_mail.py").write_text("")
@@ -183,6 +186,7 @@ def test_push_gates_cover_the_touched_screen(tmp_path: Path) -> None:
         "frontend/src/screens/today/Today.tsx",
         "src/autodo/adapters/web/api/today.py",
         "openspec/changes/today-screen/tasks.md",
+        "openspec/changes/waiting-proposal/proposal.md",
         "tools/thing.py",
     ]
 
