@@ -1,0 +1,244 @@
+"""The Papers screen's endpoints (ARC-017 to ARC-021): the shelf, a folder, one paper, adding."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
+from fastapi.responses import Response
+from starlette.concurrency import run_in_threadpool
+
+from autodo.adapters.web import formats
+from autodo.adapters.web.api import _deps
+from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api.contracts.papers import (
+    FOLDER_MAX,
+    Added,
+    Correction,
+    FolderTile,
+    FolderView,
+    PaperDetail,
+    PaperRow,
+    PapersHome,
+)
+from autodo.archive import ActionRefused
+from autodo.core.archive import papers as rules
+from autodo.inbox import MAX_SIZE
+from autodo.instance import Instance
+from autodo.papers import READ_KEYS, READ_KEYS_MORE, PapersService, where
+from autodo.papers import Added as Got
+from autodo.ports.archive import Document
+
+router = APIRouter()
+Inst = Annotated[Instance, Depends(_deps.instance)]
+READ_ORDER = ("type", "who", "amount", "date", "end_date")
+
+
+def service(instance: Inst) -> PapersService:
+    return PapersService(instance)
+
+
+Papers = Annotated[PapersService, Depends(service)]
+
+
+def _year(papers: PapersService, year: str | None) -> str | None:
+    if not rules.check_year(year, papers.today()):
+        raise ApiError(422, "invalid", {"year": "unknown"})
+    return year
+
+
+def _fact(doc: Document) -> str | None:
+    if doc.amount_minor is not None and doc.currency:
+        return formats.amount(doc.amount_minor, doc.currency)
+    about = doc.end_date or doc.date
+    return formats.day(about) if about else None
+
+
+def _tile(tile: rules.Tile) -> FolderTile:
+    return FolderTile(id=tile.id, name=tile.name, count=tile.count)
+
+
+def _row(papers: PapersService, doc: Document, path: str | None = None) -> PaperRow:
+    return PaperRow(
+        id=str(doc.item_id),
+        area=papers.area_of(doc.scope_id),
+        title=doc.title,
+        day=doc.date or doc.created_at.date(),
+        folder=path if path is not None else papers.folder_path(doc),
+        fact=_fact(doc),
+    )
+
+
+@router.get("/papers", response_model=PapersHome)
+def home(
+    _user: _deps.User,
+    papers: Papers,
+    area: _deps.AreaFilter,
+    year: Annotated[str | None, Query()] = None,
+) -> PapersHome:
+    today = papers.today()
+    chosen = _year(papers, year)
+    shelves = papers.shelves(area.chosen)
+    fresh = rules.just_in([d for s in shelves for d in s.documents], today)
+    return PapersHome(
+        years=rules.years(today),
+        folders=[_tile(t) for t in rules.tiles(shelves, [], chosen, today)],
+        just_in=[_row(papers, d) for d in fresh],
+    )
+
+
+@router.get("/papers/folders/{folder:path}", response_model=FolderView)
+def folder(
+    folder: str,
+    _user: _deps.User,
+    papers: Papers,
+    area: _deps.AreaFilter,
+    year: Annotated[str | None, Query()] = None,
+) -> FolderView:
+    today = papers.today()
+    found = rules.place(papers.shelves(area.chosen), folder, _year(papers, year), today)
+    if found is None:
+        raise ApiError(404, "not_found")
+    shown = found.papers[:FOLDER_MAX]
+    return FolderView.model_validate(
+        {
+            "id": found.id,
+            "name": found.name,
+            "parent": None
+            if found.parent is None
+            else {"id": found.parent.id, "name": found.parent.name},
+            "subfolders": [_tile(t) for t in found.subfolders],
+            "papers": [_row(papers, d) for d in shown],
+            "more": len(found.papers) - len(shown),
+        }
+    )
+
+
+def _paper(papers: PapersService, paper: str) -> int:
+    if not paper.isdigit():
+        raise ApiError(404, "not_found")
+    try:
+        papers.instance.archive.document(int(paper))
+    except ActionRefused:
+        raise ApiError(404, "not_found") from None
+    return int(paper)
+
+
+def _read(key: str, value: object) -> str:
+    text = str(value or "")
+    if key in ("date", "end_date"):
+        return formats.day(text)
+    return text
+
+
+def _detail(papers: PapersService, item_id: int) -> PaperDetail:
+    opened = papers.opened(item_id)
+    doc = opened.document
+    names = {**READ_KEYS, **READ_KEYS_MORE}
+    read: list[dict[str, str]] = []
+    for key in READ_ORDER:
+        if key == "amount":
+            value = _fact(doc) if doc.amount_minor is not None else ""
+        else:
+            value = _read(key, opened.fields.get(names[key]))
+        if value:
+            read.append({"key": key, "value": value})
+    kind = (
+        "pdf"
+        if doc.mime == "application/pdf"
+        else "image"
+        if doc.mime.startswith("image/")
+        else "other"
+    )
+    return PaperDetail.model_validate(
+        {
+            "row": _row(papers, doc, opened.folder),
+            "file": f"/api/papers/{item_id}/file",
+            "kind": kind,
+            "read": read,
+            "corrected": opened.corrected,
+            "linked": [
+                {"place": x.place, "id": str(x.item_id), "title": x.title} for x in opened.linked
+            ],
+            "where": {"where": where(opened), "why": opened.why},
+        }
+    )
+
+
+@router.get("/papers/added/{paper}", response_model=Added)
+def added(paper: str, _user: _deps.User, papers: Papers) -> Added:
+    if not paper.isdigit():
+        raise ApiError(404, "not_found")
+    try:
+        return _added(papers.added(int(paper)))
+    except ActionRefused:
+        raise ApiError(404, "not_found") from None
+
+
+@router.get("/papers/{paper}", response_model=PaperDetail)
+def get(paper: str, _user: _deps.User, papers: Papers) -> PaperDetail:
+    return _detail(papers, _paper(papers, paper))
+
+
+@router.get("/papers/{paper}/file")
+def file(paper: str, _user: _deps.User, papers: Papers) -> Response:
+    """The paper's own file, shown in the browser, never rendered by autodo (design D4)."""
+    doc, data = papers.instance.archive.content(_paper(papers, paper))
+    return Response(
+        data,
+        media_type=doc.mime,
+        headers={
+            "Content-Disposition": "inline",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.put("/papers/{paper}/read/{key}", response_model=PaperDetail)
+def correct(
+    paper: str, key: str, body: Correction, user: _deps.User, papers: Papers
+) -> PaperDetail:
+    item_id = _paper(papers, paper)
+    try:
+        papers.correct(user, item_id, key, body.value)
+    except ActionRefused:
+        raise ApiError(422, "invalid", {"value": "invalid"}) from None
+    return _detail(papers, item_id)
+
+
+def _added(got: Got) -> Added:
+    return Added(
+        id=str(got.item_id),
+        state=got.state,
+        area=got.area,
+        folder=got.folder,
+        paper=None if got.paper is None else str(got.paper),
+        error=got.error,
+    )
+
+
+@router.post("/papers", response_model=Added)
+async def add(
+    request: Request,
+    background: BackgroundTasks,
+    user: _deps.User,
+    papers: Papers,
+    area: _deps.AreaFilter,
+    name: Annotated[str, Query(min_length=1, max_length=200)],
+) -> Added:
+    """Add a paper: the body is the file. It goes into the file inbox and is read and filed
+    after the answer, so the answer says ``reading`` (ARC-020)."""
+    data = await request.body()
+    if not data:
+        raise ApiError(422, "invalid", {"body": "missing"})
+    if len(data) > MAX_SIZE:
+        raise ApiError(422, "invalid", {"body": "too_large"})
+    mime = request.headers.get("content-type", "")
+    try:
+        got = await run_in_threadpool(papers.add, user, name, mime, data, area.chosen)
+    except ActionRefused:
+        raise ApiError(422, "invalid", {"body": "refused"}) from None
+    if got.state == "reading":
+        background.add_task(papers.read, got.item_id)
+    return _added(got)
