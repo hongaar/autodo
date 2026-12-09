@@ -9,7 +9,7 @@ import pytest
 from autodo.adapters.state import CloudSettings
 from autodo.health import HealthService
 from autodo.ports.jobs import JobStatus
-from tests.fixtures.html import attr, one, select, texts
+from tests.fixtures.html import attr, one, select, text, texts
 from tests.fixtures.instance import PASSWORD
 from tests.integration.web.conftest import Site
 from tests.integration.web.test_health_page import _indicator
@@ -142,3 +142,87 @@ def test_status_button_counts_them_on_every_page(site: Site) -> None:
     for path in ("/", "/users", "/settings"):
         indicator = _indicator(client.get(path).text)
         assert "failure" in indicator, (path, indicator)
+
+
+LONG = "the cloud folder can't be reached: " + "synthetic detail " * 15
+
+
+@pytest.mark.spec("JOB-006.a")
+def test_one_failing_sync_is_one_warning(site: Site) -> None:
+    _connected(site)
+    _record(site, "sync", JobStatus.FAILED, timedelta(minutes=3), LONG)
+    _record(site, "search-embed", JobStatus.FAILED, timedelta(minutes=5), LONG)
+    html = site.logged_in().get("/").text
+    [item] = select(html, "[data-section=attention] [data-kind]")
+    assert attr(item, "data-job") == "sync" and attr(item, "data-also") == "search-embed"
+    [shown] = texts(item, "[data-testid=warning-text]")
+    assert shown.startswith("Sync to cloud storage (sync) failed at") and shown.endswith("…")
+    assert len(shown) <= 160
+    assert texts(item, "[data-testid=same-reason]") == [
+        "Prepare search by meaning failed for the same reason."
+    ]
+    [full] = select(item, "[data-testid=full-text]")
+    assert " ".join(LONG.split()) in " ".join(text(full).split())
+    assert "Nothing has been synced" not in html
+
+
+@pytest.mark.spec("BRF-003.b")
+def test_a_failed_job_is_not_listed_twice(site: Site) -> None:
+    _fresh(site)
+    _record(site, "sync", JobStatus.FAILED, timedelta(minutes=3), "Google Drive answered 503")
+    html = site.logged_in().get("/").text
+    assert len(select(html, "[data-section=attention] [data-job=sync]")) == 1
+    assert 'id="behind"' not in html
+    assert "Everything is reachable and up to date" in texts(html, "[data-testid=quiet]")[0]
+
+
+EXPIRED = "the Google sign-in has expired; sign in again (Settings, Cloud storage)"
+
+
+def _expired_sync(site: Site) -> None:
+    """Connected fake Google Drive whose sign-in expired, and a sync and an embed that failed."""
+    from tests.fixtures.cloud import fake_google
+
+    instance = site.instance
+    if not instance.unlocked:
+        instance.login("alex", PASSWORD)
+    instance.cloud.start("google_drive", "alex")
+    while not instance.cloud.poll():
+        pass
+    google = fake_google(instance)
+    google.access_token = "ya29.another"  # noqa: S105 - synthetic
+    google.refresh_token = "1//revoked"  # noqa: S105 - synthetic
+    instance.cloud._backend = None  # pyright: ignore[reportPrivateUsage] - as after a restart
+    _record(site, "sync", JobStatus.FAILED, timedelta(minutes=3), EXPIRED)
+    _record(site, "search-embed", JobStatus.FAILED, timedelta(minutes=5), EXPIRED)
+    _record(site, "drill", JobStatus.FAILED, timedelta(days=9), "object objects/aa/x is missing")
+    site.health = HealthService(instance).run
+
+
+@pytest.mark.spec("HLT-011.a")
+def test_one_failing_sync_on_system_status(site: Site) -> None:
+    _expired_sync(site)
+    html = site.logged_in().get("/health").text
+    for check in ("cloud-storage", "storage"):
+        [row] = select(html, f"[data-check={check}]")
+        assert attr(row, "data-status") == "fail", check
+        assert any(
+            "The latest sync failed, see Sync to cloud storage" in line
+            for line in texts(row, "[data-check-line]")
+        ), check
+        assert select(row, "[data-check-hint]") == [], check
+    assert html.count("The Google sign-in has expired") == 1
+    [embed] = select(html, "[data-job=search-embed]")
+    assert attr(one(embed, "[data-same-as]"), "data-same-as") == "sync"
+    assert "Failed for the same reason as Sync to cloud storage." in text(embed)
+    assert select(html, "[data-job=drill]") == []
+
+
+@pytest.mark.spec("HLT-011.b")
+def test_no_alert_for_a_failure_already_listed(site: Site) -> None:
+    _expired_sync(site)
+    html = site.logged_in().get("/").text
+    assert [attr(i, "data-job") for i in select(html, "[data-section=attention] [data-kind]")] == [
+        "sync"
+    ]
+    assert 'data-kind="health"' not in html

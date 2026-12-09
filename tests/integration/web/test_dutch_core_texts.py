@@ -69,9 +69,15 @@ def test_failed_jobs_read_in_dutch_on_the_health_page(site: Site) -> None:
     _dutch(site)
     page = client.get("/health").text
     lines = texts(page, "[data-check=jobs] [data-check-line]")
-    assert len(lines) == 1 and lines[0].startswith("Ingest is mislukt op ")
+    assert lines == [
+        "Laatste uitvoering mislukt: ingest.",
+        "Zie Achtergrondtaken voor wat er gebeurde.",
+    ]
     hints = [text(li) for li in select(page, "[data-check=jobs] [data-check-hint]")]
-    assert hints == ["Los de getoonde oorzaak op en start daarna ingest opnieuw."]
+    assert hints == [
+        "Los de oorzaak op die onder Achtergrondtaken staat en start de taak daarna opnieuw "
+        "met Nu uitvoeren."
+    ]
 
 
 @pytest.mark.spec("LNG-002.b")
@@ -93,7 +99,7 @@ def test_the_onboarding_interview_asks_in_dutch(site: Site) -> None:
     client = site.logged_in()
     bv = household(site, "Example BV")
     _dutch(site)
-    started = post(client, f"/scopes/{bv}/onboarding")
+    started = post(client, f"/areas/{bv}/onboarding")
     page = client.get(started.headers["location"]).text
     assert "Waar is dit gebied voor?" in texts(page, "[data-chat-reply]")
     assert "What is this scope for?" not in page

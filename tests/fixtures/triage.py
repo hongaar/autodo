@@ -58,6 +58,8 @@ class Triaged:
     """The folders ``archive.taxonomy`` proposes; none by default, so nothing is created."""
     taxonomy_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     extract_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    extract_reason: str = "the mail asks for it"
+    """The reason ``mail.extract_actions`` gives."""
     file_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     mark: int = 0
 
@@ -76,7 +78,7 @@ class Triaged:
             subject = data["mail"]["subject"]
             todos, confidence = self.todos.get(subject, ([], 0.9))
             listed = [{"title": title, "due": due} for title, due in todos]
-            return {"todos": listed, "reason": "the mail asks for it", "confidence": confidence}
+            return {"todos": listed, "reason": self.extract_reason, "confidence": confidence}
         if request.workload == "archive.taxonomy":
             self.taxonomy_requests.append(data)
             return {"folders": list(self.taxonomy), "confidence": 0.9}

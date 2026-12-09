@@ -25,6 +25,7 @@ from autodo.ports.mail import MailSource
 from tests.fixtures.html import one
 from tests.fixtures.imap_server import ImapTestServer, running
 from tests.fixtures.mail import PASS, USER, Tls, tls
+from tests.fixtures.ports import closed_port
 from tests.fixtures.synthetic.mail import message, numbered
 from tests.integration.web.conftest import ORIGIN, Site
 
@@ -99,7 +100,7 @@ def test_adding_a_mail_connection(mail_site: MailSite) -> None:
         ({"port": "70000"}, "port number from 1 to 65535"),
         ({"user": ""}, "user name"),
         ({"password": ""}, "password"),
-        ({"scope_id": ""}, "scope new mail goes to"),
+        ({"scope_id": ""}, "area new mail goes to"),
     ],
 )
 @pytest.mark.spec("CON-008.b")
@@ -196,13 +197,9 @@ def test_a_working_connection(mail_site: MailSite) -> None:
 
 @pytest.mark.spec("CON-010.b")
 def test_nothing_listening(mail_site: MailSite) -> None:
-    import socket
-
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    mail_site.add(port=str(port))
-    page = post(mail_site.client, f"/mailboxes/{mail_site.connection_id()}/test").text
+    with closed_port() as port:
+        mail_site.add(port=str(port))
+        page = post(mail_site.client, f"/mailboxes/{mail_site.connection_id()}/test").text
     assert 'data-state="not reachable"' in page
     assert "The mail server isn't answering" in html.unescape(page)
     assert "mail bridge on this computer" in page and "running and logged in" in page
@@ -450,7 +447,7 @@ def test_the_estimate_on_the_page(mail_site: MailSite) -> None:
 # ── module and health (MIN-010, HLT-010) ────────────────────────────────────
 @pytest.mark.spec("MIN-010.a")
 def test_the_mail_module_is_listed(mail_site: MailSite) -> None:
-    page = mail_site.client.get(f"/scopes/{mail_site.household}/settings").text
+    page = mail_site.client.get(f"/areas/{mail_site.household}/settings").text
     assert 'value="mail"' in page and "Mail" in page
     assert "No features are installed yet." not in page
 

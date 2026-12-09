@@ -3,8 +3,8 @@
 For an invoice or receipt the answer also holds a direction and VAT lines (ARC-013), which the
 archive keeps with the document for the ``vat`` module.
 
-Amounts arrive as decimal text and become integer minor units with an ISO 4217 currency; no
-floats anywhere (constitution P10).
+Amounts arrive as decimal text and become integer minor units of their ISO 4217 currency, through
+the ledger's money parsing (LED-009); no floats anywhere (constitution P10).
 """
 
 from __future__ import annotations
@@ -12,10 +12,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any
 
 from autodo.core.assistant.keys import FactKey, ValueType
+from autodo.core.ledger import money
+from autodo.core.ledger.money import MoneyRejected
 from autodo.core.llm.workloads import (
     Mode,
     Policy,
@@ -38,8 +40,8 @@ BODY_KEY = "body"
 CONTRACT_END = "contract.end_date"
 CONTRACT_LEAD_DAYS = 60
 RENEWAL_LABEL = "Decide on renewal"
-AMOUNT = re.compile(r"^\d{1,12}(\.\d{1,2})?$")
-SIGNED = re.compile(r"^-?\d{1,12}(\.\d{1,2})?$")
+AMOUNT = re.compile(r"^\d{1,12}(\.\d{1,4})?$")
+SIGNED = re.compile(r"^-?\d{1,12}(\.\d{1,4})?$")
 VAT_LINES_MAX = 20
 CURRENCY = re.compile(r"^[A-Z]{3}$")
 TITLE_MAX = 200
@@ -61,23 +63,30 @@ CONTRACT_KEY = FactKey(
 
 
 def minor_units(amount: str, currency: str) -> int:
-    """``123.45`` ``EUR`` → ``12345``; anything else is refused (P10)."""
+    """``123.45`` ``EUR`` → ``12345``, ``1500`` ``JPY`` → ``1500``; anything else is refused (P10).
+
+    The ledger's money parsing (LED-009) does the work: the currency's own decimals, and a
+    significant digit beyond them or an unknown currency is refused, never rounded (ARC-003.e).
+    """
     text = amount.strip()
     if not AMOUNT.match(text):
         raise FieldRejected("the amount is not a number like 123.45")
     if not CURRENCY.match(currency.strip()):
         raise FieldRejected("the currency is not a three-letter code like EUR")
     try:
-        value = Decimal(text)
-    except InvalidOperation:
-        raise FieldRejected("the amount is not a number like 123.45") from None
-    return int(value * 100)
+        return money.to_minor(text, currency)
+    except MoneyRejected as exc:
+        raise FieldRejected(f"the amount is refused: {exc}") from None
 
 
-def amount_text(minor: int | None) -> str:
+def amount_text(minor: int | None, currency: str | None) -> str:
+    """``1500`` ``JPY`` → ``1500``; two decimals for a currency that isn't known (any longer)."""
     if minor is None:
         return ""
-    return f"{Decimal(minor) / 100:.2f}"
+    try:
+        return money.to_text(minor, currency or "")
+    except MoneyRejected:
+        return f"{Decimal(minor) / 100:.2f}"
 
 
 def _date(raw: Any, what: str) -> date | None:
@@ -123,25 +132,29 @@ def fields_dict(f: DocumentFields) -> dict[str, Any]:
         "title": f.title,
         "date": f.date.isoformat() if f.date else "",
         "counterparty": f.counterparty or "",
-        "amount": amount_text(f.amount_minor),
+        "amount": amount_text(f.amount_minor, f.currency),
         "currency": f.currency or "",
         "end_date": f.end_date.isoformat() if f.end_date else "",
     }
 
 
-def signed_minor(amount: str) -> int:
-    """``-12.50`` → ``-1250``; a credit note's lines are negative (VAT-003). No floats (P10)."""
+def signed_minor(amount: str, currency: str) -> int:
+    """``-12.50`` ``EUR`` → ``-1250``, ``110`` ``JPY`` → ``110``; a credit note's lines are
+    negative (VAT-003). Parsed as money in ``currency`` (LED-009), so a VAT line is in the same
+    minor units as its document's amount (ARC-013); no floats (P10).
+    """
     text = str(amount).strip()
     if not SIGNED.match(text):
         raise FieldRejected(f"the VAT amount {text!r} is not a number like 123.45")
-    negative = text.startswith("-")
-    whole, _, part = text.lstrip("-").partition(".")
-    value = int(whole) * 100 + int(part.ljust(2, "0") or "0")
-    return -value if negative else value
+    try:
+        return money.to_minor(text, currency)
+    except MoneyRejected as exc:
+        raise FieldRejected(f"the VAT amount {text!r} is refused: {exc}") from None
 
 
-def interpret_vat(output: dict[str, Any]) -> dict[str, Any] | None:
-    """The answer's direction and VAT lines as minor units and basis points (ARC-013).
+def interpret_vat(output: dict[str, Any], currency: str | None) -> dict[str, Any] | None:
+    """The answer's direction and VAT lines as minor units of ``currency``, the document's, and
+    basis points (ARC-013).
 
     ``None`` when the answer holds none; ``{"error": ...}`` when they can't be read.
     """
@@ -152,6 +165,8 @@ def interpret_vat(output: dict[str, Any]) -> dict[str, Any] | None:
         return {"error": "the answer gives no direction (sales or purchase)"}
     if not isinstance(raw, list) or not raw or len(raw) > VAT_LINES_MAX:  # pyright: ignore[reportUnknownArgumentType]
         return {"error": "the answer gives no VAT lines"}
+    if currency is None:
+        return {"error": "the answer gives VAT lines but no currency"}
     lines: list[dict[str, Any]] = []
     try:
         for entry in raw:  # pyright: ignore[reportUnknownVariableType]
@@ -165,8 +180,8 @@ def interpret_vat(output: dict[str, Any]) -> dict[str, Any] | None:
                 {
                     "rate_bp": parse_rate(str(line.get("rate") or "")),
                     "kind": kind,
-                    "net": signed_minor(str(line.get("net") or "")),
-                    "vat": signed_minor(str(line.get("vat") or "0")),
+                    "net": signed_minor(str(line.get("net") or ""), currency),
+                    "vat": signed_minor(str(line.get("vat") or "0"), currency),
                 }
             )
     except (ValueError, FieldRejected) as exc:
@@ -197,7 +212,7 @@ def interpret(output: dict[str, Any], threshold_pm: int) -> Extracted:
         return Extracted(DocumentFields(), str(exc))
     raw = output.get("supersedes")
     supersedes = raw if isinstance(raw, int) and not isinstance(raw, bool) else None
-    vat = interpret_vat(output) if found.doc_type in VATABLE else None
+    vat = interpret_vat(output, found.currency) if found.doc_type in VATABLE else None
     return Extracted(found, None, str(output.get("folder") or "")[:400], supersedes, vat)
 
 

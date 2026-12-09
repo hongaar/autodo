@@ -34,6 +34,22 @@ def test_fresh_install_from_the_site(sh_host: Host) -> None:
     assert host.settings()["channel"] == "next"
 
 
+@pytest.mark.spec("LCH-019.a")
+def test_install_sh_again(sh_host: Host) -> None:
+    host = sh_host
+    host.runtime("docker").releases(("1.0.0", "stable"), ("1.1.0-rc.1", "next"))
+    assert host.install_script("--channel", "next").returncode == 0
+    host.publish(launcher=host.launcher + b"# a newer launcher\n")
+    host.forget_calls()
+    result = host.install_script("--channel", "next")
+    assert result.returncode == 0, result.stderr
+    assert host.launcher_path.read_bytes() == (host.site / "autodo").read_bytes()
+    assert "already installed" in result.stdout
+    for hint in ("autodo upgrade", "autodo start", "autodo status"):
+        assert hint in result.stdout
+    assert not [c for c in host.calls() if c[0] in ("pull", "run")]
+
+
 @pytest.mark.spec("LCH-001.b")
 def test_checksum_mismatch_installs_nothing(sh_host: Host) -> None:
     host = sh_host

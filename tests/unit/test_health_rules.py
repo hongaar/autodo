@@ -78,8 +78,13 @@ def test_failed_job_warns_naming_only_that_job() -> None:
     }
     result = health.jobs(histories)
     assert result.status is Status.WARN
-    assert result.summary == "mail-sweep failed at 2026-12-01 08:55 UTC: login failed"
-    assert "mail-sweep" in result.hint
+    assert result.summary == (
+        "latest run failed: mail-sweep; see Background jobs for what happened"
+    )
+    assert "login failed" not in result.summary  # the message is in the jobs list (HLT-011)
+    assert result.hint == (
+        "fix the cause shown under Background jobs, then start the job again with Run now"
+    )
     for other in ("inbox-sweep", "sync"):
         assert other not in result.summary
 
@@ -147,3 +152,37 @@ def test_report_counts_and_indicator() -> None:
     assert report.counts_text == "1 ok, 1 warning, 1 failure"
     assert report.indicator == "1 warning, 1 failure"
     assert HealthReport(results[:1], NOW).indicator == "OK"
+
+
+EXPIRED = "the Google sign-in has expired; sign in again (Settings, Cloud storage)"
+
+
+@pytest.mark.spec("HLT-011.a")
+def test_checks_point_to_the_failed_sync() -> None:
+    histories = {"sync": _history(_run("sync", JobStatus.FAILED, timedelta(minutes=5), EXPIRED))}
+    cloud = health.cloud_storage(True, histories, NOW)
+    assert cloud.status is Status.FAIL
+    assert cloud.summary == (
+        "nothing has been synced yet; "
+        "the latest sync failed, see Sync to cloud storage under Background jobs"
+    )
+    assert cloud.hint == ""
+    obs = StorageObservation("local_dir", "/state", "single", EXPIRED, True, same_as_sync=True)
+    storage = health.storage(obs)
+    assert storage.status is Status.FAIL and storage.hint == ""
+    assert EXPIRED not in storage.summary and health.SEE_SYNC in storage.summary
+    alone = health.storage(StorageObservation("local_dir", "/state", "single", EXPIRED, True))
+    assert alone.hint == "sign in again on the Cloud storage page (/settings/cloud)"
+
+
+@pytest.mark.spec("HLT-011.b")
+def test_failing_checks_that_a_warning_already_shows() -> None:
+    from autodo.core.generations import Warning
+
+    cloud = health.CheckResult("cloud-storage", Status.FAIL, "nothing has been synced yet")
+    storage = health.CheckResult("storage", Status.FAIL, f"stored in /state (local_dir): {EXPIRED}")
+    disk = health.CheckResult("disk-space", Status.FAIL, "/state: 1.0 GiB free (1%)")
+    sync = Warning("job", f"Job sync failed at x: {EXPIRED}", "sync", EXPIRED)
+    assert health.unlisted([cloud, storage, disk], [sync]) == [disk]
+    assert health.unlisted([cloud, storage], []) == [cloud, storage]
+    assert health.unlisted([cloud], [Warning("sync", "Nothing has been synced")]) == []

@@ -59,7 +59,7 @@ def test_an_episode_is_found(s: Searching) -> None:
     (hit,) = s.search("office supplies").hits
     assert (hit.kind.value, hit.scope) == ("episode", "Example BV")
     assert hit.on_date is not None
-    assert hit.url == f"/scopes/{office.id}/memory#episode-{episode}"
+    assert hit.url == f"/areas/{office.id}/memory#episode-{episode}"
 
 
 @pytest.mark.spec("SRH-012.c")
@@ -86,7 +86,7 @@ def test_mail_history_and_conversations_on_the_search_page(s: Searching) -> None
     assert set(rows) == {"mail", "episode", "conversation"}
     expected = {
         "mail": ("Mail", f"/mail/{mail}"),
-        "episode": ("History", f"/scopes/{home.id}/memory#episode-"),
+        "episode": ("History", f"/areas/{home.id}/memory#episode-"),
         "conversation": ("Conversation", f"/conversations/{talk}"),
     }
     for kind, (label, href) in expected.items():

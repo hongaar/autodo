@@ -6,8 +6,6 @@ Server-side behaviour of the same requirements is in ``tests/integration/web/tes
 from __future__ import annotations
 
 import re
-import threading
-import time
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -18,8 +16,9 @@ from playwright.sync_api import Browser, BrowserContext, Page, expect
 
 from autodo.adapters.web.app import create_web_app
 from autodo.adapters.web.server import build_server
-from tests.e2e.conftest import Live, _free_port  # pyright: ignore[reportPrivateUsage]
+from tests.e2e.conftest import Live
 from tests.fixtures.instance import PASSWORD
+from tests.fixtures.ports import serving
 from tests.fixtures.ui_pages import Ids, inventory, seeded_site
 from tests.integration.web.conftest import Site  # pyright: ignore[reportPrivateUsage]
 
@@ -32,27 +31,18 @@ def ui_live(tmp_path: Path) -> Iterator[tuple[str, Site, Ids]]:
     site, ids = seeded_site(tmp_path)
     instance = site.instance
     files = site.tls.files
-    port = _free_port()
     server = build_server(
         create_web_app(site.context()),
         "127.0.0.1",
-        port,
+        0,
         files.server_cert,
         files.server_key,
         quiet=True,
     )
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 10
-    while not server.started:
-        if time.monotonic() > deadline:
-            raise RuntimeError("the dashboard did not start")
-        time.sleep(0.02)
     try:
-        yield f"https://127.0.0.1:{port}", site, ids
+        with serving(server) as port:
+            yield f"https://127.0.0.1:{port}", site, ids
     finally:
-        server.should_exit = True
-        thread.join(timeout=10)
         instance.close()
 
 
@@ -118,7 +108,7 @@ def test_keyboard_only(ui_live: tuple[str, Site, Ids], browser: Browser) -> None
     url, _, ids = ui_live
     context = new_context(browser)
     page = log_in(context, url)
-    for path in ("/", "/settings", f"/scopes/{ids.household}"):
+    for path in ("/", "/settings", f"/areas/{ids.household}"):
         page.goto(f"{url}{path}")
         page.keyboard.press("Tab")
         focused = page.evaluate("document.activeElement.className")
@@ -250,7 +240,8 @@ def test_automated_check_on_the_setup_pages(live: Live, browser: Browser) -> Non
         page.goto(f"{live.url}/setup")
         problems += [f"{scheme} token: {p}" for p in serious(page)]
         page.get_by_label("Setup token").fill(live.token)
-        page.get_by_role("button", name="Continue").click()
+        with page.expect_navigation():  # axe on the half-unloaded token page finds no document
+            page.get_by_role("button", name="Continue").click()
         problems += [f"{scheme} machine: {p}" for p in serious(page)]
         page.goto(f"{live.url}/tls")
         problems += [f"{scheme} tls: {p}" for p in serious(page)]
@@ -361,7 +352,7 @@ def test_jumping_to_a_scope(ui_live: tuple[str, Site, Ids], browser: Browser) ->
     page.keyboard.press("ArrowDown")
     page.keyboard.press("ArrowUp")
     page.keyboard.press("Enter")
-    expect(page).to_have_url(f"{url}/scopes/{ids.household}")
+    expect(page).to_have_url(f"{url}/areas/{ids.household}")
     expect(page.locator("h1")).to_have_text("Household")
     page.locator("body").press("/")
     expect(box).to_be_focused()

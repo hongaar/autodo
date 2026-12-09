@@ -64,6 +64,7 @@ def routes(app: FastAPI, web: Web) -> None:
             top=[(s, d) for s, d in scope_tree() if d == 0],
             connections=llm.connections(),
             kinds=len(assistant.tools.acting()),
+            talks=len(instance.chat.conversations(who.user_name)),
         )
 
     # ── tools and keys (AUT-001.a, SBJ-002.a) ───────────────────────────────
@@ -652,7 +653,7 @@ def routes(app: FastAPI, web: Web) -> None:
             raise StarletteHTTPException(404) from None
         return back(safe(back_to, "/conversations"))
 
-    @app.post("/scopes/{raw}/onboarding")
+    @app.post("/areas/{raw}/onboarding")
     def onboarding(  # pyright: ignore[reportUnusedFunction]
         who: Annotated[Viewer, Depends(web.viewer)], raw: str
     ) -> Response:

@@ -58,7 +58,7 @@ def test_removing_a_scope_in_use_is_refused_in_dutch(site: Site) -> None:
     site.instance.scopes.add_scope("alex", "Garden", household)
     for fact in ("Bin day is Tuesday", "Four people live here"):
         site.instance.scopes.add_fact("alex", household, fact)
-    response = _post(client, f"/scopes/{household}/remove", confirm="yes")
+    response = _post(client, f"/areas/{household}/remove", confirm="yes")
     assert response.status_code == 400
     assert "Household heeft 1 subgebied en 2 items" in text(response.text)
 

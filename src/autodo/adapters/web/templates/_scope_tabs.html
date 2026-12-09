@@ -1,9 +1,10 @@
 {# The pages of one area, as tabs that stay on each of them (docs/ui.md). Set `tab` before including. #}
 <nav class="tabs-x scope-links" aria-label="{{ t('scope_tabs.label') }}">
   {% for key, href, icon, label in [
-    ("overview", "/scopes/" ~ scope.id, "layers", t("scope_tabs.overview")),
-    ("memory", "/scopes/" ~ scope.id ~ "/memory", "list", t("nav.group.knows")),
-    ("settings", "/scopes/" ~ scope.id ~ "/settings", "settings", t("nav.settings")),
+    ("overview", "/areas/" ~ scope.id, "layers", t("scope_tabs.overview")),
+    ("memory", "/areas/" ~ scope.id ~ "/memory", "list", t("nav.group.knows")),
+    ("tuning", "/areas/" ~ scope.id ~ "/tuning", "funnel", t("tuning.tab")),
+    ("settings", "/areas/" ~ scope.id ~ "/settings", "settings", t("nav.settings")),
   ] %}
   <a href="{{ href }}"{% if tab == key %} aria-current="page"{% endif %}>{{ ui.icon(icon) }}{{ label }}</a>
   {% endfor %}

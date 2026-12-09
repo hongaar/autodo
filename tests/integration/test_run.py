@@ -18,6 +18,7 @@ from urllib.parse import urlencode
 
 import pytest
 import trustme
+import uvicorn
 
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import certificate_names, ensure_tls, fingerprint, load_cert
@@ -26,16 +27,12 @@ from autodo.adapters.web.server import build_server
 from autodo.runtime import healthcheck
 from tests.fixtures.container import FakeContainer, fake_container
 from tests.fixtures.instance import Clock, claim, new_instance
+from tests.fixtures.ports import closed_port, released_port, serving
 
 START_TIMEOUT = 30
+START_ATTEMPTS = 5
 STOP_BUDGET = 10
 ENTRY = "from autodo.cli import main; raise SystemExit(main())"
-
-
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
 
 
 @dataclass
@@ -86,7 +83,19 @@ class Running:
 
 
 def _start(container: FakeContainer) -> Running:
-    port = _free_port()
+    """Start `autodo run` on a free port, and pick another one if a parallel test took it first.
+
+    The port can only be passed as a number, so another worker can bind it between the pick and the
+    start. A TLS handshake against this instance's CA tells our server apart from anyone else's.
+    """
+    for _ in range(START_ATTEMPTS):
+        running = _launch(container, released_port())
+        if running is not None:
+            return running
+    raise AssertionError(f"no free port after {START_ATTEMPTS} tries")
+
+
+def _launch(container: FakeContainer, port: int) -> Running | None:
     env = {**os.environ, **container.env()}
     proc = subprocess.Popen(
         [sys.executable, "-c", ENTRY, "run", "--port", str(port)],
@@ -106,16 +115,25 @@ def _start(container: FakeContainer) -> Running:
                 ready.set()
         ready.set()
 
-    threading.Thread(target=pump, daemon=True).start()
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
     assert ready.wait(START_TIMEOUT), running.output
     deadline = time.monotonic() + START_TIMEOUT
     while time.monotonic() < deadline:
-        assert proc.poll() is None, running.output
+        if proc.poll() is not None:
+            reader.join(timeout=5)  # the reason it stopped is the last thing it wrote
+            if "address already in use" in running.output.lower():
+                return None
+            raise AssertionError(running.output)
         try:
-            with socket.create_connection(("127.0.0.1", port), timeout=1):
+            with (
+                socket.create_connection(("127.0.0.1", port), timeout=1) as sock,
+                running.context().wrap_socket(sock, server_hostname="localhost"),
+            ):
                 return running
         except OSError:
             time.sleep(0.05)
+    proc.kill()
     raise AssertionError(f"the instance did not listen:\n{running.output}")
 
 
@@ -218,16 +236,9 @@ def test_restart_before_claiming(instance: Running, container: FakeContainer) ->
 
 
 # ── CTR-007.c ───────────────────────────────────────────────────────────────
-@dataclass
-class InProcess:
-    port: int
-    server: object
-    thread: threading.Thread
-
-
-def _serve(
+def _server(
     tmp_path: Path, healthy: bool, foreign_ca: bool = False
-) -> tuple[FakeContainer, InProcess]:
+) -> tuple[FakeContainer, uvicorn.Server]:
     container = fake_container(tmp_path / "c")
     clock = Clock()
     state = container.state
@@ -244,15 +255,7 @@ def _serve(
             tls.files, tls.fingerprint, lambda: healthy, SetupToken(state, clock), lambda _: True
         ),
     )
-    port = _free_port()
-    server = build_server(create_web_app(context), "127.0.0.1", port, cert, key, quiet=True)
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 10
-    while not server.started:
-        assert time.monotonic() < deadline
-        time.sleep(0.02)
-    return container, InProcess(port, server, thread)
+    return container, build_server(create_web_app(context), "127.0.0.1", 0, cert, key, quiet=True)
 
 
 def _timed_healthcheck(container: FakeContainer, port: int) -> tuple[int, float]:
@@ -270,12 +273,9 @@ def _timed_healthcheck(container: FakeContainer, port: int) -> tuple[int, float]
 def test_healthcheck_command(
     tmp_path: Path, healthy: bool, foreign_ca: bool, expected: int
 ) -> None:
-    container, served = _serve(tmp_path, healthy, foreign_ca)
-    try:
-        code, elapsed = _timed_healthcheck(container, served.port)
-    finally:
-        served.server.should_exit = True  # type: ignore[attr-defined]
-        served.thread.join(timeout=10)
+    container, server = _server(tmp_path, healthy, foreign_ca)
+    with serving(server) as port:
+        code, elapsed = _timed_healthcheck(container, port)
     assert code == expected
     assert elapsed < 5
 
@@ -284,7 +284,8 @@ def test_healthcheck_command(
 def test_healthcheck_on_a_closed_port(tmp_path: Path) -> None:
     container = fake_container(tmp_path / "c")
     ensure_tls(container.state / "tls", [], Clock())
-    code, elapsed = _timed_healthcheck(container, _free_port())
+    with closed_port() as port:
+        code, elapsed = _timed_healthcheck(container, port)
     assert code == 1
     assert elapsed < 5
 
@@ -307,20 +308,20 @@ def test_healthcheck_cli_against_a_running_instance(instance: Running) -> None:
 @pytest.mark.spec("WEB-001.a")
 def test_unusable_tls_files_stop_the_start(container: FakeContainer) -> None:
     (container.state / "tls").write_text("not a folder")
-    port = _free_port()
-    result = subprocess.run(
-        [sys.executable, "-c", ENTRY, "run", "--port", str(port)],
-        env={**os.environ, **container.env()},
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert result.returncode != 0
-    assert "cannot set up TLS" in result.stderr
-    assert str(container.state / "tls") in result.stderr
-    with pytest.raises(OSError), socket.create_connection(("127.0.0.1", port), timeout=1):
-        pass
+    with closed_port() as port:
+        result = subprocess.run(
+            [sys.executable, "-c", ENTRY, "run", "--port", str(port)],
+            env={**os.environ, **container.env()},
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert result.returncode != 0
+        assert "cannot set up TLS" in result.stderr
+        assert str(container.state / "tls") in result.stderr
+        with pytest.raises(OSError), socket.create_connection(("127.0.0.1", port), timeout=1):
+            pass
 
 
 @pytest.mark.spec("WEB-001.b")

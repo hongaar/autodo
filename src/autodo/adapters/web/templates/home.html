@@ -41,14 +41,15 @@
 </div></section>
 {% endif %}
 
-{% if viewer.warnings or (viewer.health and viewer.health.failed) %}
+{% if viewer.warnings or unlisted_checks %}
 <section class="briefing panel warnings" id="attention" data-section="attention" role="alert" aria-labelledby="attention-title"><div class="panel-body">
   <h2 class="section-title" id="attention-title">{{ t("home.attention") }}</h2>
   <ul class="attention-list">
     {% for warning in viewer.warnings %}
-    {% set fix = warning_fix(warning.kind, warning.job) %}<li class="banner banner-warn warning" data-kind="{{ warning.kind }}"{% if warning.job %} data-job="{{ warning.job }}"{% endif %}>{{ ui.icon("triangle-alert") }}<span class="grow" data-testid="warning-text">{{ warning_text(warning.kind, warning.text, warning.job) }}</span><a class="btn btn-sm" data-testid="warning-fix" href="{{ fix[0] }}">{{ fix[1] }}</a></li>
+    {% set fix = warning_fix(warning.kind, warning.job) %}{% set said = warning_text(warning.kind, warning.text, warning.job) %}
+    <li class="banner banner-warn warning" data-kind="{{ warning.kind }}"{% if warning.job %} data-job="{{ warning.job }}"{% endif %}{% if warning.also %} data-also="{{ warning.also|join(' ') }}"{% endif %}>{{ ui.icon("triangle-alert") }}<span class="grow"><span data-testid="warning-text">{{ short(said) }}{% if warning.also and not short(said).endswith((".", "…")) %}.{% endif %}</span>{% if warning.also %}{% set names = [] %}{% for j in warning.also %}{% set _ = names.append(job_label(j)) %}{% endfor %} <span data-testid="same-reason">{{ t("home.same_reason", jobs=names|join(", ")) }}</span>{% endif %}{{ ui.full_text(said) }}</span><a class="btn btn-sm" data-testid="warning-fix" href="{{ fix[0] }}">{{ fix[1] }}</a></li>
     {% endfor %}
-    {% if viewer.health and viewer.health.failed %}
+    {% if unlisted_checks %}
     <li class="banner banner-bad warning" data-kind="health">{{ ui.icon("circle-alert") }}<span class="grow" data-testid="warning-text">{{ t("home.health_failing") }}</span><a class="btn btn-sm" data-testid="warning-fix" href="/health">{{ t("home.see_status") }}</a></li>
     {% endif %}
   </ul>
@@ -71,8 +72,12 @@
         <span class="row-meta"><span class="chip">{{ v.scope }}</span> {{ v.action.reason }}</span></div>
       <div class="row-side">
         {{ ui.irreversible(v.action) }}
+        {% if cannot_undo(v.action.effect) %}
+        <a href="/actions/{{ v.action.id }}" class="btn btn-primary btn-sm" data-testid="review">{{ t("home.review") }}</a>
+        {% else %}
         <form method="post" action="/actions/{{ v.action.id }}/approve" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-primary btn-sm">{{ ui.icon("check") }}{{ t("common.approve") }}</button></form>
         <form method="post" action="/actions/{{ v.action.id }}/reject" class="inline"><input type="hidden" name="back_to" value="/"><button type="submit" class="btn btn-sm">{{ t("common.reject") }}</button></form>
+        {% endif %}
       </div>
     </li>
   {% endfor %}
@@ -148,7 +153,6 @@
     {% for c in b.unreachable %}<li class="unreachable" data-connection="{{ c.name }}">{% set link %}<a href="/connections/{{ c.id }}">{{ c.name }}</a>{% endset %}{{ t("home.unreachable_model", link=link) }}</li>{% endfor %}
     {% for c in b.unreachable_mail %}<li class="unreachable-mail" data-mailbox="{{ c.name }}">{% set link %}<a href="/mailboxes">{{ c.name }}</a>{% endset %}{{ t("home.unreachable_mailbox", link=link, state=c.state) }}</li>{% endfor %}
     {% for w in b.waiting %}<li class="waiting" data-workload="{{ w.workload }}">{{ tn("home.waited", w.count, workload=workload_label(w.workload), reason=w.reason) }} <a href="/workloads#{{ w.workload }}">{{ t("home.privacy_cost") }}</a></li>{% endfor %}
-    {% for job, message in b.failed_jobs %}<li class="failed-job" data-job="{{ job }}">{{ t("home.job_failed", job=job_label(job), message=message) }} <a href="/health">{{ t("home.system_status") }}</a></li>{% endfor %}
   </ul>
 </div></section>
 {% endif %}

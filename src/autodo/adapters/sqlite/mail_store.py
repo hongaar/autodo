@@ -145,6 +145,8 @@ def _triage(row: Row[Any]) -> Triage:
         m["file"],
         bool(m["corrected"]),
         bool(m["completed"]),
+        m["answered"],
+        m["no_todo"],
     )
 
 
@@ -577,8 +579,28 @@ class MailStoreMixin:
                 file=triage.file,
                 corrected=int(triage.corrected),
                 completed=int(triage.completed),
+                answered=triage.answered,
+                no_todo=triage.no_todo,
             )
         )
+
+    def triaged_recently(
+        self, scope_id: int, limit: int, extracted: str | None = None
+    ) -> list[int]:
+        """Mail in the scope with a category, most recently triaged first (TUN-007); with
+        ``extracted``, only mail whose todos were extracted to that state (TUN-015)."""
+        tr_, i = t.mail_triage, t.item
+        where = [i.c.scope_id == scope_id, i.c.deleted_at.is_(None), tr_.c.category.is_not(None)]
+        if extracted is not None:
+            where.append(tr_.c.extract == extracted)
+        rows = self.c.execute(
+            select(tr_.c.item_id)
+            .join(i, i.c.id == tr_.c.item_id)
+            .where(*where)
+            .order_by(tr_.c.triaged_at.desc(), tr_.c.item_id.desc())
+            .limit(limit)
+        )
+        return [int(r[0]) for r in rows]
 
     def triage(self, item_id: int) -> Triage | None:
         row = self.c.execute(

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block head %}{% if not preview.done %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block title %}{{ t("tuning.preview_title") }}{% endblock %}
+{% block crumbs %}{{ ui.crumbs([(t("scopes.title"), "/areas"), (scope.name, "/areas/" ~ scope.id), (t("tuning.tab"), "/areas/" ~ scope.id ~ "/tuning")]) }}{% endblock %}
+{% block heading %}{{ t("tuning.preview_heading", label=label) }}{% endblock %}
+{% block content %}
+<div class="vstack" data-testid="preview" data-done="{{ preview.done|lower }}">
+<p class="m-0">{% if preview.done %}{% if preview.cancelled %}{{ t("tuning.preview_cancelled") }}{% else %}{{ t("tuning.preview_done") }}{% endif %}{% else %}{{ t("tuning.preview_running", done=preview.rows|length, total=preview.total) }}{% endif %} {{ t("tuning.preview_changes_nothing") }}</p>
+{% if preview.error %}<p class="m-0">{{ ui.status("fail", preview.error) }}</p>{% endif %}
+<section class="panel"><div class="panel-body">
+  <ul class="rows" data-testid="counts">
+    {% for v in values %}
+    <li class="count" data-value="{{ v }}" data-before="{{ before.get(v, 0) }}" data-after="{{ after.get(v, 0) }}"><span class="row-title">{{ names[v] }} {{ before.get(v, 0) }} → {{ after.get(v, 0) }}</span></li>
+    {% else %}<li class="muted">{{ t("tuning.preview_none_yet") }}</li>{% endfor %}
+    {% for state, n, total in gone %}
+    <li class="gone" data-state="{{ state }}" data-gone="{{ n }}" data-total="{{ total }}"><span class="row-title">{% if state == "done" %}{{ t("tuning.preview_gone.done", n=n, total=total) }}{% else %}{{ t("tuning.preview_gone.dismissed", n=n, total=total) }}{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+</div></section>
+<section class="panel"><div class="panel-body">
+  <h2 class="section-title">{{ t("tuning.preview_changed") }}</h2>
+  <ul class="rows" data-testid="changed">
+    {% for r in preview.changed %}
+    <li class="changed" data-item="{{ r.item_id }}" data-before="{{ r.before or '' }}" data-after="{{ r.after or '' }}">
+      <div class="row-main"><span class="row-title"><a href="/items/{{ r.item_id }}">{{ r.title }}</a></span>
+      <span class="row-meta">{{ names.get(r.before, r.before) if r.before else t("tuning.no_value") }} → {{ names.get(r.after, r.after) if r.after else t("tuning.no_value") }}{% if r.reason %} · {{ r.reason }}{% endif %}</span></div>
+    </li>
+    {% else %}<li class="muted">{{ t("tuning.preview_no_changes") }}</li>{% endfor %}
+  </ul>
+</div></section>
+<div class="row">
+{% if not preview.done %}<form method="post" action="/areas/{{ scope.id }}/tuning/{{ workload }}/preview/{{ preview.id }}/cancel" class="inline"><button type="submit" class="btn">{{ t("common.cancel") }}</button></form>{% endif %}
+<a href="/areas/{{ scope.id }}/tuning#{{ workload }}" class="btn">{{ t("tuning.back") }}</a>
+</div>
+</div>
+{% endblock %}

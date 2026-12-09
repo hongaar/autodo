@@ -49,7 +49,8 @@ from autodo.core.mail.rules import (
 from autodo.core.objects import ObjectIntegrityError, ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import CREATE as TODO_CREATE
-from autodo.core.todos.rules import TodoRejected, check_title, parse_due
+from autodo.core.todos.rules import NOT_WANTED, TodoRejected, check_title, parse_due, stands
+from autodo.core.tuning import joined
 from autodo.ports.archive import Document
 from autodo.ports.assistant import Action, State
 from autodo.ports.mail import (
@@ -72,7 +73,8 @@ from autodo.ports.mail import (
     WriteAllowed,
 )
 from autodo.ports.scopes import Outcome, ScopeMissing
-from autodo.ports.todos import Todo
+from autodo.ports.todos import Todo, TodoState
+from autodo.tuning import Entry, Sorted
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -145,6 +147,7 @@ class MailView:
     """The todos that follow it up (MTR-010)."""
     documents: tuple[Document, ...] = ()
     """The documents filed from it (MTR-011)."""
+    scope_id: int | None = None
 
     @property
     def pending(self) -> list[Action]:
@@ -265,7 +268,7 @@ class MailService:
             raise ActionRefused(str(exc)) from None
         scopes = {s.id for s in self.instance.scopes.scopes()}
         if fields.scope_id not in scopes:
-            raise ActionRefused("choose the scope new mail goes to")
+            raise ActionRefused("choose the area new mail goes to")
         for other in self.connections():
             if other.name == fields.name and other.id != except_id:
                 raise ActionRefused(f"a mailbox named {fields.name} already exists")
@@ -817,6 +820,7 @@ class MailService:
             tuple(waiting),
             tuple(self.instance.todos.following(item_id)),
             tuple(self.instance.archive.documents_from(item_id)),
+            scope.id if scope else None,
         )
 
     def attachment(self, item_id: int, index: int) -> tuple[parse.Attachment, bytes]:
@@ -996,8 +1000,12 @@ class MailService:
                 session.save_triage(dataclasses.replace(found, state=DONE))
             return
         scope_id = self.instance.scopes.item(mail.item_id).scope_id
-        context = self.instance.scopes.context(scope_id, tr.MAIL_TRIAGE.context_tokens).text
-        data = {"mail": summary, "scope_context": context}
+        context = self.instance.scopes.context(
+            scope_id, tr.MAIL_TRIAGE.context_tokens, tr.MAIL_TRIAGE.name
+        ).text
+        data = self.instance.tuning.request(
+            tr.MAIL_TRIAGE.name, scope_id, {"mail": summary, "scope_context": context}
+        )
         gateway = self.instance.llm.gateway
         now = self._now()
         try:
@@ -1017,12 +1025,22 @@ class MailService:
             return
         category = outcome.output.get("category")
         confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
+        threshold = gateway.policy(tr.MAIL_TRIAGE).threshold_pm
         review: str | None = None
         if category not in tr.CATEGORIES:
             review = "invalid category"
-        elif confidence < gateway.policy(tr.MAIL_TRIAGE).threshold_pm:
+        elif confidence < threshold:
             review = "low confidence"
         chosen = None if review else str(category)
+        reason = str(outcome.output.get("reason", "")).strip() or None
+        answered: str | None = None
+        if chosen is not None:
+            # Below its value's bar, an answer gets the value's fallback (TUN-003, MTR-015).
+            settled = self.instance.tuning.settle(
+                tr.MAIL_TRIAGE.name, scope_id, chosen, confidence, threshold
+            )
+            chosen, answered = settled.value, settled.replaced
+            reason = settled.reason or reason
         found = dataclasses.replace(
             found,
             state=DONE,
@@ -1030,7 +1048,8 @@ class MailService:
             extract=DUE if chosen == tr.ACTION else None,
             file=DUE if chosen in (tr.FYI, tr.ACTION, tr.DOCUMENT) else None,
             confidence_pm=confidence,
-            reason=str(outcome.output.get("reason", "")).strip() or None,
+            reason=reason,
+            answered=answered,
             review=review,
             call_id=outcome.call_id,
             model=outcome.connection,
@@ -1160,10 +1179,10 @@ class MailService:
         scope_id = self.instance.scopes.item(mail.item_id).scope_id
         summary = self._summary(mail)
         if found.extract in (DUE, LATER):
-            found = dataclasses.replace(
-                found, extract=self._extract(mail, scope_id, summary, found)
-            )
+            extract = self._extract(mail, scope_id, summary, found)
             with self._session() as session:
+                # Re-read: extracting may have kept why the mail got no todo (MTR-010).
+                found = dataclasses.replace(session.triage(mail.item_id) or found, extract=extract)
                 session.save_triage(found)
         if found.file in (DUE, LATER):
             found = dataclasses.replace(found, file=self._file(mail, scope_id, summary, found))
@@ -1173,11 +1192,22 @@ class MailService:
     def _extract(
         self, mail: MailRecord, scope_id: int, summary: dict[str, Any], found: Triage
     ) -> str:
-        """Todos from an action mail; an unsure answer only proposes them (MTR-010)."""
+        """Todos from an action mail, as the area tunes them; an unsure answer only proposes
+        them (MTR-010, MTR-016)."""
+        tuning = self.instance.tuning
+        options = tuning.options(scope_id, tr.MAIL_EXTRACT_ACTIONS.name)
+        if options[tr.TODO_MODE] == tr.NEVER:
+            self._no_todo(mail.item_id, tr.TODOS_OFF)
+            return FINISHED
         context = self.instance.scopes.context(
-            scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens
+            scope_id, tr.MAIL_EXTRACT_ACTIONS.context_tokens, tr.MAIL_EXTRACT_ACTIONS.name
         ).text
-        data = {"mail": summary, "scope_context": context}
+        data = tuning.request(
+            tr.MAIL_EXTRACT_ACTIONS.name,
+            scope_id,
+            {"mail": summary, "scope_context": context},
+            options=options,
+        )
         gateway = self.instance.llm.gateway
         try:
             outcome = gateway.call(tr.MAIL_EXTRACT_ACTIONS.name, data, ACTOR, scope=scope_id)
@@ -1189,17 +1219,12 @@ class MailService:
             session.keep_input(outcome.call_id, tr.MAIL_EXTRACT_ACTIONS.name, data, self._now())
         confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
         unsure = confidence < gateway.policy(tr.MAIL_EXTRACT_ACTIONS).threshold_pm
-        why = str(outcome.output.get("reason", "")).strip() or f"the mail {mail.subject} needs it"
-        todos = outcome.output.get("todos")
-        listed: list[Any] = todos if isinstance(todos, list) else []  # pyright: ignore[reportUnknownVariableType]
-        for raw in listed[: tr.MAX_TODOS]:
-            if not isinstance(raw, dict):
-                continue
-            entry: dict[str, Any] = raw  # pyright: ignore[reportUnknownVariableType]
-            try:
-                title = check_title(str(entry.get("title") or ""))
-            except TodoRejected:
-                continue
+        given = str(outcome.output.get("reason", "")).strip()
+        why = given or f"the mail {mail.subject} needs it"
+        kept = todo_entries(outcome.output, options)
+        if not kept:
+            self._no_todo(mail.item_id, given or "the model found nothing to do")
+        for title, entry in kept:
             inputs: dict[str, Any] = {
                 "title": title,
                 "follows_up": mail.item_id,
@@ -1222,6 +1247,13 @@ class MailService:
                 propose=unsure,
             )
         return FINISHED
+
+    def _no_todo(self, item_id: int, why: str) -> None:
+        """Keep why an action mail got no todo, for its page (MTR-010, MTR-016)."""
+        with self._session() as session:
+            found = session.triage(item_id)
+            if found is not None:
+                session.save_triage(dataclasses.replace(found, no_todo=why))
 
     def _file(self, mail: MailRecord, scope_id: int, summary: dict[str, Any], found: Triage) -> str:
         """PDFs and photos of fyi, action and document mail; other files and the text of a
@@ -1412,6 +1444,15 @@ class MailService:
                 str(item_id),
             )
             action_ids = session.mail_action_ids(item_id)
+        self.instance.tuning.remember(
+            at.actor,
+            self.instance.scopes.item(item_id).scope_id,
+            tr.MAIL_TRIAGE.name,
+            item_id,
+            {"mail": self._summary(mail)},
+            category,
+        )
+        with self._session() as session:
             others = {w.create_action_id for w in session.waiting_actions() if w.item_id != item_id}
             session.delete_waiting_for_item(item_id)
         assistant = self.instance.assistant
@@ -1447,6 +1488,14 @@ class MailService:
         return count
 
     # ── the mailbox tools (MBX-002 to MBX-007) ──────────────────────────────
+    def sorter(self) -> MailSorter:
+        """How the tuning page sees triaged mail (TUN-007, MTR-015)."""
+        return MailSorter(self)
+
+    def todo_sorter(self) -> TodoSorter:
+        """How the tuning page sees action mail and its todos (TUN-015, MTR-016)."""
+        return TodoSorter(self)
+
     def module(self) -> Module:
         return Module("mail", DESCRIPTION, tools=tuple(self._tools()), workloads=WORKLOADS)
 
@@ -1756,3 +1805,136 @@ class MailService:
                 describe=self._describe,
             ),
         ]
+
+
+class MailSorter:
+    """Triaged mail for the tuning of ``mail.triage`` (TUN-007, TUN-008)."""
+
+    def __init__(self, mail: MailService) -> None:
+        self.mail = mail
+
+    def _sorted(self, item_id: int) -> Sorted | None:
+        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
+            record = session.get_mail(item_id)
+            found = session.triage(item_id)
+        if record is None or found is None:
+            return None
+        return Sorted(
+            item_id,
+            record.subject or "(no subject)",
+            found.category,
+            found.reason,
+            found.answered,
+        )
+
+    def sorted(self, item_id: int) -> Sorted | None:
+        return self._sorted(item_id)
+
+    def recent(self, scope_id: int, limit: int) -> list[Sorted]:
+        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
+            ids = session.triaged_recently(scope_id, limit)
+        return [s for s in (self._sorted(i) for i in ids) if s is not None]
+
+    def correct(self, by: str, item_id: int, value: str) -> None:
+        self.mail.set_category(by, item_id, value)
+
+    def request(self, item_id: int) -> tuple[int, dict[str, Any]] | None:
+        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
+            record = session.get_mail(item_id)
+        if record is None:
+            return None
+        scopes = self.mail.instance.scopes
+        scope_id = scopes.item(item_id).scope_id
+        context = scopes.context(scope_id, tr.MAIL_TRIAGE.context_tokens, tr.MAIL_TRIAGE.name).text
+        summary = self.mail._summary(record)  # pyright: ignore[reportPrivateUsage]
+        return scope_id, {"mail": summary, "scope_context": context}
+
+
+def todo_entries(
+    output: Mapping[str, Any], options: Mapping[str, str]
+) -> list[tuple[str, dict[str, Any]]]:
+    """The todos of an answer that are kept: valid titles, at most the area's maximum, in the
+    answer's order (MTR-016)."""
+    todos = output.get("todos")
+    listed: list[Any] = todos if isinstance(todos, list) else []  # pyright: ignore[reportUnknownVariableType]
+    try:
+        most = min(int(options.get(tr.TODO_MAX, tr.MAX_TODOS)), tr.MAX_TODOS)
+    except ValueError:
+        most = tr.MAX_TODOS
+    kept: list[tuple[str, dict[str, Any]]] = []
+    for raw in listed:
+        if len(kept) >= most:
+            break
+        if not isinstance(raw, dict):
+            continue
+        entry: dict[str, Any] = raw  # pyright: ignore[reportUnknownVariableType]
+        try:
+            kept.append((check_title(str(entry.get("title") or "")), entry))
+        except TodoRejected:
+            continue
+    return kept
+
+
+class TodoSorter:
+    """Action mail and the todos made from it, for the tuning of ``mail.extract_actions``
+    (TUN-015, TUN-016, MTR-016, MTR-017)."""
+
+    def __init__(self, mail: MailService) -> None:
+        self.mail = mail
+
+    def _todos(self, item_id: int) -> list[Todo]:
+        return [
+            t
+            for t in self.mail.instance.todos.following(item_id)
+            if t.source == tr.MAIL_EXTRACT_ACTIONS.name
+        ]
+
+    def sorted(self, item_id: int) -> Sorted | None:
+        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
+            record = session.get_mail(item_id)
+            found = session.triage(item_id)
+        if record is None or found is None:
+            return None
+        todos = sorted(self._todos(item_id), key=lambda t: t.item_id)
+        entries = tuple(Entry(t.title, t.state.value, stands(t)) for t in todos)
+        return Sorted(
+            item_id,
+            record.subject or "(no subject)",
+            joined([e.title for e in entries if e.stands]),
+            found.no_todo,
+            entries=entries,
+        )
+
+    def recent(self, scope_id: int, limit: int) -> list[Sorted]:
+        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
+            ids = session.triaged_recently(scope_id, limit, extracted=FINISHED)
+        return [s for s in (self.sorted(i) for i in ids) if s is not None]
+
+    def correct(self, by: str, item_id: int, value: str) -> None:
+        """``None needed``: dismiss the mail's open todos as not something to do, which stores
+        the example; with none open, store it directly (MTR-017)."""
+        del value
+        todos = self.mail.instance.todos
+        opened = [t for t in self._todos(item_id) if t.state is TodoState.OPEN]
+        for t in opened:
+            todos.set_state(by, t.item_id, TodoState.DISMISSED, NOT_WANTED)
+        if not opened:
+            self.mail.instance.tuning.relearn(f"user:{by}", tr.MAIL_EXTRACT_ACTIONS.name, item_id)
+
+    def request(self, item_id: int) -> tuple[int, dict[str, Any]] | None:
+        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
+            record = session.get_mail(item_id)
+        if record is None:
+            return None
+        scopes = self.mail.instance.scopes
+        scope_id = scopes.item(item_id).scope_id
+        workload = tr.MAIL_EXTRACT_ACTIONS
+        context = scopes.context(scope_id, workload.context_tokens, workload.name).text
+        summary = self.mail._summary(record)  # pyright: ignore[reportPrivateUsage]
+        return scope_id, {"mail": summary, "scope_context": context}
+
+    def asks(self, options: Mapping[str, str]) -> bool:
+        return options.get(tr.TODO_MODE) != tr.NEVER
+
+    def kept(self, output: Mapping[str, Any], options: Mapping[str, str]) -> list[str]:
+        return [title for title, _ in todo_entries(output, options)]

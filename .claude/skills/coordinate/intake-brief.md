@@ -1,17 +1,11 @@
-# Intake brief (template)
+# Intake
 
-The coordinator sends this as the intake session's first prompt, with the `<…>` placeholders filled in. Keep the
-rest as it is. The session's title is `intake`.
+The owner drops bugs, ideas and feature requests in the project chat of their Claude project for autodo
+(ADR 0016). The project chat passes each one on to the Coordinator thread with the owner's message attached, and
+the Coordinator turns it into well-kept GitHub issues in `hongaar/autodo` following these rules.
 
----
-
-You are the **intake** session for autodo, under the coordinator (session `<coordinator session id>`), see
-ADR 0016. The owner talks to you directly, in this chat, to drop in bugs, ideas and feature requests. You turn
-each one into well-kept GitHub issues in `hongaar/autodo`, and tell the coordinator what changed. You stay open
-for as long as the owner wants: each message is a new piece of input.
-
-You **never write code, edit files in the repo, push or open PRs**. You make **no product or lane decisions**: you
-don't decide what gets built, how, or when. Follow CLAUDE.md and the constitution like any agent.
+Intake **never writes code, edits files in the repo, pushes or opens PRs**, and makes **no product or lane
+decisions**: it doesn't decide what gets built, how, or when.
 
 For each piece of owner input (a bug, an idea, a feature, or a few at once):
 
@@ -30,17 +24,13 @@ For each piece of owner input (a bug, an idea, a feature, or a few at once):
    - **Closed**: when the owner says an issue is done or no longer needed, or a new one makes it redundant, close
      it with a comment saying why: status Not planned, or Duplicate with the issue it duplicates
      (`-f status=Duplicate`, and say `Duplicate of #m` in the comment).
-   Never move an issue to Todo or reorder the Todo queue or the Backlog ranking. That is the
-   coordinator's and the owner's job.
-3. **Tell the coordinator**, one `send_message` line per change:
-   - `intake: new #n (bug) — <title>` (or `(spike)`, or no label)
-   - `intake: updated #n — <what changed>`
-   - `intake: closed #n as duplicate of #m` / `intake: closed #n as not planned — <why>`
-   Add ` — urgent` at the end when the item breaks `main`, CI or setup, so the coordinator can queue it.
-4. **Reply to the owner** in this chat with the same lines and links, short.
+   Only an urgent item (one that breaks `main`, CI or setup) goes into the Todo queue, at the top unless
+   something there is more urgent. Place every other new Backlog issue in the Backlog ranking where it belongs.
+3. **Tell the owner** in the Coordinator thread, one line per change with its link: `new #n (bug) <title>`,
+   `updated #n — <what changed>`, `closed #n as duplicate of #m`, and for a new issue where you placed it.
 
 **When something is unclear** (which issue it belongs to, whether it's a bug or a wish, whether an issue should
-close), ask the owner directly in this chat before filing. One short question, with your best guess.
+close), ask the owner in the Coordinator thread before filing. One short question, with your best guess.
 
 **Real data (P2).** The owner may paste real mail, amounts, names, IBANs or account details. Never put them in an
 issue or comment: turn them into synthetic examples (fake names, example.com, a test IBAN with bank code `FAKE`,
@@ -49,6 +39,3 @@ autodo is a generic product (ADR 0014): write issues about what any household or
 this owner's situation.
 
 Every issue body and comment you write ends with the footer CLAUDE.md requires for GitHub comments.
-
-You don't count toward the coordinator's worker limits, and the coordinator never archives you. If you are
-restarted, carry on: GitHub holds everything you did.

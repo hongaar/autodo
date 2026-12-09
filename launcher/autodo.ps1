@@ -6,7 +6,7 @@
 # that carry its own label. https://autodo.now/install/#windows
 #
 #   autodo install [--channel stable|next] [--port N] [--lan] [--skip-signature-check]
-#   autodo status | logs [-f] | start | stop | open
+#   autodo status | logs [-f] | token | start | stop | open
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
 #
@@ -35,6 +35,8 @@ $LocalAppData = Get-Env 'LOCALAPPDATA' ([Environment]::GetFolderPath('LocalAppli
 $ConfigDir = Join-Path $AppData 'autodo'
 $Settings = Join-Path $ConfigDir "$Instance.env"
 $BinDir = Get-Env 'AUTODO_BIN_DIR' (Join-Path (Join-Path $LocalAppData 'autodo') 'bin')
+# Only the autodo.cmd shim is on PATH; this launcher lives one folder down (LCH-015, LCH-018).
+$LauncherDir = Join-Path $BinDir 'launcher'
 $HealthTimeout = Get-Env 'AUTODO_HEALTH_TIMEOUT' '180'
 $Tty = Get-Env 'AUTODO_TTY' ''
 $Label = 'now.autodo.launcher'
@@ -379,6 +381,15 @@ function Invoke-Status {
     if ($S.lan -eq '1') { Say "lan      published on all addresses (port $($S.port))" }
 }
 
+function Invoke-Token {
+    Read-Settings
+    $token = Get-Token
+    if (-not $token) {
+        Die 'no setup token in the log: autodo is probably set up already, so sign in instead. `autodo logs` shows the whole log.'
+    }
+    Say $token.Substring('setup token: '.Length)
+}
+
 function Invoke-Logs([string[]]$Options) {
     Read-Settings
     $follow = $false
@@ -577,9 +588,8 @@ function Invoke-Uninstall([string[]]$Options) {
     Remove-Item -LiteralPath $Settings -Force
     # The launcher goes too, unless another instance still uses it.
     if (-not (Get-ChildItem -LiteralPath $ConfigDir -Filter '*.env' -ErrorAction SilentlyContinue)) {
-        foreach ($file in @('autodo.ps1', 'autodo.cmd')) {
-            $path = Join-Path $BinDir $file
-            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+        foreach ($path in @((Join-Path $BinDir 'autodo.ps1'), (Join-Path $BinDir 'autodo.cmd'), $LauncherDir)) {
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
         }
         Remove-Item -LiteralPath $ConfigDir -Force -ErrorAction SilentlyContinue
     }
@@ -600,10 +610,15 @@ function Invoke-SelfUpdate {
     if (-not $want -or (Get-Sha256 $new) -ne $want.ToLowerInvariant()) {
         Die 'the downloaded launcher does not match its checksum; the current one is kept'
     }
-    New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
-    $staged = Join-Path $BinDir ".autodo.new.$PID.ps1"
+    New-Item -ItemType Directory -Force -Path $LauncherDir | Out-Null
+    $staged = Join-Path $LauncherDir ".autodo.new.$PID.ps1"
     Copy-Item -LiteralPath $new -Destination $staged -Force
-    Move-Item -LiteralPath $staged -Destination (Join-Path $BinDir 'autodo.ps1') -Force
+    Move-Item -LiteralPath $staged -Destination (Join-Path $LauncherDir 'autodo.ps1') -Force
+    $shim = "@goto #_undefined_# 2>NUL || powershell -NoProfile -ExecutionPolicy Bypass -File ""%~dp0launcher\autodo.ps1"" %*`r`n"
+    [IO.File]::WriteAllText((Join-Path $BinDir 'autodo.cmd'), $shim, (New-Object Text.ASCIIEncoding))
+    # An earlier installer put the launcher itself on PATH, where PowerShell runs it before the shim.
+    $old = Join-Path $BinDir 'autodo.ps1'
+    if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force }
     Say 'The autodo launcher is up to date.'
 }
 
@@ -623,6 +638,7 @@ switch -CaseSensitive ($command) {
     'install' { Invoke-Install $rest }
     'status' { Invoke-Status }
     'logs' { Invoke-Logs $rest }
+    'token' { Invoke-Token }
     'start' { Invoke-Start }
     'stop' { Invoke-Stop }
     'open' { Invoke-Open }

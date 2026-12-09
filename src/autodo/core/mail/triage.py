@@ -20,6 +20,7 @@ from autodo.core.llm.workloads import (
     Workload,
     confidence_schema,
 )
+from autodo.core.tuning import EXTRACTION, Choice, Option, Slider, Stop, Tunable, tunable_schema
 
 NOISE, FYI, ACTION, DOCUMENT = "noise", "fyi", "action", "document"
 CATEGORIES: tuple[str, ...] = (NOISE, FYI, ACTION, DOCUMENT)
@@ -51,34 +52,39 @@ MAIL_TRIAGE = Workload(
         "sign, decide or do something) or document (a record to keep: an invoice, contract, "
         "statement, policy or receipt). Use the scope's context. Give a one-line reason."
     ),
-    input_schema={
-        "type": "object",
-        "properties": {
-            "mail": {
-                "type": "object",
-                "properties": {
-                    "from": {"type": "string"},
-                    "to": {"type": "string"},
-                    "cc": {"type": "string"},
-                    "subject": {"type": "string"},
-                    "date": {"type": "string"},
-                    "attachments": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {"name": {"type": "string"}, "type": {"type": "string"}},
-                            "required": ["name", "type"],
+    input_schema=tunable_schema(
+        {
+            "type": "object",
+            "properties": {
+                "mail": {
+                    "type": "object",
+                    "properties": {
+                        "from": {"type": "string"},
+                        "to": {"type": "string"},
+                        "cc": {"type": "string"},
+                        "subject": {"type": "string"},
+                        "date": {"type": "string"},
+                        "attachments": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {"type": "string"},
+                                    "type": {"type": "string"},
+                                },
+                                "required": ["name", "type"],
+                            },
                         },
+                        "text": {"type": "string"},
                     },
-                    "text": {"type": "string"},
+                    "required": ["from", "to", "cc", "subject", "date", "attachments", "text"],
                 },
-                "required": ["from", "to", "cc", "subject", "date", "attachments", "text"],
+                "scope_context": {"type": "string"},
             },
-            "scope_context": {"type": "string"},
-        },
-        "required": ["mail", "scope_context"],
-        "additionalProperties": False,
-    },
+            "required": ["mail", "scope_context"],
+            "additionalProperties": False,
+        }
+    ),
     output_schema=confidence_schema(
         {"category": {"type": "string", "enum": list(CATEGORIES)}, "reason": {"type": "string"}},
         ["category", "reason"],
@@ -92,28 +98,81 @@ MAIL_TRIAGE = Workload(
     eval_fields=("category",),
     correction_fields=("category",),
     writes_for_people=True,
+    tuning=Tunable(
+        field="category",
+        names={NOISE: "Noise", FYI: "FYI", ACTION: "Action", DOCUMENT: "Document"},
+        sliders=(Slider(ACTION, Stop.BALANCED, FYI), Slider(NOISE, Stop.STRICT, FYI)),
+        example_fields=("mail.from", "mail.subject"),
+        sender_field="mail.from",
+    ),
 )
 
 MAX_TODOS = 3
+TODO_MODE, TODO_MAX = "todos", "max"
+CLEAR, EVERY, NEVER = "clear", "every", "never"
+TODOS_OFF = "todos from mail are off"
+"""Why a mail got no todo when ``Todos from mail`` is ``Never`` (MTR-016)."""
+
+TODO_CHOICES = (
+    Choice(
+        TODO_MODE,
+        "Todos from mail",
+        (
+            Option(
+                CLEAR,
+                "Only clear requests",
+                (
+                    "Make a todo only when the mail clearly asks the reader to reply, pay, sign, "
+                    "decide or do something. Automated reminders, announcements and things that "
+                    "happen by themselves, like a direct debit, need no todo: then return no "
+                    "todos.",
+                    "Maak alleen een taak als de mail de lezer duidelijk vraagt te antwoorden, "
+                    "betalen, tekenen, beslissen of iets te doen. Automatische herinneringen, "
+                    "aankondigingen en dingen die vanzelf gebeuren, zoals een incasso, hoeven geen "
+                    "taak: geef dan geen taken.",
+                ),
+            ),
+            Option(
+                EVERY,
+                "Every action mail",
+                (
+                    "Make at least one todo for this mail.",
+                    "Maak minstens één taak voor deze mail.",
+                ),
+            ),
+            Option(NEVER, "Never"),
+        ),
+        CLEAR,
+    ),
+    Choice(
+        TODO_MAX,
+        "At most per mail",
+        tuple(Option(str(n), str(n)) for n in range(1, MAX_TODOS + 1)),
+        "2",
+    ),
+)
+"""The choices of ``mail.extract_actions`` (MTR-016)."""
 
 MAIL_EXTRACT_ACTIONS = Workload(
     name="mail.extract_actions",
     description=(
-        "Turns an action mail into one to three todos, each with a due date when the mail "
+        "Turns an action mail into up to three todos, each with a due date when the mail "
         "implies one."
     ),
     instructions=(
-        "This mail needs someone to do something. List what must be done as one to three "
+        "This mail may need someone to do something. List what must be done as zero to three "
         "todos. Each todo has a short title that starts with a verb, and a due date "
         "(YYYY-MM-DD) only when the mail gives or clearly implies one, else an empty string. "
-        "Use the mail's date to resolve dates like 'within two weeks'. Give a one-line reason."
+        "Use the mail's date to resolve dates like 'within two weeks'. Follow the guidance and "
+        "the examples: they show what these people wanted from similar mail. Give a one-line "
+        "reason; with no todos, say why none is needed."
     ),
     input_schema=MAIL_TRIAGE.input_schema,
     output_schema=confidence_schema(
         {
             "todos": {
                 "type": "array",
-                "minItems": 1,
+                "minItems": 0,
                 "maxItems": MAX_TODOS,
                 "items": {
                     "type": "object",
@@ -134,6 +193,15 @@ MAIL_EXTRACT_ACTIONS = Workload(
     eval_fields=("todos",),
     correction_fields=("todos",),
     writes_for_people=True,
+    tuning=Tunable(
+        field="todos",
+        names={"todos": "Todos"},
+        sliders=(),
+        example_fields=("mail.from", "mail.subject"),
+        sender_field="mail.from",
+        kind=EXTRACTION,
+        choices=TODO_CHOICES,
+    ),
 )
 
 

@@ -5,8 +5,6 @@ MIN-008.b.
 
 from __future__ import annotations
 
-import threading
-import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -17,10 +15,10 @@ from autodo.adapters.mail.imap import ImapSource
 from autodo.adapters.web.app import create_web_app
 from autodo.adapters.web.server import build_server
 from autodo.instance import Instance
-from tests.e2e.conftest import _free_port  # pyright: ignore[reportPrivateUsage]
 from tests.fixtures.imap_server import ImapTestServer, running
 from tests.fixtures.instance import PASSWORD, claim
 from tests.fixtures.mail import PASS, USER, tls
+from tests.fixtures.ports import serving
 from tests.fixtures.synthetic.mail import message
 from tests.integration.web.conftest import Site, _site  # pyright: ignore[reportPrivateUsage]
 
@@ -51,27 +49,18 @@ def mail_live(tmp_path: Path) -> Iterator[tuple[str, Site, int]]:
         instance = Instance(claimed.state, claimed.clock, claimed.instance.options)
         site = _site(instance, claimed.clock, claimed.recovery_key)
         files = site.tls.files
-        port = _free_port()
         web = build_server(
             create_web_app(site.context()),
             "127.0.0.1",
-            port,
+            0,
             files.server_cert,
             files.server_key,
             quiet=True,
         )
-        thread = threading.Thread(target=web.run, daemon=True)
-        thread.start()
-        deadline = time.monotonic() + 10
-        while not web.started:
-            if time.monotonic() > deadline:
-                raise RuntimeError("the dashboard did not start")
-            time.sleep(0.02)
         try:
-            yield f"https://127.0.0.1:{port}", site, mail.item_id
+            with serving(web) as port:
+                yield f"https://127.0.0.1:{port}", site, mail.item_id
         finally:
-            web.should_exit = True
-            thread.join(timeout=10)
             instance.close()
 
 

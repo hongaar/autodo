@@ -1,6 +1,6 @@
 """Filing documents from mail: fields, idempotence, undo, contracts, pages (documents/archive).
 
-ARC-001.a, ARC-002.a/b, ARC-003.a/b/c, ARC-004.a, ARC-005.a/b, ARC-013.a/b, MIN-010.c.
+ARC-001.a, ARC-002.a/b, ARC-003.a/b/c/e, ARC-004.a, ARC-005.a/b, ARC-013.a/b/c, MIN-010.c.
 """
 
 from __future__ import annotations
@@ -150,6 +150,23 @@ def test_an_unsure_answer_files_without_fields(s: ArchiveSite) -> None:
     assert "data-review" in page
 
 
+@pytest.mark.spec("ARC-003.e")
+def test_amounts_use_the_currency_decimals(s: ArchiveSite) -> None:
+    yen = s.file("Yen", "yen.pdf", invoice_pdf(), {**INVOICE, "amount": "1500", "currency": "JPY"})
+    dinar = s.file(
+        "Dinar", "kwd.pdf", invoice_pdf(), {**INVOICE, "amount": "12.345", "currency": "KWD"}
+    )
+    assert (yen.amount_minor, yen.currency, yen.review) == (1500, "JPY", None)
+    assert (dinar.amount_minor, dinar.currency, dinar.review) == (12345, "KWD", None)
+    assert 'value="1500"' in s.client.get(f"/documents/{yen.item_id}").text
+    assert 'value="12.345"' in s.client.get(f"/documents/{dinar.item_id}").text
+    excess = s.file("Excess", "excess.pdf", invoice_pdf(), {**INVOICE, "amount": "1.234"})
+    unknown = s.file("Unknown", "xyz.pdf", invoice_pdf(), {**INVOICE, "currency": "XYZ"})
+    for found in (excess, unknown):
+        assert (found.doc_type, found.amount_minor, found.currency) == ("other", None, None)
+        assert found.review
+
+
 @pytest.mark.spec("ARC-003.c")
 def test_the_eval_set_covers_every_type(s: ArchiveSite) -> None:
     cases = packaged_eval_set("document.extract_fields")
@@ -186,6 +203,32 @@ def test_direction_and_vat_lines_from_the_answer(s: ArchiveSite) -> None:
     }
     (request,) = s.t.file_requests
     assert "Dutch BV, quarterly BTW" in request["scope_context"]
+
+
+@pytest.mark.spec("ARC-013.c")
+def test_vat_lines_use_the_document_currency_decimals(s: ArchiveSite) -> None:
+    yen_line = {"rate": "10%", "kind": "domestic", "net": "1100", "vat": "110"}
+    yen = s.file(
+        "Yen VAT",
+        "yen-vat.pdf",
+        invoice_pdf(),
+        {**SALE, "amount": "1210", "currency": "JPY", "vat_lines": [yen_line]},
+    )
+    excess_line = {"rate": "21%", "kind": "domestic", "net": "100.00", "vat": "21.005"}
+    excess = s.file(
+        "Excess VAT", "excess-vat.pdf", invoice_pdf(), {**SALE, "vat_lines": [excess_line]}
+    )
+    with s.t.instance.store.session() as session:
+        kept_yen = session.extracted_vat(yen.item_id)
+        kept_excess = session.extracted_vat(excess.item_id)
+    assert yen.amount_minor == 1210
+    assert kept_yen == {
+        "direction": "sales",
+        "lines": [{"rate_bp": 1000, "kind": "domestic", "net": 1100, "vat": 110}],
+    }
+    assert kept_excess is not None
+    assert "lines" not in kept_excess
+    assert "21.005" in kept_excess["error"]
 
 
 @pytest.mark.spec("ARC-013.b")

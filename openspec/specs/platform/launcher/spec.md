@@ -213,12 +213,12 @@ The option `--skip-signature-check` on `install` and `upgrade` SHALL skip the ch
 - **THEN** cosign SHALL not be called, each command SHALL print a warning that the signature check was skipped, both SHALL complete as in LCH-003.a and LCH-006.a, and the settings file SHALL not mention the option
 
 ### Requirement: LCH-015 Windows installer
-`install.ps1` SHALL run under Windows PowerShell 5.1 without administrator rights. It SHALL check that `wslc version` succeeds, download `autodo.ps1` and verify it against `SHA256SUMS`, install it with an `autodo.cmd` shim in `%LOCALAPPDATA%\autodo\bin`, add that folder to the user's `PATH` in user scope, and run `autodo install` with its arguments, which match those of `install.sh`. When a check fails it SHALL say which one and install nothing.
+`install.ps1` SHALL run under Windows PowerShell 5.1 without administrator rights, check that `wslc version` succeeds, download `autodo.ps1` and verify it against `SHA256SUMS`, install it in `%LOCALAPPDATA%\autodo\bin\launcher`, put an `autodo.cmd` shim that runs it with `-ExecutionPolicy Bypass` in `%LOCALAPPDATA%\autodo\bin`, add that folder to the user's `PATH`, and run `autodo install` with the arguments of `install.sh`. When a check fails it SHALL say which one and install nothing.
 
 #### Scenario: LCH-015.a Fresh install on Windows
 - **GIVEN** a fake `wslc` on `PATH` and a synthetic site folder with `autodo.ps1`, `SHA256SUMS` and `releases.json`
 - **WHEN** `install.ps1 --channel next` runs with that site as its source
-- **THEN** `%LOCALAPPDATA%\autodo\bin\autodo.ps1` SHALL be byte-identical to the site's `autodo.ps1`, `autodo.cmd` SHALL exist beside it, the output SHALL name that folder, and `autodo install --channel next` SHALL have run
+- **THEN** `%LOCALAPPDATA%\autodo\bin\launcher\autodo.ps1` SHALL be byte-identical to the site's `autodo.ps1`, `%LOCALAPPDATA%\autodo\bin` SHALL hold `autodo.cmd` and no `.ps1` file, the shim SHALL run `launcher\autodo.ps1` with `-ExecutionPolicy Bypass`, the output SHALL name that folder, and `autodo install --channel next` SHALL have run
 
 #### Scenario: LCH-015.b Checksum mismatch
 - **GIVEN** a site whose `SHA256SUMS` does not match its `autodo.ps1`
@@ -230,14 +230,19 @@ The option `--skip-signature-check` on `install` and `upgrade` SHALL skip the ch
 - **WHEN** `install.ps1` runs
 - **THEN** it SHALL exit non-zero, say that autodo on Windows needs WSL 3.0.5 or later with WSL containers (`wslc`) and link to `https://autodo.now/install/#windows`, and download nothing
 
+#### Scenario: LCH-015.d `Restricted` execution policy
+- **GIVEN** Windows with the execution policy at `Restricted`, a fake `wslc` and a synthetic site
+- **WHEN** `install.ps1` runs as a script block, as `irm https://autodo.now/install.ps1 | iex` does, and then `autodo status` is typed by name in a new PowerShell and in `cmd` with `%LOCALAPPDATA%\autodo\bin` on `PATH`
+- **THEN** the installer SHALL exit 0, and each `autodo status` SHALL exit 0 and show the installed version
+
 ### Requirement: LCH-016 The PowerShell twin behaves as the launcher
 `autodo.ps1` SHALL offer the same commands, options, output and exit codes as the POSIX launcher, and SHALL meet
-LCH-002 to LCH-014. It SHALL drive `wslc` with the differences in LCH-017. It SHALL use only features of
+LCH-002 to LCH-014 and LCH-020. It SHALL drive `wslc` with the differences in LCH-017. It SHALL use only features of
 Windows PowerShell 5.1.
 
 #### Scenario: LCH-016.a Every launcher scenario holds for the twin
 - **GIVEN** a fake `wslc` that behaves as `wslc` 3.0.5 does (LCH-017)
-- **WHEN** the contract tests for the scenarios of LCH-002 to LCH-014 run against `autodo.ps1`
+- **WHEN** the contract tests for the scenarios of LCH-002 to LCH-014 and LCH-020 run against `autodo.ps1`
 - **THEN** each SHALL pass with the expectations of LCH-017 in place of the POSIX runtime's
 
 ### Requirement: LCH-017 Driving `wslc`
@@ -254,8 +259,52 @@ The twin SHALL use `wslc` as its only runtime and record `runtime=wslc`. It SHAL
 - **THEN** every command SHALL succeed, no recorded call SHALL contain `{{`, and every call SHALL use one of `version`, `pull`, `inspect`, `rmi`, `volume create`, `volume inspect`, `volume ls`, `volume rm`, `run`, `start`, `stop`, `remove`, `logs` and `exec autodo-test autodo healthcheck`
 
 ### Requirement: LCH-018 Windows paths
-The twin SHALL keep its settings in `%APPDATA%\autodo\<instance>.env` with the keys of LCH-010, parsed and never run, and open the URL with the default browser.
+The twin SHALL keep its settings in `%APPDATA%\autodo\<instance>.env` with the keys of LCH-010, parsed and never run, and open the URL with the default browser. It SHALL live in `%LOCALAPPDATA%\autodo\bin\launcher\autodo.ps1` behind the `autodo.cmd` shim of LCH-015: `self-update` SHALL replace it there, write the shim and remove a leftover `%LOCALAPPDATA%\autodo\bin\autodo.ps1`, and `uninstall` SHALL remove the launcher, its folder and the shim.
 
 #### Scenario: LCH-018.a Windows paths
 - **WHEN** `autodo install` runs, then `autodo open`
 - **THEN** the run SHALL mount only `autodo-state:/state`, the settings SHALL be in `%APPDATA%\autodo\autodo.env` with no `backup` line, and `open` SHALL hand `https://localhost:8443/` to the default browser and print it
+
+#### Scenario: LCH-018.b Self-update and uninstall keep the shim layout
+- **GIVEN** an installed instance with a leftover `autodo.ps1` in `%LOCALAPPDATA%\autodo\bin` and a site serving a new `autodo.ps1` with a matching `SHA256SUMS`
+- **WHEN** `autodo self-update` runs, and then `autodo uninstall`
+- **THEN** after the self-update `%LOCALAPPDATA%\autodo\bin\launcher\autodo.ps1` SHALL be byte-identical to the site's, `autodo.cmd` SHALL run it, and `%LOCALAPPDATA%\autodo\bin` SHALL hold no `.ps1` file; after the uninstall neither `autodo.cmd` nor the `launcher` folder SHALL exist
+
+### Requirement: LCH-019 Running an installer again
+When the instance is already installed (its settings file exists), `install.sh` and `install.ps1` SHALL install the launcher as on a fresh install, remove what an earlier install left where it no longer belongs, say that autodo is already installed and name `autodo upgrade`, `autodo start` and `autodo status`, and exit 0 without running `autodo install`.
+
+#### Scenario: LCH-019.a `install.sh` again
+- **GIVEN** an installed instance
+- **WHEN** `sh install.sh --channel next` runs again
+- **THEN** it SHALL exit 0, `~/.local/bin/autodo` SHALL be byte-identical to the site's launcher, the output SHALL say autodo is already installed and name `autodo upgrade`, `autodo start` and `autodo status`, and the runtime SHALL record no `pull` and no `run`
+
+#### Scenario: LCH-019.b `install.ps1` again
+- **GIVEN** an instance installed by the twin and a leftover `autodo.ps1` in `%LOCALAPPDATA%\autodo\bin` from an earlier install
+- **WHEN** `install.ps1 --channel next` runs again
+- **THEN** it SHALL exit 0, `%LOCALAPPDATA%\autodo\bin\launcher\autodo.ps1` SHALL be byte-identical to the site's `autodo.ps1`, `%LOCALAPPDATA%\autodo\bin` SHALL hold no `.ps1` file, the output SHALL say autodo is already installed and name `autodo upgrade`, `autodo start` and `autodo status`, and `wslc` SHALL record no `pull` and no `run`
+
+### Requirement: LCH-020 Printing the setup token
+`autodo token` SHALL read the container log and print the setup token from its newest `setup token:` line, on a line of its own. When the log has no such line, it SHALL exit non-zero and say there is no setup token because autodo is probably set up already. It SHALL exit non-zero with "not installed, run `autodo install`" when there is no settings file, as the commands of LCH-004 do.
+
+#### Scenario: LCH-020.a Newest setup token
+- **GIVEN** an installed instance whose container log holds `setup token: OLD-TOKEN` and later `setup token: NEW-TOKEN`
+- **WHEN** `autodo token` runs
+- **THEN** it SHALL print `NEW-TOKEN` alone on a line, exit 0, and the runtime SHALL record `logs autodo`
+
+#### Scenario: LCH-020.b No setup token in the log
+- **GIVEN** an installed instance whose container log holds no `setup token:` line
+- **WHEN** `autodo token` runs
+- **THEN** it SHALL exit non-zero, print nothing on standard output, and say there is no setup token and autodo is probably set up already
+
+#### Scenario: LCH-020.c Not installed
+- **GIVEN** no settings file
+- **WHEN** `autodo token` runs
+- **THEN** it SHALL exit non-zero, say the instance is not installed and to run `autodo install`, and record no runtime call
+
+### Requirement: LCH-021 The Windows installer keeps the user's session
+Run as a script block in the user's PowerShell session, as `irm https://autodo.now/install.ps1 | iex` does, `install.ps1` SHALL never end that session, SHALL leave the session's settings as they were, and SHALL set `$LASTEXITCODE` to the exit code it gives when run as a script file.
+
+#### Scenario: LCH-021.a A script block leaves the session running
+- **GIVEN** a fake `wslc` and a synthetic site
+- **WHEN** `install.ps1` runs as a script block in a PowerShell session, once where it installs and once where `wslc` is missing, and the session then runs another command
+- **THEN** the other command SHALL run each time, `$LASTEXITCODE` SHALL be 0 after the install and 1 after the failure, and the session's `$ErrorActionPreference` SHALL be what it was before

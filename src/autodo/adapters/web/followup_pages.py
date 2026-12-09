@@ -15,6 +15,8 @@ from autodo.core.archive.fields import DOC_TYPES, FieldRejected, amount_text, si
 from autodo.core.assistant.tools import InvalidInput
 from autodo.core.ledger.money import to_text
 from autodo.core.reconciliation import Status
+from autodo.core.todos.rules import DISMISS_REASONS, NOT_WANTED
+from autodo.core.vat import CURRENCY as VAT_CURRENCY
 from autodo.core.vat import Kind as VatKind
 from autodo.core.vat import Line, parse_rate, rate_text
 from autodo.core.vat import money as vat_money
@@ -178,8 +180,30 @@ def routes(app: FastAPI, web: Web) -> None:
         except TodoRefused:
             raise StarletteHTTPException(404) from None
         return web.render(
-            request, "todo.html", code, viewer=who, v=view, doc_type_label=doc_type_label, **values
+            request,
+            "todo.html",
+            code,
+            viewer=who,
+            v=view,
+            doc_type_label=doc_type_label,
+            dismiss_reasons=list(DISMISS_REASONS),
+            **values,
         )
+
+    def fewer(item_id: int) -> str | None:
+        """``Make fewer todos like this``: the tuning of the workload that made a dismissed todo,
+        with the example of what it follows up in view (MTR-018)."""
+        found = instance.todos.todo(item_id)
+        if found.dismiss_reason != NOT_WANTED or found.source == "user":
+            return None
+        declared = instance.llm.registry.get(found.source)
+        if declared is None or declared.tuning is None:
+            return None
+        for followed in instance.todos.followed_items(item_id):
+            example = instance.tuning.example_of(found.source, followed)
+            if example is not None:
+                return f"/areas/{example.scope_id}/tuning?example={example.id}#example-{example.id}"
+        return f"/areas/{found.scope_id}/tuning#{found.source}"
 
     @app.get("/todos/{raw}")
     def todo(  # pyright: ignore[reportUnusedFunction]
@@ -212,17 +236,21 @@ def routes(app: FastAPI, web: Web) -> None:
         who: Annotated[Viewer, Depends(web.viewer)],
         raw: str,
         to: Annotated[str, Form()] = "",
+        reason: Annotated[str, Form()] = "",
     ) -> Response:
         item_id = number(raw)
         state = _STATES.get(to)
         if state is None:
             raise StarletteHTTPException(400)
         try:
-            instance.todos.set_state(who.user_name, item_id, state)
+            instance.todos.set_state(who.user_name, item_id, state, reason or None)
         except TodoRefused as exc:
             return todo_page(request, who, item_id, 400, message=sentence(str(exc)))
         words = {TodoState.DONE: text("todo.marked_done"), TodoState.OPEN: text("todo.reopened")}
-        return todo_page(request, who, item_id, notice=words.get(state, text("todo.dismissed")))
+        notice = words.get(state, text("todo.dismissed"))
+        if state is TodoState.DISMISSED:
+            return todo_page(request, who, item_id, notice=notice, fewer=fewer(item_id))
+        return todo_page(request, who, item_id, notice=notice)
 
     # ── documents (ARC-005, ARC-006, ARC-008, ARC-011, ARC-012) ─────────────
     def documents_page(
@@ -402,8 +430,10 @@ def routes(app: FastAPI, web: Web) -> None:
                     Line(
                         parse_rate(formats.read(str(form.get(f"rate_{n}") or ""))),
                         VatKind(str(form.get(f"kind_{n}") or VatKind.DOMESTIC.value)),
-                        signed_minor(net),
-                        signed_minor(formats.read(str(form.get(f"vat_{n}") or "")) or "0"),
+                        signed_minor(net, VAT_CURRENCY),
+                        signed_minor(
+                            formats.read(str(form.get(f"vat_{n}") or "")) or "0", VAT_CURRENCY
+                        ),
                     )
                 )
             instance.vat.edit(who.user_name, item_id, str(form.get("direction") or ""), lines)

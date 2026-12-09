@@ -31,6 +31,27 @@ class EvalCase:
 EvalSets = Callable[[str], list[EvalCase] | None]
 
 
+@dataclass(frozen=True, slots=True)
+class TuningCase:
+    """A case of a tuning eval set: what the generic instructions answer, and the household's
+    own label (MSC-009)."""
+
+    input: dict[str, Any]
+    expect: dict[str, Any]
+    generic: str
+
+
+def tuning_eval_set(workload: str) -> list[TuningCase] | None:
+    """The ordered tuning eval set shipped for ``workload``, if any (MSC-009)."""
+    path = resources.files(EVAL_PACKAGE) / "tuning" / f"{workload}.json"
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return [
+        TuningCase(dict(c["input"]), dict(c["expect"]), str(c["generic"])) for c in data["cases"]
+    ]
+
+
 def packaged_eval_set(workload: str) -> list[EvalCase] | None:
     """The eval set shipped in the image for ``workload``, if any."""
     path = resources.files(EVAL_PACKAGE) / f"{workload}.json"

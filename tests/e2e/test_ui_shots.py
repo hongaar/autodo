@@ -42,7 +42,7 @@ def test_screenshots(ui_live: tuple[str, Site, Ids], browser: Browser) -> None: 
         _listed("UI_SHOTS_SCHEMES", SCHEMES),
         _listed("UI_SHOTS_SIZES", SIZES),
     )
-    assert plan, "no page matches; names look like home, settings, scopes-1"
+    assert plan, "no page matches; names look like home, settings, areas-1"
     for size in dict.fromkeys(s.size for s in plan):
         for scheme in dict.fromkeys(s.scheme for s in plan if s.size == size):
             context = new_context(browser, color_scheme=scheme, viewport=VIEWPORTS[size])

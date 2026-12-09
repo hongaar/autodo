@@ -26,8 +26,8 @@ class FakeHealth:
 
 MIXED = (
     CheckResult("storage", Status.OK, "local_dir at /state/storage"),
-    CheckResult("disk-space", Status.WARN, "/state: 8.0 GiB free (5%)", "free space"),
-    CheckResult("cloud-storage", Status.FAIL, "no cloud storage is connected", "connect it"),
+    CheckResult("disk-space", Status.FAIL, "/state: 1.0 GiB free (1%)", "free space"),
+    CheckResult("cloud-storage", Status.WARN, "no cloud storage is connected", "connect it"),
 )
 
 
@@ -55,8 +55,8 @@ def test_health_page_lists_every_check(site: Site) -> None:
     ]
     assert [(name, status) for name, status, _ in rows] == [
         ("storage", "ok"),
-        ("disk-space", "warn"),
-        ("cloud-storage", "fail"),
+        ("disk-space", "fail"),
+        ("cloud-storage", "warn"),
     ]
     assert "free space" in rows[1][2].lower() and "connect it" in rows[2][2].lower()
     assert "Checks ran at 2026-12-01 09:00:00 UTC" in html

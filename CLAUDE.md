@@ -64,7 +64,7 @@ update, label and close them on their own; no need to ask first.
   Issue status and plain `#n` references between issues carry the structure. There are no parent/sub-issue links
   (owner's decision, 2026-12-07), so never create them, and there are no `step`, `backlog` or `ready` labels.
 - **Store** new work as issues, never as TODO comments or ad-hoc markdown. The owner's own bugs and ideas go
-  through the intake session (`intake`, ADR 0016), which files them:
+  through the project chat to the Coordinator thread (ADR 0016), which files them:
   - an idea or follow-up becomes an issue with status Backlog (no label). A worker adds the follow-ups it files
     to the bottom of the Todo queue unless told otherwise (see the worker brief). They don't jump the queue
   - an investigation gets the `spike` label. Its body says `Part of #n` for the issue that needs it, and that
@@ -116,11 +116,12 @@ update, label and close them on their own; no need to ask first.
   `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.
 
 ## Coordinator and workers (ADR 0016)
-Cloud work can run under a coordinator session (`/coordinate`) that starts worker sessions and relays the
-owner's answers. A separate intake session (`.claude/skills/coordinate/intake-brief.md`) turns the owner's bugs and
-ideas into issues and never writes code. A worker follows its brief (`.claude/skills/coordinate/worker-brief.md`) and "Running as a
-worker" in `/spec`: questions go to its PR with the `needs-owner` label, and only a comment starting
-`Owner approval, relayed by the coordinator:` counts as approval of a full-lane proposal.
+Agent work runs as threads of the owner's Claude project for autodo. The Coordinator thread (`/coordinate`)
+picks work from the Todo queue and has a worker thread started per issue. It also files the bugs and ideas the
+owner drops in the project chat (`.claude/skills/coordinate/intake-brief.md`), without writing code. A
+worker follows `.claude/skills/coordinate/worker-brief.md` and "Running as a worker" in `/spec`: it asks the owner
+in its own thread, records the answer on its PR, and applies a full-lane proposal only on the owner's own words
+there, recorded as `Owner approval, given in the project thread:`.
 
 ## Spec conventions (ADR 0001)
 - `### Requirement: ING-003 Re-import is idempotent`, then `#### Scenario: ING-003.a Same file dropped twice`

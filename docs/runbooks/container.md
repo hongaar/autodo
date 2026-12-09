@@ -14,8 +14,11 @@ irm https://autodo.now/install.ps1 | iex
 & ([scriptblock]::Create((irm https://autodo.now/install.ps1))) --channel next
 ```
 
-This installs `autodo.ps1` and an `autodo.cmd` shim to `%LOCALAPPDATA%\autodo\bin`, adds that folder to your user
-PATH and runs `autodo install` on `wslc`. Its commands and options are the ones below; its settings file is
+This installs an `autodo.cmd` shim to `%LOCALAPPDATA%\autodo\bin`, with the `autodo.ps1` launcher it runs one folder
+down in `bin\launcher`, adds that folder to your user PATH and runs `autodo install` on `wslc`. Only the shim is on
+PATH, because PowerShell would run a `.ps1` there before it and the default execution policy refuses that; the shim
+runs the launcher with `-ExecutionPolicy Bypass`, so `autodo` works in PowerShell and `cmd` alike. Running either
+installer again when autodo is already installed only updates the launcher, and exits 0. Its commands and options are the ones below; its settings file is
 `%APPDATA%\autodo\autodo.env`. `wslc` has no `unless-stopped`, so the container runs with `--restart always`;
 `autodo stop` still keeps it stopped.
 
@@ -38,6 +41,7 @@ cloud storage in the app ([cloud-storage.md](cloud-storage.md)). The launcher ke
 |---|---|
 | `autodo status` | version, channel, digest, state and health, URL (no network) |
 | `autodo logs [-f]`, `start`, `stop`, `open` | what they say |
+| `autodo token` | prints the setup token from the log again, until autodo is set up |
 | `autodo upgrade --check` | is there a newer version on my channel, and what's new |
 | `autodo upgrade` | pulls the new image, stops autodo, copies `autodo-state` to `autodo-state-pre-<old version>` (the two newest copies are kept), starts the new version and waits until it is healthy. If it isn't, it restores the copy and the old version on its own |
 | `autodo rollback` | back to the version before the last upgrade, with the state copied before it |

@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import Any
 
 from autodo.core.llm.costs import parse_money
+from autodo.core.tuning import Tunable
 from autodo.ports.llm import CLASS_ORDER, CLOUD_CLASSES, ModelClass
 
 
@@ -99,6 +100,8 @@ class Workload:
     """Its answer holds text people read, so it is told the instance language (LNG-003)."""
     embedding: bool = False
     """Its input is texts and its result one vector per text; no output schema (LLM-018)."""
+    tuning: Tunable | None = None
+    """How it can be tuned per area, if it sorts items (TUN-001)."""
 
 
 LANGUAGE_SENTENCES: dict[str, str] = {

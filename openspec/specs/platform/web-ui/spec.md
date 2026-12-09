@@ -32,11 +32,11 @@ SHALL take keyboard focus first. Login, recovery and setup pages SHALL use a cen
   page content
 
 ### Requirement: UIX-002 Few, plain destinations
-The sidebar SHALL list, in order: Home, `Waiting for you`, a `Your things` group (one entry per module enabled in any scope, then `People and things`), an `Areas` group with the top-level scopes, then `Assistant` and `Settings`. Every other page SHALL be reached through the Assistant page (UIX-015) or Settings, which groups its pages under `You`, `People`, `Connections`, `Safety` and `This computer`. Every existing URL SHALL keep working, and nested pages SHALL show a breadcrumb.
+The sidebar SHALL list, in order: Home, `Waiting for you`, a `Your things` group (one entry per module enabled in any scope, then `People and things`), an `Areas` group with the top-level scopes, then `Assistant` and `Settings`. Every other page SHALL be reached through the Assistant page (UIX-015) or Settings, which groups its pages under `You`, `People`, `Connections`, `Safety` and `This computer`. Other URLs SHALL keep working (UIX-019), and nested pages SHALL show a breadcrumb.
 
 #### Scenario: UIX-002.a Every page within two clicks
 - **WHEN** a logged-in user starts on the home page
-- **THEN** every page of the inventory SHALL be reachable in at most two clicks, except the page of one record (such as an AI model), which SHALL be one click from its list, and every URL that existed before this change SHALL answer with a page that shows the same settings, actions and information it showed before
+- **THEN** every page of the inventory SHALL be reachable in at most two clicks, except the page of one record (such as an AI model), which SHALL be one click from its list, and every URL that existed before this change, with `/scopes` read as `/areas`, SHALL answer with a page that shows the same settings, actions and information it showed before
 
 #### Scenario: UIX-002.b Settings are grouped
 - **WHEN** a user opens Settings
@@ -246,12 +246,17 @@ Until an AI model, a scope and cloud storage exist, Home SHALL show a `Getting s
 - **THEN** Home SHALL NOT show `Getting started`
 
 ### Requirement: UIX-015 The Assistant page
-An `Assistant` page SHALL say in plain words, with a picture that also has a text equivalent, how the assistant works: it reads the user's things, asks first or acts within what each area allows, and can be undone. It SHALL then show, in this order, `What it did`, `Sent to AI services`, `What it may do`, `What it knows` and `Which AI it uses`, each with one line on its current state where the data is already computed by the page it links to, and links to the pages of UIX-002.
+An `Assistant` page SHALL say in plain words, with a picture that also has a text equivalent, how the assistant works: it reads the user's things, asks first or acts within what each area allows, and can be undone. It SHALL then show, in this order, `What it did`, `Sent to AI services`, `What it may do`, `What it knows`, `Which AI it uses` and `Conversations`, each with one line on its current state where the data is already computed by the page it links to, and links to the pages of UIX-002.
 
 #### Scenario: UIX-015.a The logs come first
 - **GIVEN** the top-level scopes `Household` and `Example BV`
 - **WHEN** a user opens the Assistant page
-- **THEN** the first two sections SHALL link to What the assistant did and Sent to AI services, `What it may do` SHALL link to the settings of `Household` and of `Example BV`, to Every kind of action and to How it earns trust, `What it knows` SHALL link to What it knows of both areas and to Kinds of facts and links, and `Which AI it uses` SHALL link to Privacy and cost, AI models and How well each model does
+- **THEN** the first two sections SHALL link to What the assistant did and Sent to AI services, `What it may do` SHALL link to the settings of `Household` and of `Example BV`, to Every kind of action and to How it earns trust, `What it knows` SHALL link to What it knows of both areas and to Kinds of facts and links, `Which AI it uses` SHALL link to Privacy and cost, AI models and How well each model does, and `Conversations` SHALL come last
+
+#### Scenario: UIX-015.b Conversations from the Assistant page
+- **GIVEN** a user with one conversation
+- **WHEN** the user opens the Assistant page
+- **THEN** its last section `Conversations` SHALL say the user has 1 conversation and link to the Conversations page, and the sidebar SHALL still have no entry `Conversations` (UIX-002.c)
 
 ### Requirement: UIX-016 Defaults summarised, changes shown
 A group of settings at its defaults SHALL be summarised in one plain sentence of what happens, with its controls one click away. A setting that differs from its default SHALL be visible without expanding anything, say it was changed here and offer the default again. On an area's settings, acting tools SHALL be grouped by feature, each group's summary SHALL count the actions per level, and every tool that can't be undone SHALL be visible, saying it always asks first.
@@ -288,4 +293,27 @@ A page that shows the effect of a setting kept elsewhere SHALL link to that sett
 #### Scenario: UIX-018.b Irreversible proposals say so
 - **GIVEN** a proposal of the `external_irreversible` test tool and a proposal of `example.tag`
 - **WHEN** a user opens Home and Waiting for you
-- **THEN** on both pages the first proposal SHALL say `Can't be undone` before its Approve button, and the second SHALL NOT
+- **THEN** on both pages the first proposal SHALL say `Can't be undone` and the second SHALL NOT, and on Waiting for you the first SHALL say it before its Approve button
+
+### Requirement: UIX-019 Areas live under /areas
+An area's pages SHALL be under `/areas`, the name users see for a scope. The former `/scopes` URLs SHALL NOT answer and SHALL NOT redirect, and no page SHALL link to them.
+
+#### Scenario: UIX-019.a From the sidebar to an area's settings
+- **GIVEN** a top-level scope `Household`
+- **WHEN** a user follows `Household` in the sidebar, then its Settings tab
+- **THEN** the browser SHALL show `/areas/<id>` and then `/areas/<id>/settings`, no page of the inventory SHALL link to a URL starting with `/scopes`, and `/scopes` and `/scopes/<id>` SHALL answer 404
+
+### Requirement: UIX-020 A scope is always an area
+Every text the web UI can show, in every language (page text, status and error messages, form errors), SHALL call a scope an area and SHALL NOT use the word scope. Search keywords that are never shown, and the context preview's verbatim copy of what the assistant is told, are exempt.
+
+#### Scenario: UIX-020.a No text says scope
+- **WHEN** the test suite lists every English and Dutch text of the web UI and opens every page of the inventory
+- **THEN** no text other than search keywords SHALL contain the word `scope` or `scopes`, and no page's visible text outside the context preview's verbatim copy SHALL contain it
+
+### Requirement: UIX-021 Irreversible proposals are reviewed from Home
+Home SHALL NOT show Approve or Reject for a proposal whose effect cannot be undone. It SHALL say `Can't be undone` and offer `Review`, which opens the proposal's own page, where the user decides with its details in view. Proposals that can be undone keep Approve and Reject on Home.
+
+#### Scenario: UIX-021.a Review instead of Approve
+- **GIVEN** a proposal of the `external_irreversible` test tool and a proposal of `example.tag`
+- **WHEN** a user opens Home
+- **THEN** the first proposal SHALL have no Approve or Reject but a `Review` link to its own page, which has Approve, and the second SHALL have Approve and Reject

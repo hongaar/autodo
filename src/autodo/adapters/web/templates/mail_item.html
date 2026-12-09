@@ -19,6 +19,7 @@
   {% if message %}<p class="error field-error m-0" role="alert">{{ message }}</p>{% endif %}
   {% if tr and tr.category %}
   <p class="m-0"><span class="chip" data-category="{{ tr.category }}">{{ category_label(tr.category) }}</span>{% if tr.review %} <span class="chip" data-review>{{ t("mail.needs_review") }}</span>{% endif %} {{ tr.reason or "" }}</p>
+  {% if tr.answered %}<p class="m-0" data-answered="{{ tr.answered }}">{{ t("tuning.model_answered", value=category_label(tr.answered)) }}</p>{% endif %}
   {% if tr.model %}<p class="hint m-0">{{ t("mail_item.sorted_by", model=tr.model) }}{% if tr.confidence_pm is not none %}{{ t("mail_item.confidence", value=number("%.2f"|format(tr.confidence_pm / 1000))) }}{% endif %}.</p>{% endif %}
   {% elif tr and tr.review %}
   <p class="m-0"><span class="chip" data-review>{{ t("mail.needs_review") }}</span> {{ tr.review }}</p>
@@ -31,6 +32,9 @@
     <label class="field-x"><span class="label-text">{{ t("mail.category") }}</span><select name="category" class="select w-48">{% for c in categories %}<option value="{{ c }}"{% if tr and tr.category == c %} selected{% endif %}>{{ category_label(c) }}</option>{% endfor %}</select></label>
     <button type="submit" class="btn btn-sm">{{ t("mail_item.set_category") }}</button>
   </form>
+  {% if tr and tr.no_todo %}<p class="m-0" data-no-todo>{{ t("mail_item.no_todo", reason=tr.no_todo) }}</p>{% endif %}
+  {% if v.scope_id %}<p class="row m-0"><a href="/areas/{{ v.scope_id }}/tuning#mail.triage" data-testid="tuning-link">{{ ui.icon("funnel") }}{{ t("tuning.mail_link") }}</a>
+    <a href="/areas/{{ v.scope_id }}/tuning#mail.extract_actions" data-testid="todo-tuning-link">{{ ui.icon("funnel") }}{{ t("tuning.todo_link") }}</a></p>{% endif %}
   {% if v.pending %}
   <h3 class="label-text m-0">{{ t("mail_item.waiting") }}</h3>
   <ul class="rows proposals">

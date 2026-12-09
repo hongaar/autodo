@@ -36,7 +36,7 @@ A user SHALL be able to remove a scope that has no child scopes and no items. Re
 #### Scenario: SCP-002.a A scope in use is not removed
 - **GIVEN** the scope `Household` with one child scope and three memory facts
 - **WHEN** a user removes `Household`
-- **THEN** the page SHALL say it has 1 child scope and 3 items, and `Household` SHALL remain
+- **THEN** the page SHALL say it has 1 area inside it and 3 items (UIX-020), and `Household` SHALL remain
 
 #### Scenario: SCP-002.b An empty scope is removed
 - **GIVEN** the scope `Garden` without children or items

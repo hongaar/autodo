@@ -362,6 +362,8 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Vindt namen, adressen en bedragen, zodat ze verborgen zijn voordat er iets naar cloud-AI "
         "gaat.",
     ),
+    "glossary.term.scope": ("area", "gebied"),
+    "glossary.term.scopes": ("areas", "gebieden"),
     "glossary.workload.scope.assign.label": (
         "Put new items in the right area",
         "Nieuwe items in het juiste gebied zetten",
@@ -1135,6 +1137,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "ui.advanced": ("Advanced", "Geavanceerd"),
     "ui.changed": ("{n} changed", "{n} gewijzigd"),
     "ui.technical_details": ("Technical details", "Technische details"),
+    "ui.full_message": ("Show the full message", "Toon het hele bericht"),
     "ui.brand": ("autodo", "autodo"),
     "ui.please_fix.one": ("Please fix this:", "Los dit op:"),
     "ui.please_fix.other": ("Please fix these {n} things:", "Los deze {n} dingen op:"),
@@ -1230,6 +1233,147 @@ TEXTS: dict[str, tuple[str, str]] = {
     # ── _scope_tabs.html ──
     "scope_tabs.label": ("In this area", "In dit gebied"),
     "scope_tabs.overview": ("Overview", "Overzicht"),
+    # ── tuning.html, tuning_preview.html (TUN) ──
+    "tuning.tab": ("How it sorts", "Hoe het sorteert"),
+    "tuning.title": ("How it sorts in {name}", "Hoe het sorteert in {name}"),
+    "tuning.intro": (
+        "How sure the assistant must be before it sorts something a certain way, what it learned "
+        "from your corrections, and what a change would do before you save it.",
+        "Hoe zeker de assistent moet zijn voordat hij iets op een bepaalde manier sorteert, wat hij "
+        "leerde van je correcties, en wat een wijziging zou doen voordat je die opslaat.",
+    ),
+    "tuning.at_defaults": (
+        "Uses the default settings.",
+        "Gebruikt de standaardinstellingen.",
+    ),
+    "tuning.change": ("Change how it sorts", "Wijzigen hoe het sorteert"),
+    "tuning.how_sure": ("How sure before {value}", "Hoe zeker voor {value}"),
+    "tuning.stop.eager": ("Eager", "Gretig"),
+    "tuning.stop.balanced": ("Balanced", "Gebalanceerd"),
+    "tuning.stop.strict": ("Strict", "Streng"),
+    "tuning.stop_hint.eager": (
+        "{value} whenever it may apply.",
+        "{value} zodra het van toepassing kan zijn.",
+    ),
+    "tuning.stop_hint.balanced": (
+        "{value} only when it clearly applies; otherwise {fallback}.",
+        "{value} alleen als het duidelijk van toepassing is; anders {fallback}.",
+    ),
+    "tuning.stop_hint.strict": (
+        "{value} only when it is sure; otherwise {fallback}.",
+        "{value} alleen als het zeker is; anders {fallback}.",
+    ),
+    "tuning.origin_default": ("default", "standaard"),
+    "tuning.origin_here": ("set here", "hier ingesteld"),
+    "tuning.origin_from": ("from {name}", "van {name}"),
+    "tuning.use_inherited": (
+        "Use the inherited setting for {value}",
+        "De overgenomen instelling gebruiken voor {value}",
+    ),
+    "tuning.saving_hint": (
+        "Saving changes only what comes in from now on.",
+        "Opslaan verandert alleen wat vanaf nu binnenkomt.",
+    ),
+    "tuning.preview": ("Preview", "Voorbeeld"),
+    "tuning.preview_over": ("Try it on the last", "Proberen op de laatste"),
+    "tuning.items.one": ("{n} item", "{n} item"),
+    "tuning.items.other": ("{n} items", "{n} items"),
+    "tuning.preview_title": ("Preview", "Voorbeeld"),
+    "tuning.preview_heading": ("Preview: {label}", "Voorbeeld: {label}"),
+    "tuning.preview_calls.one": ("This makes {n} call.", "Dit doet {n} aanvraag."),
+    "tuning.preview_calls.other": (
+        "This makes {n} calls, one per item.",
+        "Dit doet {n} aanvragen, één per item.",
+    ),
+    "tuning.preview_cloud": (
+        "They may go to a cloud model.",
+        "Ze kunnen naar een cloudmodel gaan.",
+    ),
+    "tuning.preview_local": (
+        "They stay on this computer.",
+        "Ze blijven op deze computer.",
+    ),
+    "tuning.preview_start": ("Run the preview", "Voorbeeld uitvoeren"),
+    "tuning.preview_running": (
+        "Running: {done} of {total} done.",
+        "Bezig: {done} van {total} klaar.",
+    ),
+    "tuning.preview_done": ("Done.", "Klaar."),
+    "tuning.preview_cancelled": ("Cancelled.", "Geannuleerd."),
+    "tuning.preview_changes_nothing": (
+        "A preview changes nothing and teaches the assistant nothing.",
+        "Een voorbeeld verandert niets en leert de assistent niets.",
+    ),
+    "tuning.preview_none_yet": ("No results yet.", "Nog geen resultaten."),
+    "tuning.preview_changed": ("What would change", "Wat zou veranderen"),
+    "tuning.preview_no_changes": ("Nothing would change.", "Er zou niets veranderen."),
+    "tuning.no_value": ("needs review", "nakijken"),
+    "tuning.back": ("Back to how it sorts", "Terug naar hoe het sorteert"),
+    "tuning.lines": ("Guidance", "Richtlijnen"),
+    "tuning.lines_intro": (
+        "Plain lines only this task reads, for example “Parcel updates are noise”.",
+        "Gewone zinnen die alleen deze taak leest, bijvoorbeeld “Pakketberichten zijn ruis”.",
+    ),
+    "tuning.no_lines": ("No guidance yet.", "Nog geen richtlijnen."),
+    "tuning.new_line": ("New line", "Nieuwe regel"),
+    "tuning.label_title": ("Recent items", "Recente items"),
+    "tuning.label_intro": (
+        "What it did with the latest items. Say it was right, or choose what it should have been.",
+        "Wat het met de laatste items deed. Zeg dat het klopte, of kies wat het had moeten zijn.",
+    ),
+    "tuning.model_answered": ("the model said {value}", "het model zei {value}"),
+    "tuning.right": ("Right", "Klopt"),
+    "tuning.other_value": ("What it should have been", "Wat het had moeten zijn"),
+    "tuning.change_to": ("Change", "Wijzigen"),
+    "tuning.nothing_sorted": ("Nothing sorted yet.", "Nog niets gesorteerd."),
+    "tuning.examples": ("What it learned", "Wat het leerde"),
+    "tuning.examples_intro": (
+        "Your corrections and approvals. Up to 8 of them go with each new item.",
+        "Je correcties en goedkeuringen. Er gaan er tot 8 mee met elk nieuw item.",
+    ),
+    "tuning.the_item": ("the item", "het item"),
+    "tuning.forget": ("Forget", "Vergeten"),
+    "tuning.no_examples": ("Nothing learned yet.", "Nog niets geleerd."),
+    "tuning.empty_title": ("Nothing to tune yet", "Nog niets af te stellen"),
+    "tuning.empty_text": (
+        "Once a feature that sorts things is on, you can tune it here.",
+        "Zodra een functie die dingen sorteert aan staat, kun je die hier afstellen.",
+    ),
+    "tuning.mail_link": ("How mail is sorted", "Hoe mail wordt gesorteerd"),
+    "tuning.mail_sorted_in": (
+        "Sorting mail in {area}",
+        "Mail sorteren in {area}",
+    ),
+    "tuning.for_workload": ("for {label}", "voor {label}"),
+    "tuning.value.mail.triage.noise": ("Noise", "Ruis"),
+    "tuning.value.mail.triage.fyi": ("FYI", "Ter info"),
+    "tuning.value.mail.triage.action": ("Action", "Actie"),
+    "tuning.value.mail.triage.document": ("Document", "Document"),
+    "tuning.value.mail.extract_actions.todos": ("Todos", "Taken"),
+    "tuning.section.mail.extract_actions": (
+        "How todos are made from mail",
+        "Hoe taken uit mail worden gemaakt",
+    ),
+    "tuning.todo_link": ("How todos are made from mail", "Hoe taken uit mail worden gemaakt"),
+    "tuning.choice.mail.extract_actions.todos": ("Todos from mail", "Taken uit mail"),
+    "tuning.choice.mail.extract_actions.max": ("At most per mail", "Hoogstens per mail"),
+    "tuning.option.todos.clear": ("Only clear requests", "Alleen duidelijke verzoeken"),
+    "tuning.option.todos.every": ("Every action mail", "Elke actiemail"),
+    "tuning.option.todos.never": ("Never", "Nooit"),
+    "tuning.use_inherited_choice": (
+        "Use the inherited setting for {name}",
+        "De overgenomen instelling gebruiken voor {name}",
+    ),
+    "tuning.none": ("None", "Geen"),
+    "tuning.none_needed": ("None needed", "Niet nodig"),
+    "tuning.preview_gone.dismissed": (
+        "{n} of {total} dismissed would no longer be made",
+        "{n} van {total} genegeerde zouden niet meer worden gemaakt",
+    ),
+    "tuning.preview_gone.done": (
+        "{n} of {total} done would no longer be made",
+        "{n} van {total} afgeronde zouden niet meer worden gemaakt",
+    ),
     # ── presets.py ──
     "presets.ollama.title": ("Ollama on this computer", "Ollama op deze computer"),
     "presets.ollama.description": (
@@ -1381,8 +1525,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     "setup.heading": ("Set up autodo", "autodo installeren"),
     "setup.token": ("Setup token", "Setuptoken"),
     "setup.no_users": (
-        "This instance has no users yet. Enter the setup token from the container log ({command}) and choose the first user's name and password.",
-        "Deze instantie heeft nog geen gebruikers. Voer het setuptoken uit het containerlog in ({command}) en kies de naam en het wachtwoord van de eerste gebruiker.",
+        "This instance has no users yet. Enter the setup token and choose the first user's name and password. To print the token, run {command}, or look in the container log with {alternative} and the container's name if you run the container yourself.",
+        "Deze instantie heeft nog geen gebruikers. Voer het setuptoken in en kies de naam en het wachtwoord van de eerste gebruiker. Het token zie je met {command}, of in het containerlog met {alternative} en de naam van de container als je die zelf draait.",
     ),
     "setup.create_user": ("Create user", "Gebruiker maken"),
     "setup.trust_link": ("Trust this instance", "Deze instantie vertrouwen"),
@@ -1391,8 +1535,8 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Je browser waarschuwt voor het certificaat tot je de certificaatautoriteit van deze instantie vertrouwt: zie {link}.",
     ),
     "setup_token.intro": (
-        "Enter the setup token from the container log ({command}).",
-        "Voer het setuptoken uit het containerlog in ({command}).",
+        "Enter the setup token. To print it, run {command}, or look in the container log with {alternative} and the container's name if you run the container yourself.",
+        "Voer het setuptoken in. Het token zie je met {command}, of in het containerlog met {alternative} en de naam van de container als je die zelf draait.",
     ),
     # ── setup_user.html ──
     "setup_user.title": ("Set up: first user", "Installeren: eerste gebruiker"),
@@ -1837,6 +1981,10 @@ TEXTS: dict[str, tuple[str, str]] = {
     "health.due_on_demand": ("when there is something to do", "zodra er iets te doen is"),
     "health.due_asap": ("as soon as possible", "zo snel mogelijk"),
     "health.run_now": ("Run now", "Nu uitvoeren"),
+    "health.same_reason": (
+        "Failed for the same reason as {job}.",
+        "Mislukt om dezelfde reden als {job}.",
+    ),
     "health.mailboxes": ("Mailboxes", "Mailboxen"),
     "health.behind": ("Behind", "Achter"),
     "health.mail_meta.one": (
@@ -2305,6 +2453,12 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Where it may run, what is hidden, the spending limit",
         "Waar hij mag draaien, wat verborgen wordt, de bestedingslimiet",
     ),
+    "assistant.talk_state.one": ("{n} conversation", "{n} gesprek"),
+    "assistant.talk_state.other": ("{n} conversations", "{n} gesprekken"),
+    "assistant.talk_meta": (
+        "What you asked, per area, with search",
+        "Wat je vroeg, per gebied, met zoeken",
+    ),
     "assistant.models_row": ("AI models", "AI-modellen"),
     "assistant.models_none": ("None yet", "Nog geen"),
     # ── action.html ──
@@ -2418,7 +2572,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "antwoorden; er wordt niets bewaard tot je het opslaat.",
     ),
     "interview.skip": ("Skip this", "Overslaan"),
-    "interview.purpose": ("What is this scope for?", "Waar is dit gebied voor?"),
+    "interview.purpose": ("What is this area for?", "Waar is dit gebied voor?"),
     "interview.form": (
         "What is its legal or household form (for example a Dutch BV, a household)?",
         "Wat is de rechts- of huishoudvorm (bijvoorbeeld een bv, een huishouden)?",
@@ -2804,7 +2958,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "scope.remove_button": ("Remove this area", "Dit gebied verwijderen"),
     "scope.remove_title": ("Remove the area {name}?", "Het gebied {name} verwijderen?"),
     "scope.remove_body_form": (
-        "Only an empty scope can be removed: move or delete what is in it first.",
+        "Only an empty area can be removed: move or delete what is in it first.",
         "Alleen een leeg gebied kan weg: verplaats of verwijder eerst wat erin zit.",
     ),
     "scope.remove_ok": ("Remove area", "Gebied verwijderen"),
@@ -3007,11 +3161,16 @@ TEXTS: dict[str, tuple[str, str]] = {
     "home.attention": ("Needs attention", "Aandacht nodig"),
     "home.health_failing": ("A system check is failing.", "Een systeemcontrole mislukt."),
     "home.see_status": ("See System status", "Naar Systeemstatus"),
+    "home.same_reason": (
+        "{jobs} failed for the same reason.",
+        "{jobs} mislukte om dezelfde reden.",
+    ),
     "home.nothing_waiting": ("Nothing is waiting for you", "Er wacht niets op jou"),
     "home.waiting": ("Waiting for you", "Wacht op jou"),
     "home.proposals.one": ("{scope}: {n} proposal", "{scope}: {n} voorstel"),
     "home.proposals.other": ("{scope}: {n} proposals", "{scope}: {n} voorstellen"),
     "home.all_waiting": ("All {n} in Waiting for you", "Alle {n} in Wacht op jou"),
+    "home.review": ("Review", "Bekijken"),
     "home.answer_label": ("Answer", "Antwoord"),
     "home.answer_button": ("Answer", "Antwoorden"),
     "home.dismiss": ("Dismiss", "Negeren"),
@@ -3057,8 +3216,6 @@ TEXTS: dict[str, tuple[str, str]] = {
         "{n} verzoeken voor “{workload}” moesten de afgelopen 7 dagen wachten: {reason}.",
     ),
     "home.privacy_cost": ("Privacy and cost", "Privacy en kosten"),
-    "home.job_failed": ("{job} failed: {message}.", "{job} mislukt: {message}."),
-    "home.system_status": ("System status", "Systeemstatus"),
     # ── exchange_rates.html ──
     "exchange_rates.title": ("Exchange rates", "Wisselkoersen"),
     "exchange_rates.intro": (
@@ -3535,6 +3692,13 @@ TEXTS: dict[str, tuple[str, str]] = {
     "todo.notes": ("Notes", "Notities"),
     "todo.mark_done": ("Mark done", "Markeren als gedaan"),
     "todo.dismiss": ("Dismiss", "Negeren"),
+    "todo.dismiss_why": ("Why (optional)", "Waarom (optioneel)"),
+    "todo.dismiss_reason.none": ("No reason", "Geen reden"),
+    "todo.dismiss_reason.not_wanted": ("Not something to do", "Niets om te doen"),
+    "todo.dismiss_reason.handled": ("Already handled", "Al geregeld"),
+    "todo.dismiss_reason.duplicate": ("Duplicate", "Dubbel"),
+    "todo.dismiss_reason.wrong": ("Wrong details", "Verkeerde gegevens"),
+    "todo.fewer_like_this": ("Make fewer todos like this", "Minder taken zoals deze maken"),
     "todo.reopen": ("Reopen", "Heropenen"),
     "todo.follows_up": ("Follows up", "Volgt op"),
     "todo.no_subject": ("(no subject)", "(geen onderwerp)"),
@@ -3684,6 +3848,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Not sorted yet. It will be sorted by the next mail check.",
         "Nog niet gesorteerd. Dat gebeurt bij de volgende mailcontrole.",
     ),
+    "mail_item.no_todo": ("No todo: {reason}", "Geen taak: {reason}"),
     "mail_item.inbox_only": (
         "Only mail in the inbox is sorted.",
         "Alleen mail in de inbox wordt gesorteerd.",
@@ -3776,8 +3941,38 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Bestanden die je in {folder} zet, gaan naar de bestandeninbox: autodo archiveert ze bij je documenten, of importeert ze in het grootboek als het bankafschriften zijn.",
     ),
     # ── refusals: inbox.py ──
+    "msg.tuning.not_tunable": ("{workload} can't be tuned", "{workload} kan niet worden afgesteld"),
+    "msg.tuning.no_slider": ("{value} has no slider", "{value} heeft geen schuif"),
+    "msg.tuning.no_stop": ("there is no stop {stop}", "er is geen stand {stop}"),
+    "msg.tuning.no_example": ("there is no such example", "dat voorbeeld bestaat niet"),
+    "msg.tuning.no_items": (
+        "{workload} has no items to tune with",
+        "{workload} heeft geen items om mee af te stellen",
+    ),
+    "msg.tuning.nothing_to_approve": (
+        "this item has no value to approve",
+        "dit item heeft geen waarde om goed te keuren",
+    ),
+    "msg.tuning.not_a_value": (
+        "{value} is not a value of {workload}",
+        "{value} is geen waarde van {workload}",
+    ),
+    "msg.tuning.no_setting": (
+        "{workload} has no setting {key}",
+        "{workload} heeft geen instelling {key}",
+    ),
+    "msg.tuning.no_option": ("{name} has no option {option}", "{name} heeft geen optie {option}"),
+    "msg.tuning.not_a_choice": (
+        "{value} is not a choice for {workload}",
+        "{value} is geen keuze voor {workload}",
+    ),
+    "msg.todos.no_reason": ("there is no reason {reason}", "er is geen reden {reason}"),
+    "msg.tuning.preview_size": (
+        "a preview covers {sizes} items",
+        "een voorbeeld beslaat {sizes} items",
+    ),
     "msg.inbox.no_default": (
-        "choose a default scope on the File inbox page first",
+        "choose a default area on the File inbox page first",
         "kies eerst een standaardgebied op de pagina Bestandeninbox",
     ),
     "msg.inbox.no_folder": (
@@ -3797,7 +3992,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "het is groter dan de limiet van 50 MB",
     ),
     "msg.inbox.detect_needs_default": (
-        "to detect its scope, choose a default scope on the File inbox page first",
+        "to detect its area, choose a default area on the File inbox page first",
         "om het gebied te bepalen, kies eerst een standaardgebied op de pagina Bestandeninbox",
     ),
     "msg.inbox.not_recorded": ("{name} could not be recorded", "{name} kon niet worden vastgelegd"),
@@ -3888,7 +4083,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "een bericht heeft hoogstens {max} tekens",
     ),
     "msg.chat.choose_scope": (
-        "choose a scope for the conversation",
+        "choose an area for the conversation",
         "kies een gebied voor het gesprek",
     ),
     "msg.chat.someone_else": (
@@ -4160,7 +4355,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "vul de gebruikersnaam in die de server verwacht, vaak je e-mailadres",
     ),
     "msg.mail.choose_scope": (
-        "choose the scope new mail goes to",
+        "choose the area new mail goes to",
         "kies het gebied waar nieuwe mail naartoe gaat",
     ),
     "msg.mail.minutes": (
@@ -4172,13 +4367,13 @@ TEXTS: dict[str, tuple[str, str]] = {
         "vul een aantal dagen van {low} tot {high} in",
     ),
     # ── refusals: core/scopes/tree.py ──
-    "msg.scopes.needs_name": ("a scope needs a name", "een gebied heeft een naam nodig"),
+    "msg.scopes.needs_name": ("an area needs a name", "een gebied heeft een naam nodig"),
     "msg.scopes.name_long": (
-        "a scope name has at most {max} characters",
+        "an area name has at most {max} characters",
         "de naam van een gebied heeft hoogstens {max} tekens",
     ),
     "msg.scopes.name_taken": (
-        "a scope named {name} already exists",
+        "an area named {name} already exists",
         "er bestaat al een gebied met de naam {name}",
     ),
     "msg.scopes.charter_long": (
@@ -4186,11 +4381,11 @@ TEXTS: dict[str, tuple[str, str]] = {
         "een beschrijving heeft hoogstens {max} tekens",
     ),
     "msg.scopes.no_parent": (
-        "there is no such parent scope",
+        "there is no such parent area",
         "dit bovenliggende gebied bestaat niet",
     ),
     "msg.scopes.move_under_self": (
-        "a scope cannot move under itself or one of its descendants",
+        "an area cannot move under itself or one of the areas inside it",
         "een gebied kan niet onder zichzelf of een van zijn subgebieden worden geplaatst",
     ),
     # ── refusals: core/todos/rules.py ──
@@ -4346,7 +4541,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     # ── refusals: release_check.py ──
     "msg.release.choose_channel": ("choose stable or next", "kies stable of next"),
     # ── refusals: scopes.py ──
-    "msg.scopes.no_scope": ("there is no such scope", "dit gebied bestaat niet"),
+    "msg.scopes.no_scope": ("there is no such area", "dit gebied bestaat niet"),
     "msg.scopes.no_module": ("there is no module {name}", "er is geen functie {name}"),
     "msg.scopes.no_profile": (
         "there is no redaction profile {name}",
@@ -4370,7 +4565,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "dit openstaande voorstel bestaat niet",
     ),
     "msg.scopes.memory_change_off": (
-        "memory.change is off in this scope",
+        "memory.change is off in this area",
         "memory.change staat uit in dit gebied",
     ),
     # ── refusals: setup.py ──
@@ -4790,19 +4985,19 @@ TEXTS: dict[str, tuple[str, str]] = {
         "de map {path} bevat nog {documents} documenten en {folders} mappen",
     ),
     "msg.scopes.not_empty_one_one": (
-        "{name} has 1 child scope and 1 item; move or remove them first",
+        "{name} has 1 area inside it and 1 item; move or remove them first",
         "{name} heeft 1 subgebied en 1 item; verplaats of verwijder die eerst",
     ),
     "msg.scopes.not_empty_one_other": (
-        "{name} has 1 child scope and {items} items; move or remove them first",
+        "{name} has 1 area inside it and {items} items; move or remove them first",
         "{name} heeft 1 subgebied en {items} items; verplaats of verwijder die eerst",
     ),
     "msg.scopes.not_empty_other_one": (
-        "{name} has {children} child scopes and 1 item; move or remove them first",
+        "{name} has {children} areas inside it and 1 item; move or remove them first",
         "{name} heeft {children} subgebieden en 1 item; verplaats of verwijder die eerst",
     ),
     "msg.scopes.not_empty_other_other": (
-        "{name} has {children} child scopes and {items} items; move or remove them first",
+        "{name} has {children} areas inside it and {items} items; move or remove them first",
         "{name} heeft {children} subgebieden en {items} items; verplaats of verwijder die eerst",
     ),
     "msg.assistant.action_proposed": ("this action is proposed", "deze actie is een voorstel"),
@@ -4999,31 +5194,38 @@ TEXTS: dict[str, tuple[str, str]] = {
         "nothing has been synced yet",
         "er is nog niets gesynchroniseerd",
     ),
-    "msg.health.start_sync": ("start the sync", "start de synchronisatie"),
-    "msg.health.cloud_page": (
-        "start it on the Cloud storage page (/settings/cloud)",
-        "start hem op de pagina Cloudopslag (/settings/cloud)",
+    "msg.health.start_sync": (
+        "start the sync on the Cloud storage page (/settings/cloud)",
+        "start de synchronisatie op de pagina Cloudopslag (/settings/cloud)",
+    ),
+    "msg.health.sign_in_again_page": (
+        "sign in again on the Cloud storage page (/settings/cloud)",
+        "log opnieuw in op de pagina Cloudopslag (/settings/cloud)",
+    ),
+    "msg.health.see_sync": (
+        "the latest sync failed, see Sync to cloud storage under Background jobs",
+        "de laatste synchronisatie is mislukt, zie Synchroniseren met cloudopslag onder Achtergrondtaken",
+    ),
+    "msg.health.see_jobs": (
+        "see Background jobs for what happened",
+        "zie Achtergrondtaken voor wat er gebeurde",
+    ),
+    "msg.health.latest_failed": (
+        "latest run failed: {jobs}",
+        "laatste uitvoering mislukt: {jobs}",
     ),
     "msg.health.sync_old": (
         "the last successful sync was at {at}, {hours} hours ago",
         "de laatste geslaagde synchronisatie was op {at}, {hours} uur geleden",
-    ),
-    "msg.health.check_sync": (
-        "start the sync and check its latest run",
-        "start de synchronisatie en bekijk de laatste uitvoering",
     ),
     "msg.health.last_sync": ("last sync {at}", "laatste synchronisatie {at}"),
     "msg.health.no_job_failed": (
         "no job's latest run failed",
         "bij geen enkele taak is de laatste uitvoering mislukt",
     ),
-    "msg.health.job_failed": (
-        "{job} failed at {at}: {message}",
-        "{job} is mislukt op {at}: {message}",
-    ),
     "msg.health.fix_jobs": (
-        "fix the cause shown, then start {jobs} again",
-        "los de getoonde oorzaak op en start daarna {jobs} opnieuw",
+        "fix the cause shown under Background jobs, then start the job again with Run now",
+        "los de oorzaak op die onder Achtergrondtaken staat en start de taak daarna opnieuw met Nu uitvoeren",
     ),
     "msg.health.no_filesystem": (
         "no filesystem could be measured",

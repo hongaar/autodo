@@ -129,7 +129,7 @@ THINGS: tuple[NavLink, ...] = (
 )
 """The sidebar group `Your things` (UIX-002)."""
 
-AREAS = NavLink("scopes", L("nav.areas"), "/scopes", "layers", synonyms=L("nav.areas_keywords"))
+AREAS = NavLink("scopes", L("nav.areas"), "/areas", "layers", synonyms=L("nav.areas_keywords"))
 """The heading of the sidebar group `Areas`, above the top-level areas (UIX-002.c)."""
 
 ASSISTANT = NavLink(
@@ -330,7 +330,7 @@ _SIDEBAR_PREFIXES = {
     "/net-worth": "net_worth",
     "/subjects": "subjects",
     "/items": "subjects",
-    "/scopes": "scopes",
+    "/areas": "scopes",
 }
 # (prefix, section, page); the first match wins
 _SECTION_PREFIXES = (
@@ -952,6 +952,21 @@ def warning_text(kind: str, text: str, job: str = "") -> str:
     return i18n.message(text)
 
 
+SHORT = 160
+"""Longest error shown in a summary; the full text is behind a toggle (JOB-006, HLT-011)."""
+
+
+def short(raw: str) -> str:
+    """``raw`` on one line, cut at a word to at most :data:`SHORT` characters."""
+    flat = " ".join(raw.split())
+    if len(flat) <= SHORT:
+        return flat
+    cut = flat[: SHORT - 1]
+    if " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip(" ,;:") + "…"
+
+
 def health_indicator(report: HealthReport) -> str:
     """``OK``, or the warning and failure counts in words, for the header's status button."""
     warn, fail = report.count(Status.WARN), report.count(Status.FAIL)
@@ -1245,6 +1260,7 @@ def _plain_terms(language: str) -> list[tuple[re.Pattern[str], str]]:
         terms |= dict(MODEL_CLASSES) | dict(PROFILES) | dict(DRIVERS)
         terms |= {k: v[0] for k, v in LEVELS.items()}
         terms |= {k: text("glossary.quoted", label=v) for k, v in WORKLOADS.items()}
+        terms |= {"scope": text("glossary.term.scope"), "scopes": text("glossary.term.scopes")}
     ordered = sorted(terms.items(), key=lambda kv: -len(kv[0]))
     return [(re.compile(rf"(?<![\w.]){re.escape(k)}(?![\w])"), v) for k, v in ordered]
 
@@ -1372,7 +1388,7 @@ def destinations(scopes: Iterable[tuple[int, str]]) -> list[Destination]:
         where = text("jump.where_settings", group=str(group))
         found += [Destination(link.label, where, link.href, link.keywords) for link in links]
     area = text("jump.where_area")
-    found += [Destination(name, area, f"/scopes/{scope_id}", "scope") for scope_id, name in scopes]
+    found += [Destination(name, area, f"/areas/{scope_id}", "scope") for scope_id, name in scopes]
     setting = text("jump.where_setting")
     for entry in HELP.values():
         if entry.page:
@@ -1437,6 +1453,7 @@ def install(env: object) -> None:
         job_label=job_label,
         warning_fix=warning_fix,
         warning_text=warning_text,
+        short=short,
         health_indicator=health_indicator,
         source_label=source_label,
         mail_state=mail_state,
