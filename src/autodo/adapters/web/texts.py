@@ -3818,7 +3818,6 @@ TEXTS: dict[str, tuple[str, str]] = {
         "a subject's folder shows the subject's name",
         "de map van een onderwerp toont de naam van het onderwerp",
     ),
-    "msg.archive.folder_holds": ("the folder {path} holds {held}", "de map {path} bevat {held}"),
     "msg.archive.no_item_to_file": (
         "there is no such item to file from",
         "dit item om uit te archiveren bestaat niet",
@@ -3873,7 +3872,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.assistant.stale": ("this proposal is stale: {why}", "dit voorstel is verouderd: {why}"),
     "msg.assistant.already_applied": ("already applied", "al uitgevoerd"),
     "msg.assistant.cannot_undo": ("{tool} cannot be undone", "{tool} kan niet ongedaan worden"),
-    "msg.assistant.action_is": ("this action is {state}", "deze actie is {state}"),
     # ── refusals: calendar_feed.py ──
     "msg.calendar.feed_off": (
         "turn the calendar feed on first",
@@ -4307,14 +4305,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     "msg.mail.not_triaged": ("this mail is not triaged", "deze mail is niet gesorteerd"),
     # ── refusals: net_worth.py ──
-    "msg.net_worth.bad_date": (
-        "{what}: a date like 2027-01-31, please",
-        "{what}: graag een datum zoals 2027-01-31",
-    ),
-    "msg.net_worth.negative": (
-        "{what}: {amount} is negative; enter the amount without a sign",
-        "{what}: {amount} is negatief; vul het bedrag in zonder teken",
-    ),
     "msg.net_worth.name_length": (
         "a holding needs a name of 1 to {max} characters",
         "een bezit heeft een naam van 1 tot {max} tekens nodig",
@@ -4322,12 +4312,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.net_worth.bad_kind": (
         "“{kind}” is not a kind of holding: asset, liability or pension",
         "“{kind}” is geen soort bezit: bezitting, schuld of pensioen",
-    ),
-    # The same noun twice: a regex group name can occur only once, hence {noun} and {noun2}.
-    # The Dutch leaves out the English nouns.
-    "msg.net_worth.valuations_left": (
-        "{name} still has {left} {noun}; undo the {noun2} first",
-        "{name} heeft nog {left} waardering(en); maak die eerst ongedaan",
     ),
     "msg.net_worth.currency_mismatch": (
         "{name} is in {currency}, so its value can't be in {other}",
@@ -4360,12 +4344,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.release.choose_channel": ("choose stable or next", "kies stable of next"),
     # ── refusals: scopes.py ──
     "msg.scopes.no_scope": ("there is no such scope", "dit gebied bestaat niet"),
-    # {s} and {s2} are the English plural endings; the Dutch leaves them out.
-    "msg.scopes.not_empty": (
-        "{name} has {children} child scope{s} and {items} item{s2}; move or remove them first",
-        "{name} heeft {children} subgebied(en) en {items} item(s); verplaats of verwijder die "
-        "eerst",
-    ),
     "msg.scopes.no_module": ("there is no module {name}", "er is geen functie {name}"),
     "msg.scopes.no_profile": (
         "there is no redaction profile {name}",
@@ -4433,6 +4411,114 @@ TEXTS: dict[str, tuple[str, str]] = {
         "dit item om op te volgen bestaat niet",
     ),
     "msg.todos.not_open": ("the todo is not open", "de taak staat niet open"),
+    # ── core texts: vat and net worth (#157) ──
+    "vat.box.1a": ("Sales in the Netherlands at 21%", "Verkopen in Nederland tegen 21%"),
+    "vat.box.1b": ("Sales in the Netherlands at 9%", "Verkopen in Nederland tegen 9%"),
+    "vat.box.1c": (
+        "Sales in the Netherlands at other rates, except 0%",
+        "Verkopen in Nederland tegen andere tarieven, behalve 0%",
+    ),
+    "vat.box.1d": ("Private use", "Privégebruik"),
+    "vat.box.1e": (
+        "Sales at 0%, or with the VAT reverse-charged to the buyer",
+        "Verkopen tegen 0%, of met de btw verlegd naar de koper",
+    ),
+    "vat.box.2a": (
+        "Purchases in the Netherlands with the VAT reverse-charged to you",
+        "Inkopen in Nederland met de btw naar jou verlegd",
+    ),
+    "vat.box.3a": (
+        "Supplies of goods to countries outside the EU",
+        "Leveringen van goederen naar landen buiten de EU",
+    ),
+    "vat.box.3b": (
+        "Supplies of goods and services to countries inside the EU",
+        "Leveringen van goederen en diensten naar landen binnen de EU",
+    ),
+    "vat.box.4a": (
+        "Purchases of goods and services from countries outside the EU",
+        "Inkopen van goederen en diensten uit landen buiten de EU",
+    ),
+    "vat.box.4b": (
+        "Purchases of goods and services from countries inside the EU",
+        "Inkopen van goederen en diensten uit landen binnen de EU",
+    ),
+    "vat.box.5a": (
+        "VAT due: the VAT of 1a to 4b",
+        "Verschuldigde btw: de btw van 1a tot en met 4b",
+    ),
+    "vat.box.5b": (
+        "Input VAT: VAT you paid on purchases and may deduct",
+        "Voorbelasting: btw die je op inkopen betaalde en mag aftrekken",
+    ),
+    "vat.box.5c": ("Subtotal: 5a minus 5b", "Subtotaal: 5a min 5b"),
+    "vat.box.5d": (
+        "Reduction under the small business scheme (KOR)",
+        "Vermindering volgens de kleineondernemersregeling (KOR)",
+    ),
+    "vat.box.5g": (
+        "Total: 5c minus 5d; positive to pay, negative to get back",
+        "Totaal: 5c min 5d; positief om te betalen, negatief om terug te krijgen",
+    ),
+    "vat.period.quarter": ("Quarter {q} of {year}", "Kwartaal {q} van {year}"),
+    "vat.entry.private_use": ("Private use", "Privégebruik"),
+    "vat.entry.reduction": ("Reduction", "Vermindering"),
+    "vat.no_currency": ("no currency", "geen valuta"),
+    "mailboxes.messages.one": ("{n} message, {size}", "{n} bericht, {size}"),
+    "mailboxes.messages.other": ("{n} messages, {size}", "{n} berichten, {size}"),
+    "msg.vat.rounded_down": (
+        "{amount} rounded down to {whole}",
+        "{amount} naar beneden afgerond op {whole}",
+    ),
+    "msg.vat.rounded_up": (
+        "{amount} rounded up to {whole}",
+        "{amount} naar boven afgerond op {whole}",
+    ),
+    "msg.vat.entered": ("{what} entered by {by} on {at}", "{what} ingevoerd door {by} op {at}"),
+    "msg.vat.self_assessed": ("self-assessed in {code}", "zelf aangegeven in {code}"),
+    "msg.vat.capped": (
+        "The entry of {amount} was capped at 5c ({cap})",
+        "De invoer van {amount} is begrensd op 5c ({cap})",
+    ),
+    "msg.vat.wrong_currency": (
+        "the document is in {currency}; only EUR is supported",
+        "het document is in {currency}; alleen EUR wordt ondersteund",
+    ),
+    "msg.vat.no_amount": ("the document has no amount", "het document heeft geen bedrag"),
+    "msg.vat.no_lines": ("there are no VAT lines", "er zijn geen btw-regels"),
+    "msg.vat.rate_outside": (
+        "line {n} has a rate outside 0% to 100%",
+        "regel {n} heeft een tarief buiten 0% tot 100%",
+    ),
+    "msg.vat.line_mismatch": (
+        "line {n}: VAT {vat} does not match {net} at the rate {rate} ({expected})",
+        "regel {n}: btw {vat} past niet bij {net} tegen het tarief {rate} ({expected})",
+    ),
+    "msg.vat.line_no_vat": (
+        "line {n}: a {kind} line carries no VAT on the document (the buyer or nobody pays it to the seller)",
+        "regel {n}: een regel '{kind}' heeft geen btw op het document (de koper of niemand betaalt die aan de verkoper)",
+    ),
+    "msg.vat.lines_total": (
+        "the lines add up to {total}, the document's amount is {amount}",
+        "de regels tellen op tot {total}, het bedrag van het document is {amount}",
+    ),
+    "msg.vat.attention_currency": (
+        "it is in {currency}; only {supported} is counted",
+        "het is in {currency}; alleen {supported} telt mee",
+    ),
+    "msg.vat.attention_review": (
+        "its VAT needs review: {review}",
+        "de btw moet worden nagekeken: {review}",
+    ),
+    "msg.vat.attention_no_lines": ("it holds no VAT lines", "het heeft geen btw-regels"),
+    "msg.vat.attention_no_fit": (
+        "its VAT lines no longer fit: {reason}",
+        "de btw-regels kloppen niet meer: {reason}",
+    ),
+    "msg.fx.no_rate_near": (
+        "{currency} has no exchange rate within 7 days of {day}",
+        "{currency} heeft geen wisselkoers van binnen 7 dagen vóór {day}",
+    ),
     # ── refusals: vat.py ──
     "msg.vat.no_return": (
         "this area files no VAT return; enable the vat module on it",
@@ -4649,6 +4735,112 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Vink het vakje aan om te bevestigen dat deze wijzigingen verloren gaan.",
     ),
     "replace.back": ("Back to Cloud storage", "Terug naar Cloudopslag"),
+    # ── core texts: link types and refusals (#157) ──
+    "link_type.about": ("About", "Over"),
+    "link_type.about.incoming": ("About this", "Gaat hierover"),
+    "link_type.owns": ("Owns", "Bezit"),
+    "link_type.owns.incoming": ("Owns this", "Bezit dit"),
+    "link_type.lives_at": ("Lives at", "Woont op"),
+    "link_type.lives_at.incoming": ("Lives at this", "Woont hier"),
+    "link_type.leases": ("Leases", "Huurt"),
+    "link_type.leases.incoming": ("Leases this", "Huurt dit"),
+    "link_type.member_of": ("Member of", "Lid van"),
+    "link_type.member_of.incoming": ("Member of this", "Lid hiervan"),
+    "link_type.follows_up": ("Follows up", "Vervolg op"),
+    "link_type.follows_up.incoming": ("Follows up this", "Vervolg hierop"),
+    "link_type.pays": ("Pays", "Betaalt"),
+    "link_type.pays.incoming": ("Pays this", "Betaalt dit"),
+    "link_type.filed_from": ("Filed from", "Opgeborgen uit"),
+    "link_type.filed_from.incoming": ("Filed from this", "Hieruit opgeborgen"),
+    "link_type.supersedes": ("Supersedes", "Vervangt"),
+    "link_type.supersedes.incoming": ("Supersedes this", "Vervangt dit"),
+    "msg.archive.holds_document": (
+        "the folder {path} holds 1 document",
+        "de map {path} bevat nog 1 document",
+    ),
+    "msg.archive.holds_documents": (
+        "the folder {path} holds {documents} documents",
+        "de map {path} bevat nog {documents} documenten",
+    ),
+    "msg.archive.holds_folder": (
+        "the folder {path} holds 1 folder",
+        "de map {path} bevat nog 1 map",
+    ),
+    "msg.archive.holds_folders": (
+        "the folder {path} holds {folders} folders",
+        "de map {path} bevat nog {folders} mappen",
+    ),
+    "msg.archive.holds_document_folder": (
+        "the folder {path} holds 1 document and 1 folder",
+        "de map {path} bevat nog 1 document en 1 map",
+    ),
+    "msg.archive.holds_document_folders": (
+        "the folder {path} holds 1 document and {folders} folders",
+        "de map {path} bevat nog 1 document en {folders} mappen",
+    ),
+    "msg.archive.holds_documents_folder": (
+        "the folder {path} holds {documents} documents and 1 folder",
+        "de map {path} bevat nog {documents} documenten en 1 map",
+    ),
+    "msg.archive.holds_documents_folders": (
+        "the folder {path} holds {documents} documents and {folders} folders",
+        "de map {path} bevat nog {documents} documenten en {folders} mappen",
+    ),
+    "msg.scopes.not_empty_one_one": (
+        "{name} has 1 child scope and 1 item; move or remove them first",
+        "{name} heeft 1 subgebied en 1 item; verplaats of verwijder die eerst",
+    ),
+    "msg.scopes.not_empty_one_other": (
+        "{name} has 1 child scope and {items} items; move or remove them first",
+        "{name} heeft 1 subgebied en {items} items; verplaats of verwijder die eerst",
+    ),
+    "msg.scopes.not_empty_other_one": (
+        "{name} has {children} child scopes and 1 item; move or remove them first",
+        "{name} heeft {children} subgebieden en 1 item; verplaats of verwijder die eerst",
+    ),
+    "msg.scopes.not_empty_other_other": (
+        "{name} has {children} child scopes and {items} items; move or remove them first",
+        "{name} heeft {children} subgebieden en {items} items; verplaats of verwijder die eerst",
+    ),
+    "msg.assistant.action_proposed": ("this action is proposed", "deze actie is een voorstel"),
+    "msg.assistant.action_approved": ("this action is approved", "deze actie is al goedgekeurd"),
+    "msg.assistant.action_applied": ("this action is applied", "deze actie is al uitgevoerd"),
+    "msg.assistant.action_failed": ("this action is failed", "deze actie is mislukt"),
+    "msg.assistant.action_rejected": ("this action is rejected", "deze actie is afgewezen"),
+    "msg.assistant.action_undone": (
+        "this action is undone",
+        "deze actie is al ongedaan gemaakt",
+    ),
+    "msg.assistant.action_stale": ("this action is stale", "deze actie is verouderd"),
+    "msg.net_worth.bad_date": (
+        "the date: a date like 2027-01-31, please",
+        "de datum: graag een datum zoals 2027-01-31",
+    ),
+    "msg.net_worth.bad_payout_from": (
+        "the payout's start date: a date like 2027-01-31, please",
+        "de startdatum van de uitkering: graag een datum zoals 2027-01-31",
+    ),
+    "msg.net_worth.bad_value": ("the value: {problem}", "de waarde: {problem}"),
+    "msg.net_worth.bad_payout": (
+        "the yearly payout: {problem}",
+        "de jaarlijkse uitkering: {problem}",
+    ),
+    "msg.net_worth.negative_value": (
+        "the value: {amount} is negative; enter the amount without a sign",
+        "de waarde: {amount} is negatief; vul het bedrag in zonder teken",
+    ),
+    "msg.net_worth.negative_payout": (
+        "the yearly payout: {amount} is negative; enter the amount without a sign",
+        "de jaarlijkse uitkering: {amount} is negatief; vul het bedrag in zonder teken",
+    ),
+    "msg.net_worth.valuation_left": (
+        "{name} still has 1 valuation; undo the valuation first",
+        "{name} heeft nog 1 waardering; maak die eerst ongedaan",
+    ),
+    "msg.net_worth.valuations_left": (
+        "{name} still has {left} valuations; undo the valuations first",
+        "{name} heeft nog {left} waarderingen; maak die eerst ongedaan",
+    ),
     "msg.lease.holder": (
         "this instance holds the write lease",
         "deze instantie heeft het schrijfslot",
@@ -4770,5 +4962,120 @@ TEXTS: dict[str, tuple[str, str]] = {
     "existing.take_over_box": (
         "{machine} made changes last; tick the box to take over the write lease from it",
         "{machine} heeft het laatst wijzigingen gemaakt; vink het vakje aan om het schrijfslot over te nemen",
+    ),
+    # ── core texts: lease, health, warnings, interview (#157) ───────────────
+    "msg.lease.single": (
+        "this instance holds the write lease (single instance)",
+        "deze instantie heeft het schrijfslot (enige instantie)",
+    ),
+    "msg.warning.no_cloud": (
+        "Your data exists only on this computer. Connect cloud storage so that losing this computer or its autodo volume doesn't lose it.",
+        "Je gegevens staan alleen op deze computer. Koppel cloudopslag, zodat je ze niet kwijtraakt als deze computer of zijn autodo-volume verloren gaat.",
+    ),
+    "msg.warning.never_synced": (
+        "Nothing has been synced to cloud storage yet.",
+        "Er is nog niets naar cloudopslag gesynchroniseerd.",
+    ),
+    "msg.warning.sync_old": (
+        "The last successful sync to cloud storage was at {at}, {hours} hours ago.",
+        "De laatste geslaagde synchronisatie naar cloudopslag was op {at}, {hours} uur geleden.",
+    ),
+    "msg.warning.job_failed": (
+        "Job {job} failed at {at}: {message}",
+        "{job} is mislukt op {at}: {message}",
+    ),
+    "msg.health.no_cloud": (
+        "no cloud storage is connected, so the data exists only on this computer",
+        "er is geen cloudopslag gekoppeld, dus de gegevens staan alleen op deze computer",
+    ),
+    "msg.health.connect_cloud": (
+        "connect it under Settings, Cloud storage (/settings/cloud)",
+        "koppel het via Instellingen, Cloudopslag (/settings/cloud)",
+    ),
+    "msg.health.never_synced": (
+        "nothing has been synced yet",
+        "er is nog niets gesynchroniseerd",
+    ),
+    "msg.health.start_sync": ("start the sync", "start de synchronisatie"),
+    "msg.health.cloud_page": (
+        "start it on the Cloud storage page (/settings/cloud)",
+        "start hem op de pagina Cloudopslag (/settings/cloud)",
+    ),
+    "msg.health.sync_old": (
+        "the last successful sync was at {at}, {hours} hours ago",
+        "de laatste geslaagde synchronisatie was op {at}, {hours} uur geleden",
+    ),
+    "msg.health.check_sync": (
+        "start the sync and check its latest run",
+        "start de synchronisatie en bekijk de laatste uitvoering",
+    ),
+    "msg.health.last_sync": ("last sync {at}", "laatste synchronisatie {at}"),
+    "msg.health.no_job_failed": (
+        "no job's latest run failed",
+        "bij geen enkele taak is de laatste uitvoering mislukt",
+    ),
+    "msg.health.job_failed": (
+        "{job} failed at {at}: {message}",
+        "{job} is mislukt op {at}: {message}",
+    ),
+    "msg.health.fix_jobs": (
+        "fix the cause shown, then start {jobs} again",
+        "los de getoonde oorzaak op en start daarna {jobs} opnieuw",
+    ),
+    "msg.health.no_filesystem": (
+        "no filesystem could be measured",
+        "er kon geen bestandssysteem worden gemeten",
+    ),
+    "msg.health.free": ("{path}: {free} free ({percent}%)", "{path}: {free} vrij ({percent}%)"),
+    "msg.health.free_space": (
+        "free space on that filesystem",
+        "maak ruimte vrij op dat bestandssysteem",
+    ),
+    "msg.health.runs_out": (
+        "the database and sync fail when it runs out",
+        "de database en de synchronisatie werken niet meer als de ruimte op is",
+    ),
+    "msg.health.where": ("stored in {location} ({driver})", "opgeslagen in {location} ({driver})"),
+    "msg.health.mirrored": (
+        "{location}, mirrored to {label} ({driver})",
+        "{location}, gespiegeld naar {label} ({driver})",
+    ),
+    "msg.health.storage_problem": (
+        "stored in {location} ({driver}): {problem}",
+        "opgeslagen in {location} ({driver}): {problem}",
+    ),
+    "msg.health.read_back": (
+        "an object read back differently than it was written",
+        "een object werd anders teruggelezen dan het was geschreven",
+    ),
+    "msg.health.cannot_write": (
+        "it cannot be written: {kind}: {error}",
+        "er kan niet naar worden geschreven: {kind}: {error}",
+    ),
+    "msg.health.other_vault": (
+        "its vault header belongs to another vault",
+        "de kluiskop hoort bij een andere kluis",
+    ),
+    "msg.health.header_differs": (
+        "the {header} in {label} differs from this vault's",
+        "de {header} in {label} wijkt af van die van deze kluis",
+    ),
+    "msg.health.cannot_list": (
+        "{label} can't be listed: {kind}: {error}",
+        "de inhoud van {label} kan niet worden opgevraagd: {kind}: {error}",
+    ),
+    "msg.health.sign_in_again": ("sign in again", "log opnieuw in"),
+    "msg.health.check_volume": (
+        "check the volume, or the cloud storage connection",
+        "controleer het volume of de koppeling met cloudopslag",
+    ),
+    "msg.health.crashed": (
+        "the check itself failed: {error}",
+        "de controle zelf is mislukt: {error}",
+    ),
+    "msg.health.report_bug": ("report this as a bug", "meld dit als fout"),
+    "msg.interview.no_draft": (
+        "I could not draft a charter yet: {reason}",
+        "Ik kon nog geen beschrijving opstellen: {reason}",
     ),
 }

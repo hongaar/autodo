@@ -4,7 +4,7 @@
 <section class="panel" data-vat><div class="panel-body vstack">
   <div class="row items-center justify-between flex-wrap">
     <h2 class="section-title m-0">{{ t("vat_document.title") }}</h2>
-    {% if vat.period %}<a class="muted" href="/ledger/vat?scope={{ vat.filer.scope.id }}&period={{ vat.period.key }}" data-vat-period="{{ vat.period.key }}">{{ t("vat_document.counts_in", period=vat.period.label) }}</a>{% else %}<span class="muted" data-vat-period="">{{ t("vat_document.no_date") }}</span>{% endif %}
+    {% if vat.period %}<a class="muted" href="/ledger/vat?scope={{ vat.filer.scope.id }}&period={{ vat.period.key }}" data-vat-period="{{ vat.period.key }}">{{ t("vat_document.counts_in", period=period_label(vat.period)) }}</a>{% else %}<span class="muted" data-vat-period="">{{ t("vat_document.no_date") }}</span>{% endif %}
   </div>
   {% if s and s.review %}<p class="m-0"><span class="chip" data-vat-review>{{ t("vat_document.needs_review") }}</span> <span class="muted">{{ s.review }}</span></p>{% endif %}
   {% if s and s.lines %}

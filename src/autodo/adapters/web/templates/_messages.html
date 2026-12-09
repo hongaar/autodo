@@ -18,12 +18,12 @@
       </ul>
     </details>
     {% endif %}
-    <div class="chat-reply" data-chat-reply>{{ markdown(m.text) }}</div>
+    <div class="chat-reply" data-chat-reply>{{ markdown(chat_reply(m.text)) }}</div>
     <div class="chat-meta" title="{{ when(m.at) }}">
       {% if m.model_name %}<span data-chat-model-line>{{ ui.icon("monitor" if m.model_class == "local" else "server") }}{% if m.model_class == "local" %}{{ t("chat_messages.local") }}{% else %}{{ t("chat_messages.cloud") }}{% endif %} · {{ m.model_name }}</span>{% endif %}
       <span data-chat-time>{{ when(m.at) }}</span>
       <span class="grow"></span>
-      <button type="button" class="btn btn-ghost btn-xs btn-square" data-chat-copy="{{ m.text }}" aria-label="{{ t('chat_messages.copy_reply') }}" title="{{ t('chat_messages.copy') }}">{{ ui.icon("copy") }}</button>
+      <button type="button" class="btn btn-ghost btn-xs btn-square" data-chat-copy="{{ chat_reply(m.text) }}" aria-label="{{ t('chat_messages.copy_reply') }}" title="{{ t('chat_messages.copy') }}">{{ ui.icon("copy") }}</button>
       {% if m.call_id %}
       {% for value, label, icon in [("up", t("chat_messages.good"), "thumbs-up"), ("down", t("chat_messages.bad"), "thumbs-down")] %}
       <form method="post" action="/messages/{{ m.id }}/vote" class="inline" data-chat-action><input type="hidden" name="back_to" value="{{ back_to }}"><input type="hidden" name="vote" value="{{ value }}"><button type="submit" class="btn btn-ghost btn-xs btn-square" aria-label="{{ label }}" title="{{ label }}" aria-pressed="{{ 'true' if m.vote == value else 'false' }}">{{ ui.icon(icon) }}</button></form>

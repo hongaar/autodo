@@ -14,6 +14,7 @@ from autodo import running_version
 from autodo.adapters.web import ui, update_pages
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.adapters.web.formats import when
+from autodo.adapters.web.i18n import message as core_message
 from autodo.adapters.web.i18n import text
 from autodo.adapters.web.wizard import sheet_for
 from autodo.assistant import NUMBERS, RAISE_TOOL
@@ -198,7 +199,7 @@ def routes(app: FastAPI, web: Web) -> None:
             settings=settings,
             hostnames=values.pop("hostnames", "\n".join(settings.hostnames)),
             storage=instance.backend,
-            lease=instance.lease.describe(),
+            lease=core_message(instance.lease.describe()),
             numbers=[(n, instance.assistant.number(n)) for n in NUMBERS],
             **update_pages.context(instance),
             **values,

@@ -28,7 +28,7 @@
       {% endif %}
       {% if estimated == c.id and estimate %}
       <div class="estimate mt-1.5 rounded-field bg-base-200 px-3 py-2" data-testid="estimate">
-        <p class="m-0">{{ t("mailboxes.estimate", days=estimate.days) }} <span class="font-semibold">{{ estimate.text }}</span>{% if estimate.mailboxes|length > 1 %} ({% for n, k in estimate.mailboxes %}{{ n }}: {{ k }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}.</p>
+        <p class="m-0">{{ t("mailboxes.estimate", days=estimate.days) }} <span class="font-semibold">{{ mail_estimate(estimate.count, estimate.size) }}</span>{% if estimate.mailboxes|length > 1 %} ({% for n, k in estimate.mailboxes %}{{ n }}: {{ k }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}.</p>
         <form method="post" action="/mailboxes/{{ c.id }}/backfill" class="inline"><input type="hidden" name="days" value="{{ estimate.days }}"><input type="hidden" name="confirm" value="yes">{% if c.tidy %}<label class="row gap-2"><input type="checkbox" name="tidy" class="checkbox checkbox-sm"> {{ t("mailboxes.also_tidy") }} <span class="hint">{{ t("mailboxes.also_tidy_hint") }}</span></label>{% endif %}<button type="submit" class="btn btn-sm btn-primary">{{ ui.icon("check") }}{{ t("mailboxes.import_them") }}</button></form>
         <a class="btn btn-sm btn-ghost" href="/mailboxes">{{ t("common.cancel") }}</a>
       </div>

@@ -12,6 +12,7 @@ from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import RedirectResponse, Response
 
 from autodo.adapters.web.app import Viewer, Web, sentence
+from autodo.adapters.web.i18n import message as core_message
 from autodo.adapters.web.i18n import text
 from autodo.cloud import CloudRefused
 from autodo.core.jobs import JobFailed
@@ -106,7 +107,7 @@ def routes(app: FastAPI, web: Web) -> None:
             pending=pending.sign_in.prompt if pending is not None else None,
             pending_label=(cloud.drivers[pending.driver].label if pending is not None else None),
             storage=instance.backend,
-            lease=instance.lease.describe(),
+            lease=core_message(instance.lease.describe()),
             last_sync=last("sync"),
             acknowledgement=text("cloud.acknowledgement"),
             message=message,

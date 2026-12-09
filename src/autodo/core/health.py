@@ -22,6 +22,10 @@ SPACE_WARN_FRACTION_PERCENT = 10
 CLOUD_SETTINGS = "connect it under Settings, Cloud storage (/settings/cloud)"
 RUN_FROM_HEALTH = "start it from the health page"
 CLOUD_PAGE = "start it on the Cloud storage page (/settings/cloud)"
+START_SYNC = "start the sync"
+CHECK_SYNC = "start the sync and check its latest run"
+FREE_SPACE = "free space on that filesystem"
+RUNS_OUT = "the database and sync fail when it runs out"
 HOST_ENCRYPTION_ADVICE = (
     "Encrypting this computer's disk (BitLocker, FileVault or LUKS) is recommended. autodo "
     "encrypts its own data, but cannot check the host's disk from inside the container."
@@ -130,14 +134,16 @@ def cloud_storage(
             )
         )
     elif synced is None:
-        found.append((Status.FAIL, "nothing has been synced yet", f"start the sync; {CLOUD_PAGE}"))
+        found.append(
+            (Status.FAIL, "nothing has been synced yet", "; ".join((START_SYNC, CLOUD_PAGE)))
+        )
     elif now - _finished(synced) > SYNC_MAX_AGE:
         hours = int((now - _finished(synced)).total_seconds() // 3600)
         found.append(
             (
                 Status.FAIL,
                 f"the last successful sync was at {_when(_finished(synced))}, {hours} hours ago",
-                f"start the sync and check its latest run; {CLOUD_PAGE}",
+                "; ".join((CHECK_SYNC, CLOUD_PAGE)),
             )
         )
     if not found:
@@ -161,13 +167,12 @@ def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
     ]
     if not failed:
         return CheckResult(name, Status.OK, "no job's latest run failed")
+    names = ", ".join(job for job, _ in failed)
     return CheckResult(
         name,
         Status.WARN,
         "; ".join(f"{job} failed at {_when(_finished(run))}: {run.message}" for job, run in failed),
-        "fix the cause shown, then start "
-        + ", ".join(job for job, _ in failed)
-        + f" again; {RUN_FROM_HEALTH}",
+        "; ".join((f"fix the cause shown, then start {names} again", RUN_FROM_HEALTH)),
     )
 
 
@@ -207,7 +212,7 @@ def disk_space(readings: Sequence[SpaceReading]) -> CheckResult:
         name,
         worst,
         "; ".join(_describe(r) for r in low),
-        "free space on that filesystem; the database and sync fail when it runs out",
+        "; ".join((FREE_SPACE, RUNS_OUT)),
     )
 
 
@@ -225,14 +230,16 @@ class StorageObservation:
 
 def storage(obs: StorageObservation) -> CheckResult:
     name = "storage"
-    where = f"{obs.driver} at {obs.location}"
+    where = f"stored in {obs.location} ({obs.driver})"
     if obs.problem is not None:
         hint = (
             f"sign in again; {CLOUD_SETTINGS}"
             if obs.expired
             else "check the volume, or the cloud storage connection"
         )
-        return CheckResult(name, Status.FAIL, f"{where}: {obs.problem}", hint)
+        return CheckResult(
+            name, Status.FAIL, f"stored in {obs.location} ({obs.driver}): {obs.problem}", hint
+        )
     return CheckResult(name, Status.OK, f"{where}; {obs.lease}")
 
 
