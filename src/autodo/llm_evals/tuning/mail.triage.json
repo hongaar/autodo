@@ -1,0 +1,1086 @@
+{
+ "workload": "mail.triage",
+ "note": "Synthetic only: fictional senders on .example domains, neutral scope names (P11). An ordered sequence; `generic` is what the generic instructions would answer, `expect` what this household corrects it to (MSC-009).",
+ "cases": [
+  {
+   "input": {
+    "mail": {
+     "from": "Example School <office@school.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Parent evening: book a slot",
+     "date": "2026-11-01T09:00:00+00:00",
+     "attachments": [],
+     "text": "You can book a slot for the parent evening before 15 March."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Dentist <desk@dentist.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Time for your check-up",
+     "date": "2026-11-01T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please book your next check-up."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example School <office@school.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Permission slip for the trip on Friday",
+     "date": "2026-11-01T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please sign and return the form before 2 April."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Alex Neighbour <alex@neighbour.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Barbecue on Friday?",
+     "date": "2026-11-02T09:00:00+00:00",
+     "attachments": [],
+     "text": "We are having a barbecue on 2 April, would you like to come?"
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Bank <noreply@bank.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Product news: a new savings account",
+     "date": "2026-11-02T09:00:00+00:00",
+     "attachments": [],
+     "text": "Discover our new savings account."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Shop <orders@shop.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your order 2026-233 has shipped",
+     "date": "2026-11-02T09:00:00+00:00",
+     "attachments": [],
+     "text": "Thanks for your order 2026-752. Track it in your account."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Bank <noreply@bank.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Product news: a new savings account",
+     "date": "2026-11-03T09:00:00+00:00",
+     "attachments": [],
+     "text": "Discover our new savings account."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example School <office@school.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Permission slip for the trip on 2 April",
+     "date": "2026-11-03T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please sign and return the form before 15 March."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Gym <members@gym.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your membership fee for January",
+     "date": "2026-11-03T09:00:00+00:00",
+     "attachments": [],
+     "text": "We will collect EUR 162.50 on Friday."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example School <office@school.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Parent evening: book a slot",
+     "date": "2026-11-04T09:00:00+00:00",
+     "attachments": [],
+     "text": "You can book a slot for the parent evening before Monday."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Dentist <desk@dentist.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Reminder: appointment on 15 March",
+     "date": "2026-11-04T09:00:00+00:00",
+     "attachments": [],
+     "text": "See you on 2 April at 10:30. Can't make it? Call us."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Accountants <info@accountants.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Newsletter: tax changes 2027",
+     "date": "2026-11-04T09:00:00+00:00",
+     "attachments": [],
+     "text": "The main tax changes for next year, in short."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Shop <orders@shop.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Receipt for order 2026-564",
+     "date": "2026-11-05T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your receipt is attached. Total EUR 228.18."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Bank <noreply@bank.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your monthly statement is ready",
+     "date": "2026-11-05T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your statement is available in the app."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Energy <billing@energy.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your energy bill for June",
+     "date": "2026-11-05T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your bill is attached. EUR 360.75 is collected by direct debit."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Dentist <desk@dentist.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Time for your check-up",
+     "date": "2026-11-06T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please book your next check-up."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Bank <noreply@bank.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your monthly statement is ready",
+     "date": "2026-11-06T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your statement is available in the app."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Shop <news@shop.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "30% off everything this weekend",
+     "date": "2026-11-06T09:00:00+00:00",
+     "attachments": [],
+     "text": "Our biggest sale starts now. Unsubscribe at any time."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Supplier <billing@supplier.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Invoice 2026-559",
+     "date": "2026-11-07T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please find invoice 2026-323 attached. Total EUR 57.99, due within 30 days."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Energy <billing@energy.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your energy bill for March",
+     "date": "2026-11-07T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your bill is attached. EUR 268.64 is collected by direct debit."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Alex Neighbour <alex@neighbour.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Barbecue on Monday?",
+     "date": "2026-11-07T09:00:00+00:00",
+     "attachments": [],
+     "text": "We are having a barbecue on Monday, would you like to come?"
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example School <office@school.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Parent evening: book a slot",
+     "date": "2026-11-08T09:00:00+00:00",
+     "attachments": [],
+     "text": "You can book a slot for the parent evening before 15 March."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Shop <news@shop.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "New arrivals for autumn",
+     "date": "2026-11-08T09:00:00+00:00",
+     "attachments": [],
+     "text": "Discover the new collection. Unsubscribe here."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Gym <members@gym.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "New classes in June",
+     "date": "2026-11-08T09:00:00+00:00",
+     "attachments": [],
+     "text": "See the new schedule for January."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Parcel <track@parcel.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your parcel has been delivered",
+     "date": "2026-11-09T09:00:00+00:00",
+     "attachments": [],
+     "text": "Track and trace 2026-095: delivered at the front door."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Gym <members@gym.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "New classes in March",
+     "date": "2026-11-09T09:00:00+00:00",
+     "attachments": [],
+     "text": "See the new schedule for January."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example School <office@school.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Permission slip for the trip on 2 April",
+     "date": "2026-11-09T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please sign and return the form before Friday."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Shop <news@shop.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "New arrivals for autumn",
+     "date": "2026-11-10T09:00:00+00:00",
+     "attachments": [],
+     "text": "Discover the new collection. Unsubscribe here."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Supplier <billing@supplier.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Invoice 2026-054",
+     "date": "2026-11-10T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please find invoice 2026-443 attached. Total EUR 277.45, due within 30 days."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Parcel <track@parcel.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your parcel has been delivered",
+     "date": "2026-11-10T09:00:00+00:00",
+     "attachments": [],
+     "text": "Track and trace 2026-993: delivered at the front door."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Gym <members@gym.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "New classes in January",
+     "date": "2026-11-11T09:00:00+00:00",
+     "attachments": [],
+     "text": "See the new schedule for June."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Energy <billing@energy.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your monthly payment changes",
+     "date": "2026-11-11T09:00:00+00:00",
+     "attachments": [],
+     "text": "From March your monthly payment is EUR 348.98, collected by direct debit. No action needed."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Dentist <desk@dentist.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Reminder: appointment on 15 March",
+     "date": "2026-11-11T09:00:00+00:00",
+     "attachments": [],
+     "text": "See you on Friday at 10:30. Can't make it? Call us."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Accountants <info@accountants.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Newsletter: tax changes 2027",
+     "date": "2026-11-12T09:00:00+00:00",
+     "attachments": [],
+     "text": "The main tax changes for next year, in short."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Shop <orders@shop.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Receipt for order 2026-451",
+     "date": "2026-11-12T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your receipt is attached. Total EUR 71.50."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Supplier <billing@supplier.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Payment reminder: invoice 2026-156",
+     "date": "2026-11-12T09:00:00+00:00",
+     "attachments": [],
+     "text": "Invoice 2026-548 is still open. Please pay within 7 days."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Parcel <track@parcel.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your parcel arrives on 15 March",
+     "date": "2026-11-13T09:00:00+00:00",
+     "attachments": [],
+     "text": "Delivery window Friday between 10:00 and 12:00."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Gym <members@gym.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your membership fee for March",
+     "date": "2026-11-13T09:00:00+00:00",
+     "attachments": [],
+     "text": "We will collect EUR 165.45 on Friday."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Parcel <track@parcel.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your parcel arrives on Friday",
+     "date": "2026-11-13T09:00:00+00:00",
+     "attachments": [],
+     "text": "Delivery window 2 April between 10:00 and 12:00."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Insurance <service@insurance.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your renewed home insurance policy",
+     "date": "2026-11-14T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your policy documents for 2027 are attached."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Energy <billing@energy.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your energy bill for January",
+     "date": "2026-11-14T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your bill is attached. EUR 36.70 is collected by direct debit."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Shop <news@shop.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "New arrivals for spring",
+     "date": "2026-11-14T09:00:00+00:00",
+     "attachments": [],
+     "text": "Discover the new collection. Unsubscribe here."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Bank <noreply@bank.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Product news: a new savings account",
+     "date": "2026-11-15T09:00:00+00:00",
+     "attachments": [],
+     "text": "Discover our new savings account."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Energy <billing@energy.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Submit your meter reading",
+     "date": "2026-11-15T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please submit your meter reading before 2 April."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Insurance <service@insurance.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your renewed home insurance policy",
+     "date": "2026-11-15T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your policy documents for 2027 are attached."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Energy <billing@energy.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Submit your meter reading",
+     "date": "2026-11-16T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please submit your meter reading before 2 April."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Insurance <service@insurance.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your renewed home insurance policy",
+     "date": "2026-11-16T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your policy documents for 2027 are attached."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Accountants <info@accountants.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Please send your receipts for Q2",
+     "date": "2026-11-16T09:00:00+00:00",
+     "attachments": [],
+     "text": "Could you send the missing receipts before Monday?"
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Shop <news@shop.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "20% off everything this weekend",
+     "date": "2026-11-17T09:00:00+00:00",
+     "attachments": [],
+     "text": "Our biggest sale starts now. Unsubscribe at any time."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "noise"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Alex Neighbour <alex@neighbour.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Borrow your ladder on 2 April?",
+     "date": "2026-11-17T09:00:00+00:00",
+     "attachments": [],
+     "text": "Hi! Could I borrow your ladder on Friday?"
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Energy <billing@energy.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your energy bill for June",
+     "date": "2026-11-17T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your bill is attached. EUR 166.59 is collected by direct debit."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Dentist <desk@dentist.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Time for your check-up",
+     "date": "2026-11-18T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please book your next check-up."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Energy <billing@energy.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your energy bill for January",
+     "date": "2026-11-18T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your bill is attached. EUR 103.40 is collected by direct debit."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Insurance <service@insurance.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Confirm your new address",
+     "date": "2026-11-18T09:00:00+00:00",
+     "attachments": [],
+     "text": "Please confirm your new address in your account within 14 days."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Bank <noreply@bank.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your monthly statement is ready",
+     "date": "2026-11-19T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your statement is available in the app."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Shop <orders@shop.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your order 2026-650 has shipped",
+     "date": "2026-11-19T09:00:00+00:00",
+     "attachments": [],
+     "text": "Thanks for your order 2026-199. Track it in your account."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "noise"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Insurance <service@insurance.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your renewed home insurance policy",
+     "date": "2026-11-19T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your policy documents for 2026 are attached."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example School <office@school.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "School closed on 15 March",
+     "date": "2026-11-20T09:00:00+00:00",
+     "attachments": [],
+     "text": "Dear parents, the school is closed on 2 April for a study day."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "fyi"
+   },
+   "generic": "fyi"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Insurance <service@insurance.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Your renewed home insurance policy",
+     "date": "2026-11-20T09:00:00+00:00",
+     "attachments": [],
+     "text": "Your policy documents for 2027 are attached."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "document"
+   },
+   "generic": "document"
+  },
+  {
+   "input": {
+    "mail": {
+     "from": "Example Supplier <billing@supplier.example>",
+     "to": "Robin Example <robin@example.com>",
+     "cc": "",
+     "subject": "Payment reminder: invoice 2026-564",
+     "date": "2026-11-20T09:00:00+00:00",
+     "attachments": [],
+     "text": "Invoice 2026-128 is still open. Please pay within 7 days."
+    },
+    "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+   },
+   "expect": {
+    "category": "action"
+   },
+   "generic": "action"
+  }
+ ]
+}

@@ -3,6 +3,7 @@
   {% for key, href, icon, label in [
     ("overview", "/scopes/" ~ scope.id, "layers", t("scope_tabs.overview")),
     ("memory", "/scopes/" ~ scope.id ~ "/memory", "list", t("nav.group.knows")),
+    ("tuning", "/scopes/" ~ scope.id ~ "/tuning", "funnel", t("tuning.tab")),
     ("settings", "/scopes/" ~ scope.id ~ "/settings", "settings", t("nav.settings")),
   ] %}
   <a href="{{ href }}"{% if tab == key %} aria-current="page"{% endif %}>{{ ui.icon(icon) }}{{ label }}</a>

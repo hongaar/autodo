@@ -1,4 +1,14 @@
-## ADDED Requirements
+# assistant/tuning Specification
+
+## Purpose
+
+How sorting workloads are tuned per area (issue #112): a workload opts in;
+each tunable value has three strictness stops that set a confidence bar and a fixed guidance sentence;
+corrections and approvals become examples that the next requests carry; guidance lines are rules for one
+workload; and a preview shows the effect before saving, changing nothing. Shown on each area's `How it
+sorts` page.
+
+## Requirements
 
 ### Requirement: TUN-001 Workloads opt in to tuning
 A workload that sorts items MAY declare that it can be tuned. The declaration SHALL name:
@@ -50,7 +60,7 @@ value, who made it and when, and a link to the item. An item SHALL have at most 
 later one SHALL replace it. Episodes, feedback and personal eval cases SHALL be recorded as before.
 
 #### Scenario: TUN-004.a A correction becomes an example
-- **GIVEN** an item in `Household` from `news@shop.example.com` with the subject `Sale ends tonight`, sorted `urgent`
+- **GIVEN** an item in `Household` from `news@shop.example` with the subject `Sale ends tonight`, sorted `urgent`
 - **WHEN** `alex` corrects it to `junk`
 - **THEN** `Household` SHALL have an example of `example.sort` with that sender, that subject and `junk`, by `alex`, linked to the item, and the episode, feedback and personal eval case SHALL be recorded as before
 
@@ -71,8 +81,8 @@ Examples SHALL be sent as part of the request, so the workload's policy, redacti
 (LLM-009) apply to them as to the item itself.
 
 #### Scenario: TUN-005.a Which examples a request carries
-- **GIVEN** in `Household` 12 examples of `example.sort` from the last 180 days: 2 from `news@shop.example.com`, 3 from other senders on `shop.example.com`, and 7 from other domains; and 1 older example from `news@shop.example.com`
-- **WHEN** a new item from `news@shop.example.com` in `Household` is sorted
+- **GIVEN** in `Household` 12 examples of `example.sort` from the last 180 days: 2 from `news@shop.example`, 3 from other senders on `shop.example`, and 7 from other domains; and 1 older example from `news@shop.example`
+- **WHEN** a new item from `news@shop.example` in `Household` is sorted
 - **THEN** the request SHALL carry 8 examples: the 2 from that sender first, then the 3 from its domain, then the 3 newest of the others, and SHALL NOT carry the older example
 
 #### Scenario: TUN-005.b Examples are sent like the item itself
@@ -87,8 +97,8 @@ able to forget an example. A forgotten example SHALL no longer be listed, and SH
 request. Forgetting SHALL be audited, and SHALL NOT change the item, its episodes or its personal eval case.
 
 #### Scenario: TUN-006.a Forgetting an example
-- **GIVEN** an example from `news@shop.example.com` in `Household`
-- **WHEN** `alex` presses `Forget` on it, and a new item from `news@shop.example.com` is sorted
+- **GIVEN** an example from `news@shop.example` in `Household`
+- **WHEN** `alex` presses `Forget` on it, and a new item from `news@shop.example` is sorted
 - **THEN** the example SHALL no longer be listed, the new item's request SHALL NOT carry it, the audit log SHALL record that `alex` forgot it, and the item it came from SHALL keep its value
 
 ### Requirement: TUN-007 Label recent items
