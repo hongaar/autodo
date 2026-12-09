@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 
 from autodo.assistant import RAISE_TOOL, ActionView
 from autodo.core.assistant.tools import Level
-from autodo.core.jobs import JobStatus
 from autodo.core.todos.deadlines import Deadline
 from autodo.core.todos.rules import overdue
 from autodo.ports.assistant import ASSISTANT, Question, State
@@ -67,7 +66,6 @@ class Briefing:
     autonomy: list[AuditEvent]
     unreachable: list[Connection]
     waiting: list[Waits]
-    failed_jobs: list[tuple[str, str]]
     deadlines: list[DeadlineRow]
     proposals: list[tuple[str, int]]
     raises: list[ActionView]
@@ -88,7 +86,7 @@ class Briefing:
 
     @property
     def nothing_behind(self) -> bool:
-        return not (self.unreachable or self.unreachable_mail or self.waiting or self.failed_jobs)
+        return not (self.unreachable or self.unreachable_mail or self.waiting)
 
     @property
     def nothing_waiting(self) -> bool:
@@ -136,7 +134,6 @@ class BriefingService:
             connections = session.list_connections()
             attempts = session.list_attempts(since=now - WAIT_WINDOW)
             waits = session.waits_since(now - WAIT_WINDOW)
-            histories = session.job_histories()
         since: dict[str, ScopeActions] = {}
         for view in assistant.views(
             [a for a in applied if previous is None or a.created_at > previous]
@@ -160,11 +157,6 @@ class BriefingService:
         unreachable = [
             c for c in here if c.last_test_ok is False or latest.get(c.id) == "unreachable"
         ]
-        failed = [
-            (job, h.latest.message)
-            for job, h in sorted(histories.items())
-            if h.latest is not None and h.latest.status is JobStatus.FAILED
-        ]
         counts: dict[str, int] = {}
         for a in proposed:
             if a.tool != RAISE_TOOL:
@@ -178,7 +170,6 @@ class BriefingService:
             autonomy,
             unreachable,
             [Waits(w, s.count, s.last_reason) for w, s in sorted(waits.items()) if s.count],
-            failed,
             self._deadlines(names),
             sorted(counts.items()),
             raises,

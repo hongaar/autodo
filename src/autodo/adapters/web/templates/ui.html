@@ -35,6 +35,11 @@
 <details class="tech" data-testid="tech"><summary>{{ summary }}</summary><div class="tech-body">{% for k, v in pairs %}<span>{{ k }}</span><span>{{ v }}</span>{% endfor %}</div></details>
 {%- endmacro %}
 
+{# A long message: shortened, the full text behind a toggle (JOB-006, HLT-011). #}
+{% macro full_text(text) -%}
+{%- if short(text) != " ".join(text.split()) %}<details class="tech full-text" data-testid="full-text"><summary>{{ t("ui.full_message") }}</summary><div class="full-text-body">{{ text }}</div></details>{% endif %}
+{%- endmacro %}
+
 {# A radio card. #}
 {% macro choice(name, value, checked, title, desc="", id=None) -%}
 <label class="choice"{% if id %} for="{{ id }}"{% endif %}>

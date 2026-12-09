@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 
-from autodo.core.generations import SYNC_MAX_AGE
+from autodo.core.generations import SYNC_MAX_AGE, Warning
 from autodo.ports.jobs import RETIRED_JOBS, JobHistory, JobRun, JobStatus
 
 GIB = 1024**3
@@ -21,9 +21,11 @@ SPACE_WARN_BELOW = 10 * GIB
 SPACE_WARN_FRACTION_PERCENT = 10
 CLOUD_SETTINGS = "connect it under Settings, Cloud storage (/settings/cloud)"
 RUN_FROM_HEALTH = "start it from the health page"
-CLOUD_PAGE = "start it on the Cloud storage page (/settings/cloud)"
-START_SYNC = "start the sync"
-CHECK_SYNC = "start the sync and check its latest run"
+START_SYNC = "start the sync on the Cloud storage page (/settings/cloud)"
+SIGN_IN_AGAIN = "sign in again on the Cloud storage page (/settings/cloud)"
+SEE_SYNC = "the latest sync failed, see Sync to cloud storage under Background jobs"
+SEE_JOBS = "see Background jobs for what happened"
+FIX_JOBS = "fix the cause shown under Background jobs, then start the job again with Run now"
 FREE_SPACE = "free space on that filesystem"
 RUNS_OUT = "the database and sync fail when it runs out"
 HOST_ENCRYPTION_ADVICE = (
@@ -134,21 +136,22 @@ def cloud_storage(
             )
         )
     elif synced is None:
-        found.append(
-            (Status.FAIL, "nothing has been synced yet", "; ".join((START_SYNC, CLOUD_PAGE)))
-        )
+        found.append((Status.FAIL, "nothing has been synced yet", START_SYNC))
     elif now - _finished(synced) > SYNC_MAX_AGE:
         hours = int((now - _finished(synced)).total_seconds() // 3600)
         found.append(
             (
                 Status.FAIL,
                 f"the last successful sync was at {_when(_finished(synced))}, {hours} hours ago",
-                "; ".join((CHECK_SYNC, CLOUD_PAGE)),
+                START_SYNC,
             )
         )
     if not found:
         assert synced is not None  # noqa: S101 - see above
         return CheckResult(name, Status.OK, f"last sync {_when(_finished(synced))}")
+    if connected and sync_failed(histories):
+        # The failed sync is the cause; its message and fix are shown with the job (HLT-011).
+        return CheckResult(name, Status.FAIL, "; ".join((found[0][1], SEE_SYNC)))
     return CheckResult(
         name,
         _worst([s for s, _, _ in found]),
@@ -157,8 +160,15 @@ def cloud_storage(
     )
 
 
+def sync_failed(histories: Mapping[str, JobHistory]) -> bool:
+    """Whether the latest ``sync`` run failed."""
+    latest = histories.get("sync", JobHistory(None, None)).latest
+    return latest is not None and latest.status is JobStatus.FAILED
+
+
 def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
-    """A warning per job whose latest run failed, except retired jobs (JOB-004)."""
+    """A warning naming each job whose latest run failed, except retired jobs (JOB-004). The time
+    and message are shown once, with the job in the jobs list (HLT-011)."""
     name = "jobs"
     failed = [
         (job, h.latest)
@@ -169,10 +179,7 @@ def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
         return CheckResult(name, Status.OK, "no job's latest run failed")
     names = ", ".join(job for job, _ in failed)
     return CheckResult(
-        name,
-        Status.WARN,
-        "; ".join(f"{job} failed at {_when(_finished(run))}: {run.message}" for job, run in failed),
-        "; ".join((f"fix the cause shown, then start {names} again", RUN_FROM_HEALTH)),
+        name, Status.WARN, "; ".join((f"latest run failed: {names}", SEE_JOBS)), FIX_JOBS
     )
 
 
@@ -226,17 +233,17 @@ class StorageObservation:
     """Why the backend is unusable, or ``None`` when the probe and vault header were fine."""
     expired: bool = False
     """The cloud driver's sign-in has expired (HLT-008.b)."""
+    same_as_sync: bool = False
+    """The problem is the one the latest ``sync`` run failed with (HLT-011)."""
 
 
 def storage(obs: StorageObservation) -> CheckResult:
     name = "storage"
     where = f"stored in {obs.location} ({obs.driver})"
+    if obs.problem is not None and obs.same_as_sync:
+        return CheckResult(name, Status.FAIL, f"{where}; {SEE_SYNC}")
     if obs.problem is not None:
-        hint = (
-            f"sign in again; {CLOUD_SETTINGS}"
-            if obs.expired
-            else "check the volume, or the cloud storage connection"
-        )
+        hint = SIGN_IN_AGAIN if obs.expired else "check the volume, or the cloud storage connection"
         return CheckResult(
             name, Status.FAIL, f"stored in {obs.location} ({obs.driver}): {obs.problem}", hint
         )
@@ -248,3 +255,26 @@ def crashed(name: str, error: str) -> CheckResult:
     return CheckResult(
         name, Status.FAIL, f"the check itself failed: {error}", "report this as a bug"
     )
+
+
+def same_error(one: str, other: str) -> bool:
+    """Whether two error texts report the same problem: one holds the other."""
+    a, b = one.strip().rstrip("."), other.strip().rstrip(".")
+    return bool(a and b) and (a in b or b in a)
+
+
+def unlisted(results: Sequence[CheckResult], warnings: Sequence[Warning]) -> list[CheckResult]:
+    """The failing checks that none of Home's warnings already shows (HLT-007, HLT-011)."""
+    failed_jobs = {job for w in warnings if w.kind == "job" for job in (w.job, *w.also)}
+    cloud = "sync" in failed_jobs or any(w.kind in ("cloud", "sync") for w in warnings)
+
+    def covered(result: CheckResult) -> bool:
+        if result.name == "cloud-storage":
+            return cloud
+        if result.name == "storage":
+            if SEE_SYNC in result.summary:
+                return "sync" in failed_jobs
+            return any(w.kind == "job" and same_error(result.summary, w.message) for w in warnings)
+        return False
+
+    return [r for r in results if r.status is Status.FAIL and not covered(r)]

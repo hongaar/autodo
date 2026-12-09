@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
 from autodo.ports.jobs import RETIRED_JOBS, JobHistory, JobRun, JobStatus
@@ -255,6 +255,10 @@ class Warning:
     text: str
     job: str = ""
     """The failed job's name, for ``job`` warnings."""
+    message: str = ""
+    """The failed run's message, for ``job`` warnings."""
+    also: tuple[str, ...] = ()
+    """Other jobs whose latest run failed with the same message (JOB-006)."""
 
 
 NO_CLOUD = (
@@ -271,12 +275,28 @@ def _finished(run: JobRun) -> datetime:
     return run.finished_at or run.started_at
 
 
+def _failed(histories: Mapping[str, JobHistory]) -> list[tuple[str, JobRun]]:
+    """The current jobs whose latest run failed, ``sync`` first, then by name."""
+    found = [
+        (job, run)
+        for job, history in sorted(histories.items())
+        if job not in RETIRED_JOBS
+        and (run := history.latest) is not None
+        and run.status is JobStatus.FAILED
+    ]
+    return sorted(found, key=lambda pair: pair[0] != "sync")
+
+
 def warnings(histories: Mapping[str, JobHistory], now: datetime, connected: bool) -> list[Warning]:
-    """Dashboard warnings: no cloud storage, a stale sync, failed jobs."""
+    """Dashboard warnings: no cloud storage, a stale sync, failed jobs. Each problem once: a
+    failed sync stands for the stale sync it causes, and jobs that failed with the same message
+    are one warning naming the others (JOB-006)."""
     result: list[Warning] = []
+    failed = _failed(histories)
+    sync_failed = any(job == "sync" for job, _ in failed)
     if not connected:
         result.append(Warning("cloud", NO_CLOUD))
-    else:
+    elif not sync_failed:
         synced = histories.get("sync", JobHistory(None, None)).last_success
         if synced is None:
             result.append(Warning("sync", "Nothing has been synced to cloud storage yet."))
@@ -289,11 +309,20 @@ def warnings(histories: Mapping[str, JobHistory], now: datetime, connected: bool
                     f"{_when(_finished(synced))}, {hours} hours ago.",
                 )
             )
-    for job, history in sorted(histories.items()):
-        run = history.latest
-        if job in RETIRED_JOBS or run is None or run.status is not JobStatus.FAILED:
+    shown: dict[str, int] = {}
+    for job, run in failed:
+        key = run.message.strip()
+        if key and key in shown:
+            first = result[shown[key]]
+            result[shown[key]] = replace(first, also=(*first.also, job))
             continue
+        shown[key] = len(result)
         result.append(
-            Warning("job", f"Job {job} failed at {_when(_finished(run))}: {run.message}", job)
+            Warning(
+                "job",
+                f"Job {job} failed at {_when(_finished(run))}: {run.message}",
+                job,
+                run.message,
+            )
         )
     return result

@@ -14,7 +14,7 @@
       <span class="check-status w-32 shrink-0 self-start pt-0.5">{{ ui.status(result.status.value, {"ok": t("health.status_ok"), "warn": t("health.status_warn"), "fail": t("health.status_fail")}.get(result.status.value, result.status.label)) }}</span>
       <div class="row-main">
         <span class="row-title">{{ check_label(result.name) }}</span>
-        {% for line in lines(result.summary) %}<span class="check-line" data-check-line>{{ line }}</span>{% endfor %}
+        {% for line in lines(result.summary) %}<span class="check-line" data-check-line>{{ short(line) }}</span>{% endfor %}
         {% if result.status != Status.OK and result.hint %}
         <div class="fix mt-1.5 rounded-field bg-base-200 px-3 py-2">
           <span class="font-semibold">{{ t("health.how_to_fix") }}</span>
@@ -42,7 +42,8 @@
       <div class="row-main">
         <span class="row-title">{{ job_label(job.name) }}</span>
         <span class="row-meta">{{ t("health.job_meta", last=t("health.running_now") if job.running else job.latest, next=job.next_due) }}</span>
-        {% if job.message %}<span class="job-message{% if job.status == 'failed' %} text-error{% endif %}">{{ lines(job.message)|join(" ") }}</span>{% endif %}
+        {% if job.same_as %}<span class="job-message text-error" data-same-as="{{ job.same_as }}">{{ t("health.same_reason", job=job_label(job.same_as)) }}</span>
+        {% elif job.message %}{% set said = lines(job.message)|join(" ") %}<span class="job-message{% if job.status == 'failed' %} text-error{% endif %}">{{ short(said) }}</span>{{ ui.full_text(said) }}{% endif %}
       </div>
       <form method="post" action="/jobs/{{ job.name }}/run" class="row-side"><button type="submit" class="btn btn-sm">{{ ui.icon("play") }}{{ t("health.run_now") }}</button></form>
     </li>
