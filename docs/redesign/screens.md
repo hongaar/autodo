@@ -1,0 +1,211 @@
+# autodo redesign: the screens
+
+What the approved prototype shows, screen by screen, for whoever writes the specs and builds the slices. The
+concept, voice and look are in [guidelines.md](guidelines.md); the build order is in [plan.md](plan.md). The
+prototype itself is a private canvas, so the pictures here (in `screens/`) and the generator in `prototype/`
+are the record. Where this file and a picture disagree, this file wins; where it is silent, the guidelines
+decide.
+
+All data in the pictures is made up.
+
+## Rules that hold on every screen
+These came out of the owner's feedback and apply everywhere.
+
+- **One voice.** autodo is "I", the person is "you". Never "me" for the person, never autodo in the third
+  person. Also in settings, choices and button-like pills ("I always ask first", "I call you Alex").
+- **Three kinds of button.** Yellow acts right here and now. Ink with an arrow opens something. Plain
+  underlined text is secondary. A button says what happens.
+- **Done things get a stamp and an Undo.** The item folds away or is struck through, a small red stamp says
+  what happened ("Filed", "Put back", "Connected"), and one press undoes it.
+- **Opened things.** On a phone an opened item takes the whole screen, slides in from the right and has a
+  "‹ Back" on top. On a wide screen it is a floating sheet on the right (12px from the edges, 456px wide, 2px
+  ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline.
+- **Places.** Today, Mail, Papers, Money. On a phone: a bottom bar with four tabs (a drawn house for Today)
+  and the find field under it. On a wide screen: the blue rail on the left, the find field on top of the page.
+- **Areas are a small switch.** One control that shows the current area with a colour dot; it opens a list of
+  three. Top left on the phone, above the name in the rail. Picking an area changes the paper colour of the
+  whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
+  cards, receipt lines, rows in Mail, Papers and Money, accounts, and results in Find.
+- **Your menu.** The avatar (top right on the phone, bottom of the rail) opens a menu with "Back office" and
+  "Log out". Nothing else leads to the Back office, and Settings is inside it.
+- **Night shift** is the dark version of every screen; every colour comes from the same six values.
+
+## 1. Today
+![Today on a phone](screens/today-phone.png) ![Today on a wide screen](screens/today-wide.png)
+
+Replaces Home, Waiting for you, Getting started, the System status button and the deadlines and activity
+blocks.
+
+- The headline is one of five weather words, worked out from what needs the person: All clear, Mostly clear,
+  Clouding over, Rain today, Foggy (autodo cannot see something, for example a mailbox that needs a new
+  sign-in). One sentence under it says how much there is.
+- Then the cards that need the person, most urgent first, at most three shown and "and N more" under them.
+- A card has a title, one line of why, and one next step:
+  - a question is answered on the card with yellow buttons ("Home", "Business");
+  - anything else has one ink button that opens the card ("How to sign →", "Read the draft →").
+- "Tomorrow" on a card moves it to tomorrow. Holding it (or hovering, on a wide screen) offers "Next week".
+- Under the cards two paragraphs in prose: **The outlook** (what is coming, with links) and **Put away** (what
+  autodo did since yesterday, with counts that link to the receipt).
+- A failure shows once, as a card on Today with the fix. No status badge elsewhere.
+
+## 2. A card, opened
+![A card opened on a phone](screens/card-opened-phone.png) ![A card opened on a wide screen](screens/card-opened-wide.png)
+
+Replaces the proposal detail, the todo detail and the mail-to-todo views.
+
+- Top to bottom: what kind of thing it is and its area, the title, autodo's explanation in prose, the facts
+  as a small table, the steps where there are any, then the actions.
+- Actions: one yellow button that says the thing is done, in the card's own words; "Tomorrow" (hold for "Next
+  week"); "This isn't for me"; and "Change how this works".
+- autodo never sends, pays or signs. A draft is opened in the person's own mail app.
+
+## 3. The receipt
+![The receipt on a phone](screens/receipt-phone.png) ![The receipt on a wide screen](screens/receipt-wide.png)
+
+Replaces Activity and "What the assistant did" as the daily view. It is a child of Today, not a place.
+
+- Everything autodo put away, by day, with tabs All, Mail, Papers, Money and their counts. Each line is its own
+  card.
+- Similar lines are one line ("Filed 14 newsletters") with "Show them".
+- "Put it back" undoes a line: it is struck through, stamped "Put back", and can be undone again. A grouped
+  line is put back as a whole or not at all.
+- A line with nothing to put back (the nightly backup) says "Nothing to put back."
+
+## 4. Mail
+![Mail on a phone](screens/mail-phone.png) ![Mail on a wide screen](screens/mail-wide.png)
+
+Replaces the Mail page and the mail parts of each area.
+
+- One sentence on top says the state. Three folders: Needs you, For reading, Put away.
+- A row is the sender, the date, autodo's one-line summary, and "On Today" when it has a card.
+- An opened mail shows: "In short", the link to its card if any, the mail itself, attachments (they link to
+  Papers), "Where I put it, and why", and "Answer in your mail app".
+- "Read it, put it away" is the one yellow action for reading mail. A mail with a card cannot be put away from
+  Mail; that happens on the card.
+- Newsletters and other noise are not listed. One sentence gives the count and links to the receipt.
+- The find field is scoped: "Find in mail, or ask".
+
+## 5. Papers
+![Papers on a phone](screens/papers-phone.png) ![Papers on a wide screen](screens/papers-wide.png)
+
+Replaces Documents and the archive browser.
+
+- "Add a paper" on top; the result ("Reading it…", then a "Filed" stamp and where it went) shows right under
+  the button.
+- Then the folders as tiles with counts, then "Just in".
+- A year switch (2026, 2025, Older) on the home and inside a folder. Pressing the chosen year again shows all
+  years.
+- A folder can hold subfolders, shown as outlined tiles; the back link names the parent ("‹ Bills").
+- An opened paper shows the page, "What I read in it" (amount, dates, who; correctable), "Linked to" (mail,
+  payment) and "Where I put it, and why".
+
+## 6. Money
+![Money on a phone](screens/money-phone.png) ![Money on a wide screen](screens/money-wide.png)
+
+Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
+
+- Up to four sentences, each with one highlighted figure and "How so?": to pay, owed to you, VAT set aside,
+  what you have all together. The business ones show only when Business is in view.
+- Accounts: pressing one filters the payments. Under them: "I can only look. I can't pay or move money."
+- "In and out": rows with who, date, what it was matched to, amount. "On Today" when it has a card.
+- An opened payment shows the amount, its state (Matched, Needs you, No paper needed), "What the bank says"
+  and "Where I put it".
+- No charts. Nothing on this screen changes anything at the bank.
+
+## 7. Find or ask
+![Find on a phone](screens/find-phone.png) ![Find on a wide screen](screens/find-wide.png)
+
+Replaces Search, quick jump, the chat panel, Conversations and the Assistant page's chat.
+
+- One field. A word finds; two or more words also offer "Ask me this as a question" with a yellow Ask.
+- Matches come in four groups, three each: People and things, Mail, Papers, Money.
+- People and things are found only here. A row unfolds "What I know" in place.
+- A Mail, Papers or Money result opens in place with the short version and "Open in Mail / Papers / Money →".
+- An answer is prose, with "Where I got this" as links. When autodo does not know, it says so.
+- Empty: a few things to try and "Asked before".
+
+## 8. Back office
+![Back office on a phone](screens/backoffice-phone.png)
+
+Replaces the Assistant page and its sub-pages, Settings home, and System status. Plain off-white, thin ink
+rules, no coloured paper, no rail: you can see you left the daily app. "Back to Today" top right.
+
+On a phone the home is a list of seven sections, each with one sentence of state. On a wide screen the
+sections are a plain menu on the left.
+
+**What I did** ![](screens/backoffice-did-wide.png)
+- The receipt with everything: every action, its time, place, and whether it was "on my own" or "after
+  asking". Filters for place and for how. "Why?" unfolds the reason; "Put it back" works as on the receipt.
+
+**What I may do** ![](screens/backoffice-may-wide.png)
+- One setting on top, "How much I do on my own": I always ask first, I act when I am sure (the default), I act
+  whenever I can. One sentence explains the chosen one.
+- Below it every kind of action, grouped by Mail, Papers, Money, each with two levels: "I ask first" or "I do
+  it, then tell you". A row follows the setting on top until it is changed by hand; then it is marked "By
+  hand · reset".
+- Kinds that cannot be undone show a lock and "I always ask" with the reason. Paying or moving money shows "I
+  never do this".
+
+**What I know** ![](screens/backoffice-know-wide.png)
+- Three lists: People and things, Rules, Facts. Every item says where it comes from (a paper, "you told me",
+  "I learned this after you did it 4 times") and has "Forget this" with Undo.
+- A field on top, "Tell me something to remember", adds a fact.
+
+**Connections** ![](screens/backoffice-connections-wide.png)
+- Mailboxes, bank, AI models, papers and backups. Each row has a state word (Fine, Needs you) and at most one
+  yellow action ("Sign in again", "Make one now"). Passwords and keys are never shown.
+
+**Privacy** ![](screens/backoffice-privacy-wide.png)
+- The AI cost this month against the limit, as a sentence.
+- Whether names and numbers are masked first, with a switch.
+- "What was sent last": each item unfolds to show exactly what left the computer, masked.
+- "What never leaves", then a copy of everything and "Delete everything" (asks twice).
+
+**This computer** ![](screens/backoffice-computer-wide.png)
+- Name, address, certificate, version with "Check now", four health lines, "Restart autodo" (asks first), and
+  a report for whoever helps.
+
+**Settings** is the last section; see the next screen.
+
+## 9. Settings
+![Settings, the short list](screens/settings-short-phone.png) ![All settings](screens/settings-all-wide.png) ![Settings as text](screens/settings-text-wide.png)
+
+Replaces the Settings pages, the area settings tabs and "Advanced". One store of settings, three views of it;
+a change in one shows in the others.
+
+- **The short list.** About a dozen sentences with the control inside the sentence, under You, Areas, Trust,
+  Today, Look and Cost. A choice shows all its options as pills. A wrong value is refused in a red line under
+  the sentence, which says what was kept ("This has to be from 2 to 30. I kept 7.").
+- **All settings.** Every setting in one table, grouped, each with its name, one line of help and its key.
+  Search covers all three. A changed row is marked "Changed · reset"; "Changed only (n)" filters to those.
+- **Edit as text.** The same settings as `key = value` lines with `#` comments. Every line is checked while
+  typing; the number of a wrong line turns red and a box says why, with a suggestion for a misspelled key.
+  Save does nothing until every line is valid, then says how many settings change. A line that is left out
+  keeps its value.
+- Passwords, keys and recovery are not settings. They are under Connections.
+- Not drawn, still wanted: "Change how this works" on a card or a receipt line, which opens All settings
+  filtered to that thing.
+
+## 10. First run
+![First run, hello](screens/firstrun-hello-phone.png) ![First run, the backup question](screens/firstrun-backup-wide.png) ![First run, the first report](screens/firstrun-report-wide.png)
+
+Replaces Getting started and the setup pages. The look at full strength: pink paper, large headlines, one
+question per screen. Progress is five dashes on the phone and a list of steps in the blue panel on a wide
+screen.
+
+1. **Hello.** What autodo does and what it cannot do, "Five questions, about two minutes."
+2. **What shall I call you?** Name and language. Next stays faded until there is a name.
+3. **Which mail shall I read?** Pick the provider, sign in there. Can be skipped ("Not now").
+4. **Where shall I keep a backup?** Google Drive, Dropbox or Proton Drive; sign in there. Can be skipped.
+5. **Where shall I keep your papers?** In the online storage that was just connected for the backup, or in a
+   folder on this computer (one field for the path). No advice about backing that folder up.
+6. **How much shall I do on my own?** The three levels, "I act when I am sure" picked.
+7. **The first report.** Three lines appear one by one, then the weather word and "Open Today →". Without a
+   mailbox the word is "Foggy", with "Connect a mailbox first".
+
+## What the prototype does not decide
+- The Dutch wording, including the weather words. Check them with the owner in the voice slice.
+- The real list of kinds of action and which of them count as "less sure". The prototype's list is an example.
+- The real list of settings. The prototype has 24 made-up ones.
+- "Earlier" and "and N more" lists, "Put it somewhere else", "Fix it" and "Not right? Tell me" are shown as
+  links that lead nowhere.

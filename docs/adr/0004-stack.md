@@ -1,6 +1,6 @@
 # ADR 0004: Tech stack
 
-- Status: accepted (the "Web" row is amended by ADR 0012)
+- Status: accepted (the "Web" row is amended by ADR 0012 and ADR 0018)
 - Date: 2026-11-30
 
 | Concern | Pick | Why |

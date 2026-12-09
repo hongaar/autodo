@@ -1,0 +1,330 @@
+# autodo redesign: brand and UX guidelines
+
+Status: **approved by the owner on 2026-12-09** as the base for the prototype. Prototypes are built on this file. Once the
+UX is settled, it replaces the tone, navigation and display parts of [`docs/ui.md`](../ui.md) through OpenSpec
+changes; until then the living specs and `docs/ui.md` describe the app as it is.
+
+The prototype and the explored directions are on the private Claude canvas "autodo redesign". How the
+prototype is built and what comes next: [plan.md](plan.md).
+
+## 1. Why
+- The app looks formal and reads like a control panel. It should be recognisable at a glance and a bit odd.
+- Daily use is overwhelming: Home stacks up to eight sections and the main interaction is approving proposals.
+- Settings are complete but hard to read.
+
+The app is powerful. People should feel the result, not operate the machine.
+
+## 2. The concept: the report
+autodo writes you a short report on your admin, like a forecast. You read it, do the one or two things it
+asks, and leave.
+
+There are five places. Nothing else is in the main navigation.
+
+| Place | What it is | Replaces today |
+|---|---|---|
+| **Today** | The report: how things stand, what needs you, the outlook, what was put away | Home, Waiting for you, Deadlines, Todos list, Needs attention |
+| **Mail** | Everything that came in by mail, already sorted. For looking things up | Mail, mail item |
+| **Papers** | Every document, filed. For looking things up | Documents, archive |
+| **Money** | Where your money stands, in sentences first, then the transactions | Ledger, reconcile, VAT, net worth |
+| **Find or ask** | One field: type a word to find, or a question to ask | Search, quick jump, chat panel, Conversations, Assistant page |
+
+Everything mechanical lives in the **Back office** (section 6), opened from your menu. It is never linked
+from Today unless something there is broken.
+
+**Areas** (Household, Business) are not places. They are a filter that every place shares, and each area has
+its own paper colour (section 4), so you can see which one you are in without reading.
+
+The filter is small, because most people stay in "All areas": one switch that shows the current area with a
+colour dot (top left on the phone, above your name in the rail on desktop) and opens a list of three. In All
+areas every card and row that belongs to one area carries a 6px edge in the strong colour of that area (pink
+`#FF6F91` is the dot for All, green `#2FC27D` Household, blue `#4A9DFF` Business): the cards on Today, the
+lines of the receipt, the rows in Mail, Papers and Money, the accounts, and the results in Find. A row that
+belongs to no area (the nightly backup) has no edge. Inside one area the page takes that area's paper and
+the edges go.
+
+### Today, top to bottom
+1. **State headline.** One weather phrase (section 3) and one sentence. This is the whole answer to "how am
+   I doing?".
+2. **Needs you.** Cards, most urgent first. Each card has a title, one line of why or when, exactly one
+   primary next step, and "Tomorrow" to push it away (hold or hover for "Next week"). At most three are shown; the
+   rest fold into "and 4 more". There are two kinds:
+   - a **thing to do** (sign, pay, reply, book). The line under the title says when and **where**: "Due
+     Friday. Sign it in the parent portal.";
+   - a **question** autodo could not answer itself ("Home or business?"), with the answers as buttons. An
+     answer is remembered, so the same question is not asked twice.
+3. **The outlook.** One short paragraph about what is coming, with its state where autodo knows it ("ready,
+   €1,284 set aside"). The named things are links.
+4. **Put away.** One short paragraph about what autodo did since you last looked. The counts are links to
+   the receipt (section 5).
+
+### What a card's buttons do
+Colour says what a button does, so you can tell before you press:
+
+| On the card | What it does |
+|---|---|
+| **Yellow** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
+| **Ink** button with an arrow ("Payment details →") | Opens the card's full screen, because there is something to copy, read or check first. The yellow done button is on that screen |
+| "How", plain text next to a yellow button | Lifts a short sheet from the bottom with where to do it. You stay on Today |
+| "Tomorrow", plain text at the right | Puts the card off until tomorrow. Holding it (phone) or resting the pointer on it for a moment (wide; holding the click works too) shows "Next week" above it. Passing over it shows nothing |
+
+"Tomorrow" on an opened card (bottom sheet, full screen, side sheet) works the same way: hold or hover for
+"Next week". Holding is the owner's choice for the pointer and touch; the app must still make "Next week"
+reachable by keyboard (focus on "Tomorrow" shows it) and to a screen reader.
+
+Yellow always acts, ink always opens, and an arrow always means a page. The same holds inside a sheet or a
+full screen: the done button there is yellow. No card has both a yellow done button and an ink arrow button.
+
+### A card, opened
+- **Short (a bottom sheet):** the steps under "Where to do it", the go-there button, the done button and
+  "Tomorrow". "All details" (with an arrow) goes on to the full screen.
+- **Full (the whole screen):** for cards with details to copy (payment details, a drafted text), a document
+  to check, or a read by autodo that matters for the decision.
+- **On a wide screen** both open as a side sheet on the right. It has its own scroll and its own done bar;
+  the report stays where it was behind it, not dimmed. The sheet floats: 12px in from the edges, a `sheet`
+  panel with a 2px ink outline and 26px corners, so it never blends into the report. Its done bar is a tray in
+  the paper colour with 18px corners; buttons keep their natural width (yellow done, outlined "Tomorrow",
+  "This isn't for me" at the right). The opened card gets an ink outline on the report.
+
+The full card, top to bottom:
+1. Title and autodo's short read of it ("only the dates changed").
+2. **Where to do it.** Numbered steps in sentences, and whatever gets you there fastest: a button that opens
+   the portal, site or file; or the payment details or drafted text, each with Copy. autodo never does the
+   irreversible part itself, so this block is how the user finishes the job quickly.
+3. **Where this came from.** The mail and the paper it was read from, as links.
+4. **What I read in it.** The facts, in mono.
+5. "This isn't for me" (autodo was wrong; it drops the card and learns) and "Change how this works".
+6. A bar with the done button in the user's words ("I've signed it") and "Tomorrow".
+
+A thing to do without a known place is not ready to be a card: autodo asks where, once, as a question.
+
+When nothing needs you, part 2 is replaced by a single line and the page is mostly empty. That emptiness is
+the product working; do not fill it.
+
+### Mechanics that change
+These go beyond a restyle and each needs its own OpenSpec change (section 8).
+
+- **Do it, tell me after.** Anything reversible is done without asking and listed under Put away with a way
+  to put it back. autodo asks first only when an effect cannot be undone (unchanged: constitution P3, P16) or
+  when it is unsure.
+- **Proposals become questions.** There is no review queue. What used to be a proposal is either done, or
+  it is a question card on Today in plain words.
+- **Trust is quiet.** autodo still steps down on its own after undos. Offers to do more on its own are not
+  on Today; they wait in the Back office.
+- **Problems are fog.** A disconnected mailbox, a failed backup or an unreachable model is one "Foggy" card
+  on Today with one fix button, not a warning list plus a status button plus a "behind" section.
+- **One field** for search and chat. Short input finds; a question gets an answer, with the things it used
+  as links.
+- **Tomorrow is a first-class answer.** Every card can be pushed to tomorrow or next week without guilt.
+
+## 3. Voice
+autodo speaks as "I", to "you", in short plain sentences. It sounds like a calm, slightly dry person who is
+good at paperwork and does not make a fuss about it.
+
+- One voice everywhere, also in settings and choices: autodo is always "I" and the person is always "you".
+  Never "me" or "my" for the person ("Ask me first", "Call me Alex"), and never autodo in the third person
+  ("Asks first"). So: "I always ask first", "I call you Alex".
+- Say what happened and what comes next. "I filed 23 mails." "Sign it before Friday."
+- Exact numbers, dates and names. Never "some", "a few", "soon".
+- Sentences, not labels, wherever something is being reported. Labels are for navigation and buttons.
+- Buttons say what happens: "Open the contract", "Put it back", "Home", "Business".
+- No exclamation marks, no emoji, no praise for doing your admin, no guilt for not doing it.
+- No machine words on Today, Mail, Papers, Money or Find: no proposal, autonomy, model, task, scope,
+  workload, redaction, token. They exist only in the Back office, with the plain labels from `docs/ui.md`.
+
+### Weather words
+The state headline uses a fixed scale. The app picks it from counts, never from a language model.
+
+| State | When | English | Dutch |
+|---|---|---|---|
+| clear | nothing needs you, nothing due within 7 days | All clear. | Helder. |
+| mostly clear | 1 or 2 things need you, none due today or tomorrow | Mostly clear. | Overwegend helder. |
+| cloudy | 3 or more things need you, or one is due tomorrow | Clouding over. | Het trekt dicht. |
+| rain | something is due today or is overdue | Rain today. | Regen vandaag. |
+| fog | autodo cannot see or cannot work (mailbox, storage, backup, model) | Foggy. | Mistig. |
+
+Fog wins over the others when both apply, and the sentence under it names the other state too.
+
+Rules for the metaphor:
+- Weather words appear in the state headline, in "The outlook" as a section name, and nowhere else.
+- No weather icons, no animated skies, no jokes about umbrellas.
+- The sentence under the headline is literal: "Two small things today, then you're free."
+- Never dramatise. There is no storm, thunder or warning level. A tax bill is "Rain today.", not a disaster.
+
+### Where the quirk goes
+| Allowed | Never |
+|---|---|
+| State headline, empty states, the moment something is done, first-run screens | Amounts, deadlines, errors, anything irreversible, security and recovery screens |
+
+Examples:
+- Empty Mail search: "Nothing by that name. I looked everywhere I'm allowed to."
+- Last card done: "That was the last one. Go outside."
+- Error: "I couldn't reach your mailbox since 08:14. Check the password." (plain, no quirk)
+
+## 4. Look: ink on coloured paper
+The app looks like a note written in blue ink on coloured paper, marked with a highlighter.
+
+### Colour
+| Token | Light | Use |
+|---|---|---|
+| `paper` | `#FFDDE4` | Page background when no area is chosen |
+| `sheet` | `#FFF6F7` | Cards and inputs on paper |
+| `ink` | `#1F2DBA` | All text, primary buttons, the bottom bar |
+| `ink-deep` | `#0E1670` | Hover and pressed ink |
+| `highlighter` | `#FFF04D` | The state headline, and buttons that act right away (done, answers) |
+| `stamp` | `#C2271D` | Overdue, errors, destructive actions, and stamps. Nothing else |
+
+- **Ink is the text colour.** There is no black and no grey. Quiet text is ink at a smaller size or lighter
+  weight, never a paler colour that fails contrast.
+- **Highlighter means "this is it".** One highlighted phrase per screen (the state headline, or "Where to do
+  it"), plus the buttons that act. Nothing else is yellow.
+- **Paper stock per area.** The background changes with the area filter. Pink is the brand: it is the paper when
+  no area is chosen, and areas use the other stocks.
+
+  | Stock | Light | Suggested for |
+  |---|---|---|
+  | pink | `#FFDDE4` | All areas together |
+  | mint | `#CFF3DD` | first area |
+  | sky | `#CFE6FF` | second area |
+  | butter | `#FFEDB0` | third area |
+  | lilac | `#E3D6FF` | fourth area |
+
+  The user picks a stock per area. Ink must reach 4.5:1 on every stock; `sheet` is the stock mixed 75% with
+  white.
+- **Night shift (dark theme).** The colours swap: paper becomes deep ink (`#121750`), text becomes pink
+  paper (`#FFDDE4`), sheets are `#1C2370`, the highlighter stays yellow with ink text on it. Area stocks
+  become a tinted top edge, not a full background.
+
+### Type
+| Role | Face | Notes |
+|---|---|---|
+| Display and prose | **Fraunces** (variable; `SOFT` 100, `WONK` 1) | Headlines 600, prose 400 to 500. The wonky italic is for the rare aside |
+| Labels and data | **DM Mono** | Uppercase section labels, dates, counts in tables, amounts in columns (tabular) |
+
+Both are open fonts and are bundled with the app; nothing loads from the internet (constitution P1, P14).
+
+Sizes: state headline 44, page title 32, card title 18, prose 16 to 17, label 12 mono uppercase. Nothing
+people read is under 12px and content is at least 15px. Controls are 44px high.
+
+### Shape
+- **Sheets** (cards) have an 18px radius, controls 12px, the bottom bar 26px on its top corners. No shadows,
+  no gradients, no outlines on cards. Depth comes from paper on paper.
+- **Marks, not pictograms.** The icon set is pen marks: a tick, a circle around a word, an underline, a
+  strike-through, a margin arrow, an asterisk, a paperclip. Navigation uses words. An icon never stands
+  alone without a label, except search and close.
+- **Stamps** are the reward. A rotated, outlined, uppercase mono word in `stamp` red ("PUT AWAY", "PAID",
+  "FILED") appears when something is finished, briefly, and on the receipt. Never as decoration.
+- **Folder tabs** mark sub-views inside Mail, Papers and Money.
+
+### Motion
+Every action shows where its result went. Motion is short (0.25 to 0.45s; a card leaving takes about a
+second including its stamp) and never loops. Things that change height fold open and shut at their real
+height; nothing jumps.
+
+| When | What moves |
+|---|---|
+| A card is finished, answered or put off | Its stamp lands on the card ("DONE", "PAID", "LATER", "NOTED"). Then the card folds shut while its stamped line with Undo opens where the cards end, in one movement, so what is below moves once and by little |
+| The state changes | The highlighter sweeps across the new headline and the sentence under it drops in |
+| Undo | The card opens back in its place while its line folds shut |
+| "How" | The sheet rises from the bottom over a dimmed report; it sinks on close |
+| An arrow button | The full screen slides in from the right, and back out on "Today" |
+| Wide: any card opened | The side sheet slides in from the right edge |
+| "and 2 more", the menu, "Next week" | They drop in next to the thing that was pressed |
+| An area is picked | The paper changes colour gradually |
+| Copy | The button reads "Copied" with a small pop |
+| Any button pressed | It dips slightly |
+
+With "reduce motion" set on the device, nothing animates and every change is instant.
+
+### Layout
+- Phone first. One column, 20px gutters. The bottom bar holds four tabs (Today as a pen-drawn house icon, then
+  Mail, Papers, Money; the current one is a filled pill) and the find-or-ask field, with the same padding above
+  the tabs as below the field. Top-level places have no "back to Today" link; only a page opened from Today
+  (the receipt) has one.
+  Today is where the app opens and where the wordmark leads.
+- On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, and at the bottom the area
+  switch and your name (the menu with Back office). Find-or-ask sits at the top of the content. Today is
+  two columns: the state headline and the cards on the left; on the right the outlook and put away, which
+  stay put. An opened card slides in over them as a side sheet.
+- Mail, Papers and Money use the same two columns: the list on the left, the open item on the right.
+
+## 5. The receipt
+"Put away" opens the receipt: everything autodo did, newest first, grouped by day, in sentences ("Filed the
+Eneco invoice under Papers, Household, Energy"). Each line has **Put it back**. Lines that cannot be undone
+say so. A line that covers several things ("Put 14 newsletters under For reading") can be unfolded to see
+them, and is put back as a whole, not one by one. The receipt is the same list the Back office calls Activity; there is one timeline, not two.
+
+## 6. The Back office
+Opened from your menu (the avatar: top right on the phone, bottom of the rail on desktop), labelled "Back
+office". It is the only entry there besides logging out: Settings is a section inside the Back office, not a
+menu item of its own, and the rail has no Back office item. A plain, denser part of the app for when you want to see or
+change how autodo works. It uses the same ink and type on `sheet` white instead of coloured paper, so you
+can tell you have left the daily app.
+
+| Section | Holds |
+|---|---|
+| What I did | The receipt, with filters |
+| What I may do | The trust setting, then every kind of action |
+| What I know | Facts, rules and preferences per area; people and things |
+| Connections | Mailboxes, AI models, storage and backups |
+| Privacy | What is sent to AI services, and how much it costs |
+| This computer | Name, network, certificate, system status, version |
+| Settings | Section 7 |
+
+**What I may do** has one setting on top, "How much I do on my own", with three positions: I always ask first (asks
+before everything), I act when I am sure (does what can be undone and tells you after, asks where it is less sure), I act
+whenever I can (does everything that can be undone). Below it every kind of action is a row, grouped by Mail,
+Papers and Money, with two levels in words: "I ask first" and "I do it, then tell you". A row follows the
+setting on top until you change it; then it is marked "By hand" and one press puts it back. Kinds that cannot
+be undone show a lock and "I always ask" with the reason, and paying or moving money shows "I never do this". Each
+section's line on the Back office home says its state in one sentence.
+
+## 7. Settings: two views of one store
+Every setting has a key, a type, a default, a plain name and one line of help. There are two views of the
+same values; changing one changes the other.
+
+**Settings (the easy view).** About a dozen settings, written as sentences with the control inside the
+sentence, grouped under You, Areas, Trust, Today, Look and Cost. A choice shows all its options as pills;
+a wrong value is refused in a line under the sentence, which says what was kept. For example:
+- "I call you [Alex] and write in [English]."
+- "How much I do on my own: [I always ask first | I act when I am sure | I act whenever I can]." This one dial sets the level of every
+  reversible kind of action. Irreversible ones always ask, and the sentence says so.
+- "Household is on [pink] paper."
+
+**All settings (the full view).** Every setting in one searchable table, like VS Code's settings editor:
+- search first, across names, help text and keys;
+- a mark on every row that differs from its default, a "changed only" filter, and reset per row;
+- the right control per type (switch, choice, number with unit, text), validated as you type, with the
+  refusal next to the field;
+- **Edit as text** shows the same settings as one text document: one `key = value` on a line, `#` for a
+  comment, the wrong line numbers in stamp red. It is checked before it is saved, a wrong
+  line is pointed out with the reason, and nothing is applied until the whole document is valid. The table
+  and the text always round-trip.
+
+**Change this from where you are.** Any card, receipt line or shelf has "Change how this works", which opens
+the full view filtered to the settings behind that thing.
+
+Secrets (passwords, keys, recovery) are never in the table or the text. They keep their own guarded screens
+under Connections and You.
+
+## 8. From here to the app
+Order of work:
+1. This file, approved.
+2. Clickable prototype, one screen at a time, each approved before the next: Today (all five states), a
+   card opened, the receipt, Mail, Papers, Money, Find or ask, Back office, Settings (both views), first run.
+3. Backlog and specs: one tracking issue for the redesign (#177), then OpenSpec changes slice by slice. The
+   slices and their order are in [plan.md](plan.md). The UI is rewritten as a dedicated frontend on a JSON
+   API ([ADR 0018](../adr/0018-dedicated-frontend.md)) and switched on once, when every screen is there.
+
+Existing issues this absorbs or answers: #56 (one review queue), #57 (merge the trust mechanisms), #60 (one
+timeline), #63 (hide the AI-task layer), #90 (design D11), #129 (chat's hidden default scope), #151 (repeated
+failures on Home), #46 (mail digest), #53 (remind me later), #55, #64, #69.
+
+Changes that need the full spec lane because they touch autonomy, effects or the constitution's edges: the
+new default for reversible actions, proposals as questions, and the settings text editor.
+
+## 9. Not doing
+- No mascot, no character art, no weather pictures.
+- No dashboard of widgets and no customisable Today.
+- No second accent colour for decoration. Colour comes from the paper stocks.
+- No feature that sends, pays or deletes on its own. The redesign changes how autodo talks about its work,
+  not what it is allowed to do.

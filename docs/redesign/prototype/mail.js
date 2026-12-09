@@ -1,0 +1,64 @@
+class Component extends DCLogic {
+  mails() {
+    return [
+      { id: 'beer', tab: 'Needs you', area: 'Household', from: 'De Kleine Beer', date: '2 Dec', subject: 'Renewal 2027', short: 'The daycare contract for 2027 is ready to sign. Same days and hours, only the dates changed.', card: 'Sign the daycare renewal', attach: ['Renewal-2027.pdf, in Papers'], filed: 'Household, Daycare. It is from De Kleine Beer and has a contract attached.', body: ['Dear parents,', 'The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.', 'Kind regards, Team De Kleine Beer'] },
+      { id: 'linde', tab: 'Needs you', area: 'Household', from: 'Tandartspraktijk Linde', date: '8 Dec', subject: 'Reminder: bill of 12 November', short: 'A reminder for the bill of € 86,40. It is due today.', card: 'Pay the dentist', attach: ['Bill-2026-1187.pdf, in Papers'], filed: 'Household, Health. It is a bill from a care provider.', body: ['Dear Alex,', 'Our records show that the bill of 12 November is still open. Could you pay it this week? If you already did, you can ignore this message.', 'Tandartspraktijk Linde'] },
+      { id: 'vos', tab: 'Needs you', area: 'Business', from: 'Studio Vos', date: '7 Dec', subject: 'Question about invoice 2026-031', short: 'They ask whether the hours for November can be split over two projects.', card: 'Answer Studio Vos', attach: [], filed: 'Business, Clients, Studio Vos. It is a question from a client, so it stays with you.', body: ['Hi Alex,', 'For our own books: can you split the November hours over the website and the campaign? Two lines on the invoice is enough.', 'Thanks, Sam'] },
+      { id: 'regenboog', tab: 'For reading', area: 'Household', from: 'De Regenboog', date: '8 Dec', subject: 'Weekly letter, group 5', short: 'The weekly letter. The museum trip is on 17 December, and Friday is a short day.', attach: [], filed: 'Household, School. Weekly letters go to For reading.', body: ['Dear parents,', 'Next week group 5 visits the museum. The form went out in a separate mail. On Friday the children are free from 12:00.', 'Team group 5'] },
+      { id: 'ns', tab: 'For reading', area: 'Household', from: 'NS', date: '8 Dec', subject: 'Your travel summary for November', short: 'You travelled 6 times in November, € 84,20 in total.', attach: ['Travel-summary-2026-11.pdf, in Papers'], filed: 'Household, Travel. A monthly summary, nothing to do.', body: ['Your travel summary for November is ready. You made 6 journeys for € 84,20 in total. The summary is attached.'] },
+      { id: 'gemeente', tab: 'For reading', area: 'Household', from: 'Gemeente', date: '5 Dec', subject: 'Newsletter December', short: 'Paper is collected a day later around the holidays. The rest is local news.', attach: [], filed: 'Household. A newsletter, nothing to do.', body: ['In this newsletter: changed collection days around the holidays, the new cycle path along the canal, and the winter market.'] },
+      { id: 'plein', tab: 'For reading', area: 'Business', from: 'Ondernemersdesk', date: '4 Dec', subject: 'News for the self-employed', short: 'A reminder that the VAT return for the fourth quarter is due on 31 January.', attach: [], filed: 'Business. A newsletter, nothing to do.', body: ['The fourth quarter ends soon. File your VAT return before 31 January. Also in this edition: what changes for the self-employed in 2027.'] },
+      { id: 'eneco', tab: 'Put away', area: 'Household', from: 'Eneco', date: '8 Dec', subject: 'Your bill for November', short: 'The bill for November, € 142,10. It was paid by direct debit.', attach: ['Eneco-2026-11.pdf, in Papers'], filed: 'Household, Energy. The bill is matched to the direct debit of 8 December.', body: ['Your bill for November is ready. The amount of € 142,10 will be collected around 8 December.'] },
+      { id: 'smit', tab: 'Put away', area: 'Household', from: 'Garage Smit', date: '8 Dec', subject: 'Free slots in January', short: 'They have free slots for the car inspection in January.', attach: [], filed: 'Household, Car. I kept it for the inspection on 14 February.', body: ['We still have free slots in the second and third week of January. Call or reply to book.'] },
+      { id: 'kantoor', tab: 'Put away', area: 'Business', from: 'Kantoorhal', date: '8 Dec', subject: 'Order 48213', short: 'Order confirmation, € 64,90. The receipt is filed under Costs.', attach: ['Receipt-48213.pdf, in Papers'], filed: 'Business, Costs. The receipt is matched to the card payment.', body: ['Thank you for your order 48213. Your receipt is attached.'] },
+      { id: 'druk', tab: 'Put away', area: 'Business', from: 'Drukwerkdeal', date: '8 Dec', subject: 'Your order is on its way', short: 'The flyers were sent. Receipt of € 121,00 filed under Costs.', attach: ['Receipt-DD-7731.pdf, in Papers'], filed: 'Business, Costs. The receipt is matched to the card payment.', body: ['Your order has been handed to the courier. Your receipt is attached.'] }
+    ];
+  }
+  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, ...(this.state || {}) }; }
+  put(patch) { this.setState({ ...this.cur(), ...patch }); }
+  after(ms, fn) { setTimeout(fn, ms); }
+  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
+  putAway(m) {
+    this.put({ open: null, closing: false, leaving: m.id, fresh: null });
+    this.after(460, () => { const c = this.cur(); this.put({ leaving: null, away: { ...c.away, [m.id]: true }, notes: [{ id: m.id, text: m.from + ': ' + m.subject + '.' }, ...c.notes], fresh: m.id }); });
+  }
+  undo(id) { const c = this.cur(); const away = { ...c.away }; delete away[id]; this.put({ away, notes: c.notes.filter((n) => n.id !== id), fresh: null }); }
+  renderVals() {
+    const night = this.props.nightShift ?? false;
+    const s = this.cur();
+    const stocks = { Everything: '#FFDDE4', Household: '#CFF3DD', Business: '#CFE6FF' };
+    const sheets = { Everything: '#FFF6F7', Household: '#F3FCF6', Business: '#F3F9FF' };
+    const paper = night ? '#121750' : stocks[s.area];
+    const sheet = night ? '#1C2370' : sheets[s.area];
+    const ink = night ? '#FFDDE4' : '#1F2DBA';
+    const stamp = night ? '#FF9A90' : '#C2271D';
+    const tabOf = (m) => (s.away[m.id] ? 'Put away' : m.tab);
+    const inArea = this.mails().filter((m) => s.area === 'Everything' || m.area === s.area);
+    const n = (t) => inArea.filter((m) => tabOf(m) === t).length;
+    const needs = n('Needs you'), reading = n('For reading');
+    const open = s.open ? this.mails().find((m) => m.id === s.open) : null;
+    const rows = inArea.filter((m) => tabOf(m) === s.tab).map((m, i) => ({
+      strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), from: m.from, date: m.date, short: m.short, meta: m.area, hasCard: !!m.card && s.tab === 'Needs you',
+      cls: s.leaving === m.id ? 'fold a-fold-now' : 'fold', ring: s.open === m.id ? ink : 'transparent',
+      open: () => this.put({ open: m.id, closing: false, fresh: null })
+    }));
+    const tab = (label, count) => ({ label, count, on: s.tab === label, bg: s.tab === label ? ink : 'transparent', fg: s.tab === label ? paper : ink, pick: () => this.put({ tab: label, fresh: null, flip: s.flip + 1 }) });
+    const plural = (k, one, many) => (k === 1 ? one : many);
+    const summary = (needs ? needs + ' ' + plural(needs, 'mail needs', 'mails need') + ' you.' : 'No mail needs you.') + ' ' + (reading ? reading + ' ' + plural(reading, 'is', 'are') + ' for reading when you have time.' : 'Nothing is waiting to be read.') + ' The rest is put away.';
+    const empty = { 'Needs you': 'No mail needs you. Enjoy it.', 'For reading': 'Nothing to read. I put it all away.', 'Put away': 'Nothing put away here yet.' };
+    return {
+      paper, sheet, ink, stamp, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
+      summary, rows, isEmpty: rows.length === 0, emptyText: empty[s.tab], listCls: s.flip % 2 ? 'a-in' : 'a-in2',
+      showNoise: s.tab === 'Put away',
+      tabs: [tab('Needs you', String(needs)), tab('For reading', String(reading)), tab('Put away', '')],
+      notes: s.notes.map((x) => ({ text: x.text, cls: s.fresh === x.id ? 'fold a-unfold' : 'fold', stampCls: s.fresh === x.id ? 'a-thump' : '', undo: () => this.undo(x.id) })),
+      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label, fresh: null, flip: s.flip + 1 }) })),
+      isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeMail: () => this.close(),
+      openFrom: open ? open.from : '', openDate: open ? open.date : '', openSubject: open ? open.subject : '', openShort: open ? open.short : '', openArea: open ? open.area : '',
+      openBody: open ? open.body.map((text) => ({ text })) : [], openAttach: open ? open.attach.map((label) => ({ label })) : [], openHasAttach: open ? open.attach.length > 0 : false,
+      openFiled: open ? open.filed : '', openHasCard: open ? !!open.card && !s.away[open.id] : false, openCard: open ? (open.card || '') : '',
+      openCanAway: open ? tabOf(open) === 'For reading' : false, openIsAway: open ? tabOf(open) === 'Put away' : false,
+      openPutAway: () => open && this.putAway(open)
+    };
+  }
+}
