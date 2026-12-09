@@ -16,7 +16,7 @@ class Component extends DCLogic {
       { id: 'beer', day: 'Yesterday, Tue 8 Dec', time: '09:10', kind: 'Mail', area: 'Household', n: 1, text: 'Filed the renewal mail from De Kleine Beer and made a card for the contract.' }
     ];
   }
-  cur() { return this.state || { area: 'Everything', tab: 'All', back: {}, open: {}, fresh: null, flip: 0 }; }
+  cur() { return { area: 'Everything', tab: 'All', back: {}, open: {}, fresh: null, flip: 0, ...(this.state || {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   renderVals() {
     const night = this.props.nightShift ?? false;

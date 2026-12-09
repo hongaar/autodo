@@ -12,3 +12,12 @@ Before regenerating, read the boards from the canvas and compare: the owner edit
 example the default of the `situation` tweak). Carry such edits into these files first.
 
 Synthetic data only (constitution P2).
+
+## Check a board before publishing
+Render it with the canvas's own runtime, not a stand-in: a stand-in hid a bug where `this.state` starts as
+`{}` rather than empty, so defaults must be merged in (`{ ...defaults, ...this.state }`).
+
+1. Read `artifact-type/dc-runtime.js` from the artifact (`read_file` with `paths`) and save it as `support.js`
+   next to the generated boards.
+2. Serve that folder: `python3 -m http.server 8765`.
+3. `node preview/shot.js <Board.dc.html> <out.png> <width> <height> ["<playwright steps using p>"]`.
