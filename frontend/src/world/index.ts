@@ -1,4 +1,5 @@
 import { fakeIban } from "./iban";
+import { subjects } from "./subjects";
 import type { World } from "./types";
 
 export type * from "./types";
@@ -713,4 +714,5 @@ export const world: World = {
       stamp: "filed",
     },
   ],
+  subjects,
 };
