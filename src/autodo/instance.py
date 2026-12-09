@@ -79,6 +79,7 @@ if TYPE_CHECKING:
     from autodo.release_check import ReleaseCheckService
     from autodo.scopes import ScopeService
     from autodo.search import SearchService
+    from autodo.settings import SettingStore
     from autodo.sharing import SharingService
     from autodo.subjects import SubjectService
     from autodo.todos import TodoService
@@ -213,6 +214,16 @@ class Instance:
     @property
     def instance_id(self) -> str:
         return self.settings.instance_id
+
+    @property
+    def lock(self) -> threading.RLock:
+        """Held while the instance file or settings change."""
+        return self._lock
+
+    def reload_settings(self, settings: InstanceSettings) -> None:
+        """Take the instance file the settings store just wrote (SET-006)."""
+        with self._lock:
+            self._settings = settings
 
     def claimed(self) -> bool:
         return self._settings is not None and self.vault.exists()
@@ -690,6 +701,12 @@ class Instance:
         from autodo.chat import ChatService
 
         return ChatService(self)
+
+    @service
+    def setting_store(self) -> SettingStore:
+        from autodo.settings import SettingStore
+
+        return SettingStore(self)
 
     @service
     def briefing(self) -> BriefingService:

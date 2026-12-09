@@ -2,43 +2,72 @@
 
 export interface Checked {
   problems: Problem[];
+  /** How many settings the text changes; 0 while any line is wrong. */
   changes: number;
 }
 
-/** The answer of a change that returns nothing else. */
-export interface Done {
-  ok: true;
+export interface Draft {
+  text: string;
 }
 
 export interface NewValue {
-  value: string | number | boolean;
+  value: string | number | boolean | string[] | null;
 }
 
 export interface Problem {
   line: number;
-  code: string;
+  code: "empty" | "not_a_number" | "out_of_range" | "not_an_option" | "not_on_or_off" | "invalid" | "unreadable" | "unknown_key" | "duplicate";
+  key: string | null;
+  /** The nearest key, for ``unknown_key``. */
   suggestion: string | null;
+  /** The line a ``duplicate`` repeats. */
+  other: number | null;
+  low: number | string | null;
+  high: number | string | null;
+  options: string[];
+}
+
+export interface Save {
+  text: string;
+  /** The revision the text was read at; an older one is refused as ``stale``. */
+  revision: number;
+}
+
+export interface Saved {
+  changes: number;
+  revision: number;
 }
 
 export interface Setting {
   key: string;
+  /** The group in English (``"AI and privacy"``); the frontend may show its own word. */
   group: string;
-  kind: "text" | "number" | "choice" | "switch";
-  value: string | number | boolean;
-  default: string | number | boolean;
-  choices: string[];
-  low: number | null;
-  high: number | null;
-  /** On the short list as a sentence. */
-  short: boolean;
+  kind: "text" | "number" | "amount" | "choice" | "switch" | "list";
+  scope: "instance" | "user" | "area";
+  name: string;
+  help: string;
+  value: string | number | boolean | string[] | null;
+  default: string | number | boolean | string[] | null;
+  changed: boolean;
+  /** A change takes effect after a restart. */
+  restart: boolean;
+  /** A choice's option keys. */
+  options: string[];
+  low: number | string | null;
+  /** The range of a number or an amount, or the length of a text. */
+  high: number | string | null;
+  unit: string | null;
+  optional: boolean;
 }
 
 export interface Settings {
   settings: Setting[];
+  revision: number;
 }
 
 export interface Text {
   text: string;
+  revision: number;
 }
 
 export interface Endpoints {
@@ -47,6 +76,24 @@ export interface Endpoints {
     query: undefined;
     body: undefined;
     answer: Settings;
+  };
+  "settings.text": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Text;
+  };
+  "settings.check": {
+    params: undefined;
+    query: undefined;
+    body: Draft;
+    answer: Checked;
+  };
+  "settings.save": {
+    params: undefined;
+    query: undefined;
+    body: Save;
+    answer: Saved;
   };
   "settings.set": {
     params: { key: string | number };
@@ -60,31 +107,13 @@ export interface Endpoints {
     body: undefined;
     answer: Setting;
   };
-  "settings.text": {
-    params: undefined;
-    query: undefined;
-    body: undefined;
-    answer: Text;
-  };
-  "settings.check": {
-    params: undefined;
-    query: undefined;
-    body: Text;
-    answer: Checked;
-  };
-  "settings.save": {
-    params: undefined;
-    query: undefined;
-    body: Text;
-    answer: Done;
-  };
 }
 
 export const endpoints = {
   "settings.list": { method: "GET", path: "/settings" },
-  "settings.set": { method: "PUT", path: "/settings/{key}" },
-  "settings.reset": { method: "DELETE", path: "/settings/{key}" },
   "settings.text": { method: "GET", path: "/settings/text" },
   "settings.check": { method: "POST", path: "/settings/text/check" },
   "settings.save": { method: "PUT", path: "/settings/text" },
+  "settings.set": { method: "PUT", path: "/settings/{key}" },
+  "settings.reset": { method: "DELETE", path: "/settings/{key}" },
 } as const;
