@@ -153,6 +153,35 @@ def test_restricted_execution_policy(ps_host: Host) -> None:
         assert not (host.bin_dir / "autodo.cmd").exists()
 
 
+def _as_script_block(host: Host, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run the installer as ``irm … | iex`` does, then show that the session goes on."""
+    source = str(PS_INSTALLER).replace("'", "''")
+    block = f"[scriptblock]::Create([IO.File]::ReadAllText('{source}'))"
+    return _powershell(
+        host,
+        "$ErrorActionPreference = 'SilentlyContinue'; "
+        f"& ({block}) {' '.join(args)}; "
+        "[Console]::Out.WriteLine('session goes on: ' + $LASTEXITCODE + ' ' + "
+        "$ErrorActionPreference)",
+    )
+
+
+@pytest.mark.spec("LCH-021.a")
+def test_script_block_leaves_the_session_running(ps_host: Host, tmp_path: Path) -> None:
+    host = ps_host
+    host.runtime("wslc").releases(("1.0.0", "stable"), ("1.1.0-rc.1", "next"))
+    installed = _as_script_block(host, "--channel", "next")
+    assert "session goes on: 0 SilentlyContinue" in installed.stdout, installed.stderr
+    assert host.settings()["channel"] == "next"
+
+    (tmp_path / "no-wslc").mkdir()
+    bare = Host(tmp_path / "no-wslc", host.tools, "ps")
+    bare.releases(("1.0.0", "stable"))
+    failed = _as_script_block(bare)
+    assert "WSL 3.0.5 or later" in failed.stderr
+    assert "session goes on: 1 SilentlyContinue" in failed.stdout, failed.stderr
+
+
 # ── LCH-018 Windows paths: the shim layout ──────────────────────────────────
 @pytest.mark.spec("LCH-018.b")
 def test_self_update_and_uninstall_keep_the_shim_layout(ps_host: Host) -> None:
