@@ -311,9 +311,9 @@ Order of work:
 1. This file, approved.
 2. Clickable prototype, one screen at a time, each approved before the next: Today (all five states), a
    card opened, the receipt, Mail, Papers, Money, Find or ask, Back office, Settings (both views), first run.
-3. Backlog and specs: one tracking issue for the redesign, then OpenSpec changes in an order that keeps the
-   app usable after each one. Likely slices: the look (tokens, fonts, shell), Today, the receipt and default
-   autonomy, the three shelves, find-or-ask, Back office, settings store and views.
+3. Backlog and specs: one tracking issue for the redesign (#177), then OpenSpec changes slice by slice. The
+   slices and their order are in [plan.md](plan.md). The UI is rewritten as a dedicated frontend on a JSON
+   API ([ADR 0018](../adr/0018-dedicated-frontend.md)) and switched on once, when every screen is there.
 
 Existing issues this absorbs or answers: #56 (one review queue), #57 (merge the trust mechanisms), #60 (one
 timeline), #63 (hide the AI-task layer), #90 (design D11), #129 (chat's hidden default scope), #151 (repeated

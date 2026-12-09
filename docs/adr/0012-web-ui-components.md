@@ -3,6 +3,7 @@
 - Status: accepted (owner approval 2026-12-02, change `friendly-ui`)
 - Date: 2026-12-03
 - Amends: ADR 0004 (the "Web" row)
+- Amended by: [ADR 0018](0018-dedicated-frontend.md). This ADR holds for the old UI until the redesign switches over
 
 ## Context
 Steps 1 to 4 grew the web UI page by page with hand-written CSS. It worked, but it looked like an admin tool:
