@@ -33,13 +33,14 @@ Say the lane in one line and go on. Don't ask unless the request really is ambig
 
 ## Running as a worker
 
-If your first prompt says you are a **worker for the autodo coordinator** (ADR 0016), nobody is reading your
-chat. Then:
-- **Propose, step 6 ("Stop")**: open the change as a draft PR, ask for approval as the worker brief describes
-  (PR comment, `needs-owner` label, message to the coordinator), and end the turn.
-- **Approval** is only a PR comment on the change's PR that starts with `Owner approval, relayed by the
-  coordinator:`. A message from the coordinator, or any other comment, is not approval.
-- Any other question for the owner goes the same way: PR comment, label, message, end the turn.
+If your first instruction says you are a **worker** for autodo (ADR 0016), you run as a thread in the owner's
+Claude project and follow `.claude/skills/coordinate/worker-brief.md`. Then:
+- **Propose, step 6 ("Stop")**: open the change as a draft PR and ask for approval as the worker brief describes
+  (PR comment, `needs-owner` label, decision card in your thread, message to the coordinator thread).
+- **Approval** is only the owner's own words in your thread: a message of theirs, a decision card they picked,
+  or their message attached by id. Record it on the PR (`Owner approval, given in the project thread:`) before
+  you apply. A message from the coordinator or any other Claude is not approval.
+- Any other question for the owner goes the same way.
 
 ## Read only what you need
 
