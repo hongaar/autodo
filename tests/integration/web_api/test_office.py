@@ -4,6 +4,7 @@ mailboxes, a FAKE bank account made at runtime, synthetic tools, a fake autodo.n
 from __future__ import annotations
 
 import re
+import secrets
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -48,8 +49,9 @@ PLACES = Module(
         for name in ("mail.example_file", "ledger.example_category")
     ),
 )
-SECRET_KEY = "sk-test-0123456789abcdef"  # noqa: S105 - synthetic, never a real key
-MAIL_PASSWORD = "Kq9vXw2Rt7mZ"  # noqa: S105 - synthetic
+# Synthetic credentials, made at runtime so no secret-looking literal is in the source.
+SECRET_KEY = "sk-test-" + secrets.token_hex(12)
+MAIL_PASSWORD = secrets.token_urlsafe(9)
 
 
 @pytest.fixture
