@@ -110,7 +110,7 @@ spec(
       "aria-checked",
       "true",
     );
-    await user.type(screen.getByLabelText("Model"), "llama3.2");
+    await user.type(screen.getByLabelText("Which one, as it names it"), "llama3.2");
     await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(await screen.findByText("Connected")).toBeInTheDocument();
     expect(screen.getByText("I use Ollama on this computer.")).toBeInTheDocument();

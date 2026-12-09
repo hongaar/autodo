@@ -22,6 +22,7 @@ from fastapi.responses import (
     RedirectResponse,
     Response,
 )
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web.app import LoginRequired, Web
 
@@ -76,7 +77,7 @@ def routes(app: FastAPI, web: Web, built: Path) -> None:
         page_name = path.strip("/")
         if page_name == "setup":
             if instance.claimed():
-                return PlainTextResponse("Not Found", status_code=404)
+                raise StarletteHTTPException(404)
             return HTMLResponse(entry_page(index, instance.language(), None))
         if page_name in OPEN:
             return HTMLResponse(entry_page(index, instance.language(), None))
