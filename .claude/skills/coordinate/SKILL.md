@@ -35,16 +35,17 @@ Say the current mode in the first line of every digest.
 
 ## Setup (once per coordinator session)
 
-1. Read ADR 0016, CLAUDE.md, `docs/roadmap.md`, the Todo queue and the Backlog ranking. Find those two by
+1. Make sure this session is titled `coordinator` (`set_session_title` with your own id from `get_session`).
+2. Read ADR 0016, CLAUDE.md, `docs/roadmap.md`, the Todo queue and the Backlog ranking. Find those two by
    label: `gh api "repos/hongaar/autodo/issues?labels=todo-queue&state=open"` (and `labels=backlog-ranking`).
    Note their numbers for this session, but look them up again if a lookup by number fails.
-2. Check that the label `needs-owner` exists (`gh api repos/hongaar/autodo/labels`).
-3. Create the hourly wake-up: a scheduled task bound to this session (`create_trigger`, default targeting,
+3. Check that the label `needs-owner` exists (`gh api repos/hongaar/autodo/labels`).
+4. Create the hourly wake-up: a scheduled task bound to this session (`create_trigger`, default targeting,
    `cron_expression: "0 * * * *"`, `initiation: human_request`), prompt: `Reconcile (scheduled). Follow
    /coordinate.` Check it exists with `list_triggers` on every reconcile and recreate it if it's gone.
-4. Make sure the intake session runs (see "The intake session").
-5. Find the dashboard, or publish it (see "The dashboard").
-6. Run a first reconcile and write a digest.
+5. Make sure the intake session runs (see "The intake session").
+6. Find the dashboard, or publish it (see "The dashboard").
+7. Run a first reconcile and write a digest.
 
 ## The reconcile pass
 
@@ -57,8 +58,9 @@ the picture from scratch each time. Don't trust memory of earlier passes.
      status only; there are no sub-issues.
    - PRs: every open PR (`…/pulls?state=open`) with CI status (`…/commits/{sha}/check-runs`), draft flag,
      labels, and comments since your last digest.
-   - Workers: `list_sessions` with `children: true`, and for each the latest result (`list_events`,
-     `kinds: ["result"]`). The intake session is among them (title `autodo intake`); it is not a worker.
+   - Workers: `list_sessions` with `children: true`, plus the sessions named in your handover (see "Rotation"),
+     and for each the latest result (`list_events`,
+     `kinds: ["result"]`). The intake session is among them (title `intake`); it is not a worker.
    - The Backlog ranking (label `backlog-ranking`), and open issues with status Backlog that aren't in it.
    - The dashboard's `outbox` rows with `status: "pending"` (see "The dashboard").
    - Note anything you didn't cause: owner edits, new issues, merges, PRs from manually started agents.
@@ -121,13 +123,13 @@ When unsure whether something is independent, don't start it; list it as "could 
 
 ## The intake session
 
-One long-running cloud session titled `autodo intake` that the owner talks to directly, to drop in bugs, ideas
+One long-running cloud session titled `intake` that the owner talks to directly, to drop in bugs, ideas
 and features. It files, updates and closes issues, never writes code or opens PRs, and makes no product or lane
 decisions. Its rules are in [intake-brief.md](intake-brief.md). It doesn't count toward `MAX_ACTIVE_WORKERS`.
 
 - **Keep it running.** On setup and every reconcile, look for it in `list_sessions` (`children: true`, title
-  `autodo intake`). If it is missing, archived or failed, start it with `create_session`: `source_url`
-  `https://github.com/hongaar/autodo`, `source_revision` `main`, `title` `autodo intake`, `tags`
+  `intake`). If it is missing, archived or failed, start it with `create_session`: `source_url`
+  `https://github.com/hongaar/autodo`, `source_revision` `main`, `title` `intake`, `tags`
   `["autodo-intake"]`, `prompt` the intake brief with its placeholders filled in, and no `permission_mode`,
   `extra_allowed_tools` or `effort`. Say so under "Noticed". Never archive it. In observe-only mode, list the
   start under "Would do" instead.
@@ -255,7 +257,7 @@ first reconcile after 06:00 UTC, and whenever the owner asks. Finish that reconc
 hand over. In observe-only mode, rotate all the same: rotation changes no GitHub state.
 
 1. **Start the new session** with `create_session`: same environment (omit `environment_id`) and repo
-   (`source_url` `https://github.com/hongaar/autodo`, `source_revision` `main`), title `autodo coordinator`, no
+   (`source_url` `https://github.com/hongaar/autodo`, `source_revision` `main`), title `coordinator`, no
    `permission_mode`, `extra_allowed_tools` or `effort`. Its prompt is the handover:
    - `Act as the autodo coordinator: follow /coordinate. You take over from session <old id>.`
    - the mode (active, observe-only or paused)
@@ -276,7 +278,9 @@ hand over. In observe-only mode, rotate all the same: rotation changes no GitHub
    (`archive_session` with your own id). The new session reconciles on its first turn and gives the first digest.
 
 The workers and the intake session keep running through a rotation; only the coordinator changes. `Q` numbers
-continue across rotations and are never reused.
+continue across rotations and are never reused. Sessions an earlier coordinator started are not your children,
+so `list_sessions` with `children: true` doesn't show them: track them by the ids in the handover (`get_session`,
+`list_events`), and pass every live one on in your own handover.
 
 ## The digest
 

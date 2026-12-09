@@ -1,7 +1,7 @@
 # Intake brief (template)
 
 The coordinator sends this as the intake session's first prompt, with the `<…>` placeholders filled in. Keep the
-rest as it is. The session's title is `autodo intake`.
+rest as it is. The session's title is `intake`.
 
 ---
 

@@ -26,7 +26,7 @@ label or status (`gh api "repos/hongaar/autodo/issues?labels=<label>&state=open"
 - **Spikes** (label `spike`): investigations and open product questions. Their body says `Part of #n` for the
   issue that needs them, and that issue lists them.
 - **Releases** (label `roadmap`): release issues, such as the first stable release, `v1.0.0`.
-- **Intake**: the owner drops bugs, ideas and feature requests into one cloud session, `autodo intake`, which
+- **Intake**: the owner drops bugs, ideas and feature requests into one cloud session, `intake`, which
   files, updates or closes issues and tells the coordinator. It writes no code (ADR 0016).
 
 There are no parent/sub-issue links and no `step` or `backlog` labels (owner's decision, 2026-12-07): the issue

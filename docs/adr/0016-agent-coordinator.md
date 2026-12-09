@@ -129,7 +129,7 @@ If nothing passes, the coordinator **halts**: it keeps waking hourly to observe,
 so in the digest.
 
 ### The intake session (Q84, 2026-12-08)
-The owner drops bugs, ideas and feature requests into one long-running cloud session titled `autodo intake`,
+The owner drops bugs, ideas and feature requests into one long-running cloud session titled `intake`,
 which they talk to directly. It keeps that stream out of the coordinator chat and out of worker sessions.
 - **It only keeps issues.** For each piece of input it searches existing issues, open and recently closed, then
   files a new thin issue (status Backlog, label `bug` or `spike` where they apply), updates an overlapping one (a

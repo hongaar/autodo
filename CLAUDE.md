@@ -58,7 +58,7 @@ update, label and close them on their own; no need to ask first.
   Issue status and plain `#n` references between issues carry the structure. There are no parent/sub-issue links
   (owner's decision, 2026-12-07), so never create them, and there are no `step`, `backlog` or `ready` labels.
 - **Store** new work as issues, never as TODO comments or ad-hoc markdown. The owner's own bugs and ideas go
-  through the intake session (`autodo intake`, ADR 0016), which files them:
+  through the intake session (`intake`, ADR 0016), which files them:
   - an idea or follow-up becomes an issue with status Backlog (no label). A worker adds the follow-ups it files
     to the bottom of the Todo queue unless told otherwise (see the worker brief). They don't jump the queue
   - an investigation gets the `spike` label. Its body says `Part of #n` for the issue that needs it, and that
