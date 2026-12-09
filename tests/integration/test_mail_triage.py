@@ -1,7 +1,7 @@
 """Placing and triaging new mail, and the end state of each category (mail/triage).
 
 MTR-001.a/b, MTR-002.a, MTR-003.b, MTR-004.a/b, MTR-005.a/b/c, MTR-006.a/b/c/d, MTR-008.a,
-MTR-009.a.
+MTR-009.a, MTR-015.b.
 """
 
 from __future__ import annotations
@@ -301,6 +301,36 @@ def test_correcting_the_category(t: Triaged) -> None:
     assert sorted(str(a.inputs.get("label")) for a in new) == ["Action", "Household"]
     assert all(a.state is State.PROPOSED and a.tool == LABEL for a in new)
     assert _triage(t, "Misread").category == "action"
+    [example] = t.instance.tuning.examples(t.household, "mail.triage")
+    assert example.value == "action" and example.item_id == item_id
+    assert example.fields["subject"] == "Misread"
+    assert example.fields["from"] == t.mail("Misread").sender
+
+
+# ── tuning (MTR-015) ────────────────────────────────────────────────────────
+@pytest.mark.spec("MTR-015.b")
+def test_a_strict_noise_bar(t: Triaged) -> None:
+    t.add()
+    t.decisions["Weekly deals"] = ("noise", 0.85, "a newsletter")
+    t.deliver("Weekly deals", sender="news@shop.example")
+    t.sweep()
+    found = _triage(t, "Weekly deals")
+    assert (found.category, found.reason, found.answered) == (
+        "fyi",
+        "Not sure enough for noise",
+        "noise",
+    )
+    labels = sorted(
+        str(a.inputs.get("label")) for a in t.actions("Weekly deals") if a.tool == LABEL
+    )
+    tools = sorted(a.tool for a in t.actions("Weekly deals"))
+    assert labels == ["Household"]
+    assert tools == sorted([LABEL, MARK_READ, MOVE])
+    assert [a.inputs.get("to") for a in t.actions("Weekly deals") if a.tool == MOVE] == [
+        "completed"
+    ]
+    request = t.triage_requests[-1]
+    assert "Answer noise only when you are sure; otherwise answer fyi." in request["guidance"]
 
 
 # ── the run message (MTR-009) ───────────────────────────────────────────────

@@ -3055,6 +3055,12 @@
       },
       "text": "8f52cfa1e5c68a12"
     },
+    "MEM-002.b": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_a_rule_for_one_workload": "2f8eb8a4920b8100"
+      },
+      "text": "b40f2992e009adfe"
+    },
     "MEM-003.a": {
       "tests": {
         "tests/integration/scopes/test_scope_assign.py::test_episodes_are_listed": "53ac367cdf5bb42b",
@@ -3497,6 +3503,12 @@
       },
       "text": "d69b8287860b6141"
     },
+    "MSC-009.a": {
+      "tests": {
+        "tests/devtools/test_llm_eval_harness.py::test_tuning_eval_set_with_and_without_examples": "3b9dca6041a75f0c"
+      },
+      "text": "2873c59b6046153b"
+    },
     "MTR-001.a": {
       "tests": {
         "tests/integration/test_mail_triage.py::test_a_new_mail_is_placed_and_triaged": "a736492426952764"
@@ -3597,10 +3609,10 @@
     "MTR-008.a": {
       "tests": {
         "tests/integration/test_mail_followups.py::test_a_corrected_category_is_an_episode": "690f500c93770d20",
-        "tests/integration/test_mail_triage.py::test_correcting_the_category": "9784c93052b63eed",
+        "tests/integration/test_mail_triage.py::test_correcting_the_category": "1ed3557ad075c193",
         "tests/integration/web/test_mail_triage_pages.py::test_setting_the_category_on_the_page": "fba2c5625b944878"
       },
-      "text": "0378241384e6a60f"
+      "text": "f03360936779633c"
     },
     "MTR-009.a": {
       "tests": {
@@ -3673,6 +3685,18 @@
         "tests/integration/test_ledger_mail.py::test_an_mt940_statement_attached_to_mail_is_imported": "4293cc2e5ae66a39"
       },
       "text": "104d77c681291b0f"
+    },
+    "MTR-015.a": {
+      "tests": {
+        "tests/integration/web/test_tuning_pages.py::test_mail_triage_is_tunable": "2a048cbb44e8eac1"
+      },
+      "text": "9bb5edd01a4f549d"
+    },
+    "MTR-015.b": {
+      "tests": {
+        "tests/integration/test_mail_triage.py::test_a_strict_noise_bar": "41c1c4c6abc1bff8"
+      },
+      "text": "f27769925e8a77a5"
     },
     "NW-001.a": {
       "tests": {
@@ -5789,6 +5813,109 @@
         "tests/integration/web/test_deadlines_calendar.py::test_undoing_reopens_it": "002ba90608b10a0d"
       },
       "text": "55408c727efdb2af"
+    },
+    "TUN-001.a": {
+      "tests": {
+        "tests/integration/web/test_tuning_pages.py::test_only_opted_in_workloads_are_tunable": "6e21938643e972a3"
+      },
+      "text": "3d288d6bf24e9ef5"
+    },
+    "TUN-002.a": {
+      "tests": {
+        "tests/integration/web/test_tuning_pages.py::test_a_child_area_inherits_overrides_and_clears": "02f9d008e221943e"
+      },
+      "text": "7ab31da50957bdc6"
+    },
+    "TUN-003.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_below_the_bar_the_fallback": "2f42b6716282aaf4"
+      },
+      "text": "d86398c65a217189"
+    },
+    "TUN-003.b": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_below_the_threshold_needs_review_as_before": "5dd23f3459c64b9b"
+      },
+      "text": "b20c3f3ede957e87"
+    },
+    "TUN-004.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_a_correction_becomes_an_example": "4774361c2443fea4"
+      },
+      "text": "f6d3260976e4493e"
+    },
+    "TUN-004.b": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_the_same_item_is_one_example": "9ab8d74a393ebc75"
+      },
+      "text": "39872bbfc6c522c2"
+    },
+    "TUN-005.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_which_examples_a_request_carries": "f7c29a472b937f19"
+      },
+      "text": "0cbd7d6da15ce9a8"
+    },
+    "TUN-005.b": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_examples_are_sent_like_the_item_itself": "0034eed965c00ec5"
+      },
+      "text": "e8accd98cc73f1e4"
+    },
+    "TUN-006.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_forgetting_an_example": "dd8116e6e21dd1e6",
+        "tests/integration/web/test_tuning_pages.py::test_forgetting_from_the_page": "bee47aff2c240a5f"
+      },
+      "text": "ad136619c21a7b79"
+    },
+    "TUN-007.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_approving_and_changing_from_the_list": "ae73ea030b316989"
+      },
+      "text": "6c631f92f0d6bc5f"
+    },
+    "TUN-008.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_before_and_after": "75b090d358db0df8"
+      },
+      "text": "0bb93e8a5f214c9e"
+    },
+    "TUN-008.b": {
+      "tests": {
+        "tests/integration/web/test_tuning_pages.py::test_the_page_says_what_it_will_send": "8d20e644bda09535"
+      },
+      "text": "76512656a79e4db0"
+    },
+    "TUN-009.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_saving_applies_to_new_items": "7a9ecfa7666d4e5b"
+      },
+      "text": "3b03f43e2e2e56d0"
+    },
+    "TUN-010.a": {
+      "tests": {
+        "tests/integration/web/test_tuning_pages.py::test_a_guidance_line_for_one_workload": "7be0062f10e9e8a2"
+      },
+      "text": "972421eff6847cdc"
+    },
+    "TUN-011.a": {
+      "tests": {
+        "tests/integration/web/test_tuning_pages.py::test_the_page_and_its_links": "7da42681d9b22256"
+      },
+      "text": "6126ec42435f63e3"
+    },
+    "TUN-012.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_the_stops_sentence_goes_to_its_workload_only": "519424a882e9affa"
+      },
+      "text": "c19ad7c9fa2df39c"
+    },
+    "TUN-013.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_a_preview_changes_nothing": "2e00852ab60ce42e"
+      },
+      "text": "4d2804537be4c1fc"
     },
     "UIX-001.a": {
       "tests": {

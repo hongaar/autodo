@@ -341,6 +341,8 @@ class Triage:
     """A user moved it back after a move (MTR-013): nothing more is requested for it."""
     completed: bool = False
     """Its follow-up moved it to the completed folder (MTR-012)."""
+    answered: str | None = None
+    """The category the model answered when a fallback replaced it (TUN-003, MTR-015)."""
 
 
 @dataclass(frozen=True, slots=True)

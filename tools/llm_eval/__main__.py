@@ -1,8 +1,11 @@
-"""``uv run python -m tools.llm_eval --workload W --base-url U --model M [--kind K]``.
+"""``uv run python -m tools.llm_eval --workload W --base-url U --model M [--kind K] [--tuning]``.
 
 Runs the eval set shipped with the app against the endpoint given on the command line, outside
 the app, in a throwaway encrypted database. Only synthetic eval cases are sent. Not part of the
 gate or CI (MSC-005, design D10). Used by the local-model spike (issue #8).
+
+With ``--tuning`` it runs the workload's tuning eval set twice, without and with the examples the
+app would send from the earlier cases, and prints both accuracies (MSC-009).
 """
 
 from __future__ import annotations
@@ -18,12 +21,24 @@ from urllib.parse import urlsplit
 
 from autodo.adapters.llm.factory import SdkFactory
 from autodo.adapters.sqlite.store import SqliteStore
+from autodo.archive import WORKLOADS as ARCHIVE_WORKLOADS
 from autodo.core.llm.builtin import default_registry
 from autodo.core.llm.connections import ConnectionRejected, check_connection, is_local_host
-from autodo.core.llm.evals import packaged_eval_set, run_case, score
+from autodo.core.llm.evals import (
+    CaseScore,
+    EvalCase,
+    TuningCase,
+    packaged_eval_set,
+    run_case,
+    score,
+    tuning_eval_set,
+)
 from autodo.core.llm.router import Gateway
-from autodo.core.llm.workloads import ratio_text
+from autodo.core.llm.workloads import PER_MILLE, Workload, ratio_text
+from autodo.core.tuning import examples_before
+from autodo.mail import WORKLOADS as MAIL_WORKLOADS
 from autodo.ports.store import Attribution
+from autodo.scopes import WORKLOADS as SCOPE_WORKLOADS
 
 INSTANCE = "llm-eval-harness"
 
@@ -41,11 +56,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--api-key-env", default="", help="name of an environment variable holding the key"
     )
+    parser.add_argument(
+        "--tuning",
+        action="store_true",
+        help="run the tuning eval set without and with examples (MSC-009)",
+    )
     args = parser.parse_args(argv)
 
     registry = default_registry()
+    for workload in (*SCOPE_WORKLOADS, *MAIL_WORKLOADS, *ARCHIVE_WORKLOADS):
+        registry.register(workload)
     workload = registry.get(args.workload)
-    cases = packaged_eval_set(args.workload)
+    tuning_cases = tuning_eval_set(args.workload) if args.tuning else None
+    cases = (
+        [EvalCase(c.input, c.expect) for c in tuning_cases]
+        if tuning_cases
+        else (None if args.tuning else packaged_eval_set(args.workload))
+    )
+    if args.tuning and (workload is None or workload.tuning is None or not tuning_cases):
+        print(f"no tuning eval set for workload {args.workload!r}", file=sys.stderr)
+        return 2
     if workload is None or not cases:
         print(f"no eval set for workload {args.workload!r}", file=sys.stderr)
         return 2
@@ -75,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
             gateway = Gateway(
                 registry, store, SdkFactory(), lambda: INSTANCE, lambda: datetime.now(UTC)
             )
+            if tuning_cases:
+                return _tuning(gateway, workload, tuning_cases, connection_id, args.model)
             scores = [
                 run_case(gateway, workload, c, connection_id, "job:llm-eval-harness") for c in cases
             ]
@@ -87,6 +119,46 @@ def main(argv: list[str] | None = None) -> int:
     print(f"accuracy        {ratio_text(result.accuracy_pm)}")
     print(f"schema-valid    {ratio_text(result.schema_valid_pm)}")
     print(f"median latency  {result.median_latency_ms} ms")
+    return 0
+
+
+def _tuning(
+    gateway: Gateway, workload: Workload, cases: list[TuningCase], connection_id: int, model: str
+) -> int:
+    """Each case without examples, then with those TUN-005 would choose from the earlier ones."""
+    tunable = workload.tuning
+    assert tunable is not None  # noqa: S101 - checked by the caller
+    field = tunable.field
+    sequence = [(c.input, str(c.expect[field])) for c in cases]
+    now = datetime.now(UTC)
+    actor = "job:llm-eval-harness"
+    without = [
+        run_case(gateway, workload, EvalCase(c.input, c.expect), connection_id, actor)
+        for c in cases
+    ]
+    with_examples: list[CaseScore] = []
+    for index, c in enumerate(cases):
+        examples = examples_before(tunable, sequence, index, now)
+        data = {**c.input, "examples": examples} if examples else c.input
+        with_examples.append(
+            run_case(gateway, workload, EvalCase(data, c.expect), connection_id, actor)
+        )
+    differ = [i for i, c in enumerate(cases) if str(c.expect[field]) != c.generic]
+
+    def ratio(scores: list[CaseScore], only: list[int] | None = None) -> str:
+        chosen = [scores[i] for i in (only if only is not None else range(len(scores)))]
+        if not chosen:
+            return "-"
+        return ratio_text(round(PER_MILLE * sum(s.correct for s in chosen) / len(chosen)))
+
+    print(f"workload        {workload.name} (tuning eval set)")
+    print(f"model           {model}")
+    print(f"cases           {len(cases)} ({len(differ)} where the household differs)")
+    print(f"without examples  accuracy {ratio(without)}, where it differs {ratio(without, differ)}")
+    print(
+        f"with examples     accuracy {ratio(with_examples)}, "
+        f"where it differs {ratio(with_examples, differ)}"
+    )
     return 0
 
 

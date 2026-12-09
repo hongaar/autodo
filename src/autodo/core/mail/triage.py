@@ -20,6 +20,7 @@ from autodo.core.llm.workloads import (
     Workload,
     confidence_schema,
 )
+from autodo.core.tuning import Slider, Stop, Tunable, tunable_schema
 
 NOISE, FYI, ACTION, DOCUMENT = "noise", "fyi", "action", "document"
 CATEGORIES: tuple[str, ...] = (NOISE, FYI, ACTION, DOCUMENT)
@@ -51,34 +52,39 @@ MAIL_TRIAGE = Workload(
         "sign, decide or do something) or document (a record to keep: an invoice, contract, "
         "statement, policy or receipt). Use the scope's context. Give a one-line reason."
     ),
-    input_schema={
-        "type": "object",
-        "properties": {
-            "mail": {
-                "type": "object",
-                "properties": {
-                    "from": {"type": "string"},
-                    "to": {"type": "string"},
-                    "cc": {"type": "string"},
-                    "subject": {"type": "string"},
-                    "date": {"type": "string"},
-                    "attachments": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {"name": {"type": "string"}, "type": {"type": "string"}},
-                            "required": ["name", "type"],
+    input_schema=tunable_schema(
+        {
+            "type": "object",
+            "properties": {
+                "mail": {
+                    "type": "object",
+                    "properties": {
+                        "from": {"type": "string"},
+                        "to": {"type": "string"},
+                        "cc": {"type": "string"},
+                        "subject": {"type": "string"},
+                        "date": {"type": "string"},
+                        "attachments": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {"type": "string"},
+                                    "type": {"type": "string"},
+                                },
+                                "required": ["name", "type"],
+                            },
                         },
+                        "text": {"type": "string"},
                     },
-                    "text": {"type": "string"},
+                    "required": ["from", "to", "cc", "subject", "date", "attachments", "text"],
                 },
-                "required": ["from", "to", "cc", "subject", "date", "attachments", "text"],
+                "scope_context": {"type": "string"},
             },
-            "scope_context": {"type": "string"},
-        },
-        "required": ["mail", "scope_context"],
-        "additionalProperties": False,
-    },
+            "required": ["mail", "scope_context"],
+            "additionalProperties": False,
+        }
+    ),
     output_schema=confidence_schema(
         {"category": {"type": "string", "enum": list(CATEGORIES)}, "reason": {"type": "string"}},
         ["category", "reason"],
@@ -92,6 +98,13 @@ MAIL_TRIAGE = Workload(
     eval_fields=("category",),
     correction_fields=("category",),
     writes_for_people=True,
+    tuning=Tunable(
+        field="category",
+        names={NOISE: "Noise", FYI: "FYI", ACTION: "Action", DOCUMENT: "Document"},
+        sliders=(Slider(ACTION, Stop.BALANCED, FYI), Slider(NOISE, Stop.STRICT, FYI)),
+        example_fields=("mail.from", "mail.subject"),
+        sender_field="mail.from",
+    ),
 )
 
 MAX_TODOS = 3

@@ -82,6 +82,7 @@ if TYPE_CHECKING:
     from autodo.sharing import SharingService
     from autodo.subjects import SubjectService
     from autodo.todos import TodoService
+    from autodo.tuning import TuningService
     from autodo.vat import VatService
 
 log = logging.getLogger(__name__)
@@ -643,6 +644,12 @@ class Instance:
         from autodo.scopes import ScopeService
 
         return ScopeService(self)
+
+    @service
+    def tuning(self) -> TuningService:
+        from autodo.tuning import TuningService
+
+        return TuningService(self)
 
     @service
     def subjects(self) -> SubjectService:
