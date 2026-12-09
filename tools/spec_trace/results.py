@@ -1,4 +1,4 @@
-"""Read pytest JUnit XML results (spec SPT-005).
+"""Read JUnit XML results from pytest and the frontend's vitest (specs SPT-002, SPT-005).
 
 The input is a file produced by this project's own pytest run, not external data.
 """
@@ -19,11 +19,15 @@ class Outcome(StrEnum):
     SKIPPED = "skipped"
 
 
-def load_results(path: Path) -> dict[tuple[str, str], Outcome]:
+def load_results(*paths: Path) -> dict[tuple[str, str], Outcome]:
     """Return outcomes keyed by (classname, name without parameters), aggregated over params."""
-    tree = ET.parse(path)  # noqa: S314 - trusted, locally produced file
     outcomes: dict[tuple[str, str], list[Outcome]] = {}
-    for case in tree.iter("testcase"):
+    cases = (
+        case
+        for path in paths
+        for case in ET.parse(path).iter("testcase")  # noqa: S314 - trusted, locally produced file
+    )
+    for case in cases:
         classname = case.get("classname", "")
         name = _PARAMS.sub("", case.get("name", ""))
         if case.find("failure") is not None or case.find("error") is not None:

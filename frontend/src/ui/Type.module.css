@@ -1,0 +1,48 @@
+.headline {
+  margin: 0 0 8px;
+  font-size: 44px;
+  line-height: 1.05;
+  font-weight: 600;
+}
+
+.mark {
+  background: linear-gradient(var(--highlighter), var(--highlighter)) no-repeat 0 60% / 100% 70%;
+  color: var(--highlighter-ink);
+  padding: 0 4px;
+}
+
+[data-theme="dark"] .mark {
+  background-size: 100% 100%;
+}
+
+.sweep {
+  animation: sweep var(--slow) var(--ease) both;
+}
+
+@keyframes sweep {
+  from {
+    background-size: 0% 70%;
+  }
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.label {
+  margin: 24px 0 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.prose {
+  margin: 0 0 12px;
+  font-size: 17px;
+  max-width: 38em;
+}

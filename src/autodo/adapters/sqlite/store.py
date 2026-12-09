@@ -153,6 +153,7 @@ def _user(row: Row[Any]) -> UserRecord:
         str(m["instance_id"]),
         None if theme is None else str(theme),
         None if seen is None else str(seen),
+        None if m.get("area_id") is None else int(m["area_id"]),
     )
 
 
@@ -233,6 +234,9 @@ class SqliteSession(
             .where(t.app_user.c.name == name)
             .values(theme=theme, theme_at=_ts(by.at), theme_by=by.actor)
         )
+
+    def set_user_area(self, name: str, area_id: int | None) -> None:
+        self.c.execute(update(t.app_user).where(t.app_user.c.name == name).values(area_id=area_id))
 
     def set_last_seen_version(self, name: str, version: str) -> None:
         self.c.execute(

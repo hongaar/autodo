@@ -1,0 +1,102 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { setWide } from "../test/setup";
+import { spec } from "../test/spec";
+import { Card } from "../ui/Sheet";
+import { TestApp } from "./App";
+import { client } from "./api";
+import { type Endpoints, endpoints } from "./contract";
+import { answerWithOneArea } from "./mock";
+import { ShellProvider } from "./shell-state";
+
+const api = client<Endpoints>(endpoints);
+
+async function openSwitch() {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: /Area/ }));
+  return user;
+}
+
+spec(["UIX-026.a"], "picking Business recolours the paper and is stored", async () => {
+  render(<TestApp at="/mail" />);
+  const user = await openSwitch();
+  await user.click(screen.getByRole("menuitemradio", { name: "Business" }));
+  await waitFor(() => expect(document.documentElement.dataset.stock).toBe("sky"));
+  expect(screen.getByRole("button", { name: /Area/ })).toHaveTextContent("Business");
+  expect((await api.call("shell.get")).area).toBe(2);
+});
+
+spec(["UIX-026.b"], "in All areas a card has the strong edge of its area, named", async () => {
+  render(
+    <ShellProvider>
+      <Card area={1}>Household row</Card>
+      <Card area={2}>Business row</Card>
+    </ShellProvider>,
+  );
+  const household = await screen.findByText(/Household row/);
+  await waitFor(() => expect(household).toHaveAttribute("data-edge", "mint"));
+  expect(screen.getByText(/Business row/)).toHaveAttribute("data-edge", "sky");
+  expect(within(household).getByText("Household:")).toHaveClass("visually-hidden");
+});
+
+spec(["UIX-026.d"], "with one area there is no switch and no edge", async () => {
+  answerWithOneArea();
+  for (const wide of [false, true]) {
+    setWide(wide);
+    const view = render(
+      <>
+        <TestApp at="/mail" />
+        <ShellProvider>
+          <Card area={1}>Household row</Card>
+        </ShellProvider>
+      </>,
+    );
+    await waitFor(() => expect(document.documentElement.dataset.stock).toBe("mint"));
+    expect(screen.queryByRole("button", { name: /area/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Household row/)).not.toHaveAttribute("data-edge");
+    view.unmount();
+  }
+});
+
+spec(["UIX-026.c"], "the area in view is remembered", async () => {
+  const first = render(<TestApp at="/" />);
+  const user = await openSwitch();
+  await user.click(screen.getByRole("menuitemradio", { name: "Household" }));
+  first.unmount();
+  render(<TestApp at="/" />);
+  await waitFor(() => expect(screen.getByRole("button", { name: /Area/ })).toHaveTextContent("Household"));
+  expect(document.documentElement.dataset.stock).toBe("mint");
+});
+
+spec(["UIX-027.a"], "your menu holds Back office and Log out", async () => {
+  render(<TestApp at="/" />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Your menu" }));
+  const items = within(screen.getByRole("menu", { name: "Your menu" })).getAllByRole("menuitem");
+  expect(items.map((i) => i.textContent)).toEqual(["Back office", "Log out"]);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Your menu" })).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Your menu" }));
+  await user.click(screen.getByRole("menuitem", { name: "Back office" }));
+  expect(await screen.findByRole("heading", { name: "Back office" })).toBeInTheDocument();
+  expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+});
+
+test("the phone has four tabs and the find field; Today is the house", async () => {
+  render(<TestApp at="/" />);
+  const nav = await screen.findByRole("navigation", { name: "Places" });
+  const tabs = within(nav).getAllByRole("link");
+  expect(tabs.map((t) => t.textContent)).toEqual(["Today", "Mail", "Papers", "Money"]);
+  expect(tabs[0]).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("searchbox", { name: "Find or ask" })).toBeInTheDocument();
+});
+
+test("the rail on a wide screen marks the place and scopes the find field", async () => {
+  setWide(true);
+  render(<TestApp at="/money" />);
+  const nav = await screen.findByRole("navigation", { name: "Places" });
+  expect(within(nav).getByRole("link", { name: "Money" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "autodo" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("searchbox", { name: "Find in money, or ask" })).toBeInTheDocument();
+});

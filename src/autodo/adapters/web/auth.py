@@ -8,6 +8,7 @@ from fastapi.responses import RedirectResponse, Response
 from autodo import running_version
 from autodo.adapters.web.app import COOKIE, Viewer, Web, logged_in
 from autodo.adapters.web.i18n import text
+from autodo.adapters.web.next_app import safe_next
 from autodo.core.release import NEWER_DATABASE
 from autodo.instance import ActionRefused, LoginFailed, LoginLocked
 from autodo.ports.store import NewerDatabase
@@ -23,26 +24,28 @@ def routes(app: FastAPI, web: Web) -> None:
     instance = web.instance
 
     @app.get("/login")
-    def login_form(request: Request, done: str = "") -> Response:  # pyright: ignore[reportUnusedFunction]
+    def login_form(request: Request, done: str = "", next: str = "") -> Response:  # pyright: ignore[reportUnusedFunction]
         message = text("login.recovered") if done == "recovered" else None
-        return web.render(request, "login.html", notice=message)
+        return web.render(request, "login.html", notice=message, next=safe_next(next))
 
     @app.post("/login")
     def login(  # pyright: ignore[reportUnusedFunction]
         request: Request,
         username: Annotated[str, Form()] = "",
         password: Annotated[str, Form()] = "",
+        next: Annotated[str, Form()] = "",
     ) -> Response:
+        back = safe_next(next)
         try:
             token = instance.login(username.strip(), password)
         except LoginLocked:
-            return web.render(request, "login.html", 429, message=text("login.locked"))
+            return web.render(request, "login.html", 429, message=text("login.locked"), next=back)
         except LoginFailed:
-            return web.render(request, "login.html", 401, message=text("login.invalid"))
+            return web.render(request, "login.html", 401, message=text("login.invalid"), next=back)
         except NewerDatabase:
             message = NEWER_DATABASE.format(running=running_version())
-            return web.render(request, "login.html", 409, message=message)
-        return logged_in(token)
+            return web.render(request, "login.html", 409, message=message, next=back)
+        return logged_in(token, back or "/")
 
     @app.post("/logout")
     def logout(who: Annotated[Viewer, Depends(web.viewer)]) -> Response:  # pyright: ignore[reportUnusedFunction]

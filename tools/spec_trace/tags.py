@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -117,10 +118,79 @@ def scan_file(path: Path, rel: str, scan: TagScan) -> None:
 
 
 def scan_tests(root: Path) -> TagScan:
-    """Scan ``root/tests/**/test_*.py`` for spec tags."""
+    """Scan ``root/tests/**/test_*.py`` and the frontend tests for spec tags."""
     scan = TagScan()
     tests_dir = root / "tests"
     if tests_dir.is_dir():
         for path in sorted(tests_dir.rglob("test_*.py")):
             scan_file(path, path.relative_to(root).as_posix(), scan)
+    scan_frontend(root, scan)
     return scan
+
+
+_FRONTEND_CALL = re.compile(r"(?<![\w.])spec\(\s*\[")
+_STRING = re.compile(r"\"((?:[^\"\\\n]|\\.)*)\"")
+
+
+def _call_end(source: str, start: int) -> int:
+    """Return the index just past the parenthesis that closes the call opened at ``start``."""
+    depth = 0
+    quote = ""
+    index = start
+    while index < len(source):
+        char = source[index]
+        if quote:
+            if char == "\\":
+                index += 1
+            elif char == quote:
+                quote = ""
+        elif char in "\"'`":
+            quote = char
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+        index += 1
+    return len(source)
+
+
+def scan_frontend_file(path: Path, rel: str, junit_class: str, scan: TagScan) -> None:
+    """Collect ``spec(["ID", ...], "name", ...)`` calls from a frontend test (SPT-002.c)."""
+    source = path.read_text(encoding="utf-8")
+    for match in _FRONTEND_CALL.finditer(source):
+        open_paren = match.start() + len("spec")
+        end = _call_end(source, open_paren)
+        call = source[match.start() : end]
+        list_end = call.index("]")
+        listed = call[call.index("[") + 1 : list_end]
+        name_match = _STRING.match(call[list_end + 1 :].lstrip(" \n,"))
+        name = name_match.group(1) if name_match else ""
+        node_id = f"{rel}::{name or match.start()}"
+        ids: list[str] = []
+        for part in (p.strip() for p in listed.split(",")):
+            if not part:
+                continue
+            literal = _STRING.fullmatch(part)
+            if literal and SCENARIO_ID_FULL_RE.match(literal.group(1)):
+                ids.append(literal.group(1))
+            else:
+                scan.malformed.append((node_id, part))
+        if ids and name:
+            unique = tuple(dict.fromkeys(ids))
+            scan.tests.append(TaggedTest(node_id, short_hash(call), unique, (junit_class, name)))
+        elif ids:
+            scan.malformed.append((node_id, "the test name must be a literal string"))
+
+
+def scan_frontend(root: Path, scan: TagScan) -> None:
+    """Scan ``root/frontend/src/**/*.test.ts(x)`` for spec tags."""
+    src = root / "frontend" / "src"
+    if not src.is_dir():
+        return
+    for path in sorted([*src.rglob("*.test.ts"), *src.rglob("*.test.tsx")]):
+        if "node_modules" in path.parts:
+            continue
+        rel = path.relative_to(root).as_posix()
+        scan_frontend_file(path, rel, path.relative_to(root / "frontend").as_posix(), scan)

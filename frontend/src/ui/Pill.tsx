@@ -1,0 +1,73 @@
+import { type KeyboardEvent, useRef } from "react";
+import styles from "./Pill.module.css";
+
+export interface Choice<T extends string> {
+  value: T;
+  label: string;
+  /** A count shown after the label, as on folder tabs ("Needs you 3"). */
+  count?: number;
+}
+
+interface Props<T extends string> {
+  /** What is chosen, for assistive technology ("Folder", "Year"). */
+  label: string;
+  choices: Choice<T>[];
+  value: T | null;
+  onChange: (value: T) => void;
+  /** Pressing the chosen pill again clears the choice (the year switch in Papers). */
+  clearable?: boolean;
+  onClear?: () => void;
+}
+
+/**
+ * One row of pills where one is chosen: the filter row (answers #69), folder tabs, a choice inside a
+ * sentence. Every option is visible, nothing hides in a menu. Arrow keys move between pills.
+ */
+export function FilterRow<T extends string>({
+  label,
+  choices,
+  value,
+  onChange,
+  clearable,
+  onClear,
+}: Props<T>) {
+  const row = useRef<HTMLDivElement>(null);
+  const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    const next = (index + step + choices.length) % choices.length;
+    const found = row.current?.querySelectorAll<HTMLButtonElement>("button")[next];
+    found?.focus();
+    const choice = choices[next];
+    if (choice) onChange(choice.value);
+  };
+  const focusable = choices.some((c) => c.value === value) ? value : choices[0]?.value;
+  return (
+    <div role="radiogroup" aria-label={label} className={styles.row} ref={row}>
+      {choices.map((choice, index) => {
+        const chosen = choice.value === value;
+        return (
+          <button
+            key={choice.value}
+            type="button"
+            role="radio"
+            aria-checked={chosen}
+            tabIndex={choice.value === focusable ? 0 : -1}
+            className={`${styles.pill} ${chosen ? styles.chosen : ""}`}
+            onClick={() => (chosen && clearable ? onClear?.() : onChange(choice.value))}
+            onKeyDown={(event) => move(event, index)}
+          >
+            {choice.label}
+            {choice.count !== undefined && <span className={styles.count}>{choice.count}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A label-like pill that is not a control ("On Today", "By hand"). */
+export function Tag({ children }: { children: string }) {
+  return <span className={styles.tag}>{children}</span>;
+}

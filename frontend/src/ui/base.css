@@ -1,0 +1,84 @@
+@import "@fontsource-variable/fraunces/full.css";
+@import "@fontsource/dm-mono/400.css";
+@import "@fontsource/dm-mono/500.css";
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  transition: background-color var(--slow) var(--ease);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Night shift: an area's stock is a tinted top edge, not the background (guidelines §4). */
+[data-theme="dark"][data-stock]:not([data-stock="pink"]) body {
+  border-top: 6px solid var(--edge-of-stock);
+}
+
+body {
+  margin: 0;
+  font-family: var(--display);
+  font-variation-settings:
+    "SOFT" 100,
+    "WONK" 1;
+  font-size: 17px;
+  line-height: 1.45;
+  min-height: 100dvh;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[data-stock="pink"] {
+  --edge-of-stock: var(--edge-pink);
+}
+[data-stock="mint"] {
+  --edge-of-stock: var(--edge-mint);
+}
+[data-stock="sky"] {
+  --edge-of-stock: var(--edge-sky);
+}
+[data-stock="butter"] {
+  --edge-of-stock: var(--edge-butter);
+}
+[data-stock="lilac"] {
+  --edge-of-stock: var(--edge-lilac);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme])[data-stock]:not([data-stock="pink"]) body {
+    border-top: 6px solid var(--edge-of-stock);
+  }
+}

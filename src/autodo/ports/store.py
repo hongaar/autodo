@@ -29,6 +29,8 @@ class UserRecord:
     """``light``, ``dark`` or ``None`` to match the device (UIX-006)."""
     last_seen_version: str | None = None
     """The release whose What's new the user last saw; ``None`` from before REL-008."""
+    area_id: int | None = None
+    """The area in view in the new app, ``None`` for All areas (API-006)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +69,7 @@ class Session(JobSession, Protocol):
     def list_users(self) -> list[UserRecord]: ...
     def remove_user(self, name: str) -> None: ...
     def set_theme(self, name: str, theme: str | None, by: Attribution) -> None: ...
+    def set_user_area(self, name: str, area_id: int | None) -> None: ...
     def set_last_seen_version(self, name: str, version: str) -> None: ...
 
     # audit log (USR-007)

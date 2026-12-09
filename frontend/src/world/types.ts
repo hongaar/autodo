@@ -1,0 +1,130 @@
+/**
+ * The synthetic world (DEV-006): the prototype's cast, the same on every screen. Everything here is made
+ * up: fake names, example.com addresses, FAKE bank accounts built at runtime (constitution P2).
+ */
+
+export type AreaKey = "household" | "business";
+export type Place = "mail" | "papers" | "money";
+
+export interface WorldArea {
+  key: AreaKey;
+  id: number;
+  name: string;
+  stock: "mint" | "sky" | "butter" | "lilac";
+}
+
+export interface Organisation {
+  key: string;
+  name: string;
+  area: AreaKey | null;
+}
+
+export interface WorldCard {
+  id: string;
+  area: AreaKey | null;
+  kind: "question" | "task" | "failure";
+  title: string;
+  why: string;
+  due: string | null;
+  detailed: boolean;
+  detailLabel: string | null;
+  doneLabel: string | null;
+  answers: string[];
+  stamp: "done" | "paid" | "fixed" | "noted";
+  meta: string;
+  body: string;
+  facts: [string, string][];
+  steps: string[];
+  go: string | null;
+  copy: [string, string][];
+  sources: { place: Place; id: string; title: string }[];
+}
+
+export interface WorldMail {
+  id: string;
+  folder: "needs_you" | "for_reading" | "put_away";
+  area: AreaKey;
+  from: string;
+  address: string;
+  at: string;
+  subject: string;
+  short: string;
+  card: string | null;
+  attachments: { name: string; paper: string | null }[];
+  where: string;
+  why: string;
+  body: string[];
+}
+
+export interface WorldPaper {
+  id: string;
+  area: AreaKey;
+  folder: string;
+  sub: string;
+  year: string;
+  fresh: boolean;
+  title: string;
+  day: string;
+  facts: [string, string][];
+  links: { place: Place; id: string; title: string }[];
+  card: string | null;
+  where: string;
+  why: string;
+}
+
+export interface WorldFolder {
+  name: string;
+  subs: string[];
+  /** Papers per year, [household, business]. */
+  counts: Record<"2026" | "2025" | "older", [number, number]>;
+}
+
+export interface WorldAccount {
+  id: string;
+  area: AreaKey;
+  name: string;
+  last4: string;
+  balance: number;
+}
+
+export interface WorldPayment {
+  id: string;
+  area: AreaKey | null;
+  account: string;
+  who: string;
+  day: string;
+  amount: number;
+  state: "matched" | "needs_you" | "no_paper";
+  matched: string | null;
+  says: string;
+  paper: string | null;
+  card: string | null;
+  where: string;
+  why: string;
+}
+
+export interface WorldLine {
+  id: string;
+  at: string;
+  place: Place | null;
+  area: AreaKey | null;
+  count: number;
+  text: string;
+  members: string[];
+  undo: "can" | "never";
+  stamp: "filed" | "put_away" | "done" | null;
+}
+
+export interface World {
+  today: string;
+  user: { login: string; name: string; email: string };
+  areas: WorldArea[];
+  organisations: Organisation[];
+  cards: WorldCard[];
+  mail: WorldMail[];
+  papers: WorldPaper[];
+  folders: WorldFolder[];
+  accounts: WorldAccount[];
+  payments: WorldPayment[];
+  receipt: WorldLine[];
+}
