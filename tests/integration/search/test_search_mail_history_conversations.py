@@ -92,7 +92,7 @@ def test_mail_history_and_conversations_on_the_search_page(s: Searching) -> None
     for kind, (label, href) in expected.items():
         row = str(rows[kind])
         assert text(select(row, "[data-result-kind]")[0]) == label
-        assert select(row, "a")[0]["href"].startswith(href), kind
+        assert str(select(row, "a")[0]["href"]).startswith(href), kind
 
 
 # ── SRH-006.c ──────────────────────────────────────────────────────────────
