@@ -10,6 +10,9 @@ import { type Area, type Endpoints, endpoints, type Shell } from "./contract";
 
 const api = client<Endpoints>(endpoints);
 
+/** Pages that are shown before anyone is logged in, so there is no shell to load (CFG-020, CFG-021). */
+const OPEN_PAGES = /^\/next\/(setup|login|recovery)\/?$/;
+
 export type Stock = Area["stock"] | "pink";
 
 export interface ShellState {
@@ -38,6 +41,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [shell, setShell] = useState<Shell>();
   const [area, setArea] = useState<number | null>(null);
   useEffect(() => {
+    if (OPEN_PAGES.test(window.location.pathname)) return;
     api.call("shell.get").then((found) => {
       setShell(found);
       setArea(found.area);

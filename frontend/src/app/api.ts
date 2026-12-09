@@ -77,7 +77,7 @@ async function request(method: string, url: string, body: object | undefined, fi
   });
   if (response.status === 401) {
     const here = window.location.pathname + window.location.search;
-    window.location.assign(`/login?next=${encodeURIComponent(here)}`);
+    window.location.assign(`/next/login?next=${encodeURIComponent(here)}`);
   }
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
