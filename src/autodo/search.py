@@ -27,6 +27,7 @@ from autodo.core.search.entries import (
     rule_entry,
     subject_entry,
     todo_entry,
+    transaction_entry,
 )
 from autodo.core.search.query import parse
 from autodo.core.search.rank import by_scope_group, fuse, nearest
@@ -39,8 +40,8 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-INDEX_VERSION = "2"
-"""2: mail, episodes and conversations (search-mail-episodes-conversations)."""
+INDEX_VERSION = "3"
+"""3: payments (redesign-find-or-ask)."""
 VERSION_SETTING = "search.index_version"
 EMBED_JOB = "search-embed"
 EMBED_WORKLOAD = "index.embed"
@@ -53,7 +54,8 @@ KEYWORD_POOL = 200
 NO_EMBEDDING_MODEL = "no model for it is set up"
 MAIL_KIND = "mail"
 CONVERSATION = "conversation"
-"""Item kinds of mail and conversations (SRH-012)."""
+TRANSACTION_KIND = "transaction"
+"""Item kinds of mail, conversations (SRH-012) and payments (SRH-013)."""
 
 INDEX_EMBED = Workload(
     name=EMBED_WORKLOAD,
@@ -152,6 +154,9 @@ class SearchService:
             if conversation is None:
                 return None
             return conversation_entry(conversation, session.messages(item_id))
+        if item.kind == TRANSACTION_KIND:
+            found = session.bank_transaction(item_id)
+            return None if found is None else transaction_entry(found[0])
         return None
 
     @staticmethod
@@ -350,6 +355,8 @@ class SearchService:
             return f"/mail/{row.item_id}"
         if row.kind is EntryKind.CONVERSATION:
             return f"/conversations/{row.item_id}"
+        if row.kind is EntryKind.TRANSACTION:
+            return f"/ledger/transactions/{row.item_id}"
         if row.kind is EntryKind.EPISODE:
             return f"/areas/{row.scope_id}/memory#episode-{-row.item_id}"
         if row.subject_id is not None:
@@ -412,10 +419,11 @@ class SearchService:
             Tool(
                 "search.find",
                 "Searches documents (with their file text), todos, deadlines, facts, rules, "
-                "people and things, mail, history (what was done and why) and the user's "
-                "earlier conversations by words and by meaning. Optionally narrow by kind, area "
-                "id or subject id. Returns at most 20 results with their kind, id, title, area, "
-                "date, state, subject, a mail's sender and a short piece of the matching text.",
+                "people and things, mail, payments, history (what was done and why) and the "
+                "user's earlier conversations by words and by meaning. Optionally narrow by "
+                "kind, area id or subject id. Returns at most 20 results with their kind, id, "
+                "title, area, date, state, subject, a mail's sender and a short piece of the "
+                "matching text.",
                 {
                     "type": "object",
                     "additionalProperties": False,

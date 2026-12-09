@@ -63,6 +63,7 @@ if TYPE_CHECKING:
     from autodo.core.llm.evals import EvalSets
     from autodo.core.scopes.modules import Module
     from autodo.deadlines import DeadlineService
+    from autodo.find import FindService
     from autodo.fx_rates import FxRateService
     from autodo.inbox import InboxService
     from autodo.ledger import LedgerService
@@ -678,6 +679,12 @@ class Instance:
         from autodo.search import SearchService
 
         return SearchService(self)
+
+    @service
+    def find(self) -> FindService:
+        from autodo.find import FindService
+
+        return FindService(self)
 
     @service
     def assistant(self) -> AssistantService:
