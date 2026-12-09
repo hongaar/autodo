@@ -1441,3 +1441,158 @@ swide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 open(out+"/Settings.dc.html","w").write(page("Settings",sphone,390,844,setjs,RPROPS))
 open(out+"/SettingsWide.dc.html","w").write(page("Settings, wide",swide,1280,860,setjs,RPROPS))
+
+# ---------------------------------------------------------------- first run: one question per screen
+runjs=open("firstrun.js").read()
+OPT="display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; border: 2px solid {{{{ink}}}}; border-radius: 16px; padding: 13px 16px; transition: background-color .2s, color .2s"
+def runbody(big, px, today):
+    Q=f"margin: 0; font-weight: 600; font-size: {big}px; line-height: 1.05; letter-spacing: -0.02em"
+    P=f"margin: 0; font-size: {px}px; line-height: 1.42"
+    nav=f"""<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px">
+          <button onClick="{{{{back}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button>
+          <button onClick="{{{{next}}}}" aria-disabled="{{{{cantNext}}}}" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; opacity: {{{{nextOp}}}}; transition: opacity .2s">Next{ARROW}</button>
+        </div>"""
+    def pills(lst):
+        return f"""<div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <sc-for list="{{{{{lst}}}}}" as="o" hint-placeholder-count="3">
+              <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 7px 15px; min-height: 42px; font-size: 16px; font-weight: 500; transition: background-color .2s, color .2s">{{{{o.label}}}}</button>
+            </sc-for>
+          </div>"""
+    def cards(lst, tag=False):
+        t = f"""<sc-if value="{{{{o.hasTag}}}}" hint-placeholder-val="{{{{false}}}}"><span style="background: #FFF04D; color: {{{{hlText}}}}; border-radius: 4px; padding: 1px 6px; {M}; font-size: 11px">{{{{o.tag}}}}</span></sc-if>""" if tag else ""
+        return f"""<div style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{{{{lst}}}}}" as="o" hint-placeholder-count="3">
+              <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {OPT}">
+                <span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; font-weight: 600">{{{{o.title}}}}{t}</span>
+                <span style="font-size: 15px; line-height: 1.38">{{{{o.line}}}}</span>
+              </button>
+            </sc-for>
+          </div>"""
+    return f"""<div class="{{{{viewCls}}}}" style="display: flex; flex-direction: column; gap: 18px">
+      <sc-if value="{{{{isQuestion}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="{M}">{{{{stepLine}}}}</div>
+      </sc-if>
+      <sc-if value="{{{{isS0}}}}" hint-placeholder-val="{{{{true}}}}">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <h1 style="{Q}; font-size: {big+10}px">Hello. I am <span style="background: #FFF04D; color: {{{{hlText}}}}; border-radius: 10px; padding: 0 8px">autodo</span>.</h1>
+          <p style="{P}; font-size: {px+3}px">I read your mail, your papers and your bank statements, and each morning I tell you what needs you. The rest I put away where you can find it.</p>
+          <p style="{P}">I can look, file and remind. I cannot pay, and I do not send anything without you.</p>
+          <p style="{P}">Four questions, about two minutes. You can change every answer later.</p>
+          <button onClick="{{{{start}}}}" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 14px 22px; min-height: 52px; font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px">Start{ARROW}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{{{isS1}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <h1 style="{Q}">What shall I call you?</h1>
+          <input type="text" aria-label="Your name" autoFocus="{{{{true}}}}" value="{{{{name}}}}" onChange="{{{{typeName}}}}" onKeyDown="{{{{nameKey}}}}" placeholder="Your first name" style="box-sizing: border-box; width: 100%; max-width: 360px; border: 2px solid {{{{ink}}}}; border-radius: 16px; background: {{{{sheet}}}}; color: {{{{ink}}}}; font: inherit; font-size: 24px; font-weight: 600; padding: 10px 16px; min-height: 58px; outline-offset: 2px">
+          <sc-if value="{{{{hello}}}}" hint-placeholder-val="{{{{false}}}}"><p class="a-in" style="{P}">{{{{hello}}}}</p></sc-if>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="{P}">And I write in</div>
+            {pills("langs")}
+          </div>
+          {nav}
+        </div>
+      </sc-if>
+      <sc-if value="{{{{isS2}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <h1 style="{Q}">Which mail shall I read?</h1>
+          <p style="{P}">Most of what needs you arrives by mail, so this is where I start. I read and file. I never send.</p>
+          {pills("providers")}
+          <sc-if value="{{{{mailNone}}}}" hint-placeholder-val="{{{{true}}}}">
+            <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+              <button onClick="{{{{signIn}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 20px; min-height: 48px; font-weight: 600; font-size: 16px">{{{{signInLabel}}}}</button>
+              <p style="{P}; font-size: 15px">You sign in there yourself. I never see your password.</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{{{mailConnecting}}}}" hint-placeholder-val="{{{{false}}}}">
+            <p class="a-blink" style="{P}">{{{{waitLine}}}}</p>
+          </sc-if>
+          <sc-if value="{{{{mailDone}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div class="a-in" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: {{{{sheet}}}}; border-radius: 16px; padding: 14px 16px">
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <div style="font-size: 18px; font-weight: 600">alex@example.com</div>
+                <div style="font-size: 15px">I can read and file. I cannot send. <button onClick="{{{{disconnect}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; font-size: 15px; text-decoration: underline">Take it off</button></div>
+              </div>
+              <span class="a-thump" style="{H(STAMP)}">Connected</span>
+            </div>
+          </sc-if>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px">
+            <button onClick="{{{{back}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button>
+            <sc-if value="{{{{mailDone}}}}" hint-placeholder-val="{{{{false}}}}">
+              <button onClick="{{{{next}}}}" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">Next{ARROW}</button>
+            </sc-if>
+            <sc-if value="{{{{mailNone}}}}" hint-placeholder-val="{{{{true}}}}">
+              <button onClick="{{{{later}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; text-decoration: underline">Not now</button>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{{{isS3}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <h1 style="{Q}">Where shall I keep your papers?</h1>
+          <p style="{P}">Bills, letters, contracts: everything I file goes in one place that is yours.</p>
+          {cards("stores")}
+          {nav}
+        </div>
+      </sc-if>
+      <sc-if value="{{{{isS4}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <h1 style="{Q}">How much shall I do on my own?</h1>
+          <p style="{P}">Whatever you pick, you can put back what I did, and what cannot be undone always asks first.</p>
+          {cards("trusts", True)}
+          {nav}
+        </div>
+      </sc-if>
+      <sc-if value="{{{{isS5}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div style="{M}">Your first report</div>
+          <div style="display: flex; flex-direction: column; gap: 6px; min-height: 96px">
+            <sc-for list="{{{{reading}}}}" as="r" hint-placeholder-count="2"><p class="a-in" style="{P}">{{{{r.text}}}}</p></sc-for>
+            <sc-if value="{{{{isReading}}}}" hint-placeholder-val="{{{{false}}}}"><p class="a-blink" style="{P}">…</p></sc-if>
+          </div>
+          <sc-if value="{{{{isReport}}}}" hint-placeholder-val="{{{{false}}}}">
+            <div class="a-in" style="display: flex; flex-direction: column; gap: 16px">
+              <h1 style="{Q}; font-size: {big+10}px"><span style="background: #FFF04D; color: {{{{hlText}}}}; border-radius: 10px; padding: 0 8px">{{{{word}}}}</span>{{{{who}}}}</h1>
+              <p style="{P}; font-size: {px+3}px">{{{{reportLine}}}}</p>
+              <div style="display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap">
+                <a href="{today}" style="text-decoration: none; background: {{{{ink}}}}; color: {{{{sheet}}}}; border-radius: 12px; padding: 14px 22px; min-height: 52px; box-sizing: border-box; font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px">Open Today{ARROW}</a>
+                <sc-if value="{{{{noMail}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <button onClick="{{{{toMail}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; font-size: 16px; text-decoration: underline">Connect a mailbox first</button>
+                </sc-if>
+              </div>
+              <button onClick="{{{{again}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; font-size: 14px; opacity: .7; text-decoration: underline">Prototype only: start over</button>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+    </div>"""
+rphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
+  <div style="padding: 18px 24px 0; display: flex; justify-content: space-between; align-items: center">
+    <span style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em">autodo</span>
+    <span aria-hidden="true" style="display: flex; gap: 6px">
+      <sc-for list="{{{{steps}}}}" as="x" hint-placeholder-count="5"><span style="width: 18px; height: 6px; border-radius: 3px; background: {{{{ink}}}}; opacity: {{{{x.op}}}}; transition: opacity .3s"></span></sc-for>
+    </span>
+  </div>
+  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 44px 24px 32px">
+    {runbody(34,17,"Today.dc.html")}
+  </div>
+</div>"""
+rwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
+  <div style="flex: 1 1 260px; max-width: 340px; box-sizing: border-box; background: #1F2DBA; color: #FFDDE4; padding: 36px 32px; display: flex; flex-direction: column; gap: 40px">
+    <span style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em">autodo</span>
+    <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+      <sc-for list="{{{{steps}}}}" as="x" hint-placeholder-count="5">
+        <li style="display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: {{{{x.weight}}}}; opacity: {{{{x.op}}}}; transition: opacity .3s">
+          <span style="width: 28px; height: 28px; border-radius: 999px; border: 2px solid #FFDDE4; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 13px">{{{{x.mark}}}}</span>{{{{x.name}}}}
+        </li>
+      </sc-for>
+    </ol>
+  </div>
+  <main style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 96px 48px 56px; display: flex; justify-content: center">
+    <div style="width: 100%; max-width: 560px">
+      {runbody(44,18,"TodayWide.dc.html")}
+    </div>
+  </main>
+</div>"""
+open(out+"/FirstRun.dc.html","w").write(page("First run",rphone,390,844,runjs,RPROPS))
+open(out+"/FirstRunWide.dc.html","w").write(page("First run, wide",rwide,1280,860,runjs,RPROPS))

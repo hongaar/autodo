@@ -13,6 +13,7 @@ so the phone and wide versions share one logic class and one set of markup piece
   other board the find field is a link to this board; `page()` in `gen.py` makes that swap.
 - `office.js`: the same for the Back office (the sections, the trust setting, the level per kind of action).
 - `settings.js`: the same for Settings (one list of settings behind the short list, the table and the text).
+- `firstrun.js`: the same for the first run (hello, four questions, the first report).
 - `gen.py`: the markup for both boards. `python3 gen.py <folder>` writes `Today.dc.html` and
   `TodayWide.dc.html` into `<folder>`; publish those two files to the canvas under `project/`.
 
