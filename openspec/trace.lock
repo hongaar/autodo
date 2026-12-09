@@ -2286,6 +2286,8 @@
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_contract_check_catches_violations": "e20e770a82139076",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_copy_runs_without_network_on_the_old_image": "33cc49ba079f7761",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_the_launcher_stays_while_another_instance_uses_it": "9c91a3bca04f813d",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_token_prints_the_newest_setup_token": "29e360cf8460d00c",
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_token_without_a_setup_token_in_the_log": "e054e1fc1182617d",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_uninstall_keeps_the_data": "540d2e6ebc89e0ed",
         "tests/contract/launcher/test_launcher_lifecycle.py::test_up_to_date": "d35b07183af886d2",
         "tests/contract/launcher/test_launcher_signature.py::test_check_and_rollback_do_not_verify": "e3926dbb940924c9",
@@ -2299,7 +2301,7 @@
         "tests/contract/launcher/test_launcher_signature.py::test_override_is_for_one_command_only": "0d313cc977c8976b",
         "tests/contract/launcher/test_launcher_signature.py::test_upgrade_checks_only_the_new_digest": "4c21dd8de28adcf7"
       },
-      "text": "4804704dc5d1e7e7"
+      "text": "2dff195ab23006a5"
     },
     "LCH-017.a": {
       "tests": {
@@ -2336,6 +2338,24 @@
         "tests/contract/launcher/test_launcher_windows.py::test_install_ps1_again": "3b6fc343156dda4b"
       },
       "text": "e6575fc184ad264a"
+    },
+    "LCH-020.a": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_token_prints_the_newest_setup_token": "29e360cf8460d00c"
+      },
+      "text": "f142a76a2e41d913"
+    },
+    "LCH-020.b": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_token_without_a_setup_token_in_the_log": "e054e1fc1182617d"
+      },
+      "text": "e1e307ac8386ead8"
+    },
+    "LCH-020.c": {
+      "tests": {
+        "tests/contract/launcher/test_launcher_lifecycle.py::test_not_installed": "200775e4db51bd53"
+      },
+      "text": "4a383cc8e9f28a65"
     },
     "LED-008.a": {
       "tests": {
