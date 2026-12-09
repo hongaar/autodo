@@ -25,7 +25,7 @@ The instance SHALL have one setting for how much autodo does on its own: `ask_fi
 - **THEN** it SHALL be `ask_first`, and the audit log SHALL record the change by `user:alex`
 
 ### Requirement: AUT-010 The level of a kind
-Each kind SHALL have one level on the instance, `ask` or `do`. A kind set by hand SHALL keep that level; otherwise `ask_first` SHALL give `ask`, `when_sure` SHALL give `do` for `sure` kinds and `ask` for `less_sure` ones, and `whenever_can` SHALL give `do`. An `external_irreversible` kind SHALL always be `ask`. `ask` SHALL act as `suggest` and `do` as `act_with_undo` (AUT-004).
+Each kind SHALL have one level on the instance, `ask` or `do`, which an area can override (AUT-003). A kind set by hand SHALL keep that level; otherwise `ask_first` SHALL give `ask`, `when_sure` SHALL give `do` for `sure` kinds and `ask` for `less_sure` ones, and `whenever_can` SHALL give `do`. An `external_irreversible` kind SHALL always be `ask`. `ask` SHALL act as `suggest` and `do` as `act_with_undo` (AUT-004).
 
 #### Scenario: AUT-010.a The setting decides
 - **GIVEN** the `sure` kind `example.file` and the `less_sure` kind `example.rename`, neither set by hand
@@ -56,7 +56,7 @@ A user SHALL be able to set a kind by hand to `ask` or `do`, set every kind of o
 - **THEN** it SHALL no longer be set by hand, and SHALL be `ask`
 
 ### Requirement: AUT-012 What I may do, as data
-An API for the Back office SHALL return the setting, and every kind grouped by place with its name code, level, whether it is set by hand, stepped down (AUT-007) or offered more (AUT-006), and, for a locked kind, the lock (`always_ask` with the reason code `cannot_undo`). It SHALL also return the fixed row `never` for paying or moving money under Money, which no call SHALL change.
+An API for the Back office SHALL return the setting, and every kind grouped by place with its name code, level, whether it is set by hand, stepped down (AUT-007) or offered more (AUT-006), the areas that override it with their level, and, for a locked kind, the lock (`always_ask` with the reason code `cannot_undo`). It SHALL also return the fixed row `never` for paying or moving money under Money, which no call SHALL change.
 
 #### Scenario: AUT-012.a The answer
 - **GIVEN** the setting `when_sure`, `example.file` set by hand to `ask`, and an `external_irreversible` kind under Mail
@@ -68,6 +68,35 @@ An API for the Back office SHALL return the setting, and every kind grouped by p
 - **THEN** it SHALL be refused as `locked`, and nothing SHALL change
 
 ## MODIFIED Requirements
+
+### Requirement: AUT-003 Autonomy per scope and tool, inherited
+Each acting tool SHALL have a level in each scope: `off`, `suggest`, `act_with_undo` or `act`. A scope SHALL use its own setting, else the nearest ancestor's, else the kind's level (AUT-010) for a tool with a place, else the tool's default. A scope's page SHALL list every acting tool with its effective level and its origin (`default`, `set here` or the ancestor), and let a user set or clear it. An `external_irreversible` tool SHALL accept only `off` and `suggest`. Changes SHALL be audited.
+
+#### Scenario: AUT-003.a A child inherits its parent's level
+- **GIVEN** the tool `example.tag` with default `act_with_undo`, the scope `Household` set to `suggest` for it, and its child `Garden` with no setting
+- **WHEN** a user opens the page of `Garden`
+- **THEN** `example.tag` SHALL show `suggest`, inherited from `Household`
+
+#### Scenario: AUT-003.b A child overrides, and clearing restores inheritance
+- **GIVEN** the same scopes
+- **WHEN** a user sets `Garden` to `off` for `example.tag`, and later clears that setting
+- **THEN** `Garden` SHALL first show `off`, `set here`, then `suggest` inherited from `Household`, and the audit log SHALL record both changes
+
+#### Scenario: AUT-003.c Irreversible tools stay at suggest or below
+- **GIVEN** an `external_irreversible` test tool
+- **WHEN** a user sets it to `act_with_undo` or `act` on a scope
+- **THEN** the page SHALL say that this tool needs an approval for each action, and the level SHALL NOT change
+
+#### Scenario: AUT-003.d An area overrides the setting
+- **GIVEN** the `sure` kind `example.file`, the setting `when_sure`, and `Business` set to `suggest` for it
+- **WHEN** the assistant calls `example.file` for `Business` and for `Household`
+- **THEN** the call for `Business` SHALL be recorded as a proposal, and the call for `Household` SHALL be applied
+
+#### Scenario: AUT-003.e Without an override, the setting decides
+- **GIVEN** the kind `example.file` with no scope setting anywhere
+- **WHEN** a user opens the page of `Household` with the setting `when_sure`, and then with `ask_first`
+- **THEN** `example.file` SHALL show `act_with_undo` and then `suggest`, with the origin `default`
+
 
 ### Requirement: AUT-006 Proposing more autonomy
 When a kind at `ask` had its last N proposals approved without edits, autodo SHALL offer, in What I may do (AUT-012) and nowhere else, to do that kind on its own. Only a user accepting the offer SHALL change the level, to `do` set by hand, audited. A declined offer SHALL restart the count. N SHALL be a setting, default `10`. Nothing SHALL be offered for an `external_irreversible` kind, and no offer SHALL be a proposal or a card on Today.
@@ -93,7 +122,7 @@ When a kind at `ask` had its last N proposals approved without edits, autodo SHA
 - **THEN** nothing SHALL be offered
 
 ### Requirement: AUT-007 Stepping down after undos
-When U of a kind's last W actions that autodo applied on its own have been put back by a user, the kind SHALL be set to `ask` and marked stepped down, which SHALL count as set by hand until a user resets it. U and W SHALL be settings, default `3` and `10`. The change SHALL be recorded in the audit log with the actor `assistant` and SHALL be a line on the receipt (ACT-009).
+When U of a kind's last W actions that autodo applied on its own in one area have been put back by a user, the level they came from SHALL be lowered to `ask`: that area's override (AUT-003) if it has one, else the kind's level, marked stepped down, which counts as set by hand until reset. U and W SHALL be settings, default `3` and `10`. The change SHALL be recorded in the audit log with the actor `assistant` and SHALL be a line on the receipt (ACT-009).
 
 #### Scenario: AUT-007.a Three undos lower the level
 - **GIVEN** `example.file` at `do`, and 10 actions of it that autodo applied on its own
@@ -110,8 +139,7 @@ When U of a kind's last W actions that autodo applied on its own have been put b
 - **WHEN** a user resets it
 - **THEN** it SHALL be `do` again, and the count of put back actions SHALL start over
 
-## REMOVED Requirements
-
-### Requirement: AUT-003 Autonomy per scope and tool, inherited
-**Reason**: Replaced by one setting for the instance (AUT-009) and one level per kind (AUT-010, AUT-011), as the redesign's "What I may do" shows it (#199, answers #55 and #57). A level per area and tool, inherited down the tree, is a second trust mechanism nobody could read.
-**Migration**: A migration turns every stored per-scope setting of a tool with a place into the kind's level: if any scope set it to `off` or `suggest`, the kind is set by hand to `ask`; settings of `act_with_undo` or `act` are dropped, so the setting decides. Each step is recorded in the audit log with the actor `system`. Tools without a place keep their declared default. The old scope pages stop listing levels.
+#### Scenario: AUT-007.d An area override steps down in its area
+- **GIVEN** `example.file` with `Business` set to `act_with_undo` for it, and 10 actions of it there that autodo applied on its own
+- **WHEN** a user puts back 3 of them
+- **THEN** `Business` SHALL be set to `suggest` for it, and the kind's level for other areas SHALL NOT change

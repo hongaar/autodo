@@ -17,8 +17,9 @@ written against `docs/redesign/screens.md` §3 and §8 "What I may do", and guid
   set by hand; a whole place can be set at once; set by hand can be reset.
 - **Locks**: an irreversible kind is always `ask` (unchanged: P3, P16, AUT-005). Paying or moving money is a
   fixed "I never do this" row; no tool for it exists (AUT-001).
-- **BREAKING (stored settings):** per-area, per-tool levels (AUT-003) are removed. A migration keeps every
-  "ask first" choice as a kind set by hand to `ask`; the rest follow the setting.
+- **Areas can still override** (owner's answer): a level set on an area, inherited down its tree (AUT-003),
+  wins over the kind's level; without one, the setting and the hand-set level decide. Stored per-area levels
+  stay as they are.
 - **Trust is quiet**: offers to do more appear only in What I may do, never on Today. Stepping down after
   put-backs stays, now visible on the receipt.
 - **Proposals become questions on Today**: a reversible proposal is a question card; an irreversible one is a
@@ -37,7 +38,7 @@ None.
 
 ### Modified Capabilities
 
-- `assistant/tools-and-autonomy`: ADDED AUT-008 to AUT-012; MODIFIED AUT-006, AUT-007; REMOVED AUT-003.
+- `assistant/tools-and-autonomy`: ADDED AUT-008 to AUT-012; MODIFIED AUT-003, AUT-006, AUT-007.
 - `assistant/action-log`: ADDED ACT-008 to ACT-013.
 
 ## Scenario IDs
@@ -51,8 +52,9 @@ None.
 | AUT-012.a, AUT-012.b | new |
 | AUT-006.a to AUT-006.d | changed (offer in What I may do, per kind, not a proposal per scope) |
 | AUT-007.a, AUT-007.b | changed (per kind, to `ask`, on the receipt) |
-| AUT-007.c | new |
-| AUT-003.a, AUT-003.b, AUT-003.c | removed |
+| AUT-007.c, AUT-007.d | new |
+| AUT-003.a, AUT-003.b, AUT-003.c | unchanged text, requirement modified (falls back to the kind's level) |
+| AUT-003.d, AUT-003.e | new |
 | ACT-008.a, ACT-008.b, ACT-008.c | new |
 | ACT-009.a, ACT-009.b, ACT-009.c | new |
 | ACT-010.a | new |
@@ -68,8 +70,8 @@ None.
   Irreversible effects keep asking per action, whatever the setting or a hand-set level; the lock is enforced
   where actions are applied, as today. The default `when_sure` lets autodo do only what it can undo, and
   every such action is on the receipt with Put it back.
-- **P11 (scopes):** levels no longer differ per area; every action and receipt line still names its scope.
+- **P11 (scopes):** an area can still override a kind's level; every action and receipt line names its scope.
 - **P9:** this change. The old UI's proposal queue (ACT-003) and briefing undo (ACT-005) stay until #205.
 
-No new outbound host and no new LLM egress. No principle is violated. The owner's decision is needed on
-the removal of per-area levels (design D2).
+No new outbound host and no new LLM egress. No principle is violated. Per-area overrides stay, as the
+owner decided on 2026-12-09 (design D2).

@@ -7,8 +7,8 @@
 - [ ] 1.3 The level of a kind and its resolution, irreversible locked; test `"AUT-010.a"`, `"AUT-010.b"`, `"AUT-010.c"`
 - [ ] 1.4 Set by hand, per place, reset; test `"AUT-011.a"`, `"AUT-011.b"`
 - [ ] 1.5 Offers in place of raise proposals; test `"AUT-006.a"` to `"AUT-006.d"`
-- [ ] 1.6 Stepping down per kind, on the receipt; test `"AUT-007.a"`, `"AUT-007.b"`, `"AUT-007.c"`
-- [ ] 1.7 Migration of per-scope levels with audit entries; remove AUT-003's page table and its tests; test the migration rule with a fixture database
+- [ ] 1.6 Stepping down where the level came from, on the receipt; test `"AUT-007.a"`, `"AUT-007.b"`, `"AUT-007.c"`, `"AUT-007.d"`
+- [ ] 1.7 Area overrides fall back to the kind's level; keep AUT-003's tests green; test `"AUT-003.d"`, `"AUT-003.e"`
 
 ## 2. The receipt (core)
 
@@ -33,4 +33,4 @@
 
 ## Workflow follow-up
 
-- Archive in wave 2, in slice order; reword AUT-003 references in MTR-006 and MEM-012 then.
+- Archive in wave 2, in slice order.

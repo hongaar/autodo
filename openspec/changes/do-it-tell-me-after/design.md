@@ -26,11 +26,13 @@ without a place (plumbing such as `link.create`, default `act`) keep their decla
 shown. *Alternative:* replace the four levels everywhere. Rejected: it rewrites scenarios across a dozen
 specs for no visible gain.
 
-**D2. One level per kind for the whole instance, not per area (owner to confirm).** The approved screens show
-no area in What I may do, and #57 asked for one trust setting. Per-area levels are removed (AUT-003) with the
-migration in the delta. *Alternative:* keep per-area overrides behind the instance level. Rejected: it keeps
-the second mechanism #57 wants gone, and the screens have no place to show it. If the owner wants areas
-back, AUT-010 gains an area dimension later without changing the setting.
+**D2. An area can override a kind's level (owner's decision, 2026-12-09).** The instance has one setting
+and one level per kind (AUT-009, AUT-010); a level set on an area and inherited down its tree (AUT-003) wins
+over it, as today. AUT-003's last fallback becomes the kind's level instead of the tool's default, so a new
+instance with no area settings follows the setting. Stepping down lowers the level where it came from: the
+area's override in that area, else the kind (AUT-007). What I may do (AUT-012) returns each kind's area
+overrides so #202 can show them. *Alternative considered:* one level per kind for the whole instance with
+per-area levels removed; the owner chose to keep the overrides.
 
 **D3. The setting and the hand-set levels are stored like other instance settings**, in the settings store
 once #203 lands, in the existing settings table until then. The audit log records each change (USR-006).
@@ -60,16 +62,12 @@ defines what they look like and that answering them is ACT-003's approve or reje
 
 ## Risks / Trade-offs
 
-- [Dropping per-area levels changes how an existing instance behaves] → the migration keeps every
-  restrictive choice, and the audit log shows each step. Only `act`/`act_with_undo` choices are dropped, and
-  those still do the action (the setting's default `when_sure` gives `do` for sure kinds).
+- [Two places set a level: the kind and the area] → AUT-003 lists the origin of each effective level, and What I may do shows the area overrides per kind.
 - [`when_sure` does more on its own than before for some tools] → only reversible kinds, every one on the
   receipt with Put it back, and AUT-007 steps down after put-backs.
 - [Group put back across a mailbox] → D6, and the error stays visible.
 
 ## Migration Plan
 
-One migration: read the per-scope autonomy rows, apply the rule of the REMOVED block, write audit entries
-with actor `system`, drop the table. The old scope page stops listing levels (a fix to the frozen UI). Old
-scope-level tests tagged `AUT-003.*` are deleted with the requirement. Text references to AUT-003 in
-MTR-006 and MEM-012 are reworded to AUT-010 when the change is archived (wave 2).
+No stored levels change. New rows: the setting (default `when_sure`) and hand-set kind levels. Text
+references to AUT-003 in MTR-006 and MEM-012 stay true.
