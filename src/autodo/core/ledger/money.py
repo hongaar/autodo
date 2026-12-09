@@ -33,6 +33,31 @@ EXPONENTS: dict[str, int] = {
 }
 
 
+# A decimal comma with optional dots between thousands (``-1.234,56``, ``0,15``, ``6,5%``), and a
+# number with two or more thousands dots and no decimals (``1.234.567``).
+_COMMA = re.compile(r"^([+-]?)(\d{1,3}(?:\.\d{3})+|\d+),(\d+)(%?)$")
+_GROUPED = re.compile(r"^[+-]?\d{1,3}(?:\.\d{3}){2,}%?$")
+
+
+def plain_decimal(text: str, decimal_comma: bool) -> str:
+    """Typed text as a plain decimal with a point, for the parsers here and in the other modules
+    (LNG-007). With ``decimal_comma`` (a Dutch instance), ``1.234,56`` becomes ``1234.56``, while
+    ``1234.56`` and a lone dot as in ``1.234`` stay as they are: a single dot is a decimal point,
+    never a guess at thousands. Text that fits no pattern is returned unchanged, so the parser
+    refuses it.
+    """
+    stripped = text.strip()
+    if not decimal_comma:
+        return stripped
+    found = _COMMA.match(stripped)
+    if found is not None:
+        sign, whole, part, percent = found.groups()
+        return f"{sign}{whole.replace('.', '')}.{part}{percent}"
+    if _GROUPED.match(stripped):
+        return stripped.replace(".", "")
+    return stripped
+
+
 class MoneyRejected(ValueError):
     """An amount or currency that cannot be money. The message is user-facing."""
 

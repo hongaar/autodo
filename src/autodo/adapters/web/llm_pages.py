@@ -8,7 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from autodo.adapters.web import i18n, ui
 from autodo.adapters.web.app import Viewer, Web, sentence
-from autodo.adapters.web.formats import number
+from autodo.adapters.web.formats import number, read
 from autodo.adapters.web.presets import BY_KEY, OTHER, PRESETS
 from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import DEFAULT_CURRENCY, money_text
@@ -164,8 +164,8 @@ def routes(app: FastAPI, web: Web) -> None:
                 model,
                 model_class,
                 api_key,
-                price_in,
-                price_out,
+                read(price_in),
+                read(price_out),
                 embedding == "on",
             )
         except ActionRefused as exc:
@@ -232,8 +232,8 @@ def routes(app: FastAPI, web: Web) -> None:
                 model,
                 model_class,
                 api_key,
-                price_in,
-                price_out,
+                read(price_in),
+                read(price_out),
                 embedding == "on",
             )
         except ActionRefused as exc:
@@ -358,7 +358,7 @@ def routes(app: FastAPI, web: Web) -> None:
     ) -> Response:
         """The escalation pause of a workload (LLM-012)."""
         try:
-            instance.llm.set_graduation(who.user_name, name, enabled == "1", window, rate)
+            instance.llm.set_graduation(who.user_name, name, enabled == "1", window, read(rate))
         except ActionRefused as exc:
             return workloads_page(request, who, 400, message=sentence(str(exc)))
         return RedirectResponse(f"/workloads?open={name}#{name}", status_code=303)
@@ -371,10 +371,10 @@ def routes(app: FastAPI, web: Web) -> None:
                 name,
                 form["mode"],
                 form.get("cloud_start", ""),
-                form.get("threshold", ""),
+                read(form.get("threshold", "")),
                 form.get("without_local_redaction", ""),
-                form.get("budget", ""),
-                form.get("judge_rate", ""),
+                read(form.get("budget", "")),
+                read(form.get("judge_rate", "")),
                 form.get("profile", ""),
                 form.get("thinking", ""),
             )
