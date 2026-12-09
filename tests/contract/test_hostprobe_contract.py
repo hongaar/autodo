@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import http.server
-import socket
 import threading
 from collections.abc import Iterator
 
@@ -14,6 +13,7 @@ from autodo.core.hostservices import HostService, find_host
 from tests.fixtures.hostprobe import FakeHostProbe
 from tests.fixtures.imap_server import ImapTestServer, running
 from tests.fixtures.mail import Tls, tls
+from tests.fixtures.ports import closed_port
 
 
 @pytest.fixture
@@ -40,18 +40,13 @@ def cert() -> Tls:
     return tls()
 
 
-def _closed_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 @pytest.mark.spec("CON-013.a")
 def test_an_imap_greeting_answers(cert: Tls) -> None:
     probe = SocketHostProbe()
     with running(ImapTestServer(context=cert.context)) as server:
         assert probe.answers("127.0.0.1", server.port, "imap", 2.0)
-    assert not probe.answers("127.0.0.1", _closed_port(), "imap", 1.0)
+    with closed_port() as port:
+        assert not probe.answers("127.0.0.1", port, "imap", 1.0)
 
 
 @pytest.mark.spec("CON-013.b")

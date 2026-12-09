@@ -6,8 +6,6 @@ Server-side behaviour of the same requirements is in ``tests/integration/web/tes
 from __future__ import annotations
 
 import re
-import threading
-import time
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -18,8 +16,9 @@ from playwright.sync_api import Browser, BrowserContext, Page, expect
 
 from autodo.adapters.web.app import create_web_app
 from autodo.adapters.web.server import build_server
-from tests.e2e.conftest import Live, _free_port  # pyright: ignore[reportPrivateUsage]
+from tests.e2e.conftest import Live
 from tests.fixtures.instance import PASSWORD
+from tests.fixtures.ports import serving
 from tests.fixtures.ui_pages import Ids, inventory, seeded_site
 from tests.integration.web.conftest import Site  # pyright: ignore[reportPrivateUsage]
 
@@ -32,27 +31,18 @@ def ui_live(tmp_path: Path) -> Iterator[tuple[str, Site, Ids]]:
     site, ids = seeded_site(tmp_path)
     instance = site.instance
     files = site.tls.files
-    port = _free_port()
     server = build_server(
         create_web_app(site.context()),
         "127.0.0.1",
-        port,
+        0,
         files.server_cert,
         files.server_key,
         quiet=True,
     )
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 10
-    while not server.started:
-        if time.monotonic() > deadline:
-            raise RuntimeError("the dashboard did not start")
-        time.sleep(0.02)
     try:
-        yield f"https://127.0.0.1:{port}", site, ids
+        with serving(server) as port:
+            yield f"https://127.0.0.1:{port}", site, ids
     finally:
-        server.should_exit = True
-        thread.join(timeout=10)
         instance.close()
 
 

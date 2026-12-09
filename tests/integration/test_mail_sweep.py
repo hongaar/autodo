@@ -23,6 +23,7 @@ from autodo.ports.mail import MailConnectionRecord, MailRecord
 from tests.fixtures.imap_server import ImapTestServer, bridge_like, running
 from tests.fixtures.instance import PASSWORD, Clock, claim
 from tests.fixtures.mail import PASS, USER, Tls, tls
+from tests.fixtures.ports import closed_port
 from tests.fixtures.synthetic.mail import message, numbered
 
 SWEEP = "mail-sweep"
@@ -318,22 +319,14 @@ def test_backfill_days_are_checked(mailed: Mailed, days: str) -> None:
 
 
 # ── MIN-009 ─────────────────────────────────────────────────────────────────
-def _free_port() -> int:
-    import socket
-
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
-
-
 @pytest.mark.spec("MIN-009.a", "MIN-009.d")
 def test_one_unreachable_connection_and_back_again(mailed: Mailed) -> None:
-    port = _free_port()
-    mailed.add("bridge", port=port)
-    mailed.add("other")
-    mailed.sweep()
-    mailed.server.deliver(message("For other", message_id="<o@example.com>"))
-    status, text = mailed.sweep()
+    with closed_port() as port:
+        mailed.add("bridge", port=port)
+        mailed.add("other")
+        mailed.sweep()
+        mailed.server.deliver(message("For other", message_id="<o@example.com>"))
+        status, text = mailed.sweep()
     assert status is JobStatus.FAILED
     assert "bridge: not reachable" in text and "other: 1 new" in text
     assert [c.name for c in mailed.instance.briefing.build(None).unreachable_mail] == ["bridge"]

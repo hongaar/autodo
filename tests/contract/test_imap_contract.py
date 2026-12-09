@@ -29,6 +29,7 @@ from autodo.ports.mail import (
 )
 from tests.fixtures.imap_server import ImapTestServer, running
 from tests.fixtures.mail import Tls, settings, tls
+from tests.fixtures.ports import closed_port
 from tests.fixtures.synthetic.mail import numbered
 
 READ_ONLY = {
@@ -200,14 +201,13 @@ def test_wrong_password_and_nothing_listening(server: ImapTestServer, cert: Tls)
     with pytest.raises(LoginFailed) as failed, ImapSource().connect(bad):
         pass
     assert wrong not in str(failed.value)
-    dead = socket.socket()
-    dead.bind(("127.0.0.1", 0))
-    port = dead.getsockname()[1]
-    dead.close()
     nothing = settings(server, pinned=cert.fingerprint)
-    nothing = type(nothing)(nothing.host, port, nothing.security, nothing.user, nothing.password)
-    with pytest.raises(Unreachable), ImapSource(timeout=2).connect(nothing):
-        pass
+    with closed_port() as port:
+        nothing = type(nothing)(
+            nothing.host, port, nothing.security, nothing.user, nothing.password
+        )
+        with pytest.raises(Unreachable), ImapSource(timeout=2).connect(nothing):
+            pass
 
 
 def test_header_and_body_fetches_parse_dates_flags_and_emailids(cert: Tls) -> None:
