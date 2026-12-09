@@ -131,7 +131,12 @@ class Component extends DCLogic {
       openCopy: open ? open.copy.map(([k, v]) => ({ k, v, label: s.copied === k ? 'Copied' : 'Copy', cls: s.copied === k ? 'a-pop' : '', copy: () => { try { navigator.clipboard.writeText(v).catch(() => {}); } catch (e) {} this.put({ copied: k }); } })) : [],
       openGo: open ? open.go : '', openSources: open ? open.sources.map((label) => ({ label })) : [], openCanLater: open ? !open.noLater : false,
       finishOpen: () => open && this.remove(open.id, open.stamp, open.said), closeSheet: () => this.close(),
-      laterOpen: () => open && this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'),
+      openLaterOpen: s.laterFor === '@open',
+      openPressStart: () => { clearTimeout(this._t); this._long = false; this._t = setTimeout(() => { this._long = true; this.put({ laterFor: '@open' }); }, 480); },
+      openPressEnd: () => clearTimeout(this._t),
+      openNoMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); },
+      openTomorrowClick: () => { if (this._long) { this._long = false; return; } if (open) this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'); },
+      openNextWeek: () => open && this.remove(open.id, 'Later', 'Back next week: ' + lower(open.title) + '.'),
       dropOpen: () => open && this.remove(open.id, 'Dropped', "Dropped. I won't bring this one up again.")
     };
   }

@@ -59,8 +59,9 @@ Colour says what a button does, so you can tell before you press:
 | "How", plain text next to a yellow button | Lifts a short sheet from the bottom with where to do it. You stay on Today |
 | "Tomorrow", plain text at the right | Puts the card off until tomorrow. Holding it (phone) or resting the pointer on it for a moment (wide; holding the click works too) shows "Next week" above it. Passing over it shows nothing |
 
-Holding a button is a shortcut, never the only way: "Next week" must also be reachable by keyboard and from
-the opened card.
+"Tomorrow" on an opened card (bottom sheet, full screen, side sheet) works the same way: hold or hover for
+"Next week". Holding is the owner's choice for the pointer and touch; the app must still make "Next week"
+reachable by keyboard (focus on "Tomorrow" shows it) and to a screen reader.
 
 Yellow always acts, ink always opens, and an arrow always means a page. The same holds inside a sheet or a
 full screen: the done button there is yellow. No card has both a yellow done button and an ink arrow button.
@@ -235,7 +236,8 @@ With "reduce motion" set on the device, nothing animates and every change is ins
 ## 5. The receipt
 "Put away" opens the receipt: everything autodo did, newest first, grouped by day, in sentences ("Filed the
 Eneco invoice under Papers, Household, Energy"). Each line has **Put it back**. Lines that cannot be undone
-say so. The receipt is the same list the Back office calls Activity; there is one timeline, not two.
+say so. A line that covers several things ("Put 14 newsletters under For reading") can be unfolded to see
+them, and is put back as a whole, not one by one. The receipt is the same list the Back office calls Activity; there is one timeline, not two.
 
 ## 6. The Back office
 Opened from your menu, labelled "Back office". A plain, denser part of the app for when you want to see or
