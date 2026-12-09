@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import threading
-import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -15,9 +13,9 @@ from autodo.adapters.web.app import create_web_app
 from autodo.adapters.web.server import build_server
 from autodo.core.llm.router import Answered
 from autodo.instance import Instance
-from tests.e2e.conftest import _free_port  # pyright: ignore[reportPrivateUsage]
 from tests.fixtures.instance import PASSWORD, claim
 from tests.fixtures.llm import SUMMARY, summary
+from tests.fixtures.ports import serving
 from tests.integration.web.conftest import Site, _site  # pyright: ignore[reportPrivateUsage]
 
 
@@ -29,27 +27,18 @@ def llm_live(tmp_path: Path) -> Iterator[tuple[str, Site, FakeFactory]]:
     instance = Instance(claimed.state, claimed.clock, claimed.instance.options)
     site = _site(instance, claimed.clock, claimed.recovery_key)
     files = site.tls.files
-    port = _free_port()
     server = build_server(
         create_web_app(site.context()),
         "127.0.0.1",
-        port,
+        0,
         files.server_cert,
         files.server_key,
         quiet=True,
     )
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 10
-    while not server.started:
-        if time.monotonic() > deadline:
-            raise RuntimeError("the dashboard did not start")
-        time.sleep(0.02)
     try:
-        yield f"https://127.0.0.1:{port}", site, fakes
+        with serving(server) as port:
+            yield f"https://127.0.0.1:{port}", site, fakes
     finally:
-        server.should_exit = True
-        thread.join(timeout=10)
         instance.close()
 
 

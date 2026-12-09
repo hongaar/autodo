@@ -25,6 +25,7 @@ from tests.fixtures.html import attr, one, select, text
 from tests.fixtures.instance import claim
 from tests.fixtures.llm import EXTRACT, SUMMARY, summary
 from tests.fixtures.llm_servers import Received, Reply, api_server
+from tests.fixtures.ports import closed_port
 from tests.integration.web.conftest import ORIGIN, Site, _site  # pyright: ignore[reportPrivateUsage]
 
 KEY = "-".join(("sk", "test", "0123456789abcdef"))  # built at runtime so secret scanners stay quiet
@@ -265,15 +266,11 @@ def test_a_reachable_model(llm_site: Site, fakes: FakeFactory) -> None:
 
 @pytest.mark.spec("CON-005.b")
 def test_an_unreachable_model(sdk_site: Site) -> None:
-    import socket
-
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
     client = sdk_site.logged_in()
-    add(client, **local(url=f"http://127.0.0.1:{port}/v1"), api_key=KEY)
-    (c,) = sdk_site.instance.llm.connections()
-    html = post(client, f"/connections/{c.id}/test").text
+    with closed_port() as port:
+        add(client, **local(url=f"http://127.0.0.1:{port}/v1"), api_key=KEY)
+        (c,) = sdk_site.instance.llm.connections()
+        html = post(client, f"/connections/{c.id}/test").text
     r = row(html, "data-connection", "laptop-ollama")
     assert "Not reachable" in r and "could not connect" in r
     assert KEY not in html
