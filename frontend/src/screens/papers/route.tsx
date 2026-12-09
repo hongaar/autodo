@@ -1,15 +1,8 @@
-import { useT } from "../../app/i18n";
 import type { ScreenRoute } from "../../app/routes";
-import { Empty } from "../../app/Shell";
+import { Papers } from "./Papers";
 
-/** Papers: an empty screen until its slice fills it (docs/redesign/screens.md). */
-function Papers() {
-  const t = useT();
-  return <Empty title={t("place.papers")} />;
-}
-
-export const route: ScreenRoute = {
-  path: "/papers",
-  element: <Papers />,
-  place: "papers",
-};
+/** Papers (screens.md 5): the shelf at `/papers`, a folder at `/papers/folders/<path>`, a paper at `?paper=`. */
+export const route: ScreenRoute[] = [
+  { path: "/papers", element: <Papers />, place: "papers" },
+  { path: "/papers/folders/*", element: <Papers />, place: "papers" },
+];

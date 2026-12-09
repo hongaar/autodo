@@ -1,18 +1,40 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
-import type { Endpoints, PaperRow } from "./contract";
+import type { Added, Endpoints, FolderTile, PaperDetail, PaperRow } from "./contract";
 
-function row(p: (typeof world.papers)[number]): PaperRow {
-  return { id: p.id, area: areaId(p.area), title: p.title, day: p.day, folder: p.folder };
-}
-
+type Paper = (typeof world.papers)[number];
 type Year = "2026" | "2025" | "older";
 
+const key = (name: string) => name.toLowerCase();
+
+function fact(p: Paper): string | null {
+  const found = p.facts.find(([k]) => k === "Amount") ?? p.facts[1];
+  return found ? found[1] : null;
+}
+
+function row(p: Paper): PaperRow {
+  return {
+    id: p.id,
+    area: areaId(p.area),
+    title: p.title,
+    day: p.day,
+    folder: `${p.folder} / ${p.sub}`,
+    fact: fact(p),
+  };
+}
+
+function inYear(p: Paper, year: string | null | undefined): boolean {
+  if (!year) return true;
+  if (year === "older") return Number(p.year) < 2025;
+  return p.year === year;
+}
+
+/** The world's counts per folder: the prototype's numbers, split over the subfolders. */
 function count(
   folder: (typeof world.folders)[number],
   year: string | null | undefined,
-  area: number | null | undefined,
+  area?: number | null,
 ) {
   const years: Year[] =
     year === "2026" || year === "2025" || year === "older" ? [year] : ["2026", "2025", "older"];
@@ -20,37 +42,98 @@ function count(
   return years.reduce((sum, y) => sum + sides.reduce((s, i) => s + (folder.counts[y][i] ?? 0), 0), 0);
 }
 
+function detail(p: Paper): PaperDetail {
+  const read = p.facts.map(([k, value]) => ({
+    key: k === "Amount" ? "amount" : k === "Who" ? "who" : key(k),
+    value,
+  }));
+  return {
+    row: row(p),
+    file: `/api/papers/${p.id}/file`,
+    kind: "pdf",
+    read,
+    corrected: [],
+    linked: p.links,
+    where: { where: p.where, why: p.why },
+  };
+}
+
+let added: Added | null = null;
+const corrections: Record<string, Record<string, string>> = {};
+
 export const mock: Mocks<Endpoints> = {
   "papers.home": ({ query }) => ({
     years: ["2026", "2025", "older"],
-    folders: world.folders
-      .map((f) => ({ id: f.name.toLowerCase(), name: f.name, count: count(f, query?.year, query?.area) }))
-      .filter((f) => f.count > 0),
+    folders: world.folders.map((f) => ({
+      id: key(f.name),
+      name: f.name,
+      count: count(f, query?.year, query?.area),
+    })),
     just_in: world.papers.filter((p) => p.fresh && inArea(p.area, query?.area)).map(row),
   }),
   "papers.folder": ({ params, query }) => {
-    const folder = world.folders.find((f) => f.name.toLowerCase() === String(params.folder));
+    const [top, sub] = String(params.folder).split("/");
+    const folder = world.folders.find((f) => key(f.name) === top);
+    const total = folder ? count(folder, query?.year, query?.area) : 0;
+    const papers = world.papers
+      .filter((p) => folder && p.folder === folder.name && (!sub || key(p.sub) === sub))
+      .filter((p) => inArea(p.area, query?.area) && inYear(p, query?.year));
+    const subs: FolderTile[] = (folder?.subs ?? []).map((name, i, all) => ({
+      id: `${top}/${key(name)}`,
+      name,
+      count: i === all.length - 1 ? Math.ceil(total / all.length) : Math.floor(total / all.length),
+    }));
+    const name = sub ? (folder?.subs.find((s) => key(s) === sub) ?? sub) : (folder?.name ?? top ?? "");
     return {
       id: String(params.folder),
-      name: folder?.name ?? String(params.folder),
-      parent: null,
-      subfolders: (folder?.subs ?? []).map((name) => ({ id: name.toLowerCase(), name, count: 0 })),
-      papers: world.papers
-        .filter((p) => p.folder === folder?.name && inArea(p.area, query?.area))
-        .filter((p) => !query?.year || p.year === query.year)
-        .map(row),
+      name,
+      parent: sub && folder ? { id: top ?? "", name: folder.name } : null,
+      subfolders: sub ? [] : subs,
+      papers: papers.map(row),
+      more: Math.max(
+        0,
+        (sub ? (subs.find((s) => s.id === params.folder)?.count ?? 0) : total) - papers.length,
+      ),
     };
   },
   "papers.get": ({ params }) => {
     const p = world.papers.find((x) => x.id === params.paper) ?? world.papers[0];
     if (!p) throw new Error("the world has no papers");
+    const found = detail(p);
+    const fixed = corrections[p.id] ?? {};
     return {
-      row: row(p),
-      file: `/api/papers/${p.id}/file`,
-      kind: "pdf",
-      read: p.facts.map(([key, value]) => ({ key, value })),
-      linked: p.links,
-      where: { where: p.where, why: p.why },
+      ...found,
+      read: found.read.map((f) => ({ ...f, value: fixed[f.key] ?? f.value })),
+      corrected: Object.keys(fixed) as PaperDetail["corrected"],
     };
+  },
+  "papers.correct": ({ params, body }) => {
+    const id = String(params.paper);
+    corrections[id] = { ...corrections[id], [String(params.key)]: body.value };
+    const p = world.papers.find((x) => x.id === id) ?? world.papers[0];
+    if (!p) throw new Error("the world has no papers");
+    const found = detail(p);
+    const fixed = corrections[id] ?? {};
+    return {
+      ...found,
+      read: found.read.map((f) => ({ ...f, value: fixed[f.key] ?? f.value })),
+      corrected: Object.keys(fixed) as PaperDetail["corrected"],
+    };
+  },
+  "papers.add": ({ query }) => {
+    added = { id: "new", state: "reading", area: query?.area ?? 1, folder: null, paper: null, error: null };
+    return added;
+  },
+  "papers.added": () => {
+    const eneco = world.papers.find((p) => p.id === "eneco");
+    added = {
+      id: "new",
+      state: "filed",
+      area: added?.area ?? 1,
+      folder: "Bills / Energy",
+      paper: eneco?.id ?? null,
+      error: null,
+    };
+    return added;
   },
 };

@@ -3,7 +3,20 @@ import { world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
 import type { Endpoints, MailRow } from "./contract";
 
-function row(m: (typeof world.mail)[number]): MailRow {
+type WorldMail = (typeof world.mail)[number];
+
+/** Mail put away in this session, as the instance keeps it (MTR-023). */
+const away = new Set<string>();
+
+export function resetMailMock(): void {
+  away.clear();
+}
+
+function folderOf(m: WorldMail): WorldMail["folder"] {
+  return m.folder === "for_reading" && away.has(m.id) ? "put_away" : m.folder;
+}
+
+function row(m: WorldMail): MailRow {
   return {
     id: m.id,
     area: areaId(m.area),
@@ -14,36 +27,49 @@ function row(m: (typeof world.mail)[number]): MailRow {
   };
 }
 
+function find(id: string | number): WorldMail {
+  const m = world.mail.find((x) => x.id === String(id));
+  if (!m) throw new Error(`the world has no mail ${id}`);
+  return m;
+}
+
 export const mock: Mocks<Endpoints> = {
   "mail.list": ({ query }) => {
     const mail = world.mail.filter((m) => inArea(m.area, query?.area));
     const folder = query?.folder ?? "needs_you";
-    const count = (f: string) => mail.filter((m) => m.folder === f).length;
+    const count = (f: string) => mail.filter((m) => folderOf(m) === f).length;
     return {
       counts: {
         needs_you: count("needs_you"),
         for_reading: count("for_reading"),
         put_away: count("put_away"),
       },
-      rows: mail.filter((m) => m.folder === folder).map(row),
+      rows: mail.filter((m) => folderOf(m) === folder).map(row),
       noise: 14,
     };
   },
   "mail.get": ({ params }) => {
-    const m = world.mail.find((x) => x.id === params.mail) ?? world.mail[0];
-    if (!m) throw new Error("the world has no mail");
+    const m = find(params.mail);
+    const folder = folderOf(m);
     return {
       row: row(m),
+      folder,
       address: m.address,
-      subject: m.subject,
+      subject: `Re: ${m.subject}`,
       in_short: m.short,
-      card: m.card,
+      card: m.card === null ? null : (world.cards.find((c) => c.id === m.card)?.title ?? m.card),
       body: m.body.join("\n\n"),
       attachments: m.attachments,
       where: { where: m.where, why: m.why },
-      can_put_away: m.card === null && m.folder !== "put_away",
+      can_put_away: folder === "for_reading",
     };
   },
-  "mail.put_away": () => ({ ok: true }),
-  "mail.undo": () => ({ ok: true }),
+  "mail.put_away": ({ params }) => {
+    away.add(String(params.mail));
+    return { ok: true };
+  },
+  "mail.undo": ({ params }) => {
+    away.delete(String(params.mail));
+    return { ok: true };
+  },
 };

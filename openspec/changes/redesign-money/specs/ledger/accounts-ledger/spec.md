@@ -14,7 +14,7 @@ For the areas in view the Money API SHALL return, in minor units and each with t
 - **THEN** it SHALL return `€ 1.815,00` owed with that invoice behind it, and the VAT of the quarter so far due on `2027-01-31`
 
 ### Requirement: LED-017 Accounts
-The Money API SHALL return the bank accounts (LED-008) and holdings (NW-001) of the areas in view, each with its name, the last four characters of its IBAN where it has one, its area, and its latest balance or value with its date (NW-003), or none. A list of payments SHALL be able to be narrowed to one account.
+The Money API SHALL return the bank accounts (LED-008) and holdings (NW-001) of the areas in view, each with its name where it has one (a holding; a bank account is known by the last four characters of its IBAN), the last four characters of its IBAN where it has one, its area, and its latest balance or value with its date (NW-003), or none. A list of payments SHALL be able to be narrowed to one account.
 
 #### Scenario: LED-017.a An account and its payments
 - **GIVEN** a current account and a business account with a generated `FAKE` IBAN each, each with two transactions
