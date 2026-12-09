@@ -3716,6 +3716,12 @@
       },
       "text": "f1a0589a67f6ce0d"
     },
+    "MTR-010.d": {
+      "tests": {
+        "tests/integration/web/test_mail_tuning.py::test_no_todo_needed": "c4683bfda3e3218e"
+      },
+      "text": "5f1e447fac1ec79a"
+    },
     "MTR-011.a": {
       "tests": {
         "tests/integration/test_mail_followups.py::test_a_document_mail_with_an_invoice": "72834c090ba5ecf3"
@@ -3775,6 +3781,36 @@
         "tests/integration/test_mail_triage.py::test_a_strict_noise_bar": "41c1c4c6abc1bff8"
       },
       "text": "f27769925e8a77a5"
+    },
+    "MTR-016.a": {
+      "tests": {
+        "tests/integration/web/test_mail_tuning.py::test_only_clear_requests_by_default": "1a38290205485b21"
+      },
+      "text": "235de93f10ba89e8"
+    },
+    "MTR-016.b": {
+      "tests": {
+        "tests/integration/web/test_mail_tuning.py::test_the_todo_choice_and_maximum_apply": "8e8ee1bf645b793f"
+      },
+      "text": "3df895778201e639"
+    },
+    "MTR-017.a": {
+      "tests": {
+        "tests/integration/web/test_mail_tuning.py::test_a_dismissed_todo_becomes_an_example": "1dbaa269405b5482"
+      },
+      "text": "77c4af8fb8ba730b"
+    },
+    "MTR-017.b": {
+      "tests": {
+        "tests/integration/web/test_mail_tuning.py::test_none_needed_from_the_labelling_list": "e2f91865baa8633e"
+      },
+      "text": "97c545802c8772b9"
+    },
+    "MTR-018.a": {
+      "tests": {
+        "tests/integration/web/test_mail_tuning.py::test_from_a_dismissed_todo_to_the_tuning": "4ac4d09ca8dd4a77"
+      },
+      "text": "025eed1cc243b348"
     },
     "NW-001.a": {
       "tests": {
@@ -5844,6 +5880,12 @@
       },
       "text": "821ccce039952c9a"
     },
+    "TDO-009.a": {
+      "tests": {
+        "tests/integration/web/test_mail_tuning.py::test_already_handled_teaches_nothing": "ca24ed481e4ae5fe"
+      },
+      "text": "294a8066021ea2f9"
+    },
     "TSK-001.a": {
       "tests": {
         "tests/integration/web/test_deadlines_calendar.py::test_states_of_deadlines": "6d085f070d7eeb46"
@@ -5994,6 +6036,24 @@
         "tests/integration/test_tuning.py::test_a_preview_changes_nothing": "2e00852ab60ce42e"
       },
       "text": "4d2804537be4c1fc"
+    },
+    "TUN-014.a": {
+      "tests": {
+        "tests/integration/web/test_tuning_pages.py::test_a_choice_is_inherited_and_reaches_its_workload": "7f48840299365177"
+      },
+      "text": "da0d693f147393cb"
+    },
+    "TUN-015.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_none_needed_becomes_an_example": "c3680f5f08c89aee"
+      },
+      "text": "2b328ae3a80a0abf"
+    },
+    "TUN-016.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_before_and_after_for_an_extraction": "94f50d4e959df7c1"
+      },
+      "text": "6c38ae7f71d471a3"
     },
     "UIX-001.a": {
       "tests": {
