@@ -63,7 +63,7 @@ delete semantics and adds no new store.
 | `/areas/{id}/autonomy`, `/tools` | What I may do |
 | `/areas/{id}/tuning` and its sub-pages | What I may do, under each kind's "How careful I am" |
 | `/areas/{id}/memory`, `/keys`, `/subjects` | What I know |
-| `/areas/{id}/charter`, `/context`, `/interview`, `/onboarding`, `/modules`, `/rename`, `/move`, `/remove` | Settings › Areas (#203) |
+| `/areas/{id}/charter`, `/context`, `/interview`, `/onboarding`, `/modules`, `/rename`, `/remove` | Settings › Areas (#203); areas are a flat list, so `/move` has no successor |
 | `/areas/{id}/redaction` | Privacy |
 | `/connections`, `/connections/{id}`, `/workloads`, `/workloads/{name}`, `/scores` | Connections › AI models |
 | `/mailboxes`, `/mailboxes/{id}` | Connections › Mailboxes |

@@ -38,7 +38,7 @@ contributes jobs and tools today, so another slice adds a setting without editin
 definition order: groups in a fixed order (You, Areas, Trust, Today, Mail, Papers, Money, AI and privacy,
 Updates, This computer, Look), then registration order inside a group.
 
-**Per-area settings** are a definition with the scope `area`, written as `areas.<area>.<name>`, where `<area>`
+**Per-area settings** (areas are a flat list; a fresh instance has one, `Household`) are a definition with the scope `area`, written as `areas.<area>.<name>`, where `<area>`
 is the area's key: its name in lowercase with dashes, made unique. The key is data, not a fixed name (P11), and
 follows a rename; the text explains this in its header comment. The paper colour of #197 is such a setting,
 backed by the scope's `stock` column of the base change (D8).
