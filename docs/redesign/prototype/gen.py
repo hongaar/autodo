@@ -13,6 +13,7 @@ button{font:inherit;cursor:pointer;transition:transform .12s}button:active{trans
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF04D;outline-offset:2px}
 .scroll::-webkit-scrollbar{width:0}
 @keyframes in{from{opacity:0;transform:translateY(-10px)}}
+@keyframes in2{from{opacity:0;transform:translateY(-10px)}}
 @keyframes up{from{transform:translateY(100%)}}
 @keyframes down{to{transform:translateY(100%)}}
 @keyframes slidein{from{transform:translateX(100%)}}
@@ -24,7 +25,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 @keyframes unfold{from{grid-template-rows:0fr;opacity:0}to{grid-template-rows:1fr;opacity:1}}
 @keyframes sweep{from{background-size:0 100%}}
 @keyframes pop{50%{scale:1.1}}
-.a-in{animation:in .4s ease-out both}
+.a-in{animation:in .4s ease-out both}.a-in2{animation:in2 .4s ease-out both}
 .a-up{animation:up .34s cubic-bezier(.2,.8,.2,1) both}.a-down{animation:down .24s ease-in both}
 .a-slidein{animation:slidein .34s cubic-bezier(.2,.8,.2,1) both}.a-slideout{animation:slideout .24s ease-in both}
 .a-fade{animation:fade .3s both}.a-out{animation:out .24s both}
@@ -49,7 +50,7 @@ def cards(title_px, why_px, hover=False):
     hoverpop = f'<span class="pop" style="position: absolute; right: 0; bottom: 100%; padding-bottom: 4px; z-index: 3">{POP}</span>' if hover else ''
     return f'''<sc-for list="{{{{cards}}}}" as="card" hint-placeholder-count="2">
         <div class="fold {{{{card.cls}}}}"><div>
-        <div style="position: relative; background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
+        <div style="position: relative; background: {{{{sheet}}}}; outline: 2px solid {{{{card.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 10px; transition: background-color .4s">
           <div style="display: flex; flex-direction: column; gap: 2px">
             <div style="font-weight: 600; font-size: {title_px}px; line-height: 1.25">{{{{card.title}}}}</div>
             <sc-if value="{{{{card.why}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -100,14 +101,14 @@ def cards(title_px, why_px, hover=False):
       </sc-for>'''
 def headline(px,pad):
     return f'<h1 style="margin: 0; font-weight: 600; font-size: {px}px; line-height: 1; letter-spacing: -0.02em"><span class="{{{{headCls}}}}" style="background: linear-gradient(#FFF04D, #FFF04D) no-repeat 0 0 / 100% 100%; color: {{{{hlText}}}}; padding: 0 {pad}px; margin-left: -{pad}px; border-radius: {pad}px">{{{{headline}}}}</span></h1>'
-def prose(px):
+def prose(px, receipt='#'):
     return f'''<div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
       <div style="{M}">The outlook</div>
       <p style="margin: 0; font-size: {px}px; line-height: 1.42">The <a href="#">VAT return</a> on 31 January is ready, with €1,284 set aside. The <a href="#">car inspection</a> is on 14 February, and <a href="#">Noor's passport</a> runs out in April.</p>
     </div>
     <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
       <div style="{M}">Put away</div>
-      <p style="margin: 0; font-size: {px}px; line-height: 1.42">Since yesterday I filed <a href="#">23 mails</a> and <a href="#">4 papers</a>, and matched <a href="#">6 payments</a>. Nothing looked odd.</p>
+      <p style="margin: 0; font-size: {px}px; line-height: 1.42">Since yesterday I filed <a href="{receipt}">23 mails</a> and <a href="{receipt}">4 papers</a>, and matched <a href="{receipt}">6 payments</a>. Nothing looked odd.</p>
     </div>'''
 WHERE=f'''<div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">Where to do it</span></div>
           <sc-for list="{{{{openSteps}}}}" as="step" hint-placeholder-count="3">
@@ -116,7 +117,8 @@ WHERE=f'''<div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}
 GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
             <a href="#" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{{{{openGo}}}}{OUT}</a>
           </sc-if>'''
-def detail(panel_bg):
+def detail(panel_bg, drop=True):
+    tail = ('<div style="display: flex; gap: 18px; font-size: 15px; flex-wrap: wrap">' + (quiet("dropOpen","This isn\'t for me") if drop else "") + '<a href="#" style="padding: 12px 0">Change how this works</a></div>')
     return f'''<div style="display: flex; flex-direction: column; gap: 8px">
           <h2 style="margin: 0; font-weight: 600; font-size: 30px; line-height: 1.08; letter-spacing: -0.02em">{{{{openTitle}}}}</h2>
           <p style="margin: 0; font-size: 16px; line-height: 1.45">{{{{openBody}}}}</p>
@@ -141,16 +143,15 @@ def detail(panel_bg):
           <div style="{M}">What I read in it</div>
           <div style="font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.6; white-space: pre-line">{{{{openFacts}}}}</div>
         </div>
-        <div style="display: flex; gap: 18px; font-size: 15px; flex-wrap: wrap">
-          {quiet("dropOpen","This isn't for me")}
-          <a href="#" style="padding: 12px 0">Change how this works</a>
-        </div>'''
+        {tail}'''
 def donebar(text_on):
     return f'''<button onClick="{{{{finishOpen}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 15px; min-height: 48px; flex-grow: 1">{{{{openDone}}}}</button>
         <sc-if value="{{{{openCanLater}}}}" hint-placeholder-val="{{{{true}}}}">
           <button onClick="{{{{laterOpen}}}}" style="background: transparent; color: {text_on}; border: 2px solid {text_on}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; min-height: 48px">Tomorrow</button>
         </sc-if>'''
-def page(title, body, w, h):
+def page(title, body, w, h, js=None, props=None):
+    js = js or logic
+    props = props or '"situation":{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"},"nightShift":{"editor":"boolean","default":false}'
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -165,8 +166,8 @@ def page(title, body, w, h):
 </helmet>
 {body}
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{{"situation":{{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"}},"nightShift":{{"editor":"boolean","default":false}},"$preview":{{"width":{w},"height":{h}}}}}'>
-{logic}</script>
+<script type="text/x-dc" data-dc-script data-props='{{{props},"$preview":{{"width":{w},"height":{h}}}}}'>
+{js}</script>
 </body>
 </html>
 '''
@@ -196,7 +197,7 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
     <div style="display: flex; flex-direction: column">
       {cards(18,15)}
     </div>
-    {prose(16)}
+    {prose(16,'Receipt.dc.html')}
   </div>
   <div style="padding: 10px 20px 22px; background: {{{{bar}}}}; display: flex; flex-direction: column; gap: 10px; border-radius: 26px 26px 0 0; transition: background-color .4s">
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: {{{{barText}}}}">
@@ -266,7 +267,7 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
   </nav>
   <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 40px 48px; display: flex; flex-direction: column; gap: 28px">
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap">
-      <label style="flex: 1 1 320px; max-width: 520px; display: flex; align-items: center; gap: 10px; background: {{{{sheet}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
+      <label style="flex: 1 1 320px; max-width: 520px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; background: {{{{sheet}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
         <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find or ask</span>
         <input type="text" placeholder="Find anything, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
@@ -284,21 +285,170 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
         </div>
       </div>
       <div style="flex: 1 1 320px; min-width: 0; max-width: 440px; display: flex; flex-direction: column; gap: 24px; padding-top: 14px">
-        {prose(18)}
+        {prose(18,'ReceiptWide.dc.html')}
       </div>
     </div>
   </main>
   <sc-if value="{{{{sideOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-    <aside aria-label="{{{{openTitle}}}}" class="{{{{fullCls}}}}" style="position: fixed; top: 0; right: 0; bottom: 0; z-index: 10; width: 480px; max-width: 100%; box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border-radius: 26px 0 0 26px; overflow: hidden; display: flex; flex-direction: column">
-      <div style="padding: 18px 24px 0; display: flex; justify-content: space-between; align-items: center"><div style="{M}">{{{{openMeta}}}}</div><button onClick="{{{{closeSheet}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; margin-right: -12px">{X}</button></div>
-      <div style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 18px">
-        {detail("{{paper}}")}
+    <aside aria-label="{{{{openTitle}}}}" class="{{{{fullCls}}}}" style="position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 10; width: 456px; max-width: calc(100% - 24px); box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column">
+      <div style="padding: 16px 22px 0; display: flex; justify-content: space-between; align-items: center"><div style="{M}">{{{{openMeta}}}}</div><button onClick="{{{{closeSheet}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; margin-right: -12px">{X}</button></div>
+      <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 6px 22px 22px; display: flex; flex-direction: column; gap: 18px">
+        {detail("{{paper}}", False)}
       </div>
-      <div style="padding: 12px 24px 20px; background: {{{{bar}}}}; border-radius: 26px 26px 0 0; display: flex; gap: 8px">
-        {donebar("{{barText}}")}
+      <div style="margin: 0 10px 10px; padding: 10px; background: {{{{paper}}}}; border-radius: 18px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; transition: background-color .4s">
+        <button onClick="{{{{finishOpen}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 600; font-size: 15px; min-height: 44px">{{{{openDone}}}}</button>
+        <sc-if value="{{{{openCanLater}}}}" hint-placeholder-val="{{{{true}}}}">
+          <button onClick="{{{{laterOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px">Tomorrow</button>
+        </sc-if>
+        <button onClick="{{{{dropOpen}}}}" style="margin-left: auto; background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 6px; min-height: 44px; font-size: 15px; text-decoration: underline">This isn't for me</button>
       </div>
     </aside>
   </sc-if>
 </div>'''
 open(out+"/Today.dc.html","w").write(page("Today",phone,390,844))
 open(out+"/TodayWide.dc.html","w").write(page("Today, wide",wide,1280,860))
+
+# ---------------------------------------------------------------- the receipt
+receipt=open("receipt.js").read()
+BACK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg>'
+SEARCH='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>'
+def chips():
+    return f"""<div style="display: flex; gap: 6px">
+      <sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
+        <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: {{{{area.bg}}}}; color: {{{{area.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 12px; min-height: 36px; {M}; transition: background-color .3s, color .3s, transform .12s">{{{{area.label}}}}</button>
+      </sc-for>
+    </div>"""
+def bottombar():
+    return f"""<div style="padding: 10px 20px 22px; background: {{{{bar}}}}; display: flex; flex-direction: column; gap: 10px; border-radius: 26px 26px 0 0; transition: background-color .4s">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: {{{{barText}}}}">
+      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Mail</a>
+      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Papers</a>
+      <a href="#" style="text-decoration: none; text-align: center; padding: 13px 0">Money</a>
+    </div>
+    <label style="display: flex; align-items: center; gap: 10px; background: {{{{barText}}}}; color: {{{{bar}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
+      {SEARCH}
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find or ask</span>
+      <input type="text" placeholder="Find anything, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+    </label>
+  </div>"""
+def rail(today_href):
+    def item(label, href, cur):
+        extra='aria-current="page" ' if cur else ''
+        st="font-weight: 600; background: {{barText}}; color: {{bar}}" if cur else "font-weight: 500"
+        return f'<a href="{href}" {extra}style="text-decoration: none; padding: 11px 10px; border-radius: 12px; font-size: 19px; {st}">{label}</a>'
+    return f"""<nav aria-label="Main" style="flex: 1 1 220px; box-sizing: border-box; background: {{{{bar}}}}; color: {{{{barText}}}}; padding: 28px 18px 22px; display: flex; flex-direction: column; gap: 26px; transition: color .4s">
+    <div style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em; padding: 0 10px">autodo</div>
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      {item("Today",today_href,True)}{item("Mail","#",False)}{item("Papers","#",False)}{item("Money","#",False)}
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="{M}; padding: 0 10px 4px">Areas</div>
+      <sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
+        <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: transparent; color: inherit; border: 0; padding: 9px 10px; min-height: 40px; display: flex; align-items: center; gap: 10px; font-size: 16px; text-align: left"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 5px; background: {{{{area.dot}}}}; border: 2px solid {{{{area.ring}}}}; box-sizing: border-box; transition: border-color .3s"></span><span style="font-weight: {{{{area.weight}}}}">{{{{area.longLabel}}}}</span></button>
+      </sc-for>
+    </div>
+    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
+      <a href="#" style="text-decoration: none; padding: 10px; font-size: 16px">Back office</a>
+      <a href="#" style="text-decoration: none; padding: 10px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</a>
+    </div>
+  </nav>"""
+def tabs():
+    return f"""<div role="tablist" aria-label="Kind" style="display: flex; gap: 4px; border-bottom: 2px solid {{{{ink}}}}">
+      <sc-for list="{{{{tabs}}}}" as="tab" hint-placeholder-count="4">
+        <button role="tab" aria-selected="{{{{tab.on}}}}" onClick="{{{{tab.pick}}}}" style="background: {{{{tab.bg}}}}; color: {{{{tab.fg}}}}; border: 0; border-radius: 12px 12px 0 0; padding: 10px 14px; min-height: 44px; {M}; font-size: 13px; display: flex; gap: 8px; align-items: center; transition: background-color .25s, color .25s">{{{{tab.label}}}}<span style="opacity: .75">{{{{tab.count}}}}</span></button>
+      </sc-for>
+    </div>"""
+def daylist(px):
+    return f"""<div class="{{{{listCls}}}}" style="display: flex; flex-direction: column; gap: 18px">
+      <sc-for list="{{{{days}}}}" as="day" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="{M}; padding: 0 4px">{{{{day.label}}}}</div>
+          <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 2px 14px; display: flex; flex-direction: column; transition: background-color .4s">
+            <sc-for list="{{{{day.rows}}}}" as="row" hint-placeholder-count="4">
+              <div style="border-top: {{{{row.line}}}}; padding: 12px 0; display: flex; flex-direction: column; gap: 4px">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 22px">
+                  <span style="{M}">{{{{row.meta}}}}</span>
+                  <sc-if value="{{{{row.isBack}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <span class="{{{{row.stampCls}}}}" style="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 2px 6px">Put back</span>
+                  </sc-if>
+                </div>
+                <div style="font-size: {px}px; line-height: 1.4; text-decoration: {{{{row.deco}}}}; opacity: {{{{row.fade}}}}; transition: opacity .3s">{{{{row.text}}}}</div>
+                <sc-if value="{{{{row.subsOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div class="fold a-unfold"><div>
+                    <div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 0 2px 14px; border-left: 2px solid {{{{ink}}}}; margin-top: 4px">
+                      <sc-for list="{{{{row.subs}}}}" as="sub" hint-placeholder-count="3">
+                        <div style="font-size: 15px; line-height: 1.35">{{{{sub.text}}}}</div>
+                      </sc-for>
+                    </div>
+                  </div></div>
+                </sc-if>
+                <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap">
+                  <sc-if value="{{{{row.canUndo}}}}" hint-placeholder-val="{{{{true}}}}">
+                    <button onClick="{{{{row.toggle}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-size: 15px; text-decoration: underline">{{{{row.btn}}}}</button>
+                  </sc-if>
+                  <sc-if value="{{{{row.hasSubs}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <button onClick="{{{{row.toggleSubs}}}}" aria-expanded="{{{{row.subsOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-size: 15px; text-decoration: underline">{{{{row.subsLabel}}}}</button>
+                  </sc-if>
+                  <sc-if value="{{{{row.fixed}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <span style="font-size: 15px; padding: 8px 0">Nothing to put back.</span>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+      <sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
+        <p style="margin: 0; padding: 4px; font-size: 17px; line-height: 1.42">Nothing here since yesterday. I had a quiet day too.</p>
+      </sc-if>
+      <a href="#" style="font-size: 16px; padding: 10px 4px">Earlier days</a>
+    </div>"""
+rphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
+  <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
+    {chips()}
+    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+  </div>
+  <div style="padding: 6px 24px 0; display: flex; flex-direction: column; gap: 6px">
+    <a href="Today.dc.html" style="align-self: flex-start; text-decoration: none; padding: 10px 0; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Today</a>
+    <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Put away</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 500">{{{{summary}}}}</p>
+  </div>
+  <div style="padding: 14px 20px 0">{tabs()}</div>
+  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16px 20px 20px">
+    {daylist(16)}
+  </div>
+  {bottombar()}
+</div>"""
+rwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
+  {rail("TodayWide.dc.html")}
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+    <label style="max-width: 520px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; background: {{{{sheet}}}}; border-radius: 14px; padding: 0 14px; min-height: 48px; transition: background-color .4s">
+      {SEARCH}
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Find or ask</span>
+      <input type="text" placeholder="Find anything, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+    </label>
+    <div style="display: flex; gap: 48px; flex-wrap: wrap; align-items: flex-start">
+      <div style="flex: 1 1 420px; min-width: 0; max-width: 640px; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <a href="TodayWide.dc.html" style="align-self: flex-start; text-decoration: none; padding: 8px 0; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Today</a>
+          <h1 style="margin: 0; font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em">Put away</h1>
+          <p style="margin: 0; font-size: 18px; line-height: 1.4; font-weight: 500">{{{{summary}}}}</p>
+        </div>
+        {tabs()}
+        {daylist(17)}
+      </div>
+      <div style="flex: 0 1 240px; display: flex; flex-direction: column; gap: 18px; padding-top: 52px">
+        <div style="{M}">Since yesterday</div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em">{{{{mails}}}}</span><span style="font-size: 18px">mails</span></div>
+          <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em">{{{{papers}}}}</span><span style="font-size: 18px">papers</span></div>
+          <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em">{{{{pays}}}}</span><span style="font-size: 18px">payments</span></div>
+        </div>
+        <p style="margin: 0; font-size: 16px; line-height: 1.42">Nothing looked odd. Anything I got wrong, put it back and I'll do it differently next time.</p>
+      </div>
+    </div>
+  </main>
+</div>"""
+RPROPS='"nightShift":{"editor":"boolean","default":false}'
+open(out+"/Receipt.dc.html","w").write(page("Put away",rphone,390,844,receipt,RPROPS))
+open(out+"/ReceiptWide.dc.html","w").write(page("Put away, wide",rwide,1280,860,receipt,RPROPS))

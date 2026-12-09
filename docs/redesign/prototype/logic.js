@@ -100,7 +100,7 @@ class Component extends DCLogic {
       return {
         title: c.title, why: c.why, whyColor: c.due <= 0 && c.id !== 'fog' ? stamp : ink,
         cls: leaving ? 'a-fold' : (s.fresh['card:' + c.id] || (s.fresh.more && i >= 3)) ? 'a-unfold' : '',
-        leaving, stampWord: leaving ? s.leaving.stamp : '',
+        leaving, stampWord: leaving ? s.leaving.stamp : '', ring: s.open === c.id && !s.closing ? ink : 'transparent',
         isSimple: task && !!c.light, isDetailed: task && !c.light, doneLabel: c.done, detailLabel: c.detail,
         finish: () => this.remove(c.id, c.stamp, c.said), open: () => this.open(c.id),
         canLater: task && !c.noLater, laterOpen: s.laterFor === c.id,
