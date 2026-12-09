@@ -758,6 +758,7 @@ mail_triage = Table(
     Column("completed", Integer, nullable=False, server_default=text("0")),
     Column("answered", Text),
     Column("no_todo", Text),
+    Column("gist", Text),
     sqlite_strict=True,
 )
 Index(
@@ -765,6 +766,15 @@ Index(
     mail_triage.c.connection_id,
     mail_triage.c.state,
     mail_triage.c.sort_at,
+)
+
+mail_put_away = Table(
+    "mail_put_away",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("put_at", Text, nullable=False),
+    Column("put_by", Text, nullable=False),
+    sqlite_strict=True,
 )
 
 mail_action = Table(

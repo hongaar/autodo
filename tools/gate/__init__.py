@@ -134,10 +134,10 @@ def push_gates(root: Path, changed: Sequence[str]) -> list[Gate]:
 
 
 def touched_changes(root: Path, changed: Sequence[str]) -> list[str]:
-    """The active changes whose folder the slice changed."""
+    """The changes in progress whose folder the slice changed (a waiting proposal has no tests)."""
     return [
         c
-        for c in active_changes(root)
+        for c in changes_in_progress(root)
         if any(n.startswith(f"openspec/changes/{c}/") for n in changed)
     ]
 
