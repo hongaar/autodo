@@ -47,7 +47,7 @@ and "reset" only mean something when every setting has a known default. Issue #2
 | SET-003 Wrong values are refused | SET-003.a, .b | added |
 | SET-004 Every change is audited | SET-004.a | added |
 | SET-005 Instance and user settings | SET-005.a | added |
-| SET-006 Today's settings live in the store | SET-006.a, .b | added |
+| SET-006 Today's settings live in the store | SET-006.a | added |
 | SET-007 Settings as text | SET-007.a, .b | added |
 | SET-008 Checking the text | SET-008.a, .b, .c, .d | added |
 | SET-009 Saving the text | SET-009.a, .b, .c | added |

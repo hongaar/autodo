@@ -109,5 +109,3 @@ look and behaviour do not change; their audit entries take the store's form (key
   rolled back. A test covers it.
 - **Area keys from names.** A rename changes a key, so a text saved before a rename refers to a key that no
   longer exists; that line is reported as `unknown_key` with the new key as suggestion, and nothing is applied.
-- **Migration.** Existing values are read where they are and only marked changed when they differ from the
-  default (SET-006.b); no value is moved between `/state` and the database.
