@@ -2797,7 +2797,18 @@
     },
     "LNG-002.b": {
       "tests": {
-        "tests/e2e/test_language_browser.py::test_no_english_on_a_dutch_page": "3d273596fcd523d8"
+        "tests/e2e/test_language_browser.py::test_no_english_on_a_dutch_page": "3d273596fcd523d8",
+        "tests/integration/web/test_dutch_core_refusals.py::test_link_types_on_a_dutch_related_section": "291fade8dd3392b0",
+        "tests/integration/web/test_dutch_core_texts.py::test_dashboard_warnings_read_in_dutch": "126d0b214fe0e3b3",
+        "tests/integration/web/test_dutch_core_texts.py::test_failed_jobs_read_in_dutch_on_the_health_page": "e5b226f4ee55d229",
+        "tests/integration/web/test_dutch_core_texts.py::test_health_summaries_and_hints_read_in_dutch": "460b92885d0d4005",
+        "tests/integration/web/test_dutch_core_texts.py::test_the_onboarding_interview_asks_in_dutch": "33779a8239b55612",
+        "tests/integration/web/test_dutch_core_texts.py::test_the_write_lease_reads_in_dutch": "0abd10412e4a6d19",
+        "tests/integration/web/test_dutch_core_vat.py::test_a_month_period_in_dutch": "c319579b9964bd0a",
+        "tests/integration/web/test_dutch_core_vat.py::test_mail_estimate_in_dutch": "866efe04bc63aaf4",
+        "tests/integration/web/test_dutch_core_vat.py::test_net_worth_reason_in_dutch": "ccd99911180553e8",
+        "tests/integration/web/test_dutch_core_vat.py::test_vat_attention_reason_in_dutch": "dc369fbb4f7f02e6",
+        "tests/integration/web/test_dutch_core_vat.py::test_vat_labels_and_notes_in_dutch": "bf69ca4280f680e4"
       },
       "text": "8bd2124cdedcaf01"
     },
@@ -2811,6 +2822,8 @@
     },
     "LNG-002.d": {
       "tests": {
+        "tests/integration/web/test_dutch_core_refusals.py::test_every_form_of_a_counted_refusal_has_its_own_dutch": "0e22f9f922087113",
+        "tests/integration/web/test_dutch_core_refusals.py::test_removing_a_scope_in_use_is_refused_in_dutch": "35a1f0d078720870",
         "tests/integration/web/test_language_pages.py::test_messages_after_an_action_are_translated": "061bfafb7d2753b1"
       },
       "text": "901808751557b28b"
@@ -2864,6 +2877,31 @@
         "tests/e2e/test_language_browser.py::test_design_rules_in_dutch": "3f4808084716ddde"
       },
       "text": "17b72b92bb0cc3dd"
+    },
+    "LNG-007.a": {
+      "tests": {
+        "tests/integration/web/test_dutch_decimals.py::test_a_model_price_with_a_decimal_comma": "09b572e810ceb308",
+        "tests/integration/web/test_dutch_decimals.py::test_net_worth_values_with_a_decimal_comma": "be6744c1e2c73ce2",
+        "tests/unit/test_dutch_decimal_parsing.py::test_dutch_amounts_become_minor_units": "9dbf2309cd57a30b",
+        "tests/unit/test_dutch_decimal_parsing.py::test_dutch_prices_and_rates": "b009a98d2ba4bfb0"
+      },
+      "text": "9ed3c913655499e5"
+    },
+    "LNG-007.b": {
+      "tests": {
+        "tests/integration/web/test_dutch_decimals.py::test_a_model_price_with_a_decimal_comma": "09b572e810ceb308",
+        "tests/integration/web/test_dutch_decimals.py::test_vat_lines_show_and_keep_a_decimal_comma": "2ec5d1729a5400dc",
+        "tests/unit/test_dutch_decimal_parsing.py::test_fields_show_the_instance_format": "9c3cc50ff2b2fc01"
+      },
+      "text": "2f635d3021ae9d52"
+    },
+    "LNG-007.c": {
+      "tests": {
+        "tests/integration/web/test_dutch_decimals.py::test_net_worth_values_with_a_decimal_comma": "be6744c1e2c73ce2",
+        "tests/unit/test_dutch_decimal_parsing.py::test_ambiguous_dutch_text_is_refused": "85d43f834056e22a",
+        "tests/unit/test_dutch_decimal_parsing.py::test_english_keeps_the_decimal_point_only": "123ce7159910af42"
+      },
+      "text": "21dfbdfe417d206c"
     },
     "LNK-001.a": {
       "tests": {

@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from autodo.adapters.web import formats
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.adapters.web.i18n import L, text
 from autodo.archive import ActionRefused as DocumentRefused
@@ -374,7 +375,7 @@ def routes(app: FastAPI, web: Web) -> None:
             "title": title,
             "date": date,
             "counterparty": counterparty,
-            "amount": amount,
+            "amount": formats.read(amount),
             "currency": currency,
             "end_date": end_date,
         }
@@ -394,15 +395,15 @@ def routes(app: FastAPI, web: Web) -> None:
         lines: list[Line] = []
         try:
             for n in range(VAT_ROWS):
-                net = str(form.get(f"net_{n}") or "").strip()
+                net = formats.read(str(form.get(f"net_{n}") or ""))
                 if not net:
                     continue
                 lines.append(
                     Line(
-                        parse_rate(str(form.get(f"rate_{n}") or "")),
+                        parse_rate(formats.read(str(form.get(f"rate_{n}") or ""))),
                         VatKind(str(form.get(f"kind_{n}") or VatKind.DOMESTIC.value)),
                         signed_minor(net),
-                        signed_minor(str(form.get(f"vat_{n}") or "0").strip() or "0"),
+                        signed_minor(formats.read(str(form.get(f"vat_{n}") or "")) or "0"),
                     )
                 )
             instance.vat.edit(who.user_name, item_id, str(form.get("direction") or ""), lines)

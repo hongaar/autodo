@@ -7,10 +7,11 @@ and ``€ -1.234,56``. Amounts are integer minor units in and text out; no float
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime
 
 from autodo.adapters.web import i18n
-from autodo.core.ledger.money import to_text
+from autodo.core.ledger.money import plain_decimal, to_text
 
 MONTHS_NL = (
     "januari",
@@ -94,6 +95,27 @@ def number(text: object) -> str:
     return decimal(str(text))
 
 
+_PLAIN = re.compile(r"^[+-]?\d+(\.\d+)?%?$")
+
+
+def read(text: str) -> str:
+    """A typed amount, price or share as a plain decimal for the parsers (LNG-007): ``1.234,56``
+    becomes ``1234.56`` in Dutch, and ``1234.56`` stays as it is in both languages."""
+    return plain_decimal(text, _dutch())
+
+
+def entry(text: object) -> str:
+    """A stored decimal shown in a field, in the current language (LNG-007.b): ``1.234,50`` in
+    Dutch. A whole number gets no thousands dots, since :func:`read` takes a lone dot as a decimal
+    point. Anything else, such as text a user typed, is shown as it is."""
+    value = "" if text is None else str(text)
+    if not _dutch() or not _PLAIN.match(value):
+        return value
+    if "." not in value:
+        return value
+    return decimal(value)
+
+
 def amount(minor: int | None, currency: str) -> str:
     """An amount with its currency: ``EUR -1234.56`` in English, ``€ -1.234,56`` in Dutch; empty
     for ``None``."""
@@ -108,5 +130,11 @@ def amount(minor: int | None, currency: str) -> str:
 def install(env: object) -> None:
     """The formats as template globals."""
     getattr(env, "globals").update(  # noqa: B009 - Jinja's Environment is untyped here
-        day=day, weekday=weekday, when=when, amount=amount, number=number, decimal=decimal
+        day=day,
+        weekday=weekday,
+        when=when,
+        amount=amount,
+        number=number,
+        decimal=decimal,
+        entry=entry,
     )
