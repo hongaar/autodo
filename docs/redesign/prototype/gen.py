@@ -156,7 +156,7 @@ def page(title, body, w, h):
 </helmet>
 {body}
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{{"situation":{{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Clouding over"}},"nightShift":{{"editor":"boolean","default":false}},"$preview":{{"width":{w},"height":{h}}}}}'>
+<script type="text/x-dc" data-dc-script data-props='{{"situation":{{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"}},"nightShift":{{"editor":"boolean","default":false}},"$preview":{{"width":{w},"height":{h}}}}}'>
 {logic}</script>
 </body>
 </html>
