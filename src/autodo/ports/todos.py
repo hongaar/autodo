@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Any
 
 DEFAULT_LEAD_DAYS = 7
 
@@ -25,6 +26,32 @@ class Repeat:
     start: date
     n: int = 0
     """Which todo of the series this is: the first is 0."""
+
+
+@dataclass(frozen=True, slots=True)
+class CardDetails:
+    """What a todo's card on Today shows besides its title (TDO-011), all optional."""
+
+    why: str | None = None
+    """One line of why or when, at most 120 characters."""
+    explanation: str | None = None
+    steps: tuple[str, ...] = ()
+    link: str | None = None
+    """An ``http`` or ``https`` address for the person to open."""
+    link_label: str | None = None
+    copy: tuple[tuple[str, str], ...] = ()
+    """Details to copy, as label and value."""
+    draft: str | None = None
+    """A drafted message for the person to send from their own mail app."""
+    draft_to: str | None = None
+    done_words: str | None = None
+    """The words of the done button ("I've paid it")."""
+    open_words: str | None = None
+    """The words of the button that opens the card ("Payment details")."""
+
+    @property
+    def empty(self) -> bool:
+        return self == CardDetails()
 
 
 class TodoState(StrEnum):
@@ -54,7 +81,22 @@ class Todo:
     updated_at: datetime | None = None
     dismiss_reason: str | None = None
     """Why a user dismissed it (TDO-009): a key of ``DISMISS_REASONS``, or none."""
+    details: CardDetails = CardDetails()
+    """What its card on Today shows (TDO-011)."""
 
     @property
     def closed(self) -> bool:
         return self.state is not TodoState.OPEN
+
+
+@dataclass(frozen=True, slots=True)
+class CardPress:
+    """The last press on a card of Today that can be undone (BRF-011): ``done``, ``answer``,
+    ``later`` (with ``until``, TDO-010) or ``drop``. A card is named ``<kind>:<id>``."""
+
+    card: str
+    press: str
+    until: datetime | None
+    data: dict[str, Any] = field(default_factory=dict[str, Any])
+    at: datetime | None = None
+    by: str = ""

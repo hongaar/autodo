@@ -18,6 +18,8 @@ class Outcome(StrEnum):
     UNDONE = "undone"
     CORRECTED = "corrected"
     IGNORED = "ignored"
+    ANSWERED = "answered"
+    """A user picked one of a question's fixed answers (BRF-011)."""
 
 
 class Source(StrEnum):

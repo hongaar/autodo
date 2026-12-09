@@ -1,6 +1,6 @@
 {
   "workload": "mail.extract_actions",
-  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Only due dates are compared. The last cases need no todo.",
+  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Only due dates are compared. Some cases need no todo. The last three mails carry card details to extract (MTR-019): an amount and reference, a portal link, steps.",
   "cases": [
     {
       "input": {
@@ -339,6 +339,69 @@
       },
       "expect": {
         "todos": []
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Dental <billing@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your invoice 2027-0412",
+          "date": "2027-03-01T08:00:00+00:00",
+          "attachments": [],
+          "text": "Please pay EUR 86.40 by 15 March 2027 with reference 2027-0412. You can pay by bank transfer."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-03-15"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Daycare <office@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Renewal 2028",
+          "date": "2027-03-02T10:00:00+00:00",
+          "attachments": [],
+          "text": "Your contract renewal is ready. Please sign it in the parent portal at https://portal.example.com before 12 March 2027."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-03-12"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example School <office@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Museum trip form",
+          "date": "2027-03-03T12:00:00+00:00",
+          "attachments": [],
+          "text": "Please sign the trip form, add an emergency number and hand it in by 9 March 2027."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2027-03-09"
+          }
+        ]
       }
     }
   ]

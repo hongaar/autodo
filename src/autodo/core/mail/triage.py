@@ -163,7 +163,10 @@ MAIL_EXTRACT_ACTIONS = Workload(
         "This mail may need someone to do something. List what must be done as zero to three "
         "todos. Each todo has a short title that starts with a verb, and a due date "
         "(YYYY-MM-DD) only when the mail gives or clearly implies one, else an empty string. "
-        "Use the mail's date to resolve dates like 'within two weeks'. Follow the guidance and "
+        "Use the mail's date to resolve dates like 'within two weeks'. A todo may also carry "
+        "details for the person: a why line that says when and where to do it, the steps, a "
+        "web link to go there, values to copy (an amount, an account, a reference), and the "
+        "words of its done button. Follow the guidance and "
         "the examples: they show what these people wanted from similar mail. Give a one-line "
         "reason; with no todos, say why none is needed."
     ),
@@ -176,7 +179,11 @@ MAIL_EXTRACT_ACTIONS = Workload(
                 "maxItems": MAX_TODOS,
                 "items": {
                     "type": "object",
-                    "properties": {"title": {"type": "string"}, "due": {"type": "string"}},
+                    "properties": {
+                        "title": {"type": "string"},
+                        "due": {"type": "string"},
+                        "details": {"type": "object"},
+                    },
                     "required": ["title", "due"],
                 },
             },

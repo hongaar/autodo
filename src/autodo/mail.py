@@ -49,7 +49,14 @@ from autodo.core.mail.rules import (
 from autodo.core.objects import ObjectIntegrityError, ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import CREATE as TODO_CREATE
-from autodo.core.todos.rules import NOT_WANTED, TodoRejected, check_title, parse_due, stands
+from autodo.core.todos.rules import (
+    NOT_WANTED,
+    TodoRejected,
+    check_title,
+    clean_details,
+    parse_due,
+    stands,
+)
 from autodo.core.tuning import joined
 from autodo.ports.archive import Document
 from autodo.ports.assistant import Action, State
@@ -1237,6 +1244,10 @@ class MailService:
                 due = None
             if due is not None:
                 inputs["due"] = due.isoformat()
+            raw = entry.get("details")
+            details = clean_details(raw) if isinstance(raw, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
+            if details:
+                inputs["details"] = details
             self.instance.assistant.request(
                 TODO_CREATE,
                 scope_id,

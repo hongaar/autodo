@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import threading
 import time
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, cast
@@ -481,12 +481,61 @@ class ChatService:
 
     # ── questions (CHT-006) ─────────────────────────────────────────────────
     def raise_question(
-        self, scope_id: int, text: str, item_id: int | None = None, by: str = ASSISTANT
+        self,
+        scope_id: int,
+        text: str,
+        item_id: int | None = None,
+        by: str = ASSISTANT,
+        answers: Sequence[str] = (),
     ) -> int:
-        """Workloads and tools ask the user something in a scope (CHT-006)."""
+        """Workloads and tools ask the user something in a scope (CHT-006), maybe with 2 to 4
+        fixed answers. A question its raiser asked about the same item and that was answered
+        is not asked again: its id is returned (BRF-011.b)."""
         self.instance.scopes.scope(scope_id)
+        words = tuple(" ".join(a.split()) for a in answers if a.strip())
+        if words and not MIN_ANSWERS <= len(words) <= MAX_ANSWERS:
+            raise ActionRefused(f"a question has {MIN_ANSWERS} to {MAX_ANSWERS} answers")
+        clean = text.strip()
         with self._session() as session:
-            return session.add_question(scope_id, item_id, text.strip(), self._at(by))
+            for asked in session.questions("answered"):
+                if (asked.raised_by, asked.item_id, asked.text) == (by, item_id, clean):
+                    return asked.id
+            return session.add_question(scope_id, item_id, clean, self._at(by), words)
+
+    def question(self, question_id: int) -> Question:
+        with self._session() as session:
+            found = session.get_question(question_id)
+        if found is None:
+            raise ActionRefused("there is no such question")
+        return found
+
+    def pick(self, user: str, question_id: int, answer: str) -> None:
+        """Close a question with one of its fixed answers, remembered as an episode (BRF-011)."""
+        question = self._open(question_id)
+        if answer not in question.answers:
+            raise ActionRefused("that is not one of the question's answers")
+        at = self._at(f"user:{user}")
+        with self._session() as session:
+            session.close_question(question_id, "answered", None, answer)
+            session.add_episode(
+                question.scope_id,
+                question.item_id,
+                f"question {question_id}: {question.text}",
+                f"{user} answered {answer}",
+                Outcome.ANSWERED,
+                at,
+            )
+            session.add_event(at, "question", f"{user} answered question {question_id}: {answer}")
+
+    def reopen(self, user: str, question_id: int) -> None:
+        """Undo an answer or a dismissal: the question is open again (BRF-011)."""
+        question = self.question(question_id)
+        if question.state == "open":
+            return
+        at = self._at(f"user:{user}")
+        with self._session() as session:
+            session.close_question(question_id, "open", None, None)
+            session.add_event(at, "question", f"{user} opened question {question_id} again")
 
     def questions(self) -> list[Question]:
         with self._session() as session:
@@ -545,6 +594,9 @@ class ChatService:
             if message.call_id:
                 outcome = "agree" if vote == UP else "disagree"
                 session.set_feedback(message.call_id, user, outcome, self.instance.clock())
+
+
+MIN_ANSWERS, MAX_ANSWERS = 2, 4
 
 
 # ── answers in the background (CHT-010, design D3) ─────────────────────────

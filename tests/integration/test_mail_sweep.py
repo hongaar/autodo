@@ -618,3 +618,26 @@ def test_a_mailbox_tied_to_another_instance_is_not_swept(mailed: Mailed) -> None
     assert SWEEP not in mailed.instance.job_intervals()
     assert mailed.sweep()[1] == "no mailbox on this computer"
     assert dataclasses.replace(c).id == c.id
+
+
+# ── problems on Today (BRF-015) ─────────────────────────────────────────────
+@pytest.mark.spec("BRF-015.a", "BRF-015.b")
+def test_a_mailbox_that_refuses_is_one_fog_card(mailed: Mailed) -> None:
+    mailed.add()
+    mailed.server.refuse_login = True
+    mailed.sweep()
+    today = mailed.instance.today
+    (c,) = mailed.instance.mail.connections()
+    card_id = f"problem:mail:{c.id}"
+    problems = [card for card in today.cards() if card.problem]
+    assert [p.id for p in problems] == [card_id]
+    (problem,) = problems
+    assert today.cards()[0].id == card_id
+    assert c.user in problem.title and problem.fix == "connections"
+    assert not problem.can_later and not problem.can_drop
+    assert today.report().weather == "fog"
+    assert today.done("alex", card_id) is False
+    assert card_id in [card.id for card in today.cards()]
+    mailed.server.refuse_login = False
+    assert today.done("alex", card_id) is True
+    assert card_id not in [card.id for card in today.cards()]
