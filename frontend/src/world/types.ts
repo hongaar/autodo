@@ -109,7 +109,13 @@ export interface WorldLine {
   place: Place | null;
   area: AreaKey | null;
   count: number;
-  text: string;
+  /** The kind's name code, or `backup`; the frontend writes the sentence (ADR 0018). */
+  code: string;
+  titles: string[];
+  reason: string;
+  how: "own" | "asked";
+  /** For a filed paper: the folder the seed files it in. */
+  folder?: string;
   members: string[];
   undo: "can" | "never";
   stamp: "filed" | "put_away" | "done" | null;

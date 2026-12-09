@@ -445,6 +445,8 @@ action = Table(
     Column("undone_by", Text),
     Column("undone_at", Text),
     Column("note", Text),
+    Column("job_run_id", Integer),
+    Column("restores", Integer),
     sqlite_strict=True,
 )
 Index("ix_action_scope_tool", action.c.scope_id, action.c.tool, action.c.id)

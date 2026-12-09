@@ -59,12 +59,21 @@ export interface Home {
 }
 
 export interface Kind {
+  /** The kind's tool name, used to change it; ``money.pay`` for the row that never happens. */
   id: string;
+  /** The name code the frontend's words are found by. */
+  code: string;
   place: "mail" | "papers" | "money";
-  level: "ask" | "tell_after" | "always_asks" | "never";
+  level: "ask" | "do" | "never";
   by_hand: boolean;
+  /** Lowered to ``ask`` after put backs (AUT-007); counts as by hand until reset. */
+  stepped_down: boolean;
+  /** autodo offers to do this on its own (AUT-006). */
+  offered: boolean;
+  lock: "always_ask" | "never" | null;
   /** For a locked kind: why it always asks or is never done. */
-  reason: string | null;
+  reason: "cannot_undo" | "no_money" | null;
+  overrides: Override[];
 }
 
 export interface Know {
@@ -82,22 +91,30 @@ export interface KnownItem {
 
 export interface LevelChoice {
   /** ``None`` follows the setting on top again. */
-  level: "ask" | "tell_after" | null;
+  level: "ask" | "do" | null;
 }
 
-/** One line on the receipt or in What I did: one thing autodo did (receipt and office). */
+/** One line on the receipt or in What I did: one thing autodo did (ACT-009). The frontend writes the sentence from ``code``, ``count`` and ``titles``. */
 export interface Line {
   id: string;
   area: number | null;
   place: "mail" | "papers" | "money" | null;
   at: string;
-  /** autodo's sentence ("Filed 14 newsletters"). */
-  text: string;
+  /** ``own``: autodo did it on its own; ``asked``: after the person said yes. */
+  how: "own" | "asked";
+  /** What kind of thing it was: a kind's name code, ``backup`` or ``stepped_down``. */
+  code: string;
+  /** What it touched, as titled in the app (a paper, a mail); for ``stepped_down`` the kind's name code. */
+  titles: string[];
   /** More than one for a grouped line; "Show them" lists them. */
   count: number;
+  /** autodo's reason, in its own words, for Why?. */
+  reason: string;
   stamp: "done" | "paid" | "filed" | "put_away" | "put_back" | "later" | "noted" | "fixed" | "connected" | "saved" | null;
   /** ``can``: Put it back; ``done``: put back (struck through); ``never``: nothing to put back. */
   undo: "can" | "done" | "never";
+  /** Why the last press on the line did not work. */
+  error: "put_back_failed" | "gone" | null;
 }
 
 export interface Masking {
@@ -105,7 +122,7 @@ export interface Masking {
 }
 
 export interface May {
-  trust: "ask" | "sure" | "always";
+  trust: "ask_first" | "when_sure" | "whenever_can";
   kinds: Kind[];
 }
 
@@ -113,6 +130,16 @@ export interface May {
 export interface Money {
   minor: number;
   currency: string;
+}
+
+export interface OfferAnswer {
+  accept: boolean;
+}
+
+/** An area with its own level for a kind (AUT-003, design D2). */
+export interface Override {
+  area: number;
+  level: "off" | "ask" | "do";
 }
 
 export interface Privacy {
@@ -148,7 +175,7 @@ export interface Source {
 }
 
 export interface TrustChoice {
-  trust: "ask" | "sure" | "always";
+  trust: "ask_first" | "when_sure" | "whenever_can";
 }
 
 export interface Endpoints {
@@ -180,6 +207,24 @@ export interface Endpoints {
     params: { kind: string | number };
     query: undefined;
     body: LevelChoice;
+    answer: Done;
+  };
+  "office.place": {
+    params: { place: string | number };
+    query: undefined;
+    body: LevelChoice;
+    answer: Done;
+  };
+  "office.reset": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.offer": {
+    params: { kind: string | number };
+    query: undefined;
+    body: OfferAnswer;
     answer: Done;
   };
   "office.know": {
@@ -244,6 +289,9 @@ export const endpoints = {
   "office.may": { method: "GET", path: "/office/may" },
   "office.trust": { method: "PUT", path: "/office/may/trust" },
   "office.level": { method: "PUT", path: "/office/may/kinds/{kind}" },
+  "office.place": { method: "PUT", path: "/office/may/places/{place}" },
+  "office.reset": { method: "POST", path: "/office/may/reset" },
+  "office.offer": { method: "POST", path: "/office/may/kinds/{kind}/offer" },
   "office.know": { method: "GET", path: "/office/know" },
   "office.remember": { method: "POST", path: "/office/know" },
   "office.forget": { method: "POST", path: "/office/know/{item}/forget" },

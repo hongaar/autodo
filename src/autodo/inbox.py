@@ -23,7 +23,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.jobs import INTERRUPTED, JobFailed, JobSkipped
 from autodo.core.ledger.entries import LedgerRejected
 from autodo.core.objects import ObjectStore
@@ -473,6 +473,8 @@ class InboxService:
             self._run_archive,
             module=MODULE,
             effect=Effect.EXTERNAL_REVERSIBLE,
+            place=Place.PAPERS,
+            code="file_inbox",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo_archive,
             describe=self._describe_archive,

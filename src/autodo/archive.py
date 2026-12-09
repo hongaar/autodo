@@ -49,7 +49,7 @@ from autodo.core.archive.folders import (
 )
 from autodo.core.archive.retention import keep_until, kept
 from autodo.core.assistant.links import ABOUT, CONFIRMED, LinkType
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.llm.router import Answered, GatewayError
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
@@ -826,6 +826,8 @@ class ArchiveService:
             Kind.ACT,
             self._run,
             effect=Effect.INTERNAL,
+            place=Place.PAPERS,
+            code="file_paper",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._remove,
             describe=self._describe,

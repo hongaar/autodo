@@ -1,6 +1,6 @@
 """Tools, the executor, autonomy and the action log.
 
-AUT-001.b/c, AUT-002.a, AUT-003.a/b/c (service), AUT-004.a/b, AUT-005.a, AUT-006.a-d, AUT-007.a/b,
+AUT-001.b/c, AUT-002.a, AUT-003.a/b/c (service), AUT-004.a/b, AUT-005.a,
 ACT-001.a/b, ACT-002.a/b, ACT-003.a-d, ACT-005.a-c, ACT-006.a, ACT-007.a, MSC-006.a.
 """
 
@@ -182,7 +182,8 @@ def test_an_irreversible_action_always_waits(rig: Rig) -> None:
     assert action(rig, second.action_id).state is State.PROPOSED
 
 
-# ── AUT-006 ─────────────────────────────────────────────────────────────────
+# ── a tool that is not a kind of action: one step more or less in its scope, for the old
+#    UI until #205 (kinds: test_office_may_kinds.py) ────────────────────────────────
 def _approve_tags(rig: Rig, scope_id: int, letter: int, n: int, edit_last: bool = False) -> None:
     for i in range(n):
         done = tag(rig, scope_id, letter, f"tag-{i}")
@@ -195,7 +196,6 @@ def _raises(rig: Rig, scope_id: int) -> list[State]:
     return [v.action.state for v in found]
 
 
-@pytest.mark.spec("AUT-006.a")
 def test_ten_approvals_propose_a_raise(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -213,7 +213,6 @@ def test_ten_approvals_propose_a_raise(rig: Rig) -> None:
     assert svc(rig).level(svc(rig).tool("example.tag"), household.id).level is Level.ACT_WITH_UNDO
 
 
-@pytest.mark.spec("AUT-006.b")
 def test_an_edit_breaks_the_run(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -224,7 +223,6 @@ def test_an_edit_breaks_the_run(rig: Rig) -> None:
     assert _raises(rig, household.id) == []
 
 
-@pytest.mark.spec("AUT-006.c")
 def test_declining_restarts_the_count(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -241,7 +239,6 @@ def test_declining_restarts_the_count(rig: Rig) -> None:
     assert _raises(rig, household.id) == [State.PROPOSED, State.REJECTED]
 
 
-@pytest.mark.spec("AUT-006.d")
 def test_irreversible_tools_are_never_raised(rig: Rig) -> None:
     household = scope(rig)
     for _ in range(10):
@@ -251,12 +248,11 @@ def test_irreversible_tools_are_never_raised(rig: Rig) -> None:
     assert _raises(rig, household.id) == []
 
 
-# ── AUT-007 ─────────────────────────────────────────────────────────────────
+# ── stepping down, a tool that is not a kind of action ──────────────────────
 def _applied(rig: Rig, scope_id: int, letter: int, n: int) -> list[int]:
     return [tag(rig, scope_id, letter, f"t{i}").action_id or 0 for i in range(n)]
 
 
-@pytest.mark.spec("AUT-007.a")
 def test_three_undos_lower_the_level(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -274,7 +270,6 @@ def test_three_undos_lower_the_level(rig: Rig) -> None:
     )
 
 
-@pytest.mark.spec("AUT-007.b")
 def test_never_below_suggest(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)

@@ -81,6 +81,8 @@ def _action(row: Row[Any]) -> Action:
         undone_by=m["undone_by"],
         undone_at=_opt_dt(m["undone_at"]),
         note=m["note"],
+        job_run_id=m["job_run_id"],
+        restores=m["restores"],
     )
 
 
@@ -179,6 +181,8 @@ class AssistantStoreMixin:
                 context_items=_json(list(new.context_items)),
                 state=new.state.value,
                 created_at=_ts(by.at),
+                job_run_id=new.job_run_id,
+                restores=new.restores,
             )
         )
         return _new_id(result)

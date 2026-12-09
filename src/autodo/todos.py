@@ -16,7 +16,7 @@ from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.links import CONFIRMED, LinkRejected, LinkType
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.scopes.modules import Module
 from autodo.core.todos import rules
 from autodo.core.todos.rules import (
@@ -591,6 +591,8 @@ class TodoService:
             Kind.ACT,
             self._create,
             effect=Effect.INTERNAL,
+            place=Place.MAIL,
+            code="make_card",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._remove,
             describe=self._describe,

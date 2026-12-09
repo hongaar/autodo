@@ -55,6 +55,11 @@ class Action:
     undone_by: str | None
     undone_at: datetime | None
     note: str | None
+    job_run_id: int | None = None
+    """The job run that applied it, so the receipt shows a run's similar actions as one line
+    (ACT-010)."""
+    restores: int | None = None
+    """The put back action this one applies again (ACT-012)."""
 
     @property
     def edited(self) -> bool:
@@ -73,6 +78,8 @@ class NewAction:
     call_ids: tuple[str, ...]
     context_items: tuple[int, ...]
     state: State
+    job_run_id: int | None = None
+    restores: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

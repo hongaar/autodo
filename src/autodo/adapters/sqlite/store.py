@@ -258,11 +258,13 @@ class SqliteSession(
             )
         )
 
-    def list_events(self, offset: int, limit: int) -> list[AuditEvent]:
+    def list_events(self, offset: int, limit: int, kind: str | None = None) -> list[AuditEvent]:
         e, i = t.audit_event, t.instance
+        where = [] if kind is None else [e.c.kind == kind]
         rows = self.c.execute(
             select(e, i.c.name.label("instance_name"))
             .select_from(e.outerjoin(i, e.c.instance_id == i.c.id))
+            .where(*where)
             .order_by(e.c.at.desc(), e.c.id.desc())
             .offset(offset)
             .limit(limit)

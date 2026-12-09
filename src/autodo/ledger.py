@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.ledger.entries import LedgerRejected, check_balances, entry_keys
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
@@ -220,6 +220,8 @@ class LedgerService:
             self._import,
             module="ledger",
             effect=Effect.INTERNAL,
+            place=Place.MONEY,
+            code="import_statement",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo,
             describe=lambda call: f"Import the bank statement {call.inputs.get('filename', '')}",

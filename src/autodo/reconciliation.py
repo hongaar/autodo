@@ -18,7 +18,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.links import CONFIRMED, PROPOSED, LinkType, Matcher
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.reconciliation import (
     MATCHER,
     PAYABLE,
@@ -214,6 +214,8 @@ class ReconciliationService:
             Kind.ACT,
             self._run_match,
             effect=Effect.INTERNAL,
+            place=Place.MONEY,
+            code="match_payment",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo_match,
             describe=self._describe_match,
@@ -278,6 +280,8 @@ class ReconciliationService:
             Kind.ACT,
             self._run_dismiss,
             effect=Effect.INTERNAL,
+            place=Place.MONEY,
+            code="dismiss_match",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo_dismiss,
             describe=lambda call: f"Dismiss the proposed match {call.inputs.get('link_id')}",

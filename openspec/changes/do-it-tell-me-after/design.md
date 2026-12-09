@@ -43,11 +43,18 @@ once #203 lands, in the existing settings table until then. The audit log record
 `memory.change`, `scope.assign` corrections, `vat.set_lines`, `reconciliation.match` when a match is not
 unique. `sure`: `archive.file`, the mailbox tools for `noise` and `fyi` (MBX), `reconciliation.match` by the
 unique matcher. Paying has no tool. The list lives with each tool's declaration and is reviewed in wave 2.
+*As built for the push:* a tool is `sure` exactly when its declared default already lets it act
+(`act_with_undo` or `act`), so `when_sure` gives every existing tool the level it had and no other
+spec's scenario changes. That makes `archive.file`, `inbox.archive`, `todo.create`,
+`reconciliation.match` and `.dismiss`, `ledger.import_statement` and `vat.set_lines` `sure`, and the
+mailbox tools `less_sure` (they still propose, MTR). `memory.change` has no place and is not shown. Moving
+`todo.create` and `vat.set_lines` to `less_sure`, and the mailbox tools for `noise` and `fyi` to `sure`,
+is the wave 2 review: each changes scenarios of MTR, TDO or VAT.
 A workload's own confidence threshold still turns an unsure answer into a proposal (for example MTR-010.b),
 whatever the kind's level.
 
-**D5. The receipt is a query over the action log and the job runs.** Lines come from actions with actor
-`assistant` in state `applied` or `undone`; `asked` means the action went through `approved`. Grouping key:
+**D5. The receipt is a query over the action log and the job runs.** Lines come from actions of a kind
+(D1: plumbing without a place is not shown) with actor `assistant` in state `applied` or `undone`; `asked` means the action went through `approved`. Grouping key:
 tool, scope, job run id (stored on the action when a job applies it). Upkeep lines come from job runs of
 jobs that declare a receipt line (`backup`). The sentence is built in the frontend from the name code and the
 titles (ADR 0018: data and codes, not sentences).
