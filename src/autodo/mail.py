@@ -26,6 +26,7 @@ from autodo.core.jobs import JobFailed
 from autodo.core.llm.router import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
 from autodo.core.mail import parse
+from autodo.core.mail import shelf as sh
 from autodo.core.mail import triage as tr
 from autodo.core.mail.rules import (
     BEHIND_HOURS,
@@ -159,6 +160,28 @@ class MailView:
     @property
     def pending(self) -> list[Action]:
         return [a for a in self.actions if a.state is State.PROPOSED]
+
+
+class ShelfRefused(ActionRefused):
+    """Putting a mail away was refused; ``code`` says why (MTR-023)."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+@dataclass(frozen=True, slots=True)
+class Shelved:
+    """A mail on the Mail screen: its folder, its line and its card (MTR-020, MTR-021)."""
+
+    mail: MailRecord
+    folder: sh.Folder | None
+    """``None`` for noise, which is only counted."""
+    line: str
+    """The gist, or the subject when triage gave none."""
+    card: str | None
+    """The title of its card on Today."""
+    at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -830,6 +853,69 @@ class MailService:
             scope.id if scope else None,
         )
 
+    # ── the Mail shelf (MTR-021 to MTR-023) ────────────────────────────────
+    def shelf(self, scope_ids: list[int] | None = None) -> list[Shelved]:
+        """Every placed mail with its folder, newest first; noise has the folder ``None``."""
+        with self._session() as session:
+            rows = session.shelf(scope_ids)
+            away = session.put_away_ids()
+        return [
+            self._shelved(mail, triage, mail.item_id in away)
+            for mail, triage in rows
+            if triage is None or triage.placed
+        ]
+
+    def shelved(self, item_id: int) -> Shelved:
+        mail = self._record(item_id)
+        with self._session() as session:
+            triage = session.triage(item_id)
+            away = item_id in session.put_away_ids()
+        return self._shelved(mail, triage, away)
+
+    def _shelved(self, mail: MailRecord, triage: Triage | None, away: bool) -> Shelved:
+        todos = [t for t in self.instance.todos.following(mail.item_id) if not t.closed]
+        category = triage.category if triage else None
+        review = triage is not None and triage.review is not None
+        found = sh.folder(
+            category,
+            triaged=triage is not None and triage.state == DONE,
+            review=review,
+            open_todo=bool(todos),
+            put_away=away,
+        )
+        card = todos[0].title if todos else (sh.REVIEW_CARD if review and not category else None)
+        gist = triage.gist if triage else None
+        at = mail.internal_date or mail.sent_at or mail.imported_at
+        return Shelved(mail, found, gist or mail.subject or "(no subject)", card, at)
+
+    def noise_count(self, rows: list[Shelved]) -> int:
+        """How many of ``rows`` are noise from the last 7 days (MTR-021, D4)."""
+        since = self._now() - timedelta(days=sh.NOISE_DAYS)
+        return sum(1 for r in rows if r.folder is None and r.at >= since)
+
+    def put_away(self, by: str, item_id: int) -> None:
+        """Read it, put it away: local to autodo, nothing goes to the mailbox (MTR-023, D3)."""
+        found = self.shelved(item_id)
+        if found.folder == sh.NEEDS_YOU:
+            raise ShelfRefused("has_card")
+        if found.folder != sh.FOR_READING:
+            raise ShelfRefused("not_for_reading")
+        with self._session() as session:
+            session.put_mail_away(item_id, self._now(), by)
+        self._audit(
+            by, "mail-put-away", f"{by} put away the mail “{found.mail.subject}”", str(item_id)
+        )
+
+    def take_back(self, by: str, item_id: int) -> None:
+        """Undo putting a mail away (MTR-023)."""
+        mail = self._record(item_id)
+        with self._session() as session:
+            was = session.take_mail_back(item_id)
+        if was:
+            self._audit(
+                by, "mail-taken-back", f"{by} took back the mail “{mail.subject}”", str(item_id)
+            )
+
     def attachment(self, item_id: int, index: int) -> tuple[parse.Attachment, bytes]:
         found = parse.attachment(self.raw(item_id), index)
         if found is None:
@@ -1058,6 +1144,7 @@ class MailService:
             reason=reason,
             answered=answered,
             review=review,
+            gist=tr.gist(outcome.output),
             call_id=outcome.call_id,
             model=outcome.connection,
             triaged_at=now,

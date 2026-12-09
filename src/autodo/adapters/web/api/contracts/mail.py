@@ -46,11 +46,16 @@ class Attachment(Model):
 
 class MailDetail(Model):
     row: MailRow
+    folder: Folder
     address: str
+    """The reply address: a reply starts in the person's own mail app (``mailto:``, D5)."""
     subject: str
+    """The reply's subject, ``Re: <subject>``."""
     in_short: str
     card: str | None
+    """The title of its card on Today."""
     body: str
+    """The mail's text as on its page, never HTML (MIN-008)."""
     attachments: list[Attachment]
     where: WhereAndWhy | None
     can_put_away: bool
