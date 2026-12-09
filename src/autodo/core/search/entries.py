@@ -9,6 +9,7 @@ import hashlib
 from datetime import date, datetime
 
 from autodo.core.assistant.keys import FactKey, ValueType
+from autodo.core.ledger.money import MoneyRejected, to_text
 from autodo.core.search.query import amount_term, date_term
 from autodo.ports.archive import Document
 from autodo.ports.assistant import ChatMessage, Conversation, Subject
@@ -63,7 +64,10 @@ def _entry(
 
 
 def _amount_text(minor: int, currency: str | None) -> str:
-    return f"{minor // 100}.{minor % 100:02d} {currency or ''}".strip()
+    try:
+        return f"{to_text(minor, currency or '')} {currency}"
+    except MoneyRejected:
+        return f"{minor // 100}.{minor % 100:02d} {currency or ''}".strip()
 
 
 def document_entry(doc: Document, type_label: str, text: str) -> SearchEntry:

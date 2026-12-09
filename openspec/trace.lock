@@ -137,6 +137,12 @@
       },
       "text": "5acb7e9073380845"
     },
+    "ARC-003.e": {
+      "tests": {
+        "tests/integration/test_archive.py::test_amounts_use_the_currency_decimals": "e661620985c65754"
+      },
+      "text": "4072803057a1ccfa"
+    },
     "ARC-004.a": {
       "tests": {
         "tests/integration/test_archive.py::test_a_contract_with_an_end_date": "aa3d58b9ae85a855"
