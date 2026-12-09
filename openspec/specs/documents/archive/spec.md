@@ -191,7 +191,7 @@ Invoices, receipts and statements SHALL be business records, kept until 31 Decem
 - **THEN** it SHALL first no longer be listed while its object still exists, and then be listed again in its folder
 
 ### Requirement: ARC-013 VAT lines in the extraction
-For an invoice or receipt, `document.extract_fields` SHALL also return its direction, `sales` or `purchase` as seen from the scope, and its VAT lines (VAT-003), with amounts as decimal text parsed without floats. The archive SHALL keep them with the document's extracted fields. Its eval set SHALL hold at least 2 synthetic cases of each VAT kind, for sales and for purchases.
+For an invoice or receipt, `document.extract_fields` SHALL also return its direction, `sales` or `purchase` as seen from the scope, and its VAT lines (VAT-003), with amounts parsed as money (LED-009) in the document's currency. The archive SHALL keep them with the document's extracted fields. Its eval set SHALL hold at least 2 synthetic cases of each VAT kind, for sales and for purchases.
 
 #### Scenario: ARC-013.a Direction and VAT lines from the answer
 - **GIVEN** a fake model that answers type `invoice`, amount `121.00` `EUR`, direction `sales`, one line `21%` `domestic` with net `100.00` and VAT `21.00`, and confidence `0.9`
@@ -201,3 +201,8 @@ For an invoice or receipt, `document.extract_fields` SHALL also return its direc
 #### Scenario: ARC-013.b The eval set covers every VAT kind
 - **WHEN** the evals of a model are run
 - **THEN** the `document.extract_fields` eval set SHALL hold at least 2 synthetic cases of each VAT kind for sales and for purchases
+
+#### Scenario: ARC-013.c VAT lines use the document's currency decimals
+- **GIVEN** fake models that answer an invoice of `1210` `JPY` with one line `10%` `domestic`, net `1100` and VAT `110`, and an invoice of `121.00` `EUR` with one line `21%` `domestic`, net `100.00` and VAT `21.005`
+- **WHEN** a PDF is filed for each
+- **THEN** the first extraction SHALL hold net `1100` and VAT `110`, and the second SHALL hold no VAT lines but a reason naming the VAT amount

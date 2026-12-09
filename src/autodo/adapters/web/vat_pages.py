@@ -13,7 +13,7 @@ from autodo.adapters.web import formats
 from autodo.adapters.web.app import Viewer, Web, sentence
 from autodo.core.archive.fields import FieldRejected, signed_minor
 from autodo.core.ledger.money import to_text
-from autodo.core.vat import CODES, DUE, TURNOVER, Length, money, rate_text
+from autodo.core.vat import CODES, CURRENCY, DUE, TURNOVER, Length, money, rate_text
 from autodo.vat import ENTRY_BOXES, ActionRefused, Filer
 
 
@@ -124,8 +124,8 @@ def routes(app: FastAPI, web: Web) -> None:
         if not scope.isdigit():
             raise StarletteHTTPException(400)
         try:
-            net_minor = signed_minor(formats.read(net) or "0")
-            vat_minor = signed_minor(formats.read(vat) or "0")
+            net_minor = signed_minor(formats.read(net) or "0", CURRENCY)
+            vat_minor = signed_minor(formats.read(vat) or "0", CURRENCY)
             instance.vat.enter(who.user_name, int(scope), period, box, net_minor, vat_minor)
         except (ActionRefused, FieldRejected) as exc:
             return vat_page(request, who, scope, period, 400, message=sentence(str(exc)))

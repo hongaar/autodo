@@ -281,6 +281,12 @@
       },
       "text": "9c5535b506810031"
     },
+    "ARC-013.c": {
+      "tests": {
+        "tests/integration/test_archive.py::test_vat_lines_use_the_document_currency_decimals": "f274d74334ba380c"
+      },
+      "text": "71c23709854d3abc"
+    },
     "AUT-001.a": {
       "tests": {
         "tests/integration/web/test_assistant_pages.py::test_registered_tools_are_listed": "04e67ec3d78bfa10"
