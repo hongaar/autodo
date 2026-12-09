@@ -34,12 +34,17 @@ The section SHALL list the actions the assistant applied and the autonomy change
 - **THEN** `alex` SHALL see nothing new, and `sam` SHALL see the three actions
 
 ### Requirement: BRF-003 Behind or unreachable
-The section SHALL list the connections this instance cannot reach, the workloads with waiting calls and how many wait with the reason (LLM-006, LLM-007), and failed jobs (JOB-004), each with a link to its page.
+The section SHALL list the connections this instance cannot reach, and the workloads with waiting calls and how many wait with the reason (LLM-006, LLM-007), each with a link to its page. Failed jobs SHALL be shown only in `Needs attention` (JOB-004), not in this section.
 
 #### Scenario: BRF-003.a Waiting work
 - **GIVEN** an unreachable local model connection and 3 waiting calls of `memory.update` because no local model is reachable
 - **WHEN** a user opens the briefing
 - **THEN** it SHALL list the connection as unreachable and `memory.update` with 3 waiting calls and the reason
+
+#### Scenario: BRF-003.b A failed job is not listed twice
+- **GIVEN** the latest `sync` run failed and nothing else is behind or unreachable
+- **WHEN** a user opens the briefing
+- **THEN** `Needs attention` SHALL show the failed sync, and `Behind or unreachable` SHALL say, in the line at the end, that there is nothing to show
 
 ### Requirement: BRF-004 Upcoming deadlines
 The section SHALL list the deadlines (TSK-001) that are `upcoming` or `overdue`, and the open todos whose due date minus their lead time (TDO-006) is today or earlier, ordered by date, each with its subject or todo, key, and scope, and marked `overdue` when the date has passed. A deadline whose fact has an open todo SHALL be listed once, as that todo. A todo SHALL link to its page.
