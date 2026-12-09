@@ -38,10 +38,11 @@ Option 2.
   `data-*`, role and text (`docs/ui.md`). Component tests live with the frontend and are tagged to scenarios
   the way the foundation change defines, so `spec_trace` keeps seeing every scenario covered.
 - **Migration: a rewrite that is switched on once.** The old UI is frozen: no new features, only fixes. The
-  new frontend is built slice by slice and merged to `main` each time, served at its own address and off by
-  default, so there is no long-lived branch and no screen that mixes old and new. No effort goes into making
-  old pages work inside the new shell. The last slice makes the new frontend the UI and deletes the old
-  templates, page routes, styles and their tests in one change.
+  new frontend is built on one integration branch, `redesign`, in parallel slices, at its own address and
+  off by default, so no screen mixes old and new and no effort goes into making old pages work inside the
+  new shell. The last slice makes the new frontend the UI and deletes the old templates, page routes, styles
+  and their tests; then one PR brings `redesign` to `main`. How the push is run, and which checks wait for
+  its end, is in [docs/redesign/push.md](../redesign/push.md).
 
 ## Consequences
 - Every screen needs its API before it can be built, so the first slices are slower than a restyle.

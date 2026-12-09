@@ -25,6 +25,12 @@ always ask for more.
 - New capability? Take its path and ID prefix from the registry in [docs/capabilities.md](docs/capabilities.md),
   and mark it living once its spec exists.
 
+- **The redesign push (#177) is a temporary exception.** Work on the branch `redesign` follows
+  [docs/redesign/push.md](docs/redesign/push.md): slices run in parallel, the coordinator merges worker PRs
+  into `redesign`, and the full gate, archiving, both languages and accessibility are made good in a
+  hardening wave before anything reaches `main`. Everything else in this file still holds. Remove this
+  bullet when the redesign has merged.
+
 ## Fast feedback
 - **Inner loop:** `uv run python -m tools.gate --fast` (about 20 s): lint and format on changed files, then
   every test not marked `slow`, in parallel, stopping at the first failure. Narrower still:

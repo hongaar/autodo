@@ -82,8 +82,11 @@ and Vite in `frontend/`, built to static files that the Python app serves, on a 
 a rewrite that is switched on once:
 - The old UI is frozen (fixes only) and stays the app's UI until the last slice. Nobody spends effort on
   making old pages fit the new shell.
-- Every slice builds its screens in the new frontend together with the API they need, merges to `main`, and
-  is reachable at the new frontend's own address, which is off by default. No long-lived branch.
+- Every slice builds its screens in the new frontend together with the API they need and lands on the
+  integration branch `redesign`, where the new frontend has its own address, off by default. One PR brings
+  `redesign` to `main` at the end.
+- **The slices are not built one after another.** [push.md](push.md) says how they run in waves, what is
+  relaxed in between and what the end must pass. Read it before starting a slice.
 - Each slice is its own OpenSpec change. It adds requirements for the new screen and its API. Requirements
   that describe the old UI stay until the switch-over slice removes or renames them, so the specs are true
   at every commit.
@@ -104,10 +107,12 @@ a rewrite that is switched on once:
 | 10 | #204 | **First run** | Quick | `platform/settings-ui` (CFG-001) |
 | 11 | #205 | **Switch over**: the new frontend becomes the UI; the old templates, page routes, styles, daisyUI and their tests are deleted; old UI requirements removed or renamed (UIX-001, UIX-002, UIX-011, UIX-014, UIX-015 and the page requirements) | Full (removes requirements) | `platform/web-ui` and every spec with page requirements |
 
-Slice 2 depends only on the guidelines and can run beside slice 1. Slices 4 to 10 need 1 and 3.
+Slices 1 and 3 are built together as the base. Slice 2 runs beside it. Slices 4 to 10 run at the same
+time once the base is there ([push.md](push.md)).
 
 ## Phase 3: build
-The usual loop per slice: `/spec` (full lane stops for approval), tests, gate, archive, PR. UI tests find
+Per slice: `/spec` (full lane stops for approval, in one batch, see [push.md](push.md)), tests, the push
+checks, PR into `redesign`. The full gate and archiving come in the hardening wave. UI tests find
 elements by `data-*`, role and text. Tests of the old UI stay as they are until the switch-over slice
 deletes them with the pages; each slice brings the tests of its new screen.
 
