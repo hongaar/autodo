@@ -32,6 +32,8 @@ class Setting(Model):
     """The group in English (``"AI and privacy"``); the frontend may show its own word."""
     kind: Kind
     scope: Scope
+    area: str | None
+    """The area's name, for a setting of one area."""
     name: str
     help: str
     value: Value

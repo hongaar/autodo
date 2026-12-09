@@ -44,6 +44,8 @@ export interface Setting {
   group: string;
   kind: "text" | "number" | "amount" | "choice" | "switch" | "list";
   scope: "instance" | "user" | "area";
+  /** The area's name, for a setting of one area. */
+  area: string | null;
   name: string;
   help: string;
   value: string | number | boolean | string[] | null;
