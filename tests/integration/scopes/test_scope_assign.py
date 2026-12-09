@@ -1,15 +1,17 @@
 """``scope.assign``, correcting a placement, and episodes.
 
-SCP-007.b/c, SCP-006.b, MEM-003.a.
+SCP-007.b/c, SCP-009.a/b, SCP-006.b, MEM-003.a.
 """
 
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
 from autodo.core.llm.router import NO_MODEL
+from autodo.core.scopes.context import tokens
 from autodo.ports.scopes import ASSISTANT, Outcome
 from tests.fixtures.llm import Rig
 from tests.fixtures.scopes import assigned, summaries, svc
@@ -103,3 +105,65 @@ def test_episodes_are_listed(rig: Rig) -> None:
         assert e.actor == "user:alex"
         assert e.why
     assert episodes[1].item_id == item.id
+
+
+def _subject(rig: Rig, scope_id: int, name: str, kind: str = "property") -> int:
+    made = rig.instance.subjects.create("user:alex", scope_id, name, kind, [])
+    assert made is not None
+    return made
+
+
+@pytest.mark.spec("SCP-009.a")
+def test_only_a_subject_identifies_the_scope(rig: Rig) -> None:
+    household, bv = _two(rig)
+    street = _subject(rig, bv, "Example Street 1")
+    rental = _subject(rig, bv, "the rental")
+    rig.instance.subjects.merge("user:alex", rental, street)
+    cloud = rig.model("cloud-a", assigned(bv, 0.9))
+    rig.add("cloud-a", "cloud_small", key="sk-synthetic")
+    letter = "Tenant letter about the rental at Example Street 1"
+    item = svc(rig).assign("job:test", "test", "Letter", letter, household)
+    assert item.scope_id == bv
+    sent = json.loads(cloud.received[0].input_json)
+    raw = cloud.received[0].input_json
+    assert "Example Street 1" not in raw
+    assert "the rental" not in raw
+    by_id = {s["id"]: s["context"] for s in sent["scopes"]}
+    placeholders = set(re.findall(r"\[[A-Z]+_\d+\]", sent["item"]))
+    assert len(placeholders) >= 1
+    for placeholder in placeholders:
+        assert placeholder in by_id[bv]
+        assert placeholder not in by_id[household]
+    assert "Subjects:" in by_id[bv] and "(property; also: " in by_id[bv]
+    assert by_id[bv].split("Subjects:")[1].count("\n- ") == 1
+
+
+@pytest.mark.spec("SCP-009.a")
+def test_subjects_before_redaction(rig: Rig) -> None:
+    household, bv = _two(rig)
+    street = _subject(rig, bv, "Example Street 1")
+    rental = _subject(rig, bv, "the rental")
+    rig.instance.subjects.merge("user:alex", rental, street)
+    s = svc(rig)
+    context = s.assign_context(bv, 4000)
+    assert context.endswith("Subjects:\n- Example Street 1 (property; also: the rental)")
+    assert "Dutch BV, quarterly BTW" in context
+    assert "Subjects:" not in s.assign_context(household, 4000)
+
+
+@pytest.mark.spec("SCP-009.b")
+def test_over_budget_aliases_and_then_the_newest_subjects_go_first(rig: Rig) -> None:
+    _household, bv = _two(rig)
+    made = []
+    for name in ("Example Street 1", "Example Street 2", "Example Street 3"):
+        made.append(_subject(rig, bv, name))
+        rig.claimed.clock.advance(minutes=1)
+    rental = _subject(rig, bv, "the first rental")
+    rig.instance.subjects.merge("user:alex", rental, made[0])
+    two = "Subjects:\n- Example Street 1 (property)\n- Example Street 2 (property)"
+    budget = 2 * tokens(two)
+    context = svc(rig).assign_context(bv, budget)
+    assert "Dutch BV, quarterly BTW" in context
+    assert context.endswith(two)
+    assert "Example Street 3" not in context
+    assert "the first rental" not in context

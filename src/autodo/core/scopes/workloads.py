@@ -15,11 +15,12 @@ SCOPE_ASSIGN = Workload(
     name="scope.assign",
     description=(
         "Chooses the scope an incoming item belongs to, from each scope's effective context "
-        "(its charter, rules and facts)."
+        "(its charter, rules and facts) and the subjects it administers."
     ),
     instructions=(
         "An item arrived. Each scope is listed with its id and its context: who it is for, "
-        "its rules and what is known about it. Answer the id of the one scope the item belongs "
+        "its rules, what is known about it and the subjects (people, places, things) it looks "
+        "after. Answer the id of the one scope the item belongs "
         "to. Decide by the contexts, not by the scope names. If no scope fits, answer the "
         "default scope."
     ),
