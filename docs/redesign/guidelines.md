@@ -34,6 +34,12 @@ from Today unless something there is broken.
 **Areas** (Household, Business) are not places. They are a filter that every place shares, and each area has
 its own paper colour (section 4), so you can see which one you are in without reading.
 
+The filter is small, because most people stay in "All areas": one switch that shows the current area with a
+colour dot (top left on the phone, above your name in the rail on desktop) and opens a list of three. In All
+areas each card on Today carries a 6px edge in the strong colour of its area (pink `#FF6F91` is the dot for
+All, green `#2FC27D` Household, blue `#4A9DFF` Business); rows in Mail, Papers, Money and the receipt name
+their area in the small line. Inside one area the page takes that area's paper and the edges go.
+
 ### Today, top to bottom
 1. **State headline.** One weather phrase (section 3) and one sentence. This is the whole answer to "how am
    I doing?".
@@ -233,8 +239,8 @@ With "reduce motion" set on the device, nothing animates and every change is ins
   the tabs as below the field. Top-level places have no "back to Today" link; only a page opened from Today
   (the receipt) has one.
   Today is where the app opens and where the wordmark leads.
-- On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, the areas with their paper
-  colour, and Back office and your name at the bottom. Find-or-ask sits at the top of the content. Today is
+- On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, and at the bottom the area
+  switch and your name (the menu with Back office). Find-or-ask sits at the top of the content. Today is
   two columns: the state headline and the cards on the left; on the right the outlook and put away, which
   stay put. An opened card slides in over them as a side sheet.
 - Mail, Papers and Money use the same two columns: the list on the left, the open item on the right.

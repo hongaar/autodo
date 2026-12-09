@@ -1,5 +1,5 @@
 class Component extends DCLogic {
-  cur() { return { step: 0, name: '', lang: 'English', provider: 'Gmail', mail: 'none', drive: 'Google Drive', bk: 'none', store: null, folder: '~/autodo/papers', trust: 0, read: 0, flip: 0, ...(this.state || {}) }; }
+  cur() { return { step: 0, name: '', lang: 'English', provider: 'Gmail', mail: 'none', drive: 'Google Drive', bk: 'none', store: null, folder: '~/autodo/papers', trust: 1, read: 0, flip: 0, ...(this.state || {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   go(step) {
     this.put({ step, flip: this.cur().flip + 1, read: 0 });
@@ -21,8 +21,8 @@ class Component extends DCLogic {
       { id: 'here', title: 'In a folder on this computer', line: 'A folder you pick. You can open them there yourself.' }
     ];
     const trusts = [
-      { title: 'I always ask first', line: 'I ask before I file, match or label anything.', tag: 'A good start' },
-      { title: 'I act when I am sure', line: 'I do what can be undone and tell you after. Where I am less sure, I ask.', tag: '' },
+      { title: 'I always ask first', line: 'I ask before I file, match or label anything.', tag: '' },
+      { title: 'I act when I am sure', line: 'I do what can be undone and tell you after. Where I am less sure, I ask.', tag: 'A good start' },
       { title: 'I act whenever I can', line: 'I do everything that can be undone and tell you after.', tag: '' }
     ];
     const reading = hasMail
@@ -52,7 +52,7 @@ class Component extends DCLogic {
       reading: reading.slice(0, s.read).map((text) => ({ text })), isReading: s.read < 3, isReport: s.read >= 4,
       word: hasMail ? 'Mostly clear' : 'Foggy', who: name ? ', ' + name + '.' : '.',
       reportLine: hasMail ? '3 things need you this week. The other 38 are put away, and you can see every one of them on the receipt.' : 'I cannot see your mail yet, so there is not much I can tell you. Connect a mailbox and I will look again.',
-      hasMail, noMail: !hasMail, toMail: () => this.go(2), again: () => { this.put({ name: '', mail: 'none', bk: 'none', store: null, trust: 0 }); this.go(0); }
+      hasMail, noMail: !hasMail, toMail: () => this.go(2), again: () => { this.put({ name: '', mail: 'none', bk: 'none', store: null, trust: 1 }); this.go(0); }
     };
   }
 }

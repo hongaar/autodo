@@ -21,7 +21,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
   same way when they have a phone and a wide version.
 - Copy the shell from `Today.dc.html`: the colour values come from `renderVals()` (`paper`, `sheet`, `ink`,
   `stamp`, `bar`, `barText`) so the area filter and the `nightShift` tweak work everywhere. Keep the bottom
-  bar and the area chips identical on every daily screen.
+  bar and the area switch identical on every daily screen.
 - Screens link to each other with plain `<a href="Other.dc.html">`.
 - State that must survive between screens does not exist in this format. Each screen starts from its own
   realistic sample data. That is fine for a prototype.
@@ -36,7 +36,7 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 ### Screens, in order
 | # | Screen | What it must show and let you do |
 |---|---|---|
-| 1 | **Today** (built) | Five states through the `situation` tweak; area chips recolour the paper and filter cards; a card opens a sheet; done, answered and "Tomorrow" leave a stamped line with Undo; "and 2 more" |
+| 1 | **Today** (built) | Five states through the `situation` tweak; the area switch recolours the paper and filters cards; a card opens a sheet; done, answered and "Tomorrow" leave a stamped line with Undo; "and 2 more" |
 | 2 | **A card, opened** (built, inside the Today artboard so done and undo carry back) | Simple cards finish on the card and have "How" (bottom sheet); detailed ones have an arrow button (full screen). Wide: a side sheet. Where to do it with steps, a go-there button or copyable details; where it came from; what was read; "This isn't for me"; done and Tomorrow in the bar |
 | 3 | **The receipt** (built, phone and wide) | Opened from Put away. Grouped by day, one sentence per line, "Put it back" on each, lines that cannot be undone say so. Filter by Mail, Papers, Money |
 | 4 | **Mail** (built, phone and wide, waiting for review) | The find-or-ask field is scoped to mail ("Find in mail, or ask"), not a second search box. Folder tabs: Needs you, For reading, Put away. Rows are sender, one-line summary, date. A mail opened shows autodo's summary first, then the mail, then where it was filed and why. No compose, no send |
@@ -46,14 +46,17 @@ one starts. Do not build ahead: a later screen often changes because of feedback
 | 8 | **Back office** (built, phone and wide, waiting for review) | Plain `sheet` background. Seven sections from the guidelines as a list with one state line each. Build "What I may do" in full: the trust dial, then kinds of action grouped by Mail, Papers, Money, each with its level in words; irreversible ones locked to "Always asks". Built as: three positions for the dial (I always ask first, I act when I am sure, I act whenever I can), two levels per kind (I ask first; I do it, then tell you), a kind set by hand is marked and can be reset, paying is locked to "I never do this". All sections are drawn. What I did: every action with its reason, filters by place and by "on my own / after asking", put back per line. What I know: people and things, rules, facts, each with its source and "Forget this", and a field to tell autodo something. Connections: mailboxes, bank, AI models, papers and backups, each with a state word and one action where needed. Privacy: cost this month, masking, what was sent last (shown masked), what never leaves, copy and delete. This computer: name, address, certificate, version, health, restart (asks first) |
 | 9 | **Settings, easy view** (built, phone and wide, waiting for review; one board with screen 10) | Thirteen sentences with the control inside the sentence, under You, Areas, Trust, Today, Look and Cost; a link to All settings. A choice shows all its options as pills, so nothing is hidden in a menu |
 | 10 | **Settings, full view** (built, phone and wide, waiting for review) | Search, table of every setting, changed mark, "changed only" filter, reset per row, right control per type, a refusal shown next to a wrong value. "Edit as text" with a line marked wrong and the reason; Save is disabled until it is valid. Built as: 24 synthetic settings; the text is `key = value` lines with `#` comments, not JSON; a left-out line keeps its value |
-| 11 | **First run** (built, phone and wide, waiting for review) | Name and language, connect a mailbox, a backup (sign in at Google Drive, Dropbox or Proton Drive), where papers are kept (the same online storage as the backup, or a folder on this computer; no advice about backing that folder up), choose the trust level, first report. Four or five steps, one question per screen, the look at full strength. Built as: a hello screen, five questions, then the first report read out line by line and ending in the weather word. The mailbox can be skipped ("Not now"), and then the first report is "Foggy". "I always ask first" is picked to start with |
+| 11 | **First run** (built, phone and wide, waiting for review) | Name and language, connect a mailbox, a backup (sign in at Google Drive, Dropbox or Proton Drive), where papers are kept (the same online storage as the backup, or a folder on this computer; no advice about backing that folder up), choose the trust level, first report. Four or five steps, one question per screen, the look at full strength. Built as: a hello screen, five questions, then the first report read out line by line and ending in the weather word. The mailbox can be skipped ("Not now"), and then the first report is "Foggy". "I act when I am sure" is picked to start with |
 | 12 | **Today, wide** (built) | Left rail, find-or-ask on top, report left, outlook and put away right; an opened card takes the right pane |
 
 ### Open questions to settle while prototyping
 Ask each one when its screen comes up, not before.
-- Areas: chips on every screen (the main boards), or the quieter alternative (`TodayQuiet`, `TodayQuietWide`: one
-  small "All areas" switch, and a strong colour edge on each card in All areas: pink `#FF6F91`, green `#2FC27D`,
-  blue `#4A9DFF`)? The owner keeps it as an alternative for now; do not roll it into the main boards until decided.
+- Areas: decided 2026-12-09. The small "All areas" switch on every screen, and a strong colour edge on each
+  Today card in All areas (pink `#FF6F91`, green `#2FC27D`, blue `#4A9DFF`). The chips are gone and so are the
+  two alternative boards.
+- Starting trust level: decided 2026-12-09. "I act when I am sure", in First run, Settings and the Back office.
+- Backup in First run: decided 2026-12-09. It can be skipped ("Not now").
+- Settings as text: decided 2026-12-09. `key = value` lines, not JSON.
 - Where do People and things live for daily use: only through Find, or a fourth shelf? (screen 7) Built as: only through Find, as the first group in the results, each with "What I know" unfolding in place. Owner to confirm.
 - Does Mail show noise at all, or only a count? (screen 4) Built as: only a count, as one sentence at the end of Put away that links to the receipt. Owner to confirm.
 - Net worth on Money by default, or behind a tab? (screen 6) Built as: by default, as the last sentence, with the accounts behind "How so?". Owner to confirm.

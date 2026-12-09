@@ -78,7 +78,7 @@ class Component extends DCLogic {
       subs, hasSubs: !!folder && !s.sub && subs.length > 0, backLabel: s.sub ? s.folder : 'All folders',
       inFolder, hasMore: more > 0, moreLabel: 'and ' + more + ' more', folderEmpty: folder ? total === 0 : false,
       back: () => this.put(s.sub ? { sub: null, flip: s.flip + 1 } : { folder: null, flip: s.flip + 1 }),
-      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label }) })),
+      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label }) })),
       isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closePaper: () => this.close(),
       openTitle: open ? open.title : '', openMeta: open ? open.folder + ' · ' + open.sub + ' · ' + open.area + ' · ' + open.date : '', openFrom: open ? open.from : '', openHead: open ? open.head : '', openBig: open ? open.big : '',
       openFacts: open ? open.facts.map(([k, v]) => ({ k, v })) : [], openLinks: open ? open.links.map((label) => ({ label })) : [],

@@ -328,10 +328,8 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
     </aside>
   </sc-if>
 </div>'''
-open(out+"/Today.dc.html","w").write(page("Today",phone,390,844))
-open(out+"/TodayWide.dc.html","w").write(page("Today, wide",wide,1280,860))
 
-# ---------------------------------------------------------------- alternative: quieter areas
+# ---------------------------------------------------------------- areas: a small switch, and a coloured edge on each card in All
 CHEV='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>'
 def areaitems(fg):
     return f"""<sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
@@ -366,17 +364,24 @@ qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
       </div>
 """+qwide[k:]
 qwide=qwide.replace(card,strip)
-open(out+"/TodayQuiet.dc.html","w").write(page("Today, quieter areas",qphone,390,844))
-open(out+"/TodayQuietWide.dc.html","w").write(page("Today, quieter areas, wide",qwide,1280,860))
+open(out+"/Today.dc.html","w").write(page("Today",qphone,390,844))
+open(out+"/TodayWide.dc.html","w").write(page("Today, wide",qwide,1280,860))
 
 # ---------------------------------------------------------------- the receipt
 receipt=open("receipt.js").read()
 BACK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L5 9l6 6"/></svg>'
+def areapick(fg, pos):
+    return f"""<details style="position: relative">
+      <summary aria-label="Which area" style="list-style: none; cursor: pointer; color: {fg}; padding: 8px 4px; min-height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 7px; {M}">
+        <sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="1"><sc-if value="{{{{area.on}}}}" hint-placeholder-val="{{{{true}}}}"><span style="display: flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{area.strong}}}}"></span>{{{{area.longLabel}}}}</span></sc-if></sc-for>{CHEV}
+      </summary>
+      <div class="a-in" style="position: absolute; {pos}; z-index: 6; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 6px; display: flex; flex-direction: column; min-width: 190px">
+        {areaitems("{{ink}}")}
+      </div>
+    </details>"""
 def chips():
-    return f"""<div style="display: flex; gap: 6px">
-      <sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
-        <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: {{{{area.bg}}}}; color: {{{{area.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 12px; min-height: 36px; {M}; transition: background-color .3s, color .3s, transform .12s">{{{{area.label}}}}</button>
-      </sc-for>
+    return f"""<div style="display: flex">
+      {areapick("{{ink}}", "left: -4px; top: 100%")}
     </div>"""
 def rail(today_href, cur='Today'):
     def item(label, href, cur):
@@ -388,13 +393,8 @@ def rail(today_href, cur='Today'):
     <div style="display: flex; flex-direction: column; gap: 2px">
       {item("Today",today_href,cur=="Today")}{item("Mail","MailWide.dc.html",cur=="Mail")}{item("Papers","PapersWide.dc.html",cur=="Papers")}{item("Money","MoneyWide.dc.html",cur=="Money")}
     </div>
-    <div style="display: flex; flex-direction: column; gap: 4px">
-      <div style="{M}; padding: 0 10px 4px">Areas</div>
-      <sc-for list="{{{{areas}}}}" as="area" hint-placeholder-count="3">
-        <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: transparent; color: inherit; border: 0; padding: 9px 10px; min-height: 40px; display: flex; align-items: center; gap: 10px; font-size: 16px; text-align: left"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 5px; background: {{{{area.dot}}}}; border: 2px solid {{{{area.ring}}}}; box-sizing: border-box; transition: border-color .3s"></span><span style="font-weight: {{{{area.weight}}}}">{{{{area.longLabel}}}}</span></button>
-      </sc-for>
-    </div>
     <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
+      <div style="padding: 0 6px 6px">{areapick("inherit", "left: 4px; bottom: 100%")}</div>
       <details style="position: relative">
         <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</summary>
         <div class="a-in" style="position: absolute; left: 0; bottom: 100%; margin-bottom: 6px; z-index: 6; min-width: 190px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column">
@@ -1154,7 +1154,7 @@ fwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-i=fwide.index('    <div style="display: flex; flex-direction: column; gap: 4px">\n      <div style="'+M+'; padding: 0 10px 4px">Areas</div>'); j=fwide.index("    </div>\n",i)+len("    </div>\n")
+i=fwide.index('      <div style="padding: 0 6px 6px"><details style="position: relative">\n      <summary aria-label="Which area"'); j=fwide.index("</details></div>\n",i)+len("</details></div>\n")
 fwide=fwide[:i]+fwide[j:]
 open(out+"/Find.dc.html","w").write(page("Find or ask",fphone,390,844,findjs.replace("__WIDE__","no"),RPROPS))
 open(out+"/FindWide.dc.html","w").write(page("Find or ask, wide",fwide,1280,860,findjs.replace("__WIDE__","yes"),RPROPS))
