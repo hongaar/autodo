@@ -90,6 +90,20 @@ setting = Table(
     sqlite_strict=True,
 )
 
+user_setting = Table(
+    "user_setting",
+    metadata,
+    Column("user_name", Text, nullable=False),
+    Column("key", Text, nullable=False),
+    Column("value", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    PrimaryKeyConstraint("user_name", "key"),
+    sqlite_strict=True,
+)
+"""A user's own value of a user setting (SET-005); no row means the default."""
+
 # ── LLM gateway (llm-gateway, design D4). Ratios in per-mille, money in micro-units. ──
 llm_connection = Table(
     "llm_connection",

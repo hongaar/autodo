@@ -35,6 +35,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     readonly fields: Record<string, string> = {},
+    /** Numbers and keys that say why, for the screen to write its sentence (SET-003). */
+    readonly detail: unknown = null,
   ) {
     super(code);
   }
@@ -79,8 +81,10 @@ async function request(method: string, url: string, body: object | undefined, fi
   }
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = (data as { error?: { code?: string; fields?: Record<string, string> } } | null)?.error;
-    throw new ApiError(response.status, error?.code ?? "failed", error?.fields ?? {});
+    const error = (
+      data as { error?: { code?: string; fields?: Record<string, string>; detail?: unknown } } | null
+    )?.error;
+    throw new ApiError(response.status, error?.code ?? "failed", error?.fields ?? {}, error?.detail ?? null);
   }
   return data;
 }
