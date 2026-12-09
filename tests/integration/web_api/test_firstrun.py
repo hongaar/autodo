@@ -3,7 +3,7 @@ the test IMAP server, fake drives, a fake model runtime and a recording release 
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -110,9 +110,11 @@ def test_existing_data(tmp_path: Path, built: Path) -> None:
         )
         site = _site(instance, p.clock)
         client = next_client(site, built)
-        assert call(client, "POST", "/firstrun/setup/token", {"token": site.setup.issue()}).is_success
+        token = {"token": site.setup.issue()}
+        assert call(client, "POST", "/firstrun/setup/token", token).is_success
         assert call(client, "POST", "/firstrun/setup/start", {"existing": True}).is_success
         assert call(client, "POST", "/firstrun/setup/cloud", {"driver": "google_drive"}).is_success
+        found: dict[str, Any] = {}
         for _ in range(10):
             found = call(client, "GET", "/firstrun/setup").json()
             if found["step"] == "folder":
@@ -307,6 +309,7 @@ def test_google_drive(started: tuple[Site, TestClient]) -> None:
     assert call(client, "POST", "/firstrun/backup", {"driver": "google_drive"}).is_success
     waiting = state(client)
     assert waiting["backup_pending"]["code"] == "ABCD-EFGH"
+    found = waiting
     for _ in range(10):
         found = state(client)
         if found["backup"] is not None:
@@ -388,7 +391,8 @@ def test_the_trust_default(started: tuple[Site, TestClient]) -> None:
     with site.instance.store.session() as session:
         events = session.list_events(0, 20)
     assert any(
-        e.actor == "user:alex" and "answered how much autodo does on its own: when_sure" in e.summary
+        e.actor == "user:alex"
+        and "answered how much autodo does on its own: when_sure" in e.summary
         for e in events
     )
 
@@ -439,7 +443,10 @@ def mailbox(tmp_path: Path, built: Path) -> Iterator[tuple[Triaged, TestClient]]
         t.add(tidy=False)
         from autodo.firstrun import FirstRun
 
-        FirstRun(t.instance, lambda job: job()).begin("alex")
+        def inline(job: Callable[[], object]) -> None:
+            job()
+
+        FirstRun(t.instance, inline).begin("alex")
         client, done = login(site, built)
         assert done.json() == {"to": "/next/firstrun"}
         client.cookies.update(done.cookies)
