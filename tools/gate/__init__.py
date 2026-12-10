@@ -114,13 +114,18 @@ def screen_tests(root: Path, screens: Sequence[str]) -> list[str]:
     return sorted(found)
 
 
+# Explicit paths skip ruff's own excludes unless forced (docs/redesign/prototype is excluded).
+RUFF_CHECK = ("ruff", "check", "--force-exclude")
+RUFF_FORMAT = ("ruff", "format", "--check", "--force-exclude")
+
+
 def push_gates(root: Path, changed: Sequence[str]) -> list[Gate]:
     py = sys.executable
     python = [n for n in changed if n.endswith(".py")]
     gates: list[Gate] = []
     if python:
-        gates.append(("lint", [py, "-m", "ruff", "check", *python]))
-        gates.append(("format", [py, "-m", "ruff", "format", "--check", *python]))
+        gates.append(("lint", [py, "-m", *RUFF_CHECK, *python]))
+        gates.append(("format", [py, "-m", *RUFF_FORMAT, *python]))
         gates.append(("types", [py, "-m", "pyright", *python]))
     gates.append(("frontend", FRONTEND))
     gates.append(("contract", [py, "-m", "tools.contract", "--check"]))
@@ -146,8 +151,8 @@ def fast_gates(changed: Sequence[str]) -> list[Gate]:
     py = sys.executable
     gates: list[Gate] = []
     if changed:
-        gates.append(("lint", [py, "-m", "ruff", "check", *changed]))
-        gates.append(("format", [py, "-m", "ruff", "format", "--check", *changed]))
+        gates.append(("lint", [py, "-m", *RUFF_CHECK, *changed]))
+        gates.append(("format", [py, "-m", *RUFF_FORMAT, *changed]))
     gates.append(("tests", [py, "-m", "pytest", "-q", *PARALLEL, "-x", "-m", "not slow"]))
     return gates
 
