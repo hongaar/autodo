@@ -235,6 +235,8 @@ export interface NewMailbox {
   password: string;
   /** The area new mail goes to; the default area when left out. */
   area?: number | null;
+  /** The preset the form started from: it fills in the mailbox action settings (CON-011.d). */
+  preset?: "proton-bridge" | "gmail" | "other";
 }
 
 export interface NewModel {

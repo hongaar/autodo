@@ -8,6 +8,7 @@ The connection rules (CON) still apply to what a preset fills in.
 from dataclasses import dataclass
 
 from autodo.core.hostservices import BRIDGE, LM_STUDIO, OLLAMA, HostService
+from autodo.core.mail.rules import TidyFields
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,7 +84,11 @@ class MailPreset:
     """Mailbox action settings (CON-012); tidying itself stays off (CON-011.d)."""
     service: HostService | None = None
     """A service on this computer: its host is found when the preset is chosen (CON-013)."""
-    """Help when the service doesn't answer on this computer (CON-011.e)."""
+
+    def tidy(self) -> TidyFields:
+        return TidyFields(
+            self.label_mode, self.label_prefix, self.completed_folder, self.folder_prefix
+        )
 
 
 MAIL_PRESETS: tuple[MailPreset, ...] = (

@@ -8,8 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 
-from autodo.adapters.web.api import _format
-from autodo.adapters.web.api import _deps
+from autodo.adapters.web.api import _deps, _format
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts.papers import (
     FOLDER_MAX,

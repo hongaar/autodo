@@ -206,6 +206,7 @@ def connect_mail(body: MailChoice, request: Request, user: _deps.User, run: Run)
             body.password,
             str(areas[0].id) if areas else "",
             False,
+            preset.tidy(),
         )
     except ActionRefused:
         raise ApiError(422, "invalid", {"address": "invalid"}) from None

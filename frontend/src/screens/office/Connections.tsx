@@ -241,6 +241,7 @@ function Add({
           security: preset.security === "starttls" ? "starttls" : "tls",
           username: values.username ?? "",
           password: values.password ?? "",
+          preset: preset.id === "proton-bridge" || preset.id === "gmail" ? preset.id : "other",
         };
         await api.call("office.add_mailbox", { body });
       } else {

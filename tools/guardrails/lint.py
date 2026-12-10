@@ -62,6 +62,7 @@ CONTENT_EXCLUDES = (
     ".agents/skills/",
     "THIRD_PARTY_NOTICES",
     "tools/notices/texts/",
+    "frontend/public/third-party-licences.txt",
 )
 
 _IBAN_CANDIDATE = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}")

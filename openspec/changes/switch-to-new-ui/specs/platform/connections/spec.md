@@ -7,18 +7,18 @@
 ## MODIFIED Requirements
 
 ### Requirement: CON-001 Model connections are added in Connections
-A logged-in user SHALL be able to add a model connection in Connections (CFG-011): name, provider kind (`openai_compatible` or `anthropic`), base URL, model id, class (`local`, `cloud_small` or `cloud_large`), an optional API key and optional prices per million input and output tokens. A cloud model SHALL use `https` and a public host. A `local` model SHALL use a loopback, host-gateway or private LAN host (WEB-002's ranges). Additions SHALL be audited.
+A model connection SHALL hold a name, provider kind (`openai_compatible` or `anthropic`), base URL, model id, class (`local`, `cloud_small` or `cloud_large`), an optional API key and optional prices per million input and output tokens. A logged-in user SHALL be able to add one in Connections (CFG-011), from a preset. A cloud model SHALL use `https` and a public host. A `local` model SHALL use a loopback, host-gateway or private LAN host (WEB-002's ranges). Additions SHALL be audited.
 
 #### Scenario: CON-001.a Adding a cloud model
-- **WHEN** a user adds `cloud-small` of kind `openai_compatible` with base URL `https://llm.example.com/v1`, model `small-1`, class `cloud_small`, an API key and prices `0.15` and `0.60`
-- **THEN** it SHALL be stored with its class, its host `llm.example.com` and `portable`, and the audit log SHALL record the addition without the key
+- **WHEN** `cloud-small` is added of kind `openai_compatible` with base URL `https://llm.example.com/v1`, model `small-1`, class `cloud_small`, an API key and prices `0.15` and `0.60`
+- **THEN** it SHALL be stored with its class, its prices, its host `llm.example.com` and `portable`, and the audit log SHALL record the addition without the key
 
 #### Scenario: CON-001.b Adding a local model on the host
 - **WHEN** a user adds `laptop-ollama` of kind `openai_compatible` with base URL `http://host.containers.internal:11434/v1`, model `small-local`, class `local` and no API key
-- **THEN** it SHALL be stored as tied to this instance
+- **THEN** it SHALL be stored as tied to this instance, and Connections SHALL show it as running on this computer
 
 #### Scenario: CON-001.c Invalid connections are refused
-- **WHEN** a user submits a cloud model with an `http` URL, a cloud model whose host is `192.168.1.20`, a `local` model whose host is `llm.example.com`, a duplicate name, an empty model id, or a price that is negative or not a number
+- **WHEN** a cloud model is submitted with an `http` URL, a cloud model whose host is `192.168.1.20`, a `local` model whose host is `llm.example.com`, a duplicate name, an empty model id, or a price that is negative or not a number
 - **THEN** it SHALL be refused and nothing SHALL be stored
 
 ### Requirement: CON-002 Each connection declares its host
@@ -36,8 +36,8 @@ A connection SHALL talk only to the host of its base URL. Every request the conn
 
 #### Scenario: CON-002.c Declared hosts are listed
 - **GIVEN** connections declaring `llm.example.com` and `host.containers.internal`
-- **WHEN** a user opens Connections
-- **THEN** both hosts SHALL be listed, each with its connection
+- **WHEN** the connections are listed
+- **THEN** each SHALL name its host
 
 ### Requirement: CON-003 Credentials are write-only
 A credential (a model connection's API key, a mail connection's password) SHALL be stored only in the vault-encrypted database. After it is saved, no API answer, log line, audit entry, egress log entry, job run message or error message SHALL contain it. Changing a connection without giving a credential SHALL keep the stored credential.
@@ -48,12 +48,12 @@ A credential (a model connection's API key, a mail connection's password) SHALL 
 - **THEN** no API answer, audit entry or egress log entry, nor the application log, SHALL contain `sk-test-0123456789abcdef`
 
 #### Scenario: CON-003.b An empty key field keeps the key
-- **WHEN** the connection's class is changed without a key
+- **WHEN** the connection is changed without a key
 - **THEN** later calls SHALL still send the stored key
 
 #### Scenario: CON-003.c A mail password is never shown again
 - **GIVEN** a mail connection saved with the password `mail-test-pass-0123`, whose server refuses the login with a message that echoes the command
-- **WHEN** a user checks it, `mail-sweep` runs, and the user opens Today and every section of the Back office
+- **WHEN** a user adds and checks it, `mail-sweep` runs, and the user opens Today and every section of the Back office
 - **THEN** no API answer, job run or audit entry, nor the application log, SHALL contain `mail-test-pass-0123`
 
 ### Requirement: CON-004 Bindings
@@ -128,13 +128,13 @@ A user SHALL be able to add a mail connection in Connections: name, host, port, 
 - **THEN** Connections SHALL list it as a mailbox, it SHALL be tied to this instance, and the audit log SHALL record the addition without the password
 
 #### Scenario: CON-008.b Invalid mail connections are refused
-- **WHEN** a user submits a mail connection whose host is empty or holds a scheme or path such as `imaps://imap.example.com/`, whose port is `0` or `70000`, with an empty user name, without a password, without a default scope, or with a duplicate name
+- **WHEN** a user submits a mail connection whose host is empty or holds a scheme or path such as `imaps://imap.example.com/`, whose port is `0` or `70000`, with an empty user name, without a password, or with a duplicate name
 - **THEN** it SHALL be refused and nothing SHALL be stored
 
 #### Scenario: CON-008.c Removing keeps the mail
 - **GIVEN** a mail connection with 3 imported mails
 - **WHEN** a user removes it
-- **THEN** `mail-sweep` SHALL no longer sweep it, and the 3 mails SHALL still be in Mail
+- **THEN** `mail-sweep` SHALL no longer sweep it, and the 3 mails SHALL be kept
 
 ### Requirement: CON-009 The server certificate is trusted explicitly
 A mail connection SHALL log in only over TLS. A certificate that does not validate against the public CAs for the host SHALL be used only after its SHA-256 fingerprint is trusted; the fingerprint SHALL then be matched exactly, whatever names the certificate holds. Any other certificate SHALL be refused before the login, as `certificate changed`, until trusted. Trusting SHALL be audited.
