@@ -1,9 +1,10 @@
 """The world's mail, sorted as Mail shows it (redesign-mail, MTR-020 to MTR-023).
 
 Each mail is stored as the sweep would leave it: placed in its area and triaged, with its gist.
-Mail that needs you gets the todo of its card, and mail the world shows as put away is put away
-by the user. The mailbox it came from is tied to another computer, so this instance never
-connects to it. Synthetic only (constitution P2): ``.example`` senders.
+Mail that needs you is linked to the todo of its card, which the ``today`` part made, and mail
+the world shows as put away is put away by the user. The mailbox it came from is tied to another
+computer, so this instance never connects to it.
+Synthetic only (constitution P2): ``.example`` senders.
 """
 
 from __future__ import annotations
@@ -33,7 +34,8 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
     user = world["user"]
     areas = {a["key"]: a["name"] for a in world["areas"]}
     scopes = {a.name: a.id for a in instance.scopes.areas()}
-    cards = {c["id"]: c["title"] for c in world["cards"]}
+    titles = {c["id"]: c["title"] for c in world["cards"]}
+    todos = {(t.scope_id, t.title): t.item_id for t in instance.todos.todos()}
     objects = ObjectStore(instance.backend, instance.keys)
     at = instance.attribution(f"user:{login}")
     first = scopes[areas[world["mail"][0]["area"]]]
@@ -61,8 +63,10 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
             attachments=tuple((a["name"], "application/pdf", PDF) for a in mail["attachments"]),
         )
         sha = objects.put(raw)
-        card = cards.get(mail["card"] or "", mail["card"])
-        todo = instance.todos.add(login, scope, card) if card else None
+        card = titles.get(mail["card"] or "", mail["card"])
+        todo = todos.get((scope, card)) if card else None
+        if card and todo is None:
+            todo = instance.todos.add(login, scope, card)
         with instance.store.session() as session:
             item = session.add_mail(
                 NewMail(

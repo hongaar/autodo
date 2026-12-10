@@ -8,7 +8,8 @@ dev instance:
     python -m tools.world serve [--port N]   seed a temporary folder, serve the new app
 
 Each screen adds its part of the seed as ``tools/world/parts/<name>.py`` with
-``seed(instance, world)``; parts are found by folder and run in name order after ``areas``.
+``seed(instance, world)``; parts are found by folder and run in name order after ``areas``
+and ``today``.
 Synthetic only (constitution P2): the seed refuses the default instance ``autodo`` before it
 opens anything, and any folder that already holds data.
 """
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
 
 WORLD = Path("tests/fixtures/synthetic/world.json")
 REAL_INSTANCE = "autodo"
-FIRST = ("areas",)
+FIRST = ("areas", "today")
 
 
 class Refused(Exception):
