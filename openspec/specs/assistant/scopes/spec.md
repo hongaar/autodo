@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Scopes as data (constitution P11, ADR 0009): a tree of scopes that the users define, each described by a charter
-that the assistant reads as context, with modules and redaction settings inherited down the tree. Every item
-belongs to exactly one scope, and the `scope.assign` workload places incoming items.
+Scopes as data (constitution P11, ADR 0009): a flat list of areas that the users define, one of them the default,
+each described by a charter that the assistant reads as context, with its own modules and redaction settings.
+Every item belongs to exactly one area, and the `scope.assign` workload places incoming items.
 
 ## Requirements
 

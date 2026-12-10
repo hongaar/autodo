@@ -1,7 +1,7 @@
 """Scopes and memory on an instance: the composition root for ``core/scopes`` and ``core/memory``.
 
 It binds them to the instance's store, the LLM gateway and the audit log, validates what users
-submit, and records episodes (SCP, MEM, RED-006; scopes-and-memory design D1).
+submit, and records episodes (SCP, MEM, RED-008; scopes-and-memory design D1).
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from autodo.core.memory.items import (
     has_identifier,
     sensitivity,
 )
-from autodo.core.scopes import stocks, tree
+from autodo.core.scopes import names, stocks
 from autodo.core.scopes.context import (
     ContextScope,
     EffectiveContext,
@@ -38,7 +38,7 @@ from autodo.core.scopes.context import (
     render_scope_subjects,
     tokens,
 )
-from autodo.core.scopes.modules import EnabledModules, ModuleRegistry, effective_modules
+from autodo.core.scopes.modules import EnabledModules, ModuleRegistry
 from autodo.core.scopes.workloads import INTERVIEW, SCOPE_ASSIGN, SCOPE_DRAFT_CHARTER
 from autodo.ports.assistant import Subject
 from autodo.ports.scopes import (
@@ -73,13 +73,9 @@ WORKLOADS: tuple[Workload, ...] = (
 )
 
 
-NOT_EMPTY: dict[tuple[str, str], str] = {
-    ("one", "one"): "{name} has 1 area inside it and 1 item; move or remove them first",
-    ("one", "other"): "{name} has 1 area inside it and {items} items; move or remove them first",
-    ("other", "one"): "{name} has {children} areas inside it and 1 item; move or remove them first",
-    ("other", "other"): (
-        "{name} has {children} areas inside it and {items} items; move or remove them first"
-    ),
+NOT_EMPTY: dict[str, str] = {
+    "one": "{name} has 1 item; move or remove it first",
+    "other": "{name} has {items} items; move or remove them first",
 }
 """Why a scope can't be removed, one sentence per form, so each has its own Dutch text (#157)."""
 
@@ -108,7 +104,7 @@ class SubjectFacts:
 @dataclass(frozen=True, slots=True)
 class MemoryView:
     scopes: list[Scope]
-    """The scopes the view includes, in tree order (MEM-006.d)."""
+    """The areas the view includes, by name (MEM-013.d)."""
     facts: list[Fact]
     """The facts anchored to the scopes themselves."""
     rules: list[Rule]
@@ -116,7 +112,7 @@ class MemoryView:
     episodes: list[Episode]
     episode_total: int
     subjects: list[SubjectFacts] = dataclasses.field(default_factory=list[SubjectFacts])
-    """Facts about subjects of the scopes, grouped by subject (MEM-006.e)."""
+    """Facts about subjects of the scopes, grouped by subject (MEM-013.e)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,13 +143,15 @@ class ScopeService:
     def _at(self, actor: str) -> Attribution:
         return self.instance.attribution(actor)
 
-    # ── the tree (SCP-001, SCP-002) ─────────────────────────────────────────
+    # ── areas (SCP-002, SCP-011, SCP-013) ───────────────────────────────────
     def scopes(self) -> list[Scope]:
+        """Every area, by name."""
         with self._session() as session:
             return session.list_scopes()
 
-    def tree(self) -> list[tuple[Scope, int]]:
-        return tree.tree_order(self.scopes())
+    def areas(self) -> list[Scope]:
+        """Every area, by name (SCP-010, API-006)."""
+        return self.scopes()
 
     def scope(self, scope_id: int) -> Scope:
         with self._session() as session:
@@ -162,37 +160,45 @@ class ScopeService:
             raise ActionRefused("there is no such area")
         return found
 
+    def default_area(self) -> Scope:
+        """Where things go that are made with no area given (SCP-011)."""
+        scopes = self.scopes()
+        for s in scopes:
+            if s.is_default:
+                return s
+        raise ActionRefused("there is no area yet")
+
     def _names(self) -> dict[int, str]:
         return {s.id: s.name for s in self.scopes()}
 
-    def path(self, scope_id: int) -> list[int]:
-        return tree.path(scope_id, tree.parents(self.scopes()))
-
-    def add_scope(self, by: str, name: str, parent_id: int | None) -> Scope:
+    def add_scope(self, by: str, name: str) -> Scope:
         scopes = self.scopes()
         try:
-            name = tree.check_name(name, scopes)
-        except tree.ScopeRejected as exc:
+            name = names.check_name(name, scopes)
+        except names.ScopeRejected as exc:
             raise ActionRefused(str(exc)) from None
-        parent = None if parent_id is None else self.scope(parent_id)
         at = self._at(f"user:{by}")
         with self._session() as session:
-            new_id = session.add_scope(name, parent_id, at)
-            if parent_id is None:
-                session.set_scope_stock(new_id, stocks.next_stock(s.stock for s in scopes))
-            where = f" under {parent.name}" if parent else ""
-            session.add_event(at, "scope", f"{by} created the scope {name}{where}", name)
+            new_id = session.add_scope(name, at)
+            session.set_scope_stock(new_id, stocks.next_stock(s.stock for s in scopes))
+            if not scopes:
+                session.set_default_scope(new_id)
+            session.add_event(at, "scope", f"{by} created the area {name}", name)
         return self.scope(new_id)
 
-    def areas(self) -> list[Scope]:
-        """The top-level scopes in the order of the tree (SCP-010, API-006)."""
-        return [s for s, depth in self.tree() if depth == 0]
+    def set_default(self, by: str, scope_id: int) -> None:
+        """Make another area the default (SCP-011.d)."""
+        area = self.scope(scope_id)
+        if area.is_default:
+            return
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            session.set_default_scope(scope_id)
+            session.add_event(at, "scope", f"{by} made {area.name} the default area", area.name)
 
     def set_stock(self, by: str, scope_id: int, stock: str) -> None:
         """Give an area another paper stock (SCP-010.b)."""
         area = self.scope(scope_id)
-        if area.parent_id is not None:
-            raise ActionRefused("only an area at the top has its own paper")
         try:
             stock = stocks.check_stock(stock)
         except stocks.StockRejected as exc:
@@ -207,49 +213,33 @@ class ScopeService:
     def rename_scope(self, by: str, scope_id: int, name: str) -> None:
         old = self.scope(scope_id)
         try:
-            name = tree.check_name(name, self.scopes(), except_id=scope_id)
-        except tree.ScopeRejected as exc:
+            name = names.check_name(name, self.scopes(), except_id=scope_id)
+        except names.ScopeRejected as exc:
             raise ActionRefused(str(exc)) from None
         if name == old.name:
             return
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.rename_scope(scope_id, name)
-            session.add_event(at, "scope", f"{by} renamed the scope {old.name} to {name}", name)
-
-    def move_scope(self, by: str, scope_id: int, parent_id: int | None) -> None:
-        old = self.scope(scope_id)
-        scopes = self.scopes()
-        try:
-            tree.check_move(scope_id, parent_id, tree.parents(scopes))
-        except tree.ScopeRejected as exc:
-            raise ActionRefused(str(exc)) from None
-        if parent_id == old.parent_id:
-            return
-        names = {s.id: s.name for s in scopes}
-        where = "to the top level" if parent_id is None else f"under {names[parent_id]}"
-        at = self._at(f"user:{by}")
-        with self._session() as session:
-            session.move_scope(scope_id, parent_id)
-            if parent_id is None and old.stock is None:
-                used = (s.stock for s in scopes if s.parent_id is None)
-                session.set_scope_stock(scope_id, stocks.next_stock(used))
-            session.add_event(at, "scope", f"{by} moved the scope {old.name} {where}", old.name)
+            session.add_event(at, "scope", f"{by} renamed the area {old.name} to {name}", name)
 
     def remove_scope(self, by: str, scope_id: int) -> None:
+        """Remove an empty area that is not the default (SCP-002)."""
         old = self.scope(scope_id)
-        children = sum(1 for s in self.scopes() if s.parent_id == scope_id)
+        if old.is_default:
+            raise ActionRefused(
+                f"{old.name} is the default area; make another area the default first"
+            )
         with self._session() as session:
             items = session.count_items(scope_id)
-        if children or items:
-            form = ("one" if children == 1 else "other", "one" if items == 1 else "other")
+        if items:
             raise ActionRefused(
-                NOT_EMPTY[form].format(name=old.name, children=children, items=items)
+                NOT_EMPTY["one" if items == 1 else "other"].format(name=old.name, items=items)
             )
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.remove_scope(scope_id)
-            session.add_event(at, "scope", f"{by} removed the scope {old.name}", old.name)
+            session.add_event(at, "scope", f"{by} removed the area {old.name}", old.name)
 
     # ── charter (SCP-003, SCP-008) ──────────────────────────────────────────
     def charter_versions(self, scope_id: int) -> list[CharterVersion]:
@@ -263,8 +253,8 @@ class ScopeService:
     def set_charter(self, by: str, scope_id: int, text: str, onboarding: bool = False) -> None:
         found = self.scope(scope_id)
         try:
-            text = tree.check_charter(text)
-        except tree.ScopeRejected as exc:
+            text = names.check_charter(text)
+        except names.ScopeRejected as exc:
             raise ActionRefused(str(exc)) from None
         if text == self.charter(scope_id):
             return
@@ -282,10 +272,8 @@ class ScopeService:
     def draft_charter(self, by: str, scope_id: int, answers: Mapping[str, str]) -> Draft:
         """Ask ``scope.draft_charter`` for a draft; nothing is stored (SCP-008, design D7)."""
         found = self.scope(scope_id)
-        parent = "" if found.parent_id is None else self.context(found.parent_id).text
         data = {
             "scope_name": found.name,
-            "parent_context": parent,
             "answers": {key: answers.get(key, "").strip() for key, _ in INTERVIEW},
         }
         try:
@@ -298,32 +286,24 @@ class ScopeService:
             return Draft(str(outcome.output.get("charter", "")).strip(), None)
         return Draft(None, outcome.reason)
 
-    # ── modules (SCP-004) ───────────────────────────────────────────────────
+    # ── modules (SCP-014) ───────────────────────────────────────────────────
     def enabled_modules(self, scope_id: int) -> EnabledModules:
-        scopes = self.scopes()
-        own = {s.id: s.own_modules for s in scopes}
         with self._session() as session:
-            return effective_modules(
-                tree.path(scope_id, tree.parents(scopes)), own, session.own_modules
-            )
+            return EnabledModules(tuple(session.own_modules(scope_id)))
 
-    def set_modules(self, by: str, scope_id: int, inherit: bool, names: list[str]) -> None:
+    def set_modules(self, by: str, scope_id: int, chosen_names: list[str]) -> None:
         found = self.scope(scope_id)
-        unknown = [n for n in names if n not in self.modules.modules]
+        unknown = [n for n in chosen_names if n not in self.modules.modules]
         if unknown:
             raise ActionRefused(f"there is no module {unknown[0]}")
-        chosen = None if inherit else sorted(set(names))
+        chosen = sorted(set(chosen_names))
         at = self._at(f"user:{by}")
-        what = (
-            "inherit its modules"
-            if chosen is None
-            else "enable " + (", ".join(chosen) or "no modules")
-        )
+        what = "enable " + (", ".join(chosen) or "no modules")
         with self._session() as session:
             session.set_modules(scope_id, chosen)
             session.add_event(at, "scope", f"{by} set {found.name} to {what}", found.name)
 
-    # ── redaction (RED-006) ─────────────────────────────────────────────────
+    # ── redaction (RED-008) ─────────────────────────────────────────────────
     def own_redactions(self, scope_id: int) -> dict[str, str]:
         with self._session() as session:
             return {w: p for (s, w), p in session.redactions().items() if s == scope_id}
@@ -339,15 +319,10 @@ class ScopeService:
         return found
 
     def scope_profile(self, workload: str, scope_id: int) -> Profile | None:
-        """The profile of the nearest scope up the tree that sets one (RED-006)."""
+        """The profile the area sets for ``workload``, if any (RED-008)."""
         with self._session() as session:
-            rows = session.redactions()
-            parent_of = tree.parents(session.list_scopes())
-        for current in reversed(tree.path(scope_id, parent_of)):
-            profile = rows.get((current, workload))
-            if profile is not None:
-                return Profile(profile)
-        return None
+            profile = session.redactions().get((scope_id, workload))
+        return None if profile is None else Profile(profile)
 
     def set_redaction(self, by: str, scope_id: int, workload: str, profile: str) -> None:
         found = self.scope(scope_id)
@@ -366,18 +341,18 @@ class ScopeService:
         if (chosen.value if chosen else None) == old:
             return
         at = self._at(f"user:{by}")
-        new = chosen.value if chosen else "the inherited profile"
+        new = chosen.value if chosen else "the declared profile"
         with self._session() as session:
             session.set_redaction(scope_id, workload, chosen.value if chosen else None, at)
             session.add_event(
                 at,
                 "redaction",
                 f"{by} set the redaction profile of {workload} in {found.name} from "
-                f"{old or 'the inherited profile'} to {new}",
+                f"{old or 'the declared profile'} to {new}",
                 found.name,
             )
 
-    # ── effective context (SCP-005, MEM-004) ────────────────────────────────
+    # ── effective context (SCP-015, MEM-004) ────────────────────────────────
     def context_scopes(
         self, session: SqliteSession, ids: list[int], workload: str | None = None
     ) -> list[ContextScope]:
@@ -415,9 +390,8 @@ class ScopeService:
     def context(
         self, scope_id: int, budget: int | None = None, workload: str | None = None
     ) -> EffectiveContext:
-        ids = self.path(scope_id)
         with self._session() as session:
-            scopes = self.context_scopes(session, ids, workload)
+            scopes = self.context_scopes(session, [scope_id], workload)
         return build(scopes, SCOPE_ASSIGN.context_tokens if budget is None else budget)
 
     def assign_context(self, scope_id: int, budget: int) -> str:
@@ -457,7 +431,7 @@ class ScopeService:
             return session.add_item(scope_id, kind, title, source, actor, self._at(actor))
 
     def move_item(self, by: str, item_id: int, scope_id: int) -> None:
-        """A user moves an item; correcting the assistant is an episode (SCP-006.b, MEM-006)."""
+        """A user moves an item; correcting the assistant is an episode (SCP-006.b, MEM-013)."""
         found = self.item(item_id)
         target = self.scope(scope_id)
         if found.scope_id == scope_id:
@@ -539,7 +513,7 @@ class ScopeService:
                 session.keep_input(call_id, SCOPE_ASSIGN.name, data, self.instance.clock())
         return Placement(target, review, waiting)
 
-    # ── facts and rules (MEM-001, MEM-002, MEM-004, MEM-006) ────────────────
+    # ── facts and rules (MEM-001, MEM-002, MEM-004, MEM-013) ────────────────
     def add_fact(
         self,
         by: str,
@@ -685,17 +659,13 @@ class ScopeService:
             found = {i: session.get_proposal(i) for i in proposal_ids}
         return {i: None if p is None else p.action_id for i, p in found.items()}
 
-    def subtree(self, scope_id: int) -> list[int]:
-        """A scope and its descendants."""
-        self.scope(scope_id)
-        return tree.descendants(scope_id, tree.parents(self.scopes()))
-
-    # ── the memory page (MEM-003, MEM-006, MEM-007) ─────────────────────────
-    def memory(self, scope_id: int, descendants: bool = False, page: int = 0) -> MemoryView:
-        self.scope(scope_id)
+    # ── the memory page (MEM-003, MEM-007, MEM-013) ─────────────────────────
+    def memory(self, scope_id: int | None, page: int = 0) -> MemoryView:
+        """One area's memory, or with ``None`` that of all areas, naming them (MEM-013.d)."""
         scopes = self.scopes()
-        parent_of = tree.parents(scopes)
-        ids = tree.descendants(scope_id, parent_of) if descendants else [scope_id]
+        if scope_id is not None:
+            self.scope(scope_id)
+        ids = [s.id for s in scopes] if scope_id is None else [scope_id]
         by_id = {s.id: s for s in scopes}
         with self._session() as session:
             every = session.facts(ids, include_sensitive=True)
@@ -885,8 +855,8 @@ class ScopeService:
         if found is None:
             raise ActionRefused("there is no such area")
         try:
-            text = tree.check_charter(str(call.inputs["text"]))
-        except tree.ScopeRejected as exc:
+            text = names.check_charter(str(call.inputs["text"]))
+        except names.ScopeRejected as exc:
             raise ActionRefused(str(exc)) from None
         versions = session.charters(call.scope_id)
         before = versions[0].text if versions else ""

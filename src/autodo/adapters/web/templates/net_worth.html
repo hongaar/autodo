@@ -23,7 +23,7 @@
 <div class="vstack">
 {{ ui.page_intro(t("net_worth.intro")) }}
 <form method="get" action="/net-worth" class="row items-end flex-wrap" data-net-worth-filter>
-  <label class="field-x"><span class="label-text">{{ t("net_worth.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, page.scope_id, t("net_worth.all_areas")) }}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("net_worth.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(areas, page.scope_id, t("net_worth.all_areas")) }}</select></label>
   <label class="field-x"><span class="label-text">{{ t("net_worth.on") }}</span><input name="on" type="date" class="input w-44" value="{{ page.day.isoformat() }}"></label>
   <button type="submit" class="btn">{{ ui.icon("search") }}{{ t("net_worth.show") }}</button>
 </form>
@@ -66,7 +66,7 @@
     <label class="field-x grow"><span class="label-text">{{ t("net_worth.name") }}</span><input name="name" class="input wide" maxlength="120" required placeholder="{{ t("net_worth.name_placeholder") }}"></label>
     <label class="field-x"><span class="label-text">{{ t("net_worth.kind") }}</span><select name="kind" class="select w-60" required>{% for k, label in kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
     <label class="field-x"><span class="label-text">{{ t("net_worth.currency") }}</span><input name="currency" class="input w-24" maxlength="3" value="EUR" required></label>
-    <label class="field-x"><span class="label-text">{{ t("net_worth.area") }}</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(tree, page.scope_id, t("net_worth.choose_area")) }}</select></label>
+    <label class="field-x"><span class="label-text">{{ t("net_worth.area") }}</span><select name="scope_id" class="select w-60" required>{{ ui.scope_options(areas, page.scope_id, t("net_worth.choose_area")) }}</select></label>
     <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("common.add") }}</button>
   </form>
 </div></section>

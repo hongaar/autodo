@@ -84,10 +84,10 @@
 {% if errors %}<div class="alert alert-error alert-soft form-errors" role="alert">{{ icon("circle-alert") }}<div><p class="m-0 font-semibold">{{ tn("ui.please_fix", errors|length) }}</p><ul class="m-0 list-disc space-y-1 pl-5">{% for _, e in errors.items() %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
 {%- endmacro %}
 
-{# A select of scopes in tree order. #}
-{% macro scope_options(tree, selected=None, blank=None) -%}
+{# A select of areas, by name. #}
+{% macro scope_options(areas, selected=None, blank=None) -%}
 {% if blank %}<option value="">{{ blank }}</option>{% endif %}
-{% for s, depth in tree %}<option value="{{ s.id }}"{% if selected is not none and selected|string == s.id|string %} selected{% endif %}>{{ "— " * depth }}{{ s.name }}</option>{% endfor %}
+{% for s in areas %}<option value="{{ s.id }}"{% if selected is not none and selected|string == s.id|string %} selected{% endif %}>{{ s.name }}</option>{% endfor %}
 {%- endmacro %}
 
 {# Breadcrumb trail for nested pages (UIX-002.c). pairs: [(label, href), ...] #}

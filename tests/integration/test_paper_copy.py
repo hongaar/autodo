@@ -11,6 +11,7 @@ import pytest
 
 from autodo.core.jobs import JobStatus
 from autodo.paper_copy import CONFIRM_UNENCRYPTED, JOB, CopyRefused
+from tests.fixtures.areas import area
 from tests.fixtures.cloud import FakeProton, drivers
 from tests.fixtures.fake_drive import FakeGoogle
 from tests.fixtures.followups import events
@@ -47,9 +48,8 @@ def c(tmp_path: Path) -> Iterator[C]:
     papers.mkdir()
     google, proton = FakeGoogle(), FakeProton(tmp_path / "proton")
     rig = make_rig(tmp_path / "state", cloud_drivers=drivers(google, proton), papers_dir=papers)
-    scopes = rig.instance.scopes
-    household = scopes.add_scope("alex", "Household", None).id
-    bv = scopes.add_scope("alex", "Example BV", None).id
+    household = area(rig.instance, "Household").id
+    bv = area(rig.instance, "Example BV").id
     made = Inboxed(rig, proton, google, household, bv)
     rig.model("local-a", made.answer)
     rig.add("local-a", "local")

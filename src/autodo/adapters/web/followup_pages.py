@@ -77,20 +77,16 @@ def routes(app: FastAPI, web: Web) -> None:
         request: Request,
         who: Annotated[Viewer, Depends(web.viewer)],
         scope: str = "",
-        descendants: str = "",
     ) -> Response:
         chosen = scope_filter(scope)
-        ids: list[int] | None = None
-        if chosen is not None:
-            ids = instance.scopes.subtree(chosen) if descendants == "1" else [chosen]
+        ids = None if chosen is None else [chosen]
         return web.render(
             request,
             "deadlines.html",
             viewer=who,
             rows=instance.deadlines.rows(ids),
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             scope=chosen,
-            descendants=descendants == "1",
         )
 
     # ── calendar (CAL-002, CAL-004) ─────────────────────────────────────────
@@ -130,7 +126,7 @@ def routes(app: FastAPI, web: Web) -> None:
             code,
             viewer=who,
             listing=listing,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             scope=scope,
             **values,
         )
@@ -294,7 +290,7 @@ def routes(app: FastAPI, web: Web) -> None:
             superseded_ids=found.superseded,
             keep=found.keep,
             names=names,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             scope=scope_id,
             folders=folders,
             folder=folder_id,

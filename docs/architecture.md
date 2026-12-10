@@ -80,8 +80,9 @@ folder, a bank API.
 - **Subjects ([ADR 0011](adr/0011-subjects.md)):** people, houses, cars and other things are items too, each in
   one scope. Items link to the subjects they are about, and facts on a subject (with optional well-known keys)
   give workloads targeted context, drive deadlines and feed redaction.
-- **Scopes ([ADR 0009](adr/0009-scopes-as-data.md)):** a user-defined tree. Charters and memory are inherited
-  down the tree, and no code branches on a scope's name.
+- **Scopes ([ADR 0009](adr/0009-scopes-as-data.md)):** areas, a user-defined flat list with one default area.
+  Each area has its own charter, memory and settings; nothing is inherited, and no code branches on a scope's
+  name.
 - **Assistant core ([ADR 0010](adr/0010-autonomy-and-action-log.md)):**
   - Modules and adapters register tools with effect classes.
   - Autonomy is set per scope and tool.

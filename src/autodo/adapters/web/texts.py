@@ -1003,10 +1003,9 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Welke onderdelen van autodo dit gebied gebruikt.",
     ),
     "help.modules.explain": (
-        "Features add things like mail, todos or documents. An area inside another one uses the "
-        "same features unless you set its own here.",
-        "Functies voegen dingen toe zoals mail, taken of documenten. Een gebied binnen een ander "
-        "gebied gebruikt dezelfde functies, tenzij je hier eigen functies instelt.",
+        "Features add things like mail, todos or documents. A new area has none switched on.",
+        "Functies voegen dingen toe zoals mail, taken of documenten. Een nieuw gebied heeft er "
+        "geen aan staan.",
     ),
     "help.redaction.label": ("Privacy filter", "Privacyfilter"),
     "help.redaction.hint": (
@@ -1092,8 +1091,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     "search.filters": ("Filters", "Filters"),
     "search.searched_all": ("Searched all areas.", "Gezocht in alle gebieden."),
     "search.searched_area": (
-        "Searched {area} and the areas inside it.",
-        "Gezocht in {area} en de gebieden daarbinnen.",
+        "Searched {area}.",
+        "Gezocht in {area}.",
     ),
     "search.about": ("about {name}", "over {name}"),
     "search.nothing": ("Nothing found for “{text}”.", "Niets gevonden voor “{text}”."),
@@ -1214,7 +1213,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "filters.on": ("on", "aan"),
     "filters.area": ("Area", "Gebied"),
     "filters.all_areas": ("All areas", "Alle gebieden"),
-    "filters.descendants": ("and the areas inside it", "en de gebieden daarbinnen"),
     "filters.action": ("Action", "Actie"),
     "filters.all": ("All", "Alle"),
     "filters.state": ("State", "Status"),
@@ -1266,10 +1264,9 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     "tuning.origin_default": ("default", "standaard"),
     "tuning.origin_here": ("set here", "hier ingesteld"),
-    "tuning.origin_from": ("from {name}", "van {name}"),
-    "tuning.use_inherited": (
-        "Use the inherited setting for {value}",
-        "De overgenomen instelling gebruiken voor {value}",
+    "tuning.use_default": (
+        "Use the default setting for {value}",
+        "De standaardinstelling gebruiken voor {value}",
     ),
     "tuning.saving_hint": (
         "Saving changes only what comes in from now on.",
@@ -1361,9 +1358,9 @@ TEXTS: dict[str, tuple[str, str]] = {
     "tuning.option.todos.clear": ("Only clear requests", "Alleen duidelijke verzoeken"),
     "tuning.option.todos.every": ("Every action mail", "Elke actiemail"),
     "tuning.option.todos.never": ("Never", "Nooit"),
-    "tuning.use_inherited_choice": (
-        "Use the inherited setting for {name}",
-        "De overgenomen instelling gebruiken voor {name}",
+    "tuning.use_default_choice": (
+        "Use the default setting for {name}",
+        "De standaardinstelling gebruiken voor {name}",
     ),
     "tuning.none": ("None", "Geen"),
     "tuning.none_needed": ("None needed", "Niet nodig"),
@@ -2009,11 +2006,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "admin.step_model_why": (
         "The assistant needs one before it can do anything.",
         "De assistent heeft er een nodig voordat hij iets kan doen.",
-    ),
-    "admin.step_area": ("Create an area", "Maak een gebied"),
-    "admin.step_area_why": (
-        "For example your household or your business.",
-        "Bijvoorbeeld je huishouden of je bedrijf.",
     ),
     "admin.step_cloud": ("Connect cloud storage", "Koppel cloudopslag"),
     "admin.step_cloud_why": (
@@ -2744,7 +2736,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "scope_overview.changed_here": ("{n} changed here.", "{n} hier gewijzigd."),
     "scope_overview.lately": ("What it did here lately", "Wat hij hier onlangs deed"),
     "scope_overview.all_of_it": ("All of it", "Alles"),
-    "scope_overview.areas_inside": ("Areas inside {name}", "Gebieden binnen {name}"),
     # ── subject.html ──
     "subject.aliases": ("Also known as", "Ook bekend als"),
     "subject.added": ("Added", "Toegevoegd"),
@@ -2785,32 +2776,17 @@ TEXTS: dict[str, tuple[str, str]] = {
     "scopes.title": ("Areas", "Gebieden"),
     "scopes.intro": (
         "Areas are the parts of your life autodo keeps apart: a business, a household, a person, a "
-        "project. Everything belongs to exactly one area, and an area inside another shares what "
-        "the assistant knows about it.",
+        "project. Everything belongs to exactly one area.",
         "Gebieden zijn de delen van je leven die autodo gescheiden houdt: een bedrijf, een "
-        "huishouden, een persoon, een project. Alles hoort bij precies één gebied, en een gebied "
-        "binnen een ander deelt wat de assistent daarover weet.",
+        "huishouden, een persoon, een project. Alles hoort bij precies één gebied.",
     ),
-    "scopes.empty_title": ("No areas yet", "Nog geen gebieden"),
-    "scopes.empty_text": (
-        "An area is a part of your life you want help with, for example your household or your "
-        "business; the assistant keeps each area's things separate.",
-        "Een gebied is een deel van je leven waarbij je hulp wilt, bijvoorbeeld je huishouden of "
-        "je bedrijf; de assistent houdt de zaken van elk gebied gescheiden.",
-    ),
-    "scopes.create_first": ("Create your first area", "Maak je eerste gebied"),
     "scopes.new_area": ("New area", "Nieuw gebied"),
     "scopes.name_hint": (
         "For example Household or Bakery.",
         "Bijvoorbeeld Huishouden of Bakkerij.",
     ),
-    "scopes.inside": ("Inside", "Binnen"),
-    "scopes.inside_hint": (
-        "Put it inside another area to share what the assistant knows about that one.",
-        "Zet het binnen een ander gebied om te delen wat de assistent daarover weet.",
-    ),
-    "scopes.top_level": ("Nowhere (top level)", "Nergens (bovenste niveau)"),
     "scopes.create": ("Create area", "Gebied maken"),
+    "scopes.default": ("Default", "Standaard"),
     # ── _links.html ──
     "links.remove_title": ("Remove this link?", "Deze koppeling verwijderen?"),
     "links.remove_body": (
@@ -2831,7 +2807,7 @@ TEXTS: dict[str, tuple[str, str]] = {
     "memory.title": ("What it knows about {name}", "Wat hij weet over {name}"),
     "memory.showing": ("Showing:", "Getoond:"),
     "memory.only": ("Show {name} only", "Alleen {name} tonen"),
-    "memory.also_inside": ("Also show the areas inside it", "Ook de gebieden erbinnen tonen"),
+    "memory.all_areas": ("Show all areas", "Alle gebieden tonen"),
     "memory.suggestion": ("suggestion {id}", "voorstel {id}"),
     "memory.text": ("Text", "Tekst"),
     "memory.pin": ("Pin", "Vastzetten"),
@@ -2927,16 +2903,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "Er zijn nog geen functies geïnstalleerd. Ze komen met latere updates, zoals mail en taken.",
     ),
     "scope.switched_on": ("Switched on:", "Aan:"),
-    "scope.set_here": ("set here", "hier ingesteld"),
-    "scope.same_as_lower": ("same as {name}", "zoals {name}"),
     "scope.features": ("Features", "Functies"),
-    "scope.inherit": ("Same as the area above", "Zoals het gebied erboven"),
-    "scope.inherit_desc": (
-        "Use whatever the area this one is in uses.",
-        "Gebruik wat het gebied gebruikt waar dit gebied in zit.",
-    ),
-    "scope.own": ("Choose here", "Hier kiezen"),
-    "scope.own_desc": ("Pick the features below.", "Kies hieronder de functies."),
     "scope.save_features": ("Save features", "Functies opslaan"),
     "scope.irreversible": (
         "Can't be undone, so it always asks first.",
@@ -2945,16 +2912,26 @@ TEXTS: dict[str, tuple[str, str]] = {
     "scope.now": ("Now:", "Nu:"),
     "scope.the_default": ("The default", "De standaard"),
     "scope.changed_here_chip": ("Changed here", "Hier gewijzigd"),
-    "scope.same_as": ("Same as {name}", "Zoals {name}"),
     "scope.use_default": ("Use the default again", "Weer de standaard gebruiken"),
     "scope.changed_here": ("{n} changed here", "{n} hier gewijzigd"),
     "scope.the_other": ("The other {n}", "De andere {n}"),
     "scope.advanced": ("Advanced", "Geavanceerd"),
-    "scope.advanced_note": ("privacy filter, name and place", "privacyfilter, naam en plaats"),
+    "scope.advanced_note": ("privacy filter, name and default", "privacyfilter, naam en standaard"),
     "scope.normally": ("Normally", "Normaal"),
     "scope.in_this_area": ("In this area", "In dit gebied"),
     "scope.same_as_task": ("Same as the AI task", "Zoals de AI-taak"),
-    "scope.name_and_place": ("Name and place", "Naam en plaats"),
+    "scope.name_and_place": ("Name and default", "Naam en standaard"),
+    "scope.is_default": (
+        "This is the default area: things made without an area go here. Make another area the "
+        "default to remove this one.",
+        "Dit is het standaardgebied: wat zonder gebied wordt gemaakt, komt hier. Maak een ander "
+        "gebied de standaard om dit gebied te verwijderen.",
+    ),
+    "scope.make_default": ("Make this the default area", "Maak dit het standaardgebied"),
+    "scope.make_default_hint": (
+        "Things made without an area will go here.",
+        "Wat zonder gebied wordt gemaakt, komt dan hier.",
+    ),
     "scope.rename": ("Rename", "Hernoemen"),
     "scope.remove_button": ("Remove this area", "Dit gebied verwijderen"),
     "scope.remove_title": ("Remove the area {name}?", "Het gebied {name} verwijderen?"),
@@ -2964,8 +2941,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     "scope.remove_ok": ("Remove area", "Gebied verwijderen"),
     "scope.remove_hint": (
-        "Only an area without areas or items inside can be removed.",
-        "Alleen een gebied zonder gebieden of items erin kan worden verwijderd.",
+        "Only an area without items can be removed.",
+        "Alleen een gebied zonder items kan worden verwijderd.",
     ),
     # ── scope_pages.py ──
     "scope_pages.remove_title": ("Remove the area {name}?", "Het gebied {name} verwijderen?"),
@@ -3375,8 +3352,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     "vat_return.complete": ("complete", "volledig"),
     "vat_return.csv": ("CSV", "CSV"),
     "vat_return.covers": (
-        "Covers {areas}. Invoices and receipts count in the period of their date.",
-        "Omvat {areas}. Facturen en bonnen tellen mee in de periode van hun datum.",
+        "Covers {area}. Invoices and receipts count in the period of their date.",
+        "Omvat {area}. Facturen en bonnen tellen mee in de periode van hun datum.",
     ),
     "vat_return.why": ("Why", "Waarom"),
     "vat_return.box_covers": ("{code} covers {label}.", "{code} omvat {label}."),
@@ -3720,7 +3697,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     ),
     "deadlines.area": ("Area", "Gebied"),
     "deadlines.all_areas": ("All areas", "Alle gebieden"),
-    "deadlines.descendants": ("With the areas inside it", "Met de gebieden erbinnen"),
     "deadlines.show": ("Show", "Tonen"),
     "deadlines.overdue": ("Overdue", "Te laat"),
     "deadlines.coming_up": ("Coming up", "Komt eraan"),
@@ -3948,10 +3924,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.tuning.no_example": ("there is no such example", "dat voorbeeld bestaat niet"),
     "msg.papers.no_field": ("there is no such field", "dat veld bestaat niet"),
     "msg.papers.no_file": ("there is no such file", "dat bestand bestaat niet"),
-    "msg.areas.top_only_paper": (
-        "only an area at the top has its own paper",
-        "alleen een gebied bovenaan heeft een eigen papiersoort",
-    ),
     "msg.tuning.no_items": (
         "{workload} has no items to tune with",
         "{workload} heeft geen items om mee af te stellen",
@@ -4088,10 +4060,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.chat.too_long": (
         "a message has at most {max} characters",
         "een bericht heeft hoogstens {max} tekens",
-    ),
-    "msg.chat.choose_scope": (
-        "choose an area for the conversation",
-        "kies een gebied voor het gesprek",
     ),
     "msg.chat.someone_else": (
         "this conversation belongs to someone else",
@@ -4373,7 +4341,7 @@ TEXTS: dict[str, tuple[str, str]] = {
         "enter a number of days from {low} to {high}",
         "vul een aantal dagen van {low} tot {high} in",
     ),
-    # ── refusals: core/scopes/tree.py ──
+    # ── refusals: core/scopes/names.py ──
     "msg.scopes.needs_name": ("an area needs a name", "een gebied heeft een naam nodig"),
     "msg.scopes.name_long": (
         "an area name has at most {max} characters",
@@ -4386,14 +4354,6 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.scopes.charter_long": (
         "a charter has at most {max} characters",
         "een beschrijving heeft hoogstens {max} tekens",
-    ),
-    "msg.scopes.no_parent": (
-        "there is no such parent area",
-        "dit bovenliggende gebied bestaat niet",
-    ),
-    "msg.scopes.move_under_self": (
-        "an area cannot move under itself or one of the areas inside it",
-        "een gebied kan niet onder zichzelf of een van zijn subgebieden worden geplaatst",
     ),
     # ── refusals: core/todos/rules.py ──
     "msg.todos.needs_title": ("a todo needs a title", "een taak heeft een titel nodig"),
@@ -4991,22 +4951,19 @@ TEXTS: dict[str, tuple[str, str]] = {
         "the folder {path} holds {documents} documents and {folders} folders",
         "de map {path} bevat nog {documents} documenten en {folders} mappen",
     ),
-    "msg.scopes.not_empty_one_one": (
-        "{name} has 1 area inside it and 1 item; move or remove them first",
-        "{name} heeft 1 subgebied en 1 item; verplaats of verwijder die eerst",
+    "msg.scopes.not_empty_one": (
+        "{name} has 1 item; move or remove it first",
+        "{name} heeft 1 item; verplaats of verwijder dat eerst",
     ),
-    "msg.scopes.not_empty_one_other": (
-        "{name} has 1 area inside it and {items} items; move or remove them first",
-        "{name} heeft 1 subgebied en {items} items; verplaats of verwijder die eerst",
+    "msg.scopes.not_empty_other": (
+        "{name} has {items} items; move or remove them first",
+        "{name} heeft {items} items; verplaats of verwijder die eerst",
     ),
-    "msg.scopes.not_empty_other_one": (
-        "{name} has {children} areas inside it and 1 item; move or remove them first",
-        "{name} heeft {children} subgebieden en 1 item; verplaats of verwijder die eerst",
+    "msg.scopes.is_default": (
+        "{name} is the default area; make another area the default first",
+        "{name} is het standaardgebied; maak eerst een ander gebied de standaard",
     ),
-    "msg.scopes.not_empty_other_other": (
-        "{name} has {children} areas inside it and {items} items; move or remove them first",
-        "{name} heeft {children} subgebieden en {items} items; verplaats of verwijder die eerst",
-    ),
+    "msg.scopes.no_area": ("there is no area yet", "er is nog geen gebied"),
     "msg.assistant.action_proposed": ("this action is proposed", "deze actie is een voorstel"),
     "msg.assistant.action_approved": ("this action is approved", "deze actie is al goedgekeurd"),
     "msg.assistant.action_applied": ("this action is applied", "deze actie is al uitgevoerd"),

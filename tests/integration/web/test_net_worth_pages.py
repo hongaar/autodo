@@ -119,17 +119,18 @@ def test_totals_in_two_currencies_on_the_page(p: Pages) -> None:
     assert texts(liabilities, "[data-line] [data-source-link]") == ["Example Mortgage"]
 
 
-@pytest.mark.spec("NW-005.a")
-def test_the_page_names_the_scopes_it_includes(p: Pages) -> None:
+@pytest.mark.spec("NW-010.a")
+def test_the_page_names_the_areas_it_includes(p: Pages) -> None:
     p.w.holding("Example Savings")
     p.w.holding("Example Kids Savings", scope=p.w.kids)
     p.w.holding("Example BV Car", scope=p.w.bv)
     page = p.get("2027-03-01", p.w.household)
-    assert text(one(page, "[data-included]")) == "Includes Household, Kids."
+    assert text(one(page, "[data-included]")) == "Includes Household."
     names = texts(page, "[data-section='assets'] [data-source-link]")
-    assert sorted(names) == ["Example Kids Savings", "Example Savings"]
+    assert names == ["Example Savings"]
     everything = p.get("2027-03-01")
     assert len(select(everything, "[data-section='assets'] [data-line]")) == 3
+    assert text(one(everything, "[data-included]")) == "Includes Example BV, Household, Kids."
     assert p.client.get("/net-worth?scope=9999").status_code == 404
 
 

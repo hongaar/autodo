@@ -119,7 +119,6 @@ class PaperCopyService:
         found: list[copy.Source] = []
         trees: dict[int, Tree] = {}
         for doc in archive.documents():
-            area = scopes.path(doc.scope_id)[0]
             tree = trees.get(doc.scope_id) or trees.setdefault(
                 doc.scope_id, archive.tree(doc.scope_id)
             )
@@ -131,7 +130,7 @@ class PaperCopyService:
             found.append(
                 copy.Source(
                     doc.item_id,
-                    names.get(area, "?"),
+                    names.get(doc.scope_id, "?"),
                     folders,
                     doc.title,
                     doc.filename,

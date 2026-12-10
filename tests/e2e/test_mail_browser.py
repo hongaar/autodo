@@ -36,7 +36,7 @@ def mail_live(tmp_path: Path) -> Iterator[tuple[str, Site, int]]:
     with running(ImapTestServer(context=cert.context)) as server:
         claimed = claim(tmp_path / "state", mail_source=ImapSource(cafile=cert.cafile(tmp_path)))
         first = claimed.instance
-        household = first.scopes.add_scope("alex", "Household", None).id
+        household = first.scopes.default_area().id
         first.mail.add_connection(
             "alex", "home-mail", "127.0.0.1", str(server.port), "starttls", USER, PASS,
             str(household), False,

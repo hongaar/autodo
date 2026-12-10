@@ -336,8 +336,8 @@ def sorting(tmp_path: Path) -> Iterator[Sorting]:
     rig.policy(SORT, "local_first", threshold="0.7")
     rig.policy(EXTRACT, "local_first", threshold="0.7")
     scopes = rig.instance.scopes
-    household = scopes.add_scope("alex", "Household", None).id
-    garden = scopes.add_scope("alex", "Garden", household).id
+    household = scopes.default_area().id
+    garden = scopes.add_scope("alex", "Garden").id
     made = Sorting(rig, household, garden)
     rig.model("local-a", made.answer)
     rig.add("local-a", "local")

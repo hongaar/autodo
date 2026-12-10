@@ -33,13 +33,13 @@
 {% endcall %}
 
 {% call card("may", t("assistant.may_title"), t("assistant.may_state")) %}
-  {% for s, _ in top %}{{ row("/areas/" ~ s.id ~ "/settings#autonomy", t("assistant.in_area", name=s.name)) }}{% endfor %}
+  {% for s in top %}{{ row("/areas/" ~ s.id ~ "/settings#autonomy", t("assistant.in_area", name=s.name)) }}{% endfor %}
   {{ row("/tools", t("tools.title"), t("assistant.kinds_meta", n=kinds)) }}
   {{ row("/settings/assistant", t("assistant_settings.title"), t("assistant.trust_meta")) }}
 {% endcall %}
 
 {% call card("knows", t("assistant.knows_title"), t("assistant.knows_state")) %}
-  {% for s, _ in top %}{{ row("/areas/" ~ s.id ~ "/memory", t("assistant.in_area", name=s.name)) }}{% endfor %}
+  {% for s in top %}{{ row("/areas/" ~ s.id ~ "/memory", t("assistant.in_area", name=s.name)) }}{% endfor %}
   {{ row("/keys", t("assistant.keys_row")) }}
 {% endcall %}
 

@@ -16,7 +16,7 @@ context: |
     Hard identifiers are always redacted before leaving the machine. Every outbound call is logged.
   - Ports & adapters: core never imports institution-, mail-, LLM-provider-, storage- or accounting-specific code.
   - Money is integer minor units + ISO 4217 currency. No floats.
-  - Scopes are user-defined data (a tree with descriptive text). No behaviour is tied to a scope's name.
+  - Scopes (areas) are user-defined data: a flat list with descriptive text and one default area. No behaviour is tied to a scope's name.
     Every item belongs to exactly one scope. Every action is attributed to a user and an instance.
   - Accountable autonomy: every assistant action is logged with its reason and can be undone where possible.
   - One writer at a time on shared storage; forks are shown, never merged automatically.

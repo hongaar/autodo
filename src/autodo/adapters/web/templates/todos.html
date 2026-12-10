@@ -9,7 +9,7 @@
   <form method="post" action="/todos" class="row items-end flex-wrap" data-todo-add>
     <label class="field-x grow"><span class="label-text">{{ t("todos.title_label") }}</span><input name="title" class="input wide" maxlength="200" required value="{{ f.get('title', '') }}"></label>
     <label class="field-x"><span class="label-text">{{ t("todos.due_optional") }}</span><input name="due" type="date" class="input w-44" value="{{ f.get('due', '') }}"></label>
-    <label class="field-x"><span class="label-text">{{ t("todos.area") }}</span><select name="scope_id" class="select w-60">{{ ui.scope_options(tree, (f.get('scope_id')|int if f.get('scope_id') else scope)) }}</select></label>
+    <label class="field-x"><span class="label-text">{{ t("todos.area") }}</span><select name="scope_id" class="select w-60">{{ ui.scope_options(areas, (f.get('scope_id')|int if f.get('scope_id') else scope)) }}</select></label>
     <input type="hidden" name="notes" value="{{ f.get('notes', '') }}">
     <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }}{{ t("common.add") }}</button>
     <details class="w-full" data-todo-more{% if f.get('lead_days') or f.get('repeat') %} open{% endif %}><summary class="hint">{{ t("todos.reminder_repeat") }}</summary>
@@ -21,7 +21,7 @@
 </div></section>
 <div class="row items-end flex-wrap">
 <form method="get" action="/todos" class="row items-end todo-filter">
-  <label class="field-x"><span class="label-text">{{ t("todos.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope, t("todos.all_areas")) }}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("todos.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(areas, scope, t("todos.all_areas")) }}</select></label>
   <button type="submit" class="btn">{{ ui.icon("search") }}{{ t("todos.show") }}</button>
 </form>
 <a class="btn btn-ghost" href="/deadlines{% if scope %}?scope={{ scope }}{% endif %}" data-deadlines-link>{{ ui.icon("history") }}{{ t("todos.deadlines") }}</a>

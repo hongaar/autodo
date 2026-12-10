@@ -231,14 +231,18 @@ def test_scopes_in_the_sidebar(site: Site, ids: Ids) -> None:
         nav = sidebar(client.get(path).text)
         subs = [(attr(a, "href"), attr(a, "data-scope")) for a in select(nav, "a[data-scope]")]
         assert sorted(subs) == sorted(
-            [(f"/areas/{ids.household}", "Household"), (f"/areas/{ids.example_bv}", "Example BV")]
+            [
+                (f"/areas/{ids.household}", "Household"),
+                (f"/areas/{ids.garden}", "Garden"),
+                (f"/areas/{ids.example_bv}", "Example BV"),
+            ]
         )
         headings = texts(nav, "h2")
         assert headings == ["Your things", "Areas"]
         order = [a.get("data-nav") or a.get("data-scope") for a in select(nav, "a")]
         assert order.index("scopes") < order.index("Household") < order.index("assistant")
         assert order.index("assistant") < order.index("settings")
-        assert "Garden" not in order and "conversations" not in order
+        assert "conversations" not in order
         assert "Conversations" not in texts(nav, "a")
 
 
@@ -486,22 +490,13 @@ def test_removing_asks_first_without_scripts(site: Site) -> None:
     assert [u.name for u in site.instance.users()] == ["alex"]
 
 
-# ── UIX-008 ─────────────────────────────────────────────────────────────────
-@pytest.mark.spec("UIX-008.a")
+# ── UIX-030 ─────────────────────────────────────────────────────────────────
+@pytest.mark.spec("UIX-030.a")
 def test_no_ai_model_yet(site: Site) -> None:
     page = site.logged_in().get("/connections").text
     empty = one(page, "[data-testid=empty-state]")
     assert "needs an AI model before it can do anything" in text(empty)
     assert text(one(page, "a[href='#add']")) == "Add your first AI model"
-
-
-@pytest.mark.spec("UIX-008.b")
-def test_no_scopes_yet(site: Site) -> None:
-    page = site.logged_in().get("/areas").text
-    empty = one(page, "[data-testid=empty-state]")
-    assert "for example your household or your business" in text(empty)
-    assert "for example your household or your business" in text(empty)
-    assert "Create your first area" in texts(page, "a")
 
 
 # ── UIX-009 ─────────────────────────────────────────────────────────────────

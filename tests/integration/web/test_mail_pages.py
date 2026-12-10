@@ -73,7 +73,7 @@ def mail_site(site: Site, cert: Tls, tmp_path: Path) -> Iterator[MailSite]:
     _use(site, ImapSource(cafile=cert.cafile(tmp_path)))
     with running(ImapTestServer(context=cert.context)) as server:
         client = site.logged_in()
-        household = site.instance.scopes.add_scope("alex", "Household", None).id
+        household = site.instance.scopes.default_area().id
         yield MailSite(site, client, server, cert, household)
 
 
@@ -221,7 +221,7 @@ def test_trusting_a_self_signed_certificate(site: Site, tmp_path: Path) -> None:
     _use(site, ImapSource())
     with running(ImapTestServer(context=cert.context)) as server:
         client = site.logged_in()
-        household = site.instance.scopes.add_scope("alex", "Household", None).id
+        household = site.instance.scopes.default_area().id
         ms = MailSite(site, client, server, cert, household)
         ms.add()
         cid = ms.connection_id()
@@ -241,7 +241,7 @@ def test_only_the_fingerprint_shown_can_be_trusted(site: Site) -> None:
     _use(site, ImapSource())
     with running(ImapTestServer(context=cert.context)) as server:
         client = site.logged_in()
-        household = site.instance.scopes.add_scope("alex", "Household", None).id
+        household = site.instance.scopes.default_area().id
         ms = MailSite(site, client, server, cert, household)
         ms.add()
         cid = ms.connection_id()
@@ -258,7 +258,7 @@ def test_no_plain_text_login(site: Site, cert: Tls, tmp_path: Path) -> None:
     server = ImapTestServer(context=cert.context, capabilities=("IMAP4rev1",))
     with running(server):
         client = site.logged_in()
-        household = site.instance.scopes.add_scope("alex", "Household", None).id
+        household = site.instance.scopes.default_area().id
         ms = MailSite(site, client, server, cert, household)
         ms.add()
         page = post(client, f"/mailboxes/{ms.connection_id()}/test").text
@@ -272,7 +272,7 @@ def test_a_certificate_that_validates_needs_no_trust_step(site: Site, tmp_path: 
     _use(site, ImapSource(cafile=cert.cafile(tmp_path), resolve=lambda _host: "127.0.0.1"))
     with running(ImapTestServer(context=cert.context, implicit_tls=True)) as server:
         client = site.logged_in()
-        household = site.instance.scopes.add_scope("alex", "Household", None).id
+        household = site.instance.scopes.default_area().id
         ms = MailSite(site, client, server, cert, household)
         ms.add(host="imap.example.com", security="tls")
         page = post(client, f"/mailboxes/{ms.connection_id()}/test").text
@@ -348,7 +348,7 @@ def test_the_source_is_recorded(mail_site: MailSite) -> None:
 
 @pytest.mark.spec("MIN-007.a")
 def test_listing_and_filtering(mail_site: MailSite) -> None:
-    business = mail_site.site.instance.scopes.add_scope("alex", "Example BV", None).id
+    business = mail_site.site.instance.scopes.add_scope("alex", "Example BV").id
     _import(mail_site, message("Groceries", message_id="<h1@example.com>"))
     mail_site.server.add_folder("Other")
     with running(ImapTestServer(context=mail_site.cert.context)) as work:

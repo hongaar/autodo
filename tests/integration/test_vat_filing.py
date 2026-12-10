@@ -36,7 +36,7 @@ def t(tmp_path: Path) -> Iterator[Triaged]:
     with triaged(tmp_path) as found:
         found.add(tidy=False)
         assert found.instance.assistant  # declares the modules (SCP-004)
-        found.instance.scopes.set_modules("alex", found.bv, False, ["vat"])
+        found.instance.scopes.set_modules("alex", found.bv, ["vat"])
         yield found
 
 

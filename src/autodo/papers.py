@@ -81,9 +81,8 @@ class PapersService:
         return {a.id: a.name for a in sorted(self.instance.scopes.areas(), key=lambda a: a.id)}
 
     def _top(self) -> dict[int, int]:
-        """Every scope → the area above it (or itself)."""
-        scopes = self.instance.scopes
-        return {s.id: scopes.path(s.id)[0] for s in scopes.scopes()}
+        """Every area's id, mapped to itself."""
+        return {s.id: s.id for s in self.instance.scopes.scopes()}
 
     def shelves(self, area: int | None) -> list[rules.Shelf]:
         """Each area in view with its tree and its papers, superseded ones left out (ARC-011.c)."""
