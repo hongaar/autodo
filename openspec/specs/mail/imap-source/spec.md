@@ -159,7 +159,7 @@ A sweep that cannot reach a connection, cannot log in, or meets a certificate th
 - **THEN** the run SHALL succeed and the briefing SHALL no longer list the connection
 
 ### Requirement: MIN-010 The mail module
-Mail SHALL declare itself as the module `mail` with a description (SCP-004), so a scope can enable it. The module SHALL declare the mailbox tools (MBX-002) and the workloads `mail.triage` (MTR-003) and `mail.extract_actions` (MTR-010).
+Mail SHALL declare itself as the module `mail` with a description (SCP-014), so a scope can enable it. The module SHALL declare the mailbox tools (MBX-002) and the workloads `mail.triage` (MTR-003) and `mail.extract_actions` (MTR-010).
 
 #### Scenario: MIN-010.a The module is listed
 - **WHEN** a user opens a scope's page

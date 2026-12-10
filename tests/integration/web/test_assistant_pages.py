@@ -1,7 +1,7 @@
 """The assistant's pages: tools, keys, autonomy, proposals, actions, subjects, chat, briefing.
 
-AUT-001.a, AUT-003.a/b/c, SBJ-002.a, ACT-003.a/b/c/d (pages), ACT-004.a, ACT-006.a (page),
-LNK-004.a, SBJ-007.a, MEM-006.e, BRF-001.a, CHT-002.a, CHT-004.a/b (stream), LLM-012.a (page),
+AUT-001.a, AUT-013.a/b, SBJ-002.a, ACT-003.a/b/c/d (pages), ACT-004.a, ACT-006.a (page),
+LNK-004.a, SBJ-007.a, MEM-013.e, BRF-001.a, CHT-002.a, CHT-004.a/b (stream), LLM-012.a (page),
 MSC-004.b, CHT-008.d, CHT-009.b, CHT-010.a, CHT-014.c.
 """
 
@@ -259,7 +259,7 @@ def test_filtering_the_log(site: Site) -> None:
     assert "Household" in text(one(page, "[data-action]"))
 
 
-# ── items and subjects (LNK-004, SBJ-007, MEM-006.e) ────────────────────────
+# ── items and subjects (LNK-004, SBJ-007, MEM-013.e) ────────────────────────
 @pytest.mark.spec("LNK-004.a")
 def test_both_directions_are_shown(site: Site) -> None:
     client = site.logged_in()

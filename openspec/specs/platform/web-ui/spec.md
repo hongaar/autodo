@@ -32,7 +32,7 @@ SHALL take keyboard focus first. Login, recovery and setup pages SHALL use a cen
   page content
 
 ### Requirement: UIX-002 Few, plain destinations
-The sidebar SHALL list, in order: Home, `Waiting for you`, a `Your things` group (one entry per module enabled in any scope, then `People and things`), an `Areas` group with the top-level scopes, then `Assistant` and `Settings`. Every other page SHALL be reached through the Assistant page (UIX-015) or Settings, which groups its pages under `You`, `People`, `Connections`, `Safety` and `This computer`. Other URLs SHALL keep working (UIX-019), and nested pages SHALL show a breadcrumb.
+The sidebar SHALL list, in order: Home, `Waiting for you`, a `Your things` group (one entry per module enabled in any scope, then `People and things`), an `Areas` group with every area, then `Assistant` and `Settings`. Every other page SHALL be reached through the Assistant page (UIX-015) or Settings, which groups its pages under `You`, `People`, `Connections`, `Safety` and `This computer`. Other URLs SHALL keep working (UIX-019), and nested pages SHALL show a breadcrumb.
 
 #### Scenario: UIX-002.a Every page within two clicks
 - **WHEN** a logged-in user starts on the home page
@@ -43,9 +43,9 @@ The sidebar SHALL list, in order: Home, `Waiting for you`, a `Your things` group
 - **THEN** the page SHALL show the five group headings `You`, `People`, `Connections`, `Safety` and `This computer`, and `Your account`, `Who can log in`, `AI models`, `Mailboxes`, `Cloud storage`, `Activity`, `Name and home network`, `Security certificate` and `System status` SHALL each open their page, and no other page SHALL be listed
 
 #### Scenario: UIX-002.c Scopes in the sidebar
-- **GIVEN** top-level scopes `Household` and `Example BV`, and `Garden` inside `Household`
+- **GIVEN** the areas `Household`, `Example BV` and `Garden`
 - **WHEN** a user opens any page
-- **THEN** the sidebar SHALL list `Household` and `Example BV` under `Areas`, each linking to its area page, SHALL NOT list `Garden`, and SHALL NOT have an entry `Conversations`
+- **THEN** the sidebar SHALL list all three under `Areas`, each linking to its area page, and SHALL NOT have an entry `Conversations`
 
 ### Requirement: UIX-003 Plain language, technical details on request
 Visible text SHALL use the plain-language terms of the UI glossary, where a scope is an *area*, a subject a *person or thing* and a module a *feature*. Internal identifiers (enum values, classes, levels, effects, ids, driver, workload and tool names, token counts) SHALL NOT be visible without expanding something, except on the recovery sheet and in fields users type. Every tool and AI task SHALL have a plain label and description in the glossary; internal values SHALL be in "Technical details".
@@ -135,19 +135,6 @@ removed and what that means, with the safe choice focused; this SHALL also work 
 - **THEN** a dialog SHALL name `sam`, say that `sam` will no longer be able to log in, and focus `Cancel`; only
   `Remove sam` in the dialog SHALL remove the user
 
-### Requirement: UIX-008 Empty states show the next step
-A list or page that has nothing to show yet SHALL say in one sentence what will appear there and why it matters, and SHALL offer the first step as a button when the user can take it on that page.
-
-#### Scenario: UIX-008.a No AI model yet
-- **GIVEN** an instance without model connections
-- **WHEN** a user opens the AI models page
-- **THEN** the page SHALL say that the assistant needs an AI model before it can do anything, and offer a button `Add your first AI model`
-
-#### Scenario: UIX-008.b No scopes yet
-- **GIVEN** an instance without scopes
-- **WHEN** a user opens the Areas page
-- **THEN** the page SHALL explain in one sentence what an area is, with an example, and offer a button `Create your first area`
-
 ### Requirement: UIX-009 Adding an AI model without knowing its address
 Adding a model connection SHALL start with a choice of provider presets, each with a name and a one-line
 description, plus `Another compatible service`. A preset SHALL fill in the base address and kind, so the user
@@ -233,15 +220,15 @@ Every page behind the login SHALL follow the design rules in both themes: text p
 - **THEN** the page SHALL contain no `table` element outside Technical details, while Activity, Sent to AI services and How well each model does MAY keep their tables
 
 ### Requirement: UIX-014 Getting started on Home
-Until an AI model, a scope and cloud storage exist, Home SHALL show a `Getting started` list as its first section, with one step each for those three and, when the mail module is installed, one for connecting a mailbox. Each step SHALL say whether it is done, in a word and an icon, and an open step SHALL link to the page where it is done. The list SHALL be computed from what exists and SHALL NOT store anything; it SHALL NOT replace or hide the warnings of `Needs attention`.
+Until an AI model and cloud storage exist, Home SHALL show a `Getting started` list as its first section, with one step each for those two and, when the mail module is installed, one for connecting a mailbox. Each step SHALL say whether it is done, in a word and an icon, and an open step SHALL link to the page where it is done. The list SHALL be computed from what exists and SHALL NOT store anything; it SHALL NOT replace or hide the warnings of `Needs attention`.
 
 #### Scenario: UIX-014.a A fresh instance
-- **GIVEN** a claimed instance with one model connection, no scope, no cloud storage and the mail module installed
+- **GIVEN** a claimed instance with one model connection, no cloud storage and the mail module installed
 - **WHEN** a user opens Home
-- **THEN** `Getting started` SHALL come first and show the AI model step as done and the area, cloud storage and mailbox steps as open, each linking to its page, and `Needs attention` SHALL still show the warning of STO-005.b
+- **THEN** `Getting started` SHALL come first and show the AI model step as done and the cloud storage and mailbox steps as open, each linking to its page, and `Needs attention` SHALL still show the warning of STO-005.b
 
 #### Scenario: UIX-014.b Gone once set up
-- **GIVEN** a model connection, a scope and connected cloud storage, and no mailbox
+- **GIVEN** a model connection and connected cloud storage, and no mailbox
 - **WHEN** a user opens Home
 - **THEN** Home SHALL NOT show `Getting started`
 
@@ -249,7 +236,7 @@ Until an AI model, a scope and cloud storage exist, Home SHALL show a `Getting s
 An `Assistant` page SHALL say in plain words, with a picture that also has a text equivalent, how the assistant works: it reads the user's things, asks first or acts within what each area allows, and can be undone. It SHALL then show, in this order, `What it did`, `Sent to AI services`, `What it may do`, `What it knows`, `Which AI it uses` and `Conversations`, each with one line on its current state where the data is already computed by the page it links to, and links to the pages of UIX-002.
 
 #### Scenario: UIX-015.a The logs come first
-- **GIVEN** the top-level scopes `Household` and `Example BV`
+- **GIVEN** the areas `Household` and `Example BV`
 - **WHEN** a user opens the Assistant page
 - **THEN** the first two sections SHALL link to What the assistant did and Sent to AI services, `What it may do` SHALL link to the settings of `Household` and of `Example BV`, to Every kind of action and to How it earns trust, `What it knows` SHALL link to What it knows of both areas and to Kinds of facts and links, `Which AI it uses` SHALL link to Privacy and cost, AI models and How well each model does, and `Conversations` SHALL come last
 
@@ -299,7 +286,7 @@ A page that shows the effect of a setting kept elsewhere SHALL link to that sett
 An area's pages SHALL be under `/areas`, the name users see for a scope. The former `/scopes` URLs SHALL NOT answer and SHALL NOT redirect, and no page SHALL link to them.
 
 #### Scenario: UIX-019.a From the sidebar to an area's settings
-- **GIVEN** a top-level scope `Household`
+- **GIVEN** the area `Household`
 - **WHEN** a user follows `Household` in the sidebar, then its Settings tab
 - **THEN** the browser SHALL show `/areas/<id>` and then `/areas/<id>/settings`, no page of the inventory SHALL link to a URL starting with `/scopes`, and `/scopes` and `/scopes/<id>` SHALL answer 404
 
@@ -317,3 +304,150 @@ Home SHALL NOT show Approve or Reject for a proposal whose effect cannot be undo
 - **GIVEN** a proposal of the `external_irreversible` test tool and a proposal of `example.tag`
 - **WHEN** a user opens Home
 - **THEN** the first proposal SHALL have no Approve or Reject but a `Review` link to its own page, which has Approve, and the second SHALL have Approve and Reject
+
+### Requirement: UIX-022 The new app is self-contained
+The new app SHALL be built into the image as static files: the runtime image SHALL contain no Node and start no
+second process. Its scripts, styles and the typefaces Fraunces and DM Mono SHALL be files served by the instance,
+with no inline script or style, so the content security policy of WEB-003 stays as it is.
+
+#### Scenario: UIX-022.a Nothing is loaded from elsewhere
+- **GIVEN** the new app switched on (API-001)
+- **WHEN** a browser logs in and opens Today, Mail, Papers, Money, Find and the kit's gallery
+- **THEN** every resource the browser requests SHALL be served by the instance, the fonts in use SHALL be
+  Fraunces and DM Mono, and the console SHALL report no content security policy violation
+
+#### Scenario: UIX-022.b No Node at runtime
+- **WHEN** the runtime image is built
+- **THEN** it SHALL hold the built app under the web adapter's files and SHALL hold no `node` executable
+
+### Requirement: UIX-023 Ink on coloured paper, in two themes
+The new app SHALL draw every colour from the tokens of the guidelines: `paper`, `sheet`, `ink`, `ink-deep`,
+`highlighter` and `stamp`, the five paper stocks, and a night shift in which paper is deep ink and text is pink.
+The theme SHALL follow the user's choice of UIX-006 and SHALL be set by the server in the entry page, so it
+never flashes in the other theme; `Match my device` SHALL follow the browser's colour-scheme preference.
+
+#### Scenario: UIX-023.a Night shift without a flash
+- **GIVEN** `alex` has chosen `Dark`
+- **WHEN** `alex` opens `/next/` in a browser whose device prefers light
+- **THEN** the entry page SHALL arrive with the night theme set on its root element, before any script runs
+
+#### Scenario: UIX-023.b Ink reads on every stock
+- **WHEN** the accessibility check runs on the kit's gallery on each of the five paper stocks, in the light
+  theme and in the night shift
+- **THEN** it SHALL report no colour-contrast violation
+
+#### Scenario: UIX-023.c Every screen passes the accessibility check
+- **WHEN** the accessibility check (axe-core, WCAG 2.1 AA) runs on every screen of the new app (Today with a
+  card opened, Mail, Papers and Money each with one thing opened, Find, the receipt, your menu, every Back
+  office section, the three views of Settings, logging in and setting up) in the light theme and in the night
+  shift, on a phone and on a wide screen
+- **THEN** it SHALL report no violation of impact `serious` or `critical`
+
+### Requirement: UIX-024 One kit, shown in a gallery
+Screens SHALL be built from one kit: sheet, card with an area edge, stamp, pill, the three buttons (yellow acts
+here and now, ink with an arrow opens something, underlined text is secondary), filter row, opened sheet, find
+field and the done line with Undo. A gallery at `/next/gallery`, behind the login, SHALL show every piece of
+the kit in every state it has, in both themes side by side.
+
+#### Scenario: UIX-024.a The gallery passes the accessibility check
+- **WHEN** the accessibility check (axe-core, WCAG 2.1 AA) runs on the gallery in the light theme and in the
+  night shift
+- **THEN** it SHALL report no violation of impact `serious` or `critical`
+
+#### Scenario: UIX-024.b Every piece works from the keyboard
+- **WHEN** a user tabs through the gallery
+- **THEN** every button, pill, filter, field and the opened sheet SHALL be reachable with a visible focus ring
+  and operable with Enter or Space, and the filter row SHALL move with the arrow keys
+
+### Requirement: UIX-025 Four places and Find
+The new app SHALL have four places, Today, Mail, Papers and Money, plus Find or ask: below 900px wide a bottom
+bar with four tabs and the find field under them, from 900px a rail on the left with the wordmark and the four
+places, and the find field on top of the page. The current place SHALL be marked as current for assistive
+technology. The app SHALL open on Today, and the wordmark SHALL lead there.
+
+#### Scenario: UIX-025.a On a phone
+- **WHEN** a logged-in user opens `/next/` at 390×844
+- **THEN** Today SHALL be shown with a bottom bar of four tabs, Today marked current, and a find field under them
+
+#### Scenario: UIX-025.b On a wide screen
+- **WHEN** a logged-in user opens `/next/mail` at 1280×800
+- **THEN** the rail SHALL show the wordmark, Today, Mail, Papers and Money with Mail marked current, and the
+  find field SHALL be on top of the page
+
+#### Scenario: UIX-025.c Moving between places keeps the app
+- **WHEN** the user presses Papers and then the wordmark
+- **THEN** the address SHALL become `/next/papers` and then `/next/` without a full page load
+
+### Requirement: UIX-026 The area switch
+From a second area on, one control SHALL show the area in view and offer All areas and the user's areas.
+Picking one SHALL set the page's paper to that area's stock (pink for All areas), narrow every list to it
+(API-005) and be remembered (API-006). In All areas, each card and row SHALL have its area's left edge, named
+for assistive technology. With one area there SHALL be no switch, and the paper is that area's stock.
+
+#### Scenario: UIX-026.a Picking Business
+- **WHEN** `alex` opens the area switch and picks `Business`
+- **THEN** the page's paper SHALL become the `sky` stock, the switch SHALL show `Business`, and the screen's
+  lists SHALL be requested with the area of `Business`
+
+#### Scenario: UIX-026.b Edges in All areas
+- **GIVEN** All areas is in view and a list holds one row of `Household` and one of `Business`
+- **WHEN** the list is shown
+- **THEN** the `Household` row SHALL have the strong `mint` edge and the `Business` row the strong `sky` edge,
+  each named for assistive technology
+
+#### Scenario: UIX-026.c Remembered
+- **WHEN** `alex` picks `Household` and reloads the page
+- **THEN** `Household` SHALL still be in view
+
+#### Scenario: UIX-026.d One area, no switch
+- **GIVEN** a user whose only area is `Household`
+- **WHEN** the user opens the app on a phone and on a wide screen
+- **THEN** there SHALL be no area switch, the paper SHALL be the `mint` stock, and no card SHALL have an area
+  edge
+
+### Requirement: UIX-027 Your menu
+The user's avatar (top right on a phone, the name at the bottom of the rail) SHALL open a menu with `Back
+office` and `Log out`. Nothing else in the new app SHALL lead to the Back office. Escape SHALL close the menu and
+return focus to the avatar.
+
+#### Scenario: UIX-027.a The menu
+- **WHEN** a logged-in user opens their menu
+- **THEN** it SHALL hold exactly `Back office` and `Log out`, and `Back office` SHALL open `/next/office`
+
+#### Scenario: UIX-027.b Log out
+- **WHEN** the user presses `Log out`
+- **THEN** the session SHALL end and the browser SHALL be on the login page; a later request to `/api/shell`
+  with the old cookie SHALL answer `401`
+
+### Requirement: UIX-028 Opened things
+An opened item SHALL take the whole screen on a phone, with `‹ Back` on top, and SHALL be a floating sheet on the
+right on a wide screen, with its own scroll, while the row it belongs to gets an ink outline. Escape and
+`‹ Back` SHALL close it and return focus to the row it came from. The item's address SHALL be in the URL, so
+the browser's back button closes it.
+
+#### Scenario: UIX-028.a Phone and wide
+- **WHEN** a row in the gallery's list is opened at 390×844 and at 1280×800
+- **THEN** at 390 it SHALL fill the screen with `‹ Back`, and at 1280 it SHALL be a sheet on the right with the
+  row outlined
+
+#### Scenario: UIX-028.b Closing returns focus
+- **WHEN** an opened item is closed with Escape, and another with the browser's back button
+- **THEN** each SHALL close and focus SHALL be on the row it was opened from
+
+### Requirement: UIX-029 Motion is short and can be switched off
+Motion in the new app SHALL last 0.25 to 0.45 seconds (a card leaving with its stamp about one second) and
+never loop. With the device's reduced-motion preference set, nothing SHALL animate and every change SHALL be
+instant.
+
+#### Scenario: UIX-029.a Reduced motion
+- **GIVEN** a browser that emulates `prefers-reduced-motion: reduce`
+- **WHEN** the user opens and closes an item and picks an area
+- **THEN** no element SHALL have a running animation or transition
+
+### Requirement: UIX-030 Empty states show the next step
+A list or page that has nothing to show yet SHALL say in one sentence what will appear there and why it matters, and SHALL offer the first step as a button when the user can take it on that page.
+
+#### Scenario: UIX-030.a No AI model yet
+- **GIVEN** an instance without model connections
+- **WHEN** a user opens the AI models page
+- **THEN** the page SHALL say that the assistant needs an AI model before it can do anything, and offer a button `Add your first AI model`

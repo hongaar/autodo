@@ -1,6 +1,6 @@
 """Creating a scope, drafting its charter in the interview and adding a fact, in a real browser.
 
-SCP-001.a, SCP-008.a.
+SCP-013.a, SCP-008.a.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def scopes_live(tmp_path: Path) -> Iterator[tuple[str, Site, FakeFactory]]:
         instance.close()
 
 
-@pytest.mark.spec("SCP-001.a", "SCP-008.a")
+@pytest.mark.spec("SCP-013.a", "SCP-008.a")
 def test_create_a_scope_draft_its_charter_and_add_a_fact(
     scopes_live: tuple[str, Site, FakeFactory], context: BrowserContext
 ) -> None:

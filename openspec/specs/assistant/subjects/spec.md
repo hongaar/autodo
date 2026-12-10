@@ -92,7 +92,7 @@ A subjects page SHALL list subjects by kind and scope, with who created them and
 - **THEN** it SHALL show the kind, scope, fact, the incoming `owns` link from `Jan Jansen` and the document under `about`
 
 ### Requirement: SBJ-008 Context of an item includes its subjects
-When a workload is called for an item, the context SHALL be the effective context of the item's scope (SCP-005), followed by, for each subject the item is about, its name, kind and non-sensitive facts, and the names and kinds of the subjects one link away with the link type. It SHALL fit the workload's context size: the names one link away SHALL be left out first, then subject facts, the lowest-confidence and then oldest first. Charters and pinned items SHALL always stay.
+When a workload is called for an item, the context SHALL be the effective context of the item's scope (SCP-015), followed by, for each subject the item is about, its name, kind and non-sensitive facts, and the names and kinds of the subjects one link away with the link type. It SHALL fit the workload's context size: the names one link away SHALL be left out first, then subject facts, the lowest-confidence and then oldest first. Charters and pinned items SHALL always stay.
 
 #### Scenario: SBJ-008.a Subjects in context
 - **GIVEN** a document in `Household` about `Family car`, which `Jan Jansen` `owns`, and `Family car` with the fact `example.expiry` `2027-03-01`

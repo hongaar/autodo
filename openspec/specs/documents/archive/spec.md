@@ -206,3 +206,98 @@ For an invoice or receipt, `document.extract_fields` SHALL also return its direc
 - **GIVEN** fake models that answer an invoice of `1210` `JPY` with one line `10%` `domestic`, net `1100` and VAT `110`, and an invoice of `121.00` `EUR` with one line `21%` `domestic`, net `100.00` and VAT `21.005`
 - **WHEN** a PDF is filed for each
 - **THEN** the first extraction SHALL hold net `1100` and VAT `110`, and the second SHALL hold no VAT lines but a reason naming the VAT amount
+
+### Requirement: ARC-017 Folders across areas
+The Papers API SHALL return the top-level folders (ARC-006) of the areas in view as tiles with the number of papers in them and below them, for the year chosen. With more than one area in view, folders with the same name at the same place in different areas SHALL be one tile, with the counts added up. A folder SHALL return its subfolders the same way, and the name of its parent.
+
+#### Scenario: ARC-017.a Bills in two areas are one tile
+- **GIVEN** the folder `Bills` with 3 papers of 2026 in `Household` and the folder `bills` with 2 papers of 2026 in `Business`
+- **WHEN** the Papers API lists the folders for all areas and 2026
+- **THEN** there SHALL be one tile `Bills` with the count 5
+
+#### Scenario: ARC-017.b A subfolder knows its parent
+- **GIVEN** the folder `Bills` with the subfolder `Energy`
+- **WHEN** the Papers API returns `Energy`
+- **THEN** it SHALL name `Bills` as its parent
+
+### Requirement: ARC-018 The year switch
+A paper's year SHALL be the year of its date, or of the day it was filed when it has none. The Papers API SHALL take a year: the current one, the one before, `older` for every year before that, or none for all years. Without a year it SHALL count and list all years. The screen SHALL start at the current year, and pressing the chosen year again SHALL show all years.
+
+#### Scenario: ARC-018.a Older
+- **GIVEN** today is `2026-12-09` and papers dated `2026-03-01`, `2025-06-20` and `2023-01-10`, and one without a date filed on `2026-12-08`
+- **WHEN** the Papers API lists `2026`, `2025` and `older`
+- **THEN** `2026` SHALL hold the first and the undated one, `2025` the second, and `older` the third
+
+### Requirement: ARC-019 Just in
+The Papers API SHALL return the papers filed in the last 7 days in the areas in view, newest first, at most 5, each with its title, its folder, its area and one fact (amount, or the date it is about).
+
+#### Scenario: ARC-019.a The newest papers
+- **GIVEN** today is `2026-12-09` and 7 papers filed since `2026-12-03`, and one filed on `2026-11-20`
+- **WHEN** the Papers API returns Just in
+- **THEN** it SHALL list the 5 newest of the 7, newest first, and not the one of `2026-11-20`
+
+### Requirement: ARC-020 Adding a paper
+A user SHALL be able to add a file on Papers. It SHALL go into the file inbox as an upload (INB-001) in the area in view, or in all areas the default area, and be filed as every inbox file is. The API SHALL report its state, `reading` and then `filed` with its folder, or `duplicate` naming the earlier paper, or `failed` with an error code.
+
+#### Scenario: ARC-020.a Reading, then filed
+- **GIVEN** a fake model that reads a synthetic PDF as a bill from `Eneco` for folder `Bills/Energy`
+- **WHEN** `alex` adds it on Papers with `Household` in view
+- **THEN** its state SHALL first be `reading`, and then `filed` in `Household`, `Bills/Energy`
+
+#### Scenario: ARC-020.b The same file twice
+- **GIVEN** the paper of ARC-020.a
+- **WHEN** `alex` adds the same file again
+- **THEN** its state SHALL be `duplicate`, naming the first paper, and nothing SHALL be filed again
+
+### Requirement: ARC-021 A paper, opened
+The Papers API SHALL return for one paper: its file to show in the browser, what was read in it (type, who, amount, dates) with which of those a user corrected, the items it is linked to (the mail it came from, the payments that pay it, REC-001), and where it was put and why: area, folder and the reason of the filing action. Correcting a field SHALL work as on the document's page (ARC-005).
+
+#### Scenario: ARC-021.a Opened and corrected
+- **GIVEN** the paper `Eneco, bill for November` read as `€ 142,10`, filed from a mail and paid by one transaction
+- **WHEN** `alex` opens it and corrects the amount to `€ 124,10`
+- **THEN** the answer SHALL have held the amount, the mail, the payment, the folder and the reason, and after the correction the amount SHALL be `€ 124,10`, marked corrected, with an episode `corrected`
+
+### Requirement: ARC-022 The Papers screen
+The new frontend SHALL have a Papers place: `Add a paper` with its result right under it, the folders as tiles with counts, the year switch, and Just in. A folder SHALL show its subfolders as outlined tiles, its papers, the year switch, and a way back that names its parent. Its find field SHALL search in papers (SRH-014).
+
+#### Scenario: ARC-022.a Into a folder and back
+- **GIVEN** the synthetic world
+- **WHEN** a user opens Papers, presses the tile `Bills`, then `Energy`, opens a paper, closes it and goes back
+- **THEN** `Energy` SHALL show its papers and a way back named `Bills`, the paper SHALL open in place, and going back SHALL show `Bills` with its subfolders
+
+### Requirement: ARC-014 A readable copy of the papers
+When `papers.copy_to` is `drive` or `this_computer`, the instance holding the write lease SHALL keep a copy of every document there as its original file, at `<area>/<folder path>/<document name>.<extension>`, and SHALL update it when a document is filed, moved, renamed or removed, at the next `sync` run for `drive` and within one minute for `this_computer`.
+
+#### Scenario: ARC-014.a Papers appear in the folder
+- **GIVEN** `papers.copy_to` set to `this_computer` with a temporary folder mounted at `/papers`, and the synthetic PDF `Eneco November.pdf` filed in `Household` under `Bills / Energy`
+- **WHEN** a minute has passed
+- **THEN** `/papers/Household/Bills/Energy/Eneco November.pdf` SHALL exist with the same bytes as the original
+
+#### Scenario: ARC-014.b The copy follows the archive
+- **WHEN** a user moves that document to `Contracts` and later removes it from autodo
+- **THEN** the copy SHALL first be at `/papers/Household/Contracts/Eneco November.pdf` and not at its old place, and after the removal SHALL be gone
+
+#### Scenario: ARC-014.c Off by default
+- **GIVEN** a new instance with filed documents and a folder mounted at `/papers`
+- **WHEN** a day of jobs has run
+- **THEN** nothing SHALL have been written to `/papers` or to an `autodo papers` folder in cloud storage
+
+### Requirement: ARC-015 The copy is one-way
+The instance SHALL never read a file from the copy, and SHALL never change or remove a file it did not write there. A file it wrote that was changed or removed outside autodo SHALL be written again at the next update.
+
+#### Scenario: ARC-015.a The person's own files are left alone
+- **GIVEN** a copy in `/papers` and a file `notes.txt` that a test put in `/papers/Household`
+- **WHEN** a test overwrites the copy of `Eneco November.pdf` with other bytes and the next update runs
+- **THEN** `notes.txt` SHALL be unchanged and not imported, and the copy SHALL hold the original bytes again
+
+### Requirement: ARC-016 Choosing the place says what it means
+Setting `papers.copy_to` to a place SHALL first say that the copy there is not encrypted and that the encrypted backup stays the only backup, and SHALL be audited. Setting it to `nowhere` SHALL ask whether to leave the copies or remove the files autodo wrote.
+
+#### Scenario: ARC-016.a Picking a place
+- **WHEN** a user sets `papers.copy_to` to `drive` through `PUT /api/settings/papers.copy_to` without confirming, then with confirming
+- **THEN** the first SHALL be refused with the code `confirm_unencrypted` and change nothing, and the second SHALL set it and record it in the audit log
+
+#### Scenario: ARC-016.b Turning it off
+- **GIVEN** a copy in `/papers` that autodo wrote, and `notes.txt` put there by a test
+- **WHEN** a user sets `papers.copy_to` to `nowhere` and chooses to remove the copies
+- **THEN** every file autodo wrote SHALL be gone, `notes.txt` SHALL remain, and the audit log SHALL record the change

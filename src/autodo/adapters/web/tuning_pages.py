@@ -208,7 +208,7 @@ def routes(app: FastAPI, web: Web) -> None:
         return found
 
     def picked(form: Any, tunable: tu.Tunable) -> dict[str, str]:
-        """The choices' options on the page (TUN-014)."""
+        """The choices' options on the page (TUN-018)."""
         found: dict[str, str] = {}
         for c in tunable.choices:
             value = str(form.get(f"choice.{c.key}", ""))

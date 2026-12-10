@@ -176,7 +176,7 @@ class Options:
     modules: tuple[Module, ...] = ()
     """Modules to declare at start besides the built-in ones; tests add synthetic ones."""
     builtin_modules: bool = True
-    """Declare the built-in modules (``mail``); SCP-004.c turns them off to see none."""
+    """Declare the built-in modules (``mail``); SCP-014.b turns them off to see none."""
     mail_source: MailSource | None = None
     """Reads mail servers; ``None`` means IMAP with the system's CAs (mail-source)."""
     text_extractor: TextExtractor | None = None

@@ -133,7 +133,7 @@ class KindRow:
     stepped_down: bool
     offered: bool
     overrides: tuple[tuple[int, Level], ...]
-    """The areas with their own level for this kind (AUT-003, design D2)."""
+    """The areas with their own level for this kind (AUT-013, design D2)."""
 
 
 @dataclass(frozen=True, slots=True)

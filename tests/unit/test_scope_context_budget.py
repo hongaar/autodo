@@ -1,4 +1,4 @@
-"""The effective context never exceeds its budget unless the mandatory part does (SCP-005)."""
+"""The effective context never exceeds its budget unless the mandatory part does (SCP-015)."""
 
 from __future__ import annotations
 

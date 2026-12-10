@@ -1,6 +1,6 @@
 """The net worth pages (finance/net-worth): the overview, a holding, the forms, the trace.
 
-NW-001.a, NW-002.b, NW-004.a, NW-005.a, NW-006.a, NW-008.a/b. Every value is synthetic.
+NW-001.a, NW-002.b, NW-004.a, NW-010.a, NW-006.a, NW-008.a/b. Every value is synthetic.
 """
 
 from __future__ import annotations

@@ -137,7 +137,7 @@ A call to a priced model SHALL record its cost: tokens times their price per mil
 - **THEN** the cloud model SHALL receive nothing and the result SHALL be the local answer marked `low confidence`; under `cloud_only` the call SHALL wait with the reason `budget reached`
 
 ### Requirement: LLM-009 Egress log
-Every request sent to a model that is not `local` SHALL be logged, whatever its outcome, with: time, actor, instance, connection and host, model id, workload, names of the input fields sent, SHA-256 of the request body sent, tokens, cost, duration, outcome, and whether entities were redacted. No input or output text SHALL be stored. An egress log page SHALL list the entries newest first, with filters by workload and by connection.
+Every request sent to a model that is not `local` SHALL be logged, whatever its outcome, with: time, actor, instance, connection and host, model id, workload, names of the input fields sent, SHA-256 of the request body sent, tokens, cost, duration, outcome, whether entities were redacted, and how many values were replaced by placeholders before sending. No input or output text SHALL be stored. An egress log page SHALL list the entries newest first, with filters by workload and by connection.
 
 #### Scenario: LLM-009.a A cloud call is logged
 - **WHEN** a workload sends the input fields `subject` and `body` to `cloud-small` and gets an answer
@@ -151,6 +151,11 @@ Every request sent to a model that is not `local` SHALL be logged, whatever its 
 #### Scenario: LLM-009.c Local calls are not egress
 - **WHEN** a workload is answered by a `local` model only
 - **THEN** the egress log SHALL have no entry for it, while its measurements SHALL still be recorded (MSC-001)
+
+#### Scenario: LLM-009.d The count of masked values
+- **GIVEN** an input holding two different IBANs
+- **WHEN** a workload sends it to a cloud model
+- **THEN** the egress log entry SHALL record 2 masked values, and neither IBAN
 
 ### Requirement: LLM-010 Provider adapters
 The `openai_compatible` and `anthropic` provider kinds SHALL ask the model for output matching the workload's output schema, and SHALL report the answer, the tokens, the duration and whether the answer hit the output limit. A successful HTTP answer without model output SHALL be a provider error. Both, and the LLM-011 doubles, SHALL pass one contract suite that also checks an unreachable server, a refused host (CON-002), a non-JSON answer and an answer without output.
@@ -320,7 +325,7 @@ A workload MAY be declared as an embedding workload, whose input is a list of at
 - **THEN** the second model SHALL return three vectors of one length, and the call SHALL record the first as `unreachable`
 
 ### Requirement: LLM-019 Embedding calls are private like any other
-An embedding call to a model that is not `local` SHALL have its texts redacted as any workload's input is (RED-001 to RED-006), SHALL be logged in the egress log (LLM-009) with the input field `texts`, and SHALL count its input tokens towards costs and budgets (LLM-008). The `openai_compatible` kind SHALL send embedding calls to the `/embeddings` path of the base URL and report the vectors, tokens and duration; an answer with more or fewer vectors than texts SHALL be a provider error.
+An embedding call to a model that is not `local` SHALL have its texts redacted as any workload's input is (RED-001 to RED-008), SHALL be logged in the egress log (LLM-009) with the input field `texts`, and SHALL count its input tokens towards costs and budgets (LLM-008). The `openai_compatible` kind SHALL send embedding calls to the `/embeddings` path of the base URL and report the vectors, tokens and duration; an answer with more or fewer vectors than texts SHALL be a provider error.
 
 #### Scenario: LLM-019.a A cloud embedding call
 - **GIVEN** `index.embed` set to `cloud_only` and a cloud embedding model on a local test server speaking the OpenAI embeddings API, priced at `0.02` per million input tokens

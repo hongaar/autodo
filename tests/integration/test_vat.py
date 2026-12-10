@@ -1,6 +1,6 @@
 """VAT returns from filed invoices and the ledger (accounting/vat-reporting).
 
-VAT-001.a/b, VAT-002.a, VAT-003.a, VAT-004.a/b, VAT-007.a/b, VAT-008.a/b, VAT-011.a, VAT-012.a,
+VAT-019.a, VAT-002.a, VAT-003.a, VAT-004.a/b, VAT-007.a/b, VAT-008.a/b, VAT-011.a, VAT-012.a,
 VAT-016.a, VAT-017.a, VAT-018.a. Every value is synthetic.
 """
 

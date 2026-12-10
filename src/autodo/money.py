@@ -134,7 +134,7 @@ class MoneyView:
         return [s.id for s in self.instance.scopes.scopes()]
 
     def _filers(self, scope_ids: Sequence[int] | None) -> list[Filer]:
-        """The scopes that file a VAT return, in view (VAT-001)."""
+        """The scopes that file a VAT return, in view (VAT-019)."""
         ids = set(self._ids(scope_ids))
         return [f for f in self.instance.vat.filers() if f.scope.id in ids]
 

@@ -138,6 +138,6 @@ class Vat:
 def vat_instance(tmp_path: Path) -> Iterator[Vat]:
     with reconciled(tmp_path) as rec:
         found = Vat(rec)
-        assert found.instance.assistant  # declares the modules (SCP-004)
+        assert found.instance.assistant  # declares the modules (SCP-014)
         found.enable(rec.bv)
         yield found

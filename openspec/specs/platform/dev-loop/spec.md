@@ -57,3 +57,19 @@ When `AUTODO_DEV_RELOAD` is `1`, `autodo run` SHALL serve with automatic reload 
 #### Scenario: DEV-005.a Narrowed screenshots
 - **WHEN** `scripts/ui shots home --dark --phone` runs
 - **THEN** it SHALL write only the Home screenshot in the dark scheme at phone size, and print its path
+
+### Requirement: DEV-006 One synthetic world
+The repository SHALL hold one synthetic world: the prototype's people, areas (`Household` and a second one, so
+the area switch shows), mail, papers, payments and cards, with fake names, `example.com` addresses and `FAKE`
+IBANs made at runtime. It SHALL be the frontend's mock answers and a dev seed: `python -m tools.world seed`
+SHALL fill a fresh dev instance and refuse the instance `autodo` and any instance that holds data.
+
+#### Scenario: DEV-006.a Seeding a throwaway instance
+- **GIVEN** a fresh instance named `autodo-test`
+- **WHEN** the seed runs against it
+- **THEN** the instance SHALL have the user `alex` with the name `Alex` and the areas `Household` (`mint`) and
+  `Business` (`sky`), and running the seed a second time SHALL refuse with a message and change nothing
+
+#### Scenario: DEV-006.b The real instance is refused
+- **WHEN** the seed is started against the instance `autodo`
+- **THEN** it SHALL refuse before opening any storage and exit with a non-zero code

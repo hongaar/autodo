@@ -1,7 +1,7 @@
 """A scope's effective context and its budget (SCP-015, MEM-004, design D3).
 
 The text names each scope by id and name as a heading and nowhere else, so two scopes with the
-same charter and memory get the same context apart from those (SCP-001.d, P11).
+same charter and memory get the same context apart from those (SCP-013.c, P11).
 """
 
 from __future__ import annotations

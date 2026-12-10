@@ -118,7 +118,7 @@ PROBE = Workload(
 
 
 ScopeProfile = Callable[[str, int], Profile | None]
-"""The redaction profile a scope sets for a workload, or ``None`` (RED-006)."""
+"""The redaction profile a scope sets for a workload, or ``None`` (RED-008)."""
 
 
 def _check(answer: ModelAnswer, schema: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
@@ -263,7 +263,7 @@ class _Call:
     actor: str
     known: tuple[KnownValue, ...] = ()
     profile: Profile | None = None
-    """The profile for this call when a scope overrides the declared one (RED-006)."""
+    """The profile for this call when a scope overrides the declared one (RED-008)."""
     call_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     redactor: Redactor | None = None
     entities_redacted: bool | None = None
@@ -388,7 +388,7 @@ class Gateway:
         escalation (LLM-013; eval runs, a model chosen in chat). ``progress`` is told each model
         just before it is tried (LLM-014), and ``redacting`` the local model that hides names
         first. ``known`` lists values to redact for the cloud.
-        ``scope`` names the scope the call is made for, whose redaction profile applies (RED-006).
+        ``scope`` names the scope the call is made for, whose redaction profile applies (RED-008).
         ``language`` overrides the instance language (an eval case's own language, LNG-004).
         """
         workload = self.registry.get(workload_name)
