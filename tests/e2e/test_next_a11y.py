@@ -51,6 +51,11 @@ SCREENS: list[tuple[str, Callable[[Page], None] | None]] = [
 ]
 
 
+def settled(page: Page) -> None:
+    """Wait until no animation runs: a sheet or menu still fading in has no colours for axe yet."""
+    page.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
+
+
 def scan(page: Page, url: str) -> list[str]:
     problems: list[str] = []
     for at, then in SCREENS:
@@ -59,6 +64,7 @@ def scan(page: Page, url: str) -> list[str]:
         if then is not None:
             then(page)
             page.wait_for_load_state("networkidle")
+        settled(page)
         name = at + (f" ({getattr(then, '__name__', 'opened')})" if then else "")
         problems += [f"{name}: {p}" for p in serious(page)]
     return problems
