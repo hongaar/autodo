@@ -88,7 +88,7 @@ def test_the_panel_in_a_browser(
 ) -> None:
     url, site, fakes = assistant_live
     page = log_in(context, url)
-    household = site.instance.scopes.add_scope("alex", "Household", None)
+    household = site.instance.scopes.default_area()
     letter = site.instance.scopes.add_item(
         "user:alex", household.id, "document", "A letter", "user"
     )
@@ -127,7 +127,7 @@ def test_the_panel_stays_open_across_pages(
 ) -> None:
     url, site, _fakes = assistant_live
     page = log_in(context, url)
-    household = site.instance.scopes.add_scope("alex", "Household", None)
+    household = site.instance.scopes.default_area()
     chat = site.instance.chat
     conversation = chat.start("alex", household.id, "Insurance renewal")
     with site.instance.store.session() as session:
@@ -160,7 +160,7 @@ def test_the_panel_by_keyboard(
 ) -> None:
     url, site, _fakes = assistant_live
     page = log_in(context, url)
-    site.instance.scopes.add_scope("alex", "Household", None)
+    site.instance.scopes.default_area()
     page.reload()
     page.keyboard.press("Control+.")
     panel = page.get_by_role("complementary", name="Chat")
@@ -177,7 +177,7 @@ def test_wide_and_narrow_screens(
 ) -> None:
     url, site, _fakes = assistant_live
     page = log_in(context, url)
-    site.instance.scopes.add_scope("alex", "Household", None)
+    site.instance.scopes.default_area()
     page.set_viewport_size({"width": 1440, "height": 900})
     page.reload()
     panel = open_panel(page)
@@ -198,8 +198,8 @@ def test_new_chat_and_its_scope(
 ) -> None:
     url, site, fakes = assistant_live
     page = log_in(context, url)
-    household = site.instance.scopes.add_scope("alex", "Household", None)
-    bv = site.instance.scopes.add_scope("alex", "Example BV", None)
+    household = site.instance.scopes.default_area()
+    bv = site.instance.scopes.add_scope("alex", "Example BV")
     fakes.model("local-a", answer("Hi"))
     connect(site)
     chat = site.instance.chat
@@ -229,7 +229,7 @@ def test_enter_and_shift_enter(
 ) -> None:
     url, site, fakes = assistant_live
     page = log_in(context, url)
-    household = site.instance.scopes.add_scope("alex", "Household", None)
+    household = site.instance.scopes.default_area()
     fakes.model("local-a", answer("Noted"))
     connect(site)
     page.goto(f"{url}/areas/{household.id}")
@@ -251,7 +251,7 @@ def test_send_again_in_the_panel(
 ) -> None:
     url, site, fakes = assistant_live
     page = log_in(context, url)
-    household = site.instance.scopes.add_scope("alex", "Household", None)
+    household = site.instance.scopes.default_area()
     page.goto(f"{url}/areas/{household.id}")
     panel = open_panel(page)
     panel.get_by_label("Message").fill("Hello?")
@@ -272,7 +272,7 @@ def test_approve_and_undo_from_the_briefing(
     url, site, _fakes = assistant_live
     page = log_in(context, url)
     instance = site.instance
-    household = instance.scopes.add_scope("alex", "Household", None).id
+    household = instance.scopes.default_area().id
     first = instance.scopes.add_item("user:alex", household, "document", "Letter one", "user")
     second = instance.scopes.add_item("user:alex", household, "document", "Letter two", "user")
     assistant = instance.assistant
@@ -312,8 +312,8 @@ def test_a_started_conversation_keeps_its_scope(
 ) -> None:
     url, site, fakes = assistant_live
     page = log_in(context, url)
-    household = site.instance.scopes.add_scope("alex", "Household", None)
-    bv = site.instance.scopes.add_scope("alex", "Example BV", None)
+    household = site.instance.scopes.default_area()
+    bv = site.instance.scopes.add_scope("alex", "Example BV")
     fakes.model("local-a", answer("Hi"))
     connect(site)
     chat = site.instance.chat

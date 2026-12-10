@@ -17,7 +17,7 @@ from autodo.core.llm.workloads import (
     confidence_schema,
 )
 from autodo.core.memory.items import TEXT_MAX
-from autodo.core.scopes.tree import CHARTER_MAX
+from autodo.core.scopes.names import CHARTER_MAX
 from autodo.ports.scopes import Episode, Proposal
 
 EPISODES_PER_RUN = 50

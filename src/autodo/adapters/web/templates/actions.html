@@ -22,6 +22,6 @@
   <p class="muted m-0">{{ t("actions.empty") }}</p>
 {% endfor %}
 </div></div>
-{% if more %}<a class="older btn btn-sm" href="?page={{ page + 1 }}&scope={{ filters.scope }}&descendants={{ filters.descendants }}&tool={{ filters.tool }}&state={{ filters.state }}">{{ t("actions.older") }}</a>{% endif %}
+{% if more %}<a class="older btn btn-sm" href="?page={{ page + 1 }}&scope={{ filters.scope }}&tool={{ filters.tool }}&state={{ filters.state }}">{{ t("actions.older") }}</a>{% endif %}
 </div>
 {% endblock %}

@@ -20,6 +20,7 @@ from autodo.briefing import TodoRow
 from autodo.core.todos.deadlines import DeadlineState
 from autodo.instance import Instance
 from autodo.ports.todos import Todo, TodoState
+from tests.fixtures.areas import area
 from tests.fixtures.followups import at, events
 from tests.fixtures.html import select, text
 from tests.fixtures.ics import events as events_of
@@ -39,8 +40,8 @@ class World:
     def instance(self) -> Instance:
         return self.site.instance
 
-    def scope(self, name: str, parent: int | None = None) -> int:
-        return self.instance.scopes.add_scope("alex", name, parent).id
+    def scope(self, name: str) -> int:
+        return area(self.instance, name).id
 
     def subject(self, scope_id: int, name: str, kind: str = "car", due: str | None = None) -> int:
         facts = [{"key": "example.expiry", "value": due}] if due else []
@@ -116,7 +117,7 @@ def test_kind_names_carry_no_behaviour(w: World) -> None:
 @pytest.mark.spec("TSK-002.a")
 def test_the_deadlines_page(w: World) -> None:
     household = w.scope("Household")
-    car_scope = w.scope("Car", household)
+    car_scope = w.scope("Car")
     for name, due in (
         ("Family car", "2027-03-01"),
         ("Jan Jansen", "2027-06-01"),
@@ -124,7 +125,7 @@ def test_the_deadlines_page(w: World) -> None:
     ):
         w.subject(household, name, due=due)
     w.subject(car_scope, "Old car", due="2027-04-01")
-    page = w.client.get(f"/deadlines?scope={household}&descendants=1").text
+    page = w.client.get("/deadlines").text
     rows = [
         (
             text(select(str(r), "[data-deadline-anchor]")[0]),

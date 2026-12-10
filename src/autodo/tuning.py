@@ -2,8 +2,8 @@
 
 A module whose workload declares a :class:`~autodo.core.tuning.Tunable` registers a
 :class:`Sorter` here, which knows its items: the recent ones, how to correct one, and the request
-input of one. This service keeps the settings (TUN-002), the examples (TUN-004 to TUN-006), the
-labelling list (TUN-007), guidance lines (TUN-010), choice settings (TUN-014) and previews (TUN-008,
+input of one. This service keeps the settings (TUN-017), the examples (TUN-004 to TUN-006), the
+labelling list (TUN-007), guidance lines (TUN-010), choice settings (TUN-018) and previews (TUN-008,
 TUN-013, TUN-016). An extraction's sorter is also an :class:`Extractor` (TUN-015).
 """
 
@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 from autodo.core import tuning as tu
 from autodo.core.llm.router import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
-from autodo.core.scopes import tree
 from autodo.core.scopes.context import tokens
 from autodo.ports.llm import CLOUD_CLASSES
 from autodo.ports.store import Attribution
@@ -99,7 +98,7 @@ class Setting:
     name: str
     stop: tu.Stop
     origin: str
-    """``default``, ``here`` or the name of the ancestor that sets it."""
+    """``default`` or ``here`` (TUN-017)."""
     fallback: str
 
 
@@ -193,23 +192,18 @@ class TuningService:
             raise ActionRefused(f"{name} can't be tuned")
         return found, found.tuning
 
-    # ── settings (TUN-002) ──────────────────────────────────────────────────
+    # ── settings (TUN-017) ──────────────────────────────────────────────────
     def settings(self, scope_id: int, workload: str) -> list[Setting]:
+        """Each slider's stop for the area: its own, else the default (TUN-017)."""
         _, tunable = self.workload(workload)
-        names = {s.id: s.name for s in self.instance.scopes.scopes()}
         with self._session() as session:
             own = session.tuning_stops(workload)
-            parent_of = tree.parents(session.list_scopes())
-        path = tree.path(scope_id, parent_of)
         found: list[Setting] = []
         for slider in tunable.sliders:
             stop, origin = slider.default, DEFAULT
-            for current in reversed(path):
-                set_here = own.get((current, slider.value))
-                if set_here is not None:
-                    stop = tu.Stop(set_here)
-                    origin = HERE if current == scope_id else names.get(current, "?")
-                    break
+            set_here = own.get((scope_id, slider.value))
+            if set_here is not None:
+                stop, origin = tu.Stop(set_here), HERE
             name = tunable.names.get(slider.value, slider.value)
             found.append(Setting(slider.value, name, stop, origin, slider.fallback))
         return found
@@ -217,25 +211,18 @@ class TuningService:
     def stops(self, scope_id: int, workload: str) -> dict[str, tu.Stop]:
         return {s.value: s.stop for s in self.settings(scope_id, workload)}
 
-    # ── choices (TUN-014) ───────────────────────────────────────────────────
+    # ── choices (TUN-018) ───────────────────────────────────────────────────
     def choice_settings(self, scope_id: int, workload: str) -> list[ChoiceSetting]:
-        """Each choice's option for the scope: its own, else the nearest ancestor's, else the
-        default, with where it comes from (TUN-014, TUN-002)."""
+        """Each choice's option for the area: its own, else the default (TUN-018, TUN-017)."""
         _, tunable = self.workload(workload)
-        names = {s.id: s.name for s in self.instance.scopes.scopes()}
         with self._session() as session:
             own = session.tuning_stops(workload)
-            parent_of = tree.parents(session.list_scopes())
-        path = tree.path(scope_id, parent_of)
         found: list[ChoiceSetting] = []
         for choice in tunable.choices:
             option, origin = choice.default, DEFAULT
-            for current in reversed(path):
-                set_here = own.get((current, choice.key))
-                if set_here is not None and choice.option(set_here) is not None:
-                    option = set_here
-                    origin = HERE if current == scope_id else names.get(current, "?")
-                    break
+            set_here = own.get((scope_id, choice.key))
+            if set_here is not None and choice.option(set_here) is not None:
+                option, origin = set_here, HERE
             found.append(ChoiceSetting(choice.key, choice.name, option, origin, choice))
         return found
 
@@ -244,7 +231,7 @@ class TuningService:
 
     def set_option(self, by: str, scope_id: int, workload: str, key: str, option: str) -> None:
         """Set a scope's own option of a choice, or clear it with an empty ``option``; audited
-        with its old and new option (TUN-014)."""
+        with its old and new option (TUN-018)."""
         _, tunable = self.workload(workload)
         choice = tunable.choice(key)
         if choice is None:
@@ -271,12 +258,12 @@ class TuningService:
                 at,
                 "tuning",
                 f"{by} set {choice.name} of {workload} in {found.name} from {name(before)} to "
-                f"{name(after)}" + ("" if option else " (inherited)"),
+                f"{name(after)}" + ("" if option else " (default)"),
                 found.name,
             )
 
     def set_stop(self, by: str, scope_id: int, workload: str, value: str, stop: str) -> None:
-        """Set a scope's own stop, or clear it with an empty ``stop``; audited (TUN-002)."""
+        """Set a scope's own stop, or clear it with an empty ``stop``; audited (TUN-017)."""
         _, tunable = self.workload(workload)
         if tunable.slider(value) is None:
             raise ActionRefused(f"{value} has no slider")
@@ -298,7 +285,7 @@ class TuningService:
                 at,
                 "tuning",
                 f"{by} set {value} of {workload} in {found.name} from {before.stop.title()} to "
-                f"{after.stop.title()}" + ("" if chosen else " (inherited)"),
+                f"{after.stop.title()}" + ("" if chosen else " (default)"),
                 found.name,
             )
 
@@ -364,7 +351,7 @@ class TuningService:
         chosen_stops = self.stops(scope_id, workload) if stops is None else stops
         chosen_options = self.options(scope_id, workload) if options is None else options
         with self._session() as session:
-            every = session.examples(self.instance.scopes.path(scope_id), workload)
+            every = session.examples([scope_id], workload)
         sender = tu.sender_of(tunable, data)
         chosen = tu.choose(every, sender, self.instance.clock())
         used = tokens(str(data.get("scope_context", "")))

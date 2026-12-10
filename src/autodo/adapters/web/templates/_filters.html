@@ -1,8 +1,7 @@
-{% set filtering = filters.scope or filters.tool or filters.state or filters.descendants == "1" %}
+{% set filtering = filters.scope or filters.tool or filters.state %}
 <details class="advanced filter-box"{% if filtering %} open{% endif %} data-testid="filters"><summary>{{ ui.icon("funnel") }}{{ t("filters.filter") }}{% if filtering %} <span class="chip chip-accent">{{ t("filters.on") }}</span>{% endif %}</summary>
 <form method="get" action="{{ action_path }}" class="filters row flex-wrap items-end advanced-body">
-  <label class="field-x"><span class="label-text">{{ t("filters.area") }}</span><select name="scope" class="select select-sm w-auto min-w-40">{{ ui.scope_options(tree, filters.scope or none, t("filters.all_areas")) }}</select></label>
-  <label class="row h-[var(--control-h-sm)] gap-2"><input type="checkbox" class="checkbox checkbox-sm" name="descendants" value="1"{% if filters.descendants == "1" %} checked{% endif %}> {{ t("filters.descendants") }}</label>
+  <label class="field-x"><span class="label-text">{{ t("filters.area") }}</span><select name="scope" class="select select-sm w-auto min-w-40">{{ ui.scope_options(areas, filters.scope or none, t("filters.all_areas")) }}</select></label>
   <label class="field-x"><span class="label-text">{{ t("filters.action") }}</span><select name="tool" class="select select-sm w-auto min-w-40"><option value="">{{ t("filters.all") }}</option>{% for t in tools %}<option value="{{ t }}"{% if filters.tool == t %} selected{% endif %}>{{ tool_label(t) }}</option>{% endfor %}</select></label>
   {% if show_state %}<label class="field-x"><span class="label-text">{{ t("filters.state") }}</span><select name="state" class="select select-sm w-auto min-w-40"><option value="">{{ t("filters.all") }}</option>{% for s in states %}<option value="{{ s }}"{% if filters.state == s %} selected{% endif %}>{{ state_label(s) }}</option>{% endfor %}</select></label>{% endif %}
   <button type="submit" class="btn btn-sm">{{ t("filters.filter") }}</button>

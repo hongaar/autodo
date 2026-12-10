@@ -22,6 +22,7 @@ from sqlalchemy import text as text_sql
 from autodo.adapters.llm.fake import FakeFactory
 from autodo.instance import Instance
 from autodo.ports.assistant import Graduation, State
+from tests.fixtures.areas import area
 from tests.fixtures.html import attr, one, select, text
 from tests.fixtures.instance import claim
 from tests.fixtures.scopes import assigned
@@ -65,8 +66,8 @@ def block(html: str, attr: str, value: str) -> str:
     return str(found[0])
 
 
-def household(site: Site, name: str = "Household", parent: int | None = None) -> int:
-    return site.instance.scopes.add_scope("alex", name, parent).id
+def household(site: Site, name: str = "Household") -> int:
+    return area(site.instance, name).id
 
 
 def letter(site: Site, scope_id: int, title: str = "A synthetic letter") -> int:
@@ -111,38 +112,28 @@ def test_keys_are_listed(site: Site) -> None:
     )
 
 
-# ── autonomy on the area's settings (AUT-003) ───────────────────────────────
+# ── autonomy on the area's settings (AUT-013) ───────────────────────────────
 def level_row(client: TestClient, scope_id: int, tool: str) -> str:
     return text(block(client.get(f"/areas/{scope_id}/settings").text, "tool", tool))
 
 
-@pytest.mark.spec("AUT-003.a")
-def test_a_child_inherits(site: Site) -> None:
+@pytest.mark.spec("AUT-013.a")
+def test_an_areas_own_level_and_clearing_it_page(site: Site) -> None:
     client = site.logged_in()
     home = household(site)
-    garden = household(site, "Garden", home)
-    post(client, f"/areas/{home}/autonomy", tool="example.tag", level="suggest")
-    row = level_row(client, garden, "example.tag")
-    assert "Now: Ask me first Same as Household" in row
-
-
-@pytest.mark.spec("AUT-003.b")
-def test_a_child_overrides_and_clears(site: Site) -> None:
-    client = site.logged_in()
-    home = household(site)
-    garden = household(site, "Garden", home)
-    post(client, f"/areas/{home}/autonomy", tool="example.tag", level="suggest")
-    response = post(client, f"/areas/{garden}/autonomy", tool="example.tag", level="off")
+    garden = household(site, "Garden")
+    response = post(client, f"/areas/{home}/autonomy", tool="example.tag", level="suggest")
     assert response.status_code == 303
-    assert "Now: Never Changed here" in level_row(client, garden, "example.tag")
-    post(client, f"/areas/{garden}/autonomy", tool="example.tag", level="")
-    assert "Now: Ask me first Same as Household" in level_row(client, garden, "example.tag")
+    assert "Now: Ask me first Changed here" in level_row(client, home, "example.tag")
+    assert "The default" in level_row(client, garden, "example.tag")
+    post(client, f"/areas/{home}/autonomy", tool="example.tag", level="")
+    assert "The default" in level_row(client, home, "example.tag")
     audit = client.get("/audit").text
-    assert "alex set example.tag in Garden from inherited to off" in audit
-    assert "alex set example.tag in Garden from off to inherit" in audit
+    assert "alex set example.tag in Household from the default to suggest" in audit
+    assert "alex set example.tag in Household from suggest to the default" in audit
 
 
-@pytest.mark.spec("AUT-003.c")
+@pytest.mark.spec("AUT-013.b")
 def test_irreversible_tools_stay_at_suggest(site: Site) -> None:
     client = site.logged_in()
     home = household(site)
@@ -309,7 +300,7 @@ def test_a_subjects_page(site: Site) -> None:
     assert "car" in text(block(listing, "subject", "Family car"))
 
 
-@pytest.mark.spec("MEM-006.e")
+@pytest.mark.spec("MEM-013.e")
 def test_facts_grouped_by_subject(site: Site) -> None:
     client = site.logged_in()
     home = household(site)

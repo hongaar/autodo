@@ -56,7 +56,7 @@ def routes(app: FastAPI, web: Web) -> None:
             viewer=who,
             page=page,
             scope=found,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             kinds=[(k, KIND_LABELS[k]) for k in KINDS],
             money=money,
             **values,

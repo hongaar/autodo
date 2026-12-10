@@ -9,7 +9,7 @@
   <div class="field-x"><label class="label-text" for="edit-password">{{ t("auth.password") }}</label>
   <input id="edit-password" name="password" type="password" autocomplete="off" class="input" placeholder="{{ t("mailbox_edit.password_placeholder") }}">
   <p class="hint m-0 password-state">{{ t("mailbox_edit.password_set") }}</p></div>
-  <label class="field-x"><span class="label-text">{{ t("mailboxes.scope") }}</span><select name="scope_id" class="select w-72">{{ ui.scope_options(tree, c.scope_id) }}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("mailboxes.scope") }}</span><select name="scope_id" class="select w-72">{{ ui.scope_options(areas, c.scope_id) }}</select></label>
   <label class="row gap-2"><input type="checkbox" name="sweep_sent" class="checkbox checkbox-sm"{% if c.sweep_sent %} checked{% endif %}> {{ t("mailboxes.sweep_sent") }} <span class="hint">{{ t("mailboxes.sweep_sent_hint") }}</span></label>
   {% call ui.advanced(note=t("mailboxes.advanced_server")) %}
     <label class="field-x"><span class="label-text">{{ t("mailboxes.server") }}</span><input name="host" class="input" value="{{ c.host }}" required></label>

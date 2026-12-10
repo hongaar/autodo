@@ -95,16 +95,15 @@ def test_chat_finds_a_document_filed_in_an_earlier_conversation(s: Searching) ->
 @pytest.mark.spec("SRH-006.b")
 def test_results_are_short_and_ordered_by_area(s: Searching) -> None:
     home = s.scope()
-    garden = s.scope("Garden", home.id)
     office = s.scope("Example BV")
     s.document(office.id, "Permit for the office")
-    s.todo(garden.id, "Garden permit")
+    s.todo(home.id, "Garden permit")
     long_line = "permit " + "x" * 90
     s.document(home.id, "Household papers", *([long_line] * 60))
     result = find(s, home.id, text="permit")
     scopes = [r["scope"] for r in result["results"]]
     assert scopes.index("Example BV") == len(scopes) - 1
-    assert set(scopes[:-1]) == {"Household", "Garden"}
+    assert set(scopes[:-1]) == {"Household"}
     assert all(len(r["text"]) <= 200 for r in result["results"])
     assert len(result["results"]) <= 20
 

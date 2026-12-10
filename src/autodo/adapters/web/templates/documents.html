@@ -7,7 +7,7 @@
 <a href="/inbox" class="btn" data-add-files>{{ ui.icon("plus") }}{{ t("documents.add_files") }}</a>
 </div>
 <form method="get" action="/documents" class="row items-end document-filter">
-  <label class="field-x"><span class="label-text">{{ t("documents.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope, t("documents.all_areas")) }}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("documents.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(areas, scope, t("documents.all_areas")) }}</select></label>
   <label class="field-x"><span class="label-text">{{ t("documents.type") }}</span><select name="type" class="select w-48" data-type-filter><option value="">{{ t("documents.all_types") }}</option>{% for kind in types %}<option value="{{ kind }}"{% if chosen == kind %} selected{% endif %}>{{ doc_type_label(kind) }}</option>{% endfor %}<option value="finance"{% if chosen == "finance" %} selected{% endif %}>{{ t("documents.finance_candidate") }}</option><option value="open"{% if chosen == "open" %} selected{% endif %}>{{ t("documents.open_not_paid") }}</option></select></label>
   {% if scope is not none %}<input type="hidden" name="folder" value="{{ 'unsorted' if unsorted else (folder if folder is not none else '') }}">{% endif %}
   <label class="field-x"><span class="label-text">{{ t("documents.superseded_label") }}</span><select name="superseded" class="select w-48" data-superseded-filter><option value="">{{ t("documents.hide_superseded") }}</option><option value="1"{% if show_superseded %} selected{% endif %}>{{ t("documents.show_superseded") }}</option></select></label>

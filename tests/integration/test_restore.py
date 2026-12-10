@@ -182,7 +182,7 @@ def two_vaults(p: Pair, tmp_path: Path) -> Iterator[tuple[Pair, object]]:
     ).instance
     other.sharing.note_user("kim")
     other.rename("kim", "kim-laptop")
-    other.scopes.add_scope("kim", "Business", None)
+    other.scopes.add_scope("kim", "Business")
     add_todo(other, "synthetic todo in kim's vault")
     connect_google(other, "kim")
     other.run_job("sync")

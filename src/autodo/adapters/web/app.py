@@ -259,7 +259,7 @@ class Web:
         except Locked:
             raise LoginRequired from None
         fresh = request.url.path == "/health"
-        top = tuple((s.id, s.name) for s, depth in instance.scopes.tree() if depth == 0)
+        top = tuple((s.id, s.name) for s in instance.scopes.areas())
         return Viewer(
             session.user,
             token,
