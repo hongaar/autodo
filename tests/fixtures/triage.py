@@ -45,6 +45,8 @@ class Triaged:
         default_factory=dict[str, tuple[str, float, str]]
     )
     """Subject → (category, confidence, reason); others are ``fyi`` at 0.9."""
+    gists: dict[str, str] = field(default_factory=dict[str, str])
+    """Subject → the gist ``mail.triage`` answers (MTR-020); others get none."""
     places: dict[str, int] = field(default_factory=dict[str, int])
     """Subject → scope id that ``scope.assign`` answers; others stay in the default scope."""
     triage_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
@@ -90,7 +92,10 @@ class Triaged:
         self.triage_requests.append(data)
         subject = data["mail"]["subject"]
         category, confidence, reason = self.decisions.get(subject, ("fyi", 0.9, "worth knowing"))
-        return {"category": category, "reason": reason, "confidence": confidence}
+        answer: dict[str, Any] = {"category": category, "reason": reason, "confidence": confidence}
+        if subject in self.gists:
+            answer["gist"] = self.gists[subject]
+        return answer
 
     def add(
         self,

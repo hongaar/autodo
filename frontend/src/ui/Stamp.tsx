@@ -11,7 +11,11 @@ export type StampWord =
   | "noted"
   | "fixed"
   | "connected"
-  | "saved";
+  | "saved"
+  | "forgotten"
+  | "remembered"
+  | "up_to_date"
+  | "made";
 
 /** The reward: a rotated, outlined, uppercase word in stamp red when something is finished. */
 export function Stamp({ word, landing = false }: { word: StampWord; landing?: boolean }) {

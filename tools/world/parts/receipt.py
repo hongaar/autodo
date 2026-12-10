@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from typing import TYPE_CHECKING, Any
 
+from autodo.archive import ActionRefused
 from autodo.core.objects import ObjectStore
 from autodo.ports.jobs import JobStatus
 
@@ -24,7 +26,8 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         area = ids[areas[line["area"]]["name"]]
         folder = line["folder"]
         if (area, folder) not in made:
-            instance.archive.create_folder(login, area, None, folder)
+            with suppress(ActionRefused):  # the papers part may have made it already
+                instance.archive.create_folder(login, area, None, folder)
             made.add((area, folder))
         title = line["titles"][0]
         source = instance.scopes.add_item(f"user:{login}", area, "document", title, "user")
