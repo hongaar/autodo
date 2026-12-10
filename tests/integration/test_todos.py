@@ -21,7 +21,7 @@ from autodo.ports.todos import TodoState
 from autodo.todos import ActionRefused
 from tests.fixtures.followups import at, episodes, events, feedback
 from tests.fixtures.triage import Triaged, triaged
-from tests.integration.web.conftest import ORIGIN, Site, _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import ORIGIN, Site, make_site
 
 ROOF = "Quote for the new roof"
 
@@ -40,7 +40,7 @@ class TodoSite:
 @pytest.fixture
 def s(tmp_path: Path) -> Iterator[TodoSite]:
     with triaged(tmp_path) as t:
-        site = _site(t.instance, t.rig.claimed.clock)
+        site = make_site(t.instance, t.rig.claimed.clock)
         yield TodoSite(t, site, site.logged_in())
 
 

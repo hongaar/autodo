@@ -69,5 +69,5 @@ _site/
 .site-records/
 
 # ── The new frontend (ADR 0018): built into the web adapter by `npm run build`, never committed ──
-src/autodo/adapters/web/next/
+src/autodo/adapters/web/built/
 frontend/node_modules/

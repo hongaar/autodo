@@ -10,7 +10,7 @@ import pytest
 from autodo.adapters.llm.fake import FakeModel
 from tests.fixtures.html import select, text
 from tests.fixtures.search import Searching, searching
-from tests.integration.web.conftest import _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import make_site
 
 CARS = ("car", "insurance", "vehicle", "policy")
 
@@ -64,7 +64,7 @@ def test_no_embedding_model(s: Searching) -> None:
     home = s.scope()
     s.document(home.id, "Example Plumbing invoice", "Repair of the kitchen tap")
     page = (
-        _site(s.instance, s.rig.claimed.clock).logged_in().get("/search", params={"q": "plumbing"})
+        make_site(s.instance, s.rig.claimed.clock).logged_in().get("/search", params={"q": "plumbing"})
     )
     assert select(page.text, "[data-result]")
     (note,) = select(page.text, "[data-meaning-unavailable]")

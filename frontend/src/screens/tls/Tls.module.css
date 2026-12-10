@@ -1,0 +1,29 @@
+/* The certificate screen (CTR-004.c): plain reading on the paper, before anyone logs in. */
+
+.tls {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 20px 64px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.step {
+  margin-top: 28px;
+}
+
+.os {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.list {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+
+.fingerprint {
+  overflow-wrap: anywhere;
+}

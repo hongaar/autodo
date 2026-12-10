@@ -29,7 +29,7 @@ function Form({ onSubmit, children }: { onSubmit: () => Promise<void>; children:
   return <form onSubmit={submit}>{children}</form>;
 }
 
-/** Setting up this computer (CFG-020): the steps of CFG-001 in the new look, before anyone can log in. */
+/** Setting up this computer (CFG-020), before anyone can log in. */
 export function Setup() {
   const t = useT();
   const [state, setState] = useState<SetupState>();

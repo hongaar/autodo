@@ -20,8 +20,8 @@ from tests.fixtures.mail import PASS, USER, tls
 from tests.fixtures.releases import Network, feed, releases_json
 from tests.fixtures.sharing import Pair, drivers, pair
 from tests.fixtures.triage import Triaged, triaged
-from tests.integration.web.conftest import ORIGIN, Site, _site  # pyright: ignore[reportPrivateUsage]
-from tests.integration.web_api.conftest import next_client
+from tests.fixtures.site import ORIGIN, Site, make_site
+from tests.integration.web_api.conftest import app_client
 
 HEADERS = {"Origin": ORIGIN}
 NEW_PASSWORD = "a new synthetic passphrase"  # noqa: S105 - synthetic
@@ -42,12 +42,12 @@ def to_sheet(site: Site, client: TestClient, user: str = "alex") -> None:
 
 def set_up(site: Site, built: Path) -> TestClient:
     """A fresh instance set up in the new look; ``alex`` is logged in, on First run."""
-    client = next_client(site, built)
+    client = app_client(site, built)
     to_sheet(site, client)
     sheet = call(client, "GET", "/firstrun/setup").json()["sheet"]
     done = call(client, "POST", "/firstrun/setup/confirm", {"last_group": sheet["groups"][-1]})
     assert done.status_code == 200, done.text
-    assert done.json() == {"to": "/next/firstrun"}
+    assert done.json() == {"to": "/firstrun"}
     return client
 
 
@@ -58,7 +58,7 @@ def state(client: TestClient) -> dict[str, Any]:
 
 
 def login(site: Site, built: Path, user: str = "alex", next: str = "") -> tuple[TestClient, Any]:
-    client = next_client(site, built)
+    client = app_client(site, built)
     body = {"user": user, "password": PASSWORD, "next": next}
     return client, call(client, "POST", "/firstrun/login", body)
 
@@ -71,30 +71,30 @@ def started(fresh: Site, built: Path) -> Iterator[tuple[Site, TestClient]]:
 # ── setting up this computer (CFG-020) ───────────────────────────────────────
 @pytest.mark.spec("CFG-020.a")
 def test_a_fresh_instance(fresh: Site, built: Path) -> None:
-    unclaimed = next_client(fresh, built)
-    assert unclaimed.get("/next/").headers["location"] == "/next/setup"
-    assert unclaimed.get("/next/setup").status_code == 200
+    unclaimed = app_client(fresh, built)
+    assert unclaimed.get("/").headers["location"] == "/setup"
+    assert unclaimed.get("/setup").status_code == 200
     client = set_up(fresh, built)
     instance = fresh.instance
     assert instance.claimed()
     assert [a.name for a in instance.scopes.areas()] == ["Household"]
     found = state(client)
     assert found["for_you"] and found["next"] == "hello"
-    assert client.get("/next/setup").status_code == 404
+    assert client.get("/setup").status_code == 404
     assert call(client, "GET", "/firstrun/setup").status_code == 404
 
 
 @pytest.mark.spec("CFG-020.b")
 def test_nothing_before_the_recovery_sheet(fresh: Site, built: Path) -> None:
-    client = next_client(fresh, built)
+    client = app_client(fresh, built)
     to_sheet(fresh, client)
     assert call(client, "GET", "/firstrun/setup").json()["step"] == "sheet"
     paths = fresh.instance.paths
     fresh.instance.close()
-    restarted = _site(Instance(paths.root, fresh.clock, fresh.instance.options), fresh.clock)
+    restarted = make_site(Instance(paths.root, fresh.clock, fresh.instance.options), fresh.clock)
     assert not paths.instance_file.exists() and not paths.db.exists()
     assert not (paths.default_storage / "vault.json").exists()
-    again = next_client(restarted, built)
+    again = app_client(restarted, built)
     assert call(again, "GET", "/firstrun/setup").json()["step"] == "token"
     restarted.instance.close()
 
@@ -108,8 +108,8 @@ def test_existing_data(tmp_path: Path, built: Path) -> None:
         instance = new_instance(
             tmp_path / "fresh", p.clock, cloud_drivers=drivers(p.google, tmp_path / "fresh-p")
         )
-        site = _site(instance, p.clock)
-        client = next_client(site, built)
+        site = make_site(instance, p.clock)
+        client = app_client(site, built)
         token = {"token": site.setup.issue()}
         assert call(client, "POST", "/firstrun/setup/token", token).is_success
         assert call(client, "POST", "/firstrun/setup/start", {"existing": True}).is_success
@@ -132,7 +132,7 @@ def test_existing_data(tmp_path: Path, built: Path) -> None:
         }
         done = call(client, "POST", "/firstrun/setup/unlock", unlock)
         assert done.status_code == 200, done.text
-        assert done.json() == {"to": "/next/"}
+        assert done.json() == {"to": "/"}
         found = state(client)
         assert not found["for_you"] and found["done"]
         instance.close()
@@ -143,16 +143,16 @@ def test_existing_data(tmp_path: Path, built: Path) -> None:
 # ── logging in (CFG-021) ─────────────────────────────────────────────────────
 @pytest.mark.spec("CFG-021.a")
 def test_back_where_you_were(site: Site, built: Path) -> None:
-    client = next_client(site, built)
-    first = client.get("/next/money")
+    client = app_client(site, built)
+    first = client.get("/money")
     assert first.status_code == 303
-    assert first.headers["location"] == "/next/login?next=/next/money"
-    assert client.get("/next/login").status_code == 200
-    _, done = login(site, built, next="/next/money")
-    assert done.status_code == 200 and done.json() == {"to": "/next/money"}
+    assert first.headers["location"] == "/login?next=/money"
+    assert client.get("/login").status_code == 200
+    _, done = login(site, built, next="/money")
+    assert done.status_code == 200 and done.json() == {"to": "/money"}
     assert "autodo_session" in done.headers["set-cookie"]
     _, elsewhere = login(site, built, next="https://elsewhere.example/")
-    assert elsewhere.json() == {"to": "/next/"}
+    assert elsewhere.json() == {"to": "/"}
     wrong = {"user": "sam", "password": "not the password", "next": ""}
     answers = [call(client, "POST", "/firstrun/login", wrong).status_code for _ in range(5)]
     assert answers == [401] * 5
@@ -167,7 +167,7 @@ def test_coming_back_halfway(started: tuple[Site, TestClient], built: Path) -> N
     assert call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"}).is_success
     assert call(client, "POST", "/firstrun/mail/skip").is_success
     again, done = login(site, built)
-    assert done.json() == {"to": "/next/firstrun"}
+    assert done.json() == {"to": "/firstrun"}
     found = state(again)
     assert found["next"] == "ai" and found["name"] == "Alex"
     assert found["answered"] == ["you"] and found["skipped"] == ["mail"]
@@ -186,7 +186,7 @@ def test_only_once(started: tuple[Site, TestClient], built: Path) -> None:
     site.instance.add_user("alex", "sam", PASSWORD, PASSWORD)
     for user in ("alex", "sam"):
         again, done = login(site, built, user=user)
-        assert done.json() == {"to": "/next/"}, user
+        assert done.json() == {"to": "/"}, user
         assert state(again)["done"]
         assert not state(again)["for_you"]
 
@@ -411,7 +411,7 @@ def network() -> Network:
 def recorded(tmp_path: Path, network: Network, built: Path) -> Iterator[tuple[Site, TestClient]]:
     clock = Clock()
     instance = new_instance(tmp_path / "fresh", clock, release_feed=feed(network))
-    site = _site(instance, clock)
+    site = make_site(instance, clock)
     yield site, set_up(site, built)
     instance.close()
 
@@ -444,7 +444,7 @@ def test_turn_off(recorded: tuple[Site, TestClient], network: Network) -> None:
 @pytest.fixture
 def mailbox(tmp_path: Path, built: Path) -> Iterator[tuple[Triaged, TestClient]]:
     with triaged(tmp_path) as t:
-        site = _site(t.instance, t.instance.clock)  # type: ignore[arg-type]
+        site = make_site(t.instance, t.instance.clock)  # type: ignore[arg-type]
         t.add(tidy=False)
         from autodo.firstrun import FirstRun
 
@@ -453,7 +453,7 @@ def mailbox(tmp_path: Path, built: Path) -> Iterator[tuple[Triaged, TestClient]]
 
         FirstRun(t.instance, inline).begin("alex")
         client, done = login(site, built)
-        assert done.json() == {"to": "/next/firstrun"}
+        assert done.json() == {"to": "/firstrun"}
         client.cookies.update(done.cookies)
         yield t, client
 

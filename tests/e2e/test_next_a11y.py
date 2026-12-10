@@ -10,7 +10,7 @@ from playwright.sync_api import Browser, Page, ViewportSize, expect
 
 from tests.e2e.test_firstrun_browser import fresh  # noqa: F401 - fixture
 from tests.e2e.test_next_app import PHONE, WIDE, App, app, log_in, new_context, serious  # noqa: F401
-from tests.integration.web.conftest import Site
+from tests.fixtures.site import Site
 
 VIEWS: dict[str, ViewportSize] = {"phone": PHONE, "wide": WIDE}  # type: ignore[dict-item]
 
@@ -81,7 +81,7 @@ def test_every_screen_passes_the_accessibility_check(
 ) -> None:
     context = new_context(browser, viewport=VIEWS[view], color_scheme=scheme)
     page = context.new_page()
-    page.goto(f"{app.url}/next/")
+    page.goto(f"{app.url}/")
     expect(page.get_by_label("Login name")).to_be_visible()
     problems = [f"login: {p}" for p in serious(page)]
     page.close()
@@ -98,13 +98,13 @@ def test_setting_up_passes_the_accessibility_check(
     browser: Browser,
     scheme: str,
 ) -> None:
-    url, _site = fresh
+    url, make_site = fresh
     problems: list[str] = []
     for viewport in VIEWS.values():
         context = new_context(browser, viewport=viewport, color_scheme=scheme)
         page = context.new_page()
-        page.goto(f"{url}/next/")
-        page.wait_for_url("**/next/setup")
+        page.goto(f"{url}/")
+        page.wait_for_url("**/setup")
         expect(page.get_by_label("Setup code")).to_be_visible()
         problems += serious(page)
         context.close()

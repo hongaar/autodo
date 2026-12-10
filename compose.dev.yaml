@@ -12,7 +12,6 @@ services:
     image: autodo-dev-runtime
     environment:
       AUTODO_DEV_RELOAD: "1"
-      AUTODO_NEXT_UI: "1"
     volumes:
       - ./src/autodo:/opt/venv/lib/python3.13/site-packages/autodo:ro
       - autodo-dev-state:/state

@@ -91,18 +91,18 @@ def serve(port: int) -> None:
     from autodo.adapters.web.app import create_web_app
     from autodo.adapters.web.server import build_server
     from tests.fixtures.instance import PASSWORD
-    from tests.integration.web.conftest import _site  # pyright: ignore[reportPrivateUsage]
+    from tests.fixtures.site import make_site
 
     with tempfile.TemporaryDirectory(prefix="autodo-world-") as tmp:
         claimed = seeded(Path(tmp) / "state")
         instance = claimed.instance
-        site = _site(instance, claimed.clock)
-        context = dataclasses.replace(site.context(), next_ui=True)
+        site = make_site(instance, claimed.clock)
+        context = site.context()
         files = site.tls.files
         app = create_web_app(context)
         server = build_server(app, "127.0.0.1", port, files.server_cert, files.server_key)
         print(
-            f"the new app: https://127.0.0.1:{port}/next/  (log in as alex / {PASSWORD}; synthetic)"
+            f"the new app: https://127.0.0.1:{port}/  (log in as alex / {PASSWORD}; synthetic)"
         )
         try:
             server.run()

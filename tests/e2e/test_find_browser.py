@@ -19,7 +19,7 @@ from tests.e2e.test_next_app import PHONE, App, log_in, new_context
 from tests.fixtures.llm import make_rig
 from tests.fixtures.ports import serving
 from tests.fixtures.search import Searching
-from tests.integration.web.conftest import _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import make_site
 from tools.world import fill, load
 
 
@@ -48,8 +48,8 @@ def app(tmp_path: Path) -> Iterator[App]:
         answer("You spent € 1.612,40 on energy so far this year.", sources=[paper]),
     )
     rig.add("local-a", "local")
-    site = _site(rig.instance, rig.claimed.clock)
-    context = dataclasses.replace(site.context(), next_ui=True)
+    site = make_site(rig.instance, rig.claimed.clock)
+    context = site.context()
     files = site.tls.files
     server = build_server(
         create_web_app(context), "127.0.0.1", 0, files.server_cert, files.server_key, quiet=True
@@ -67,7 +67,7 @@ def test_from_a_word_to_a_question(app: App, browser: Browser) -> None:
     page = log_in(context, app.url)
     page.get_by_role("searchbox", name="Find or ask").fill("eneco")
     page.get_by_role("searchbox", name="Find or ask").press("Enter")
-    page.wait_for_url("**/next/find?q=eneco")
+    page.wait_for_url("**/find?q=eneco")
     field = page.get_by_role("searchbox", name="Find or ask")
     expect(page.get_by_role("heading", name="People and things")).to_be_visible()
     expect(page.get_by_role("heading", name="Papers")).to_be_visible()

@@ -52,10 +52,17 @@ export interface Endpoints {
     body: StockChoice;
     answer: Done;
   };
+  "shell.logout": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
 }
 
 export const endpoints = {
   "shell.get": { method: "GET", path: "/shell" },
   "shell.area": { method: "PUT", path: "/shell/area" },
   "shell.stock": { method: "PUT", path: "/shell/areas/{area}" },
+  "shell.logout": { method: "POST", path: "/shell/logout" },
 } as const;

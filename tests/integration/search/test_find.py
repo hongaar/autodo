@@ -21,7 +21,7 @@ from autodo.core.llm.evals import packaged_eval_set
 from tests.fixtures.search import Searching, searching
 from tests.fixtures.synthetic.camt import EXAMPLE_HOUSEHOLD, Entry, Statement, camt053
 from tests.integration.search.test_search_page_and_tool import site
-from tests.integration.web.conftest import ORIGIN, PASSWORD
+from tests.fixtures.site import ORIGIN, PASSWORD
 
 _serial = count(1)
 
@@ -36,7 +36,7 @@ def api(s: Searching, user: str = "alex") -> TestClient:
     """A client of the new app's API, logged in as ``user``."""
     found = site(s)
     client = TestClient(
-        create_web_app(dataclasses.replace(found.context(), next_ui=True)),
+        create_web_app(found.context()),
         base_url=ORIGIN,
         client=("127.0.0.1", 50000),
         follow_redirects=False,

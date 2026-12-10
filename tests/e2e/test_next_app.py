@@ -17,7 +17,7 @@ from autodo.adapters.web.app import HERE, create_web_app
 from autodo.adapters.web.server import build_server
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.ports import serving
-from tests.integration.web.conftest import _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import make_site
 from tools.world import seeded
 
 BLOCKING = {"serious", "critical"}
@@ -36,8 +36,8 @@ def app(tmp_path: Path) -> Iterator[App]:
     if not (HERE / "next" / "index.html").is_file():
         pytest.fail("the new app is not built: run `npm run build` in frontend/")
     claimed = seeded(tmp_path / "state")
-    site = _site(claimed.instance, claimed.clock)
-    context = dataclasses.replace(site.context(), next_ui=True)
+    site = make_site(claimed.instance, claimed.clock)
+    context = site.context()
     files = site.tls.files
     server = build_server(
         create_web_app(context), "127.0.0.1", 0, files.server_cert, files.server_key, quiet=True
@@ -53,7 +53,7 @@ def new_context(browser: Browser, **options: object) -> BrowserContext:
     return browser.new_context(ignore_https_errors=True, **options)  # type: ignore[arg-type]
 
 
-def log_in(context: BrowserContext, url: str, at: str = "/next/") -> Page:
+def log_in(context: BrowserContext, url: str, at: str = "/") -> Page:
     page = context.new_page()
     page.goto(f"{url}{at}")
     page.get_by_label("Login name").fill("alex")
@@ -86,8 +86,8 @@ def test_nothing_is_loaded_from_elsewhere(app: App, browser: Browser) -> None:
     )
     for name in ("Mail", "Papers", "Money", "Today"):
         page.get_by_role("link", name=name, exact=True).click()
-    page.goto(f"{app.url}/next/find")
-    page.goto(f"{app.url}/next/gallery")
+    page.goto(f"{app.url}/find")
+    page.goto(f"{app.url}/gallery")
     expect(page.get_by_role("heading", name="The kit")).to_be_visible()
     fonts = page.evaluate(
         "async () => { await document.fonts.ready;"
@@ -105,7 +105,7 @@ def test_the_gallery_passes_the_accessibility_check(app: App, browser: Browser) 
     problems: list[str] = []
     for scheme in ("light", "dark"):
         context = new_context(browser, viewport=WIDE, color_scheme=scheme)
-        page = log_in(context, app.url, "/next/gallery")
+        page = log_in(context, app.url, "/gallery")
         expect(page.get_by_role("heading", name="The kit")).to_be_visible()
         problems += [f"{scheme}: {p}" for p in serious(page)]
         context.close()
@@ -128,7 +128,7 @@ def test_on_a_phone(app: App, browser: Browser) -> None:
 @pytest.mark.spec("UIX-025.b")
 def test_on_a_wide_screen(app: App, browser: Browser) -> None:
     context = new_context(browser, viewport=WIDE)
-    page = log_in(context, app.url, "/next/mail")
+    page = log_in(context, app.url, "/mail")
     places = page.get_by_role("navigation", name="Places")
     expect(places.get_by_role("link")).to_have_text(["Today", "Mail", "Papers", "Money"])
     expect(places.get_by_role("link", name="Mail")).to_have_attribute("aria-current", "page")
@@ -146,9 +146,9 @@ def test_moving_between_places_keeps_the_app(app: App, browser: Browser) -> None
     page = log_in(context, app.url)
     page.evaluate("() => { window.stillHere = true; }")
     page.get_by_role("link", name="Papers").click()
-    expect(page).to_have_url(f"{app.url}/next/papers")
+    expect(page).to_have_url(f"{app.url}/papers")
     page.get_by_role("link", name="autodo").click()
-    expect(page).to_have_url(re.compile(rf"{re.escape(app.url)}/next/?$"))
+    expect(page).to_have_url(re.compile(rf"{re.escape(app.url)}/?$"))
     assert page.evaluate("() => window.stillHere") is True
     context.close()
 
@@ -173,7 +173,7 @@ def test_log_out(app: App, browser: Browser) -> None:
 def test_opened_things(app: App, browser: Browser) -> None:
     for viewport, kind in ((PHONE, "full"), (WIDE, "side")):
         context = new_context(browser, viewport=viewport)
-        page = log_in(context, app.url, "/next/gallery")
+        page = log_in(context, app.url, "/gallery")
         row = page.locator("[data-row=vos]").first
         row.click()
         opened = page.locator(f"[data-opened={kind}]")
@@ -206,12 +206,12 @@ def test_opened_things(app: App, browser: Browser) -> None:
 @pytest.mark.spec("UIX-029.a")
 def test_reduced_motion(app: App, browser: Browser) -> None:
     context = new_context(browser, viewport=WIDE, reduced_motion="reduce")
-    page = log_in(context, app.url, "/next/gallery")
+    page = log_in(context, app.url, "/gallery")
     running = "() => document.getAnimations().filter(a => a.playState === 'running').length"
     page.locator("[data-row=vos]").first.click()
     assert page.evaluate(running) == 0
     page.keyboard.press("Escape")
-    page.goto(f"{app.url}/next/")
+    page.goto(f"{app.url}/")
     page.get_by_role("button", name="Area").click()
     page.get_by_role("menuitemradio", name="Business").click()
     assert page.evaluate(running) == 0

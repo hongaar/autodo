@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from tests.integration.web.conftest import ORIGIN, Site
+from tests.fixtures.site import ORIGIN, Site
 
 
 def put(client: Any, path: str, body: object) -> Any:

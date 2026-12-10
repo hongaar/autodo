@@ -36,4 +36,5 @@ export const mock: Mocks<Endpoints> = {
     state.stocks.set(Number(params.area), body.stock);
     return { ok: true };
   },
+  "shell.logout": () => ({ ok: true }),
 };

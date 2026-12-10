@@ -2,11 +2,11 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// Built into the Python web adapter, which serves it under /next/ (design D2). Built files are not committed.
-const outDir = fileURLToPath(new URL("../src/autodo/adapters/web/next", import.meta.url));
+// Built into the Python web adapter, which serves it at the root. Built files are not committed.
+const outDir = fileURLToPath(new URL("../src/autodo/adapters/web/built", import.meta.url));
 
 export default defineConfig({
-  base: "/next/",
+  base: "/",
   plugins: [react()],
   build: { outDir, emptyOutDir: true, assetsInlineLimit: 0, cssCodeSplit: false },
   server: {

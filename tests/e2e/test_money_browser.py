@@ -13,7 +13,7 @@ __all__ = ["app"]
 
 @pytest.mark.spec("LED-022.a")
 def test_how_so_one_account_and_a_payment(app: App, browser: Browser) -> None:
-    page = log_in(new_context(browser, viewport=WIDE), app.url, "/next/money")
+    page = log_in(new_context(browser, viewport=WIDE), app.url, "/money")
     to_pay = page.locator("[data-sentence='to_pay']")
     expect(to_pay).to_contain_text("is left to pay on your bills")
     to_pay.get_by_role("button", name="How so?").click()

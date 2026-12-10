@@ -16,8 +16,8 @@ from fastapi.testclient import TestClient
 from autodo.ports.todos import TodoState
 from tests.fixtures.followups import invoice_pdf
 from tests.fixtures.triage import Triaged, triaged
-from tests.integration.web.conftest import ORIGIN, _site  # pyright: ignore[reportPrivateUsage]
-from tests.integration.web_api.conftest import fake_build, log_in, next_client
+from tests.fixtures.site import ORIGIN, make_site
+from tests.integration.web_api.conftest import fake_build, log_in, app_client
 
 LETTER = "Weekly letter, group 5"
 GIST = "The museum trip is on 17 December, and Friday is a short day."
@@ -52,8 +52,8 @@ class Mail:
 @pytest.fixture
 def m(tmp_path: Path) -> Iterator[Mail]:
     with triaged(tmp_path) as t:
-        site = _site(t.instance, t.rig.claimed.clock)
-        client = log_in(site, next_client(site, fake_build(tmp_path / "next")))
+        site = make_site(t.instance, t.rig.claimed.clock)
+        client = log_in(site, app_client(site, fake_build(tmp_path / "built")))
         t.add(tidy=False)
         yield Mail(t, client)
 

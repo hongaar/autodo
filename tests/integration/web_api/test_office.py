@@ -28,8 +28,8 @@ from tests.fixtures.instance import Clock, claim
 from tests.fixtures.releases import Network, feed, releases_json
 from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
 from tests.fixtures.synthetic.camt import Statement, camt053, fake_iban
-from tests.integration.web.conftest import ORIGIN, Site, _site  # pyright: ignore[reportPrivateUsage]
-from tests.integration.web_api.conftest import fake_build, log_in, next_client
+from tests.fixtures.site import ORIGIN, Site, make_site
+from tests.integration.web_api.conftest import fake_build, log_in, app_client
 
 PLACES = Module(
     "example_places",
@@ -75,13 +75,13 @@ def site(tmp_path: Path, network: Network, monkeypatch: pytest.MonkeyPatch) -> I
     )
     claimed.instance.close()
     instance = Instance(claimed.state, claimed.clock, claimed.instance.options)
-    made = _site(instance, claimed.clock, claimed.recovery_key)
+    made = make_site(instance, claimed.clock, claimed.recovery_key)
     yield made
     instance.close()
 
 
 def client(site: Site, tmp_path: Path) -> TestClient:
-    return log_in(site, next_client(site, fake_build(tmp_path / "next")))
+    return log_in(site, app_client(site, fake_build(tmp_path / "built")))
 
 
 @pytest.fixture
@@ -403,26 +403,6 @@ def test_logins_and_changes(site: Site, app: TestClient) -> None:
     )
     summaries = [c["summary"] for c in app.get("/api/office/computer/changes").json()["changes"]]
     assert "alex removed user robin" in summaries
-
-
-# ── CFG-014 nothing is lost ──────────────────────────────────────────────────────
-@pytest.mark.spec("CFG-014.a")
-def test_every_old_page_has_a_place(app: TestClient) -> None:
-    from tests.contract.web_api.test_contracts import contracts, mounted
-    from tests.fixtures.office import OLD_PAGES, SECTIONS
-
-    declared = {e.name for endpoints in contracts().values() for e in endpoints}
-    served = mounted(app)
-    ours = {e.name: (e.method, e.path) for e in ENDPOINTS}
-    for page in OLD_PAGES:
-        assert page.section in SECTIONS, page
-        assert page.abilities, page
-        for ability, endpoint in page.abilities:
-            assert endpoint in declared, (page.path, ability, endpoint)
-            if endpoint in ours and not endpoint.startswith(
-                ("office.may", "office.trust", "office.level")
-            ):
-                assert ours[endpoint] in served, (page.path, ability, endpoint)
 
 
 # ── CFG-015 secrets stay out ─────────────────────────────────────────────────────

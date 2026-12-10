@@ -23,7 +23,7 @@ from autodo.core.reconciliation import PAYS
 from autodo.ports.scopes import Outcome
 from tests.fixtures.inbox import Inboxed, inboxed
 from tests.fixtures.synthetic.pdf import pdf
-from tests.integration.web.conftest import ORIGIN, _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import ORIGIN, make_site
 
 PDF = "application/pdf"
 
@@ -81,8 +81,8 @@ def p(tmp_path: Path) -> Iterator[P]:
     with inboxed(tmp_path) as i:
         claimed = i.rig.claimed
         claimed.clock.now = datetime(2026, 12, 9, 9, 0, tzinfo=UTC)
-        site = _site(claimed.instance, claimed.clock)  # pyright: ignore[reportArgumentType]
-        app = create_web_app(dataclasses.replace(site.context(), next_ui=True))
+        site = make_site(claimed.instance, claimed.clock)  # pyright: ignore[reportArgumentType]
+        app = create_web_app(site.context())
         client = TestClient(
             app, base_url=ORIGIN, client=("127.0.0.1", 50000), follow_redirects=False
         )

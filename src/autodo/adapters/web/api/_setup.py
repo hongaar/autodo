@@ -47,8 +47,8 @@ from autodo.restore import RestoreFailed, Source
 
 router = APIRouter()
 COOKIE = "__Host-autodo_next_setup"
-FIRST_RUN = "/next/firstrun"
-TODAY = "/next/"
+FIRST_RUN = "/firstrun"
+TODAY = "/"
 BACK = {
     "machine": "start",
     "user": "machine",
@@ -145,7 +145,10 @@ def _logged_in(instance: Instance, key: str, user: str, to: str, token: SetupTok
 @router.get("/firstrun/setup", response_model=Setup)
 def get(request: Request, instance: Inst) -> Setup:
     found = _current(request)
-    progress = found[1] if found else Progress(step="token")
+    from autodo.adapters.web.app_routes import browser_language
+
+    language = browser_language(request.headers.get("accept-language"))
+    progress = found[1] if found else Progress(step="token", language=language)
     if progress.step == "cloud":
         _poll(progress)
     vaults: list[str] = []
@@ -187,9 +190,11 @@ def token(body: Token, request: Request, _instance: Inst) -> Response:
     if verdict is not Verdict.ACCEPTED:
         raise ApiError(401, "wrong_token")
     key = secrets.token_urlsafe(32)
+    from autodo.adapters.web.app_routes import browser_language
+
     with _lock:
         _open.clear()  # one setup at a time
-        _open[key] = Progress()
+        _open[key] = Progress(language=browser_language(request.headers.get("accept-language")))
     response = JSONResponse(Done().model_dump())
     response.set_cookie(COOKIE, key, path="/", secure=True, httponly=True, samesite="strict")
     return response

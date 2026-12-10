@@ -11,7 +11,7 @@ import pytest
 
 from tests.fixtures.html import select, text
 from tests.fixtures.search import Searching, searching
-from tests.integration.web.conftest import Site, _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import Site, make_site
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def s(tmp_path: Path) -> Iterator[Searching]:
 
 
 def site(s: Searching) -> Site:
-    return _site(s.instance, s.rig.claimed.clock)
+    return make_site(s.instance, s.rig.claimed.clock)
 
 
 def answer(reply: str = "", *calls: tuple[str, dict[str, Any]]) -> dict[str, Any]:

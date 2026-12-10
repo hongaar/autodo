@@ -16,7 +16,7 @@ from autodo.ports.scopes import Outcome
 from tests.fixtures.html import select, text
 from tests.fixtures.search import Searching, searching
 from tests.integration.search.test_search_page_and_tool import answer, find, site
-from tests.integration.web.conftest import PASSWORD
+from tests.fixtures.site import PASSWORD
 
 PLUMBER = "Example Plumbing <plumber@example.com>"
 

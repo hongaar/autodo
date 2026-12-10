@@ -16,15 +16,15 @@ with warnings.catch_warnings():
 
 from autodo.adapters.web.app import create_web_app
 from tests.fixtures.instance import PASSWORD
-from tests.integration.web.conftest import ORIGIN, _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import ORIGIN, make_site
 from tools.world import seeded
 
 
 @pytest.fixture
 def world(tmp_path: Path) -> Iterator[TestClient]:
     claimed = seeded(tmp_path / "state")
-    site = _site(claimed.instance, claimed.clock)
-    app = create_web_app(dataclasses.replace(site.context(), next_ui=True))
+    site = make_site(claimed.instance, claimed.clock)
+    app = create_web_app(site.context())
     client = TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 50000), follow_redirects=False)
     login = {"username": "alex", "password": PASSWORD}
     assert client.post("/login", data=login, headers={"Origin": ORIGIN}).status_code == 303

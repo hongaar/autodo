@@ -14,7 +14,7 @@ from autodo.adapters.web.server import build_server
 from tests.e2e.test_next_app import WIDE, new_context
 from tests.fixtures.instance import PASSWORD, Clock, new_instance
 from tests.fixtures.ports import serving
-from tests.integration.web.conftest import Site, _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import Site, make_site
 
 
 @dataclasses.dataclass
@@ -32,8 +32,8 @@ class Fresh:
     def set_up(self) -> Page:
         """Set up the instance as ``alex`` and land on First run's hello."""
         page = self.new_page()
-        page.goto(f"{self.url}/next/")
-        page.wait_for_url("**/next/setup")
+        page.goto(f"{self.url}/")
+        page.wait_for_url("**/setup")
         page.get_by_label("Setup code").fill(self.site.setup.issue())
         page.get_by_role("button", name="Go on").click()
         page.get_by_role("radio", name="Start fresh").click()
@@ -47,13 +47,13 @@ class Fresh:
         assert last
         page.get_by_label("Type the last group").fill(last)
         page.get_by_role("button", name="I have it").click()
-        page.wait_for_url("**/next/firstrun")
+        page.wait_for_url("**/firstrun")
         return page
 
     def log_in(self, user: str = "alex") -> Page:
         """Log in as ``user`` in a new browser, and wait until the login page is gone."""
         page = self.new_page()
-        page.goto(f"{self.url}/next/")
+        page.goto(f"{self.url}/")
         page.get_by_label("Login name").fill(user)
         page.get_by_label("Password").fill(PASSWORD)
         page.get_by_role("button", name="Log in").click()
@@ -67,8 +67,8 @@ def fresh(tmp_path: Path, browser: Browser) -> Iterator[Fresh]:
         pytest.fail("the new app is not built: run `npm run build` in frontend/")
     clock = Clock()
     instance = new_instance(tmp_path / "state", clock)
-    site = _site(instance, clock)
-    context = dataclasses.replace(site.context(), next_ui=True)
+    site = make_site(instance, clock)
+    context = site.context()
     files = site.tls.files
     server = build_server(
         create_web_app(context), "127.0.0.1", 0, files.server_cert, files.server_key, quiet=True
@@ -103,7 +103,7 @@ def test_first_run_from_hello_to_today(fresh: Fresh) -> None:
 
     # Halfway: a new login opens First run at the next question, with the name kept.
     page = fresh.log_in()
-    page.wait_for_url("**/next/firstrun")
+    page.wait_for_url("**/firstrun")
     not_now(page, "Which AI shall I use?")
     assert instance.setting_store.get("alex", "you.name") == "Alex"
     not_now(page, "Where shall I keep a backup?")
@@ -126,13 +126,13 @@ def test_first_run_from_hello_to_today(fresh: Fresh) -> None:
     instance.add_user("alex", "sam", PASSWORD, PASSWORD)
     for user in ("alex", "sam"):
         page = fresh.log_in(user)
-        page.wait_for_url("**/next/")
+        page.wait_for_url("**/")
         assert page.request.get(f"{fresh.url}/api/firstrun").json()["done"]
 
     # The answers are the settings the rest of the app shows.
     page = fresh.log_in()
     expect(page.get_by_role("button", name="Your menu")).to_contain_text("Alex")
-    page.goto(f"{fresh.url}/next/settings")
+    page.goto(f"{fresh.url}/settings")
     trust = page.get_by_role("radiogroup", name="How much I do on my own")
     expect(trust.get_by_role("radio", name="I act when I am sure")).to_be_checked()
 

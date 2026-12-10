@@ -21,7 +21,7 @@ security policy of WEB-003. Screens that need a session redirect in the app; the
 An unclaimed instance keeps its rule that only setup is reachable, and the app shows `/setup` (CFG-020, CTR-008).
 
 *Alternative:* keep the server-side redirects for logged-out page loads. Rejected: the app already handles `401`
-and keeps the address it was on (API-001.c).
+and keeps the address it was on (API-007.b).
 
 ### D2. Logout moves to the API
 `POST /api/logout` ends the session and records the logout event; the app then shows `/login`. The old `POST

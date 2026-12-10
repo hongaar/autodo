@@ -85,7 +85,7 @@ export function Recovery() {
           password2: values.password2,
         },
       });
-      leaveTo("/next/login?done=recovered");
+      leaveTo("/login?done=recovered");
     } catch (found) {
       const code = errorOf(found);
       setError(

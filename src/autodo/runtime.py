@@ -42,7 +42,6 @@ SCHEDULER_STOP = 6.0
 HEALTHCHECK_TIMEOUT = 4.0
 EXIT_OK, EXIT_FAILED, EXIT_STORAGE, EXIT_NEWER_STATE = 0, 1, 2, 3
 RELOAD_ENV = "AUTODO_DEV_RELOAD"
-NEXT_UI_ENV = "AUTODO_NEXT_UI"
 """``1`` serves the new app at ``/next/`` and its API at ``/api/`` (API-001); off by default."""
 PACKAGE_DIR = Path(__file__).parent
 
@@ -104,7 +103,6 @@ def assemble(layout: ContainerLayout, tls: TlsState, clock: Clock) -> Assembly:
             setup=setup,
             client_allowed=client_allowed,
         ),
-        next_ui=os.environ.get(NEXT_UI_ENV) == "1",
     )
     return Assembly(instance, scheduler, create_web_app(context))
 

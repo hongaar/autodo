@@ -12,5 +12,5 @@
 !src/
 !frontend/
 frontend/node_modules
-src/autodo/adapters/web/next
+src/autodo/adapters/web/built
 **/__pycache__

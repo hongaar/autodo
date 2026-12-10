@@ -9,7 +9,7 @@ import pytest
 
 from autodo.adapters.web.api.contracts.today import CardDetail, Pressed, Today
 from autodo.ports.todos import TodoState
-from tests.integration.web.conftest import ORIGIN, Site
+from tests.fixtures.site import ORIGIN, Site
 
 
 def home(site: Site) -> int:

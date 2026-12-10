@@ -39,7 +39,7 @@ class World:
         return self.instance.clock()
 
     def open(
-        self, at: str = "/next/", viewport: dict[str, int] | None = None, **options: object
+        self, at: str = "/", viewport: dict[str, int] | None = None, **options: object
     ) -> Page:
         """Log in as ``alex`` in a new browser and open ``at``."""
         context = new_context(self.browser, viewport=viewport or WIDE, **options)

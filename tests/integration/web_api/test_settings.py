@@ -12,8 +12,8 @@ from autodo.assistant import RAISE_AFTER
 from autodo.core.settings import KEY
 from autodo.settings import registered
 from tests.fixtures.instance import PASSWORD
-from tests.integration.web.conftest import ORIGIN, Site
-from tests.integration.web_api.conftest import log_in, next_client
+from tests.fixtures.site import ORIGIN, Site
+from tests.integration.web_api.conftest import log_in, app_client
 
 H = {"Origin": ORIGIN}
 
@@ -160,7 +160,7 @@ def test_one_entry_per_setting(site: Site, app: Any) -> None:
 @pytest.mark.spec("SET-005.a")
 def test_night_shift_is_per_user(site: Site, app: Any, built: Path) -> None:
     assert put(app, "look.night_shift", "always").status_code == 200
-    sam = log_in(site, next_client(site, built), "sam")
+    sam = log_in(site, app_client(site, built), "sam")
     assert settings(app)["look.night_shift"]["value"] == "always"
     assert settings(sam)["look.night_shift"]["value"] == "follow_device"
     assert "look.night_shift = always" in text(app)[0]
@@ -291,7 +291,7 @@ def test_all_or_nothing(site: Site, app: Any) -> None:
 @pytest.mark.spec("SET-009.c")
 def test_someone_changed_it_meanwhile(site: Site, app: Any, built: Path) -> None:
     written, revision = text(app)
-    sam = log_in(site, next_client(site, built), "sam")
+    sam = log_in(site, app_client(site, built), "sam")
     put(sam, "mail.check_minutes", 20)
     written = replace_line(written, "look.motion", "look.motion = off")
     answer = save(app, written, revision)

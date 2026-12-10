@@ -16,7 +16,7 @@ from tests.e2e.test_next_app import PHONE, WIDE, App, app, log_in, new_context  
 @pytest.mark.parametrize("viewport", [PHONE, WIDE], ids=["phone", "wide"])
 def test_reading_and_putting_away(app: App, browser: Browser, viewport: dict[str, int]) -> None:  # noqa: F811
     context = new_context(browser, viewport=viewport)
-    page = log_in(context, app.url, "/next/mail")
+    page = log_in(context, app.url, "/mail")
     state = page.locator("[data-mail-state]")
     expect(state).to_have_text(re.compile(r"3 mails need you\. 2 are for reading"))
     expect(page.get_by_text("On Today", exact=True)).to_have_count(3)

@@ -14,7 +14,7 @@ from tests.e2e.test_next_app import app as app
 
 @pytest.mark.spec("ACT-013.a")
 def test_put_back_from_the_receipt(app: App, browser: Browser) -> None:
-    page = log_in(new_context(browser, viewport=WIDE), app.url, "/next/receipt")
+    page = log_in(new_context(browser, viewport=WIDE), app.url, "/receipt")
     papers = page.get_by_role("radio", name="Papers")
     papers.click()
     expect(papers).to_contain_text("1")
@@ -27,4 +27,4 @@ def test_put_back_from_the_receipt(app: App, browser: Browser) -> None:
     expect(line).not_to_have_attribute("data-put-back", "true")
     expect(papers).to_contain_text("1")
     page.get_by_role("main").get_by_role("link", name="Today").click()
-    expect(page).to_have_url(re.compile(r"/next/?$"))
+    expect(page).to_have_url(re.compile(r"/?$"))

@@ -26,7 +26,7 @@ from tests.fixtures.ocr import FakeOcr, scan
 from tests.fixtures.synthetic.pdf import pdf
 from tests.fixtures.triage import triaged
 from tests.integration.test_archive import INVOICE, PDF, ArchiveSite, post
-from tests.integration.web.conftest import _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import make_site
 
 PNG = "image/png"
 SUMMARY = {"from": "office@example.com", "subject": "Papers", "date": "2027-01-10", "text": ""}
@@ -36,7 +36,7 @@ SUMMARY = {"from": "office@example.com", "subject": "Papers", "date": "2027-01-1
 def archive_site(tmp_path: Path) -> Iterator[ArchiveSite]:
     with triaged(tmp_path) as t:
         t.add(tidy=False)
-        site = _site(t.instance, t.rig.claimed.clock)
+        site = make_site(t.instance, t.rig.claimed.clock)
         yield ArchiveSite(t, site, site.logged_in())
 
 

@@ -26,7 +26,7 @@ from autodo.ports.scopes import Outcome
 from tests.fixtures.followups import at, episodes, feedback, invoice_pdf
 from tests.fixtures.synthetic.pdf import pdf
 from tests.fixtures.triage import Triaged, triaged
-from tests.integration.web.conftest import ORIGIN, Site, _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import ORIGIN, Site, make_site
 
 PDF = "application/pdf"
 INVOICE = {
@@ -65,7 +65,7 @@ class ArchiveSite:
 def s(tmp_path: Path) -> Iterator[ArchiveSite]:
     with triaged(tmp_path) as t:
         t.add(tidy=False)
-        site = _site(t.instance, t.rig.claimed.clock)
+        site = make_site(t.instance, t.rig.claimed.clock)
         yield ArchiveSite(t, site, site.logged_in())
 
 
