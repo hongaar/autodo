@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.client
+import json
 import os
 import signal
 import socket
@@ -14,7 +15,6 @@ import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import urlencode
 
 import pytest
 import trustme
@@ -52,14 +52,15 @@ class Running:
     def request(
         self, method: str, path: str, body: dict[str, str] | None = None
     ) -> http.client.HTTPResponse:
+        """``body`` is sent as JSON."""
         conn = http.client.HTTPSConnection(
             "localhost", self.port, timeout=10, context=self.context()
         )
         headers = {"Origin": f"https://localhost:{self.port}"}
         data = None
         if body is not None:
-            data = urlencode(body)
-            headers["Content-Type"] = "application/x-www-form-urlencoded"
+            data = json.dumps(body)
+            headers["Content-Type"] = "application/json"
         conn.request(method, path, body=data, headers=headers)
         response = conn.getresponse()
         response.read()
@@ -159,7 +160,7 @@ def test_start_up(instance: Running) -> None:
     response = instance.request("GET", "/")
     assert response.status == 303
     assert response.headers["location"] == "/setup"
-    assert instance.request("GET", "/setup").status == 200
+    assert instance.request("GET", "/api/firstrun/setup").status == 200
     assert instance.request("GET", "/healthz").status == 200  # the scheduler is alive
 
 
@@ -192,7 +193,7 @@ def test_existing_vault_means_no_token(container: FakeContainer) -> None:
     try:
         assert "setup token" not in running.output
         assert running.request("GET", "/setup").status == 404
-        assert running.request("GET", "/").headers["location"] == "/login"
+        assert running.request("GET", "/").headers["location"] == "/login?next=/"
     finally:
         running.stop()
     assert not (container.state / "setup.json").exists()
@@ -229,8 +230,8 @@ def test_restart_before_claiming(instance: Running, container: FakeContainer) ->
     try:
         new = again.token()
         assert new != old
-        assert again.request("POST", "/setup", {"token": old}).status == 401
-        assert again.request("POST", "/setup", {"token": new}).status == 303
+        assert again.request("POST", "/api/firstrun/setup/token", {"token": old}).status == 401
+        assert again.request("POST", "/api/firstrun/setup/token", {"token": new}).status == 200
     finally:
         again.stop()
 
@@ -326,7 +327,7 @@ def test_unusable_tls_files_stop_the_start(container: FakeContainer) -> None:
 
 @pytest.mark.spec("WEB-001.b")
 def test_only_tls_is_spoken(instance: Running) -> None:
-    assert instance.request("GET", "/setup").status == 200  # HTTPS works
+    assert instance.request("GET", "/api/firstrun/setup").status == 200  # HTTPS works
     with socket.create_connection(("127.0.0.1", instance.port), timeout=5) as sock:
         sock.sendall(b"GET /setup HTTP/1.1\r\nHost: localhost\r\n\r\n")
         received = b""

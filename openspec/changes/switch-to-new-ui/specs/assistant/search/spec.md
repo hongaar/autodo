@@ -18,19 +18,6 @@ The read tool `search.find` SHALL take a text and optional kind, scope and subje
 - **WHEN** a user asks a question with `Household` in view
 - **THEN** the second request SHALL contain the mail's id, subject, sender and scope, and SHALL NOT contain more than 200 characters of its text
 
-### Requirement: SRH-007 Sensitive facts in search
-A sensitive fact (MEM-004, SBJ-004) SHALL never be in the result of `search.find`, nor counted in its facets. Find SHALL show a sensitive fact, marked as sensitive, to a logged-in user.
-
-#### Scenario: SRH-007.a Sensitive facts stay out of the tool
-- **GIVEN** in `Household` the sensitive fact `Alarm code is 4321` and the fact `Alarm serviced in May`
-- **WHEN** `search.find` is called for `Household` with `alarm`
-- **THEN** the result SHALL hold `Alarm serviced in May`, SHALL NOT contain `4321`, and its count for `fact` SHALL be 1
-
-#### Scenario: SRH-007.b The page shows sensitive facts marked
-- **GIVEN** the same facts
-- **WHEN** a user searches for `alarm` in Find
-- **THEN** both facts SHALL be listed, and `Alarm code is 4321` SHALL be marked as sensitive
-
 ### Requirement: SRH-008 Search by meaning
 A search with text SHALL also embed the text through the workload `index.embed` (LLM-018) and find the items whose stored vectors from the same model are closest to it, at most 50, above a similarity floor. It SHALL merge them with the keyword results (SRH-003) into one ranking, an item matching both counting once. When the embedding call waits or fails, the search SHALL give the keyword results only, and say that searching by meaning is unavailable and why.
 
@@ -45,7 +32,7 @@ A search with text SHALL also embed the text through the workload `index.embed` 
 - **THEN** the results SHALL hold the document and say that searching by meaning is unavailable because no model for it is set up, and no provider SHALL be contacted
 
 ### Requirement: SRH-010 Conversations are found by their user only
-A conversation SHALL be found, in Find and by `search.find`, only by the user it belongs to, and counted in the facets only for that user. `search.find` SHALL NOT return the conversation it is called from.
+A conversation SHALL be found, in a user's own search and by `search.find`, only by the user it belongs to, and counted in the facets only for that user. `search.find` SHALL NOT return the conversation it is called from.
 
 #### Scenario: SRH-010.a Another user's conversation is not found
 - **GIVEN** the user `alice`'s conversation `Lease questions` and the user `bob`'s conversation `Lease renewal`, both in `Household`
@@ -65,29 +52,6 @@ A mail's entry SHALL hold its text as shown in Mail (MTR-022) and the names of i
 - **WHEN** it is indexed and `search-embed` runs
 - **THEN** searching for `invoice-2027-001` SHALL find the mail, searching for `ATTACHMENTWORD` and for `tracker` SHALL NOT, and the embedding model SHALL receive the mail's subject, sender and the first 2,000 characters of its text, and no HTML markup
 
-### Requirement: SRH-012 Mail, history and conversations are searched
-The index (SRH-001) SHALL also hold every mail (subject, sender, recipients, date, attachment names and its text, SRH-011), every memory episode (what, why, actor and outcome, in its scope, MEM-003) and every conversation (title, and the text of the user's and the assistant's messages, never tool events). Find SHALL label them `Mail`, `History` and `Conversation`.
-
-#### Scenario: SRH-012.a Text of a mail is found
-- **GIVEN** a mail in `Household` from `plumber@example.com` with the subject `Your appointment`, whose text holds `boiler service`
-- **WHEN** a user searches for `boiler`, then for `plumber`
-- **THEN** each search SHALL find the mail as `mail`, with its subject as title, its scope and its date
-
-#### Scenario: SRH-012.b An episode is found
-- **GIVEN** in `Example BV` the episode of a correction that moved the document `Example invoice` with the reason `Office supplies belong to the business`
-- **WHEN** a user searches for `office supplies`
-- **THEN** the results SHALL hold the episode as `episode`, with scope `Example BV` and its date
-
-#### Scenario: SRH-012.c A conversation is found
-- **GIVEN** the user's conversation `Lease questions` in `Household`, in which the assistant replied `The notice period is three months`
-- **WHEN** the user searches for `notice period`
-- **THEN** the results SHALL hold the conversation as `conversation`, with its title and scope
-
-#### Scenario: SRH-012.d Mail, history and conversations on the search page
-- **GIVEN** in `Household` a mail with the subject `Permit approved`, the episode of a rejected proposal with the reason `permit is handled by hand`, and the user's conversation `Permit renewal`
-- **WHEN** the user searches for `permit` in Find
-- **THEN** Find SHALL list the mail labelled `Mail`, the episode labelled `History` and the conversation labelled `Conversation`, and opening the mail SHALL open it in Mail
-
 ### Requirement: SRH-017 The Find screen
 The app SHALL have one find field, under the bar on the phone and on top of the page on a wide screen; focusing it SHALL open Find. Typing SHALL show the groups as they come; two or more words SHALL also offer `Ask me this as a question` with a yellow Ask. With nothing typed, Find SHALL show a few things to try and the questions asked before (CHT-019). Search, quick jump and chat SHALL have no other entry in the new frontend.
 
@@ -96,6 +60,39 @@ The app SHALL have one find field, under the bar on the phone and on top of the 
 - **WHEN** a user focuses the find field, types `eneco`, then `energy this year`, and presses Ask
 - **THEN** the groups SHALL show for `eneco` with no offer to ask, the offer SHALL show for `energy this year`, and the answer SHALL show in prose with its sources
 
+## ADDED Requirements
+
+### Requirement: SRH-019 Sensitive facts in search
+A sensitive fact (MEM-004, SBJ-004) SHALL never be in the result of `search.find`, nor counted in its facets. A logged-in user's own search SHALL find a sensitive fact, marked as sensitive.
+
+#### Scenario: SRH-019.a Sensitive facts stay out of the tool
+- **GIVEN** in `Household` the sensitive fact `Alarm code is 4321` and the fact `Alarm serviced in May`
+- **WHEN** `search.find` is called for `Household` with `alarm`
+- **THEN** the result SHALL hold `Alarm serviced in May`, SHALL NOT contain `4321`, and its count for `fact` SHALL be 1
+
+#### Scenario: SRH-019.b A user's search marks sensitive facts
+- **GIVEN** the same facts
+- **WHEN** `alex` searches for `alarm`
+- **THEN** both facts SHALL be found, and `Alarm code is 4321` SHALL be marked as sensitive
+
+### Requirement: SRH-020 Mail, history and conversations are searched
+The index (SRH-001) SHALL also hold every mail (subject, sender, recipients, date, attachment names and its text, SRH-011), every memory episode (what, why, actor and outcome, in its scope, MEM-003) and every conversation (title, and the text of the user's and the assistant's messages, never tool events).
+
+#### Scenario: SRH-020.a Text of a mail is found
+- **GIVEN** a mail in `Household` from `plumber@example.com` with the subject `Your appointment`, whose text holds `boiler service`
+- **WHEN** a user searches for `boiler`, then for `plumber`
+- **THEN** each search SHALL find the mail as `mail`, with its subject as title, its scope and its date
+
+#### Scenario: SRH-020.b An episode is found
+- **GIVEN** in `Example BV` the episode of a correction that moved the document `Example invoice` with the reason `Office supplies belong to the business`
+- **WHEN** a user searches for `office supplies`
+- **THEN** the results SHALL hold the episode as `episode`, with scope `Example BV` and its date
+
+#### Scenario: SRH-020.c A conversation is found
+- **GIVEN** the user's conversation `Lease questions` in `Household`, in which the assistant replied `The notice period is three months`
+- **WHEN** the user searches for `notice period`
+- **THEN** the results SHALL hold the conversation as `conversation`, with its title and scope
+
 ## REMOVED Requirements
 
 ### Requirement: SRH-005 The search page
@@ -103,3 +100,12 @@ The app SHALL have one find field, under the bar on the phone and on top of the 
 
 **Migration**: Find or ask (SRH-013 to SRH-017).
 
+### Requirement: SRH-007 Sensitive facts in search
+**Reason**: Its scenario about the old search page no longer holds; the requirement is restated without it.
+
+**Migration**: SRH-019.
+
+### Requirement: SRH-012 Mail, history and conversations are searched
+**Reason**: Its scenario about the old search page no longer holds; the requirement is restated without it.
+
+**Migration**: SRH-020.

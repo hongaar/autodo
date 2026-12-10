@@ -2,7 +2,7 @@
 
 The composition root for ``core/search``: it keeps the index current from the items (SRH-001,
 SRH-002), answers searches by keyword and by meaning (SRH-003, SRH-018, SRH-008), embeds items in
-the background (SRH-009), and registers the ``search.find`` read tool (SRH-006, SRH-007).
+the background (SRH-009), and registers the ``search.find`` read tool (SRH-006, SRH-019).
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ NO_EMBEDDING_MODEL = "no model for it is set up"
 MAIL_KIND = "mail"
 CONVERSATION = "conversation"
 TRANSACTION_KIND = "transaction"
-"""Item kinds of mail, conversations (SRH-012) and payments (SRH-013)."""
+"""Item kinds of mail, conversations (SRH-020) and payments (SRH-013)."""
 
 INDEX_EMBED = Workload(
     name=EMBED_WORKLOAD,
@@ -89,7 +89,6 @@ class Hit:
     snippet: str
     """A piece of the matching text; matched words between ``\\x02`` and ``\\x03``."""
     sensitive: bool
-    url: str
     sender: str | None = None
     """The sender of a mail (SRH-006)."""
 
@@ -323,31 +322,8 @@ class SearchService:
             subject,
             snippet,
             row.sensitive,
-            self._url(row),
             sender,
         )
-
-    @staticmethod
-    def _url(row: EntryRow) -> str:
-        if row.kind is EntryKind.DOCUMENT:
-            return f"/documents/{row.item_id}"
-        if row.kind is EntryKind.TODO:
-            return f"/todos/{row.item_id}"
-        if row.kind is EntryKind.SUBJECT:
-            return f"/subjects/{row.item_id}"
-        if row.kind is EntryKind.MAIL:
-            return f"/mail/{row.item_id}"
-        if row.kind is EntryKind.CONVERSATION:
-            return f"/conversations/{row.item_id}"
-        if row.kind is EntryKind.TRANSACTION:
-            return f"/ledger/transactions/{row.item_id}"
-        if row.kind is EntryKind.EPISODE:
-            return f"/areas/{row.scope_id}/memory#episode-{-row.item_id}"
-        if row.subject_id is not None:
-            return f"/subjects/{row.subject_id}"
-        if row.kind is EntryKind.DEADLINE:
-            return "/deadlines"
-        return f"/areas/{row.scope_id}/memory"
 
     # ── vectors (SRH-009) ───────────────────────────────────────────────────
     def embeds(self) -> bool:
@@ -396,7 +372,7 @@ class SearchService:
                 return f"{connection.id}:{connection.model}"
         return ""
 
-    # ── the read tool (SRH-006, SRH-007) ────────────────────────────────────
+    # ── the read tool (SRH-006, SRH-019) ────────────────────────────────────
     def core_tools(self) -> list[Tool]:
         kinds = [k.value for k in EntryKind]
         return [

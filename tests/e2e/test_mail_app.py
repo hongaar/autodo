@@ -9,7 +9,7 @@ import re
 import pytest
 from playwright.sync_api import Browser, expect
 
-from tests.e2e.test_next_app import PHONE, WIDE, App, app, log_in, new_context  # noqa: F401
+from tests.e2e.test_app import PHONE, WIDE, App, app, log_in, new_context  # noqa: F401
 
 
 @pytest.mark.spec("MTR-024.a")

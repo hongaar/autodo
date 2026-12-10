@@ -8,8 +8,8 @@ import re
 import pytest
 from playwright.sync_api import Browser, expect
 
-from tests.e2e.test_next_app import WIDE, App, log_in, new_context
-from tests.e2e.test_next_app import app as app
+from tests.e2e.test_app import WIDE, App, log_in, new_context
+from tests.e2e.test_app import app as app
 
 
 @pytest.mark.spec("ACT-013.a")

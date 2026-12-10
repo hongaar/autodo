@@ -6,7 +6,7 @@
 #### Scenario: CTR-002.a Start-up
 - **GIVEN** a valid `/state` mount
 - **WHEN** `autodo run` starts
-- **THEN** the log SHALL show the URL and the CA fingerprint, an HTTPS client SHALL get the app's entry page on port 8443, and the scheduler SHALL be running
+- **THEN** the log SHALL show the URL and the CA fingerprint, an HTTPS client asking for `/` on port 8443 SHALL be sent to `/setup`, and the scheduler SHALL be running
 
 #### Scenario: CTR-002.b Clean shutdown
 - **WHEN** the running instance receives `SIGTERM`
@@ -76,4 +76,4 @@ While the instance has no vault, each start of `autodo run` SHALL print a new ra
 #### Scenario: CTR-008.f Users already exist
 - **GIVEN** a `/state` whose storage backend already holds a vault
 - **WHEN** `autodo run` starts
-- **THEN** no setup token SHALL be printed, `/setup` SHALL answer `404`, and a request for `/` without a session SHALL be sent to `/login` as in API-001
+- **THEN** no setup token SHALL be printed, `/setup` SHALL answer `404`, and a request for `/` without a session SHALL be sent to `/login` as in API-007

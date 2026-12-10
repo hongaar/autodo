@@ -238,8 +238,10 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     site = make_site(claimed.instance, claimed.clock)
     app = create_web_app(site.context())
     test = TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 50000), follow_redirects=False)
-    login = {"username": load(ROOT)["user"]["login"], "password": PASSWORD}
-    assert test.post("/login", data=login, headers={"Origin": ORIGIN}).status_code == 303
+    login = {"user": load(ROOT)["user"]["login"], "password": PASSWORD, "next": ""}
+    assert (
+        test.post("/api/firstrun/login", json=login, headers={"Origin": ORIGIN}).status_code == 200
+    )
     yield test
     claimed.instance.close()
 

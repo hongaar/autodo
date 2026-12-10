@@ -170,16 +170,15 @@ def test_night_shift_is_per_user(site: Site, app: Any, built: Path) -> None:
 
 # ── SET-006 ──────────────────────────────────────────────────────────────────
 @pytest.mark.spec("SET-006.a")
-def test_old_and_new_show_the_same_value(site: Site, app: Any) -> None:
+def test_a_setting_takes_effect_at_once(site: Site, app: Any) -> None:
     assert site.client("192.168.1.20").get("/login").status_code == 403
     assert put(app, "computer.lan", True).status_code == 200
-    assert 'name="lan" checked' in app.get("/settings/computer").text
     assert site.instance.settings.lan is True
     assert site.client("192.168.1.20").get("/login").status_code == 200
     assert len(events(site)) == 1
 
 
-def test_old_pages_values_show_in_the_store(site: Site, app: Any) -> None:
+def test_values_set_elsewhere_show_in_the_store(site: Site, app: Any) -> None:
     site.instance.mail.set_interval("alex", "45")
     site.instance.assistant.set_number("alex", RAISE_AFTER, "12")
     site.instance.set_language("alex", "nl")

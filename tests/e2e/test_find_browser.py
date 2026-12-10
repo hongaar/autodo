@@ -15,7 +15,7 @@ from playwright.sync_api import Browser, expect
 
 from autodo.adapters.web.app import HERE, create_web_app
 from autodo.adapters.web.server import build_server
-from tests.e2e.test_next_app import PHONE, App, log_in, new_context
+from tests.e2e.test_app import PHONE, App, log_in, new_context
 from tests.fixtures.llm import make_rig
 from tests.fixtures.ports import serving
 from tests.fixtures.search import Searching
@@ -34,7 +34,7 @@ def answer(reply: str, *calls: tuple[str, dict[str, Any]], **more: Any) -> dict[
 
 @pytest.fixture
 def app(tmp_path: Path) -> Iterator[App]:
-    if not (HERE / "next" / "index.html").is_file():
+    if not (HERE / "built" / "index.html").is_file():
         pytest.fail("the new app is not built: run `npm run build` in frontend/")
     rig = make_rig(tmp_path / "state")
     fill(rig.instance, load())

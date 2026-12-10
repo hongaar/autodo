@@ -39,6 +39,22 @@ SHALL show it. `autodo --version` SHALL print it, and the runtime image SHALL ca
 - **WHEN** the image contract check inspects the `runtime` stage and the release workflow
 - **THEN** the stage SHALL set `org.opencontainers.image.version` from a build argument, and the workflow SHALL pass the version read from `pyproject.toml` as that argument
 
+### Requirement: REL-006 Upgrade test
+`scripts/upgrade-test <old-image> <new-image>` SHALL prove, using only throwaway containers and volumes and synthetic data, that state written by the old image opens in the new image, and that the old image then refuses the upgraded state. The release workflow SHALL run it against the previous release's image, and SHALL skip it with a logged reason only when no earlier release exists.
+
+#### Scenario: REL-006.a State written by the old image opens in the new one
+- **GIVEN** an instance claimed with the old image, with a fact remembered in an area
+- **WHEN** the new image starts on the same volume
+- **THEN** it SHALL turn healthy, the same user SHALL log in through the app's API, and the area and the fact SHALL be present
+
+#### Scenario: REL-006.b The old image refuses the upgraded state
+- **WHEN** the old image starts again on the upgraded volume
+- **THEN** it SHALL exit non-zero as in REL-007.a, and the script SHALL fail if it starts serving instead
+
+#### Scenario: REL-006.c Nothing is left behind
+- **WHEN** the script finishes, whether it passes or fails
+- **THEN** every container and volume it created SHALL be removed, and it SHALL never touch a container or volume it didn't create
+
 ### Requirement: REL-007 Newer state is refused
 An image SHALL NOT start on state written by a newer version, and SHALL NOT open a database whose migration revision it doesn't know. In both cases it SHALL write nothing, and SHALL explain, naming both versions where known, that the data was written by a newer autodo and that the fix is a newer image or the launcher's rollback. Each successful start SHALL record its version in `instance.json` as `written_by_version`.
 

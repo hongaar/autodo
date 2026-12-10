@@ -1,6 +1,8 @@
 ## RENAMED Requirements
 - FROM: `### Requirement: TDO-002 The todos page`
 - TO: `### Requirement: TDO-002 Changing a todo`
+- FROM: `### Requirement: TDO-004 A todo's page shows what it follows up`
+- TO: `### Requirement: TDO-004 A todo's view shows what it follows up`
 
 ## MODIFIED Requirements
 
@@ -18,23 +20,23 @@ A user SHALL be able to add, edit, mark done, reopen and dismiss a todo, each au
 - **WHEN** `alex` marks `A` done and then reopens it
 - **THEN** it SHALL be `open` again, and the audit log SHALL record both changes by `alex`
 
-### Requirement: TDO-004 A todo's page shows what it follows up
-A todo opened on Today (BRF-012, TDO-011) SHALL show its fields, its source and, inline, each item it follows up: for a mail, its sender, subject and date; for a document, its title, type and date; for a fact, its subject or scope, the key's label (or the key when it has none) and the value of a date. A sensitive fact SHALL be shown only by its subject or scope and key.
+### Requirement: TDO-004 A todo's view shows what it follows up
+A todo's view SHALL give its fields, its source and each item it follows up: for a mail, its sender, subject and date; for a document, its title, type and date; for a fact, its subject or scope, the key's label (or the key when it has none) and the value of a date. A sensitive fact SHALL be given only by its subject or scope and key. A todo opened on Today lists the items it follows up as its sources (BRF-012).
 
 #### Scenario: TDO-004.a The mail is shown inline
 - **GIVEN** a todo created from the mail `Quote for the new roof`
-- **WHEN** a user opens the todo
-- **THEN** it SHALL show the mail's sender, subject and date
+- **WHEN** the todo is viewed
+- **THEN** it SHALL give the mail's sender, subject and date
 
 #### Scenario: TDO-004.b The contract is shown inline
 - **GIVEN** a todo that follows up the contract `Energy contract` dated `2026-03-01`
-- **WHEN** a user opens the todo
-- **THEN** it SHALL show `Energy contract`, type `contract` and `2026-03-01`
+- **WHEN** the todo is viewed
+- **THEN** it SHALL give `Energy contract`, type `contract` and `2026-03-01`
 
 #### Scenario: TDO-004.c The deadline is shown inline
 - **GIVEN** a todo that follows up the fact `example.expiry` `2027-03-01` of `Family car`, whose key has the label `Example expires`
-- **WHEN** a user opens the todo
-- **THEN** it SHALL show `Family car`, `Example expires` and `2027-03-01`
+- **WHEN** the todo is viewed
+- **THEN** it SHALL give `Family car`, `Example expires` and `2027-03-01`
 
 ### Requirement: TDO-006 Lead time
 A todo SHALL have a lead time: a whole number of days from 0 to 365, 7 by default, which says how long before its due date it comes up (BRF-008, CAL-003). A lead time outside that range, or one set on a todo without a due date, SHALL be refused naming the field.

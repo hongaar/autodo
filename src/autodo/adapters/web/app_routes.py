@@ -72,8 +72,6 @@ def routes(app: FastAPI, web: Web, built: Path) -> None:
     @app.get("/{path:path}")
     def page(request: Request, path: str) -> Response:  # pyright: ignore[reportUnusedFunction]
         index = root / "index.html"
-        if not index.is_file():
-            return PlainTextResponse(NOT_BUILT, status_code=503)
         target = (root / path).resolve()
         if path and target.is_file() and target.is_relative_to(root) and target != index:
             kind = mimetypes.guess_type(target.name)[0]
@@ -84,15 +82,19 @@ def routes(app: FastAPI, web: Web, built: Path) -> None:
         if path.startswith(("api/", "assets/")):
             raise StarletteHTTPException(404)
         screen = path.strip("/")
+        theme: str | None = None
         if not instance.claimed():
             language = browser_language(request.headers.get("accept-language"))
-            return HTMLResponse(entry_page(index, language, None))
-        if screen == "setup":
+        elif screen == "setup":
             raise StarletteHTTPException(404)
-        if screen in OPEN:
-            return HTMLResponse(entry_page(index, instance.language(), None))
-        user = web.user(request)
-        if user is None:
-            here = "/" + path + (f"?{request.url.query}" if request.url.query else "")
-            return RedirectResponse(f"/login?next={quote(here, safe='/')}", status_code=303)
-        return HTMLResponse(entry_page(index, instance.language(), instance.theme(user)))
+        else:
+            language = instance.language()
+            if screen not in OPEN:
+                user = web.user(request)
+                if user is None:
+                    here = "/" + path + (f"?{request.url.query}" if request.url.query else "")
+                    return RedirectResponse(f"/login?next={quote(here, safe='/')}", status_code=303)
+                theme = instance.theme(user)
+        if not index.is_file():
+            return PlainTextResponse(NOT_BUILT, status_code=503)
+        return HTMLResponse(entry_page(index, language, theme))

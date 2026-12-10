@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import Browser, Page, ViewportSize, expect
 
 from tests.e2e.test_firstrun_browser import fresh  # noqa: F401 - fixture
-from tests.e2e.test_next_app import PHONE, WIDE, App, app, log_in, new_context, serious  # noqa: F401
+from tests.e2e.test_app import PHONE, WIDE, App, app, log_in, new_context, serious  # noqa: F401
 from tests.fixtures.site import Site
 
 VIEWS: dict[str, ViewportSize] = {"phone": PHONE, "wide": WIDE}  # type: ignore[dict-item]
@@ -30,7 +30,7 @@ def menu(page: Page) -> None:
     expect(page.get_by_role("menu")).to_be_visible()
 
 
-# Every screen, and the opened state of each list: (address under /next, what to do there first).
+# Every screen, and the opened state of each list: (address, what to do there first).
 SCREENS: list[tuple[str, Callable[[Page], None] | None]] = [
     ("/", None),
     ("/", card),
@@ -59,7 +59,7 @@ def settled(page: Page) -> None:
 def scan(page: Page, url: str) -> list[str]:
     problems: list[str] = []
     for at, then in SCREENS:
-        page.goto(f"{url}/next{at}")
+        page.goto(f"{url}{at}")
         page.wait_for_load_state("networkidle")
         if then is not None:
             then(page)

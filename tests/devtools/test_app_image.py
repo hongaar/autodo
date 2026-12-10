@@ -10,7 +10,7 @@ import pytest
 from tools.image_contract import check_runtime, parse
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILT = "/build/src/autodo/adapters/web/next"
+BUILT = "/build/src/autodo/adapters/web/built"
 
 
 @pytest.mark.spec("UIX-022.b")
@@ -28,5 +28,5 @@ def test_the_image_holds_the_built_app_and_no_node() -> None:
     assert all("--from=frontend" not in s and "--from=node" not in s for s in sources)
     assert check_runtime(text) == []
     ignored = (ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
-    assert "src/autodo/adapters/web/next" in ignored
+    assert "src/autodo/adapters/web/built" in ignored
     assert "frontend/node_modules" in ignored

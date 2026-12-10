@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from playwright.sync_api import Browser, expect
 
-from tests.e2e.test_next_app import PHONE, App, app, log_in, new_context  # noqa: F401 - fixture
+from tests.e2e.test_app import PHONE, App, app, log_in, new_context  # noqa: F401 - fixture
 
 SECTIONS = [
     "What I did",

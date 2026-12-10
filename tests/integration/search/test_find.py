@@ -3,7 +3,6 @@ the Find service and its API. Synthetic data only (constitution P2)."""
 
 from __future__ import annotations
 
-import dataclasses
 import warnings
 from collections.abc import Iterator
 from itertools import count
@@ -19,9 +18,9 @@ with warnings.catch_warnings():
 from autodo.adapters.web.app import create_web_app
 from autodo.core.llm.evals import packaged_eval_set
 from tests.fixtures.search import Searching, searching
+from tests.fixtures.site import ORIGIN, PASSWORD
 from tests.fixtures.synthetic.camt import EXAMPLE_HOUSEHOLD, Entry, Statement, camt053
 from tests.integration.search.test_search_page_and_tool import site
-from tests.fixtures.site import ORIGIN, PASSWORD
 
 _serial = count(1)
 
@@ -42,7 +41,7 @@ def api(s: Searching, user: str = "alex") -> TestClient:
         follow_redirects=False,
         headers={"Origin": ORIGIN},
     )
-    assert found.login(client, user).status_code == 303  # type: ignore[attr-defined]
+    assert found.login(client, user).status_code == 200  # type: ignore[attr-defined]
     return client
 
 

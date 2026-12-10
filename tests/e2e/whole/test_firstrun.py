@@ -11,7 +11,7 @@ from playwright.sync_api import Browser, BrowserContext, Page, expect
 
 from autodo.adapters.web.app import HERE, create_web_app
 from autodo.adapters.web.server import build_server
-from tests.e2e.test_next_app import WIDE, new_context
+from tests.e2e.test_app import WIDE, new_context
 from tests.fixtures.instance import PASSWORD, Clock, new_instance
 from tests.fixtures.ports import serving
 from tests.fixtures.site import Site, make_site
@@ -63,7 +63,7 @@ class Fresh:
 
 @pytest.fixture
 def fresh(tmp_path: Path, browser: Browser) -> Iterator[Fresh]:
-    if not (HERE / "next" / "index.html").is_file():
+    if not (HERE / "built" / "index.html").is_file():
         pytest.fail("the new app is not built: run `npm run build` in frontend/")
     clock = Clock()
     instance = new_instance(tmp_path / "state", clock)

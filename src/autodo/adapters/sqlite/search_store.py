@@ -78,7 +78,7 @@ class SearchStoreMixin:
 
     def search_mark_all(self) -> None:
         self.c.execute(text("INSERT OR IGNORE INTO search_dirty (item_id) SELECT id FROM item"))
-        # episodes are not items: their entries are keyed by the negated id (SRH-012)
+        # episodes are not items: their entries are keyed by the negated id (SRH-020)
         self.c.execute(text("INSERT OR IGNORE INTO search_dirty (item_id) SELECT -id FROM episode"))
 
     def search_clear(self) -> None:

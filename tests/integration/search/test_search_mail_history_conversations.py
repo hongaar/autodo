@@ -1,4 +1,4 @@
-"""Mail, history and conversations in search (SRH-006.c, SRH-010 to SRH-012).
+"""Mail, history and conversations in search (SRH-006.c, SRH-010, SRH-011, SRH-020).
 
 Synthetic data only (constitution P2).
 """
@@ -13,10 +13,9 @@ from typing import Any
 import pytest
 
 from autodo.ports.scopes import Outcome
-from tests.fixtures.html import select, text
 from tests.fixtures.search import Searching, searching
-from tests.integration.search.test_search_page_and_tool import answer, find, site
 from tests.fixtures.site import PASSWORD
+from tests.integration.search.test_search_page_and_tool import answer, find
 
 PLUMBER = "Example Plumbing <plumber@example.com>"
 
@@ -27,8 +26,8 @@ def s(tmp_path: Path) -> Iterator[Searching]:
         yield found
 
 
-# ── SRH-012 ────────────────────────────────────────────────────────────────
-@pytest.mark.spec("SRH-012.a")
+# ── SRH-020 ────────────────────────────────────────────────────────────────
+@pytest.mark.spec("SRH-020.a")
 def test_text_of_a_mail_is_found(s: Searching) -> None:
     home = s.scope()
     mail = s.mail(
@@ -45,7 +44,7 @@ def test_text_of_a_mail_is_found(s: Searching) -> None:
         assert hit.on_date is not None
 
 
-@pytest.mark.spec("SRH-012.b")
+@pytest.mark.spec("SRH-020.b")
 def test_an_episode_is_found(s: Searching) -> None:
     office = s.scope("Example BV")
     invoice = s.document(office.id, "Example invoice")
@@ -59,10 +58,10 @@ def test_an_episode_is_found(s: Searching) -> None:
     (hit,) = s.search("office supplies").hits
     assert (hit.kind.value, hit.scope) == ("episode", "Example BV")
     assert hit.on_date is not None
-    assert hit.url == f"/areas/{office.id}/memory#episode-{episode}"
+    assert hit.item_id == -episode
 
 
-@pytest.mark.spec("SRH-012.c")
+@pytest.mark.spec("SRH-020.c")
 def test_a_conversation_is_found(s: Searching) -> None:
     home = s.scope()
     lease = s.conversation("alex", home.id, "Lease questions", "The notice period is three months")
@@ -73,26 +72,6 @@ def test_a_conversation_is_found(s: Searching) -> None:
         "Lease questions",
         "Household",
     )
-
-
-@pytest.mark.spec("SRH-012.d")
-def test_mail_history_and_conversations_on_the_search_page(s: Searching) -> None:
-    home = s.scope()
-    mail = s.mail(home.id, "Permit approved", "Your synthetic request was granted.\n")
-    s.episode(home.id, "proposed a todo", "permit is handled by hand", Outcome.REJECTED)
-    talk = s.conversation("alex", home.id, "Permit renewal")
-    page = site(s).logged_in().get("/search", params={"q": "permit"})
-    rows = {r["data-kind"]: r for r in select(page.text, "[data-result]")}
-    assert set(rows) == {"mail", "episode", "conversation"}
-    expected = {
-        "mail": ("Mail", f"/mail/{mail}"),
-        "episode": ("History", f"/areas/{home.id}/memory#episode-"),
-        "conversation": ("Conversation", f"/conversations/{talk}"),
-    }
-    for kind, (label, href) in expected.items():
-        row = str(rows[kind])
-        assert text(select(row, "[data-result-kind]")[0]) == label
-        assert str(select(row, "a")[0]["href"]).startswith(href), kind
 
 
 # ── SRH-006.c ──────────────────────────────────────────────────────────────
@@ -127,12 +106,9 @@ def test_another_users_conversation_is_not_found(s: Searching) -> None:
     s.instance.add_user("alex", "bob", PASSWORD, PASSWORD)
     s.conversation("alice", home.id, "Lease questions")
     s.conversation("bob", home.id, "Lease renewal")
-    page = site(s).logged_in("alice").get("/search", params={"q": "lease"})
-    titles = [text(select(str(r), "a")[0]) for r in select(page.text, "[data-result]")]
-    assert any("Lease questions" in t for t in titles)
-    assert not any("Lease renewal" in t for t in titles)
-    (count,) = select(page.text, "[data-facet-kind=conversation]")
-    assert "(1)" in text(count)
+    found = s.search("lease", actor="user:alice", user="alice")
+    assert [h.title for h in found.hits] == ["Lease questions"]
+    assert found.kinds.get("conversation") == 1
     assert s.titles("lease") == []
 
 

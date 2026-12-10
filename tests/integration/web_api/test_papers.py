@@ -86,7 +86,7 @@ def p(tmp_path: Path) -> Iterator[P]:
         client = TestClient(
             app, base_url=ORIGIN, client=("127.0.0.1", 50000), follow_redirects=False
         )
-        assert site.login(client).status_code == 303  # type: ignore[attr-defined]
+        assert site.login(client).status_code == 200  # type: ignore[attr-defined]
         made = P(i, client)
         made.at("2026-12-09")
         yield made

@@ -33,7 +33,7 @@ class App:
 
 @pytest.fixture
 def app(tmp_path: Path) -> Iterator[App]:
-    if not (HERE / "next" / "index.html").is_file():
+    if not (HERE / "built" / "index.html").is_file():
         pytest.fail("the new app is not built: run `npm run build` in frontend/")
     claimed = seeded(tmp_path / "state")
     site = make_site(claimed.instance, claimed.clock)

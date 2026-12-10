@@ -1,62 +1,39 @@
-"""Todos: the service, the tool, the pages and corrections (tasks/todos).
+"""Todos: the service, the tool, a todo's view and corrections (tasks/todos).
 
-TDO-001.a/b, TDO-002.a/b, TDO-003.a, TDO-004.a, TDO-005.a/b, BRF-004.b.
+TDO-001.a/b, TDO-002.a/b, TDO-003.a, TDO-004.a, TDO-005.a/b.
 """
 
 from __future__ import annotations
 
-import html
-import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
-from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 
 from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
 from autodo.todos import ActionRefused
 from tests.fixtures.followups import at, episodes, events, feedback
 from tests.fixtures.triage import Triaged, triaged
-from tests.fixtures.site import ORIGIN, Site, make_site
 
 ROOF = "Quote for the new roof"
-
-
-def post(client: TestClient, path: str, **data: str) -> Any:
-    return client.post(path, data=data, headers={"Origin": ORIGIN})
 
 
 @dataclass
 class TodoSite:
     t: Triaged
-    site: Site
-    client: TestClient
 
 
 @pytest.fixture
 def s(tmp_path: Path) -> Iterator[TodoSite]:
     with triaged(tmp_path) as t:
-        site = make_site(t.instance, t.rig.claimed.clock)
-        yield TodoSite(t, site, site.logged_in())
+        yield TodoSite(t)
 
 
 def _on(s: TodoSite, day: str) -> None:
-    """Move the clock to ``day`` and log in again, since the old session has expired."""
-    s.site.clock.now = at(day)
-    s.client = s.site.logged_in()
-
-
-def _text(page: str) -> str:
-    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
-
-
-def _open_titles(page: str) -> list[str]:
-    found = re.search(r'data-todos="open".*?</ul>', page, re.S)
-    return re.findall(r"data-todo-title>([^<]*)<", found.group(0)) if found else []
+    s.t.rig.claimed.clock.now = at(day)
 
 
 def _from_mail(s: TodoSite) -> int:
@@ -90,12 +67,10 @@ def test_invalid_todos_are_refused(s: TodoSite) -> None:
         todos.add("alex", s.t.household, "  ", "")
     with pytest.raises(ActionRefused, match="due date"):
         todos.add("alex", s.t.household, "Paint the fence", "next week")
-    page = post(s.client, "/todos", scope_id=str(s.t.household), title="X", due="next week")
-    assert page.status_code == 400 and "due date" in _text(page.text)
     assert todos.todos() == []
 
 
-# ── the todos page (TDO-002) ────────────────────────────────────────────────
+# ── changing todos (TDO-002) ────────────────────────────────────────────────
 @pytest.mark.spec("TDO-002.a")
 def test_open_todos_in_due_order(s: TodoSite) -> None:
     _on(s, "2027-02-10")
@@ -105,25 +80,25 @@ def test_open_todos_in_due_order(s: TodoSite) -> None:
     todos.add("alex", s.t.household, "C")
     done = todos.add("alex", s.t.household, "D", "2027-02-05")
     todos.set_state("alex", done, TodoState.DONE)
-    page = s.client.get("/todos").text
-    assert _open_titles(page) == ["B", "A", "C"]
-    assert re.search(r'data-overdue="true">\s*<div class="row-main">\s*<a[^>]*>B<', page)
-    assert re.findall(r'data-overdue="true"', page) == ['data-overdue="true"']
-    closed = re.search(r'data-todos="closed".*?</details>', page, re.S)
-    assert closed is not None and ">D<" in closed.group(0)
-    assert "Example BV" in _text(page)
-    only = s.client.get(f"/todos?scope={s.t.household}").text
-    assert _open_titles(only) == ["A", "C"]
+    listed = todos.listing()
+    assert [(t.title, scope, overdue) for t, scope, overdue in listed.open] == [
+        ("B", "Example BV", True),
+        ("A", "Household", False),
+        ("C", "Household", False),
+    ]
+    assert [t.title for t, _scope in listed.closed] == ["D"]
+    only = todos.listing([s.t.household])
+    assert [t.title for t, _scope, _overdue in only.open] == ["A", "C"]
 
 
 @pytest.mark.spec("TDO-002.b")
 def test_marking_done_and_reopening(s: TodoSite) -> None:
-    item_id = s.t.instance.todos.add("alex", s.t.household, "A", "2027-02-20")
-    assert post(s.client, f"/todos/{item_id}/state", to="done").status_code == 200
-    assert s.t.instance.todos.todo(item_id).state is TodoState.DONE
-    page = post(s.client, f"/todos/{item_id}/state", to="open")
-    assert page.status_code == 200 and 'data-state="open"' in page.text
-    assert s.t.instance.todos.todo(item_id).state is TodoState.OPEN
+    todos = s.t.instance.todos
+    item_id = todos.add("alex", s.t.household, "A", "2027-02-20")
+    todos.set_state("alex", item_id, TodoState.DONE)
+    assert todos.todo(item_id).state is TodoState.DONE
+    todos.set_state("alex", item_id, TodoState.OPEN)
+    assert todos.todo(item_id).state is TodoState.OPEN
     found = [e.summary for e in events(s.t.instance, "todo") if e.actor == "user:alex"]
     assert any("marked done" in e for e in found) and any("reopened" in e for e in found)
 
@@ -155,22 +130,18 @@ def test_create_and_undo(s: TodoSite) -> None:
     assert t.instance.todos.followed_items(todo.item_id) == [mail_id]
     assistant.undo("alex", done.action_id)
     assert t.instance.todos.following(mail_id) == []
-    assert "Pay the plumber" not in s.client.get("/todos").text
+    assert "Pay the plumber" not in [t.title for t, _s, _o in t.instance.todos.listing().open]
 
 
-# ── a todo's page (TDO-004) ─────────────────────────────────────────────────
+# ── a todo's view (TDO-004) ─────────────────────────────────────────────────
 @pytest.mark.spec("TDO-004.a")
 def test_the_mail_is_shown_inline(s: TodoSite) -> None:
     item_id = _from_mail(s)
-    page = s.client.get(f"/todos/{item_id}").text
     mail_id = s.t.mail(ROOF).item_id
-    followed = re.search(r"data-followed=.*?</section>", page, re.S)
-    assert followed is not None
-    text = _text(followed.group(0))
-    assert ROOF in text and "office@example.com" in text and "2026-12-01" in text
-    assert f'href="/mail/{mail_id}"' in followed.group(0)
-    assert "Find todos in mail" in _text(page)
-    assert f'href="/todos/{item_id}"' in s.client.get(f"/mail/{mail_id}").text
+    (followed,) = s.t.instance.todos.view(item_id).followed
+    assert followed.item.id == mail_id and followed.item.title == ROOF
+    assert followed.sender is not None and "office@example.com" in followed.sender
+    assert followed.sent == "2026-12-01"
 
 
 # ── corrections (TDO-005) ───────────────────────────────────────────────────
@@ -179,7 +150,7 @@ def test_dismissing_an_assistants_todo(s: TodoSite) -> None:
     item_id = _from_mail(s)
     todo = s.t.instance.todos.todo(item_id)
     assert todo.source == "mail.extract_actions" and todo.call_id is not None
-    assert post(s.client, f"/todos/{item_id}/state", to="dismiss").status_code == 200
+    s.t.instance.todos.set_state("alex", item_id, TodoState.DISMISSED)
     assert s.t.instance.todos.todo(item_id).state is TodoState.DISMISSED
     found = [e for e in episodes(s.t.instance, todo.scope_id) if e.item_id == item_id]
     assert [(e.outcome, "Sign and return the quote" in e.what) for e in found] == [
@@ -193,8 +164,7 @@ def test_editing_an_assistants_todo(s: TodoSite) -> None:
     item_id = _from_mail(s)
     todo = s.t.instance.todos.todo(item_id)
     assert todo.due is not None and todo.due.isoformat() == "2027-02-15"
-    page = post(s.client, f"/todos/{item_id}", title=todo.title, due="2027-02-28", notes="")
-    assert page.status_code == 200
+    s.t.instance.todos.edit("alex", item_id, todo.title, "2027-02-28", "")
     found = [e for e in episodes(s.t.instance, todo.scope_id) if e.item_id == item_id]
     assert [e.outcome for e in found] == [Outcome.CORRECTED]
     assert todo.call_id is not None
@@ -208,45 +178,14 @@ def test_editing_an_assistants_todo(s: TodoSite) -> None:
     ]
 
 
-# ── the briefing (BRF-004) ──────────────────────────────────────────────────
-@pytest.mark.spec("BRF-004.b")
-def test_todos_that_are_due(s: TodoSite) -> None:
-    _on(s, "2027-02-10")
-    todos = s.t.instance.todos
-    todos.add("alex", s.t.household, "Pay the plumber", "2027-02-08")
-    todos.add("alex", s.t.household, "Sign the quote", "2027-02-15")
-    todos.add("alex", s.t.household, "Paint the fence", "2027-03-01")
-    todos.add("alex", s.t.household, "Book the holiday", "2027-04-01", lead=60)
-    done = todos.add("alex", s.t.household, "Call the bank", "2027-02-09")
-    todos.set_state("alex", done, TodoState.DONE)
-    page = s.client.get("/").text
-    section = re.search(r'data-section="deadlines".*?</section>', page, re.S)
-    assert section is not None
-    rows = re.findall(r'data-deadline="todo"[^>]*data-overdue="(\w+)".*?>([^<]+)</a>', section[0])
-    assert rows == [
-        ("true", "Pay the plumber"),
-        ("false", "Sign the quote"),
-        ("false", "Book the holiday"),
-    ]
-
-
 # ── lead time (TDO-006) ─────────────────────────────────────────────────────
 @pytest.mark.spec("TDO-006.a")
 def test_a_todo_with_a_lead_time(s: TodoSite) -> None:
-    page = post(
-        s.client,
-        "/todos",
-        title="File the tax return",
-        due="2027-05-01",
-        lead_days="30",
-        scope_id=str(s.t.household),
-    )
-    assert page.status_code == 303
-    item_id = int(page.headers["location"].rsplit("/", 1)[1])
-    assert s.t.instance.todos.todo(item_id).lead_days == 30
-    shown = s.client.get(f"/todos/{item_id}").text
-    assert 'value="30"' in shown
-    assert "2027-04-01" in _text(re.search(r"data-comes-up>[^<]*", shown)[0])  # type: ignore[index]
+    todos = s.t.instance.todos
+    item_id = todos.add("alex", s.t.household, "File the tax return", "2027-05-01", lead="30")
+    assert todos.todo(item_id).lead_days == 30
+    comes_up = todos.view(item_id).comes_up
+    assert comes_up is not None and comes_up.isoformat() == "2027-04-01"
 
 
 @pytest.mark.spec("TDO-006.b")
@@ -258,8 +197,8 @@ def test_invalid_lead_times_are_refused(s: TodoSite) -> None:
     with pytest.raises(ActionRefused, match="lead time"):
         todos.add("alex", s.t.household, "No date", "", lead=3)
     item_id = todos.add("alex", s.t.household, "Fine", "2027-05-01")
-    page = post(s.client, f"/todos/{item_id}", title="Fine", due="2027-05-01", lead_days="400")
-    assert page.status_code == 400 and "lead time" in _text(page.text).lower()
+    with pytest.raises(ActionRefused, match="lead time"):
+        todos.edit("alex", item_id, "Fine", "2027-05-01", lead="400")
     assert len(todos.todos()) == before + 1
     assert todos.todo(item_id).lead_days == 7
 
@@ -282,7 +221,7 @@ def _open(s: TodoSite, title: str) -> list[tuple[str, str]]:
 @pytest.mark.spec("TDO-007.a")
 def test_marking_done_creates_the_next_one(s: TodoSite) -> None:
     first = _rent(s)
-    assert post(s.client, f"/todos/{first}/state", to="done").status_code == 200
+    s.t.instance.todos.set_state("alex", first, TodoState.DONE)
     assert _open(s, "Pay the rent") == [("Pay the rent", "2027-02-28")]
     (following,) = [t for t in s.t.instance.todos.todos() if t.state is TodoState.OPEN and t.repeat]
     assert following.repeat is not None
@@ -319,7 +258,7 @@ def test_reopening_takes_back_the_next_one(s: TodoSite) -> None:
     first = _rent(s)
     todos.set_state("alex", first, TodoState.DONE)
     assert _open(s, "Pay the rent") == [("Pay the rent", "2027-02-28")]
-    post(s.client, f"/todos/{first}/state", to="open")
+    todos.set_state("alex", first, TodoState.OPEN)
     assert todos.todo(first).state is TodoState.OPEN
     assert _open(s, "Pay the rent") == [("Pay the rent", "2027-01-31")]
     assert [
@@ -333,7 +272,8 @@ def test_an_edited_next_todo_is_kept(s: TodoSite) -> None:
     first = _rent(s)
     todos.set_state("alex", first, TodoState.DONE)
     (second,) = [t for t in todos.todos() if t.state is TodoState.OPEN]
-    s.site.clock.now = s.site.clock.now + timedelta(minutes=5)
+    clock = s.t.rig.claimed.clock
+    clock.now = clock.now + timedelta(minutes=5)
     todos.edit(
         "alex",
         second.item_id,

@@ -7,7 +7,7 @@ import re
 
 from playwright.sync_api import Browser, expect
 
-from tests.e2e.test_next_app import WIDE, App, app, log_in, new_context
+from tests.e2e.test_app import WIDE, App, app, log_in, new_context
 
 __all__ = ["app"]
 

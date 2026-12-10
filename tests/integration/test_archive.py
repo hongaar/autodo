@@ -1,4 +1,4 @@
-"""Filing documents from mail: fields, idempotence, undo, contracts, pages (documents/archive).
+"""Filing documents from mail: fields, idempotence, undo, contracts, listing (documents/archive).
 
 ARC-001.a, ARC-002.a/b, ARC-003.a/b/c/e, ARC-004.a, ARC-005.a/b, ARC-013.a/b/c, MIN-010.c.
 """
@@ -6,14 +6,12 @@ ARC-001.a, ARC-002.a/b, ARC-003.a/b/c/e, ARC-004.a, ARC-005.a/b, ARC-013.a/b/c, 
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 
 from autodo.archive import Filed, FileSource
 from autodo.core.archive.fields import CONTRACT_END, FILE, FILED_FROM
@@ -24,9 +22,9 @@ from autodo.ports.archive import Document
 from autodo.ports.assistant import State
 from autodo.ports.scopes import Outcome
 from tests.fixtures.followups import at, episodes, feedback, invoice_pdf
+from tests.fixtures.site import Site, make_site
 from tests.fixtures.synthetic.pdf import pdf
 from tests.fixtures.triage import Triaged, triaged
-from tests.fixtures.site import ORIGIN, Site, make_site
 
 PDF = "application/pdf"
 INVOICE = {
@@ -39,15 +37,10 @@ INVOICE = {
 }
 
 
-def post(client: TestClient, path: str, **data: str) -> Any:
-    return client.post(path, data=data, headers={"Origin": ORIGIN})
-
-
 @dataclass
 class ArchiveSite:
     t: Triaged
     site: Site
-    client: TestClient
 
     def file(self, subject: str, name: str, content: bytes, fields: dict[str, Any]) -> Document:
         """Deliver a ``document`` mail with one PDF and return what was filed from it."""
@@ -66,7 +59,7 @@ def s(tmp_path: Path) -> Iterator[ArchiveSite]:
     with triaged(tmp_path) as t:
         t.add(tidy=False)
         site = make_site(t.instance, t.rig.claimed.clock)
-        yield ArchiveSite(t, site, site.logged_in())
+        yield ArchiveSite(t, site)
 
 
 def _filed_from(s: ArchiveSite, item_id: int) -> list[int]:
@@ -121,7 +114,7 @@ def test_undo_removes_the_document_not_the_file(s: ArchiveSite) -> None:
     assert s.t.instance.assistant.action(action_id).state is State.APPLIED
     s.t.instance.assistant.undo("alex", action_id)
     assert s.t.instance.archive.documents() == []
-    assert "Invoice 2027-001" not in s.client.get("/documents").text
+    assert s.t.instance.archive.listing().documents == []
     store = ObjectStore(s.t.instance.backend, s.t.instance.keys)
     assert store.get(found.object_sha) == invoice_pdf()
 
@@ -146,8 +139,7 @@ def test_an_unsure_answer_files_without_fields(s: ArchiveSite) -> None:
         assert (found.doc_type, found.amount_minor, found.currency) == ("other", None, None)
         assert (found.counterparty, found.date, found.end_date) == (None, None, None)
         assert found.review
-    page = s.client.get(f"/documents/{odd.item_id}").text
-    assert "data-review" in page
+    assert s.t.instance.archive.view(odd.item_id).document.review
 
 
 @pytest.mark.spec("ARC-003.e")
@@ -158,8 +150,6 @@ def test_amounts_use_the_currency_decimals(s: ArchiveSite) -> None:
     )
     assert (yen.amount_minor, yen.currency, yen.review) == (1500, "JPY", None)
     assert (dinar.amount_minor, dinar.currency, dinar.review) == (12345, "KWD", None)
-    assert 'value="1500"' in s.client.get(f"/documents/{yen.item_id}").text
-    assert 'value="12.345"' in s.client.get(f"/documents/{dinar.item_id}").text
     excess = s.file("Excess", "excess.pdf", invoice_pdf(), {**INVOICE, "amount": "1.234"})
     unknown = s.file("Unknown", "xyz.pdf", invoice_pdf(), {**INVOICE, "currency": "XYZ"})
     for found in (excess, unknown):
@@ -250,7 +240,6 @@ def test_the_eval_set_covers_every_vat_kind() -> None:
 @pytest.mark.spec("ARC-004.a")
 def test_a_contract_with_an_end_date(s: ArchiveSite) -> None:
     s.site.clock.now = at("2027-01-15")
-    s.client = s.site.logged_in()
     contract = {"type": "contract", "title": "Energy contract", "end_date": "2027-03-01"}
     text = pdf("Energy contract", "End date: 1 March 2027")
     found = s.file("Your energy contract", "energy-contract.pdf", text, contract)
@@ -262,9 +251,8 @@ def test_a_contract_with_an_end_date(s: ArchiveSite) -> None:
         assert session.document_fact(found.item_id) == fact.item_id
         item = session.get_item(fact.item_id)
     assert item is not None and item.source == f"document:{found.item_id}"
-    page = s.client.get("/deadlines").text
-    row = re.search(rf'data-deadline="{fact.item_id}" data-state="([a-z]+)"', page)
-    assert row is not None and row[1] == "upcoming"
+    (deadline,) = [d for d in s.t.instance.deadlines.deadlines() if d.fact_id == fact.item_id]
+    assert deadline.state.value == "upcoming"
     following = s.t.instance.todos.following(fact.item_id)
     assert [t.title for t in following] == ["Decide on renewal: Energy contract"]
     (todo,) = following
@@ -278,7 +266,6 @@ def test_a_contract_with_an_end_date(s: ArchiveSite) -> None:
 @pytest.mark.spec("TDO-004.b")
 def test_the_contract_is_shown_inline(s: ArchiveSite) -> None:
     s.site.clock.now = at("2027-01-15")
-    s.client = s.site.logged_in()
     contract = {
         "type": "contract",
         "title": "Energy contract",
@@ -287,40 +274,37 @@ def test_the_contract_is_shown_inline(s: ArchiveSite) -> None:
     }
     found = s.file("Your energy contract", "energy-contract.pdf", pdf("Energy contract"), contract)
     (todo,) = s.t.instance.todos.following(found.item_id)
-    page = s.client.get(f"/todos/{todo.item_id}").text
-    block = re.search(rf'data-followed="{found.item_id}".*?</section>', page, re.S)
-    assert block is not None
-    shown = " ".join(re.sub(r"<[^>]+>", " ", block[0]).split())
-    assert "Energy contract" in shown and "contract" in shown and "2026-03-01" in shown
-    assert f'href="/documents/{found.item_id}"' in block[0]
+    view = s.t.instance.todos.view(todo.item_id)
+    (shown,) = [f for f in view.followed if f.item.id == found.item_id]
+    assert (shown.item.title, shown.doc_type, shown.sent) == (
+        "Energy contract",
+        "contract",
+        "2026-03-01",
+    )
 
 
-# ── the pages (ARC-005) ─────────────────────────────────────────────────────
+# ── listing and correcting (ARC-005) ─────────────────────────────────────────────────
 @pytest.mark.spec("ARC-005.a")
 def test_listing_and_filtering(s: ArchiveSite) -> None:
     s.file("Invoice", "invoice.pdf", invoice_pdf(), INVOICE)
     s.file("Contract", "contract.pdf", pdf("A contract"), {"type": "contract", "title": "Lease"})
     s.file("Letter", "letter.pdf", pdf("A letter"), {"type": "letter", "title": "Road works"})
-    every = s.client.get("/documents").text
-    assert sorted(re.findall(r"data-document-title>([^<]*)<", every)) == [
-        "Invoice 2027-001",
-        "Lease",
-        "Road works",
-    ]
-    finance = s.client.get("/documents?type=finance").text
-    assert re.findall(r"data-document-title>([^<]*)<", finance) == ["Invoice 2027-001"]
-    letters = s.client.get(f"/documents?type=letter&scope={s.t.household}").text
-    assert re.findall(r"data-document-title>([^<]*)<", letters) == ["Road works"]
+    archive = s.t.instance.archive
+
+    def titles(listing: Any) -> list[str]:
+        return sorted(d.title for d in listing.documents)
+
+    assert titles(archive.listing()) == ["Invoice 2027-001", "Lease", "Road works"]
+    assert titles(archive.listing([s.t.household], finance=True)) == ["Invoice 2027-001"]
+    assert titles(archive.listing([s.t.household], "letter")) == ["Road works"]
 
 
 @pytest.mark.spec("ARC-005.b")
 def test_correcting_a_field(s: ArchiveSite) -> None:
     found = s.file("Invoice", "invoice.pdf", invoice_pdf(), INVOICE)
     assert found.call_id is not None
-    page = s.client.get(f"/documents/{found.item_id}").text
-    assert 'value="123.45"' in page and "data-download" in page and "data-source-link" in page
     form = {**INVOICE, "amount": "123.40", "end_date": ""}
-    assert post(s.client, f"/documents/{found.item_id}", **form).status_code == 200
+    s.t.instance.archive.set_fields("alex", found.item_id, form)
     now = s.t.instance.archive.document(found.item_id)
     assert (now.amount_minor, now.currency) == (12340, "EUR")
     found_episodes = [
@@ -332,16 +316,13 @@ def test_correcting_a_field(s: ArchiveSite) -> None:
     assert [(c.workload, c.expect.get("amount")) for c in cases] == [
         ("document.extract_fields", "123.40")
     ]
-    download = s.client.get(f"/documents/{found.item_id}/file")
-    assert download.status_code == 200 and download.content == invoice_pdf()
+    assert s.t.instance.archive.content(found.item_id)[1] == invoice_pdf()
 
 
-# ── the workloads on the AI tasks page (MIN-010.c) ──────────────────────────
+# ── the modules' workloads (MIN-010.c) ──────────────────────────────────────
 @pytest.mark.spec("MIN-010.c")
 def test_the_modules_workloads(s: ArchiveSite) -> None:
-    page = s.client.get("/workloads").text
-    for name in ("mail.triage", "mail.extract_actions", "document.extract_fields"):
-        assert f'data-workload="{name}"' in page
+    modules = s.t.instance.assistant.instance.scopes.modules  # the assistant declares them
     llm = s.t.instance.llm
     for name, module in (
         ("mail.triage", "mail"),
@@ -349,5 +330,5 @@ def test_the_modules_workloads(s: ArchiveSite) -> None:
         ("document.extract_fields", "archive"),
     ):
         assert llm.registry.get(name) is not None
-        declared = s.t.instance.scopes.modules.modules[module]
+        declared = modules.modules[module]
         assert name in [w.name for w in declared.workloads]

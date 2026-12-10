@@ -8,9 +8,7 @@ from pathlib import Path
 import pytest
 
 from autodo.adapters.llm.fake import FakeModel
-from tests.fixtures.html import select, text
 from tests.fixtures.search import Searching, searching
-from tests.fixtures.site import make_site
 
 CARS = ("car", "insurance", "vehicle", "policy")
 
@@ -63,13 +61,9 @@ def test_a_document_found_by_meaning(s: Searching) -> None:
 def test_no_embedding_model(s: Searching) -> None:
     home = s.scope()
     s.document(home.id, "Example Plumbing invoice", "Repair of the kitchen tap")
-    page = (
-        make_site(s.instance, s.rig.claimed.clock).logged_in().get("/search", params={"q": "plumbing"})
-    )
-    assert select(page.text, "[data-result]")
-    (note,) = select(page.text, "[data-meaning-unavailable]")
-    assert "no model for it is set up" in text(note)
-    assert select(str(note), "a")[0]["href"] == "/connections"
+    found = s.search("plumbing", actor="user:alex", user="alex")
+    assert [h.title for h in found.hits] == ["Example Plumbing invoice"]
+    assert "no model for it is set up" in found.meaning
     assert s.rig.attempts() == []
 
 

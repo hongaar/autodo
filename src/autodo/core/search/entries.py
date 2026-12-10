@@ -171,7 +171,7 @@ def _day(at: datetime | None) -> date | None:
 
 
 def mail_entry(mail: MailRecord, text: str, attachment_names: tuple[str, ...]) -> SearchEntry:
-    """A mail: its subject, its sender, and its text as on its page (SRH-011, SRH-012).
+    """A mail: its subject, its sender, and its text as shown in Mail (SRH-011, SRH-020).
 
     The sender is its only other field, so its vector is made from the subject, the sender and
     the start of the text (SRH-011); recipients and attachment names are searched as terms.
@@ -193,7 +193,7 @@ def mail_entry(mail: MailRecord, text: str, attachment_names: tuple[str, ...]) -
 
 
 def episode_entry(episode: Episode, item_title: str = "") -> SearchEntry:
-    """What was done, why, by whom and the outcome, in the episode's scope (SRH-012)."""
+    """What was done, why, by whom and the outcome, in the episode's scope (SRH-020)."""
     day = episode.at.date()
     names = " ".join(p for p in (episode.actor, episode.outcome.value, item_title) if p)
     return _entry(
@@ -209,7 +209,7 @@ def episode_entry(episode: Episode, item_title: str = "") -> SearchEntry:
 
 
 CHAT_ROLES = ("user", "assistant")
-"""The messages of a conversation that are searched; tool events never are (SRH-012)."""
+"""The messages of a conversation that are searched; tool events never are (SRH-020)."""
 
 
 def conversation_entry(conversation: Conversation, messages: list[ChatMessage]) -> SearchEntry:
