@@ -111,6 +111,9 @@ update, label and close them on their own; no need to ask first.
   spike once its findings are written up, and an issue once all its changes are merged (status Done). From the
   first stable release, closing an issue that changes stored data also needs a passing backup/restore
   round-trip test in the gate (P8).
+- **No migration paths before v1.0.0.** All data in release candidates is wiped before an install. A change writes
+  no upgrade step, data migration or compatibility code for existing data, and edits the stored schema in place.
+  The owner's decision, 2026-12-09.
 - **Never put real data in issues** (P2), only synthetic examples.
 - **In cloud sessions** only `gh api` (REST) works: `gh api repos/hongaar/autodo/issues`, `…/issues/{n}`,
   `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.
