@@ -18,7 +18,7 @@ def test_put_back_from_the_receipt(app: App, browser: Browser) -> None:
     papers = page.get_by_role("radio", name="Papers")
     papers.click()
     expect(papers).to_contain_text("1")
-    line = page.locator("[data-line]").filter(has_text="Filed Trip-form.pdf.")
+    line = page.locator("[data-line]").filter(has_text="Filed De Regenboog, trip form.")
     line.get_by_role("button", name="Put it back").click()
     expect(line).to_have_attribute("data-put-back", "true")
     expect(line.get_by_text("Put back", exact=True)).to_be_visible()

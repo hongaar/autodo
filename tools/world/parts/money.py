@@ -1,9 +1,7 @@
-"""Money's part of the world: the bank accounts and their payments as imported statements, the
-papers they pay, an open bill, an open invoice to a client, and Business filing VAT returns
-(redesign-money). Synthetic only: IBANs are made at runtime with the bank code ``FAKE``.
-
-The papers filed here are the ones Money needs to show a match; joining them with the Papers
-part of the world is wave 2's work (docs/redesign/push.md, section 2).
+"""Money's part of the world: the bank accounts and their payments as imported statements, each
+matched to the paper the Papers part filed for it, an open invoice to a client, and Business
+filing VAT returns (redesign-money). Synthetic only: IBANs are made at runtime with the bank code
+``FAKE``. The question a payment's card asks is raised by the Today part.
 """
 
 from __future__ import annotations
@@ -15,36 +13,12 @@ from autodo.core.archive.fields import FILE
 from autodo.core.assistant.links import CONFIRMED
 from autodo.core.objects import ObjectStore
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
+from tools.world.parts import made
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
 
 START = "2026-11-01"
-
-PAPERS: dict[str, dict[str, Any]] = {
-    "eneco": {"type": "invoice", "day": "2026-12-01", "who": "Eneco", "amount": "142.10"},
-    "linde": {
-        "type": "invoice",
-        "day": "2026-11-12",
-        "who": "Tandartspraktijk Linde",
-        "amount": "86.40",
-    },
-    "vos": {
-        "type": "invoice",
-        "day": "2026-12-01",
-        "who": "Studio Vos",
-        "amount": "1210.00",
-        "vat": ("sales", 100000, 21000),
-    },
-    "kantoor": {
-        "type": "receipt",
-        "day": "2026-12-08",
-        "who": "Kantoorhal",
-        "amount": "64.90",
-        "vat": ("purchase", 5364, 1126),
-    },
-}
-"""The papers the payments pay, and the open bill ``linde``, by the world's paper ids."""
 
 OWED: dict[str, Any] = {
     "type": "invoice",
@@ -102,14 +76,10 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
     instance.assistant  # noqa: B018 -- declares the modules, vat among them
     instance.scopes.set_modules(login, area_of["business"], ["vat"])
 
-    titles = {p["id"]: p["title"] for p in world["papers"]}
-    papers: dict[str, int] = {}
-    for key, paper in PAPERS.items():
-        scope = area_of["business"] if "vat" in paper else area_of["household"]
-        papers[key] = _file(instance, login, scope, titles.get(key, key), paper)
+    papers = made(world, "papers")
     _file(instance, login, area_of["business"], OWED["title"], OWED)
 
-    payments: dict[str, int] = {}
+    payments = made(world, "money")
     for account in world["accounts"]:
         mine = sorted(
             (p for p in world["payments"] if p["account"] == account["id"]),
@@ -148,9 +118,3 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
             paid = instance.reconciliation.paid_by(item)
             if not any(link.state == CONFIRMED for link, _ in paid.confirmed):
                 instance.reconciliation.link(login, item, papers[p["paper"]])
-        if p["card"] is not None:
-            instance.chat.raise_question(
-                area_of["household"],
-                f"Was {p['who']}, {p['says']}, for home or for the business?",
-                item,
-            )

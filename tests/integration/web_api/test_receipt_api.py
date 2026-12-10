@@ -48,7 +48,7 @@ def test_the_receipt_over_the_api(world: TestClient) -> None:
     codes = {(line["code"], line["undo"]) for line in every}
     assert {("file_paper", "can"), ("backup", "never")} <= codes
     [paper] = lines(world, place="papers")
-    assert (paper["titles"], paper["how"], paper["stamp"]) == (["Trip-form.pdf"], "own", "filed")
+    assert (paper["titles"], paper["how"], paper["stamp"]) == (["De Regenboog, trip form"], "own", "filed")
     assert world.get("/api/receipt").json()["counts"]["papers"] == 1
     assert post(world, f"/api/receipt/lines/{paper['id']}/put-back").status_code == 200
     [paper] = lines(world, place="papers")
@@ -61,4 +61,4 @@ def test_the_receipt_over_the_api(world: TestClient) -> None:
     assert post(world, f"/api/receipt/lines/{backup['id']}/put-back").status_code == 409
     assert post(world, "/api/receipt/lines/a999/put-back").status_code == 404
     members = world.get(f"/api/receipt/lines/{paper['id']}/members").json()["lines"]
-    assert [m["titles"] for m in members] == [["Trip-form.pdf"]]
+    assert [m["titles"] for m in members] == [["De Regenboog, trip form"]]
