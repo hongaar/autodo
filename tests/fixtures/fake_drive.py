@@ -6,6 +6,7 @@ It answers the requests the ``google_drive`` driver makes through an ``httplib2`
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import re
@@ -182,7 +183,12 @@ class FakeHttp:
         if query.get("alt") == ["media"]:
             return _response(200, found.content)
         return _response(
-            200, {"size": str(len(found.content)), "modifiedTime": "2026-12-07T12:00:00.000Z"}
+            200,
+            {
+                "size": str(len(found.content)),
+                "modifiedTime": "2026-12-07T12:00:00.000Z",
+                "md5Checksum": hashlib.md5(found.content).hexdigest(),  # noqa: S324 - as Drive does
+            },
         )
 
     def _create(self, meta: dict[str, Any], content: bytes) -> DriveFile:
@@ -218,7 +224,7 @@ class FakeHttp:
             parent = re.search(r"'([^']+)' in parents", q)
             assert parent is not None, q
             hits = [f for f in g.files.values() if parent[1] in f.parents]
-        return [{"id": f.id, "name": f.name} for f in hits]
+        return [{"id": f.id, "name": f.name, "mimeType": f.mime} for f in hits]
 
 
 def _multipart(raw: bytes, headers: Any) -> tuple[dict[str, Any], bytes]:
