@@ -9,7 +9,7 @@
 
 #### Scenario: DEV-004.a Synthetic data on loopback
 - **WHEN** the preview starts
-- **THEN** it SHALL listen on `127.0.0.1` only, use a fresh temporary state folder, print the URL and the synthetic user name, and Today SHALL greet that user after logging in
+- **THEN** it SHALL listen on `127.0.0.1` only, use a fresh temporary state folder, print the URL and the synthetic user name, and that user SHALL be able to log in and open Today
 
 #### Scenario: DEV-004.b Watching for changes
 - **WHEN** the preview runs and a file under `frontend/src/` changes

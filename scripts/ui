@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# See the web UI while changing it (specs DEV-004, DEV-005). Synthetic data only, 127.0.0.1 only.
+# See the app while changing it (specs DEV-004, DEV-005). Synthetic data only, 127.0.0.1 only.
 #
-#   scripts/ui preview [--port N]      serve the page inventory; restarts on src/ changes and
-#                                      rebuilds the stylesheet (Ctrl-C rebuilds the committed assets)
-#   scripts/ui shots [page ...] [--light|--dark] [--desktop|--phone] [--out DIR]
+#   scripts/ui preview [--port N] [--dev-port N]
+#                                      autodo with the synthetic world, and the frontend's dev
+#                                      server against it: changes under frontend/src/ show at once
+#   scripts/ui shots [screen ...] [--light|--dark] [--desktop|--phone] [--out DIR]
 #                                      full-page screenshots into .ui-shots/ (default: all)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

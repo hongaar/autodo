@@ -36,7 +36,7 @@ def app(tmp_path: Path) -> Iterator[App]:
     if not (HERE / "built" / "index.html").is_file():
         pytest.fail("the new app is not built: run `npm run build` in frontend/")
     claimed = seeded(tmp_path / "state")
-    site = make_site(claimed.instance, claimed.clock)
+    site = make_site(claimed.instance, claimed.clock, built=HERE / "built")
     context = site.context()
     files = site.tls.files
     server = build_server(
@@ -160,7 +160,7 @@ def test_log_out(app: App, browser: Browser) -> None:
     cookies = context.cookies()
     page.get_by_role("button", name="Your menu").click()
     page.get_by_role("menuitem", name="Log out").click()
-    expect(page.get_by_label("User name")).to_be_visible()
+    expect(page.get_by_label("Login name")).to_be_visible()
     other = new_context(browser)
     other.add_cookies(cookies)  # type: ignore[arg-type]
     answer = other.request.get(f"{app.url}/api/shell")

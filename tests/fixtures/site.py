@@ -117,9 +117,13 @@ class Site:
         return client
 
 
-def make_site(instance: Instance, clock: Clock, recovery_key: str = "") -> Site:
+def make_site(
+    instance: Instance, clock: Clock, recovery_key: str = "", built: Path | None = None
+) -> Site:
+    """A site for ``instance``; ``built`` is the app's build folder (a fake build when ``None``)."""
     tls = ensure_tls(instance.paths.tls, [], clock)
-    return Site(instance, clock, tls, SetupToken(instance.paths.root, clock), recovery_key)
+    setup = SetupToken(instance.paths.root, clock)
+    return Site(instance, clock, tls, setup, recovery_key, built=built)
 
 
 @pytest.fixture

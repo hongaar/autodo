@@ -24,7 +24,7 @@ def fresh(tmp_path: Path) -> Iterator[tuple[str, Site]]:
         pytest.fail("the new app is not built: run `npm run build` in frontend/")
     clock = Clock()
     instance = new_instance(tmp_path / "state", clock)
-    site = make_site(instance, clock)
+    site = make_site(instance, clock, built=HERE / "built")
     context = site.context()
     files = site.tls.files
     server = build_server(

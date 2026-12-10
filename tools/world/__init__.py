@@ -88,7 +88,7 @@ def seed(state: Path, instance_name: str | None = None) -> Instance:
 def serve(port: int) -> None:
     import dataclasses
 
-    from autodo.adapters.web.app import create_web_app
+    from autodo.adapters.web.app import HERE, create_web_app
     from autodo.adapters.web.server import build_server
     from tests.fixtures.instance import PASSWORD
     from tests.fixtures.site import make_site
@@ -96,7 +96,7 @@ def serve(port: int) -> None:
     with tempfile.TemporaryDirectory(prefix="autodo-world-") as tmp:
         claimed = seeded(Path(tmp) / "state")
         instance = claimed.instance
-        site = make_site(instance, claimed.clock)
+        site = make_site(instance, claimed.clock, built=HERE / "built")
         context = site.context()
         files = site.tls.files
         app = create_web_app(context)

@@ -47,7 +47,7 @@ def app(tmp_path: Path) -> Iterator[App]:
         answer("You spent € 1.612,40 on energy so far this year.", sources=[paper]),
     )
     rig.add("local-a", "local")
-    site = make_site(rig.instance, rig.claimed.clock)
+    site = make_site(rig.instance, rig.claimed.clock, built=HERE / "built")
     context = site.context()
     files = site.tls.files
     server = build_server(
