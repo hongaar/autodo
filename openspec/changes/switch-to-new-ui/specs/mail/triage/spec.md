@@ -74,7 +74,7 @@ After a mail is categorised `action`, `mail-sweep` SHALL call `mail.extract_acti
 #### Scenario: MTR-010.d No todo needed
 - **GIVEN** a mail triaged `action` and a fake model that extracts no todos with confidence `0.9` and the reason `the payment is collected automatically`
 - **WHEN** `mail-sweep` runs
-- **THEN** no `todo.create` SHALL be requested, and the mail SHALL keep `No todo: the payment is collected automatically`
+- **THEN** no `todo.create` SHALL be requested, and the mail SHALL keep `the payment is collected automatically` as the reason it has no todo
 
 ### Requirement: MTR-015 Mail triage is tunable
 `mail.triage` SHALL declare tuning (TUN-001) of its category: `action` with default `Balanced` and `noise`
@@ -107,7 +107,7 @@ are made from mail`. Its choices (TUN-018):
 #### Scenario: MTR-016.b The todo choice and maximum apply
 - **GIVEN** the area `Household` with `At most per mail` at `1`, the area `Garden` with `Todos from mail` at `Never`, and a fake model that extracts 3 todos
 - **WHEN** an action mail in `Household` and one in `Garden` are swept
-- **THEN** the mail in `Household` SHALL get only the first todo, no `mail.extract_actions` call SHALL be made for the mail in `Garden`, and it SHALL keep `No todo: todos from mail are off`
+- **THEN** the mail in `Household` SHALL get only the first todo, no `mail.extract_actions` call SHALL be made for the mail in `Garden`, and it SHALL keep `todos from mail are off` as the reason it has no todo
 
 ## REMOVED Requirements
 

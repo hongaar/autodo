@@ -122,7 +122,7 @@ def test_narrowed_to_an_area(m: Mail) -> None:
 
 
 # ── MTR-022 a mail, opened ─────────────────────────────────────────────────
-@pytest.mark.spec("MTR-022.a")
+@pytest.mark.spec("MTR-022.a", "MIN-008.a")
 def test_opened_with_a_card_and_a_paper(m: Mail) -> None:
     t = m.t
     t.level("archive.file", "act_with_undo")
@@ -215,3 +215,34 @@ def test_a_mail_with_a_card_stays(m: Mail) -> None:
     assert refused.status_code == 409
     assert refused.json() == {"error": {"code": "has_card"}}
     assert m.subjects("needs_you") == [RENEWAL]
+
+
+# ── MIN-008 a mail's text ──────────────────────────────────────────────────
+@pytest.mark.spec("MIN-008.b")
+def test_html_is_given_as_text(m: Mail) -> None:
+    t = m.t
+    t.decisions["Parcel"] = ("info", 0.9, "a delivery update")
+    html = (
+        "<html><head><style>p{color:red}</style></head><body><p>Your parcel is on its way.</p>"
+        "<script>alert('x')</script><img src='https://tracker.example.com/p.gif'>"
+        "<a href='https://example.com/track'>Track it</a></body></html>"
+    )
+    t.deliver("Parcel", text=None, html=html)
+    t.sweep()
+    answer = m.client.get(f"/api/mail/{m.id('Parcel')}")
+    assert answer.status_code == 200, answer.text
+    body = answer.json()["body"]
+    assert "Your parcel is on its way." in body
+    assert "Track it (https://example.com/track)" in body
+    for left_out in ("tracker.example.com", "alert(", "<script", "<img", "color:red"):
+        assert left_out not in answer.text, left_out
+
+
+@pytest.mark.spec("MIN-008.c")
+def test_header_text_is_given_literally(m: Mail) -> None:
+    t = m.t
+    t.decisions["<b>Hello</b>"] = ("action", 0.9, "a synthetic request")
+    t.deliver("<b>Hello</b>")
+    t.sweep()
+    found = m.client.get(f"/api/mail/{m.id('<b>Hello</b>')}").json()
+    assert found["subject"] == "Re: <b>Hello</b>"

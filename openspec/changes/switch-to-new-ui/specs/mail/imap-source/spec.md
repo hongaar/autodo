@@ -90,13 +90,13 @@ its name, type and size.
 - **GIVEN** a mail with only an HTML part that contains a script, an image from `https://tracker.example.com/p.gif`
   and a link
 - **WHEN** a user opens it in Mail
-- **THEN** Mail SHALL show the readable text, SHALL contain no `script` or `img` element from the mail, and the
-  browser SHALL request nothing from `tracker.example.com`
+- **THEN** the mail SHALL be given as its readable text, with the link's address after its text, and with no
+  script, image, style or address of `tracker.example.com`
 
 #### Scenario: MIN-008.c Header text is escaped
 - **GIVEN** a mail whose subject is `<b>Hello</b>`
-- **WHEN** a user opens Mail and the mail in it
-- **THEN** both SHALL show the literal text `<b>Hello</b>`
+- **WHEN** a user opens the mail in Mail
+- **THEN** its subject SHALL be given as the literal text `<b>Hello</b>`, which the app shows as text
 
 ### Requirement: MIN-010 The mail module
 Mail SHALL declare itself as the module `mail` with a description (SCP-014), so a scope can enable it. The module SHALL declare the mailbox tools (MBX-002) and the workloads `mail.triage` (MTR-003) and `mail.extract_actions` (MTR-010).

@@ -320,3 +320,72 @@ def test_before_and_after_for_an_extraction(s: Sorting) -> None:
     assert sorted(r.item_id for r in preview.changed) == sorted(i for i in ids if i != ids[3])
     assert all(r.after == NONE for r in preview.changed)
     assert tuning.examples(s.household, EXTRACT) == []
+
+
+# ── the tuning of an area, read and set (TUN-001, TUN-008, TUN-010, TUN-017, TUN-018) ──
+@pytest.mark.spec("TUN-001.a")
+def test_only_opted_in_workloads_are_tunable(s: Sorting) -> None:
+    tuning = s.instance.tuning
+    names = [w.name for w in tuning.workloads()]
+    assert SORT in names and "scope.assign" not in names
+    sliders = {x.value: (x.stop.value, x.origin) for x in tuning.settings(s.household, SORT)}
+    assert sliders == {URGENT: ("balanced", "default"), JUNK: ("balanced", "default")}
+
+
+@pytest.mark.spec("TUN-008.b")
+def test_the_preview_says_what_it_will_send(s: Sorting) -> None:
+    s.rig.model("cloud-a", s.answer)
+    s.rig.add("cloud-a", "cloud_small")
+    for index in range(50):
+        s.sort_new(f"Item {index}")
+    before = len(s.requests)
+    assert s.instance.tuning.plan(s.household, SORT, 50) == (50, True)
+    assert len(s.requests) == before, "nothing runs before the user confirms"
+    assert s.instance.tuning.stops(s.household, SORT)[URGENT].value == "balanced"
+
+
+@pytest.mark.spec("TUN-010.a")
+def test_a_guidance_line_for_one_workload(s: Sorting) -> None:
+    s.instance.tuning.add_line("alex", s.household, SORT, "Parcel updates are junk")
+    (rule,) = s.instance.tuning.lines(s.household, SORT)
+    assert (rule.text, rule.workload, rule.source) == ("Parcel updates are junk", SORT, "user")
+    s.sort_new("Parcel on its way")
+    assert "Parcel updates are junk" in s.requests[-1]["scope_context"]
+    s.instance.scopes.assign("job:test", "test-item", "Placed", "A synthetic text.", s.household)
+    assert "Parcel updates are junk" not in str(s.other_requests[-1])
+
+
+@pytest.mark.spec("TUN-017.a")
+def test_an_area_sets_and_clears_its_own_tuning(s: Sorting) -> None:
+    def shown(scope: int) -> tuple[str, str]:
+        found = {x.value: x for x in s.instance.tuning.settings(scope, SORT)}[URGENT]
+        return found.stop.value, found.origin
+
+    _set(s, URGENT, "strict")
+    assert shown(s.household) == ("strict", "here")
+    assert shown(s.garden) == ("balanced", "default")
+    _set(s, URGENT, "")
+    assert shown(s.household) == ("balanced", "default")
+    changes = [
+        e.summary for e in reversed(events(s.rig)) if "of example.sort in Household" in e.summary
+    ]
+    assert changes == [
+        "alex set urgent of example.sort in Household from Balanced to Strict",
+        "alex set urgent of example.sort in Household from Strict to Balanced (default)",
+    ]
+
+
+@pytest.mark.spec("TUN-018.a")
+def test_a_choice_reaches_its_workload(s: Sorting) -> None:
+    from tests.fixtures.scopes import summaries
+    from tests.fixtures.tuning import MANY, MANY_SENTENCE
+
+    s.instance.tuning.set_option("alex", s.household, EXTRACT, ENTRIES, MANY)
+    choices = {c.key: c for c in s.instance.tuning.choice_settings(s.household, EXTRACT)}
+    assert (choices[ENTRIES].option, choices[ENTRIES].origin) == (MANY, "here")
+    x = Extracting(s)
+    sent = x.handle(x.add("A list", [], scope=s.household))
+    assert MANY_SENTENCE in sent["guidance"]
+    s.sort_new("Sorted too", scope=s.household)
+    assert MANY_SENTENCE not in str(s.requests[-1])
+    assert "alex set Entries of example.extract in Household from Few to Many" in summaries(s.rig)

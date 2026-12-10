@@ -185,6 +185,23 @@ def test_the_raw_message_is_kept_exactly_in_the_default_scope(mailed: Mailed) ->
     assert item.scope_id == mailed.household and item.created_by == "job:mail-sweep"
 
 
+@pytest.mark.spec("MIN-003.b")
+def test_the_source_is_recorded(mailed: Mailed) -> None:
+    c = mailed.add()
+    mailed.sweep()
+    for _ in range(6):
+        mailed.server.deliver(message("before", message_id=None))
+    mailed.server.deliver(message("Seven", message_id="<a1@example.com>"))
+    mailed.sweep()
+    (mail,) = [m for m in mailed.mails() if m.message_id == "<a1@example.com>"]
+    view = mailed.instance.mail.view(mail.item_id)
+    assert mail.connection_id == c.id and view.connection == c.name
+    (location,) = view.locations
+    assert (location.mailbox, location.uid) == ("INBOX", 7) and location.uidvalidity > 0
+    assert view.batch is not None and mail.batch_id > 0
+    assert mail.adapter_version
+
+
 # ── MIN-004 ─────────────────────────────────────────────────────────────────
 def _objects(m: Mailed) -> int:
     store = ObjectStore(m.instance.backend, m.instance.keys)

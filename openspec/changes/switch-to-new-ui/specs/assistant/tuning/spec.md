@@ -81,7 +81,7 @@ Before it starts, it SHALL say how many calls it makes and whether they may go t
 #### Scenario: TUN-008.b The page says what it will send
 - **GIVEN** `example.sort` with a policy that allows a cloud model
 - **WHEN** a user asks for the preview over 50 items
-- **THEN** before anything runs, it SHALL say that it will make 50 calls and that they may go to a cloud model, and it SHALL start only when the user confirms
+- **THEN** before anything runs, its plan SHALL say that it will make 50 calls and that they may go to a cloud model, and nothing SHALL be sent until the preview is started
 
 ### Requirement: TUN-010 Guidance lines
 A user SHALL be able to add, edit and remove plain guidance lines for a tunable workload, for example `Parcel updates
