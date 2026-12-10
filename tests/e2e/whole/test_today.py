@@ -1,0 +1,229 @@
+"""Today, the whole app (redesign-today, BRF-006 to BRF-015, TDO-010, TDO-011)."""
+
+from __future__ import annotations
+
+import re
+from datetime import timedelta
+
+import pytest
+from playwright.sync_api import Locator, Page, expect
+
+from tests.e2e.whole.conftest import World
+
+
+def pick_area(page: Page, name: str) -> None:
+    page.get_by_role("button", name="Area").click()
+    page.get_by_role("menuitemradio", name=name).click()
+
+
+def cards(page: Page) -> Locator:
+    return page.locator("[data-screen=today] [data-card]")
+
+
+def card(page: Page, title: str) -> Locator:
+    return cards(page).filter(has=page.get_by_role("heading", name=title, exact=True))
+
+
+@pytest.mark.spec("BRF-006.a", "BRF-007.d", "BRF-007.f", "BRF-008.c", "BRF-009.b")
+def test_the_headline_and_the_cards_follow_the_area(world: World) -> None:
+    page = world.open()
+    today = page.locator("[data-screen=today]")
+    expect(today).to_have_attribute("data-weather", "rain")
+    expect(cards(page)).to_have_count(3)
+    more = page.get_by_role("button", name=re.compile(r"^and \d+ more$"))
+    hidden = int(re.findall(r"\d+", more.inner_text())[0])
+    more.click()
+    expect(cards(page)).to_have_count(3 + hidden)
+    pick_area(page, "Business")
+    expect(card(page, "The dentist bill is due today")).to_have_count(0)
+    expect(card(page, "Studio Vos has not paid invoice 2026-031")).to_have_count(1)
+    expect(today).not_to_have_attribute("data-weather", "rain")
+    pick_area(page, "Household")
+    expect(card(page, "Studio Vos has not paid invoice 2026-031")).to_have_count(0)
+    expect(today).to_have_attribute("data-weather", "rain")
+
+
+@pytest.mark.spec("BRF-010.a", "BRF-011.b")
+def test_a_question_is_answered_on_its_card(world: World) -> None:
+    page = world.open()
+    page.get_by_role("button", name=re.compile(r"^and \d+ more$")).click()
+    question = card(page, "€240 to Bakker Dakwerken. Home or business?")
+    expect(question.get_by_role("button", name="Home", exact=True)).to_be_visible()
+    expect(question.get_by_role("button", name="Business", exact=True)).to_be_visible()
+    expect(question.get_by_role("button", name=re.compile("^Open"))).to_have_count(0)
+    question.get_by_role("button", name="Business", exact=True).click()
+    expect(
+        page.get_by_role("status").filter(has_text="Business. I'll remember that.")
+    ).to_be_visible()
+    expect(question).to_have_count(0)
+    page.reload()
+    expect(card(page, "€240 to Bakker Dakwerken. Home or business?")).to_have_count(0)
+
+
+@pytest.mark.spec("BRF-010.b", "BRF-012.b")
+def test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app(world: World) -> None:
+    page = world.open()
+    pick_area(page, "Business")
+    vos = card(page, "Studio Vos has not paid invoice 2026-031")
+    expect(vos.get_by_role("button", name=re.compile("^I've"))).to_have_count(0)
+    sent: list[str] = []
+    page.on("request", lambda r: sent.append(f"{r.method} {r.url}") if r.method != "GET" else None)
+    vos.get_by_role("button").first.click()
+    opened = page.locator("[data-opened-card]")
+    draft = opened.locator("[data-draft]")
+    expect(draft).to_be_visible()
+    write = opened.get_by_role("link", name="Write it in my mail app")
+    expect(write).to_have_attribute("href", re.compile(r"^mailto:sanne@example\.com\?"))
+    expect(opened.get_by_role("button", name=re.compile("^Copy"))).not_to_have_count(0)
+    assert sent == []
+
+
+@pytest.mark.spec("BRF-010.c")
+def test_next_week_without_a_mouse(world: World) -> None:
+    page = world.open()
+    title = "Sign the daycare renewal"
+    tomorrow = page.get_by_role("button", name=f"Tomorrow: {title}")
+    tomorrow.focus()
+    next_week = page.get_by_role("button", name=f"Next week: {title}")
+    expect(next_week).to_be_visible()
+    page.keyboard.press("Tab")
+    expect(next_week).to_be_focused()
+
+
+@pytest.mark.spec("BRF-011.a", "BRF-012.a")
+def test_a_bill_card_opened_paid_and_undone(world: World) -> None:
+    page = world.open()
+    title = "The dentist bill is due today"
+    card(page, title).get_by_role("button").first.click()
+    opened = page.get_by_role("region", name=title)
+    expect(opened.get_by_role("heading", name=title)).to_be_visible()
+    expect(opened.get_by_role("button", name="Copy: Account")).to_be_visible()
+    expect(
+        opened.get_by_role("link", name="Tandartspraktijk Linde, bill 2026-1187")
+    ).to_have_attribute("href", re.compile(r"/next/papers\?paper=\d+$"))
+    opened.get_by_role("button", name="I've paid it").click()
+    paid = page.get_by_role("status").filter(has_text="Paid")
+    expect(paid).to_be_visible()
+    expect(card(page, title)).to_have_count(0)
+    paid.get_by_role("button", name="Undo").click()
+    expect(card(page, title)).to_have_count(1)
+
+
+@pytest.mark.spec("BRF-011.c", "TDO-010.a")
+def test_put_off_until_tomorrow(world: World) -> None:
+    page = world.open()
+    title = "Sign the daycare renewal"
+    page.get_by_role("button", name=f"Tomorrow: {title}").click()
+    expect(page.get_by_role("status").filter(has_text="Later")).to_be_visible()
+    expect(card(page, title)).to_have_count(0)
+    now = world.now()
+    world.move_to(now.replace(hour=8, minute=0) + timedelta(days=1))
+    page = world.open()  # the session ran out overnight
+    more = page.get_by_role("button", name=re.compile(r"^and \d+ more$"))
+    expect(cards(page).first).to_be_visible()
+    if more.count():
+        more.click()
+    expect(card(page, title)).to_have_count(1)
+
+
+@pytest.mark.spec("BRF-011.d")
+def test_this_isnt_for_me(world: World) -> None:
+    page = world.open()
+    title = "The school wants the trip form back"
+    page.get_by_role("button", name=re.compile(r"^and \d+ more$")).click()
+    card(page, title).get_by_role("button", name="How").click()
+    opened = page.get_by_role("region", name=title)
+    opened.get_by_role("button", name="This isn't for me").click()
+    dropped = page.get_by_role("status").filter(has_text="Dropped.")
+    expect(dropped).to_be_visible()
+    expect(dropped.get_by_role("button", name="Undo")).to_be_visible()
+    expect(card(page, title)).to_have_count(0)
+
+
+@pytest.mark.spec("BRF-013.a", "BRF-014.a")
+def test_the_outlook_and_put_away(world: World) -> None:
+    home = world.area("Household")
+    day = world.now().date()
+    todos = world.instance.todos
+    todos.add("alex", home, "Renew the passport", str(day + timedelta(days=11)), lead=3)
+    todos.add("alex", home, "File the tax return", str(day + timedelta(days=60)), lead=3)
+    page = world.open()
+    outlook = page.locator("[data-outlook]")
+    expect(outlook).to_contain_text("Renew the passport")
+    expect(outlook).not_to_contain_text("File the tax return")
+    put_away = page.locator("[data-put-away]")
+    papers = put_away.get_by_role("link", name="one paper")
+    expect(papers).to_have_attribute("href", "/next/receipt?place=papers")
+    papers.click()
+    expect(page).to_have_url(re.compile(r"/next/receipt\?place=papers$"))
+
+
+@pytest.mark.spec("BRF-007.e", "BRF-009.a", "BRF-015.a")
+def test_fog_comes_first_with_its_fix(world: World) -> None:
+    world.refusing_mailbox("alex@example.com", timedelta(minutes=46))
+    page = world.open()
+    expect(page.locator("[data-screen=today]")).to_have_attribute("data-weather", "fog")
+    first = cards(page).first
+    expect(first).to_have_attribute("data-kind", "problem")
+    expect(first).to_contain_text("alex@example.com")
+    expect(first.get_by_role("link", name="Open Connections")).to_have_attribute(
+        "href", "/next/office/connections"
+    )
+    expect(first.get_by_role("button", name=re.compile("^Tomorrow"))).to_have_count(0)
+
+
+@pytest.mark.spec("BRF-015.b")
+def test_checking_a_problem_again(world: World) -> None:
+    """The mail server is a local double: Check again asks it, and it answers as told."""
+    world.refusing_mailbox("alex@example.com", timedelta(minutes=46))
+    accepts = [False]
+    mail = world.instance.mail
+
+    def test_connection(_by: str, connection: int) -> None:
+        with world.instance.store.session() as session:
+            state = "reachable" if accepts[0] else "login failed"
+            session.record_mail_sweep(connection, world.now(), state, None)
+
+    mail.test_connection = test_connection  # type: ignore[method-assign]
+    page = world.open()
+    problem = cards(page).first
+    expect(problem).to_have_attribute("data-kind", "problem")
+    problem.get_by_role("button", name="Check again").click()
+    expect(problem.get_by_role("status")).to_have_text(re.compile("It still fails"))
+    accepts[0] = True
+    problem.get_by_role("button", name="Check again").click()
+    expect(page.get_by_role("status").filter(has_text="Fixed")).to_be_visible()
+    expect(page.locator("[data-card][data-kind=problem]")).to_have_count(0)
+
+
+@pytest.mark.spec("BRF-007.a", "BRF-009.c")
+def test_an_area_where_nothing_waits(world: World) -> None:
+    world.instance.scopes.add_scope("alex", "Holiday")
+    page = world.open()
+    pick_area(page, "Holiday")
+    expect(page.locator("[data-screen=today]")).to_have_attribute("data-weather", "clear")
+    expect(page.locator("[data-nothing]")).to_be_visible()
+    expect(cards(page)).to_have_count(0)
+
+
+@pytest.mark.spec("TDO-010.b")
+def test_next_week_and_undone(world: World) -> None:
+    page = world.open()
+    title = "Sign the daycare renewal"
+    page.get_by_role("button", name=f"Tomorrow: {title}").focus()
+    page.get_by_role("button", name=f"Next week: {title}").click()
+    later = page.get_by_role("status").filter(has_text="Later")
+    expect(later).to_be_visible()
+    expect(card(page, title)).to_have_count(0)
+    later.get_by_role("button", name="Undo").click()
+    expect(card(page, title)).to_have_count(1)
+
+
+@pytest.mark.spec("BRF-013.b")
+def test_the_vat_return_in_the_outlook(world: World) -> None:
+    world.move_to(world.now().replace(day=20))
+    page = world.open()
+    pick_area(page, "Business")
+    vat = page.locator("[data-outlook-item=vat]")
+    expect(vat).to_contain_text("The VAT return of Business")
+    expect(vat).to_contain_text("December 31, with €")

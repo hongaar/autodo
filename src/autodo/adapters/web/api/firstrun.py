@@ -337,15 +337,12 @@ def start_report(user: _deps.User, run: Run) -> Done:
 
 
 @router.get("/firstrun/report", response_model=Report)
-def report(_user: _deps.User, run: Run) -> Report:
+def report(_user: _deps.User, run: Run, request: Request) -> Report:
+    """The counts of the first mail check, and the weather word Today gives (CFG-029)."""
     counts = run.counts()
     mailbox = run.has_mailbox()
-    if not mailbox:
-        weather = "fog"
-    elif counts.need_you == 0:
-        weather = "clear"
-    else:
-        weather = "mostly_clear"
+    web = _deps.web(request)
+    weather = run.instance.today.report(None, web.health_report).weather if mailbox else "fog"
     return Report(
         started=counts.started,
         finished=counts.finished,

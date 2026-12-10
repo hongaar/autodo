@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: LNG-008 One voice in the new frontend
-Every text of the new frontend SHALL come from a text catalogue: a flat JSON map of keys to strings, `texts/en.json` or `texts/nl.json`, one pair per folder under `frontend/src`. The gate SHALL check every catalogue and fail, naming the file and key, for a text that breaks the voice (autodo is "I", the person is "you"): a label (not ending in `.`, `?` or `:`) that calls the person "me" or "my", autodo in the third person, an exclamation mark or an emoji, or a Dutch key missing from English.
+Every text of the new frontend SHALL come from a flat JSON catalogue, `texts/en.json` and `texts/nl.json` per folder under `frontend/src`, both with the same keys and placeholders. The gate SHALL check every catalogue and fail, naming the file and key, for a text that breaks the voice (autodo is "I", the person "you", in both languages): a label that calls the person "me" or "my", autodo in the third person, an exclamation mark or an emoji, or a key or catalogue missing in one language.
 
 #### Scenario: LNG-008.a A label in the person's voice is refused
 - **GIVEN** a catalogue with the labels `Ask me first`, `Open my mail app`, `I always ask first` and `How much I do on my own`, the sentence `Tell me when it is done.`, and the person's own reply `This isn't for me` under the key `reply.not_for_me`
@@ -21,6 +21,16 @@ Every text of the new frontend SHALL come from a text catalogue: a flat JSON map
 - **GIVEN** a folder whose `nl.json` has a key that its `en.json` lacks, and a file that is not a flat map of strings
 - **WHEN** the check runs
 - **THEN** it SHALL fail for the key and for the file
+
+#### Scenario: LNG-008.e Both languages are complete
+- **GIVEN** a folder whose `nl.json` lacks a key of its `en.json` and has another key with an empty text, a folder whose Dutch text names a placeholder its English text lacks, a folder with only `en.json` and a folder with only `nl.json`
+- **WHEN** the check runs
+- **THEN** it SHALL fail for the two keys, for the placeholder and for each of the two lone files
+
+#### Scenario: LNG-008.f A Dutch label in the person's voice is refused
+- **GIVEN** the Dutch labels `Vraag het mij eerst` and `Hoeveel ik zelf doe met mijn tijd`
+- **WHEN** the check runs
+- **THEN** it SHALL fail for the first and SHALL NOT fail for the second, where autodo speaks as "ik"
 
 ### Requirement: LNG-009 No machine words on the daily screens
 The texts of every catalogue outside the Back office (the screen folders `office` and `settings`) SHALL NOT contain the words proposal, autonomy, model, task, scope, workload, redaction or token, in English or Dutch, singular or plural, and SHALL NOT use the vague amounts "some", "a few" or "soon": the daily screens give exact numbers, dates and names. The word scope SHALL NOT appear in any catalogue (UIX-020).

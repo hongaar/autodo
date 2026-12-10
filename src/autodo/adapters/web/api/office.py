@@ -90,17 +90,6 @@ PAGE = 100
 SCAN = 1000
 REACHABLE = "reachable"
 SYNC_JOB = "sync"
-PLACES: dict[str, Literal["mail", "papers", "money"]] = {
-    "mail": "mail",
-    "mailbox": "mail",
-    "archive": "papers",
-    "inbox": "papers",
-    "ledger": "money",
-    "reconciliation": "money",
-    "vat": "money",
-    "net_worth": "money",
-}
-"""Where an action shows, by its tool's name, until tools declare their place (#199, AUT-008)."""
 DOCUMENT_SOURCE = "document:"
 
 
@@ -110,8 +99,10 @@ def minor(micro: int, currency: str) -> Money:
     return Money(minor=-(-micro // per_minor), currency=currency)
 
 
-def place_of(tool: str) -> Literal["mail", "papers", "money"] | None:
-    return PLACES.get(tool.split(".", 1)[0])
+def place_of(instance: Instance, tool: str) -> Literal["mail", "papers", "money"] | None:
+    """Where an action shows: the place its tool declares (AUT-008)."""
+    found = instance.assistant.tools.get(tool)
+    return None if found is None or found.place is None else found.place.value
 
 
 def how_of(action: Action) -> How:
@@ -209,7 +200,7 @@ def did(
         a
         for a in done_actions(instance)
         if areas.keeps(a.scope_id)
-        and (query.place is None or place_of(a.tool) == query.place)
+        and (query.place is None or place_of(instance, a.tool) == query.place)
         and (query.how is None or how_of(a) == query.how)
         and (query.before is None or a.created_at < query.before)
     ]
@@ -222,7 +213,7 @@ def did(
             DidLine(
                 id=str(a.id),
                 area=areas.area_of(a.scope_id),
-                place=place_of(a.tool),
+                place=place_of(instance, a.tool),
                 at=a.created_at,
                 text=assistant.describe(a),
                 how=how_of(a),

@@ -1,13 +1,27 @@
-"""Trust: when autodo proposes more autonomy, and when it steps down (AUT-006, AUT-007)."""
+"""Trust: how much autodo does on its own (AUT-009), when it proposes more autonomy, and when it
+steps down (AUT-006, AUT-007)."""
 
 from __future__ import annotations
 
-from autodo.assistant import RAISE_AFTER, UNDO_COUNT, UNDO_WINDOW
+from autodo.assistant import RAISE_AFTER, TRUST_KEY, UNDO_COUNT, UNDO_WINDOW
+from autodo.core.assistant.tools import Trust
 from autodo.core.settings import Definition, Kind
 from autodo.settings import Entry
 from autodo.settings.backings import Stored
 
 SETTINGS = [
+    Entry(
+        Definition(
+            "trust.level",
+            Kind.CHOICE,
+            Trust.WHEN_SURE.value,
+            "Trust",
+            "How much I do on my own",
+            "What I do without asking first. What cannot be undone I always ask about.",
+            options=tuple(t.value for t in Trust),
+        ),
+        Stored(TRUST_KEY),
+    ),
     Entry(
         Definition(
             "trust.raise_after",

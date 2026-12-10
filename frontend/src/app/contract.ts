@@ -16,8 +16,10 @@ export interface Done {
 }
 
 export interface Shell {
-  /** The login name, also shown as the user's name until the settings store has one (#203). */
+  /** The login name. */
   user: string;
+  /** What autodo calls the user: ``you.name`` from the settings store, the login name until they give one (CFG-023). */
+  name: string;
   language: "en" | "nl";
   /** ``None`` follows the device (UIX-006). */
   theme: "light" | "dark" | null;

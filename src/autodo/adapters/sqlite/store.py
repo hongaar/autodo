@@ -76,15 +76,14 @@ def connect(path: Path, key: bytes, *, read_only: bool = False) -> Any:
 
 
 def create_cipher_engine(path: Path, key: bytes) -> Engine:
-    """A queue pool: each session borrows its own connection, so requests on many threads at once
-    never share or close one another's connection."""
+    """An engine whose threads take turns with a pool of connections. The URL names no file, which
+    would otherwise give one connection per thread, closed under another thread's feet once more
+    than five threads hold one."""
     return create_engine(
         "sqlite+pysqlite://",
         module=dbapi2,
         creator=lambda: connect(path, key),
         poolclass=QueuePool,
-        pool_size=5,
-        max_overflow=20,
         echo=False,
         hide_parameters=True,
     )

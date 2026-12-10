@@ -11,7 +11,7 @@ spec(["ACT-013.a"], "a filed paper is put back, stamped, and its undo restores i
   const user = userEvent.setup();
   render(<TestApp at="/receipt" />);
   await user.click(await papersTab());
-  const line = await screen.findByText("Filed Trip-form.pdf.");
+  const line = await screen.findByText("Filed De Regenboog, trip form.");
   const card = line.closest("article") as HTMLElement;
   expect(await papersTab()).toHaveTextContent("2");
   await user.click(within(card).getByRole("button", { name: "Put it back" }));

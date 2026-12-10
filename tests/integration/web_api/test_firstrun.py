@@ -226,6 +226,7 @@ def test_a_name_is_needed(started: tuple[Site, TestClient]) -> None:
     found = state(client)
     assert found["name"] == "Alex" and found["language"] == "nl" and found["next"] == "mail"
     assert site.instance.language() == "nl"
+    assert site.instance.setting_store.get("alex", "you.name") == "Alex"
 
 
 @pytest.mark.spec("CFG-024.a")
@@ -350,10 +351,11 @@ def test_papers_in_the_drive(started: tuple[Site, TestClient]) -> None:
     assert done.is_success
     found = state(client)
     assert found["papers"] == "drive" and "papers" in found["answered"]
+    assert site.instance.paper_copy.place() == "drive"
     assert found["next"] != "papers"
     with site.instance.store.session() as session:
         summaries = [e.summary for e in session.list_events(0, 20)]
-    assert any("readable copy of the papers goes to drive" in s for s in summaries)
+    assert any("readable, unencrypted copy of the papers in drive" in s for s in summaries)
 
 
 @pytest.mark.spec("CFG-030.b")
@@ -388,6 +390,9 @@ def test_the_trust_default(started: tuple[Site, TestClient]) -> None:
     assert state(client)["trust"] == "when_sure"
     assert call(client, "PUT", "/firstrun/trust", {"trust": "when_sure"}).is_success
     assert state(client)["trust"] == "when_sure"
+    assert site.instance.assistant.trust().value == "when_sure"
+    assert call(client, "PUT", "/firstrun/trust", {"trust": "ask_first"}).is_success
+    assert site.instance.assistant.trust().value == "ask_first"
     with site.instance.store.session() as session:
         events = session.list_events(0, 20)
     assert any(
@@ -476,7 +481,7 @@ def test_the_first_report(mailbox: tuple[Triaged, TestClient]) -> None:
     report = call(client, "GET", "/firstrun/report").json()
     assert report["finished"] and report["mailbox"]
     assert (report["read"], report["put_away"], report["need_you"]) == (12, 9, 3)
-    assert report["weather"] == "mostly_clear"
+    assert report["weather"] == call(client, "GET", "/today").json()["weather"]
     history = t.instance.histories()["mail-sweep"]
     assert history.last_success is not None
     assert history.last_success.status is JobStatus.SUCCEEDED

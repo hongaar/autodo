@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { client } from "../../app/api";
 import { useT } from "../../app/i18n";
+import { placePath } from "../../app/places";
 import type { ScreenRoute } from "../../app/routes";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
@@ -155,7 +156,7 @@ function Answer({ answer }: { answer: Answered }) {
           <ul className={styles.sources}>
             {answer.sources.map((s) => (
               <li key={`${s.place}-${s.id}`}>
-                <Link to={`/${s.place}/${s.id}`}>{s.title}</Link>
+                <Link to={placePath(s.place, s.id)}>{s.title}</Link>
               </li>
             ))}
           </ul>
@@ -222,7 +223,7 @@ function OpenedMatch({ id, onClose }: { id: string; onClose: () => void }) {
           ))}
         </dl>
       </Sheet>
-      <OpenLink to={`/${item.link.place}/${item.link.id}`}>{t(`find.open_in.${item.place}`)}</OpenLink>
+      <OpenLink to={placePath(item.link.place, item.link.id)}>{t(`find.open_in.${item.place}`)}</OpenLink>
       <Prose>{t("find.short_version")}</Prose>
     </Opened>
   );

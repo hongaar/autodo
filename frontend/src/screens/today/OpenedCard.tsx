@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useT } from "../../app/i18n";
+import { placePath } from "../../app/places";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { Label, Prose } from "../../ui/Type";
 import { api } from "./api";
-import { type Presses, placePath } from "./CardView";
+import type { Presses } from "./CardView";
 import type { Card, Copyable, Draft } from "./contract";
 import { Later } from "./Later";
 import styles from "./Today.module.css";

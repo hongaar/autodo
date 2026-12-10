@@ -36,7 +36,7 @@ spec(["SRH-017.a"], "a word finds in groups, a question offers to ask and gets a
   if (!sources) throw new Error("no sources");
   expect(within(sources).getByRole("link", { name: /Eneco, bill for November/ })).toHaveAttribute(
     "href",
-    "/papers/eneco",
+    "/papers?paper=eneco",
   );
 });
 
@@ -67,7 +67,7 @@ test("a paper opens in place with a way to Papers", async () => {
   expect(
     await screen.findByRole("heading", { name: "Eneco, bill for November", level: 2 }),
   ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /Open in Papers/ })).toHaveAttribute("href", "/papers/eneco");
+  expect(screen.getByRole("link", { name: /Open in Papers/ })).toHaveAttribute("href", "/papers?paper=eneco");
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("link", { name: /Open in Papers/ })).not.toBeInTheDocument();
 });

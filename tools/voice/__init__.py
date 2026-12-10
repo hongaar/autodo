@@ -1,8 +1,10 @@
 """The voice check of the new frontend's text catalogues (LNG-008 to LNG-010).
 
 Every folder under ``frontend/src`` with text has ``texts/en.json`` and ``texts/nl.json``: flat
-maps of keys to strings. This module reads them statically and reports texts that break the voice of
-``docs/ui.md``. Keys under ``reply.`` are the person's own words on a button ("This isn't for me").
+maps of keys to strings, both with the same keys and placeholders. This module reads them
+statically and reports texts that break the voice of ``docs/ui.md``, and keys or catalogues
+missing in one language. Keys under ``reply.`` are the person's own words on a button ("This
+isn't for me").
 """
 
 from __future__ import annotations
@@ -33,8 +35,11 @@ WEATHER_WORDS = re.compile(
 )
 
 PLACEHOLDER = re.compile(r"\{[a-z_]+\}")
-PERSON_AS_ME = re.compile(r"\b(me|my|mine|myself)\b", re.IGNORECASE)
-SPEAKER_I = re.compile(r"\bI('m|'ve|'ll|'d)?\b")
+PERSON_AS_ME = {
+    "en": re.compile(r"\b(me|my|mine|myself)\b", re.IGNORECASE),
+    "nl": re.compile(r"\b(me|mij|mijn|mezelf|mijzelf)\b", re.IGNORECASE),
+}
+SPEAKER_I = {"en": re.compile(r"\bI('m|'ve|'ll|'d)?\b"), "nl": re.compile(r"\b[Ii]k\b")}
 REPLY = "reply."
 THIRD_PERSON = re.compile(
     r"\bthe assistant\b|\bde assistent\b|\bautodo\s+\w+s\b"
@@ -57,6 +62,12 @@ VAGUE = {
     "en": re.compile(r"\b(some|a few|soon)\b", re.IGNORECASE),
     "nl": re.compile(r"\b(een paar|enkele|sommige|binnenkort)\b", re.IGNORECASE),
 }
+
+NO_DUTCH_FILE = "no Dutch catalogue next to the English one"
+NO_ENGLISH_FILE = "no English catalogue next to the Dutch one"
+NO_ENGLISH = "Dutch key without an English text"
+NO_DUTCH = "English key without a Dutch text"
+OTHER_PLACEHOLDERS = "Dutch placeholders differ from the English ones"
 
 
 @dataclass(frozen=True)
@@ -112,8 +123,8 @@ def text_problems(
     found: list[str] = []
     if (
         is_label(plain)
-        and PERSON_AS_ME.search(plain)
-        and not SPEAKER_I.search(plain)
+        and PERSON_AS_ME[language].search(plain)
+        and not SPEAKER_I[language].search(plain)
         and not key.startswith(REPLY)
     ):
         found.append('a label calls the person "me" or "my"; say "you" or "your"')
@@ -149,13 +160,31 @@ def check(root: Path = FRONTEND) -> list[Problem]:
             problems += text_problems(
                 path, key, text, daily=daily, shared=path.parent == root / "texts"
             )
-    for path, data in loaded.items():
-        if path.name != "nl.json":
+    for path, english in loaded.items():
+        if path.name != "en.json":
             continue
-        english = loaded.get(path.with_name("en.json"), {})
-        problems += [
-            Problem(path, key, "Dutch key without an English text")
-            for key in data
-            if key not in english
-        ]
+        dutch_path = path.with_name("nl.json")
+        if not dutch_path.is_file():
+            problems.append(Problem(dutch_path, "-", NO_DUTCH_FILE))
+            continue
+        problems += language_problems(path, english, dutch_path, loaded.get(dutch_path))
+    for path in loaded:
+        if path.name == "nl.json" and not path.with_name("en.json").is_file():
+            problems.append(Problem(path, "-", NO_ENGLISH_FILE))
+    return problems
+
+
+def language_problems(
+    en_path: Path, english: dict[str, str], nl_path: Path, dutch: dict[str, str] | None
+) -> list[Problem]:
+    """Both languages of one folder hold the same keys, with the same placeholders (LNG-008.d/e)."""
+    if dutch is None:
+        return []
+    problems = [Problem(nl_path, key, NO_ENGLISH) for key in dutch if key not in english]
+    for key, text in english.items():
+        found = dutch.get(key)
+        if found is None or not found.strip():
+            problems.append(Problem(en_path, key, NO_DUTCH))
+        elif set(PLACEHOLDER.findall(found)) != set(PLACEHOLDER.findall(text)):
+            problems.append(Problem(nl_path, key, OTHER_PLACEHOLDERS))
     return problems

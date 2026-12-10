@@ -22,6 +22,7 @@ def shell(user: _deps.User, instance: Inst) -> Shell:
     return Shell.model_validate(
         {
             "user": user,
+            "name": instance.setting_store.get(user, "you.name"),
             "language": instance.language(),
             "theme": instance.theme(user),
             "areas": [
