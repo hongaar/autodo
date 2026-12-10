@@ -11,7 +11,7 @@ gives First run and Today an empty state the redesign does not draw. Issue #215.
 
 - **constitution: flat areas.** P11 says scopes are "a tree" whose children "inherit their ancestors'
   context". It becomes: areas are a flat list that the users define, with at least one, each with its own
-  descriptive text. Version 1.9. ADR 0009 is brought up to date.
+  descriptive text. Version 1.10. ADR 0009 is brought up to date.
 - **Areas are a flat list** (SCP-013): create, rename and remove; no parent, no move.
 - **One area to start with** (new SCP-011): setting up a fresh instance creates one area, `Household`, in the
   language chosen at setup (`Huishouden` in Dutch). It is the **default area**: whatever is made with no area
@@ -88,7 +88,7 @@ UIX-008.a → UIX-030.a. Their tests only change their tag.
 
 ## Impact
 
-- **Constitution P11** (amended, version 1.9). P2, P3, P7 and P16 are unchanged: autonomy stays per area and
+- **Constitution P11** (amended, version 1.10). P2, P3, P7 and P16 are unchanged: autonomy stays per area and
   per tool, and every change is audited.
 - **P8**: the schema changes (no `parent_id`, a default mark). We are in the alpha, where data is wiped before
   install, so there is no data migration and no restore round-trip test yet.

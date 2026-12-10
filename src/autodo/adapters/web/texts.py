@@ -3922,6 +3922,8 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.tuning.no_slider": ("{value} has no slider", "{value} heeft geen schuif"),
     "msg.tuning.no_stop": ("there is no stop {stop}", "er is geen stand {stop}"),
     "msg.tuning.no_example": ("there is no such example", "dat voorbeeld bestaat niet"),
+    "msg.papers.no_field": ("there is no such field", "dat veld bestaat niet"),
+    "msg.papers.no_file": ("there is no such file", "dat bestand bestaat niet"),
     "msg.tuning.no_items": (
         "{workload} has no items to tune with",
         "{workload} heeft geen items om mee af te stellen",

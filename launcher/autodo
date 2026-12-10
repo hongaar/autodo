@@ -5,7 +5,8 @@
 # container runtime (docker or podman), keeps one settings file, and acts only on containers and
 # volumes that carry its own label. https://autodo.now/install/
 #
-#   autodo install [--channel stable|next] [--port N] [--lan] [--skip-signature-check]
+#   autodo install [--channel stable|next] [--port N] [--lan] [--papers DIR] [--skip-signature-check]
+#   autodo papers DIR | --none   keep the readable copy of the papers in DIR, or stop mounting it
 #   autodo status | logs [-f] | token | start | stop | open
 #   autodo upgrade [--check | --skip-signature-check] | rollback
 #   autodo uninstall [--purge] | self-update | help
@@ -62,6 +63,7 @@ installed() { [ -f "$SETTINGS" ]; }
 
 load() {
   installed || die "$INSTANCE is not installed, run \`autodo install\`"
+  S_PAPERS=
   while IFS= read -r line || [ -n "$line" ]; do
     key=${line%%=*}
     value=${line#*=}
@@ -70,6 +72,7 @@ load() {
       channel) S_CHANNEL=$value ;;
       port) S_PORT=$value ;;
       lan) S_LAN=$value ;;
+      papers) S_PAPERS=$value ;;
       image) S_IMAGE=$value ;;
       version) S_VERSION=$value ;;
       digest) S_DIGEST=$value ;;
@@ -94,6 +97,7 @@ save() {
     say "channel=$S_CHANNEL"
     say "port=$S_PORT"
     say "lan=$S_LAN"
+    say "papers=$S_PAPERS"
     say "image=$S_IMAGE"
     say "version=$S_VERSION"
     say "digest=$S_DIGEST"
@@ -212,8 +216,20 @@ url() { say "https://localhost:$S_PORT/"; }
 
 run_container() { # image reference
   if [ "$S_LAN" = 1 ]; then publish=$S_PORT:8443; else publish=127.0.0.1:$S_PORT:8443; fi
-  rt run -d --name "$INSTANCE" --label "$LABEL=$INSTANCE" --restart unless-stopped \
-    -p "$publish" -v "$STATE:/state" "$1" >/dev/null
+  if [ -n "$S_PAPERS" ]; then
+    # The one host folder (LCH-022, P14): the readable copy of the papers.
+    rt run -d --name "$INSTANCE" --label "$LABEL=$INSTANCE" --restart unless-stopped \
+      -p "$publish" -v "$STATE:/state" -v "$S_PAPERS:/papers" \
+      -e "AUTODO_PAPERS_HOST_PATH=$S_PAPERS" "$1" >/dev/null
+  else
+    rt run -d --name "$INSTANCE" --label "$LABEL=$INSTANCE" --restart unless-stopped \
+      -p "$publish" -v "$STATE:/state" "$1" >/dev/null
+  fi
+}
+
+papers_folder() { # dir: its absolute path, or stop when it is not a folder
+  [ -d "$1" ] || die "the folder $1 does not exist; make it first, then run this again"
+  (cd "$1" && pwd -P)
 }
 
 healthy() { rt exec "$INSTANCE" autodo healthcheck >/dev/null 2>&1; }
@@ -262,9 +278,10 @@ token() { rt logs "$INSTANCE" 2>&1 | grep -o 'setup token: .*' | tail -n 1 || tr
 
 # ── commands ─────────────────────────────────────────────────────────────────
 cmd_install() {
-  channel=stable port=8443 lan=0 skip=0
+  channel=stable port=8443 lan=0 skip=0 papers=
   while [ $# -gt 0 ]; do
     case $1 in
+      --papers) [ $# -ge 2 ] || die "--papers needs a folder"; papers=$(papers_folder "$2") || exit 1; shift ;;
       --channel) [ $# -ge 2 ] || die "--channel needs stable or next"; channel=$2; shift ;;
       --port) [ $# -ge 2 ] || die "--port needs a number"; port=$2; shift ;;
       --lan) lan=1 ;;
@@ -291,7 +308,7 @@ cmd_install() {
   rt pull "$ref" >/dev/null || die "could not pull $ref; nothing was installed"
   if ! volume_exists "$STATE"; then create_volume "$STATE"; fi
 
-  S_RUNTIME=$RUNTIME S_CHANNEL=$channel S_PORT=$port S_LAN=$lan
+  S_RUNTIME=$RUNTIME S_CHANNEL=$channel S_PORT=$port S_LAN=$lan S_PAPERS=$papers
   S_IMAGE=$N_IMAGE S_VERSION=$N_VERSION S_DIGEST=$N_DIGEST
   run_container "$ref"
   save
@@ -528,6 +545,25 @@ cmd_uninstall() {
   say "autodo is uninstalled."
 }
 
+# LCH-022: mount a folder for the readable copy of the papers, or stop mounting it, by recreating
+# the container from the same digest with the saved flags. The state volume is not touched.
+cmd_papers() {
+  [ $# -eq 1 ] || die "use \`autodo papers DIR\` or \`autodo papers --none\`"
+  if [ "$1" = --none ]; then folder=; else folder=$(papers_folder "$1") || exit 1; fi
+  load
+  own_container
+  S_PAPERS=$folder
+  remove_container
+  run_container "$S_IMAGE@$S_DIGEST"
+  save
+  wait_healthy || die "autodo did not become healthy within $HEALTH_TIMEOUT seconds; see \`autodo logs\`"
+  if [ -n "$folder" ]; then
+    say "autodo keeps a readable copy of the papers in $folder once you turn it on in the app."
+  else
+    say "autodo no longer has a papers folder on this computer. Files it wrote there are left as they are."
+  fi
+}
+
 cmd_self_update() {
   work
   fetch autodo "$WORK/autodo" || die "could not download the launcher from $SITE"
@@ -558,6 +594,7 @@ case $command in
   open) cmd_open ;;
   upgrade) cmd_upgrade "$@" ;;
   rollback) cmd_rollback ;;
+  papers) cmd_papers "$@" ;;
   uninstall) cmd_uninstall "$@" ;;
   self-update) cmd_self_update ;;
   help | -h | --help) usage ;;

@@ -1,6 +1,6 @@
 ## 1. Constitution and docs
 
-- [x] 1.1 `docs/constitution.md`: P11 as written in the proposal, version 1.9 (change `flat-areas`)
+- [x] 1.1 `docs/constitution.md`: P11 as written in the proposal, version 1.10 (change `flat-areas`)
 - [x] 1.2 ADR 0009: the decision describes flat areas with a default area; status line names `flat-areas`
 - [x] 1.3 `openspec/config.yaml` context, `docs/architecture.md`, `docs/ui.md`, `docs/capabilities.md` and the
       Purpose of `assistant/scopes`: areas are a flat list, no inheritance
