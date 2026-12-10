@@ -275,3 +275,19 @@ def test_not_known_cases() -> None:
 
     assert "say so plainly" in CHAT_RESPOND.instructions
     assert CHAT_RESPOND.output_schema["properties"]["known"] == {"type": "boolean"}
+
+
+@pytest.mark.spec("CHT-021.a")
+def test_an_answer_outlives_the_request(s: Searching) -> None:
+    eneco(s)
+    local = s.rig.model(
+        "local-a",
+        answer("", ("search.find", {"text": "eneco"})),
+        answer("Found 2 items"),
+    )
+    s.rig.add("local-a", "local")
+    asked = api(s).post("/api/find/ask", json={"question": "What do I have from Eneco?"})
+    assert asked.status_code == 200, asked.text
+    again = api(s).get(f"/api/find/answers/{asked.json()['id']}").json()
+    assert (again["state"], again["text"]) == ("answered", "Found 2 items")
+    assert len(local.received) == 2

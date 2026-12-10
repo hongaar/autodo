@@ -2,13 +2,12 @@
 
 ### Requirement: STO-018 Cloud storage is optional
 Setting up and First run SHALL offer the cloud storage drivers. While none is connected, Connections (CFG-011)
-SHALL say that the data exists only on this computer, with the one action to connect a backup.
+SHALL say `Needs you` and that the data exists only on this computer.
 
 #### Scenario: STO-018.a Warning while none is connected
 - **GIVEN** a claimed instance with no cloud storage connected
 - **WHEN** a user opens Connections
-- **THEN** papers and backups SHALL say `Needs you`, that the data is kept on this computer only, and offer to
-  make a backup
+- **THEN** papers and backups SHALL say `Needs you` and that the data is kept on this computer only
 
 #### Scenario: STO-018.b Disconnecting keeps the cloud copy
 - **GIVEN** an instance syncing to `google_drive`
@@ -57,7 +56,8 @@ The chosen cloud storage driver and its non-secret settings (the folder it uses)
 
 #### Scenario: STO-004.b Backend is shown read-only
 - **WHEN** a logged-in user opens Connections
-- **THEN** papers and backups SHALL say the data is kept in this computer's autodo volume, with no control to move it, and SHALL name the connected cloud storage driver and account, or say that none is connected
+- **THEN** papers and backups SHALL say the data is kept on this computer, with no control to move it, and SHALL
+  name the connected cloud storage service, or say that none is connected
 
 ### Requirement: STO-006 Connecting cloud storage
 A user SHALL connect a driver from setting up, First run (CFG-026) or Connections (CFG-011) by signing in to the provider in their own browser; autodo SHALL never ask for the provider's password. On success the instance SHALL create its own folder for this vault and start syncing; a folder holding another vault SHALL be left untouched.

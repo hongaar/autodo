@@ -48,7 +48,7 @@ LAN access SHALL be off by default and SHALL be switched on with the setting `co
 - **THEN** the first SHALL be handled normally and the second SHALL get `403 Forbidden`; and without `AUTODO_RUNTIME=wslc`, a request from `169.254.73.254` SHALL get `403 Forbidden`
 
 ### Requirement: CTR-008 First-run setup token
-While the instance has no vault, each start of `autodo run` SHALL print a new random setup token of at least 128 bits to the log, keep only its hash, and send every request except `/setup`, the setup part of the API, `/tls` with its CA downloads, `/healthz` and the app's built files to `/setup`. A valid token SHALL open setting up (CFG-020). Once the vault exists, no token SHALL be printed and `/setup` SHALL answer `404`. Repeated wrong tokens SHALL lock `/setup` for a while.
+While the instance has no vault, each start of `autodo run` SHALL print a new random setup token of at least 128 bits to the log, keep only its hash, and send every page request except `/setup`, `/tls` with its CA downloads, `/healthz` and the app's built files to `/setup`, and refuse every API request but setting up. A valid token SHALL open setting up (CFG-020). Once the vault exists, no token SHALL be printed and `/setup` SHALL answer `404`. Repeated wrong tokens SHALL lock `/setup` for a while.
 
 #### Scenario: CTR-008.a Token on first start
 - **GIVEN** a `/state` with no vault
@@ -58,7 +58,8 @@ While the instance has no vault, each start of `autodo run` SHALL print a new ra
 #### Scenario: CTR-008.b Unclaimed instance redirects to setup
 - **GIVEN** an unclaimed instance
 - **WHEN** a client requests `/`, `/login` or `/api/shell`
-- **THEN** it SHALL be redirected to `/setup`, while `/setup`, `/tls`, the CA downloads, `/healthz` and the app's built files SHALL be served
+- **THEN** the first two SHALL be redirected to `/setup` and the API SHALL answer `409` with the code
+  `not_set_up`, while `/setup`, `/tls`, the CA downloads, `/healthz` and the app's built files SHALL be served
 
 #### Scenario: CTR-008.c Claiming the instance
 - **WHEN** a client submits the current token and completes setting up

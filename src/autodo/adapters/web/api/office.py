@@ -479,7 +479,7 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
     here = instance.instance_id
     backup_at, sync_failed = sync_state(instance)
     cloud = instance.cloud.label() if instance.cloud.connected() else None
-    storage_state: State = "needs_you" if sync_failed else "fine"
+    storage_state: State = "needs_you" if sync_failed or not cloud else "fine"  # STO-018
     return Connections(
         mailboxes=[
             Mailbox(

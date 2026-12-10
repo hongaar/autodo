@@ -10,7 +10,7 @@ SHALL NOT stop it, and asking for the conversation again SHALL give its reply on
 answer SHALL run per conversation.
 
 #### Scenario: CHT-021.a Leaving mid-answer
-- **GIVEN** a fake model that calls `example.search` and then replies `Found 2 items`
+- **GIVEN** a fake model that calls `search.find` and then replies `Found 2 items`
 - **WHEN** a user asks a question from Find and the app asks for the answer again only after the reply was made
 - **THEN** the answer SHALL hold `Found 2 items`, and the model SHALL have been called twice in total
 

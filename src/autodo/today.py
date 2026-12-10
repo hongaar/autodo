@@ -19,6 +19,7 @@ from autodo.core import health as health_rules
 from autodo.core.assistant import today as rules
 from autodo.core.assistant.links import PROPOSED
 from autodo.core.assistant.today import Answer, Card, Place, Until, Weather
+from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
 from autodo.core.todos.rules import NOT_WANTED, comes_up
@@ -122,7 +123,15 @@ Health = Callable[[bool], HealthReport | None]
 """The health report: a cached one, or a fresh one with ``True`` (HLT-012)."""
 
 
-FIXED_IN_CONNECTIONS = ("mail:", "model:", "job:sync", f"job:{EVAL_JOB}", f"job:{SWEEP_JOB}")
+FIXED_IN_CONNECTIONS = (
+    "mail:",
+    "model:",
+    "newest",
+    "check:cloud-storage",
+    "job:sync",
+    f"job:{EVAL_JOB}",
+    f"job:{SWEEP_JOB}",
+)
 """Problems fixed in Connections: mailboxes, models, the sync and the model tests (JOB-004.b)."""
 
 
@@ -388,6 +397,12 @@ class TodayService:
             latest = histories[w.job].latest
             since = None if latest is None else latest.finished_at or latest.started_at
             found.append(problem(f"job:{w.job}", w.text, since))
+        newest = self._newest_too_old(now)
+        if newest is not None:
+            at, machine = newest
+            found.append(
+                problem("newest", f"The newest data from {machine} is more than 48 hours old.", at)
+            )
         if report is not None:
             # No cloud storage at all is a choice made in First run, not fog.
             skip = {"jobs"} if instance.cloud.connected() else {"jobs", "cloud-storage"}
@@ -395,6 +410,15 @@ class TodayService:
                 if r.status is Status.FAIL and r.name not in skip:
                     found.append(problem(f"check:{r.name}", r.summary, report.ran_at))
         return found
+
+    def _newest_too_old(self, now: datetime) -> tuple[datetime, str] | None:
+        """On a reader: the newest generation in the cloud folder, when older than 48 hours
+        (STO-012.c)."""
+        instance = self.instance
+        if not instance.cloud.connected() or instance.holds_lease():
+            return None
+        newest = instance.sharing.newest()
+        return newest if newest is not None and now - newest[0] > SYNC_MAX_AGE else None
 
     def _dues(self, view: View, today: date) -> list[date]:
         """Due dates of open todos and of deadlines without a todo, in view (BRF-007)."""

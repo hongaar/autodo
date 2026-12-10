@@ -282,7 +282,7 @@ def test_a_mailbox_that_needs_you(site: Site, app: TestClient) -> None:
     assert (rows["alex@example.com"]["state"], rows["alex@example.com"]["action"]) == ("fine", None)
 
 
-@pytest.mark.spec("CFG-011.c")
+@pytest.mark.spec("CFG-011.c", "STO-004.b")
 def test_papers_and_backups(site: Site, app: TestClient) -> None:
     site.instance.set_cloud(CloudSettings("google_drive", "alex@example.com"))
     site.instance.cloud.credentials_file.parent.mkdir(parents=True, exist_ok=True)
@@ -296,6 +296,15 @@ def test_papers_and_backups(site: Site, app: TestClient) -> None:
     assert storage["backup_at"].startswith("2026-12-09T03:00")
     assert (storage["state"], storage["action"]) == ("fine", "make_backup")
     assert post(app, "/api/office/connections/backup").status_code == 200
+
+
+@pytest.mark.spec("STO-018.a", "STO-004.b")
+def test_kept_on_this_computer_only(app: TestClient) -> None:
+    storage = app.get("/api/office/connections").json()["storage"]
+    assert storage == {
+        "where": "this_computer", "cloud": None, "backup_at": None, "state": "needs_you",
+        "action": None,
+    }  # fmt: skip
 
 
 @pytest.mark.spec("CFG-011.d")

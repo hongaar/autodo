@@ -1,8 +1,8 @@
 """Tuning how sorting workloads decide, per area (assistant/tuning), with ``example.sort``.
 
-TUN-003.a/b, TUN-004.a/b, TUN-005.a/b, TUN-006.a, TUN-007.a, TUN-008.a, TUN-009.a, TUN-012.a,
-TUN-013.a, TUN-015.a, TUN-016.a, MEM-002.b. The page scenarios are in
-``tests/integration/web/test_tuning_pages.py``.
+TUN-003.a/b, TUN-004.a/b, TUN-005.a/b, TUN-006.a, TUN-008.a, TUN-009.a, TUN-012.a, TUN-013.a,
+TUN-016.a, TUN-019.a, MEM-002.b. Labelling recent items has no screen in the app; it is tested here
+untagged.
 """
 
 from __future__ import annotations
@@ -183,7 +183,6 @@ def test_forgetting_an_example(s: Sorting) -> None:
 
 
 # ── labelling (TUN-007) ─────────────────────────────────────────────────────
-@pytest.mark.spec("TUN-007.a")
 def test_approving_and_changing_from_the_list(s: Sorting) -> None:
     s.answers["First"] = (URGENT, 0.95)
     s.answers["Second"] = (URGENT, 0.95)
@@ -281,8 +280,8 @@ def test_a_rule_for_one_workload(s: Sorting) -> None:
     assert rule.workload == SORT
 
 
-# ── extractions (TUN-015, TUN-016) ──────────────────────────────────────────
-@pytest.mark.spec("TUN-015.a")
+# ── extractions (TUN-016, TUN-019) ──────────────────────────────────────────
+@pytest.mark.spec("TUN-019.a")
 def test_none_needed_becomes_an_example(s: Sorting) -> None:
     x = Extracting(s)
     item_id = x.add("Two things", [("Call back", "open"), ("Pay", "open")])

@@ -25,6 +25,7 @@ from autodo.ports.jobs import JobStatus
 from tests.fixtures.cloud import FakeProton, drivers
 from tests.fixtures.fake_drive import FakeGoogle
 from tests.fixtures.instance import INSTANCE_NAME, PASSWORD, Claimed, claim, reopen
+from tests.fixtures.site import make_site
 
 MARKER = "synthetic-marker-7f3a"
 OBJECT = f"synthetic raw object {MARKER}".encode()
@@ -121,7 +122,7 @@ def test_another_vaults_folder_is_left_alone(
         other.instance.close()
 
 
-@pytest.mark.spec("STO-005.c")
+@pytest.mark.spec("STO-018.b")
 def test_disconnecting_keeps_the_cloud_copy(cloudy: Claimed, google: FakeGoogle) -> None:
     instance = cloudy.instance
     connect_google(instance)
@@ -133,6 +134,9 @@ def test_disconnecting_keeps_the_cloud_copy(cloudy: Claimed, google: FakeGoogle)
     assert files(google, instance) == before
     assert "sync" not in instance.job_intervals()
     assert any("disconnected Google Drive" in e for e in events(instance))
+    site = make_site(instance, cloudy.clock)
+    storage = site.logged_in().get("/api/office/connections").json()["storage"]
+    assert (storage["where"], storage["cloud"]) == ("this_computer", None)
 
 
 def test_one_driver_at_a_time(cloudy: Claimed) -> None:
@@ -347,3 +351,14 @@ def test_proton_sync_takes_its_session_from_the_vault(tmp_path: Path, google: Fa
             assert "PASSWORD_STORE_DIR" not in env and "GNUPGHOME" not in env
     finally:
         instance.close()
+
+
+@pytest.mark.spec("STO-003.a")
+def test_the_lease_is_always_held_without_cloud_storage(cloudy: Claimed) -> None:
+    from autodo.ports.lease import SINGLE_INSTANCE_TEXT
+
+    instance = cloudy.instance
+    assert not instance.cloud.connected()
+    assert instance.ready() and instance.holds_lease()
+    assert instance.lease.describe() == SINGLE_INSTANCE_TEXT
+    assert instance.run_job("deadlines").status.value == "succeeded"
