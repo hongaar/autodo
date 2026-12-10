@@ -132,7 +132,7 @@ spec(
 spec(["BRF-012.b"], "a draft opens as a new message to its recipient", async () => {
   resetTodayMock(only("vos"));
   render(<TestApp at="/card/vos" />);
-  const write = await screen.findByRole("link", { name: "Write it in my mail app" });
+  const write = await screen.findByRole("link", { name: "Write it in your mail app" });
   expect(write.getAttribute("href")).toMatch(/^mailto:sanne@example\.com\?subject=/);
   expect(screen.getByRole("button", { name: "Copy: The draft" })).toBeInTheDocument();
 });

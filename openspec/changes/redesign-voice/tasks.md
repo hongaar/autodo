@@ -10,5 +10,9 @@
 ## 3. Docs
 - [x] 3.1 `docs/ui.md`: the voice, the glossary of the new screens, the catalogue rules
 
-## 4. Checks
-- [x] 4.1 Push checks (`docs/redesign/push.md`, section 4) and `spec_trace --change redesign-voice`
+## 4. Both languages
+- [x] 4.1 Tests tagged LNG-008.e and LNG-008.f; the check compares each folder's two catalogues
+- [x] 4.2 `nl.json` next to every `en.json` under `frontend/src`, in the Dutch tone of `docs/ui.md`
+
+## 5. Checks
+- [x] 5.1 Push checks (`docs/redesign/push.md`, section 4) and `spec_trace --change redesign-voice`

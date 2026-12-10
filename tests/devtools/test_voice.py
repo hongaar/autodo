@@ -7,7 +7,16 @@ from pathlib import Path
 
 import pytest
 
-from tools.voice import SHARED, WEATHER, check, load
+from tools.voice import (
+    NO_DUTCH,
+    NO_DUTCH_FILE,
+    NO_ENGLISH_FILE,
+    OTHER_PLACEHOLDERS,
+    SHARED,
+    WEATHER,
+    check,
+    load,
+)
 
 
 def write(root: Path, folder: str, texts: dict[str, str], language: str = "en") -> Path:
@@ -18,8 +27,11 @@ def write(root: Path, folder: str, texts: dict[str, str], language: str = "en") 
 
 
 def refused(root: Path) -> dict[tuple[str, str], list[str]]:
+    """The voice problems; a folder written in one language only is not counted against it."""
     found: dict[tuple[str, str], list[str]] = {}
     for problem in check(root):
+        if problem.reason in (NO_DUTCH_FILE, NO_ENGLISH_FILE):
+            continue
         found.setdefault((problem.path.relative_to(root).as_posix(), problem.key), []).append(
             problem.reason
         )
@@ -91,6 +103,41 @@ def test_dutch_keys_follow_english_keys(tmp_path: Path) -> None:
         ("screens/money/texts/en.json", "-"),
     }
     assert load(bad)[0] is None
+
+
+@pytest.mark.spec("LNG-008.e")
+def test_both_languages_are_complete(tmp_path: Path) -> None:
+    write(tmp_path, "screens/mail", {"a.both": "Mail", "a.missing": "Read it", "a.blank": "Later"})
+    write(tmp_path, "screens/mail", {"a.both": "Mail", "a.blank": " "}, "nl")
+    write(tmp_path, "screens/money", {"a.count": "{count} payments", "a.fine": "{name} paid."})
+    write(
+        tmp_path,
+        "screens/money",
+        {"a.count": "{aantal} betalingen", "a.fine": "{name} betaald."},
+        "nl",
+    )
+    write(tmp_path, "screens/papers", {"a.only_english": "Papers"})
+    write(tmp_path, "screens/today", {"a.only_dutch": "Vandaag"}, "nl")
+    found = {(p.path.relative_to(tmp_path).as_posix(), p.key, p.reason) for p in check(tmp_path)}
+    assert found == {
+        ("screens/mail/texts/en.json", "a.missing", NO_DUTCH),
+        ("screens/mail/texts/en.json", "a.blank", NO_DUTCH),
+        ("screens/money/texts/nl.json", "a.count", OTHER_PLACEHOLDERS),
+        ("screens/papers/texts/nl.json", "-", NO_DUTCH_FILE),
+        ("screens/today/texts/nl.json", "-", NO_ENGLISH_FILE),
+    }
+
+
+@pytest.mark.spec("LNG-008.f")
+def test_a_dutch_label_in_the_persons_voice_is_refused(tmp_path: Path) -> None:
+    write(tmp_path, "texts", {"a.ask": "Ask first", "a.own": "How much I do on my own"})
+    write(
+        tmp_path,
+        "texts",
+        {"a.ask": "Vraag het mij eerst", "a.own": "Hoeveel ik zelf doe met mijn tijd"},
+        "nl",
+    )
+    assert set(refused(tmp_path)) == {("texts/texts/nl.json", "a.ask")}
 
 
 @pytest.mark.spec("LNG-009.a")

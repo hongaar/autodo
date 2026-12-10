@@ -1,8 +1,8 @@
 /**
  * Texts (ADR 0018: texts live in the frontend). Catalogues are flat JSON, found by folder:
  * `texts/<lang>.json` for shared words and `screens/<name>/texts/<lang>.json` for a screen's words.
- * `{name}` is a placeholder; keys ending in `.one` and `.other` are chosen by `count`. A key missing in
- * Dutch falls back to English during the push.
+ * `{name}` is a placeholder; keys ending in `.one` and `.other` are chosen by `count`. Both languages hold the
+ * same keys (LNG-008); a key missing in either falls back to English, then to the key itself.
  */
 
 import { createContext, useContext } from "react";

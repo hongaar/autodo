@@ -127,8 +127,8 @@ The frontend's texts live in flat JSON catalogues, `texts/en.json` and `texts/nl
 `frontend/src/texts/` for the words every screen shares (places, the area switch, the menu, card actions,
 stamps, section names, trust levels, weather words, errors) and `frontend/src/screens/<name>/texts/` for each
 screen. A key maps to a string with `{name}` placeholders; a count has `key.one` and `key.other`. Use a shared
-key before adding a screen key. `uv run python -m tools.voice` checks every catalogue against the voice above
-(LNG-008 to LNG-010); the folders `screens/office` and `screens/settings` are the Back office.
+key before adding a screen key. Both files of a pair hold the same keys, with the same placeholders. `uv run
+python -m tools.voice` checks every catalogue against the voice above, in both languages (LNG-008 to LNG-010); the folders `screens/office` and `screens/settings` are the Back office.
 
 The server-rendered pages take theirs from a key table instead:
 Every visible text comes from the key table in `src/autodo/adapters/web/texts.py`: a key maps to its English and
@@ -394,5 +394,3 @@ anchor that hold it, and quick-jump keywords. A setting without one fails UIX-00
 - Status uses a word and an icon as well as colour. Tables scroll inside a focusable wrapper on small screens.
 - No page scrolls sideways at 390px wide (UIX-001).
 
-## Not yet
-- Dutch translation (backlog).
