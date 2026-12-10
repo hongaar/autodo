@@ -24,7 +24,7 @@ An unclaimed instance keeps its rule that only setup is reachable, and the app s
 and keeps the address it was on (API-007.b).
 
 ### D2. Logout moves to the API
-`POST /api/logout` ends the session and records the logout event; the app then shows `/login`. The old `POST
+`POST /api/shell/logout` ends the session and records the logout event; the app then shows `/login`. The old `POST
 /logout` route goes with the old routers.
 
 ### D3. Logic without a page stays in the core, tested there

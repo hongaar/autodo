@@ -58,7 +58,8 @@ Requirements: 202 modified, 20 renamed, 70 removed, 10 added (under new IDs).
 
 ## Features that lose their screen (Backlog issues filed at apply)
 
-The logic of each stays and is tested; only the screen is missing until its issue is done.
+The logic of each stays and is tested; only the screen is missing. Each issue keeps two ways open (owner's
+decision, 2026-12-10): build the screen, or delete the backend logic instead of bringing the feature back.
 
 - The VAT return: the return with its explanations, documents that need attention, the CSV export, editing VAT lines
 - Reconciliation: proposed links to confirm or dismiss, linking a payment by hand

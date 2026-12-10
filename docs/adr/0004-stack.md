@@ -1,13 +1,13 @@
 # ADR 0004: Tech stack
 
-- Status: accepted (the "Web" row is amended by ADR 0012 and ADR 0018)
+- Status: accepted (the "Web" row is amended by ADR 0018)
 - Date: 2026-11-30
 
 | Concern | Pick | Why |
 |---|---|---|
 | Language | Python 3.13 + uv | Best ecosystem for CSV/XML/PDF parsing, IMAP and PDF generation. One language for the app, jobs and tooling. |
 | DB | SQLite (WAL) via SQLAlchemy 2 Core + Alembic | Single user, single file, trivial consistent backups. Postgres would be ops overhead with no gain. DuckDB is a possible later addition as a read-only analytics engine. |
-| Web | FastAPI + Jinja2 + HTMX (+ Alpine.js), Tailwind standalone CLI, Apache ECharts vendored locally | No SPA build chain, server-rendered, easy to test with Playwright, no CDN (P1). |
+| Web | FastAPI with a JSON API; the app in `frontend/`: React, TypeScript and Vite, built to static files the instance serves (ADR 0018) | One origin, no Node at runtime, no CDN (P1, P14); tested with Playwright against the real backend. |
 | Parsing | lxml (CAMT.053, XSD-validated), an MT940 library (picked in the adapter spec), pdfplumber, imap-tools | Mature, boring. |
 | Invoice PDF | WeasyPrint from HTML templates | Deterministic output, testable through text extraction. |
 | Scheduler | ~~systemd user timers in WSL2~~ → in-process scheduler inside the container, catching up missed runs on start (ADR 0005) | No host dependency, and it works the same under every runtime. Staleness warnings cover the gaps. |

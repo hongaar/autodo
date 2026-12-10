@@ -41,7 +41,8 @@ always ask for more.
 - The gate prints only failures; full output is in `.gate/<gate>.log`. Read the log rather than re-running.
 - A failing test: rerun just that test (`-k`, `--lf`) until it passes, then the fast gate. Don't rerun the
   whole suite to see one failure.
-- UI work: `scripts/ui shots <page> [--dark] [--phone]` (seconds) instead of throwaway screenshot tests.
+- UI work: `scripts/ui preview` to watch a change, `scripts/ui shots <screen> [--dark] [--phone]` instead of
+  throwaway screenshot tests.
   UI tests find elements by `data-*`, role and text, never by class (see `docs/ui.md`).
 
 ## Work items live in GitHub issues
@@ -177,7 +178,7 @@ README). Use `OPENSPEC_TELEMETRY=0`.
 | All gates in the dev container (what CI runs) | `scripts/dev build` once, then `scripts/dev gate` |
 | Production image + smoke test | `docker build -f Containerfile --target runtime -t autodo:local .`, then `scripts/smoke` |
 | Tests | `uv run pytest -n auto` (`-m "not slow"` skips restic and browser tests) |
-| UI preview / screenshots | `scripts/ui preview` / `scripts/ui shots [page …] [--dark] [--phone]` |
+| UI preview / screenshots | `scripts/ui preview` / `scripts/ui shots [screen …] [--dark] [--phone]` |
 | Traceability | `uv run python -m tools.spec_trace [--static] [--change <id>] [--results .gate/junit.xml] [--json]` |
 | Refresh trace lock (after archive) | `uv run python -m tools.spec_trace --update-lock` |
 | Guardrail lint / self-check | `uv run python -m tools.guardrails check` / `… selfcheck` |

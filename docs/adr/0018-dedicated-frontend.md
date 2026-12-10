@@ -3,7 +3,8 @@
 - Status: accepted (owner's decision 2026-12-09, redesign #177). The OpenSpec change of the foundation slice
   (#195) carries the detail and its own approval
 - Date: 2026-12-09
-- Amends: [ADR 0004](0004-stack.md) (the "Web" row), [ADR 0012](0012-web-ui-components.md)
+- Amends: [ADR 0004](0004-stack.md) (the "Web" row)
+- Supersedes: [ADR 0012](0012-web-ui-components.md)
 
 ## Context
 The web UI is server-rendered: Jinja templates and page routes in `src/autodo/adapters/web`, styled with
