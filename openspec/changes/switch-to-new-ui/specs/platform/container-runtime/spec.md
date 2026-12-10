@@ -48,7 +48,7 @@ LAN access SHALL be off by default and SHALL be switched on with the setting `co
 - **THEN** the first SHALL be handled normally and the second SHALL get `403 Forbidden`; and without `AUTODO_RUNTIME=wslc`, a request from `169.254.73.254` SHALL get `403 Forbidden`
 
 ### Requirement: CTR-008 First-run setup token
-While the instance has no vault, each start of `autodo run` SHALL print a new random setup token of at least 128 bits to the log, keep only its hash, and send every page request except `/setup`, `/tls` with its CA downloads, `/healthz` and the app's built files to `/setup`, and refuse every API request but setting up. A valid token SHALL open setting up (CFG-020). Once the vault exists, no token SHALL be printed and `/setup` SHALL answer `404`. Repeated wrong tokens SHALL lock `/setup` for a while.
+While the instance has no vault, each start of `autodo run` SHALL print a new random setup token of at least 128 bits to the log and keep only its hash. Every page but `/setup`, `/tls`, `/healthz` and the built files SHALL go to `/setup`, and the API SHALL refuse all but setting up. A valid token SHALL open setting up (CFG-020); repeated wrong ones SHALL lock it for a while. Once the vault exists, no token SHALL be printed and `/setup` SHALL answer `404`.
 
 #### Scenario: CTR-008.a Token on first start
 - **GIVEN** a `/state` with no vault
