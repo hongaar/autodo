@@ -56,7 +56,7 @@ def area(rig: Rig, name: str = "Household") -> int:
     found = {s.name: s.id for s in rig.instance.scopes.scopes()}
     if name in found:
         return found[name]
-    return rig.instance.scopes.add_scope("alex", name, None).id
+    return rig.instance.scopes.add_scope("alex", name).id
 
 
 def todo(rig: Rig, title: str, due: str = "", lead: int | None = None, where: str = "") -> int:

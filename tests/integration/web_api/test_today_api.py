@@ -13,7 +13,8 @@ from tests.integration.web.conftest import ORIGIN, Site
 
 
 def home(site: Site) -> int:
-    return site.instance.scopes.add_scope("alex", "Household", None).id
+    """The default area every fresh instance starts with (#215)."""
+    return next(s.id for s in site.instance.scopes.scopes() if s.name == "Household")
 
 
 def post(client: Any, path: str, body: object = None, origin: str = ORIGIN) -> Any:
