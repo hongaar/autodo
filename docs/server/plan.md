@@ -1,0 +1,222 @@
+# autodo as a household server: plan
+
+How autodo gets from "one container per person on a laptop" to "one always-on instance on a NAS, used from
+phones and desktops anywhere, with a native Android app on Google Play". The architecture decision is
+[ADR 0019](../adr/0019-household-server-and-clients.md) (proposed). This plan holds the findings behind it, the
+stages, and the questions only the owner can answer. Nothing here is built yet, and no issues are filed until the
+owner approves the plan.
+
+## What changes, in one picture
+
+```
+ phone (Android app)        desktop (browser or installed web app)       laptop (optional replica)
+        │                              │                                         │
+        └──────── private network (Tailscale or the user's own VPN), HTTPS ──────┘
+                                       │
+ Synology NAS (DSM 7.2+, Container Manager, x86_64)
+ ┌─────────────────────────────── one Container Manager project ───────────────────────────────┐
+ │ autodo container (unchanged image, :8443, /state volume)  ◄── IMAP ──  bridge container       │
+ │                                                                       (Proton Bridge, headless,│
+ │                                                                        own volume)             │
+ └──────────────────────────────────────────────────────────────────────────────────────────────┘
+        │ outbound HTTPS to the hosts the connections declare (LLM providers, cloud storage, Proton)
+```
+
+- The NAS instance is an ordinary autodo instance. It holds the write lease for good and runs every job.
+- Each person in the household is a user of that one instance (P11 already allows several users).
+- Clients reach it only over the LAN or a private network that the household controls. It is never published on
+  the public internet (P1 stays, with one amendment, below).
+- A laptop may still run its own instance as a read-only replica through cloud storage (ADR 0007). That is what
+  exists today, not new work.
+
+## Findings
+
+### 1. The image on a Synology NAS
+- **Container Manager** (DSM 7.2 and later) is Docker underneath. It runs images from any registry, takes named
+  volumes, published ports, a restart policy and environment variables, and runs Compose files as "projects". It
+  also has a terminal into a running container, which matters for the Bridge login below.
+- **CPU architecture.** Synology's "+" models (DS224+, DS423+, DS923+, DS1522+ and so on) are x86_64 and run
+  today's `linux/amd64` image as it is. Container Manager also runs on some ARMv8 models of the 2023 and later
+  value series, which would need a `linux/arm64` image. ADR 0013 builds `linux/amd64` only; arm64 is backlog.
+- **arm64 is feasible** if it is needed: `python:3.13-slim`, Debian's `ocrmypdf` and `tesseract` are
+  multi-arch, `sqlcipher3` 0.6.5 ships a `manylinux_2_28_aarch64` wheel for cp313, and the Proton Drive CLI
+  publishes `linux-arm64` builds (0.9.0). The release pipeline would build both platforms and sign one
+  multi-arch index. Proton Bridge is the catch (section 3): it has no official ARM Linux build.
+- **Resources.** Bridge alone may use up to 2 GB of RAM (Proton's own guidance), and local OCR is CPU-heavy. A
+  NAS with 2 GB is too small; 8 GB or more is comfortable. A local LLM on a NAS without a GPU is not realistic:
+  models stay cloud providers, or a local runtime on another machine on the LAN.
+- **What needs checking** on a real DSM: the `/state` named volume keeps the image's owner (uid 10001) and mode
+  `0700`; the `HEALTHCHECK` shows in Container Manager; the setup token is readable in the container log view.
+
+### 2. Reaching it from anywhere
+autodo's own rule is that the UI is never exposed to the internet (P1), and today the server refuses any client
+outside loopback, RFC 1918, IPv6 unique-local and link-local addresses (WEB-002).
+
+| Option | How | Fits P1? | Verdict |
+|---|---|---|---|
+| **Tailscale on the NAS and the phone** | Tailscale's DSM package (installed from `pkgs.tailscale.com`; the Package Center copy is no longer maintained). `tailscale serve` on the NAS puts autodo at `https://<nas>.<tailnet>.ts.net` with a publicly trusted certificate and proxies to `https://127.0.0.1:8443` | Yes: only devices in the household's tailnet can connect. Tailscale's coordination server sees device names, not traffic. Headscale is the self-hosted alternative | **Recommended** |
+| The household's own WireGuard or OpenVPN (router, or Synology VPN Server) | Phone joins the home network by VPN, then uses the LAN address | Yes | Works with no change once LAN access works; the own-CA certificate has to be trusted on each device |
+| DSM reverse proxy, QuickConnect, a port forward, or a Cloudflare tunnel | autodo on a public name | No: reachable from the internet, or a third party terminates TLS | Rejected |
+
+What the recommended option changes in autodo:
+- **Private networks** become a named opt-in next to LAN access: the owner adds the overlay's range (Tailscale
+  uses `100.64.0.0/10`, which WEB-002 refuses today) or allows the local reverse proxy as the only client. The
+  constitution's P1 says "LAN" today, so this is a `constitution:` change.
+- **Certificates:** with `tailscale serve`, clients see a real certificate, so nobody installs the instance CA,
+  and the browser treats the page as a secure context (needed for installing it as an app, a service worker and
+  Web Push). Without it, each device trusts the instance CA as today.
+- **Host names:** the instance's certificate host names and the allowed `Origin` values (WEB-004) include the
+  tailnet name.
+- To verify on DSM: inbound `tailscale serve` works under DSM 7's restricted package mode; which client address
+  autodo then sees.
+
+### 3. Proton Bridge on DSM
+**Short answer: yes, in a container, on an x86_64 NAS, unsupported by Proton but widely done.**
+
+- **Official support:** Proton supports Bridge on 64-bit Ubuntu LTS and Fedora (DEB, RPM, PKGBUILD), Windows
+  and macOS. It "doesn't support ARM devices other than those running on Apple silicon". There is no DSM package
+  and no official container image. A NAS is "should work, not tested".
+- **How it runs headless:** Bridge's `build-nogui` target, started with `-n` (non-interactive), serves IMAP and
+  SMTP with no GUI. Community images (for example `excavador/proton-bridge`, built unmodified from Proton's tag,
+  `linux/amd64` and `linux/arm64`) do exactly this. They keep `pass` and a GPG key in the container's volume as
+  Bridge's keychain, and forward ports with `socat` inside the container because Bridge binds `127.0.0.1` only.
+- **How autodo reaches it:** both containers in one Container Manager project, on one network. autodo's
+  mailbox points at the Bridge container's name and port, and pins Bridge's self-signed certificate by
+  fingerprint as it already does (MIN, runbook mail §2). The Bridge preset's discovery (CON-013) learns the
+  container name. Nothing about Bridge moves into the autodo image: it stays a host-side service (P14), and its
+  own traffic to Proton stays outside autodo's egress guard, as it is on a laptop today.
+
+| Risk | What happens | Mitigation |
+|---|---|---|
+| **First login and 2FA** | Done once, interactively, in Bridge's CLI (`login`, password, TOTP, then `info` for the IMAP password) | The runbook walks through it in Container Manager's terminal or `docker exec -it` over SSH. It cannot be done from autodo's UI |
+| **Session ends** (Proton password change, security event, forced re-login) | Mail checks fail with `login failed`; autodo already shows this on Home and System status | Repeat the CLI login. autodo could notify the phone when mail is behind (stage 5) |
+| **Keychain at rest** | The GPG key protecting Bridge's secrets has no passphrase, so anyone with root on the NAS can read Bridge's session and the mail cache | Put the Bridge volume on an encrypted DSM shared folder or volume; restrict SSH and admin accounts |
+| **Updates** | Proton refuses clients below a minimum version; a pinned Bridge that falls behind stops working | A pinned image tag that is bumped on every Bridge release, and a health check that shows the Bridge version |
+| **ARM** | Only community builds from source; no Proton support | Prefer an x86_64 NAS (question Q1) |
+| **Resources** | Up to 2 GB RAM; the first sync of a large mailbox is slow | Size the NAS for it (section 1) |
+| **Plan** | Bridge needs a paid Proton plan | Already true on the laptop |
+
+Whose image: a community image works today, but autodo then depends on a third party for the program that holds
+the household's mail session. The recommendation is that autodo's release pipeline builds and signs its own
+`autodo-bridge` image from Proton's unmodified tag, multi-arch, and the runbook pins it by digest (question Q4).
+
+### 4. Desktop clients
+"Load the website on the NAS" works as soon as remote access works: the desktop browser opens the NAS's address
+and logs in. On top of that:
+- **Installed web app.** A web app manifest and a minimal service worker (no cached data, CSP stays `'self'`)
+  let Chrome, Edge and Safari install autodo as a desktop app with its own window and icon. It is the same
+  frontend, so parity is automatic.
+- **"A locally installed instance connected to the NAS"** can mean two things, and the architecture treats them
+  differently:
+  - *A local window onto the NAS.* That is the installed web app above (or the Android shell's approach on a
+    desktop, if ever needed). No local data, nothing to sync.
+  - *A local replica.* A laptop instance joined to the same vault through cloud storage, read-only while the NAS
+    holds the lease (ADR 0007, ADR 0017). It works offline and survives the NAS being down, but it is up to
+    one sync interval behind, and tied connections such as Bridge stay on the NAS. This exists today.
+  - The recommendation is the installed web app as the desktop client, and the replica only for someone who
+    wants offline access (question Q5).
+
+### 5. What "server" changes in the current architecture
+The code mostly works on a NAS already; the assumptions that break are about people sitting at the machine.
+
+- **The vault locks on every restart** (VLT-002) and nothing runs until someone logs in. On a laptop that is
+  fine; on a NAS that reboots for a DSM update at night, mail stops until someone notices. Options:
+  1. Keep it: a restarted NAS waits, and the phone app asks for an unlock (biometric) the next time it is
+     opened, or when a notification says so. **Recommended**, together with device key slots (next bullet).
+  2. An auto-unlock key stored on the NAS. The data at rest is then only as safe as the NAS's disk encryption.
+     Not recommended; P14 says the vault provides the guarantee.
+- **Device key slots.** Pairing a phone adds a vault key slot for that device, wrapped by a secret that never
+  leaves the phone's hardware-backed keystore and is released only after a biometric or screen-lock check. The
+  phone unlocks the vault and signs in with it, the way a password does today (ADR 0006: "logging in means
+  unwrapping your own slot"). The slot belongs to a user, is listed under Back office → This computer →
+  Devices, and is removed there. Removing it does not rotate the data key, the same as removing a user (USR).
+  Browsers keep the password, and could later use a passkey with the WebAuthn PRF extension to the same effect.
+- **Pairing.** A logged-in user chooses "Add a phone": the screen shows a QR code with the instance's address,
+  its certificate fingerprint and a one-time code valid for five minutes. The app scans it, sends the code, a
+  device name and the slot material, and the pairing is audited. No account or server outside the household is
+  involved.
+- **Sessions.** Sessions stay in memory and end on restart (USR-005). The app re-establishes its session by
+  device unlock, so the 12-hour and 7-day limits stop being a nuisance on the phone without being loosened.
+- **API clients.** The Android shell loads the server's own frontend (section 6), so the session cookie and CSRF
+  protection work unchanged. Only the native parts (pairing, unlock, notification checks) call a few
+  device-authenticated endpoints.
+- **Several clients at once.** A phone and a desktop open together see stale screens until they reload. A
+  server-sent events stream of "something changed" is a later, optional stage.
+- **Key decision in the roadmap.** "One container per person per laptop" becomes "one instance per household,
+  on an always-on machine or a laptop". Laptop installs keep working as they are.
+
+### 6. The Android app
+Requirement: client only, full parity with the web frontend, published on Google Play.
+
+| Approach | Parity | Fits a self-hosted server | Native features | Upkeep | Verdict |
+|---|---|---|---|---|---|
+| **Native shell + WebView that loads the paired server's own frontend** (the Home Assistant companion app model) | Automatic and exact: the phone always shows the frontend of the server it talks to, so app and server never disagree about the API | Yes: the address comes from pairing | Kotlin for pairing, biometric unlock, notifications, share target, downloads, camera scan, exposed to the page through a small versioned bridge | One small native codebase; screens are written once, in `frontend/` | **Recommended** |
+| Capacitor with the frontend bundled into the APK | Same code, but the bundled frontend and the server's API drift apart between app and server updates; needs an API version window and "update the app" handling | Yes, cross-origin; needs token auth instead of the `SameSite=Strict` cookie | Capacitor plugins | A second release train for the frontend | Second choice |
+| Trusted Web Activity | Exact | **No**: a TWA is bound to one origin through Digital Asset Links, and every household's NAS has its own address | Few | Small | Rejected |
+| Fully native (Kotlin, Compose) | Every screen written twice, forever | Yes | All | Large | Rejected |
+
+- **TLS in the app.** With `tailscale serve` the certificate is publicly trusted and nothing special is needed.
+  With the instance's own CA, the app's network security config trusts it only after pairing has pinned the
+  fingerprint. Ignoring TLS errors in the WebView is a Play policy violation and is never done.
+- **Notifications** (no autodo backend may relay them, P1):
+  1. **Periodic check** with WorkManager (every 15 minutes at best, later in Doze): the app asks the NAS
+     what needs the user and shows local notifications. No third party. **Recommended first.**
+  2. **UnifiedPush**: the household picks a distributor (for example ntfy, which can run on the same NAS); the
+     NAS sends content-free, RFC 8291 encrypted wake-ups with its own VAPID keys. Near-instant. A later option.
+  3. **Firebase Cloud Messaging directly**: the NAS would need autodo's Firebase service-account key, which
+     can't be shipped in an open-source image, or autodo would have to run a relay, which is a hosted backend.
+     Rejected.
+  - Web Push for the installed desktop web app works like option 2 (per-instance VAPID keys, encrypted,
+    content-free). Its push hosts are new outbound hosts, declared by a push connection.
+- **Google Play.**
+  - Target API level 36 (Android 16) for new apps and updates, the requirement since 31 August 2026.
+  - A new *personal* developer account must run a closed test with at least 12 opted-in testers for 14 days
+    before production; an *organization* account (needs a D-U-N-S number) skips that. Android developer
+    verification applies either way.
+  - Play App Signing, an AAB built and signed in CI, a privacy policy on autodo.now, and a Data safety form that
+    says the app sends data only to the user's own server.
+  - **Review access.** Play's reviewers must be able to use the app, and they have no NAS. The app needs a demo
+    mode with synthetic data, served from inside the app (the synthetic world the dev seed already uses, `frontend/src/world`),
+    or the review notes must explain why it can't be shown. A public demo server would be a hosted backend (P1).
+  - WebView-based apps must offer more than a website ("minimum functionality"). Native pairing, biometric
+    unlock, notifications, share-to-autodo and camera scanning give it that, as for the Home Assistant app.
+- F-Droid as a second channel is cheap once the build is reproducible, and UnifiedPush fits it well.
+
+## Stages
+Each stage ends with something the owner can use. Spikes come first because several answers above are from
+documentation, not a live check.
+
+| Stage | What | Lane | Delivers |
+|---|---|---|---|
+| **0. Spikes** | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S3 `tailscale serve` on DSM in front of autodo: client address, certificate, `Origin`. S4 (only if the NAS is ARM) an arm64 build. S5 Android WebView with a `ts.net` certificate and with the instance CA | spikes | Findings in this file and `docs/integrations.md` |
+| **1. autodo on the NAS, on the LAN** | A runbook `docs/runbooks/nas.md`; a Container Manager project file with autodo and Bridge; the signed `autodo-bridge` image; the Bridge preset finds the Bridge container; `linux/arm64` only if needed | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs) | The household uses autodo from the LAN |
+| **2. From anywhere** | `constitution: private networks` (P1); private networks as an opt-in next to LAN (WEB-002); certificate host names and `Origin` for the tailnet name; the `tailscale serve` recipe in the runbook | full spec | The phone's browser and any desktop browser use autodo from anywhere |
+| **3. Devices** | Device key slots, pairing by QR code, unlock by device, Back office → Devices, an unlock prompt after a restart | full spec (vault, secrets); new capability `platform/devices` | Ready for a native client; a restarted NAS is unlocked from the phone |
+| **4. Desktop app** | Web app manifest, service worker, install prompt | quick spec | autodo installed on desktops as its own window |
+| **5. Android app** | `android/` in this repository: Kotlin shell, pairing, biometric unlock, WebView with the bridge, periodic notification check, share target, downloads, camera scan, demo mode; CI build of a signed AAB; Play listing, closed test, production | full spec; new capability `clients/android`; an ADR amending ADR 0004 (Kotlin) | autodo on Google Play |
+| **6. Faster and live** | UnifiedPush and Web Push; a live "something changed" stream | full spec (new outbound hosts) | Instant notifications; screens that update themselves |
+
+Order: 0 → 1 → 2 → 3 → (4 and 5 in parallel) → 6. Stage 1 alone is already useful, and stage 2 makes the phone's
+browser a working client long before the app is on Play.
+
+## Open questions for the owner
+- **Q1.** Which Synology model is it (x86_64 "+" model, or ARM)? An ARM NAS means an arm64 image and an
+  unofficial Bridge build.
+- **Q2.** Remote access through Tailscale (recommended), or the household's own VPN? Is Tailscale's coordination
+  server acceptable, or should it be Headscale?
+- **Q3.** May P1 change from "LAN" to "LAN or a private network the household controls", with the public
+  internet still excluded?
+- **Q4.** Bridge image: autodo builds and signs its own from Proton's source (recommended), or the runbook points
+  at a community image?
+- **Q5.** "A locally installed instance connected to the NAS": is that a desktop window onto the NAS (the
+  installed web app, recommended), or a local copy of the data that works offline (the replica that exists today)?
+- **Q6.** After a NAS restart, wait for an unlock from a paired device (recommended), or allow an auto-unlock
+  key on the NAS?
+- **Q7.** Notifications: periodic checks first (recommended), with UnifiedPush later? Is a Google relay ever
+  acceptable?
+- **Q8.** Play account: personal (12 testers for 14 days before production) or organization (D-U-N-S number)?
+  Whose name is the developer?
+- **Q9.** Do the Android app's code and CI live in this repository (recommended, one release train), or a
+  separate one?
+- **Q10.** Is the roadmap's "one container per person per laptop" replaced by "one instance per household", or
+  do both stay first-class?
