@@ -15,7 +15,10 @@ class Area(Model):
 
 class Shell(Model):
     user: str
-    """The login name, also shown as the user's name until the settings store has one (#203)."""
+    """The login name."""
+    name: str
+    """What autodo calls the user: ``you.name`` from the settings store, the login name until
+    they give one (CFG-023)."""
     language: Literal["en", "nl"]
     theme: Literal["light", "dark"] | None
     """``None`` follows the device (UIX-006)."""

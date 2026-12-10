@@ -29,9 +29,6 @@ def test_through_the_back_office(app: App, browser: Browser) -> None:  # noqa: F
     menu.get_by_role("link", name="What I know").click()
     page.get_by_label("What should I remember?").fill("The bins go out on Tuesday")
     page.keyboard.press("Enter")
-    page.get_by_role("radiogroup", name="Which area is it for?").get_by_role(
-        "radio", name="Household"
-    ).click()
     row = page.locator("[data-row]").filter(has_text="The bins go out on Tuesday")
     expect(row.get_by_text("Remembered")).to_be_visible()
     row.get_by_role("button", name="Forget this").click()

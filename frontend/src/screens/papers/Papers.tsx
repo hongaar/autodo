@@ -2,6 +2,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { client } from "../../app/api";
 import { useT } from "../../app/i18n";
+import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
@@ -331,7 +332,6 @@ function Paper({ id }: { id: string }) {
     setSearch(next);
   };
   if (!paper) return null;
-  const places = { mail: "/mail", papers: "/papers?paper=", money: "/money" } as const;
   return (
     <Opened title={paper.row.title} onClose={close}>
       <p className={styles.meta}>{[paper.row.folder, paper.row.day].join(" · ")}</p>
@@ -362,15 +362,7 @@ function Paper({ id }: { id: string }) {
           <ul className={styles.links}>
             {paper.linked.map((link) => (
               <li key={`${link.place}-${link.id}`}>
-                <Link
-                  to={
-                    link.place === "papers"
-                      ? `${places.papers}${link.id}`
-                      : `${places[link.place]}/${link.id}`
-                  }
-                >
-                  {link.title}
-                </Link>
+                <Link to={placePath(link.place, link.id)}>{link.title}</Link>
               </li>
             ))}
           </ul>

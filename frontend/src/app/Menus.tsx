@@ -117,7 +117,7 @@ export function YourMenu({ wide }: { wide: boolean }) {
   const { shell } = useShell();
   const { open, setOpen, button, menu, close } = useMenu();
   const id = useId();
-  const name = shell?.user ?? "";
+  const name = shell?.name ?? "";
   return (
     <div className={styles.you}>
       <button

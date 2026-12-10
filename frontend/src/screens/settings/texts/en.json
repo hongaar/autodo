@@ -48,7 +48,7 @@
   "settings.option.paper.lilac": "lilac",
   "settings.option.trust.level.ask_first": "I always ask first",
   "settings.option.trust.level.when_sure": "I act when I am sure",
-  "settings.option.trust.level.whenever": "I act whenever I can",
+  "settings.option.trust.level.whenever_can": "I act whenever I can",
   "settings.option.look.night_shift.follow_device": "Follow this device",
   "settings.option.look.night_shift.always": "Always",
   "settings.option.look.night_shift.never": "Never",

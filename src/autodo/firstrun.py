@@ -16,8 +16,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from autodo.core.assistant.tools import Trust
 from autodo.core.mail.triage import ACTION, DOCUMENT, FYI, NOISE
 from autodo.mail import SWEEP_JOB
+from autodo.paper_copy import PLACES as COPY_PLACES
 from autodo.release_check import JOB as RELEASE_JOB
 
 if TYPE_CHECKING:
@@ -25,12 +27,7 @@ if TYPE_CHECKING:
 
 PROGRESS = "firstrun.progress"
 REPORT = "firstrun.report"
-NAME = "you.name."
-TRUST = "trust.level"
-COPY_TO = "papers.copy_to"
-TRUST_LEVELS = ("ask_first", "when_sure", "whenever_can")
-DEFAULT_TRUST = "when_sure"
-COPY_PLACES = ("nowhere", "drive", "this_computer")
+NAME = "you.name"
 QUESTIONS = ("you", "mail", "ai", "backup", "papers", "trust", "updates")
 PAPERS_HOST_PATH = "AUTODO_PAPERS_HOST_PATH"
 """The host path of the folder the launcher mounted at ``/papers`` (LCH-022), if any."""
@@ -163,13 +160,15 @@ class FirstRun:
         return [] if found is None else [q for q, h in found.answers.items() if h == SKIPPED]
 
     def name(self, user: str) -> str | None:
-        return self._get(NAME + user)
+        """The name ``user`` gave, ``None`` before they gave one."""
+        with self.instance.store.session() as session:
+            return session.get_user_setting(user, NAME)
 
     def trust(self) -> str:
-        return self._get(TRUST) or DEFAULT_TRUST
+        return self.instance.assistant.trust().value
 
     def copy_to(self) -> str:
-        return self._get(COPY_TO) or "nowhere"
+        return self.instance.paper_copy.place()
 
     # ── answers ──────────────────────────────────────────────────────────
     def answer_you(self, user: str, name: str, language: str) -> None:
@@ -178,7 +177,7 @@ class FirstRun:
         if not cleaned:
             raise FirstRunRefused("missing")
         if cleaned != self.name(user):
-            self._set(user, NAME + user, cleaned, f"{user} set their name")
+            self.instance.setting_store.set(user, NAME, cleaned)
         self.instance.set_language(user, language)
         self._mark(user, "you", ANSWERED)
 
@@ -202,16 +201,16 @@ class FirstRun:
             raise FirstRunRefused("no_drive")
         if place == "this_computer" and papers_folder() is None:
             raise FirstRunRefused("no_folder")
-        if place != self.copy_to():
-            summary = f"{user} set where a readable copy of the papers goes to {place}"
-            self._set(user, COPY_TO, place, summary)
+        self.instance.paper_copy.set_place(user, place, confirm=confirmed)
         self._mark(user, "papers", ANSWERED)
 
     def answer_trust(self, user: str, level: str) -> None:
-        """The trust level, recorded as the user's answer (CFG-027)."""
-        if level not in TRUST_LEVELS:
+        """The assistant's trust level (AUT-009), recorded as the user's answer (CFG-027)."""
+        if level not in {t.value for t in Trust}:
             raise FirstRunRefused("unknown")
-        self._set(user, TRUST, level, f"{user} answered how much autodo does on its own: {level}")
+        self.instance.assistant.set_trust(user, level)
+        summary = f"{user} answered how much autodo does on its own: {level}"
+        self.instance.record(f"user:{user}", "setting", summary)
         self._mark(user, "trust", ANSWERED)
 
     def answer_updates(self, user: str, on: bool) -> None:

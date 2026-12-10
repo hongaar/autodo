@@ -1,9 +1,9 @@
 """The world's mail, sorted as Mail shows it (redesign-mail, MTR-020 to MTR-023).
 
 Each mail is stored as the sweep would leave it: placed in its area and triaged, with its gist.
-Mail that needs you gets the todo of its card, and mail the world shows as put away is put away
-by the user. The mailbox it came from is tied to another computer, so this instance never
-connects to it. Synthetic only (constitution P2): ``.example`` senders.
+Mail the world shows as put away is put away by the user. The todo of a mail's card is made by
+the Today part, which links it to the mail. The mailbox it came from is tied to another computer,
+so this instance never connects to it. Synthetic only (constitution P2): ``.example`` senders.
 """
 
 from __future__ import annotations
@@ -11,13 +11,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from autodo.core.assistant.links import CONFIRMED
 from autodo.core.mail import triage as tr
 from autodo.core.mail.rules import ConnectionFields
 from autodo.core.objects import ObjectStore
-from autodo.core.todos.rules import FOLLOWS_UP
 from autodo.ports.mail import NewMail, Security, Triage
 from tests.fixtures.synthetic.mail import message
+from tools.world.parts import made
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
@@ -33,7 +32,7 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
     user = world["user"]
     areas = {a["key"]: a["name"] for a in world["areas"]}
     scopes = {a.name: a.id for a in instance.scopes.areas()}
-    cards = {c["id"]: c["title"] for c in world["cards"]}
+    mails = made(world, "mail")
     objects = ObjectStore(instance.backend, instance.keys)
     at = instance.attribution(f"user:{login}")
     first = scopes[areas[world["mail"][0]["area"]]]
@@ -61,8 +60,6 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
             attachments=tuple((a["name"], "application/pdf", PDF) for a in mail["attachments"]),
         )
         sha = objects.put(raw)
-        card = cards.get(mail["card"] or "", mail["card"])
-        todo = instance.todos.add(login, scope, card) if card else None
         with instance.store.session() as session:
             item = session.add_mail(
                 NewMail(
@@ -103,7 +100,6 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
                     gist=mail["short"],
                 )
             )
-            if todo is not None:
-                session.add_link(todo, item, FOLLOWS_UP, 1000, CONFIRMED, at)
             if mail["folder"] == "put_away":
                 session.put_mail_away(item, when, login)
+        mails[mail["id"]] = item

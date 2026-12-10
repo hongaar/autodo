@@ -118,19 +118,3 @@ def back_at(now: datetime, until: Until) -> datetime:
 def stamp_for(done_words: str | None) -> str:
     """The stamp a done card gets: ``paid`` when its words say so, else ``done``."""
     return "paid" if done_words and " paid" in f" {done_words.lower()}" else "done"
-
-
-def place_of(tool: str) -> Place | None:
-    """The place a tool's work is counted under in Put away (BRF-014).
-
-    Stands in for the place each tool declares (AUT-008, change ``do-it-tell-me-after``) until
-    that slice joins in wave 2.
-    """
-    module = tool.split(".", 1)[0]
-    if module == "mail":
-        return "mail"
-    if module in ("archive", "inbox"):
-        return "papers"
-    if module in ("ledger", "reconciliation", "vat", "net_worth"):
-        return "money"
-    return None

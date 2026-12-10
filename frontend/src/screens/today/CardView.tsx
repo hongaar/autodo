@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { LanguageContext, useT } from "../../app/i18n";
+import { placePath } from "../../app/places";
 import { Button, OpenLink } from "../../ui/Button";
 import { Card as Sheet } from "../../ui/Sheet";
 import { Stamp, type StampWord } from "../../ui/Stamp";
@@ -37,10 +38,6 @@ export function useWhy(): (card: Card, today: string) => string {
     if (card.due < today) return t("today.why.overdue", { date: day(card.due, language) });
     return t("today.why.due", { date: day(card.due, language) });
   };
-}
-
-export function placePath(place: string, id: string): string {
-  return `/${place}/${encodeURIComponent(id)}`;
 }
 
 /** One card with one next step (BRF-010): answers act here, anything else opens. */
