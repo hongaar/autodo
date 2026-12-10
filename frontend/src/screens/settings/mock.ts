@@ -69,7 +69,7 @@ function definitions(): Def[] {
       name: "How much I do on my own",
       help: "Sets every kind of action that can be undone. For the rest I always ask.",
       default: "when_sure",
-      options: ["ask_first", "when_sure", "whenever"],
+      options: ["ask_first", "when_sure", "whenever_can"],
     }),
     def({
       key: "trust.undo_days",

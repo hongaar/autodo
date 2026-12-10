@@ -72,7 +72,7 @@ def test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app(world: World) ->
     opened = page.locator("[data-opened-card]")
     draft = opened.locator("[data-draft]")
     expect(draft).to_be_visible()
-    write = opened.get_by_role("link", name="Write it in my mail app")
+    write = opened.get_by_role("link", name="Write it in your mail app")
     expect(write).to_have_attribute("href", re.compile(r"^mailto:sanne@example\.com\?"))
     expect(opened.get_by_role("button", name=re.compile("^Copy"))).not_to_have_count(0)
     assert sent == []

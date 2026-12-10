@@ -393,4 +393,3 @@ anchor that hold it, and quick-jump keywords. A setting without one fails UIX-00
 - Everything works with the keyboard, focus is always visible, and links inside text are underlined.
 - Status uses a word and an icon as well as colour. Tables scroll inside a focusable wrapper on small screens.
 - No page scrolls sideways at 390px wide (UIX-001).
-

@@ -48,7 +48,7 @@
   "settings.option.paper.lilac": "lila",
   "settings.option.trust.level.ask_first": "Ik vraag het altijd eerst",
   "settings.option.trust.level.when_sure": "Ik doe het als ik het zeker weet",
-  "settings.option.trust.level.whenever": "Ik doe het wanneer ik kan",
+  "settings.option.trust.level.whenever_can": "Ik doe het wanneer ik kan",
   "settings.option.look.night_shift.follow_device": "Zoals dit apparaat",
   "settings.option.look.night_shift.always": "Altijd",
   "settings.option.look.night_shift.never": "Nooit",
