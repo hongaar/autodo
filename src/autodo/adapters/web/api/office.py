@@ -659,7 +659,7 @@ def remove(connection: str, user: _deps.User, instance: Inst) -> Done:
 
 @router.post("/connections/backup", response_model=Done)
 def backup(user: _deps.User, instance: Inst, web: WebApp) -> Done:
-    """Make one now: the sync to cloud storage, started as from the health page (JOB-005)."""
+    """Make one now: the sync to cloud storage, started by the user (JOB-005)."""
     if not instance.cloud.connected():
         raise ApiError(409, "no_cloud")
     web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))

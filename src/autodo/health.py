@@ -1,7 +1,7 @@
 """Gathers health observations and applies the rules (spec platform/system-health).
 
-Runs only while the instance is unlocked: the health page needs a login. Every check runs on its
-own, so one check crashing shows as that check failing instead of hiding the rest.
+Runs only while the instance is unlocked: its results are shown only after a login. Every check
+runs on its own, so one check crashing shows as that check failing instead of hiding the rest.
 """
 
 from __future__ import annotations

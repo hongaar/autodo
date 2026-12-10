@@ -40,7 +40,7 @@ def test_not_connected_or_stale_fails() -> None:
     assert result.name == "cloud-storage"
     assert result.status is Status.FAIL
     assert "no cloud storage is connected" in result.summary
-    assert "/settings/cloud" in result.hint
+    assert "Connections" in result.hint
 
     stale = {
         **_fresh(),
@@ -79,11 +79,11 @@ def test_failed_job_warns_naming_only_that_job() -> None:
     result = health.jobs(histories)
     assert result.status is Status.WARN
     assert result.summary == (
-        "latest run failed: mail-sweep; see Background jobs for what happened"
+        "latest run failed: mail-sweep; see the changes in This computer for what happened"
     )
     assert "login failed" not in result.summary  # the message is in the jobs list (HLT-011)
     assert result.hint == (
-        "fix the cause shown under Background jobs, then start the job again with Run now"
+        "fix the cause shown in This computer; the job runs again on its own"
     )
     for other in ("inbox-sweep", "sync"):
         assert other not in result.summary
@@ -154,7 +154,7 @@ def test_report_counts_and_indicator() -> None:
     assert HealthReport(results[:1], NOW).indicator == "OK"
 
 
-EXPIRED = "the Google sign-in has expired; sign in again (Settings, Cloud storage)"
+EXPIRED = "the Google sign-in has expired; sign in again (Connections)"
 
 
 @pytest.mark.spec("HLT-011.a")
@@ -164,7 +164,7 @@ def test_checks_point_to_the_failed_sync() -> None:
     assert cloud.status is Status.FAIL
     assert cloud.summary == (
         "nothing has been synced yet; "
-        "the latest sync failed, see Sync to cloud storage under Background jobs"
+        "the latest backup to cloud storage failed"
     )
     assert cloud.hint == ""
     obs = StorageObservation("local_dir", "/state", "single", EXPIRED, True, same_as_sync=True)
@@ -172,7 +172,7 @@ def test_checks_point_to_the_failed_sync() -> None:
     assert storage.status is Status.FAIL and storage.hint == ""
     assert EXPIRED not in storage.summary and health.SEE_SYNC in storage.summary
     alone = health.storage(StorageObservation("local_dir", "/state", "single", EXPIRED, True))
-    assert alone.hint == "sign in again on the Cloud storage page (/settings/cloud)"
+    assert alone.hint == "sign in again under Connections in the Back office"
 
 
 @pytest.mark.spec("HLT-011.b")
