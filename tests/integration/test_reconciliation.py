@@ -203,3 +203,15 @@ def _single(amount: str, booked: str, counterparty: str) -> bytes:
             entries=[Entry(amount, booked, counterparty, ref="U-1")],
         )
     )
+
+
+@pytest.mark.spec("REC-009.a")
+def test_linking_by_hand_across_scopes(r: Rec) -> None:
+    (tx,) = r.statement(("-80.00", "2027-01-25", "Example Plumbing"))
+    invoice = r.invoice("Example Plumbing", "80.00", "2027-01-20", scope=r.bv)
+    assert r.links(tx) == []
+    r.instance.reconciliation.link("alex", tx, invoice)
+    (link,) = r.links(tx)
+    assert (link.to_item, link.state, link.created_by) == (invoice, CONFIRMED, "user:alex")
+    assert r.instance.scopes.item(tx).scope_id == r.household
+    assert _status(r, invoice) is Status.PAID

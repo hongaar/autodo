@@ -96,7 +96,7 @@ def test_read_tools_leave_out_sensitive_facts(rig: Rig) -> None:
     assert "Alarm code is 4321" not in str(found)
 
 
-# ── AUT-013 ────────────────────────────────────────────────────────────────────────────────────────
+# ── AUT-013 ───────────────────────────────────────────────────────────────────────────────────────
 @pytest.mark.spec("AUT-013.a")
 def test_an_areas_own_level_and_clearing_it(rig: Rig) -> None:
     household = scope(rig)
@@ -337,7 +337,7 @@ def test_a_failing_tool_leaves_nothing(rig: Rig) -> None:
     assert setting(rig, "example.broken.second") is None
 
 
-# ── ACT-003 ────────────────────────────────────────────────────────────────────────────────────────
+# ── ACT-003 ───────────────────────────────────────────────────────────────────────────────────────
 def _proposal(rig: Rig) -> tuple[int, int, int]:
     household = scope(rig)
     letter = item(rig, household.id)

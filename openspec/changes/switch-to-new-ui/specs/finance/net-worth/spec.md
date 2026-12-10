@@ -77,7 +77,7 @@ Each line of the net worth overview SHALL name its source (P4): a bank account's
 #### Scenario: NW-008.a From a number to its source
 - **GIVEN** the account `NL91ABNA0417164300` with a balance from `statement-2027-02.xml`, and the holding `Example Fund` with a valuation recorded by `alex` naming the archived document `Example Fund statement 2027`
 - **WHEN** the sources of the account's line and the holding's line are read
-- **THEN** the account's line SHALL name the account and to `statement-2027-02.xml`, and the holding SHALL show `alex`, the time of recording and a link to `Example Fund statement 2027`
+- **THEN** the account's line SHALL name the account and `statement-2027-02.xml`, and the holding SHALL show `alex`, the time of recording and a link to `Example Fund statement 2027`
 
 #### Scenario: NW-008.b Stale values are marked
 - **GIVEN** the holding `Example House` valued on `2026-01-15` and the holding `Example Fund` valued on `2027-03-31`

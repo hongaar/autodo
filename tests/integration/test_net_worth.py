@@ -277,3 +277,26 @@ def test_stale_values_are_marked(w: Worth) -> None:
     assert stale == {"Example House": True, "Example Fund": False}
     (account,) = page.accounts
     assert account.stale
+
+
+@pytest.mark.spec("NW-008.a")
+def test_from_a_number_to_its_source(w: Worth) -> None:
+    from tests.fixtures.synthetic.camt import EXAMPLE_HOUSEHOLD
+
+    w.statement("2027-02-28", "1000.00", "-1.00", name="statement-2027-02.xml")
+    fund = w.holding("Example Fund")
+    paper = w.instance.scopes.add_item(
+        "user:alex", w.household, "document", "Example Fund statement 2027", "user"
+    )
+    w.instance.net_worth.record("alex", fund, "2027-03-31", "EUR", "1000.00", document_id=paper)
+    overview = w.page("2027-04-01")
+    (account,) = overview.accounts
+    assert account.filename == "statement-2027-02.xml" and account.statement_row is not None
+    found = w.instance.net_worth.statement_file(account.statement_row)
+    assert found is not None and found[0] == "statement-2027-02.xml"
+    assert f"<IBAN>{EXAMPLE_HOUSEHOLD}</IBAN>".encode() in found[1]
+    view = w.instance.net_worth.holding_view(fund)
+    assert view is not None
+    (valuation,) = view.valuations
+    assert valuation.recorded_by == "alex" and valuation.recorded_at is not None
+    assert view.documents == {paper: "Example Fund statement 2027"}

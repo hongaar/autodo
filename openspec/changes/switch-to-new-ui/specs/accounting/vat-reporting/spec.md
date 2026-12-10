@@ -49,7 +49,7 @@ Each line of the return SHALL show what it covers in plain words, every contribu
 
 #### Scenario: VAT-010.b Computed VAT is shown
 - **GIVEN** the return of VAT-008.b
-- **WHEN** the return explains 4b and of 5b
+- **WHEN** the return explains 4b and 5b
 - **THEN** 4b SHALL show `500.00 × 21% = 105.00` for its purchase, and 5b SHALL list the self-assessed VAT of 2a, 4a and 4b as separate contributions that add up to `378.00`
 
 ### Requirement: VAT-011 Documents that need attention
@@ -69,11 +69,11 @@ From the ledger, the return SHALL list the transactions booked in the period on 
 - **THEN** only the debit of `-60.50` `EUR` SHALL be listed as a payment without an invoice or receipt, and the return SHALL NOT be marked `incomplete`
 
 ### Requirement: VAT-013 Prepared, never filed
-The return SHALL say that autodo prepares it and does not file it. The `vat` module SHALL declare no tool with an external effect, and preparing, explaining or exporting a return SHALL make no outbound request (P3).
+autodo SHALL prepare a return and never file it. The `vat` module SHALL declare no tool with an external effect, and preparing, explaining or exporting a return SHALL make no outbound request (P3).
 
 #### Scenario: VAT-013.a Nothing leaves the instance
 - **WHEN** the `vat` module's tools are listed, and a return is prepared, explained and exported with every outbound request recorded
-- **THEN** no tool SHALL have an external effect class, no outbound request SHALL be recorded, and the return SHALL say it is not filed
+- **THEN** no tool SHALL have an external effect class and no outbound request SHALL be recorded
 
 ### Requirement: VAT-014 CSV export
 A return SHALL export as CSV with one row per line (rubriek, exact net and VAT, whole-euro net and VAT) and one row per contribution (rubriek, document, date, counterparty, net, VAT), for the administrator.
