@@ -18,6 +18,7 @@
   --stamp: #c2271d;
   --paper: var(--pink);
   --sheet: #fff6f7;
+  --plain: #fff6f7;
   --bar: var(--ink);
   --bar-text: var(--paper);
   --edge-pink: #ff6f91;
@@ -50,6 +51,7 @@
 [data-theme="dark"] {
   --paper: #121750;
   --sheet: #1c2370;
+  --plain: #121750;
   --ink: #ffdde4;
   --ink-deep: #ffffff;
   --stamp: #ff9a90;
@@ -64,6 +66,7 @@
   :root:not([data-theme]) {
     --paper: #121750;
     --sheet: #1c2370;
+    --plain: #121750;
     --ink: #ffdde4;
     --ink-deep: #ffffff;
     --stamp: #ff9a90;

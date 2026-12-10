@@ -235,6 +235,7 @@ export function Mail() {
       <div className={styles.tabs}>
         <FilterRow<Folder>
           label={t("mail.folders")}
+          look="tabs"
           value={folder}
           onChange={pick}
           choices={FOLDERS.map((f) => ({

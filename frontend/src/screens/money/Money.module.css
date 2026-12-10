@@ -6,6 +6,25 @@
   max-width: 640px;
 }
 
+@media (min-width: 900px) {
+  .list {
+    display: grid;
+    grid-template-columns: minmax(0, 520px) minmax(240px, 320px);
+    column-gap: 40px;
+    align-items: start;
+    max-width: 900px;
+  }
+
+  .list > * {
+    grid-column: 1;
+  }
+
+  .list > .accountsPart {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+}
+
 .sentences {
   padding: 4px 18px;
 }
@@ -27,12 +46,20 @@
 .figure {
   background: linear-gradient(var(--highlighter), var(--highlighter)) no-repeat 0 60% / 100% 70%;
   color: var(--highlighter-ink);
+  font-size: 1.2em;
   font-weight: 600;
-  padding: 0 3px;
+  padding: 0 4px;
+  border-radius: 4px;
 }
 
 [data-theme="dark"] .figure {
   background-size: 100% 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .figure {
+    background-size: 100% 100%;
+  }
 }
 
 .behind {

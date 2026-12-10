@@ -17,6 +17,8 @@ interface Props<T extends string> {
   /** Pressing the chosen pill again clears the choice (the year switch in Papers). */
   clearable?: boolean;
   onClear?: () => void;
+  /** `tabs` for the folders of a list (Mail, the receipt): mono tabs on an ink rule. */
+  look?: "pills" | "tabs";
 }
 
 /**
@@ -30,6 +32,7 @@ export function FilterRow<T extends string>({
   onChange,
   clearable,
   onClear,
+  look = "pills",
 }: Props<T>) {
   const row = useRef<HTMLDivElement>(null);
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -44,7 +47,12 @@ export function FilterRow<T extends string>({
   };
   const focusable = choices.some((c) => c.value === value) ? value : choices[0]?.value;
   return (
-    <div role="radiogroup" aria-label={label} className={styles.row} ref={row}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={look === "tabs" ? styles.tabs : styles.row}
+      ref={row}
+    >
       {choices.map((choice, index) => {
         const chosen = choice.value === value;
         return (
@@ -54,7 +62,7 @@ export function FilterRow<T extends string>({
             role="radio"
             aria-checked={chosen}
             tabIndex={choice.value === focusable ? 0 : -1}
-            className={`${styles.pill} ${chosen ? styles.chosen : ""}`}
+            className={`${look === "tabs" ? styles.tab : styles.pill} ${chosen ? styles.chosen : ""}`}
             onClick={() => (chosen && clearable ? onClear?.() : onChange(choice.value))}
             onKeyDown={(event) => move(event, index)}
           >

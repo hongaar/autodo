@@ -83,6 +83,19 @@ export function AreaSwitch() {
         <span className={styles.dot} data-dot={stock} aria-hidden="true" />
         <span className="visually-hidden">{t("area.switch")}: </span>
         {current?.name ?? t("area.all")}
+        <svg
+          aria-hidden="true"
+          width="12"
+          height="12"
+          viewBox="0 0 12 12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+        </svg>
       </button>
       {open && (
         <Popup id={id} label={t("area.switch")} menu={menu}>
@@ -127,10 +140,21 @@ export function YourMenu({ wide }: { wide: boolean }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={t("menu.open")}
+        aria-label={wide ? `${name}, ${t("menu.open")}` : t("menu.open")}
         onClick={() => setOpen(!open)}
       >
-        {wide ? name : <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+        {wide ? (
+          <>
+            <span
+              className={styles.initial}
+              data-initial={name.slice(0, 1).toUpperCase()}
+              aria-hidden="true"
+            />
+            {name}
+          </>
+        ) : (
+          <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+        )}
       </button>
       {open && (
         <Popup id={id} label={t("menu.open")} menu={menu}>
