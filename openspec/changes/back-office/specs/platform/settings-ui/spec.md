@@ -49,7 +49,7 @@ What I may do SHALL show the trust setting on top with its three positions and a
 - **THEN** Settings SHALL show the new value, and the audit log SHALL record the change
 
 ### Requirement: CFG-010 What I know
-What I know SHALL show three lists, People and things, Rules and Facts, each item with its area. Every item SHALL say where it comes from (a paper, "you told me", or learned from what you did) and offer "Forget this" with Undo. A field "Tell me something to remember" SHALL add a fact with the source `user` to the chosen area, asking which area first when there is more than one area and All areas is chosen. Every change SHALL be audited (MEM-013).
+What I know SHALL show three lists, People and things, Rules and Facts, each item with its area. Every item SHALL say where it comes from (a paper, "you told me", or learned from what you did) and offer "Forget this" with Undo. A field "Tell me something to remember" SHALL add a fact with the source `user` to the chosen area, or to the default area when All areas is chosen (SCP-011). Every change SHALL be audited (MEM-013).
 
 #### Scenario: CFG-010.a Where it comes from
 - **GIVEN** a fact added by `alex`, a rule accepted from a `memory.update` proposal, and a fact read from the paper `Eneco, contract 2026`
@@ -64,6 +64,11 @@ What I know SHALL show three lists, People and things, Rules and Facts, each ite
 - **GIVEN** `alex` has the area `Household` chosen
 - **WHEN** `alex` types `The bins go out on Tuesday` in "Tell me something to remember" and presses Enter
 - **THEN** a fact with that text and source `user` SHALL be stored in `Household`, shown at the top of Facts with the stamp "Remembered"
+
+#### Scenario: CFG-010.d Telling autodo something in All areas
+- **GIVEN** the areas `Household`, the default, and `Business`, with All areas chosen
+- **WHEN** `alex` tells autodo `The bins go out on Tuesday`
+- **THEN** the fact SHALL be stored in `Household` without asking which area
 
 ### Requirement: CFG-011 Connections
 Connections SHALL list mailboxes, bank accounts, AI models, and papers and backups. Each row SHALL have a state word (Fine or Needs you) and at most one action of its own. Adding a mailbox or an AI model SHALL open from a button. Every ability of the old connection, cloud storage and file inbox pages SHALL be reachable from a row.
