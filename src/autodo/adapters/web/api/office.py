@@ -334,13 +334,14 @@ def know(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Know:
 def remember(
     body: Remember, user: _deps.User, instance: Inst, areas: _deps.AreaFilter
 ) -> KnownItem:
-    """Tell me something to remember: a fact with the source ``user`` (CFG-010.c, MEM-001)."""
+    """Tell me something to remember: a fact with the source ``user`` (CFG-010.c, MEM-001).
+
+    With All areas chosen and no area given, it goes to the default area (SCP-011).
+    """
     found = instance.scopes.areas()
     area = body.area if body.area is not None else areas.chosen
-    if area is None and len(found) == 1:
-        area = found[0].id
     if area is None:
-        raise ApiError(422, "invalid", {"area": "missing"})
+        area = instance.scopes.default_area().id
     if area not in {a.id for a in found}:
         raise ApiError(422, "invalid", {"area": "unknown"})
     try:

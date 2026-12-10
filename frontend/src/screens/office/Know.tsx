@@ -17,25 +17,17 @@ export function Know({ onChange }: { onChange: () => void }) {
   const shell = useShell();
   const [list, setList] = useState<List>("facts");
   const [text, setText] = useState("");
-  const [area, setArea] = useState<number | null>(null);
-  const [asking, setAsking] = useState(false);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [fresh, setFresh] = useState<KnownItem[]>([]);
   const answer = useAnswer(() => api.call("office.know", { query: { area: shell.area } }), [shell.area]);
-  const areas = shell.shell?.areas ?? [];
 
-  const remember = async (chosen: number | null = area) => {
+  // With All areas chosen, the API puts it in the default area.
+  const remember = async () => {
     const said = text.trim();
     if (!said) return;
-    const target = chosen ?? shell.area ?? (areas.length === 1 ? (areas[0]?.id ?? null) : null);
-    if (target === null && areas.length > 1) {
-      setAsking(true);
-      return;
-    }
-    const made = await api.call("office.remember", { body: { text: said, area: target } });
+    const made = await api.call("office.remember", { body: { text: said, area: shell.area } });
     setFresh((x) => [made, ...x]);
     setText("");
-    setAsking(false);
     setList("facts");
     onChange();
   };
@@ -93,19 +85,6 @@ export function Know({ onChange }: { onChange: () => void }) {
           {t("know.remember")}
         </Button>
       </form>
-      {asking && (
-        <div className={styles.filters}>
-          <FilterRow<string>
-            label={t("know.tell.which_area")}
-            value={null}
-            onChange={(id) => {
-              setArea(Number(id));
-              void remember(Number(id));
-            }}
-            choices={areas.map((a) => ({ value: String(a.id), label: a.name }))}
-          />
-        </div>
-      )}
       <div className={styles.filters}>
         <FilterRow<List>
           label={t("know.what")}
