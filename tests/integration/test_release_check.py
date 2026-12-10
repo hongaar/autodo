@@ -1,7 +1,7 @@
 """The release check on an instance (platform/releases, REL-017 to REL-021).
 
-REL-017.d, REL-018.b, REL-018.d, REL-019.a to .c, REL-020.b, REL-020.c, REL-021.b. autodo.now is
-a recording stand-in; every version is synthetic.
+REL-017.d, REL-018.b, REL-018.d, REL-019.a to .c, REL-021.b. autodo.now is a recording stand-in;
+every version is synthetic.
 """
 
 from __future__ import annotations
@@ -128,7 +128,6 @@ def test_a_failed_check_keeps_the_earlier_result(
 
 
 # ── the notice (REL-020) ────────────────────────────────────────────────────
-@pytest.mark.spec("REL-020.b")
 def test_dismissed_per_user_and_version(rc: Rc) -> None:
     check = rc.instance.release_check
     check.set_enabled("alex", True)
@@ -144,7 +143,6 @@ def test_dismissed_per_user_and_version(rc: Rc) -> None:
         assert later is not None and later.available == "1.3.0"
 
 
-@pytest.mark.spec("REL-020.c")
 def test_turning_the_check_off_clears_it(rc: Rc) -> None:
     check = rc.instance.release_check
     check.set_enabled("alex", True)

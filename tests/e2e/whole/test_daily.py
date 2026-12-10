@@ -13,8 +13,8 @@ from tests.e2e.whole.conftest import World
 
 def find(world: World, query: str) -> Page:
     """Open Find with ``query`` (logging in drops the query, so it is opened after)."""
-    page = world.open("/next/find")
-    page.goto(f"{world.url}/next/find?{query}")
+    page = world.open("/find")
+    page.goto(f"{world.url}/find?{query}")
     return page
 
 
@@ -26,7 +26,7 @@ def pick_area(page: Page, name: str) -> None:
 # ── Mail ─────────────────────────────────────────────────────────────────────────
 @pytest.mark.spec("MTR-021.a", "MTR-021.b", "MTR-020.b")
 def test_mail_in_its_folders_and_in_one_area(world: World) -> None:
-    page = world.open("/next/mail")
+    page = world.open("/mail")
     state = page.locator("[data-mail-state]")
     expect(state).to_have_text(re.compile(r"^3 mails need you\. 2 are for reading"))
     needs = page.get_by_role("list", name="Needs you")
@@ -41,13 +41,13 @@ def test_mail_in_its_folders_and_in_one_area(world: World) -> None:
 
 @pytest.mark.spec("MTR-022.a", "MTR-023.b")
 def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
-    page = world.open("/next/mail")
+    page = world.open("/mail")
     page.get_by_role("link", name=re.compile("^De Kleine Beer")).click()
     opened = page.get_by_role("region", name="Renewal 2027")
     expect(opened).to_contain_text("The daycare contract for 2027 is ready to sign.")
     expect(opened.get_by_role("link", name="On Today: Sign the daycare renewal")).to_be_visible()
     paper = opened.get_by_role("link", name="Renewal-2027.pdf, in Papers")
-    expect(paper).to_have_attribute("href", re.compile(r"/next/papers\?paper=\d+$"))
+    expect(paper).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
     expect(opened).to_contain_text("Household. It is from De Kleine Beer")
     expect(opened.get_by_role("link", name="Answer in your mail app")).to_have_attribute(
         "href", re.compile(r"^mailto:info@dekleinebeer\.example\?subject=Re%3A%20Renewal%202027")
@@ -60,7 +60,7 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
 
 @pytest.mark.spec("MTR-023.a")
 def test_put_away_and_back(world: World) -> None:
-    page = world.open("/next/mail")
+    page = world.open("/mail")
     page.get_by_role("radio", name=re.compile("^For reading")).click()
     page.get_by_text(re.compile("The museum trip is on 17 December")).click()
     page.get_by_role("button", name="Read it, put it away").click()
@@ -74,7 +74,7 @@ def test_put_away_and_back(world: World) -> None:
 # ── Papers ───────────────────────────────────────────────────────────────────────
 @pytest.mark.spec("ARC-017.a", "ARC-017.b", "ARC-018.a", "ARC-019.a")
 def test_the_shelf_by_year_and_just_in(world: World) -> None:
-    page = world.open("/next/papers")
+    page = world.open("/papers")
     bills = page.get_by_role("link", name=re.compile(r"^Bills \d+$"))
     expect(bills).to_have_count(1)
     just_in = page.get_by_role("heading", name="Just in").locator("xpath=following-sibling::ul[1]")
@@ -89,7 +89,7 @@ def test_the_shelf_by_year_and_just_in(world: World) -> None:
 
 @pytest.mark.spec("ARC-021.a")
 def test_a_paper_opened_and_corrected(world: World) -> None:
-    page = world.open("/next/papers")
+    page = world.open("/papers")
     page.locator('[data-folder="bills"]').click()
     page.locator('[data-folder="bills/energy"]').click()
     page.get_by_role("button", name="Eneco, bill for November").click()
@@ -108,7 +108,7 @@ def test_a_paper_opened_and_corrected(world: World) -> None:
 # ── Money ────────────────────────────────────────────────────────────────────────
 @pytest.mark.spec("LED-016.a", "LED-021.a")
 def test_household_money(world: World) -> None:
-    page = world.open("/next/money")
+    page = world.open("/money")
     pick_area(page, "Household")
     to_pay = page.locator("[data-sentence='to_pay']")
     expect(to_pay).to_contain_text("is left to pay on your bills")
@@ -121,7 +121,7 @@ def test_household_money(world: World) -> None:
 
 @pytest.mark.spec("LED-016.b", "LED-017.a", "LED-018.a", "LED-020.a")
 def test_business_money_accounts_and_a_payment(world: World) -> None:
-    page = world.open("/next/money")
+    page = world.open("/money")
     pick_area(page, "Business")
     owed = page.locator("[data-sentence='owed']")
     expect(owed).to_contain_text("is owed to you")
@@ -159,9 +159,9 @@ def test_a_word_finds_in_every_group(world: World) -> None:
     opened = page.get_by_role("region", name="Eneco, bill for November")
     expect(opened).to_contain_text("142,10")
     link = opened.get_by_role("link", name="Open in Papers")
-    expect(link).to_have_attribute("href", re.compile(r"/next/papers\?paper=\d+$"))
+    expect(link).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
     link.click()
-    expect(page).to_have_url(re.compile(r"/next/papers\?paper=\d+$"))
+    expect(page).to_have_url(re.compile(r"/papers\?paper=\d+$"))
     expect(page.get_by_role("region", name="Eneco, bill for November")).to_be_visible()
 
 
@@ -169,7 +169,7 @@ def test_a_word_finds_in_every_group(world: World) -> None:
 def test_every_area_and_only_mail(world: World) -> None:
     page = find(world, "q=vos")
     expect(page.get_by_text("Business:").first).to_be_visible()
-    page.goto(f"{world.url}/next/find?q=eneco&in=mail")
+    page.goto(f"{world.url}/find?q=eneco&in=mail")
     expect(page.get_by_role("heading", name="Mail", level=2)).to_be_visible()
     expect(page.get_by_role("heading", name="Papers", level=2)).to_have_count(0)
     expect(page.get_by_role("heading", name="Money", level=2)).to_have_count(0)

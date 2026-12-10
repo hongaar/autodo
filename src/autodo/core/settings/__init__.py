@@ -1,7 +1,7 @@
 """The settings store's rules (platform/settings-store): definitions, values and their text.
 
 Core: no storage and no adapter. A definition says what a setting is; ``parse`` and ``accept``
-turn what a user typed or sent into a value or refuse it with a stable code (SET-003); ``show``
+turn what a user typed or sent into a value or refuse it with a stable code (SET-012); ``show``
 writes a value as the text form reads it (SET-007).
 """
 
@@ -55,7 +55,7 @@ class Scope(StrEnum):
 
 
 class Code(StrEnum):
-    """Why a value is refused (SET-003). The frontend holds the sentences."""
+    """Why a value is refused (SET-012). The frontend holds the sentences."""
 
     EMPTY = "empty"
     NOT_A_NUMBER = "not_a_number"

@@ -15,7 +15,7 @@ normative details live in the capability specs under `openspec/specs/`, the deci
 ```
  laptop (Linux, Windows or macOS; docker, podman, wslc, …)
  ┌─────────────────────── autodo container (one image, non-root, tini) ───────────────────────┐
- │ FastAPI + HTMX UI :8443 (own CA) · in-process scheduler · vault (keys in memory after login) │
+ │ FastAPI app + API :8443 (own CA) · in-process scheduler · vault (keys in memory after login) │
  │ core: scopes, memory, tools/autonomy, action log, links · modules · adapters · LLM router    │
  └──────┬───────────────────┬─────────────────────────────┬────────────────────────┬────────────┘
         │ /state (volume)   │ storage backend (encrypted) │ host gateway           │ outbound HTTPS
@@ -98,11 +98,12 @@ folder, a bank API.
     assistant. Local answers the user keeps agreeing with pause the cloud escalation of a workload (LLM-012).
   - Chat (`chat.respond`) sends the offered tools as data in its request; the model answers with a reply and
     tool calls, and the app runs them through the executor (at most 4 requests per message).
-- **UI:**
-  - the briefing ("since you were last here")
-  - a chat panel (SSE) on every page
-  - the proposal queue, the action log, the memory page, item pages with links, connections and health, and
-    model scores
+- **UI** ([ADR 0018](adr/0018-dedicated-frontend.md), [ui.md](ui.md)): a React app in `frontend/`, built to
+  static files that the instance serves at its root, on the JSON API under `/api` (platform/web-api).
+  - the daily screens: Today (the report and its cards), Mail, Papers, Money, and Find or ask on every screen
+  - the Back office: what I did, what I may do, what I know, connections, privacy and this computer;
+    Settings in three views
+  - setting up, logging in and First run
 
 ## Ports and adapters (P6)
 

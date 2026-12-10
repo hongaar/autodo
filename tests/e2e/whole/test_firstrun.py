@@ -5,16 +5,17 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, expect
 
 from autodo.adapters.web.app import HERE, create_web_app
 from autodo.adapters.web.server import build_server
-from tests.e2e.test_next_app import WIDE, new_context
+from tests.e2e.test_app import WIDE, new_context
 from tests.fixtures.instance import PASSWORD, Clock, new_instance
 from tests.fixtures.ports import serving
-from tests.integration.web.conftest import Site, _site  # pyright: ignore[reportPrivateUsage]
+from tests.fixtures.site import Site, make_site
 
 
 @dataclasses.dataclass
@@ -23,17 +24,20 @@ class Fresh:
     site: Site
     browser: Browser
     contexts: list[BrowserContext]
+    hosts: set[str] = dataclasses.field(default_factory=set[str])
+    """Every host a browser of this test asked for something."""
 
     def new_page(self) -> Page:
         context = new_context(self.browser, viewport=WIDE)
+        context.on("request", lambda r: self.hosts.add(urlparse(r.url).netloc))
         self.contexts.append(context)
         return context.new_page()
 
     def set_up(self) -> Page:
         """Set up the instance as ``alex`` and land on First run's hello."""
         page = self.new_page()
-        page.goto(f"{self.url}/next/")
-        page.wait_for_url("**/next/setup")
+        page.goto(f"{self.url}/")
+        page.wait_for_url("**/setup")
         page.get_by_label("Setup code").fill(self.site.setup.issue())
         page.get_by_role("button", name="Go on").click()
         page.get_by_role("radio", name="Start fresh").click()
@@ -47,13 +51,13 @@ class Fresh:
         assert last
         page.get_by_label("Type the last group").fill(last)
         page.get_by_role("button", name="I have it").click()
-        page.wait_for_url("**/next/firstrun")
+        page.wait_for_url("**/firstrun")
         return page
 
     def log_in(self, user: str = "alex") -> Page:
         """Log in as ``user`` in a new browser, and wait until the login page is gone."""
         page = self.new_page()
-        page.goto(f"{self.url}/next/")
+        page.goto(f"{self.url}/")
         page.get_by_label("Login name").fill(user)
         page.get_by_label("Password").fill(PASSWORD)
         page.get_by_role("button", name="Log in").click()
@@ -63,12 +67,12 @@ class Fresh:
 
 @pytest.fixture
 def fresh(tmp_path: Path, browser: Browser) -> Iterator[Fresh]:
-    if not (HERE / "next" / "index.html").is_file():
-        pytest.fail("the new app is not built: run `npm run build` in frontend/")
+    if not (HERE / "built" / "index.html").is_file():
+        pytest.fail("the app is not built: run `npm run build` in frontend/")
     clock = Clock()
     instance = new_instance(tmp_path / "state", clock)
-    site = _site(instance, clock)
-    context = dataclasses.replace(site.context(), next_ui=True)
+    site = make_site(instance, clock, built=HERE / "built")
+    context = site.context()
     files = site.tls.files
     server = build_server(
         create_web_app(context), "127.0.0.1", 0, files.server_cert, files.server_key, quiet=True
@@ -103,7 +107,7 @@ def test_first_run_from_hello_to_today(fresh: Fresh) -> None:
 
     # Halfway: a new login opens First run at the next question, with the name kept.
     page = fresh.log_in()
-    page.wait_for_url("**/next/firstrun")
+    page.wait_for_url("**/firstrun")
     not_now(page, "Which AI shall I use?")
     assert instance.setting_store.get("alex", "you.name") == "Alex"
     not_now(page, "Where shall I keep a backup?")
@@ -126,13 +130,13 @@ def test_first_run_from_hello_to_today(fresh: Fresh) -> None:
     instance.add_user("alex", "sam", PASSWORD, PASSWORD)
     for user in ("alex", "sam"):
         page = fresh.log_in(user)
-        page.wait_for_url("**/next/")
+        page.wait_for_url("**/")
         assert page.request.get(f"{fresh.url}/api/firstrun").json()["done"]
 
     # The answers are the settings the rest of the app shows.
     page = fresh.log_in()
     expect(page.get_by_role("button", name="Your menu")).to_contain_text("Alex")
-    page.goto(f"{fresh.url}/next/settings")
+    page.goto(f"{fresh.url}/settings")
     trust = page.get_by_role("radiogroup", name="How much I do on my own")
     expect(trust.get_by_role("radio", name="I act when I am sure")).to_be_checked()
 
@@ -148,3 +152,17 @@ def test_a_name_is_needed_and_the_language_follows(fresh: Fresh) -> None:
     page.get_by_role("button", name="Next").click()
     expect(page.get_by_role("heading", name="Welke mail zal ik lezen?")).to_be_visible()
     assert fresh.site.instance.setting_store.get("alex", "you.language") == "nl"
+
+
+@pytest.mark.spec("WEB-003.b")
+def test_nothing_is_loaded_from_elsewhere(fresh: Fresh) -> None:
+    page = fresh.set_up()
+    expect(page.get_by_role("button", name="Start")).to_be_visible()
+    page = fresh.log_in()
+    for at in ("/", "/mail", "/papers", "/money", "/find", "/office"):
+        page.goto(f"{fresh.url}{at}")
+        page.wait_for_load_state("networkidle")
+    for section in ("did", "may", "know", "connections", "privacy", "computer"):
+        page.goto(f"{fresh.url}/office/{section}")
+        page.wait_for_load_state("networkidle")
+    assert fresh.hosts == {urlparse(fresh.url).netloc}

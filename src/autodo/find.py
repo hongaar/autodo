@@ -156,10 +156,6 @@ def amount_text(minor: int, currency: str) -> str:
     return f"{sign}{symbol}{grouped},{cents:02d}"
 
 
-def day_text(day: date) -> str:
-    return f"{day.day} {day:%b %Y}"
-
-
 class FindService:
     def __init__(self, instance: Instance) -> None:
         self.instance = instance
@@ -263,7 +259,7 @@ class FindService:
                 short = " ".join(text.split())[:SHORT] or None
                 facts = [("From", sender_name(mail.sender))]
                 sent = mail.sent_at or mail.internal_date or mail.imported_at
-                facts.append(("Date", day_text(sent.date())))
+                facts.append(("Date", sent.date().isoformat()))
                 return Opened(item_id, item.scope_id, place, item.title, short, facts)
             if place == "papers":
                 doc = session.get_document(item_id)
@@ -273,7 +269,7 @@ class FindService:
                 if doc.amount_minor is not None and doc.currency:
                     facts.append(("Amount", amount_text(doc.amount_minor, doc.currency)))
                 if doc.date is not None:
-                    facts.append(("Date", day_text(doc.date)))
+                    facts.append(("Date", doc.date.isoformat()))
                 facts.append(("Folder", self._folder(session, doc.folder_id)))
                 return Opened(item_id, item.scope_id, place, doc.title, None, facts)
             found = session.bank_transaction(item_id)
@@ -282,7 +278,7 @@ class FindService:
             tx = found[0]
             facts = [
                 ("Amount", amount_text(tx.amount_minor, tx.currency)),
-                ("Date", day_text(tx.booked)),
+                ("Date", tx.booked.isoformat()),
             ]
             if tx.description:
                 facts.append(("Says", tx.description))
@@ -292,9 +288,7 @@ class FindService:
                 if link.type == PAYS and link.from_item == item_id and link.state == CONFIRMED
             ]
             paper = session.get_item(paid[0]) if paid else None
-            facts.append(
-                ("Matched to", paper.title) if paper is not None else ("Paper", "None yet")
-            )
+            facts.append(("Matched to", paper.title) if paper is not None else ("Paper", ""))
             return Opened(item_id, item.scope_id, place, item.title, None, facts)
 
     # ── what I know about a person or thing (SRH-015) ───────────────────────

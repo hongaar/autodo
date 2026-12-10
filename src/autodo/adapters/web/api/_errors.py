@@ -39,7 +39,7 @@ class ApiError(Exception):
         self.code = code
         self.fields = dict(fields or {})
         self.detail = None if detail is None else dict(detail)
-        """Numbers and keys the frontend needs to say why, never a sentence (SET-003)."""
+        """Numbers and keys the frontend needs to say why, never a sentence (SET-012)."""
 
 
 def body(

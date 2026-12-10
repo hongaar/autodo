@@ -12,8 +12,8 @@ from autodo.assistant import RAISE_AFTER
 from autodo.core.settings import KEY
 from autodo.settings import registered
 from tests.fixtures.instance import PASSWORD
-from tests.integration.web.conftest import ORIGIN, Site
-from tests.integration.web_api.conftest import log_in, next_client
+from tests.fixtures.site import ORIGIN, Site
+from tests.integration.web_api.conftest import app_client, log_in
 
 H = {"Origin": ORIGIN}
 
@@ -114,8 +114,8 @@ def test_back_to_the_default_by_hand(site: Site, app: Any, monkeypatch: pytest.M
         registered.cache_clear()
 
 
-# ── SET-003 ──────────────────────────────────────────────────────────────────
-@pytest.mark.spec("SET-003.a")
+# ── SET-012 ──────────────────────────────────────────────────────────────────
+@pytest.mark.spec("SET-012.a")
 def test_out_of_range(app: Any) -> None:
     put(app, "trust.step_down_window", 7)
     answer = put(app, "mail.check_minutes", 2)
@@ -126,8 +126,8 @@ def test_out_of_range(app: Any) -> None:
     assert settings(app)["mail.check_minutes"]["value"] == 15
 
 
-@pytest.mark.spec("SET-003.b")
-def test_the_old_rules_still_hold(site: Site, app: Any) -> None:
+@pytest.mark.spec("SET-012.b")
+def test_name_and_host_names_are_checked(site: Site, app: Any) -> None:
     before = (site.state / "instance.json").read_bytes()
     name = site.instance.instance_name()
     assert put(app, "computer.name", "").json()["error"]["code"] == "empty"
@@ -160,7 +160,7 @@ def test_one_entry_per_setting(site: Site, app: Any) -> None:
 @pytest.mark.spec("SET-005.a")
 def test_night_shift_is_per_user(site: Site, app: Any, built: Path) -> None:
     assert put(app, "look.night_shift", "always").status_code == 200
-    sam = log_in(site, next_client(site, built), "sam")
+    sam = log_in(site, app_client(site, built), "sam")
     assert settings(app)["look.night_shift"]["value"] == "always"
     assert settings(sam)["look.night_shift"]["value"] == "follow_device"
     assert "look.night_shift = always" in text(app)[0]
@@ -168,18 +168,18 @@ def test_night_shift_is_per_user(site: Site, app: Any, built: Path) -> None:
     assert site.instance.theme("alex") == "dark" and site.instance.theme("sam") is None
 
 
-# ── SET-006 ──────────────────────────────────────────────────────────────────
-@pytest.mark.spec("SET-006.a")
-def test_old_and_new_show_the_same_value(site: Site, app: Any) -> None:
+# ── SET-011 ──────────────────────────────────────────────────────────────────
+@pytest.mark.spec("SET-011.a")
+def test_a_setting_takes_effect_at_once(site: Site, app: Any) -> None:
     assert site.client("192.168.1.20").get("/login").status_code == 403
     assert put(app, "computer.lan", True).status_code == 200
-    assert 'name="lan" checked' in app.get("/settings/computer").text
     assert site.instance.settings.lan is True
+    assert app.get("/api/office/computer").json()["lan"] is True
     assert site.client("192.168.1.20").get("/login").status_code == 200
     assert len(events(site)) == 1
 
 
-def test_old_pages_values_show_in_the_store(site: Site, app: Any) -> None:
+def test_values_set_elsewhere_show_in_the_store(site: Site, app: Any) -> None:
     site.instance.mail.set_interval("alex", "45")
     site.instance.assistant.set_number("alex", RAISE_AFTER, "12")
     site.instance.set_language("alex", "nl")
@@ -291,7 +291,7 @@ def test_all_or_nothing(site: Site, app: Any) -> None:
 @pytest.mark.spec("SET-009.c")
 def test_someone_changed_it_meanwhile(site: Site, app: Any, built: Path) -> None:
     written, revision = text(app)
-    sam = log_in(site, next_client(site, built), "sam")
+    sam = log_in(site, app_client(site, built), "sam")
     put(sam, "mail.check_minutes", 20)
     written = replace_line(written, "look.motion", "look.motion = off")
     answer = save(app, written, revision)

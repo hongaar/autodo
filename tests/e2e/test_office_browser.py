@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from playwright.sync_api import Browser, expect
 
-from tests.e2e.test_next_app import PHONE, App, app, log_in, new_context  # noqa: F401 - fixture
+from tests.e2e.test_app import PHONE, App, app, log_in, new_context  # noqa: F401 - fixture
 
 SECTIONS = [
     "What I did",
@@ -20,7 +20,7 @@ SECTIONS = [
 
 def test_through_the_back_office(app: App, browser: Browser) -> None:  # noqa: F811
     context = new_context(browser, viewport=PHONE)
-    page = log_in(context, app.url, "/next/office")
+    page = log_in(context, app.url, "/office")
     menu = page.get_by_role("navigation", name="Sections")
     for name in SECTIONS:
         expect(menu.get_by_role("link", name=name)).to_be_visible()

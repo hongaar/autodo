@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 export type PlaceName = "today" | "mail" | "papers" | "money";
 
 export interface ScreenRoute {
-  /** Under `/next`, e.g. `"/mail"` or `"/mail/:mail"`. */
+  /** The screen's address, e.g. `"/mail"` or `"/mail/:mail"`. */
   path: string;
   element: ReactNode;
   /** The place in the bar or rail that is current on this screen. */

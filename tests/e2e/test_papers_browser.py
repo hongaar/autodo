@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import Browser, expect
 
-from tests.e2e.test_next_app import WIDE, App, app, log_in, new_context
+from tests.e2e.test_app import WIDE, App, app, log_in, new_context
 
 __all__ = ["app"]
 
@@ -15,7 +15,7 @@ __all__ = ["app"]
 @pytest.mark.spec("ARC-022.a")
 def test_into_a_folder_and_back(app: App, browser: Browser) -> None:
     context = new_context(browser, viewport=WIDE)
-    page = log_in(context, app.url, "/next/papers")
+    page = log_in(context, app.url, "/papers")
     expect(page.get_by_role("heading", name="Papers", level=1)).to_be_visible()
     page.locator('[data-folder="bills"]').click()
     page.locator('[data-folder="bills/energy"]').click()

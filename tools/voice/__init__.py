@@ -1,10 +1,10 @@
-"""The voice check of the new frontend's text catalogues (LNG-008 to LNG-010).
+"""The voice check of the app's text catalogues (LNG-002, LNG-008 to LNG-010).
 
 Every folder under ``frontend/src`` with text has ``texts/en.json`` and ``texts/nl.json``: flat
 maps of keys to strings, both with the same keys and placeholders. This module reads them
-statically and reports texts that break the voice of ``docs/ui.md``, and keys or catalogues
-missing in one language. Keys under ``reply.`` are the person's own words on a button ("This
-isn't for me").
+statically and reports texts that break the voice of ``docs/ui.md``, keys or catalogues missing
+in one language, and a key a screen uses that no catalogue has. Keys under ``reply.`` are the
+person's own words on a button ("This isn't for me").
 """
 
 from __future__ import annotations
@@ -68,6 +68,8 @@ NO_ENGLISH_FILE = "no English catalogue next to the Dutch one"
 NO_ENGLISH = "Dutch key without an English text"
 NO_DUTCH = "English key without a Dutch text"
 OTHER_PLACEHOLDERS = "Dutch placeholders differ from the English ones"
+NO_TEXT = "no catalogue has a text for this key"
+USED_KEY = re.compile(r'\bt\(\s*"([^"]+)"')
 
 
 @dataclass(frozen=True)
@@ -171,6 +173,29 @@ def check(root: Path = FRONTEND) -> list[Problem]:
     for path in loaded:
         if path.name == "nl.json" and not path.with_name("en.json").is_file():
             problems.append(Problem(path, "-", NO_ENGLISH_FILE))
+    english = {k for path, data in loaded.items() if path.name == "en.json" for k in data}
+    return problems + used_key_problems(root, english)
+
+
+def sources(root: Path = FRONTEND) -> list[Path]:
+    """The screens' code under ``root``: every .ts and .tsx file but tests."""
+    return sorted(
+        p
+        for suffix in ("*.ts", "*.tsx")
+        for p in root.rglob(suffix)
+        if "node_modules" not in p.parts and "test" not in p.parts and ".test." not in p.name
+    )
+
+
+def used_key_problems(root: Path, english: set[str]) -> list[Problem]:
+    """Every literal key a screen passes to ``t()`` has a text (LNG-002.a), as it is or as the
+    ``.one``/``.other`` pair of a count."""
+    problems: list[Problem] = []
+    for path in sources(root):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for key in USED_KEY.findall(line):
+                if key not in english and f"{key}.other" not in english:
+                    problems.append(Problem(path, f"line {number}: {key}", NO_TEXT))
     return problems
 
 

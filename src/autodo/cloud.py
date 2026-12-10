@@ -60,7 +60,7 @@ log = logging.getLogger(__name__)
 
 CREDENTIALS = "credentials.enc"
 CREDENTIALS_AAD = b"autodo/cloud-credentials/v1"
-NOT_CONNECTED = "no cloud storage is connected; connect it under Settings, Cloud storage"
+NOT_CONNECTED = "no cloud storage is connected; connect it under Connections in the Back office"
 SKIP_NOTE = (
     "chose to go without cloud storage, acknowledging that the data is lost if this computer "
     "or its autodo volume is lost"
@@ -248,7 +248,7 @@ class CloudService:
             try:
                 self._backend = driver.open(self._unseal(), self.instance.keys.vault_id, self._seal)
             except SignInExpired as exc:
-                raise JobFailed(f"{exc} (Settings, Cloud storage)") from None
+                raise JobFailed(f"{exc} (Connections in the Back office)") from None
             except StorageError as exc:
                 raise JobFailed(str(exc)) from None
             return self._backend
@@ -495,7 +495,7 @@ class CloudService:
                 with contextlib.suppress(ObjectMissing):
                     backend.delete(name)
         except SignInExpired as exc:
-            raise JobFailed(f"{exc} (Settings, Cloud storage)") from None
+            raise JobFailed(f"{exc} (Connections in the Back office)") from None
         except StorageError as exc:
             raise JobFailed(str(exc)) from None
         return (

@@ -65,13 +65,15 @@ from autodo.adapters.web.api.contracts.office import (
     TrustChoice,
     Version,
 )
-from autodo.adapters.web.presets import MAIL_PRESETS, OTHER, PRESETS
+from autodo.adapters.web.presets import MAIL_PRESET, MAIL_PRESETS, OTHER, PRESETS
 from autodo.assistant import LOCKED, NEVER, KindRow
 from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
 from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import MICRO
 from autodo.instance import ActionRefused, Instance
+from autodo.llm import ActionRefused as ModelRefused
+from autodo.mail import ActionRefused as MailRefused
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
 from autodo.ports.scopes import Source as MemorySource
@@ -90,6 +92,7 @@ PAGE = 100
 SCAN = 1000
 REACHABLE = "reachable"
 SYNC_JOB = "sync"
+RELEASE_JOB = "release-check"
 DOCUMENT_SOURCE = "document:"
 
 
@@ -473,9 +476,10 @@ def unforget(item: str, user: _deps.User, instance: Inst) -> Done:
 @router.get("/connections", response_model=Connections)
 def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Connections:
     uses = instance.llm.uses_this_month()
+    here = instance.instance_id
     backup_at, sync_failed = sync_state(instance)
     cloud = instance.cloud.label() if instance.cloud.connected() else None
-    storage_state: State = "needs_you" if sync_failed else "fine"
+    storage_state: State = "needs_you" if sync_failed or not cloud else "fine"  # STO-018
     return Connections(
         mailboxes=[
             Mailbox(
@@ -503,7 +507,9 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
                 name=c.name,
                 here=c.model_class.value == "local",
                 enabled=c.enabled,
-                state="needs_you" if c.last_test_ok is False else "fine",
+                state="needs_you"
+                if c.last_test_ok is False or c.tied_instance_id not in (None, here)
+                else "fine",
                 used_this_month=uses.get(c.id, 0),
             )
             for c in instance.llm.connections()
@@ -578,8 +584,9 @@ def add_mailbox(body: NewMailbox, user: _deps.User, instance: Inst) -> Added:
             body.password,
             str(area),
             False,
+            MAIL_PRESET[body.preset].tidy(),
         )
-    except ActionRefused:
+    except (ActionRefused, MailRefused, ModelRefused):
         raise ApiError(422, "refused") from None
     result = instance.mail.test_connection(user, made.id)
     return Added(id=f"mail:{made.id}", state="fine" if result.ok else "needs_you")
@@ -599,7 +606,7 @@ def add_model(body: NewModel, user: _deps.User, instance: Inst) -> Added:
             "",
             "",
         )
-    except ActionRefused:
+    except (ActionRefused, MailRefused, ModelRefused):
         raise ApiError(422, "refused") from None
     ok, _message = instance.llm.test_connection(user, made.id)
     return Added(id=f"model:{made.id}", state="fine" if ok else "needs_you")
@@ -621,7 +628,7 @@ def check(connection: str, user: _deps.User, instance: Inst) -> Checked:
             ok = instance.mail.test_connection(user, number).ok
         else:
             ok, _message = instance.llm.test_connection(user, number)
-    except ActionRefused:
+    except (ActionRefused, MailRefused, ModelRefused):
         raise ApiError(404, "not_found") from None
     return Checked(state="fine" if ok else "needs_you")
 
@@ -633,7 +640,7 @@ def enable(connection: str, body: Switch, user: _deps.User, instance: Inst) -> D
         raise ApiError(404, "not_found")
     try:
         instance.llm.set_connection_enabled(user, number, body.on)
-    except ActionRefused:
+    except (ActionRefused, MailRefused, ModelRefused):
         raise ApiError(404, "not_found") from None
     return Done()
 
@@ -646,14 +653,14 @@ def remove(connection: str, user: _deps.User, instance: Inst) -> Done:
             instance.mail.remove_connection(user, number)
         else:
             instance.llm.remove_connection(user, number)
-    except ActionRefused:
+    except (ActionRefused, MailRefused, ModelRefused):
         raise ApiError(404, "not_found") from None
     return Done()
 
 
 @router.post("/connections/backup", response_model=Done)
 def backup(user: _deps.User, instance: Inst, web: WebApp) -> Done:
-    """Make one now: the sync to cloud storage, started as from the health page (JOB-005)."""
+    """Make one now: the sync to cloud storage, started by the user (JOB-005)."""
     if not instance.cloud.connected():
         raise ApiError(409, "no_cloud")
     web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))
@@ -748,11 +755,11 @@ def computer(request: Request, user: _deps.User, instance: Inst, web: WebApp) ->
 
 
 @router.post("/computer/check", response_model=Version)
-def check_release(_user: _deps.User, instance: Inst) -> Version:
-    """Check now (REL-019): one check, only while the release check is on."""
+def check_release(user: _deps.User, instance: Inst) -> Version:
+    """Check now (REL-019): one check, run and recorded as a job, only while the check is on."""
     if not instance.release_check.enabled():
         raise ApiError(409, "check_off")
-    instance.release_check.check()
+    instance.run_job(RELEASE_JOB, started_by=f"user:{user}")
     return version(instance)
 
 

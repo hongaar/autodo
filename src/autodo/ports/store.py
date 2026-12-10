@@ -30,7 +30,7 @@ class UserRecord:
     last_seen_version: str | None = None
     """The release whose What's new the user last saw; ``None`` from before REL-008."""
     area_id: int | None = None
-    """The area in view in the new app, ``None`` for All areas (API-006)."""
+    """The area in view in the app, ``None`` for All areas (API-006)."""
 
 
 @dataclass(frozen=True, slots=True)

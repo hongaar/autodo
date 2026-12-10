@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api.contracts._common import Fact
 from autodo.adapters.web.api.contracts.today import (
     AnswerChoice,
     Card,
@@ -115,7 +116,7 @@ def card(card: str, _user: _deps.User, instance: Inst, web: WebApp) -> CardDetai
         {
             "card": _card(found),
             "body": opened.body,
-            "facts": [{"key": k, "value": v} for k, v in opened.facts],
+            "facts": [Fact.of(k, v) for k, v in opened.facts],
             "steps": list(opened.steps),
             "go": None if opened.link is None else {"url": opened.link, "label": opened.link_label},
             "copy_values": [{"key": k, "value": v} for k, v in opened.copy],

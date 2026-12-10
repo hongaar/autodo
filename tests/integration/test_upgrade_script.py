@@ -115,8 +115,8 @@ def _own_names_only(result: Result) -> None:
 def test_an_upgrade_opens_old_state_and_the_old_image_refuses_it(runtime: Path) -> None:
     result = _upgrade_test(runtime, "old=1.0.0,new=1.1.0")
     assert result.code == 0, result.output
-    assert "seeded a scope and a fact" in result.output
-    assert "the scope and the fact survived" in result.output
+    assert "seeded the area 'Household' with a fact" in result.output
+    assert "the area and the fact survived" in result.output
     assert "the old image refused the upgraded state (exit 3)" in result.output
     assert result.left() == []
     _own_names_only(result)

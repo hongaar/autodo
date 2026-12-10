@@ -35,6 +35,11 @@ export function translate(language: Language, key: string, vars: Vars = {}): str
 
 export const LanguageContext = createContext<Language>("en");
 
+/** The language the server put on the entry page: the instance's, or before setup the browser's (LNG-001). */
+export function pageLanguage(): Language {
+  return typeof document !== "undefined" && document.documentElement.lang === "nl" ? "nl" : "en";
+}
+
 /** `const t = useT(); t("place.mail")` */
 export function useT(): (key: string, vars?: Vars) => string {
   const language = useContext(LanguageContext);

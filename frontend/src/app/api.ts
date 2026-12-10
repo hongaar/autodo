@@ -35,7 +35,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     readonly fields: Record<string, string> = {},
-    /** Numbers and keys that say why, for the screen to write its sentence (SET-003). */
+    /** Numbers and keys that say why, for the screen to write its sentence (SET-012). */
     readonly detail: unknown = null,
   ) {
     super(code);
@@ -77,7 +77,7 @@ async function request(method: string, url: string, body: object | undefined, fi
   });
   if (response.status === 401) {
     const here = window.location.pathname + window.location.search;
-    window.location.assign(`/next/login?next=${encodeURIComponent(here)}`);
+    window.location.assign(`/login?next=${encodeURIComponent(here)}`);
   }
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {

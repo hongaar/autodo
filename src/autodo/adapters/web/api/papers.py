@@ -8,8 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 
-from autodo.adapters.web import formats
-from autodo.adapters.web.api import _deps
+from autodo.adapters.web.api import _deps, _format
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts.papers import (
     FOLDER_MAX,
@@ -47,11 +46,11 @@ def _year(papers: PapersService, year: str | None) -> str | None:
     return year
 
 
-def _fact(doc: Document) -> str | None:
+def _fact(doc: Document, language: str) -> str | None:
     if doc.amount_minor is not None and doc.currency:
-        return formats.amount(doc.amount_minor, doc.currency)
+        return _format.amount(doc.amount_minor, doc.currency, language)
     about = doc.end_date or doc.date
-    return formats.day(about) if about else None
+    return _format.day(about, language) if about else None
 
 
 def _tile(tile: rules.Tile) -> FolderTile:
@@ -65,7 +64,7 @@ def _row(papers: PapersService, doc: Document, path: str | None = None) -> Paper
         title=doc.title,
         day=doc.date or doc.created_at.date(),
         folder=path if path is not None else papers.folder_path(doc),
-        fact=_fact(doc),
+        fact=_fact(doc, papers.instance.language()),
     )
 
 
@@ -124,10 +123,10 @@ def _paper(papers: PapersService, paper: str) -> int:
     return int(paper)
 
 
-def _read(key: str, value: object) -> str:
+def _read(key: str, value: object, language: str) -> str:
     text = str(value or "")
     if key in ("date", "end_date"):
-        return formats.day(text)
+        return _format.day(text, language)
     return text
 
 
@@ -135,12 +134,13 @@ def _detail(papers: PapersService, item_id: int) -> PaperDetail:
     opened = papers.opened(item_id)
     doc = opened.document
     names = {**READ_KEYS, **READ_KEYS_MORE}
+    language = papers.instance.language()
     read: list[dict[str, str]] = []
     for key in READ_ORDER:
         if key == "amount":
-            value = _fact(doc) if doc.amount_minor is not None else ""
+            value = _fact(doc, language) if doc.amount_minor is not None else ""
         else:
-            value = _read(key, opened.fields.get(names[key]))
+            value = _read(key, opened.fields.get(names[key]), language)
         if value:
             read.append({"key": key, "value": value})
     kind = (

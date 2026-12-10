@@ -1,7 +1,7 @@
 """Generate and check THIRD_PARTY_NOTICES (spec GRD-011).
 
 Sources: the runtime dependencies in ``uv.lock`` (no dev group, markers evaluated for the Linux
-image), the web UI's ``third-party-licences.txt`` and ``bundled.toml`` for binaries the lock files
+image), the app's ``third-party-licences.txt`` and ``bundled.toml`` for binaries the lock files
 can't see. Licence texts come from each installed distribution, so run it in a venv synced from
 ``uv.lock``.
 """
@@ -18,7 +18,7 @@ from packaging.markers import Marker
 
 ROOT = Path(__file__).resolve().parents[2]
 NOTICES = "THIRD_PARTY_NOTICES"
-WEB_LICENCES = "src/autodo/adapters/web/static/third-party-licences.txt"
+WEB_LICENCES = "frontend/public/third-party-licences.txt"
 HERE = Path(__file__).resolve().parent
 PROJECT = "autodo"
 
@@ -146,7 +146,7 @@ def generate(root: Path = ROOT) -> str:
     out += [
         "",
         RULE,
-        "Web UI assets",
+        "The app's bundled files (frontend)",
         RULE,
         "",
         (root / WEB_LICENCES).read_text(encoding="utf-8").strip(),

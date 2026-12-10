@@ -7,7 +7,6 @@
     "spec:list": "openspec list --specs"
   },
   "devDependencies": {
-    "@fission-ai/openspec": "2.2.0",
-    "@tailwindcss/cli": "4.3.5"
+    "@fission-ai/openspec": "2.2.0"
   }
 }

@@ -231,6 +231,8 @@ class NewMailbox(Model):
     password: str
     area: int | None = None
     """The area new mail goes to; the default area when left out."""
+    preset: Literal["proton-bridge", "gmail", "other"] = "other"
+    """The preset the form started from: it fills in the mailbox action settings (CON-011.d)."""
 
 
 class NewModel(Model):

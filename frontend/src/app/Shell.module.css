@@ -285,10 +285,6 @@
   background: var(--paper);
 }
 
-.logout {
-  margin: 0;
-}
-
 .emptyTitle {
   font-size: 32px;
   font-weight: 600;

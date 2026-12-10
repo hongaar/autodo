@@ -1,4 +1,4 @@
-"""The JSON API of the new app under ``/api`` (ADR 0018, platform/web-api).
+"""The JSON API of the app under ``/api`` (ADR 0018, platform/web-api).
 
 A driving adapter like the page routes: endpoints call the instance's services and hold no
 logic (P6). Every module of this package whose name does not start with ``_`` and that has a

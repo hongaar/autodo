@@ -3,6 +3,7 @@ import { useT } from "../../app/i18n";
 import { Label } from "../../ui/Type";
 import { Control } from "./Control";
 import type { Setting } from "./contract";
+import { settingName } from "./model";
 import styles from "./settings.module.css";
 import type { Store } from "./useSettings";
 
@@ -77,7 +78,7 @@ function Line({ sentence, store }: { sentence: Sentence; store: Store }) {
         <Control
           setting={setting}
           inline
-          label={setting.name}
+          label={settingName(t, setting)}
           describedBy={lines.length ? id : undefined}
           onSet={(value) => store.set(setting.key, value)}
           onRefusal={(line) => setRefusals((all) => ({ ...all, [setting.key]: line }))}

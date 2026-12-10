@@ -95,7 +95,7 @@ class Unlock(Model):
 
 
 class Where(Model):
-    """Where the browser goes next, an address of the new app."""
+    """Where the browser goes next, an address of the app."""
 
     to: str
 

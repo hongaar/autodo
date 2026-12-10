@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse, Response
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
@@ -49,3 +50,14 @@ def set_stock(area: int, choice: StockChoice, user: _deps.User, instance: Inst) 
         raise ApiError(404, "not_found")
     instance.scopes.set_stock(user, area, choice.stock)
     return Done()
+
+
+@router.post("/shell/logout", response_model=Done)
+def logout(request: Request, user: _deps.User, instance: Inst) -> Response:
+    """Ends the session and forgets its cookie (USR-005.b, UIX-027.b)."""
+    from autodo.adapters.web.app import COOKIE
+
+    instance.logout(request.cookies.get(COOKIE, ""), user)
+    response = JSONResponse(Done().model_dump())
+    response.delete_cookie(COOKIE, path="/", secure=True, httponly=True, samesite="strict")
+    return response

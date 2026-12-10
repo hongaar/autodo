@@ -1,5 +1,5 @@
 """Settings (screens.md 9, platform/settings-store): one store, the short list, all settings, and
-edit as text. Refusals are codes with their numbers (SET-003); the frontend writes the sentence."""
+edit as text. Refusals are codes with their numbers (SET-012); the frontend writes the sentence."""
 
 from __future__ import annotations
 

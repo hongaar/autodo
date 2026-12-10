@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Link } from "react-router";
-import { useT } from "../../app/i18n";
+import { factKey, factValue } from "../../app/facts";
+import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
@@ -18,12 +19,15 @@ function mailto(draft: Draft): string {
   return `mailto:${draft.to ?? ""}?subject=${subject}&body=${encodeURIComponent(draft.body)}`;
 }
 
-function CopyRow({ item }: { item: Copyable }) {
+/** A value to copy; `wrote` marks a key autodo wrote itself, in the language it wrote in. */
+function CopyRow({ item, wrote = false }: { item: Copyable; wrote?: boolean }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <div className={styles.copyRow} data-copy={item.key}>
-      <span className={styles.copyKey}>{item.key}</span>
+      <span className={styles.copyKey} data-autodo-wrote={wrote || undefined}>
+        {item.key}
+      </span>
       <span className={styles.copyValue}>{item.value}</span>
       <Button
         kind="plain"
@@ -52,6 +56,7 @@ export function OpenedCard({
   onDrop: (card: Card) => void;
 }) {
   const t = useT();
+  const language = useContext(LanguageContext);
   const found = useAnswer(() => api.call("today.card", { params: { card: id } }), [id]);
   const detail = found.data;
   if (!detail) {
@@ -93,7 +98,7 @@ export function OpenedCard({
               </a>
             )}
             {detail.copy_values.map((item) => (
-              <CopyRow key={item.key} item={item} />
+              <CopyRow key={item.key} item={item} wrote />
             ))}
             {detail.draft && (
               <div className={styles.draft} data-draft>
@@ -124,8 +129,8 @@ export function OpenedCard({
             <dl className={styles.facts}>
               {detail.facts.map((f) => (
                 <div key={f.key}>
-                  <dt>{f.key}</dt>
-                  <dd>{f.value}</dd>
+                  <dt data-autodo-wrote={!f.word || undefined}>{factKey(t, f)}</dt>
+                  <dd>{factValue(t, f, language)}</dd>
                 </div>
               ))}
             </dl>

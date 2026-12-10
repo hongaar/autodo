@@ -1,4 +1,4 @@
-"""The new app and its API behind a TestClient (platform/web-api). Synthetic only."""
+"""The app and its API behind a TestClient (platform/web-api). Synthetic only."""
 
 from __future__ import annotations
 
@@ -14,35 +14,18 @@ with warnings.catch_warnings():
     from fastapi.testclient import TestClient
 
 from autodo.adapters.web.app import create_web_app
-from tests.integration.web import conftest as web
-from tests.integration.web.conftest import ORIGIN, Site
+from tests.fixtures import site as sites
+from tests.fixtures.site import ORIGIN, Site, fake_build
 
-site = web.site
-fresh = web.fresh
-
-ENTRY = """<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="/next/assets/app.css"></head>
-<body><div id="root"></div><script type="module" src="/next/assets/app.js"></script></body>
-</html>
-"""
+site = sites.site
+fresh = sites.fresh
 
 
-def fake_build(folder: Path) -> Path:
-    """What ``npm run build`` leaves behind, small: an entry page and two assets."""
-    (folder / "assets").mkdir(parents=True)
-    (folder / "index.html").write_text(ENTRY, encoding="utf-8")
-    (folder / "assets" / "app.js").write_text("export {};\n", encoding="utf-8")
-    (folder / "assets" / "app.css").write_text("body{}\n", encoding="utf-8")
-    return folder
-
-
-def next_client(site: Site, built: Path | None, on: bool = True) -> TestClient:
+def app_client(site: Site, built: Path | None = None) -> TestClient:
+    """A client of the app, served from ``built`` (a fake build) or the site's own."""
     context = site.context()
     if built is not None:
-        context = dataclasses.replace(context, next_ui=on, next_dir=built)
-    else:
-        context = dataclasses.replace(context, next_ui=on)
+        context = dataclasses.replace(context, built=built)
     return TestClient(
         create_web_app(context),
         base_url=ORIGIN,
@@ -53,16 +36,16 @@ def next_client(site: Site, built: Path | None, on: bool = True) -> TestClient:
 
 def log_in(site: Site, client: TestClient, name: str = "alex") -> TestClient:
     response = site.login(client, name)
-    assert response.status_code == 303, response.text  # type: ignore[attr-defined]
+    assert response.status_code == 200, response.text
     return client
 
 
 @pytest.fixture
 def built(tmp_path: Path) -> Path:
-    return fake_build(tmp_path / "next")
+    return fake_build(tmp_path / "built")
 
 
 @pytest.fixture
 def app(site: Site, built: Path) -> Iterator[TestClient]:
-    """``alex`` logged in to an instance with the new app switched on."""
-    yield log_in(site, next_client(site, built))
+    """``alex`` logged in."""
+    yield log_in(site, app_client(site, built))

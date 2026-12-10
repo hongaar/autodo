@@ -1,4 +1,4 @@
-import type { Mocks } from "../../app/mocks";
+import { fact, type Mocks } from "../../app/mocks";
 import { type AreaKey, world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
 import type { Answered, Asked, Endpoints, Group, Link, Match } from "./contract";
@@ -187,10 +187,7 @@ export const mock: Mocks<Endpoints> = {
           place: "mail",
           title: `${m.from}: ${m.subject}`,
           short: m.short,
-          facts: [
-            { key: "From", value: m.from },
-            { key: "Date", value: m.at.slice(0, 10) },
-          ],
+          facts: [fact("From", m.from), fact("Date", m.at.slice(0, 10))],
           link: { place: "mail", id: m.id, title: m.subject },
         };
       }
@@ -204,10 +201,7 @@ export const mock: Mocks<Endpoints> = {
           place: "papers",
           title: p.title,
           short: null,
-          facts: [
-            ...p.facts.map(([k, v]) => ({ key: k, value: v })),
-            { key: "Folder", value: `${p.folder}, ${p.sub}` },
-          ],
+          facts: [...p.facts.map(([k, v]) => fact(k, v)), fact("Folder", `${p.folder}, ${p.sub}`)],
           link: { place: "papers", id: p.id, title: p.title },
         };
       }
@@ -221,9 +215,9 @@ export const mock: Mocks<Endpoints> = {
       title: p.who,
       short: null,
       facts: [
-        { key: "Date", value: p.day },
-        { key: "Says", value: p.says },
-        p.matched ? { key: "Matched to", value: p.matched } : { key: "Paper", value: "None yet" },
+        fact("Date", p.day),
+        fact("Says", p.says),
+        p.matched ? fact("Matched to", p.matched) : fact("Paper", ""),
       ],
       link: { place: "money", id: p.id, title: p.who },
     };

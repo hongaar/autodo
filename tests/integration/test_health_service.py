@@ -99,7 +99,7 @@ def test_expired_cloud_sign_in_fails_with_a_link(claimed: Claimed) -> None:
     result = HealthService(instance).run().results[0]
     assert result.status is Status.FAIL
     assert "sign in again" in result.summary
-    assert "/settings/cloud" in result.hint
+    assert "Connections" in result.hint
 
 
 def test_distinct_filesystems_dedupes(tmp_path: Path) -> None:

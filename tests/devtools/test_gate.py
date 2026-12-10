@@ -65,7 +65,6 @@ def test_default_gates_cover_every_required_gate(tmp_path: Path) -> None:
         "format",
         "types",
         "import-contract",
-        "ui-assets",
         "frontend",
         "contract",
         "tests",

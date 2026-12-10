@@ -1,11 +1,9 @@
 import { type ReactNode, useState } from "react";
 import { createBrowserRouter, createMemoryRouter, type RouteObject, RouterProvider } from "react-router";
-import { LanguageContext } from "./i18n";
+import { LanguageContext, pageLanguage } from "./i18n";
 import { screenRoutes } from "./routes";
 import { Shell } from "./Shell";
 import { ShellProvider, useShell } from "./shell-state";
-
-export const BASENAME = "/next";
 
 export function routeObjects(): RouteObject[] {
   return [
@@ -18,12 +16,14 @@ export function routeObjects(): RouteObject[] {
 
 function WithLanguage({ children }: { children: ReactNode }) {
   const { shell } = useShell();
-  return <LanguageContext.Provider value={shell?.language ?? "en"}>{children}</LanguageContext.Provider>;
+  return (
+    <LanguageContext.Provider value={shell?.language ?? pageLanguage()}>{children}</LanguageContext.Provider>
+  );
 }
 
-/** The app in the browser, under /next/. */
+/** The app in the browser. */
 export function App() {
-  const [router] = useState(() => createBrowserRouter(routeObjects(), { basename: BASENAME }));
+  const [router] = useState(() => createBrowserRouter(routeObjects()));
   return (
     <ShellProvider>
       <WithLanguage>

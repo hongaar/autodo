@@ -109,7 +109,7 @@ ENV UV_OFFLINE=1 \
 CMD ["bash"]
 
 
-# The new frontend (ADR 0018), built to static files in the web adapter. Only the built files go on:
+# The app (ADR 0018), built to static files in the web adapter. Only the built files go on:
 # the runtime image holds no Node (UIX-022.b).
 FROM node AS frontend
 WORKDIR /build/frontend
@@ -130,7 +130,7 @@ COPY pyproject.toml uv.lock /build/
 RUN uv sync --frozen --no-dev --no-install-project
 COPY README.md LICENSE /build/
 COPY src /build/src
-COPY --from=frontend /build/src/autodo/adapters/web/next /build/src/autodo/adapters/web/next
+COPY --from=frontend /build/src/autodo/adapters/web/built /build/src/autodo/adapters/web/built
 RUN uv sync --frozen --no-dev --no-editable
 
 # The production image (spec CTR-001). One container, one process tree under tini (ADR 0005).

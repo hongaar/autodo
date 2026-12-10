@@ -1,4 +1,4 @@
-"""The voice of the new frontend's text catalogues (LNG-008 to LNG-010)."""
+"""The voice of the app's text catalogues (LNG-002, LNG-008 to LNG-010, UIX-020)."""
 
 from __future__ import annotations
 
@@ -8,12 +8,16 @@ from pathlib import Path
 import pytest
 
 from tools.voice import (
+    FRONTEND,
     NO_DUTCH,
     NO_DUTCH_FILE,
     NO_ENGLISH_FILE,
+    NO_TEXT,
     OTHER_PLACEHOLDERS,
+    SCOPE,
     SHARED,
     WEATHER,
+    catalogues,
     check,
     load,
 )
@@ -191,3 +195,38 @@ def test_weather_stays_in_the_headline(tmp_path: Path) -> None:
         {"a.rain": "Rain today on your account.", "a.storm": "Storm warning."},
     )
     assert {key for _, key in refused(tmp_path)} == {"a.rain", "a.storm"}
+
+
+@pytest.mark.spec("LNG-002.a")
+def test_every_text_comes_from_the_table(tmp_path: Path) -> None:
+    texts = {
+        "mail.title": "Mail",
+        "mail.count.one": "{count} mail",
+        "mail.count.other": "{count} mails",
+    }
+    write(tmp_path, "screens/mail", texts)
+    write(tmp_path, "screens/mail", texts | {"mail.title": ""}, "nl")
+    screen = tmp_path / "screens" / "mail" / "Mail.tsx"
+    screen.write_text(
+        'const a = t("mail.title");\n'
+        'const b = t("mail.count", { count: 2 });\n'
+        'const c = t("mail.gone");\n',
+        encoding="utf-8",
+    )
+    found = {(p.path.name, p.key, p.reason) for p in check(tmp_path)}
+    assert found == {
+        ("Mail.tsx", "line 3: mail.gone", NO_TEXT),
+        ("en.json", "mail.title", NO_DUTCH),
+    }
+    assert [p for p in check() if p.reason == NO_TEXT] == []
+
+
+@pytest.mark.spec("UIX-020.a")
+def test_no_text_says_scope() -> None:
+    found = [
+        f"{path.relative_to(FRONTEND)}: {key}"
+        for path in catalogues()
+        for key, text in (load(path)[0] or {}).items()
+        if SCOPE.search(text)
+    ]
+    assert catalogues() and found == []

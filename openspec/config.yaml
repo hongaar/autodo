@@ -23,7 +23,7 @@ context: |
   - Business admin targets small Dutch companies (for example a BV with standard quarterly BTW and EU/reverse-charge
     transactions). autodo does pre-bookkeeping only. It never files anything; the administrator receives files
     (Exact Online first).
-  Stack: Python 3.13 + uv, SQLite/SQLCipher, FastAPI + Jinja2 + HTMX, pytest/hypothesis/Playwright (docs/adr/0004-stack.md).
+  Stack: Python 3.13 + uv, SQLite/SQLCipher, FastAPI with a JSON API, a React + TypeScript + Vite app in frontend/ (ADR 0018), pytest/hypothesis/Playwright and vitest (docs/adr/0004-stack.md).
   Capability registry with paths and ID prefixes: docs/capabilities.md. Roadmap: docs/roadmap.md.
 rules:
   proposal:

@@ -16,12 +16,40 @@ StampCode = Literal[
 """The word on a stamp; the frontend's catalogue holds the text (``stamp.<code>``)."""
 
 
+FactWord = Literal["from", "due", "date", "amount", "folder", "says", "matched_to", "paper"]
+"""A fact's key in a fixed word; the frontend's catalogue holds the text (``fact.<word>``)."""
+
+FACT_WORDS: dict[str, FactWord] = {
+    "From": "from",
+    "Due": "due",
+    "Date": "date",
+    "Amount": "amount",
+    "Folder": "folder",
+    "Says": "says",
+    "Matched to": "matched_to",
+    "Paper": "paper",
+}
+
+
 class Fact(Model):
     """One line of a small table: what autodo read or knows."""
 
     key: str
+    """The key as autodo wrote it; ``word`` names it in the page's language when it is fixed."""
     value: str
-    """A value as autodo wrote it (an amount, a date, a name), already formatted."""
+    """A value as autodo wrote it (an amount, a name), already formatted; empty for none."""
+    word: FactWord | None = None
+    day: date | None = None
+    """A date value, for the frontend to write in the page's language."""
+
+    @classmethod
+    def of(cls, key: str, value: str) -> Fact:
+        """A fact from autodo's (key, value); a date value is an ISO date."""
+        try:
+            day = date.fromisoformat(value) if len(value) == 10 else None
+        except ValueError:
+            day = None
+        return cls(key=key, value=value, word=FACT_WORDS.get(key), day=day)
 
 
 class Link(Model):

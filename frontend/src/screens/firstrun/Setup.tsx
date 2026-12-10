@@ -10,7 +10,7 @@ import styles from "./firstrun.module.css";
 
 const api = client<Endpoints>(endpoints);
 
-/** Go to an address of the new app with a full load, so the shell starts with the new session. */
+/** Go to an address of the app with a full load, so the shell starts with the new session. */
 export function leaveTo(to: string): void {
   window.location.assign(to);
 }
@@ -29,7 +29,7 @@ function Form({ onSubmit, children }: { onSubmit: () => Promise<void>; children:
   return <form onSubmit={submit}>{children}</form>;
 }
 
-/** Setting up this computer (CFG-020): the steps of CFG-001 in the new look, before anyone can log in. */
+/** Setting up this computer (CFG-020), before anyone can log in. */
 export function Setup() {
   const t = useT();
   const [state, setState] = useState<SetupState>();

@@ -12,7 +12,7 @@ beforeEach(() => {
   assigned = [];
   Object.defineProperty(window, "location", {
     configurable: true,
-    value: { ...window.location, pathname: "/next/firstrun", assign: (to: string) => assigned.push(to) },
+    value: { ...window.location, pathname: "/firstrun", assign: (to: string) => assigned.push(to) },
   });
 });
 
@@ -295,14 +295,14 @@ spec(["CFG-022.a", "CFG-022.b"], "First run opens at the next question, and only
 
 spec(["CFG-021.a"], "the new login goes back to the page that was asked for", async () => {
   const user = userEvent.setup();
-  render(<TestApp at="/login?next=/next/money" />);
+  render(<TestApp at="/login?next=/money" />);
   await user.type(await screen.findByLabelText("Login name"), "alex");
   await user.type(screen.getByLabelText("Password"), "wrong");
   await user.click(screen.getByRole("button", { name: "Log in" }));
   expect(await screen.findByText("That name and password do not match.")).toBeInTheDocument();
   await user.type(screen.getByLabelText("Password"), "synthetic-password");
   await user.click(screen.getByRole("button", { name: "Log in" }));
-  await waitFor(() => expect(assigned).toEqual(["/next/money"]));
+  await waitFor(() => expect(assigned).toEqual(["/money"]));
 });
 
 spec(["CFG-020.a"], "setting up a fresh computer ends on First run", async () => {
@@ -320,5 +320,5 @@ spec(["CFG-020.a"], "setting up a fresh computer ends on First run", async () =>
   await screen.findByRole("heading", { name: "Your recovery sheet" });
   await user.type(screen.getByLabelText(/Type the last group/), "H6YB");
   await user.click(screen.getByRole("button", { name: "I have it" }));
-  await waitFor(() => expect(assigned).toEqual(["/next/firstrun"]));
+  await waitFor(() => expect(assigned).toEqual(["/firstrun"]));
 });

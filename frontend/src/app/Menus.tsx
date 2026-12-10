@@ -1,8 +1,18 @@
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
+import { client } from "./api";
+import { type Endpoints, endpoints } from "./contract";
 import { useT } from "./i18n";
 import styles from "./Shell.module.css";
 import { useShell } from "./shell-state";
+
+const api = client<Endpoints>(endpoints);
+
+/** Ends the session through the API, then shows the login screen (UIX-027.b). */
+async function logOut(): Promise<void> {
+  await api.call("shell.logout", {}).catch(() => undefined);
+  window.location.assign("/login");
+}
 
 /** A button that opens a small menu next to it; Escape or a choice closes it and returns focus. */
 function useMenu() {
@@ -161,11 +171,9 @@ export function YourMenu({ wide }: { wide: boolean }) {
           <Link to="/office" role="menuitem" className={styles.item} onClick={close}>
             {t("menu.back_office")}
           </Link>
-          <form method="post" action="/logout" className={styles.logout}>
-            <button type="submit" role="menuitem" className={styles.item}>
-              {t("menu.log_out")}
-            </button>
-          </form>
+          <button type="button" role="menuitem" className={styles.item} onClick={() => void logOut()}>
+            {t("menu.log_out")}
+          </button>
         </Popup>
       )}
     </div>

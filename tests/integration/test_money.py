@@ -3,7 +3,6 @@ LED-016 to LED-021). Synthetic only: IBANs are made at runtime with the bank cod
 
 from __future__ import annotations
 
-import dataclasses
 import warnings
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -21,9 +20,9 @@ from autodo.core.vat import Length, period_of
 from autodo.money import MoneyView, due_day
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.reconcile import Rec
+from tests.fixtures.site import ORIGIN, make_site
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
 from tests.fixtures.vat import Vat, line, vat_instance
-from tests.integration.web.conftest import ORIGIN, _site  # pyright: ignore[reportPrivateUsage]
 from tools.world import load, seeded
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -235,11 +234,13 @@ def test_opened(vat: Vat) -> None:
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     claimed = seeded(tmp_path / "state")
-    site = _site(claimed.instance, claimed.clock)
-    app = create_web_app(dataclasses.replace(site.context(), next_ui=True))
+    site = make_site(claimed.instance, claimed.clock)
+    app = create_web_app(site.context())
     test = TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 50000), follow_redirects=False)
-    login = {"username": load(ROOT)["user"]["login"], "password": PASSWORD}
-    assert test.post("/login", data=login, headers={"Origin": ORIGIN}).status_code == 303
+    login = {"user": load(ROOT)["user"]["login"], "password": PASSWORD, "next": ""}
+    assert (
+        test.post("/api/firstrun/login", json=login, headers={"Origin": ORIGIN}).status_code == 200
+    )
     yield test
     claimed.instance.close()
 

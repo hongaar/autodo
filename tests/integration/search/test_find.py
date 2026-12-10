@@ -3,7 +3,6 @@ the Find service and its API. Synthetic data only (constitution P2)."""
 
 from __future__ import annotations
 
-import dataclasses
 import warnings
 from collections.abc import Iterator
 from itertools import count
@@ -19,9 +18,9 @@ with warnings.catch_warnings():
 from autodo.adapters.web.app import create_web_app
 from autodo.core.llm.evals import packaged_eval_set
 from tests.fixtures.search import Searching, searching
+from tests.fixtures.site import ORIGIN, PASSWORD
 from tests.fixtures.synthetic.camt import EXAMPLE_HOUSEHOLD, Entry, Statement, camt053
 from tests.integration.search.test_search_page_and_tool import site
-from tests.integration.web.conftest import ORIGIN, PASSWORD
 
 _serial = count(1)
 
@@ -33,16 +32,16 @@ def s(tmp_path: Path) -> Iterator[Searching]:
 
 
 def api(s: Searching, user: str = "alex") -> TestClient:
-    """A client of the new app's API, logged in as ``user``."""
+    """A client of the app's API, logged in as ``user``."""
     found = site(s)
     client = TestClient(
-        create_web_app(dataclasses.replace(found.context(), next_ui=True)),
+        create_web_app(found.context()),
         base_url=ORIGIN,
         client=("127.0.0.1", 50000),
         follow_redirects=False,
         headers={"Origin": ORIGIN},
     )
-    assert found.login(client, user).status_code == 303  # type: ignore[attr-defined]
+    assert found.login(client, user).status_code == 200  # type: ignore[attr-defined]
     return client
 
 
@@ -171,11 +170,11 @@ def test_opened_in_place(s: Searching) -> None:
     world = eneco(s)
     paper = world["papers"][0]
     opened = api(s).get(f"/api/find/items/{paper}").json()
-    facts = {f["key"]: f["value"] for f in opened["facts"]}
+    facts = {f["word"]: (f["value"], f["day"]) for f in opened["facts"]}
     assert facts == {
-        "Amount": "€ 142,10",
-        "Date": "1 Dec 2026",
-        "Folder": "Unsorted",
+        "amount": ("€ 142,10", None),
+        "date": ("2026-12-01", "2026-12-01"),
+        "folder": ("Unsorted", None),
     }
     assert opened["link"] == {"place": "papers", "id": str(paper), "title": "Eneco, bill November"}
     paid = api(s).get(f"/api/find/items/{world['payments'][0]}").json()
@@ -276,3 +275,19 @@ def test_not_known_cases() -> None:
 
     assert "say so plainly" in CHAT_RESPOND.instructions
     assert CHAT_RESPOND.output_schema["properties"]["known"] == {"type": "boolean"}
+
+
+@pytest.mark.spec("CHT-021.a")
+def test_an_answer_outlives_the_request(s: Searching) -> None:
+    eneco(s)
+    local = s.rig.model(
+        "local-a",
+        answer("", ("search.find", {"text": "eneco"})),
+        answer("Found 2 items"),
+    )
+    s.rig.add("local-a", "local")
+    asked = api(s).post("/api/find/ask", json={"question": "What do I have from Eneco?"})
+    assert asked.status_code == 200, asked.text
+    again = api(s).get(f"/api/find/answers/{asked.json()['id']}").json()
+    assert (again["state"], again["text"]) == ("answered", "Found 2 items")
+    assert len(local.received) == 2

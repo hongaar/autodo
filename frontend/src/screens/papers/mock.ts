@@ -46,6 +46,8 @@ function detail(p: Paper): PaperDetail {
   const read = p.facts.map(([k, value]) => ({
     key: k === "Amount" ? "amount" : k === "Who" ? "who" : key(k),
     value,
+    word: null,
+    day: null,
   }));
   return {
     row: row(p),

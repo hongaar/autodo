@@ -67,7 +67,7 @@ def claim(
     storage: Path | None = None,
     **kwargs: object,
 ) -> Claimed:
-    """A set-up, unlocked instance, as the wizard leaves it (CFG-001.a)."""
+    """A set-up, unlocked instance, as the wizard leaves it (CFG-020.a)."""
     clock = clock or Clock()
     instance = new_instance(state, clock, **kwargs)
     new = vault.build(user, password, FAST_KDF)

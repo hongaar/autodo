@@ -75,7 +75,7 @@ class Filters:
     """The scope and the scopes inside it."""
     subject_id: int | None = None
     include_sensitive: bool = True
-    """``False`` for the read tool (SRH-007)."""
+    """``False`` for the read tool (SRH-019)."""
     user: str | None = None
     """The user searching: only their conversations are kept, none without a user (SRH-010)."""
     exclude: frozenset[int] = frozenset()

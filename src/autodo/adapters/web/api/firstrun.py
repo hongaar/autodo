@@ -44,8 +44,8 @@ from autodo.ports.store import NewerDatabase
 router = APIRouter()
 router.include_router(_setup.router)
 Inst = Annotated[Instance, Depends(_deps.instance)]
-HOME = "/next/"
-FIRST_RUN = "/next/firstrun"
+HOME = "/"
+FIRST_RUN = "/firstrun"
 RUNTIMES = ("ollama", "lmstudio")
 
 
@@ -65,7 +65,7 @@ def refused(exc: FirstRunRefused) -> ApiError:
 
 # ── logging in (CFG-021) ─────────────────────────────────────────────────────
 def safe_next(target: str) -> str | None:
-    from autodo.adapters.web.next_app import safe_next as check
+    from autodo.adapters.web.app_routes import safe_next as check
 
     return check(target)
 
@@ -206,6 +206,7 @@ def connect_mail(body: MailChoice, request: Request, user: _deps.User, run: Run)
             body.password,
             str(areas[0].id) if areas else "",
             False,
+            preset.tidy(),
         )
     except ActionRefused:
         raise ApiError(422, "invalid", {"address": "invalid"}) from None

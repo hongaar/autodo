@@ -100,7 +100,7 @@ def test_a_bill_card_opened_paid_and_undone(world: World) -> None:
     expect(opened.get_by_role("button", name="Copy: Account")).to_be_visible()
     expect(
         opened.get_by_role("link", name="Tandartspraktijk Linde, bill 2026-1187")
-    ).to_have_attribute("href", re.compile(r"/next/papers\?paper=\d+$"))
+    ).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
     opened.get_by_role("button", name="I've paid it").click()
     paid = page.get_by_role("status").filter(has_text="Paid")
     expect(paid).to_be_visible()
@@ -153,9 +153,9 @@ def test_the_outlook_and_put_away(world: World) -> None:
     expect(outlook).not_to_contain_text("File the tax return")
     put_away = page.locator("[data-put-away]")
     papers = put_away.get_by_role("link", name="one paper")
-    expect(papers).to_have_attribute("href", "/next/receipt?place=papers")
+    expect(papers).to_have_attribute("href", "/receipt?place=papers")
     papers.click()
-    expect(page).to_have_url(re.compile(r"/next/receipt\?place=papers$"))
+    expect(page).to_have_url(re.compile(r"/receipt\?place=papers$"))
 
 
 @pytest.mark.spec("BRF-007.e", "BRF-009.a", "BRF-015.a")
@@ -167,7 +167,7 @@ def test_fog_comes_first_with_its_fix(world: World) -> None:
     expect(first).to_have_attribute("data-kind", "problem")
     expect(first).to_contain_text("alex@example.com")
     expect(first.get_by_role("link", name="Open Connections")).to_have_attribute(
-        "href", "/next/office/connections"
+        "href", "/office/connections"
     )
     expect(first.get_by_role("button", name=re.compile("^Tomorrow"))).to_have_count(0)
 

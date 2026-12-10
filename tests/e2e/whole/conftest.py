@@ -15,8 +15,8 @@ from playwright.sync_api import Browser, BrowserContext, Page
 
 from autodo.instance import Instance
 from autodo.ports.jobs import JobStatus
-from tests.e2e.test_next_app import PHONE, WIDE, App, log_in, new_context
-from tests.e2e.test_next_app import app as app  # the fixture, used by name
+from tests.e2e.test_app import PHONE, WIDE, App, log_in, new_context
+from tests.e2e.test_app import app as app  # the fixture, used by name
 
 __all__ = ["PHONE", "WIDE", "World", "app", "world"]
 
@@ -39,7 +39,7 @@ class World:
         return self.instance.clock()
 
     def open(
-        self, at: str = "/next/", viewport: dict[str, int] | None = None, **options: object
+        self, at: str = "/", viewport: dict[str, int] | None = None, **options: object
     ) -> Page:
         """Log in as ``alex`` in a new browser and open ``at``."""
         context = new_context(self.browser, viewport=viewport or WIDE, **options)

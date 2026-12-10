@@ -65,7 +65,8 @@ spec(["UIX-026.c"], "the area in view is remembered", async () => {
   first.unmount();
   render(<TestApp at="/" />);
   await waitFor(() => expect(screen.getByRole("button", { name: /Area/ })).toHaveTextContent("Household"));
-  expect(document.documentElement.dataset.stock).toBe("mint");
+  // The root's stock is set by an effect after that render; wait for it too.
+  await waitFor(() => expect(document.documentElement.dataset.stock).toBe("mint"));
 });
 
 spec(["UIX-027.a"], "your menu holds Back office and Log out", async () => {

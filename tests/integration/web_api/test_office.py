@@ -26,10 +26,10 @@ from autodo.ports.jobs import JobStatus
 from autodo.ports.llm import Attempt, ModelClass
 from tests.fixtures.instance import Clock, claim
 from tests.fixtures.releases import Network, feed, releases_json
+from tests.fixtures.site import ORIGIN, Site, make_site
 from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
 from tests.fixtures.synthetic.camt import Statement, camt053, fake_iban
-from tests.integration.web.conftest import ORIGIN, Site, _site  # pyright: ignore[reportPrivateUsage]
-from tests.integration.web_api.conftest import fake_build, log_in, next_client
+from tests.integration.web_api.conftest import app_client, fake_build, log_in
 
 PLACES = Module(
     "example_places",
@@ -75,13 +75,13 @@ def site(tmp_path: Path, network: Network, monkeypatch: pytest.MonkeyPatch) -> I
     )
     claimed.instance.close()
     instance = Instance(claimed.state, claimed.clock, claimed.instance.options)
-    made = _site(instance, claimed.clock, claimed.recovery_key)
+    made = make_site(instance, claimed.clock, claimed.recovery_key)
     yield made
     instance.close()
 
 
 def client(site: Site, tmp_path: Path) -> TestClient:
-    return log_in(site, next_client(site, fake_build(tmp_path / "next")))
+    return log_in(site, app_client(site, fake_build(tmp_path / "built")))
 
 
 @pytest.fixture
@@ -209,7 +209,7 @@ def learned_rule(site: Site, area: int, text: str) -> int:
     return found.action_id
 
 
-@pytest.mark.spec("CFG-010.a")
+@pytest.mark.spec("CFG-010.a", "MEM-013.a")
 def test_where_it_comes_from(site: Site, app: TestClient) -> None:
     area = household(site)
     told = site.instance.scopes.add_fact("alex", area, "The bins go out on Tuesday")
@@ -229,6 +229,32 @@ def test_where_it_comes_from(site: Site, app: TestClient) -> None:
     }  # fmt: skip
     [rule] = know["rules"]
     assert (rule["source"]["kind"], rule["source"]["ref"]) == ("learned", str(action))
+
+
+@pytest.mark.spec("MEM-013.d")
+def test_all_areas_name_their_areas(site: Site, app: TestClient) -> None:
+    home = household(site)
+    garden = site.instance.scopes.add_scope("alex", "Garden").id
+    site.instance.scopes.add_fact("alex", home, "Bin day is Tuesday")
+    site.instance.scopes.add_fact("alex", garden, "Plot 12 is ours")
+    site.instance.choose_area("alex", None)
+    rows = {(x["text"], x["area"]) for x in app.get("/api/office/know").json()["facts"]}
+    assert rows == {("Bin day is Tuesday", home), ("Plot 12 is ours", garden)}
+    alone = app.get(f"/api/office/know?area={home}").json()["facts"]
+    assert [x["text"] for x in alone] == ["Bin day is Tuesday"]
+
+
+@pytest.mark.spec("MEM-013.e")
+def test_facts_grouped_by_subject(site: Site, app: TestClient) -> None:
+    home = household(site)
+    site.instance.scopes.add_fact("alex", home, "Bin day is Tuesday")
+    car = site.instance.subjects.create("user:alex", home, "Family car", "car")
+    assert car
+    site.instance.subjects.add_fact("alex", car, "Winter tyres in the shed")
+    know = app.get(f"/api/office/know?area={home}").json()
+    assert [x["text"] for x in know["facts"]] == ["Bin day is Tuesday"]
+    (subject,) = know["subjects"]
+    assert (subject["name"], subject["facts"]) == ("Family car", ["Winter tyres in the shed"])
 
 
 @pytest.mark.spec("CFG-010.b")
@@ -282,7 +308,7 @@ def test_a_mailbox_that_needs_you(site: Site, app: TestClient) -> None:
     assert (rows["alex@example.com"]["state"], rows["alex@example.com"]["action"]) == ("fine", None)
 
 
-@pytest.mark.spec("CFG-011.c")
+@pytest.mark.spec("CFG-011.c", "STO-004.b")
 def test_papers_and_backups(site: Site, app: TestClient) -> None:
     site.instance.set_cloud(CloudSettings("google_drive", "alex@example.com"))
     site.instance.cloud.credentials_file.parent.mkdir(parents=True, exist_ok=True)
@@ -296,6 +322,15 @@ def test_papers_and_backups(site: Site, app: TestClient) -> None:
     assert storage["backup_at"].startswith("2026-12-09T03:00")
     assert (storage["state"], storage["action"]) == ("fine", "make_backup")
     assert post(app, "/api/office/connections/backup").status_code == 200
+
+
+@pytest.mark.spec("STO-018.a", "STO-004.b")
+def test_kept_on_this_computer_only(app: TestClient) -> None:
+    storage = app.get("/api/office/connections").json()["storage"]
+    assert storage == {
+        "where": "this_computer", "cloud": None, "backup_at": None, "state": "needs_you",
+        "action": None,
+    }  # fmt: skip
 
 
 @pytest.mark.spec("CFG-011.d")
@@ -352,7 +387,7 @@ def test_what_was_sent_without_the_text(site: Site, app: TestClient) -> None:
 
 
 # ── CFG-013 This computer ────────────────────────────────────────────────────────
-@pytest.mark.spec("CFG-013.a")
+@pytest.mark.spec("CFG-013.a", "REL-019.d")
 def test_check_now(site: Site, app: TestClient, network: Network) -> None:
     site.instance.release_check.set_enabled("alex", True)
     before = len(network.requests)
@@ -362,6 +397,9 @@ def test_check_now(site: Site, app: TestClient, network: Network) -> None:
     version = checked.json()
     assert (version["running"], version["newer"], version["failed"]) == ("0.9.2", None, False)
     assert version["checked_at"] is not None
+    latest = site.instance.histories()["release-check"].latest
+    assert latest is not None and latest.status is JobStatus.SUCCEEDED
+    assert latest.started_by == "user:alex"
 
 
 @pytest.mark.spec("CFG-013.b")
@@ -390,6 +428,110 @@ def test_health_in_sentences(site: Site, tmp_path: Path) -> None:
     assert {h["state"] for h in health[1:]} == {"fine"}
 
 
+@pytest.mark.spec("REL-001.a")
+def test_this_computer_shows_the_version(app: TestClient) -> None:
+    assert app.get("/api/office/computer").json()["version"]["running"] == "0.9.2"
+
+
+@pytest.mark.spec("REL-022.a", "REL-022.b")
+def test_the_newer_version_is_named(site: Site, app: TestClient, network: Network) -> None:
+    network.serve(releases_json("1.2.0"))
+    site.instance.release_check.set_enabled("alex", True)
+    assert post(app, "/api/office/computer/check").json()["newer"] == "1.2.0"
+    assert app.get("/api/office/computer").json()["version"]["newer"] == "1.2.0"
+    assert put(app, "/api/settings/updates.release_check", {"value": False}).status_code == 200
+    assert app.get("/api/office/computer").json()["version"]["newer"] is None
+
+
+@pytest.mark.spec("HLT-012.a")
+def test_every_check_in_this_computer(site: Site, tmp_path: Path) -> None:
+    results = (
+        CheckResult("storage", Status.OK, "stored in /state"),
+        CheckResult("jobs", Status.WARN, "latest run failed: inbox-sweep", "see the changes"),
+        CheckResult("disk-space", Status.FAIL, "/state: 1.0 GiB free (1%)", "free space"),
+    )
+    site.health = lambda: HealthReport(results, site.clock())
+    health = client(site, tmp_path).get("/api/office/computer").json()["health"]
+    assert [(h["check"], h["state"], h["summary"], h["hint"]) for h in health] == [
+        ("disk-space", "needs_you", "/state: 1.0 GiB free (1%)", "free space"),
+        ("jobs", "needs_you", "latest run failed: inbox-sweep", "see the changes"),
+        ("storage", "fine", "stored in /state", ""),
+    ]
+
+
+def problems(app: TestClient) -> dict[str, str | None]:
+    cards = app.get("/api/today").json()["cards"]
+    return {c["id"]: c["fix"] for c in cards if c["problem"]}
+
+
+@pytest.mark.spec("HLT-012.b")
+def test_a_failing_check_on_today(site: Site, tmp_path: Path) -> None:
+    failing = [Status.FAIL]
+
+    def report() -> HealthReport:
+        disk = CheckResult("disk-space", failing[0], "/state: 1.0 GiB free (1%)")
+        return HealthReport((CheckResult("storage", Status.OK, ""), disk), site.clock())
+
+    site.health = report
+    assert problems(client(site, tmp_path)) == {"problem:check:disk-space": "computer"}
+    failing[0] = Status.OK
+    assert problems(client(site, tmp_path)) == {}
+
+
+@pytest.mark.spec("HLT-012.c")
+def test_no_health_before_login(site: Site, tmp_path: Path) -> None:
+    site.health = lambda: HealthReport((CheckResult("disk", Status.FAIL, "full"),), site.clock())
+    anonymous = app_client(site, fake_build(tmp_path / "built"))
+    for path in ("/api/office/computer", "/api/today"):
+        answer = anonymous.get(path)
+        assert (
+            answer.status_code == 401 and "full" not in answer.text and "health" not in answer.text
+        )
+
+
+def record(site: Site, job: str, status: JobStatus, message: str = "") -> None:
+    at = site.clock()
+    with site.instance.store.session() as session:
+        run = session.start_job_run(job, f"job:{job}", site.instance.instance_id, None, at)
+        session.finish_job_run(run, status, message, at)
+
+
+def connect_cloud(site: Site) -> None:
+    """Cloud storage counts as connected: its settings and sealed credentials are there."""
+    instance = site.instance
+    instance.set_cloud(CloudSettings("google_drive", "alex@example.com"))
+    instance.cloud.credentials_file.parent.mkdir(parents=True, exist_ok=True)
+    instance.cloud.credentials_file.write_bytes(b"synthetic")
+
+
+@pytest.mark.spec("JOB-004.b")
+def test_each_warning_opens_its_fix(site: Site, app: TestClient) -> None:
+    connect_cloud(site)
+    record(site, "sync", JobStatus.FAILED, "Google Drive answered 503")
+    record(site, "llm.evals", JobStatus.FAILED, "no model answered")
+    found = problems(app)
+    assert found["problem:job:sync"] == "connections"
+    assert found["problem:job:llm.evals"] == "connections"
+
+
+@pytest.mark.spec("HLT-013.b")
+def test_no_second_card_for_a_failure_already_shown(site: Site, tmp_path: Path) -> None:
+    from autodo.core import health as rules
+
+    app = client(site, tmp_path)
+    connect_cloud(site)
+    record(site, "sync", JobStatus.FAILED, "Google Drive answered 503")
+
+    def report() -> HealthReport:
+        cloud = rules.cloud_storage(True, site.instance.histories(), site.clock())
+        assert cloud.status is Status.FAIL
+        return HealthReport((cloud,), site.clock())
+
+    site.health = report
+    assert list(problems(client(site, tmp_path))) == ["problem:job:sync"]
+    assert app
+
+
 def test_logins_and_changes(site: Site, app: TestClient) -> None:
     made = post(app, "/api/office/computer/logins", {
         "name": "robin", "password": "correct horse battery", "password2": "correct horse battery",
@@ -403,26 +545,6 @@ def test_logins_and_changes(site: Site, app: TestClient) -> None:
     )
     summaries = [c["summary"] for c in app.get("/api/office/computer/changes").json()["changes"]]
     assert "alex removed user robin" in summaries
-
-
-# ── CFG-014 nothing is lost ──────────────────────────────────────────────────────
-@pytest.mark.spec("CFG-014.a")
-def test_every_old_page_has_a_place(app: TestClient) -> None:
-    from tests.contract.web_api.test_contracts import contracts, mounted
-    from tests.fixtures.office import OLD_PAGES, SECTIONS
-
-    declared = {e.name for endpoints in contracts().values() for e in endpoints}
-    served = mounted(app)
-    ours = {e.name: (e.method, e.path) for e in ENDPOINTS}
-    for page in OLD_PAGES:
-        assert page.section in SECTIONS, page
-        assert page.abilities, page
-        for ability, endpoint in page.abilities:
-            assert endpoint in declared, (page.path, ability, endpoint)
-            if endpoint in ours and not endpoint.startswith(
-                ("office.may", "office.trust", "office.level")
-            ):
-                assert ours[endpoint] in served, (page.path, ability, endpoint)
 
 
 # ── CFG-015 secrets stay out ─────────────────────────────────────────────────────

@@ -1,23 +1,21 @@
-"""``/healthz`` and ``/tls`` of a container instance (spec CTR-004.c, CTR-007)."""
+"""``/healthz`` and the CA downloads of a container instance (CTR-004.c, CTR-007).
 
-from fastapi import FastAPI, Request
+The ``/tls`` page itself is a screen of the app; its fingerprint comes from ``GET /api/tls``.
+"""
+
+from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response
 
 from autodo.adapters.tls import ca_der
-from autodo.adapters.web.app import RuntimeWeb, Web
+from autodo.adapters.web.app import RuntimeWeb
 
 
-def routes(app: FastAPI, web: Web, runtime: RuntimeWeb) -> None:
+def routes(app: FastAPI, runtime: RuntimeWeb) -> None:
     @app.get("/healthz")
     def healthz() -> Response:  # pyright: ignore[reportUnusedFunction]
         if runtime.alive():
             return JSONResponse({"status": "ok"})
         return JSONResponse({"status": "unhealthy"}, status_code=503)
-
-    @app.get("/tls")
-    def tls_page(request: Request) -> Response:  # pyright: ignore[reportUnusedFunction]
-        who = web.maybe_viewer(request) if web.instance.claimed() else None
-        return web.render(request, "tls.html", viewer=who, fingerprint=runtime.fingerprint)
 
     @app.get("/tls/autodo-ca.pem")
     def ca_pem() -> Response:  # pyright: ignore[reportUnusedFunction]

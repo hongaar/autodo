@@ -187,7 +187,7 @@ export const mock: Mocks<Endpoints> = {
   },
   "firstrun.login": ({ body }) => {
     if (body.password !== "synthetic-password") throw new ApiError(401, "wrong_login");
-    return { to: body.next || "/next/" };
+    return { to: body.next || "/" };
   },
   "firstrun.recover": () => ok,
   "firstrun.setup": () => ({
@@ -238,9 +238,9 @@ export const mock: Mocks<Endpoints> = {
   },
   "firstrun.setup_confirm": ({ body }) => {
     if (body.last_group.toUpperCase() !== "H6YB") throw new ApiError(422, "invalid", { last_group: "wrong" });
-    return { to: "/next/firstrun" };
+    return { to: "/firstrun" };
   },
   "firstrun.setup_cloud": () => ok,
   "firstrun.setup_vault": () => ok,
-  "firstrun.setup_unlock": () => ({ to: "/next/" }),
+  "firstrun.setup_unlock": () => ({ to: "/" }),
 };

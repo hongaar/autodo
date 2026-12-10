@@ -1,6 +1,5 @@
 {
   "app.name": "autodo",
-
   "place.today": "Vandaag",
   "place.mail": "Mail",
   "place.papers": "Papieren",
@@ -10,28 +9,23 @@
   "find.placeholder.papers": "Zoek in papieren, of vraag",
   "find.placeholder.money": "Zoek in geld, of vraag",
   "nav.label": "Plekken",
-
   "area.all": "Alle gebieden",
   "area.switch": "Gebied",
   "area.none": "Geen gebied",
-
   "menu.open": "Jouw menu",
   "menu.back_office": "Backoffice",
   "menu.log_out": "Uitloggen",
-
   "weather.clear": "Helder.",
   "weather.mostly_clear": "Overwegend helder.",
   "weather.cloudy": "Het trekt dicht.",
   "weather.rain": "Regen vandaag.",
   "weather.fog": "Mistig.",
-
   "section.needs_you": "Heeft jou nodig",
   "section.outlook": "De vooruitzichten",
   "section.put_away": "Opgeborgen",
   "section.where_to_do_it": "Waar je het doet",
   "section.where_from": "Waar dit vandaan komt",
   "section.what_i_read": "Wat ik erin lees",
-
   "action.tomorrow": "Morgen",
   "action.next_week": "Volgende week",
   "action.how": "Hoe",
@@ -54,7 +48,6 @@
   "list.and": "en",
   "more.one": "en nog {count}",
   "more.other": "en nog {count}",
-
   "stamp.done": "Gedaan",
   "stamp.paid": "Betaald",
   "stamp.filed": "Opgeborgen",
@@ -69,12 +62,10 @@
   "stamp.remembered": "Onthouden",
   "stamp.up_to_date": "Bijgewerkt",
   "stamp.made": "Gemaakt",
-
   "later.tomorrow": "Morgen terug: {title}.",
   "later.next_week": "Volgende week terug: {title}.",
   "undo.nothing": "Er is niets om terug te zetten.",
   "undo.cannot": "Dit kan niet ongedaan worden, dus ik vraag het altijd eerst.",
-
   "trust.question": "Hoeveel ik zelf doe",
   "trust.ask": "Ik vraag het altijd eerst",
   "trust.sure": "Ik doe het als ik het zeker weet",
@@ -90,18 +81,24 @@
   "level.by_hand": "Met de hand",
   "level.reset": "Volg de instelling bovenaan",
   "money.never": "Ik betaal nooit en verplaats nooit geld. Dat doe je in je eigen bank-app.",
-
   "quirk.last_card": "Dat was de laatste. Ga naar buiten.",
   "quirk.nothing_found": "Niets met die naam. Ik heb overal gekeken waar het mag.",
   "quirk.nothing_needs_you": "Niets heeft je nodig. Geniet van de rust.",
-
   "error.unreachable": "Ik kan deze computer nu niet bereiken. Controleer of hij aanstaat en probeer het opnieuw.",
   "error.failed": "Dat ging bij mij mis, en er is niets veranderd. Probeer het opnieuw.",
   "error.not_found": "Ik kan dat niet meer vinden. Misschien is het opgeborgen.",
   "error.logged_out": "Je bent uitgelogd. Log opnieuw in om verder te gaan.",
   "error.not_allowed": "Met jouw login kun je dit niet openen.",
   "error.invalid": "Ik heb {kept} gehouden, omdat {reason}.",
-
   "theme.night_shift": "Nachtdienst",
-  "loading": "Even geduld."
+  "loading": "Even geduld.",
+  "fact.from": "Van",
+  "fact.due": "Vervalt",
+  "fact.date": "Datum",
+  "fact.amount": "Bedrag",
+  "fact.folder": "Map",
+  "fact.says": "Omschrijving",
+  "fact.matched_to": "Gekoppeld aan",
+  "fact.paper": "Papier",
+  "fact.none_yet": "Nog geen"
 }

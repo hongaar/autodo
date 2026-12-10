@@ -1,4 +1,4 @@
-import type { Mocks } from "../../app/mocks";
+import { fact, type Mocks } from "../../app/mocks";
 import { type WorldCard, world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
 import type { Card, Endpoints, Today } from "./contract";
@@ -102,7 +102,7 @@ export const mock: Mocks<Endpoints> = {
     return {
       card: card(c),
       body: c.body,
-      facts: c.facts.map(([key, value]) => ({ key, value })),
+      facts: c.facts.map(([key, value]) => fact(key, value)),
       steps: c.steps,
       go: c.go ? { url: c.go, label: null } : null,
       copy_values: c.copy.filter(([key]) => key !== "Draft").map(([key, value]) => ({ key, value })),

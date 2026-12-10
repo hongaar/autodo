@@ -33,17 +33,21 @@ An action SHALL be in one of the states `proposed`, `approved`, `applied`, `fail
 - **WHEN** it is applied
 - **THEN** the action SHALL be `failed` with the error, and neither record SHALL exist
 
-### Requirement: ACT-003 Proposal queue
-A proposals page SHALL list the `proposed` actions, newest first, with scope, tool, inputs and reason, filtered by one area or showing all areas (naming the areas included). A user SHALL be able to approve a proposal, edit its inputs (checked against the schema) and approve it, or reject it with an optional note. A tool that reports a proposal no longer applies SHALL make it `stale`, offering only rejection. Every decision SHALL be audited.
+### Requirement: ACT-003 Deciding on a proposal
+A `proposed` action SHALL be approvable, approvable with edited inputs (checked against the schema), or
+rejectable with an optional note. A tool that reports a proposal no longer applies SHALL make it `stale`, after
+which it can only be rejected. Every decision SHALL be audited. Today is where a person decides (ACT-008).
 
 #### Scenario: ACT-003.a Approving applies
 - **GIVEN** a proposal of `example.tag` in `Household`
 - **WHEN** `alex` approves it
-- **THEN** the tool SHALL run, the action SHALL be `applied` with the decision attributed to `user:alex`, and it SHALL leave the queue
+- **THEN** the tool SHALL run, the action SHALL be `applied` with the decision attributed to `user:alex`, and it
+  SHALL no longer be `proposed`
 
 #### Scenario: ACT-003.b Editing before approving
 - **WHEN** `alex` changes the tag in a proposal's inputs and approves it
-- **THEN** the tool SHALL run with the edited inputs, and the action SHALL keep both the proposed and the applied inputs, marked `edited`
+- **THEN** the tool SHALL run with the edited inputs, and the action SHALL keep both the proposed and the applied
+  inputs, marked `edited`
 
 #### Scenario: ACT-003.c Rejecting
 - **WHEN** `alex` rejects a proposal with the note `not this one`
@@ -52,18 +56,10 @@ A proposals page SHALL list the `proposed` actions, newest first, with scope, to
 #### Scenario: ACT-003.d A proposal that no longer applies
 - **GIVEN** a proposal whose test tool reports that its target was removed
 - **WHEN** `alex` approves it
-- **THEN** the action SHALL become `stale`, the tool SHALL NOT run, and the page SHALL offer only rejection
-
-### Requirement: ACT-004 Why?
-Each action SHALL have a page that shows its reason, inputs, state and history, the items used as context with links to them, and for each workload call the workload, the model, its class and the outcome from the scoreboard data (MSC-001).
-
-#### Scenario: ACT-004.a Why an action was taken
-- **GIVEN** the action from ACT-001.a
-- **WHEN** a user opens its page
-- **THEN** it SHALL show the reason, the inputs, a link to the context item, and the workload and model of the call
+- **THEN** the action SHALL become `stale`, the tool SHALL NOT run, and only a rejection SHALL be accepted
 
 ### Requirement: ACT-005 Undo
-An `applied` action of an `internal` or `external_reversible` tool SHALL offer Undo on its page, on the action log and, for `act_with_undo`, on the briefing. Undo SHALL run the tool's inverse with the action's result, set the state to `undone` and record who undid it. An `external_irreversible` action SHALL NOT offer Undo. When the inverse fails, the action SHALL stay `applied` and show the error.
+An `applied` action of an `internal` or `external_reversible` tool SHALL offer Undo: `Put it back` on the receipt (ACT-011) and in What I did (CFG-008). Undo SHALL run the tool's inverse with the action's result, set the state to `undone` and record who undid it. An `external_irreversible` action SHALL NOT offer Undo. When the inverse fails, the action SHALL stay `applied`.
 
 #### Scenario: ACT-005.a Undo runs the inverse
 - **GIVEN** an applied `example.tag` action that tagged an item
@@ -72,21 +68,13 @@ An `applied` action of an `internal` or `external_reversible` tool SHALL offer U
 
 #### Scenario: ACT-005.b Nothing to undo for irreversible actions
 - **GIVEN** an applied action of an `external_irreversible` test tool
-- **WHEN** a user opens its page
-- **THEN** no Undo SHALL be offered, and an undo request for it SHALL be refused
+- **WHEN** a user opens What I did
+- **THEN** its line SHALL offer no `Put it back`, and an undo request for it SHALL be refused
 
 #### Scenario: ACT-005.c A failing inverse
 - **GIVEN** an applied action whose test tool's inverse raises an error
 - **WHEN** a user undoes it
-- **THEN** the action SHALL stay `applied` and show the error
-
-### Requirement: ACT-006 Action log page
-An action log page SHALL list actions newest first, 50 per page, filtered by one area or all areas (naming the included areas), tool and state.
-
-#### Scenario: ACT-006.a Filtering
-- **GIVEN** applied, proposed and undone actions in `Household` and `Example BV`
-- **WHEN** a user filters on `Household` and state `undone`
-- **THEN** only the undone actions of `Household` SHALL be listed
+- **THEN** the action SHALL stay `applied` and the undo SHALL be refused
 
 ### Requirement: ACT-007 Outcomes feed learning
 When a user approves, edits, rejects or undoes an action of the assistant, an episode SHALL be recorded in the action's scope (MEM-003) with the outcome `approved`, `corrected`, `rejected` or `undone`, naming the action. When the action came from a workload call, the same outcome SHALL be recorded as feedback against the model that produced it (MSC-006).
@@ -97,12 +85,12 @@ When a user approves, edits, rejects or undoes an action of the assistant, an ep
 - **THEN** `Household` SHALL get an episode `undone` naming the action, and the scoreboard SHALL count one disagreement for that model and workload
 
 ### Requirement: ACT-008 Proposals are questions on Today
-Every `proposed` action SHALL be a card on Today (BRF-008), in its scope's area, with the tool's name code and the action's reason. For a reversible tool the card SHALL be a `question` whose answers approve or reject it (ACT-003). For an `external_irreversible` tool it SHALL be a `do` card that opens the action's details, where approving says it cannot be undone. A `stale` action SHALL leave Today. There SHALL be no other place in the new frontend to review proposals.
+Every `proposed` action SHALL be a card on Today (BRF-008), in its scope's area, with the tool's name code and the action's reason. For a reversible tool the card SHALL be a `question` whose answers approve or reject it (ACT-003). For an `external_irreversible` tool it SHALL be a `do` card that opens the action's details, where approving says it cannot be undone. A `stale` action SHALL leave Today. There SHALL be no other place in the app to decide on proposals.
 
 #### Scenario: ACT-008.a A reversible proposal is answered on the card
 - **GIVEN** a proposed `example.rename` action in `Household` with the reason `the scan has no name`
 - **WHEN** `alex` presses its yes answer on Today
-- **THEN** the action SHALL be applied with the decision attributed to `user:alex`, exactly as approved on the proposals page, and the card SHALL leave Today
+- **THEN** the action SHALL be applied with the decision attributed to `user:alex`, exactly as an approval of ACT-003.a, and the card SHALL leave Today
 
 #### Scenario: ACT-008.b An irreversible proposal opens first
 - **GIVEN** a proposed action of an `external_irreversible` test tool
@@ -167,7 +155,7 @@ A line that was put back SHALL offer to undo that, which SHALL apply its actions
 - **THEN** the paper SHALL be under `Energy` again, through a new applied action by `user:alex` that names the first, and the line SHALL no longer be marked put back
 
 ### Requirement: ACT-013 The receipt screen
-The receipt SHALL be a screen of the new frontend opened from Put away on Today, with a way back to Today. It SHALL show tabs All, Mail, Papers and Money with their counts, the lines by day as cards with the area's edge in All areas, "Show them" on a grouped line, and Put it back, after which the line is struck through and stamped, with an undo.
+The receipt SHALL be a screen of the app opened from Put away on Today, with a way back to Today. It SHALL show tabs All, Mail, Papers and Money with their counts, the lines by day as cards with the area's edge in All areas, "Show them" on a grouped line, and Put it back, after which the line is struck through and stamped, with an undo.
 
 #### Scenario: ACT-013.a Put back from the receipt
 - **GIVEN** the synthetic world with a line for a filed paper

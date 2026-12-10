@@ -61,7 +61,6 @@ def default_gates(root: Path) -> list[Gate]:
         ("format", [py, "-m", "ruff", "format", "--check"]),
         ("types", [py, "-m", "pyright"]),
         ("import-contract", ["lint-imports"]),
-        ("ui-assets", [py, "-m", "tools.ui_build", "--check"]),
         ("frontend", FRONTEND),
         ("contract", [py, "-m", "tools.contract", "--check"]),
         ("tests", [py, "-m", "pytest", "-q", *PARALLEL, f"--junitxml={RESULTS}"]),

@@ -24,9 +24,13 @@ export interface Correction {
 
 /** One line of a small table: what autodo read or knows. */
 export interface Fact {
+  /** The key as autodo wrote it; ``word`` names it in the page's language when it is fixed. */
   key: string;
-  /** A value as autodo wrote it (an amount, a date, a name), already formatted. */
+  /** A value as autodo wrote it (an amount, a name), already formatted; empty for none. */
   value: string;
+  word: "from" | "due" | "date" | "amount" | "folder" | "says" | "matched_to" | "paper" | null;
+  /** A date value, for the frontend to write in the page's language. */
+  day: string | null;
 }
 
 export interface FolderParent {
