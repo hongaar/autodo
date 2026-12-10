@@ -8,8 +8,8 @@ from collections.abc import Callable
 import pytest
 from playwright.sync_api import Browser, Page, ViewportSize, expect
 
-from tests.e2e.test_firstrun_browser import fresh  # noqa: F401 - fixture
 from tests.e2e.test_app import PHONE, WIDE, App, app, log_in, new_context, serious  # noqa: F401
+from tests.e2e.test_firstrun_browser import fresh  # noqa: F401 - fixture
 from tests.fixtures.site import Site
 
 VIEWS: dict[str, ViewportSize] = {"phone": PHONE, "wide": WIDE}  # type: ignore[dict-item]

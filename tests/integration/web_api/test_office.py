@@ -26,10 +26,10 @@ from autodo.ports.jobs import JobStatus
 from autodo.ports.llm import Attempt, ModelClass
 from tests.fixtures.instance import Clock, claim
 from tests.fixtures.releases import Network, feed, releases_json
+from tests.fixtures.site import ORIGIN, Site, make_site
 from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
 from tests.fixtures.synthetic.camt import Statement, camt053, fake_iban
-from tests.fixtures.site import ORIGIN, Site, make_site
-from tests.integration.web_api.conftest import fake_build, log_in, app_client
+from tests.integration.web_api.conftest import app_client, fake_build, log_in
 
 PLACES = Module(
     "example_places",

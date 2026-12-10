@@ -101,9 +101,7 @@ def serve(port: int) -> None:
         files = site.tls.files
         app = create_web_app(context)
         server = build_server(app, "127.0.0.1", port, files.server_cert, files.server_key)
-        print(
-            f"the new app: https://127.0.0.1:{port}/  (log in as alex / {PASSWORD}; synthetic)"
-        )
+        print(f"the new app: https://127.0.0.1:{port}/  (log in as alex / {PASSWORD}; synthetic)")
         try:
             server.run()
         finally:

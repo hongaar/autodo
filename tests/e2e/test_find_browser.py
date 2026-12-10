@@ -5,7 +5,6 @@ Needs the built frontend: `npm run build` in frontend/ (the gate builds it)."""
 
 from __future__ import annotations
 
-import dataclasses
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any

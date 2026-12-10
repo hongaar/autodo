@@ -3,7 +3,6 @@ and the frontend's generated types follow it. Synthetic world only."""
 
 from __future__ import annotations
 
-import dataclasses
 import importlib
 import re
 import warnings
@@ -44,7 +43,9 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     app = create_web_app(site.context())
     test = TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 50000), follow_redirects=False)
     login = {"user": load(ROOT)["user"]["login"], "password": PASSWORD, "next": ""}
-    assert test.post("/api/firstrun/login", json=login, headers={"Origin": ORIGIN}).status_code == 200
+    assert (
+        test.post("/api/firstrun/login", json=login, headers={"Origin": ORIGIN}).status_code == 200
+    )
     yield test
     claimed.instance.close()
 

@@ -13,7 +13,7 @@ from autodo.core.settings import KEY
 from autodo.settings import registered
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.site import ORIGIN, Site
-from tests.integration.web_api.conftest import log_in, app_client
+from tests.integration.web_api.conftest import app_client, log_in
 
 H = {"Origin": ORIGIN}
 

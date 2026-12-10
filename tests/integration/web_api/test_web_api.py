@@ -14,7 +14,7 @@ from tests.fixtures.areas import area
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.sharing import Pair, pair
 from tests.fixtures.site import ORIGIN, Site, make_site
-from tests.integration.web_api.conftest import fake_build, log_in, app_client
+from tests.integration.web_api.conftest import app_client, fake_build, log_in
 
 
 def areas(site: Site) -> dict[str, int]:

@@ -15,9 +15,9 @@ from fastapi.testclient import TestClient
 
 from autodo.ports.todos import TodoState
 from tests.fixtures.followups import invoice_pdf
-from tests.fixtures.triage import Triaged, triaged
 from tests.fixtures.site import ORIGIN, make_site
-from tests.integration.web_api.conftest import fake_build, log_in, app_client
+from tests.fixtures.triage import Triaged, triaged
+from tests.integration.web_api.conftest import app_client, fake_build, log_in
 
 LETTER = "Weekly letter, group 5"
 GIST = "The museum trip is on 17 December, and Friday is a short day."

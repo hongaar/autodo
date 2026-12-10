@@ -3,7 +3,6 @@ LED-016 to LED-021). Synthetic only: IBANs are made at runtime with the bank cod
 
 from __future__ import annotations
 
-import dataclasses
 import warnings
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -21,9 +20,9 @@ from autodo.core.vat import Length, period_of
 from autodo.money import MoneyView, due_day
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.reconcile import Rec
+from tests.fixtures.site import ORIGIN, make_site
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
 from tests.fixtures.vat import Vat, line, vat_instance
-from tests.fixtures.site import ORIGIN, make_site
 from tools.world import load, seeded
 
 ROOT = Path(__file__).resolve().parents[2]

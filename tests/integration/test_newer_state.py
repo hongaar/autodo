@@ -15,9 +15,9 @@ import pytest
 from autodo.adapters.sqlite.store import connect
 from autodo.adapters.state import INSTANCE_FILE
 from autodo.runtime import EXIT_NEWER_STATE
+from tests.fixtures import site as sites
 from tests.fixtures.container import FakeContainer, fake_container
 from tests.fixtures.instance import PASSWORD, claim
-from tests.fixtures import site as sites
 from tests.fixtures.site import Site
 
 site = sites.site

@@ -22,8 +22,8 @@ from autodo.core.assistant.links import CONFIRMED
 from autodo.core.reconciliation import PAYS
 from autodo.ports.scopes import Outcome
 from tests.fixtures.inbox import Inboxed, inboxed
-from tests.fixtures.synthetic.pdf import pdf
 from tests.fixtures.site import ORIGIN, make_site
+from tests.fixtures.synthetic.pdf import pdf
 
 PDF = "application/pdf"
 

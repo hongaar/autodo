@@ -19,8 +19,8 @@ from tests.fixtures.instance import PASSWORD, Clock, new_instance
 from tests.fixtures.mail import PASS, USER, tls
 from tests.fixtures.releases import Network, feed, releases_json
 from tests.fixtures.sharing import Pair, drivers, pair
-from tests.fixtures.triage import Triaged, triaged
 from tests.fixtures.site import ORIGIN, Site, make_site
+from tests.fixtures.triage import Triaged, triaged
 from tests.integration.web_api.conftest import app_client
 
 HEADERS = {"Origin": ORIGIN}
