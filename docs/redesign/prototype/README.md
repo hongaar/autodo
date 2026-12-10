@@ -33,3 +33,6 @@ Render it with the canvas's own runtime, not a stand-in: a stand-in hid a bug wh
 
 A board the owner saved from the canvas comes back with normalised markup (`&amp;`, `</path>`). Publishing a
 regenerated copy over it is refused; make the change on the live copy instead.
+
+The site boards (section 11 of `../screens.md`) come from `site.py` and `site.js`: `python3 site.py <out dir>`
+writes `SiteHome`, `SiteHomePhone` and `SiteInstall`. It reads the shared head from `gen.py`.
