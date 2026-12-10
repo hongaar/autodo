@@ -56,10 +56,10 @@ def new_context(browser: Browser, **options: object) -> BrowserContext:
 def log_in(context: BrowserContext, url: str, at: str = "/next/") -> Page:
     page = context.new_page()
     page.goto(f"{url}{at}")
-    page.get_by_label("User name").fill("alex")
+    page.get_by_label("Login name").fill("alex")
     page.get_by_label("Password").fill(PASSWORD)
     page.get_by_role("button", name="Log in").click()
-    page.wait_for_url(f"**{at}")
+    page.wait_for_url(lambda found: urlparse(found).path == at)
     expect(page.get_by_role("main").first).to_be_visible()
     return page
 

@@ -1,0 +1,40 @@
+"""The three folders of the Mail screen, computed and never stored (MTR-021; redesign-mail D2)."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from autodo.core.mail.triage import DOCUMENT, FYI, NOISE
+
+Folder = Literal["needs_you", "for_reading", "put_away"]
+NEEDS_YOU: Folder = "needs_you"
+FOR_READING: Folder = "for_reading"
+PUT_AWAY: Folder = "put_away"
+NOISE_DAYS = 7
+"""Noise is only counted, over this many days (redesign-mail D4)."""
+REVIEW_CARD = "Which kind of mail is this?"
+"""The card of a mail that needs review (MTR-004, BRF-008)."""
+
+
+def folder(
+    category: str | None,
+    *,
+    triaged: bool,
+    review: bool,
+    open_todo: bool,
+    put_away: bool,
+) -> Folder | None:
+    """The folder of a placed mail; ``None`` for noise, which is only counted.
+
+    A card on Today (an open todo that follows it up, or a review) puts it in Needs you. Mail to
+    read (fyi, a document, waiting for triage, needing review) is For reading until the user puts
+    it away. The rest is Put away.
+    """
+    if category == NOISE:
+        return None
+    if open_todo or (review and category is None):
+        return NEEDS_YOU
+    readable = category in (FYI, DOCUMENT) or not triaged or review
+    if readable and not put_away:
+        return FOR_READING
+    return PUT_AWAY

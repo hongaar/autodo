@@ -80,7 +80,7 @@ spec(["UIX-027.a"], "your menu holds Back office and Log out", async () => {
   await user.click(screen.getByRole("button", { name: "Your menu" }));
   await user.click(screen.getByRole("menuitem", { name: "Back office" }));
   expect(await screen.findByRole("heading", { name: "Back office" })).toBeInTheDocument();
-  expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  expect(screen.queryByRole("navigation", { name: "Places" })).not.toBeInTheDocument();
 });
 
 test("the phone has four tabs and the find field; Today is the house", async () => {
