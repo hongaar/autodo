@@ -126,37 +126,43 @@ function Body({ section, changed }: { section: Section; changed: () => void }): 
 }
 
 /**
- * The Back office (CFG-007): plain, apart from the daily app. On a phone the home is the list of sections and
- * a section is a page of its own; on a wide screen the sections are a menu on the left.
+ * The Back office's frame (CFG-007): plain, apart from the daily app. On a phone the home is the list of
+ * sections and a section is a page of its own; on a wide screen the sections are a menu on the left.
  */
-export function Office() {
+export function OfficeFrame({
+  current,
+  round = 0,
+  children,
+}: {
+  current: Section | undefined;
+  round?: number;
+  children?: ReactNode;
+}) {
   const t = useT();
   const f = useFormat();
   const wide = useWide();
-  const params = useParams();
-  const section = SECTIONS.find((s) => s === params.section && s !== "settings");
-  const [round, setRound] = useState(0);
-  const changed = useCallback(() => setRound((n) => n + 1), []);
   const home = useAnswer(() => api.call("office.home"), [round]);
   const may = useAnswer(() => api.call("office.may"), [round]);
   const settings = useAnswer(() => settingsApi.call("settings.list"), [round]);
   const differ = settings.data?.settings.filter((s) => s.value !== s.default).length;
   const lines = stateLines(t, f, home.data, may.data ? mayState(t, may.data) : undefined, differ);
-  const shown: Section | undefined = section ?? (wide ? "did" : undefined);
   return (
     <div className={styles.office} data-office data-plain>
       <header className={styles.top}>
-        <h1 className={styles.title}>{t("office.title")}</h1>
+        <h1 className={styles.title}>
+          <span aria-hidden="true">{t("app.name")} · </span>
+          {t("office.title")}
+        </h1>
         <Link to="/" className={styles.back}>
           {t("office.back_today")}
         </Link>
       </header>
       {wide ? (
         <div className={styles.wide}>
-          <Menu current={shown} lines={lines} wide />
-          <main className={styles.section}>{shown && <Body section={shown} changed={changed} />}</main>
+          <Menu current={current} lines={lines} wide />
+          <main className={styles.section}>{children}</main>
         </div>
-      ) : shown ? (
+      ) : current ? (
         <main className={styles.section}>
           <p>
             <Link to="/office" className={styles.back}>
@@ -164,7 +170,7 @@ export function Office() {
               {t("office.back_home")}
             </Link>
           </p>
-          <Body section={shown} changed={changed} />
+          {children}
         </main>
       ) : (
         <main>
@@ -172,5 +178,20 @@ export function Office() {
         </main>
       )}
     </div>
+  );
+}
+
+/** The Back office at `/office` and `/office/<section>`; Settings has its own address. */
+export function Office() {
+  const wide = useWide();
+  const params = useParams();
+  const section = SECTIONS.find((s) => s === params.section && s !== "settings");
+  const [round, setRound] = useState(0);
+  const changed = useCallback(() => setRound((n) => n + 1), []);
+  const shown: Section | undefined = section ?? (wide ? "did" : undefined);
+  return (
+    <OfficeFrame current={shown} round={round}>
+      {shown && <Body section={shown} changed={changed} />}
+    </OfficeFrame>
   );
 }

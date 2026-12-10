@@ -31,6 +31,13 @@ never flashes in the other theme; `Match my device` SHALL follow the browser's c
   theme and in the night shift
 - **THEN** it SHALL report no colour-contrast violation
 
+#### Scenario: UIX-023.c Every screen passes the accessibility check
+- **WHEN** the accessibility check (axe-core, WCAG 2.1 AA) runs on every screen of the new app (Today with a
+  card opened, Mail, Papers and Money each with one thing opened, Find, the receipt, your menu, every Back
+  office section, the three views of Settings, logging in and setting up) in the light theme and in the night
+  shift, on a phone and on a wide screen
+- **THEN** it SHALL report no violation of impact `serious` or `critical`
+
 ### Requirement: UIX-024 One kit, shown in a gallery
 Screens SHALL be built from one kit: sheet, card with an area edge, stamp, pill, the three buttons (yellow acts
 here and now, ink with an arrow opens something, underlined text is secondary), filter row, opened sheet, find

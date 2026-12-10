@@ -31,8 +31,8 @@
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  grid-template-columns: 52px repeat(3, 1fr);
+  gap: 6px;
 }
 
 .tab {
@@ -40,25 +40,23 @@
   align-items: center;
   justify-content: center;
   min-height: var(--control);
-  border-radius: 999px;
+  border-radius: 10px;
   color: var(--bar-text);
-  font-size: 16px;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   text-decoration: none;
 }
 
 .tab.currentPlace {
   background: var(--bar-text);
   color: var(--bar);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-.bar input {
+.bar form {
   background: var(--bar-text);
-  color: var(--bar);
-  border-color: var(--bar-text);
-}
-
-.bar input::placeholder {
   color: var(--bar);
 }
 
@@ -79,8 +77,8 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 24px 16px;
+  gap: 26px;
+  padding: 28px 18px 22px;
   background: var(--rail);
   color: var(--rail-text);
 }
@@ -90,23 +88,25 @@
   font-size: 28px;
   font-weight: 600;
   text-decoration: none;
-  padding: 0 12px;
+  letter-spacing: -0.02em;
+  padding: 0 10px;
 }
 
 .railNav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .railPlace {
   display: flex;
   align-items: center;
   min-height: var(--control);
-  padding: 0 14px;
-  border-radius: 999px;
+  padding: 0 10px;
+  border-radius: 12px;
   color: var(--rail-text);
-  font-size: 18px;
+  font-size: 19px;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -120,13 +120,13 @@
   margin-top: auto;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
 }
 
 .rail .switchButton,
 .rail .youName {
   color: var(--rail-text);
-  border-color: var(--rail-text);
 }
 
 .page {
@@ -136,12 +136,12 @@
 }
 
 .findTop {
-  padding: 20px 32px 0;
-  max-width: 720px;
+  padding: 24px 40px 0;
+  max-width: 520px;
 }
 
 .wide .main {
-  padding: 20px 32px 40px;
+  padding: 28px 40px 48px;
 }
 
 /* The area switch and your menu. */
@@ -154,38 +154,64 @@
 .youName {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-height: var(--control);
-  padding: 0 14px;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--radius-control);
   background: transparent;
-  font-family: var(--display);
-  font-size: 16px;
+  color: var(--ink);
   cursor: pointer;
 }
 
+.switchButton {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .youName {
-  width: 100%;
+  padding: 0 10px;
+  font-family: var(--display);
+  font-size: 16px;
+}
+
+.initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--rail-text);
+  color: var(--rail);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.initial::before {
+  content: attr(data-initial);
 }
 
 .avatar {
   width: var(--control);
   height: var(--control);
   border-radius: 50%;
-  border: 2px solid var(--ink);
-  background: var(--sheet);
+  border: none;
+  background: var(--ink);
+  color: var(--paper);
   font-family: var(--display);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
 }
 .dot[data-dot="pink"] {
   background: var(--edge-pink);

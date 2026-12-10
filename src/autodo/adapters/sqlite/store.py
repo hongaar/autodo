@@ -19,6 +19,7 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, Engine, Row, create_engine, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.pool import QueuePool
 from sqlcipher3 import dbapi2  # pyright: ignore[reportMissingTypeStubs]
 
 from autodo.adapters.sqlite import tables as t
@@ -75,10 +76,15 @@ def connect(path: Path, key: bytes, *, read_only: bool = False) -> Any:
 
 
 def create_cipher_engine(path: Path, key: bytes) -> Engine:
+    """A queue pool: each session borrows its own connection, so requests on many threads at once
+    never share or close one another's connection."""
     return create_engine(
         "sqlite+pysqlite://",
         module=dbapi2,
         creator=lambda: connect(path, key),
+        poolclass=QueuePool,
+        pool_size=5,
+        max_overflow=20,
         echo=False,
         hide_parameters=True,
     )

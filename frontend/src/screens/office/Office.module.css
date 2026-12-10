@@ -1,38 +1,43 @@
 /* The Back office: plain off-white, thin ink rules, no coloured paper and no rail (screens.md 8). */
 .office {
-  --office-sheet: #fff6f7;
   min-height: 100vh;
-  background: var(--office-sheet);
+  background: var(--plain);
   color: var(--ink);
   padding: 20px 18px 48px;
   box-sizing: border-box;
 }
 
-:global([data-theme="dark"]) .office {
-  --office-sheet: #121750;
-}
-
 .top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin: -20px -18px 24px;
+  padding: 8px 18px;
+  border-bottom: 2px solid var(--ink);
 }
 
 .title {
   margin: 0;
-  font-size: 32px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control);
   color: var(--ink);
   font-size: 16px;
 }
 
 .wide {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 220px 1fr;
   gap: 40px;
   max-width: 1180px;
 }
@@ -41,35 +46,69 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  border-top: 2px solid var(--ink);
 }
 
-.menu li + li {
-  border-top: 1px solid var(--ink);
+.menu li {
+  border-bottom: 1px solid var(--ink);
 }
 
 .entry {
+  position: relative;
   display: block;
-  padding: 14px 4px;
+  padding: 14px 32px 14px 0;
   color: var(--ink);
   text-decoration: none;
 }
 
-.entry[aria-current="page"] {
-  background: var(--ink);
-  color: var(--office-sheet);
-  padding-left: 12px;
+.entry::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: translateY(-50%) rotate(45deg);
 }
 
 .entryName {
   display: block;
-  font-size: 20px;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .entryState {
   display: block;
-  margin-top: 4px;
-  font-size: 15px;
-  opacity: 0.85;
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.wide .menu {
+  border-top: none;
+}
+
+.wide .menu li {
+  border-bottom: none;
+}
+
+.wide .entry {
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.wide .entry::after {
+  content: none;
+}
+
+.wide .entryName {
+  font-size: 16px;
+}
+
+.wide .entry[aria-current="page"] {
+  background: var(--ink);
+  color: var(--plain);
 }
 
 .section {
@@ -78,7 +117,9 @@
 
 .sectionTitle {
   margin: 0 0 6px;
-  font-size: 28px;
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .intro {

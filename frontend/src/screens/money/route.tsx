@@ -125,7 +125,7 @@ function Accounts({
   const t = useT();
   const f = useFormat();
   return (
-    <section aria-labelledby="money-accounts">
+    <section aria-labelledby="money-accounts" className={styles.accountsPart}>
       <span id="money-accounts">
         <Label>{t("money.accounts")}</Label>
       </span>

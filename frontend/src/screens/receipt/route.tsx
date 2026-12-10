@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { client } from "../../app/api";
 import { useT } from "../../app/i18n";
 import type { ScreenRoute } from "../../app/routes";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
-import { Button, OpenLink } from "../../ui/Button";
+import { Button } from "../../ui/Button";
 import { FilterRow } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
 import { Stamp } from "../../ui/Stamp";
@@ -143,7 +144,10 @@ function Receipt() {
   const language = shell.shell?.language ?? "en";
   return (
     <section className={styles.receipt} data-screen="receipt">
-      <OpenLink to="/">{t("receipt.back")}</OpenLink>
+      <Link to="/" className={styles.back}>
+        <span aria-hidden="true">‹ </span>
+        {t("receipt.back")}
+      </Link>
       <Title>{t("receipt.title")}</Title>
       {counts && (
         <Prose>
@@ -156,6 +160,7 @@ function Receipt() {
       )}
       <FilterRow<Tab>
         label={t("receipt.tabs")}
+        look="tabs"
         value={tab}
         onChange={setTab}
         choices={[

@@ -25,6 +25,7 @@
 - [x] 6.1 Tokens, stocks, night shift, reduced motion
 - [x] 6.2 Kit components with component tests; gallery at `/next/gallery`; tests UIX-024.b, UIX-028.a, UIX-028.b, UIX-029.a
 - [x] 6.3 axe on the gallery in both themes and every stock; tests UIX-023.b, UIX-024.a, UIX-022.a
+- [x] 6.4 axe on every screen in both themes, phone and wide; test UIX-023.c
 
 ## 7. Shell
 - [x] 7.1 Router with routes found by folder; empty screens for each place

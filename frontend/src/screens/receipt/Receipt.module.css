@@ -68,3 +68,14 @@
   font-size: 15px;
   font-style: italic;
 }
+
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control);
+  color: var(--ink);
+  font-size: 16px;
+  text-decoration: none;
+}

@@ -114,7 +114,7 @@ export function CardView({
       data-card={card.id}
       data-kind={card.problem ? "problem" : card.kind}
     >
-      <h3 className={styles.cardTitle}>{card.title}</h3>
+      <h2 className={styles.cardTitle}>{card.title}</h2>
       {why && <p className={`${styles.why} ${late ? styles.late : ""}`}>{why}</p>}
       {stillFails && (
         <p className={styles.late} role="status">

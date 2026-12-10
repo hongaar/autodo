@@ -10,7 +10,7 @@ export function Headline({ children, sweep = false }: { children: ReactNode; swe
   );
 }
 
-/** A page title, 32px. */
+/** A page title, 38px on a phone and 56px wide. */
 export function Title({ children }: { children: ReactNode }) {
   return <h1 className={styles.title}>{children}</h1>;
 }

@@ -1,8 +1,35 @@
-.today {
-  max-width: 640px;
+.today,
+.lead,
+.side {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.today {
+  max-width: 640px;
+}
+
+@media (min-width: 900px) {
+  .today {
+    max-width: 1000px;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 48px;
+  }
+
+  .lead {
+    flex: 1 1 520px;
+    min-width: 0;
+    max-width: 560px;
+  }
+
+  .side {
+    flex: 1 1 280px;
+    min-width: 0;
+    max-width: 400px;
+    padding-top: 20px;
+  }
 }
 
 .date {
@@ -24,6 +51,10 @@
   flex-direction: column;
   gap: 8px;
   margin-bottom: 8px;
+}
+
+.cards > button {
+  align-self: flex-start;
 }
 
 .card {

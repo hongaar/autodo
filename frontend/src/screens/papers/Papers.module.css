@@ -99,7 +99,12 @@
 }
 
 .faded {
-  opacity: 0.45;
+  background: transparent;
+  border: 2px dashed var(--ink);
+}
+
+.faded::before {
+  display: none;
 }
 
 .tileName {
