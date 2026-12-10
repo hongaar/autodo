@@ -1,38 +1,60 @@
-"""Today (screens.md 1 and 2): the weather word, the cards, the outlook and put away."""
+"""Today (screens.md 1 and 2; BRF-006 to BRF-015): the weather word, the cards, the outlook and
+put away. Every press answers with Today as it is now, for the area in view (BRF-006)."""
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
-from autodo.adapters.web.api.contracts import AreaQuery, Done, Endpoint, Model
-from autodo.adapters.web.api.contracts._common import Fact, Link, StampCode
+from autodo.adapters.web.api.contracts import AreaQuery, Endpoint, Model, Money
+from autodo.adapters.web.api.contracts._common import Fact, Link, Place, StampCode
 
 Weather = Literal["clear", "mostly_clear", "cloudy", "rain", "fog"]
 
 
 class Answer(Model):
     id: str
-    label: str
-    """An answer on a question card ("Home", "Business"): the person's words, from the data."""
+    """``yes`` and ``no`` for a proposal, a link or a possible duplicate; otherwise the label."""
+    label: str | None
+    """The person's words from the data ("Home", "Business"); ``None``: the frontend names
+    ``answer.<id>``."""
+
+
+class GoesTo(Model):
+    """A card that opens another place instead of its own sheet (a mail to look at)."""
+
+    place: Place
+    id: str
 
 
 class Card(Model):
     id: str
+    """``<kind>:<item id>``, e.g. ``todo:12`` (design D3)."""
     area: int | None
-    kind: Literal["question", "task", "failure"]
+    kind: Literal["do", "question"]
+    problem: bool
+    """A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again."""
     title: str
-    why: str
+    why: str | None
+    """One line of why or when, as autodo wrote it; ``None``: the frontend writes one from
+    ``due`` or ``since``."""
     due: date | None
-    detailed: bool
-    """``True`` opens full screen with an arrow button; ``False`` ends on the card with "How"."""
-    detail_label: str | None
-    """The arrow button's words ("How to sign"), written by autodo for this card."""
+    since: datetime | None
+    """For a problem: since when."""
+    light: bool
+    """``True``: the done button sits on the card with "How"; ``False``: one ink button opens
+    the card."""
+    open_label: str | None
+    """The ink button's words ("How to sign"); ``None``: plain words from the frontend."""
     done_label: str | None
     """The yellow button's words in the card's own words ("I've paid it")."""
     answers: list[Answer]
     stamp: StampCode
     can_later: bool
+    can_drop: bool
+    goes_to: GoesTo | None
+    fix: Literal["connections", "computer"] | None
+    """For a problem: the Back office section where it is fixed."""
 
 
 class Copyable(Model):
@@ -40,36 +62,69 @@ class Copyable(Model):
     value: str
 
 
+class Draft(Model):
+    """A drafted message, opened as a new message in the person's own mail app (BRF-012.b)."""
+
+    to: str | None
+    subject: str
+    body: str
+
+
+class GoThere(Model):
+    url: str
+    label: str | None
+
+
 class CardDetail(Model):
     card: Card
-    meta: str
-    body: str
+    body: str | None
+    """autodo's explanation in prose."""
     facts: list[Fact]
     steps: list[str]
-    go: str | None
-    """A go-there address outside the app, for the person to open."""
+    go: GoThere | None
+    """A go-there address outside the app, for the person's browser to open."""
     copy_values: list[Copyable]
+    draft: Draft | None
     sources: list[Link]
 
 
 class OutlookItem(Model):
     day: date
-    text: str
-    link: Link | None
+    kind: Literal["todo", "deadline", "vat"]
+    title: str
+    what: str | None
+    """A deadline's label ("Inspection due"), or the VAT period ("Quarter 4 of 2026")."""
+    area: int | None
+    vat: Money | None
+    """For the VAT return: the VAT of the period so far."""
 
 
 class PutAway(Model):
     mail: int
     papers: int
     money: int
+    noise: int
+    """Mails that did not need the person (BRF-014.b)."""
 
 
 class Today(Model):
+    today: date
     weather: Weather
+    without_fog: Weather | None
+    """With fog, the state the rest is in (BRF-007.e)."""
     cards: list[Card]
     """Most urgent first; the frontend shows three and "and N more"."""
     outlook: list[OutlookItem]
+    outlook_more: int
     put_away: PutAway
+
+
+class Pressed(Model):
+    """The answer of a press: Today as it is now, and whether the press did what it said
+    (``False``: a problem is still there, BRF-015.b)."""
+
+    today: Today
+    done: bool = True
 
 
 class AnswerChoice(Model):
@@ -83,9 +138,20 @@ class Later(Model):
 ENDPOINTS = [
     Endpoint("today.get", "GET", "/today", Today, query=AreaQuery),
     Endpoint("today.card", "GET", "/today/cards/{card}", CardDetail),
-    Endpoint("today.done", "POST", "/today/cards/{card}/done", Done),
-    Endpoint("today.answer", "POST", "/today/cards/{card}/answer", Done, body=AnswerChoice),
-    Endpoint("today.later", "POST", "/today/cards/{card}/later", Done, body=Later),
-    Endpoint("today.not_for_me", "POST", "/today/cards/{card}/not-for-me", Done),
-    Endpoint("today.undo", "POST", "/today/cards/{card}/undo", Done),
+    Endpoint("today.done", "POST", "/today/cards/{card}/done", Pressed, query=AreaQuery),
+    Endpoint(
+        "today.answer",
+        "POST",
+        "/today/cards/{card}/answer",
+        Pressed,
+        query=AreaQuery,
+        body=AnswerChoice,
+    ),
+    Endpoint(
+        "today.later", "POST", "/today/cards/{card}/later", Pressed, query=AreaQuery, body=Later
+    ),
+    Endpoint(
+        "today.not_for_me", "POST", "/today/cards/{card}/not-for-me", Pressed, query=AreaQuery
+    ),
+    Endpoint("today.undo", "POST", "/today/cards/{card}/undo", Pressed, query=AreaQuery),
 ]

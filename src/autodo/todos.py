@@ -12,10 +12,11 @@ from __future__ import annotations
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.links import CONFIRMED, LinkRejected, LinkType
+from autodo.core.assistant.today import Until, back_at
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.scopes.modules import Module
 from autodo.core.todos import rules
@@ -27,6 +28,7 @@ from autodo.core.todos.rules import (
     NO_FAULT,
     TODO_KIND,
     TodoRejected,
+    check_details,
     check_every,
     check_lead,
     check_notes,
@@ -42,6 +44,15 @@ if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
     from autodo.instance import Instance
     from autodo.ports.store import Attribution
+
+LATER = "later"
+"""The press that puts a card off (TDO-010, BRF-011)."""
+
+
+def card_id(item_id: int) -> str:
+    """The name of a todo's card on Today (design D3)."""
+    return f"todo:{item_id}"
+
 
 DESCRIPTION = "Todos: what needs doing, with a due date, from mail or added by hand."
 USER = "user"
@@ -352,6 +363,45 @@ class TodoService:
             self._teach(found, at)
         self._tell(item_id, state is not TodoState.OPEN)
 
+    # ── putting off (TDO-010) ───────────────────────────────────────────────
+    def put_off(self, by: str, item_id: int, until: Until) -> datetime:
+        """Put an open todo off until tomorrow or next week; it keeps its due date (TDO-010)."""
+        found = self.todo(item_id)
+        if found.state is not TodoState.OPEN:
+            raise ActionRefused("only an open todo can be put off")
+        at = self._at(f"user:{by}")
+        when = back_at(at.at, until)
+        with self._session() as session:
+            session.set_card_press(card_id(item_id), LATER, at, until=when)
+            session.add_event(
+                at,
+                "todo",
+                f"{by} put off the todo “{found.title}” until {when.isoformat()}",
+                str(item_id),
+            )
+        return when
+
+    def take_back_put_off(self, by: str, item_id: int) -> None:
+        """Undo putting a todo off: it is a card again (TDO-010.b)."""
+        found = self.todo(item_id)
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            press = session.card_press(card_id(item_id))
+            if press is None or press.press != LATER:
+                return
+            session.remove_card_press(card_id(item_id))
+            session.add_event(
+                at, "todo", f"{by} took back putting off the todo “{found.title}”", str(item_id)
+            )
+
+    def put_off_until(self, item_id: int) -> datetime | None:
+        """Until when the todo is put off, if it still is (TDO-010)."""
+        with self._session() as session:
+            press = session.card_press(card_id(item_id))
+        if press is None or press.press != LATER or press.until is None:
+            return None
+        return press.until if press.until > self.instance.clock() else None
+
     def _teach(self, found: Todo, at: Attribution) -> None:
         """What stands for the item a workload's todo follows up becomes that workload's
         example, when the workload is tunable (MTR-017, TUN-004)."""
@@ -486,13 +536,22 @@ class TodoService:
             due = parse_due(str(inputs.get("due") or ""))
             notes = check_notes(str(inputs.get("notes") or ""))
             lead = check_lead(inputs.get("lead_days"), due) if due else DEFAULT_LEAD_DAYS
+            details = check_details(inputs.get("details") or {})
         except TodoRejected as exc:
             raise ActionRefused(str(exc)) from None
         source = str(inputs.get("source") or USER)
         call_id = inputs.get("call_id")
         item_id = session.add_item(call.scope_id, TODO_KIND, title, source, call.actor, call.at)
         session.add_todo(
-            item_id, title, notes, due, source, str(call_id) if call_id else None, call.at, lead
+            item_id,
+            title,
+            notes,
+            due,
+            source,
+            str(call_id) if call_id else None,
+            call.at,
+            lead,
+            details=details,
         )
         raw: object = inputs.get("follows_up")
         many: list[object] = list(raw) if isinstance(raw, list) else [raw]  # pyright: ignore[reportUnknownArgumentType]
@@ -584,6 +643,11 @@ class TodoService:
                     },
                     "source": {"type": "string"},
                     "call_id": {"type": "string"},
+                    "details": {
+                        "type": "object",
+                        "properties": rules.DETAILS_SCHEMA,
+                        "additionalProperties": False,
+                    },
                 },
                 "required": ["title"],
                 "additionalProperties": False,

@@ -168,6 +168,10 @@ class Question:
     """``open``, ``answered`` or ``dismissed``."""
     conversation_id: int | None
     at: datetime
+    answers: tuple[str, ...] = ()
+    """Fixed answers to pick from on Today (BRF-010, BRF-011), or none."""
+    answer: str | None = None
+    """The fixed answer it was closed with."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,11 +300,18 @@ class AssistantSession(Protocol):
     ) -> None: ...
     def set_vote(self, message_id: int, vote: str) -> None: ...
     def add_question(
-        self, scope_id: int, item_id: int | None, text: str, by: Attribution
+        self,
+        scope_id: int,
+        item_id: int | None,
+        text: str,
+        by: Attribution,
+        answers: tuple[str, ...] = (),
     ) -> int: ...
     def get_question(self, question_id: int) -> Question | None: ...
     def questions(self, state: str | None = "open") -> list[Question]: ...
-    def close_question(self, question_id: int, state: str, conversation_id: int | None) -> None: ...
+    def close_question(
+        self, question_id: int, state: str, conversation_id: int | None, answer: str | None = None
+    ) -> None: ...
 
     # the briefing (BRF-002)
     def visit_briefing(self, user: str, at: datetime) -> datetime | None: ...

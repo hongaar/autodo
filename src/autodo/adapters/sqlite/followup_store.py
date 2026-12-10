@@ -11,7 +11,15 @@ from sqlalchemy import Row, delete, func, insert, select, update
 from autodo.adapters.sqlite import tables as t
 from autodo.ports.archive import Document, DocumentFields, Folder
 from autodo.ports.store import Attribution
-from autodo.ports.todos import DEFAULT_LEAD_DAYS, Repeat, RepeatUnit, Todo, TodoState
+from autodo.ports.todos import (
+    DEFAULT_LEAD_DAYS,
+    CardDetails,
+    CardPress,
+    Repeat,
+    RepeatUnit,
+    Todo,
+    TodoState,
+)
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -42,6 +50,42 @@ def _repeat(m: Any) -> Repeat | None:
     )
 
 
+def _details(raw: str | None) -> CardDetails:
+    if not raw:
+        return CardDetails()
+    m: dict[str, Any] = json.loads(raw)
+    return CardDetails(
+        why=m.get("why"),
+        explanation=m.get("explanation"),
+        steps=tuple(m.get("steps") or ()),
+        link=m.get("link"),
+        link_label=m.get("link_label"),
+        copy=tuple((str(k), str(v)) for k, v in m.get("copy") or ()),
+        draft=m.get("draft"),
+        draft_to=m.get("draft_to"),
+        done_words=m.get("done_words"),
+        open_words=m.get("open_words"),
+    )
+
+
+def _details_json(details: CardDetails) -> str | None:
+    if details.empty:
+        return None
+    found = {
+        "why": details.why,
+        "explanation": details.explanation,
+        "steps": list(details.steps),
+        "link": details.link,
+        "link_label": details.link_label,
+        "copy": [list(pair) for pair in details.copy],
+        "draft": details.draft,
+        "draft_to": details.draft_to,
+        "done_words": details.done_words,
+        "open_words": details.open_words,
+    }
+    return json.dumps({k: v for k, v in found.items() if v}, ensure_ascii=False)
+
+
 def _todo(row: Row[Any]) -> Todo:
     m = row._mapping  # pyright: ignore[reportPrivateUsage]
     created = _dt(m["created_at"])
@@ -62,6 +106,21 @@ def _todo(row: Row[Any]) -> Todo:
         m["next_todo"],
         _dt(m["updated_at"]),
         m["dismiss_reason"],
+        _details(m["details"]),
+    )
+
+
+def _press(row: Row[Any]) -> CardPress:
+    m = row._mapping  # pyright: ignore[reportPrivateUsage]
+    at = _dt(m["at"])
+    assert at is not None  # noqa: S101 - every press has a time
+    return CardPress(
+        str(m["card"]),
+        str(m["press"]),
+        _dt(m["until"]),
+        json.loads(m["data"]) if m["data"] else {},
+        at,
+        str(m["by"]),
     )
 
 
@@ -140,9 +199,11 @@ class FollowupStoreMixin:
         by: Attribution,
         lead_days: int = DEFAULT_LEAD_DAYS,
         repeat: Repeat | None = None,
+        details: CardDetails = CardDetails(),  # noqa: B008 - frozen, so one default is safe
     ) -> None:
         self.c.execute(
             insert(t.todo).values(
+                details=_details_json(details),
                 item_id=item_id,
                 title=title,
                 notes=notes,
@@ -212,6 +273,37 @@ class FollowupStoreMixin:
         self.c.execute(
             update(t.todo).where(t.todo.c.item_id == item_id).values(next_todo=next_todo)
         )
+
+    # ── the last press on a card of Today (BRF-011, TDO-010) ───────────────
+    def card_press(self, card: str) -> CardPress | None:
+        row = self.c.execute(select(t.card_press).where(t.card_press.c.card == card)).first()
+        return None if row is None else _press(row)
+
+    def card_presses(self) -> list[CardPress]:
+        return [_press(r) for r in self.c.execute(select(t.card_press))]
+
+    def set_card_press(
+        self,
+        card: str,
+        press: str,
+        by: Attribution,
+        until: datetime | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> None:
+        self.c.execute(delete(t.card_press).where(t.card_press.c.card == card))
+        self.c.execute(
+            insert(t.card_press).values(
+                card=card,
+                press=press,
+                until=None if until is None else _ts(until),
+                data=None if data is None else json.dumps(data),
+                at=_ts(by.at),
+                by=by.actor,
+            )
+        )
+
+    def remove_card_press(self, card: str) -> None:
+        self.c.execute(delete(t.card_press).where(t.card_press.c.card == card))
 
     # ── deadline todos (TSK-003) ────────────────────────────────────────────
     def deadline_todos(self) -> dict[int, int | None]:

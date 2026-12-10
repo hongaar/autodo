@@ -563,6 +563,8 @@ question = Table(
     Column("conversation_id", Integer),
     Column("at", Text, nullable=False),
     Column("instance_id", Text, nullable=False),
+    Column("answers", Text),
+    Column("answer", Text),
     sqlite_strict=True,
 )
 
@@ -841,9 +843,23 @@ todo = Table(
     Column("series_n", Integer, nullable=False, server_default=text("0")),
     Column("next_todo", Integer),
     Column("dismiss_reason", Text),
+    Column("details", Text),
     sqlite_strict=True,
 )
 Index("ix_todo_state_due", todo.c.state, todo.c.due)
+
+# ── Today: the last press on each card (redesign-today, BRF-011, TDO-010) ───
+card_press = Table(
+    "card_press",
+    metadata,
+    Column("card", Text, primary_key=True),
+    Column("press", Text, nullable=False),
+    Column("until", Text),
+    Column("data", Text),
+    Column("at", Text, nullable=False),
+    Column("by", Text, nullable=False),
+    sqlite_strict=True,
+)
 
 # ── deadlines and calendar feeds (todos-deadlines) ──────────────────────────
 deadline_todo = Table(

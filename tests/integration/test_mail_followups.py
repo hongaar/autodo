@@ -205,3 +205,39 @@ def test_a_corrected_category_is_an_episode(t: Triaged) -> None:
     found = [e for e in episodes(t.instance, mail.scope_id) if e.item_id == mail.item_id]
     assert [e.outcome for e in found] == [Outcome.CORRECTED]
     assert "Misread" in found[0].what and "action" in found[0].why
+
+
+# ── card details from the extraction (MTR-019) ──────────────────────────────
+DAYCARE = "Renewal 2027"
+
+
+@pytest.mark.spec("MTR-019.a")
+def test_card_details_come_with_the_todo(t: Triaged) -> None:
+    t.add(tidy=False)
+    t.decisions[DAYCARE] = ("action", 0.9, "asks for a signature")
+    t.todos[DAYCARE] = ([("Sign the daycare renewal", "2027-01-08")], 0.9)
+    t.details[DAYCARE] = {
+        "why": "Due Friday. Sign it in the parent portal.",
+        "steps": ["Open the parent portal.", "Sign with the code they text you."],
+        "done_words": "I've signed it",
+    }
+    t.deliver(DAYCARE)
+    status, text = t.sweep()
+    assert status is JobStatus.SUCCEEDED, text
+    (todo,) = t.instance.todos.following(t.mail(DAYCARE).item_id)
+    assert todo.details.why == "Due Friday. Sign it in the parent portal."
+    assert todo.details.steps == ("Open the parent portal.", "Sign with the code they text you.")
+    assert todo.details.done_words == "I've signed it"
+
+
+@pytest.mark.spec("MTR-019.b")
+def test_a_bad_detail_is_left_out(t: Triaged) -> None:
+    t.add(tidy=False)
+    t.decisions[DAYCARE] = ("action", 0.9, "asks for a signature")
+    t.todos[DAYCARE] = ([("Sign the daycare renewal", "2027-01-08")], 0.9)
+    t.details[DAYCARE] = {"link": "javascript:alert(1)", "done_words": "I've signed it"}
+    t.deliver(DAYCARE)
+    t.sweep()
+    (todo,) = t.instance.todos.following(t.mail(DAYCARE).item_id)
+    assert todo.details.link is None
+    assert todo.details.done_words == "I've signed it"

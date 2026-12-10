@@ -1,15 +1,8 @@
-import { useT } from "../../app/i18n";
 import type { ScreenRoute } from "../../app/routes";
-import { Empty } from "../../app/Shell";
+import { Today } from "./Today";
 
-/** Today: an empty screen until its slice fills it (docs/redesign/screens.md). */
-function Today() {
-  const t = useT();
-  return <Empty title={t("place.today")} />;
-}
-
-export const route: ScreenRoute = {
-  path: "/",
-  element: <Today />,
-  place: "today",
-};
+/** Today, and a card of it opened (screens.md 1 and 2). */
+export const route: ScreenRoute[] = [
+  { path: "/", element: <Today />, place: "today" },
+  { path: "/card/:card", element: <Today />, place: "today" },
+];

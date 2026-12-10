@@ -256,11 +256,13 @@ def test_telling_autodo_something(site: Site, app: TestClient) -> None:
     assert site.instance.scopes.item(int(first["id"])).source == "user"
 
 
-def test_remembering_asks_for_an_area_when_there_are_several(site: Site, app: TestClient) -> None:
+@pytest.mark.spec("CFG-010.d")
+def test_remembering_in_all_areas_goes_to_the_default_area(site: Site, app: TestClient) -> None:
     household(site)
     site.instance.scopes.add_scope("alex", "Business")
-    refused = post(app, "/api/office/know", {"text": "Something synthetic"})
-    assert refused.json() == {"error": {"code": "invalid", "fields": {"area": "missing"}}}
+    made = post(app, "/api/office/know", {"text": "The bins go out on Tuesday"})
+    assert made.status_code == 200
+    assert made.json()["area"] == site.instance.scopes.default_area().id
 
 
 # ── CFG-011 Connections ──────────────────────────────────────────────────────────
