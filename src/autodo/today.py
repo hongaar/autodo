@@ -471,14 +471,15 @@ class TodayService:
         since = datetime.combine(now.date() - timedelta(days=1), time(0), tzinfo=now.tzinfo)
         counts = {"mail": 0, "papers": 0, "money": 0}
         noise = 0
+        tools = instance.assistant.tools
         with instance.store.session() as session:
             applied = session.actions(
                 states=[State.APPLIED], actor=ASSISTANT, since=since, limit=10000
             )
             for action in applied:
-                place = rules.place_of(action.tool)
-                if place is not None and view.keeps(action.scope_id):
-                    counts[place] += 1
+                tool = tools.get(action.tool)
+                if tool is not None and tool.place is not None and view.keeps(action.scope_id):
+                    counts[tool.place.value] += 1
             for mail in session.mails(None, None, 0, 10000, category="noise"):
                 triage = session.triage(mail.item_id)
                 at = None if triage is None else triage.triaged_at

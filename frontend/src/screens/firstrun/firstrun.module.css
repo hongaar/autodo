@@ -1,8 +1,15 @@
 /* First run: the look at full strength, pink paper, large headlines (screens.md §10). */
 
-:root:not([data-theme="dark"]) [data-firstrun] {
+:root[data-theme="light"] [data-firstrun] {
   --paper: var(--pink);
   --sheet: #fff6f7;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) [data-firstrun] {
+    --paper: var(--pink);
+    --sheet: #fff6f7;
+  }
 }
 
 .phone,

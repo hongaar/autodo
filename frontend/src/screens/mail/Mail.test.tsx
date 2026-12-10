@@ -53,6 +53,6 @@ test("a mail with a card cannot be put away from Mail", async () => {
   expect(within(opened).getByRole("link", { name: /On Today:/ })).toHaveAttribute("href", "/");
   expect(within(opened).getByRole("link", { name: "Renewal-2027.pdf, in Papers" })).toHaveAttribute(
     "href",
-    "/papers/beer",
+    "/papers?paper=beer",
   );
 });

@@ -58,8 +58,8 @@ one piece of work.
 ## Scenario IDs
 - Added: API-001.a, API-001.b, API-002.a, API-002.b, API-002.c, API-003.a, API-003.b, API-004.a, API-004.b,
   API-005.a, API-005.b, API-006.a
-- Added: UIX-022.a, UIX-022.b, UIX-023.a, UIX-023.b, UIX-024.a, UIX-024.b, UIX-025.a, UIX-025.b, UIX-025.c,
-  UIX-026.a, UIX-026.b, UIX-026.c, UIX-027.a, UIX-027.b, UIX-028.a, UIX-028.b, UIX-029.a
+- Added: UIX-022.a, UIX-022.b, UIX-023.a, UIX-023.b, UIX-023.c, UIX-024.a, UIX-024.b, UIX-025.a, UIX-025.b,
+  UIX-025.c, UIX-026.a, UIX-026.b, UIX-026.c, UIX-027.a, UIX-027.b, UIX-028.a, UIX-028.b, UIX-029.a
 - Added: SCP-010.a, SCP-010.b
 - Added: DEV-006.a, DEV-006.b
 - Modified: SPT-002 (adds SPT-002.c; SPT-002.a and SPT-002.b unchanged)

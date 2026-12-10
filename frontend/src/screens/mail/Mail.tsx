@@ -8,6 +8,7 @@ import { useCallback, useContext, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, client } from "../../app/api";
 import { type Language, LanguageContext, useT } from "../../app/i18n";
+import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
@@ -170,7 +171,9 @@ function OpenedMail({
             {data.attachments.map((a) => (
               <li key={a.name}>
                 {a.paper ? (
-                  <Link to={`/papers/${a.paper}`}>{t("mail.attachment.paper", { name: a.name })}</Link>
+                  <Link to={placePath("papers", a.paper)}>
+                    {t("mail.attachment.paper", { name: a.name })}
+                  </Link>
                 ) : (
                   a.name
                 )}
@@ -232,6 +235,7 @@ export function Mail() {
       <div className={styles.tabs}>
         <FilterRow<Folder>
           label={t("mail.folders")}
+          look="tabs"
           value={folder}
           onChange={pick}
           choices={FOLDERS.map((f) => ({

@@ -52,6 +52,14 @@
   cursor: pointer;
 }
 
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control);
+  color: var(--ink);
+}
+
 .body {
   flex: 1;
   overflow-y: auto;
@@ -60,8 +68,14 @@
 
 .title {
   margin: 4px 0 12px;
-  font-size: 26px;
+  font-size: 30px;
   font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.title:focus-visible {
+  outline: none;
 }
 
 .actions {
@@ -70,4 +84,12 @@
   gap: 8px;
   padding: 12px var(--gutter) 16px;
   border-top: 2px solid var(--ink);
+}
+
+.side .actions {
+  margin: 8px;
+  padding: 10px 12px;
+  border-top: none;
+  border-radius: var(--radius-sheet);
+  background: var(--paper);
 }

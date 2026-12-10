@@ -5270,4 +5270,41 @@ TEXTS: dict[str, tuple[str, str]] = {
         "I could not draft a charter yet: {reason}",
         "Ik kon nog geen beschrijving opstellen: {reason}",
     ),
+    # ── refusals: chat.py (questions) ──
+    "msg.chat.answer_count": (
+        "a question has {low} to {high} answers",
+        "een vraag heeft {low} tot {high} antwoorden",
+    ),
+    "msg.chat.no_question": ("there is no such question", "deze vraag bestaat niet"),
+    "msg.chat.not_an_answer": (
+        "that is not one of the question's answers",
+        "dat is niet een van de antwoorden op de vraag",
+    ),
+    # ── refusals: todos/rules.py ──
+    "msg.todos.not_text": ("{name} is not text", "{name} is geen tekst"),
+    "msg.todos.too_long": (
+        "{name} has at most {limit} characters",
+        "{name} heeft hoogstens {limit} tekens",
+    ),
+    "msg.todos.not_a_link": (
+        "the link is not a web address (http or https)",
+        "de link is geen webadres (http of https)",
+    ),
+    "msg.todos.not_a_mail_address": (
+        "the recipient is not a mail address",
+        "de ontvanger is geen e-mailadres",
+    ),
+    "msg.todos.not_a_list": ("{name} is not a list", "{name} is geen lijst"),
+    "msg.todos.too_many": (
+        "{name} has at most {limit} entries",
+        "{name} heeft hoogstens {limit} items",
+    ),
+    "msg.todos.copy_needs_both": (
+        "a detail to copy needs a label and a value",
+        "een gegeven om te kopiëren heeft een naam en een waarde nodig",
+    ),
+    "msg.todos.only_open_put_off": (
+        "only an open todo can be put off",
+        "alleen een open taak kan worden uitgesteld",
+    ),
 }

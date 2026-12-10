@@ -19,6 +19,7 @@ export function answerWithOneArea(): void {
 export const mock: Mocks<Endpoints> = {
   "shell.get": () => ({
     user: world.user.login,
+    name: world.user.name,
     language: "en",
     theme: null,
     areas: world.areas

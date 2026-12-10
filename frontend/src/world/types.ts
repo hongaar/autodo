@@ -116,8 +116,8 @@ export interface WorldLine {
   titles: string[];
   reason: string;
   how: "own" | "asked";
-  /** For a filed paper: the folder the seed files it in. */
-  folder?: string;
+  /** For a filed paper: the world's paper, which the seed files as this line. */
+  paper?: string;
   members: string[];
   undo: "can" | "never";
   stamp: "filed" | "put_away" | "done" | null;

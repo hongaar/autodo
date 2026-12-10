@@ -87,7 +87,7 @@ function PutAwayText({ counts }: { counts: PutAway }) {
           {t("today.put_away.lead")}{" "}
           {parts.map((place, i) => (
             <Fragment key={place}>
-              {i > 0 && (i === parts.length - 1 ? " and " : ", ")}
+              {i > 0 && (i === parts.length - 1 ? ` ${t("list.and")} ` : ", ")}
               <Link to={`/receipt?place=${place}`}>
                 {t(`today.put_away.${place}`, { count: counts[place] })}
               </Link>
@@ -212,54 +212,58 @@ export function Today() {
   });
   return (
     <div className={styles.today} data-screen="today" data-weather={data.weather}>
-      <p className={styles.date}>{t("today.date", { date })}</p>
-      <Headline sweep={sweep}>{t(`weather.${data.weather}`)}</Headline>
-      <p className={styles.sub}>{sub(data)}</p>
-      <section aria-label={t("today.cards")} className={styles.cards}>
-        {data.cards.length === 0 ? (
-          <p className={styles.empty} data-nothing>
-            {lines.length > 0 ? t("quirk.last_card") : t("quirk.nothing_needs_you")}
-          </p>
-        ) : (
-          shown.map((card) => (
-            <CardView
-              key={card.id}
-              card={card}
-              today={data.today}
-              current={card.id === openId}
-              leaving={undefined}
-              stillFails={failing === card.id}
-              presses={presses}
+      <div className={styles.lead}>
+        <p className={styles.date}>{t("today.date", { date })}</p>
+        <Headline sweep={sweep}>{t(`weather.${data.weather}`)}</Headline>
+        <p className={styles.sub}>{sub(data)}</p>
+        <section aria-label={t("today.cards")} className={styles.cards}>
+          {data.cards.length === 0 ? (
+            <p className={styles.empty} data-nothing>
+              {lines.length > 0 ? t("quirk.last_card") : t("quirk.nothing_needs_you")}
+            </p>
+          ) : (
+            shown.map((card) => (
+              <CardView
+                key={card.id}
+                card={card}
+                today={data.today}
+                current={card.id === openId}
+                leaving={undefined}
+                stillFails={failing === card.id}
+                presses={presses}
+              />
+            ))
+          )}
+          {hidden > 0 && (
+            <Button kind="plain" onClick={() => setMore(true)}>
+              {t("more", { count: hidden })}
+            </Button>
+          )}
+          {error && (
+            <p role="alert" className={styles.late}>
+              {error}
+            </p>
+          )}
+          {lines.map((line) => (
+            <DoneLine
+              key={line.card.id}
+              stamp={line.stamp}
+              text={line.text}
+              onUndo={line.undo ? () => void undo(line) : undefined}
             />
-          ))
-        )}
-        {hidden > 0 && (
-          <Button kind="plain" onClick={() => setMore(true)}>
-            {t("more", { count: hidden })}
-          </Button>
-        )}
-        {error && (
-          <p role="alert" className={styles.late}>
-            {error}
-          </p>
-        )}
-        {lines.map((line) => (
-          <DoneLine
-            key={line.card.id}
-            stamp={line.stamp}
-            text={line.text}
-            onUndo={line.undo ? () => void undo(line) : undefined}
-          />
-        ))}
-      </section>
-      <section>
-        <Label>{t("section.outlook")}</Label>
-        <Outlook items={data.outlook} more={data.outlook_more} />
-      </section>
-      <section>
-        <Label>{t("section.put_away")}</Label>
-        <PutAwayText counts={data.put_away} />
-      </section>
+          ))}
+        </section>
+      </div>
+      <div className={styles.side}>
+        <section>
+          <Label>{t("section.outlook")}</Label>
+          <Outlook items={data.outlook} more={data.outlook_more} />
+        </section>
+        <section>
+          <Label>{t("section.put_away")}</Label>
+          <PutAwayText counts={data.put_away} />
+        </section>
+      </div>
       {openId && <OpenedCard id={openId} onClose={close} presses={presses} onDrop={drop} />}
     </div>
   );

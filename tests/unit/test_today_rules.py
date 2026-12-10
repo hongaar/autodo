@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from autodo.core.assistant.today import Card, back_at, headline, order, place_of, stamp_for
+from autodo.core.assistant.today import Card, back_at, headline, order, stamp_for
 
 TODAY = date(2026, 12, 9)
 AT = datetime(2026, 12, 9, 9, 0, tzinfo=UTC)
@@ -74,8 +74,3 @@ def test_order_and_coming_back() -> None:
         2026, 12, 16, 8, tzinfo=UTC
     )
     assert stamp_for("I've paid it") == "paid" and stamp_for("I've signed it") == "done"
-    assert (place_of("mail.move"), place_of("archive.file"), place_of("todo.create")) == (
-        "mail",
-        "papers",
-        None,
-    )
