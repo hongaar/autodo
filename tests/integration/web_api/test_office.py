@@ -209,7 +209,7 @@ def learned_rule(site: Site, area: int, text: str) -> int:
     return found.action_id
 
 
-@pytest.mark.spec("CFG-010.a")
+@pytest.mark.spec("CFG-010.a", "MEM-013.a")
 def test_where_it_comes_from(site: Site, app: TestClient) -> None:
     area = household(site)
     told = site.instance.scopes.add_fact("alex", area, "The bins go out on Tuesday")
@@ -229,6 +229,32 @@ def test_where_it_comes_from(site: Site, app: TestClient) -> None:
     }  # fmt: skip
     [rule] = know["rules"]
     assert (rule["source"]["kind"], rule["source"]["ref"]) == ("learned", str(action))
+
+
+@pytest.mark.spec("MEM-013.d")
+def test_all_areas_name_their_areas(site: Site, app: TestClient) -> None:
+    home = household(site)
+    garden = site.instance.scopes.add_scope("alex", "Garden").id
+    site.instance.scopes.add_fact("alex", home, "Bin day is Tuesday")
+    site.instance.scopes.add_fact("alex", garden, "Plot 12 is ours")
+    site.instance.choose_area("alex", None)
+    rows = {(x["text"], x["area"]) for x in app.get("/api/office/know").json()["facts"]}
+    assert rows == {("Bin day is Tuesday", home), ("Plot 12 is ours", garden)}
+    alone = app.get(f"/api/office/know?area={home}").json()["facts"]
+    assert [x["text"] for x in alone] == ["Bin day is Tuesday"]
+
+
+@pytest.mark.spec("MEM-013.e")
+def test_facts_grouped_by_subject(site: Site, app: TestClient) -> None:
+    home = household(site)
+    site.instance.scopes.add_fact("alex", home, "Bin day is Tuesday")
+    car = site.instance.subjects.create("user:alex", home, "Family car", "car")
+    assert car
+    site.instance.subjects.add_fact("alex", car, "Winter tyres in the shed")
+    know = app.get(f"/api/office/know?area={home}").json()
+    assert [x["text"] for x in know["facts"]] == ["Bin day is Tuesday"]
+    (subject,) = know["subjects"]
+    assert (subject["name"], subject["facts"]) == ("Family car", ["Winter tyres in the shed"])
 
 
 @pytest.mark.spec("CFG-010.b")

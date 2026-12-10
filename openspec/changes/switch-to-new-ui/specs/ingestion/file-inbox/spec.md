@@ -6,7 +6,7 @@ The inbox SHALL take uploads of one or more files at once from a logged-in user,
 #### Scenario: INB-002.a Uploading files into a scope
 - **GIVEN** the scopes `Household` and `Example BV`
 - **WHEN** `alex` uploads a PDF and a CAMT.053 statement together and chooses `Example BV`
-- **THEN** both SHALL be `inbox_file` items in `Example BV` attributed to `alex`, the upload SHALL report 2 files received, and no `scope.assign` call SHALL be made
+- **THEN** both SHALL be `inbox_file` items in `Example BV` attributed to `alex`, the upload SHALL report both received, and no `scope.assign` call SHALL be made
 
 #### Scenario: INB-002.b A file that is too large is refused
 - **WHEN** a user uploads a file of 50 MB plus one byte together with a small PDF

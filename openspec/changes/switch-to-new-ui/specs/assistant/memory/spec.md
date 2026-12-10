@@ -105,7 +105,8 @@ SHALL be markable sensitive, each audited. Changing an item whose source is not 
 #### Scenario: MEM-013.a Provenance is shown
 - **GIVEN** a fact added by a user and a rule accepted from a proposal
 - **WHEN** a user opens What I know in that area
-- **THEN** the fact SHALL name the user as its source, and the rule SHALL name `memory.update` and its proposal
+- **THEN** the fact SHALL name the user as its source, and the rule SHALL say it was learned, naming the
+  action that accepted its proposal
 
 #### Scenario: MEM-013.b Correcting the assistant's memory
 - **GIVEN** a fact with source `memory.update`

@@ -1,6 +1,6 @@
 """Effective context, names without behaviour, and sensitive facts.
 
-SCP-015.a/b, SCP-013.c, MEM-004.a.
+SCP-015.a/b/c, SCP-013.c, MEM-004.a.
 """
 
 from __future__ import annotations
@@ -59,6 +59,23 @@ def test_over_budget_the_weakest_facts_go_first(rig: Rig) -> None:
     assert "The house number is 4" in built.text and "Family of four" in built.text
     assert set(strong) <= {e.item_id for e in built.scopes[0].facts}
     assert not built.over_budget
+
+
+@pytest.mark.spec("SCP-015.c")
+def test_the_preview_reports_what_was_left_out(rig: Rig) -> None:
+    import dataclasses
+
+    s = svc(rig)
+    household, weak, _ = weak_and_strong(rig)
+    full = s.context(household, 10_000).text
+    kept = full.replace("- Bin day is Tuesday\n", "").replace("- Plot 12 is ours\n", "")
+    registry = rig.instance.llm.registry
+    assert rig.instance.assistant  # declares scope.assign
+    registry.workloads["scope.assign"] = dataclasses.replace(
+        registry.workloads["scope.assign"], context_tokens=tokens(kept)
+    )
+    preview = s.preview(household, "scope.assign")
+    assert {e.item_id for e in preview.left_out} == set(weak)
 
 
 @pytest.mark.spec("SCP-013.c")
