@@ -86,8 +86,6 @@ def seed(state: Path, instance_name: str | None = None) -> Instance:
 
 
 def serve(port: int) -> None:
-    import dataclasses
-
     from autodo.adapters.web.app import HERE, create_web_app
     from autodo.adapters.web.server import build_server
     from tests.fixtures.instance import PASSWORD

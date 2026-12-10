@@ -1,7 +1,7 @@
 """Mailbox actions on the test IMAP server: the write contract, tools, undo (mail/mailbox-actions).
 
-MBX-001.a/c, MBX-002.a, MBX-003.a/b, MBX-004.a/b/c, MBX-005.a/b, MBX-006.a/b, MBX-007.a/b, MBX-008.a,
-MBX-009.a.
+MBX-001.a/c, MBX-002.a, MBX-003.a/b, MBX-004.a/b/c, MBX-005.a/b, MBX-006.a/b, MBX-007.a/b,
+MBX-008.a, MBX-009.a.
 """
 
 from __future__ import annotations

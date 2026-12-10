@@ -170,11 +170,11 @@ def test_opened_in_place(s: Searching) -> None:
     world = eneco(s)
     paper = world["papers"][0]
     opened = api(s).get(f"/api/find/items/{paper}").json()
-    facts = {f["key"]: f["value"] for f in opened["facts"]}
+    facts = {f["word"]: (f["value"], f["day"]) for f in opened["facts"]}
     assert facts == {
-        "Amount": "€ 142,10",
-        "Date": "1 Dec 2026",
-        "Folder": "Unsorted",
+        "amount": ("€ 142,10", None),
+        "date": ("2026-12-01", "2026-12-01"),
+        "folder": ("Unsorted", None),
     }
     assert opened["link"] == {"place": "papers", "id": str(paper), "title": "Eneco, bill November"}
     paid = api(s).get(f"/api/find/items/{world['payments'][0]}").json()

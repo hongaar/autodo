@@ -70,7 +70,7 @@ def scan(page: Page, url: str) -> list[str]:
     return problems
 
 
-@pytest.mark.spec("UIX-023.c")
+@pytest.mark.spec("UIX-023.c", "UIX-006.c")
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("view", ["phone", "wide"])
 def test_every_screen_passes_the_accessibility_check(
@@ -98,7 +98,7 @@ def test_setting_up_passes_the_accessibility_check(
     browser: Browser,
     scheme: str,
 ) -> None:
-    url, make_site = fresh
+    url, _make_site = fresh
     problems: list[str] = []
     for viewport in VIEWS.values():
         context = new_context(browser, viewport=viewport, color_scheme=scheme)

@@ -15,6 +15,23 @@ export const api = client<Endpoints>(endpoints);
 export type Value = Setting["value"];
 type T = (key: string, vars?: Vars) => string;
 
+/** A setting's own words in the catalogue: `setting.<key>.<part>`, one entry for all areas' papers. */
+function own(t: T, setting: Setting, part: "name" | "help", fallback: string): string {
+  const key = `setting.${setting.key.replace(/^areas\.[^.]+\./, "areas.{area}.")}.${part}`;
+  const found = t(key, { area: setting.area ?? "" });
+  return found === key ? fallback : found;
+}
+
+/** A setting's name in the page's language. */
+export function settingName(t: T, setting: Setting): string {
+  return own(t, setting, "name", setting.name);
+}
+
+/** What a setting does, in the page's language. */
+export function settingHelp(t: T, setting: Setting): string {
+  return own(t, setting, "help", setting.help);
+}
+
 /** A choice's option as words: the catalogue's, else the option key itself. */
 export function optionLabel(t: T, setting: Setting, option: string): string {
   const own = setting.key.startsWith("areas.")

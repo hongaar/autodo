@@ -1,6 +1,5 @@
 {
   "app.name": "autodo",
-
   "place.today": "Today",
   "place.mail": "Mail",
   "place.papers": "Papers",
@@ -10,28 +9,23 @@
   "find.placeholder.papers": "Find in papers, or ask",
   "find.placeholder.money": "Find in money, or ask",
   "nav.label": "Places",
-
   "area.all": "All areas",
   "area.switch": "Area",
   "area.none": "No area",
-
   "menu.open": "Your menu",
   "menu.back_office": "Back office",
   "menu.log_out": "Log out",
-
   "weather.clear": "All clear.",
   "weather.mostly_clear": "Mostly clear.",
   "weather.cloudy": "Clouding over.",
   "weather.rain": "Rain today.",
   "weather.fog": "Foggy.",
-
   "section.needs_you": "Needs you",
   "section.outlook": "The outlook",
   "section.put_away": "Put away",
   "section.where_to_do_it": "Where to do it",
   "section.where_from": "Where this came from",
   "section.what_i_read": "What I read in it",
-
   "action.tomorrow": "Tomorrow",
   "action.next_week": "Next week",
   "action.how": "How",
@@ -54,7 +48,6 @@
   "list.and": "and",
   "more.one": "and {count} more",
   "more.other": "and {count} more",
-
   "stamp.done": "Done",
   "stamp.paid": "Paid",
   "stamp.filed": "Filed",
@@ -69,12 +62,10 @@
   "stamp.remembered": "Remembered",
   "stamp.up_to_date": "Up to date",
   "stamp.made": "Made",
-
   "later.tomorrow": "Back tomorrow: {title}.",
   "later.next_week": "Back next week: {title}.",
   "undo.nothing": "Nothing to put back.",
   "undo.cannot": "This can't be undone, so I always ask first.",
-
   "trust.question": "How much I do on my own",
   "trust.ask": "I always ask first",
   "trust.sure": "I act when I am sure",
@@ -90,18 +81,24 @@
   "level.by_hand": "By hand",
   "level.reset": "Follow the setting on top",
   "money.never": "I never pay or move money. You do that in your own bank app.",
-
   "quirk.last_card": "That was the last one. Go outside.",
   "quirk.nothing_found": "Nothing by that name. I looked everywhere I'm allowed to.",
   "quirk.nothing_needs_you": "Nothing needs you. Enjoy the quiet.",
-
   "error.unreachable": "I can't reach this computer right now. Check that it is on, then try again.",
   "error.failed": "That didn't work on my side, and nothing was changed. Try again.",
   "error.not_found": "I can't find that any more. It may have been put away.",
   "error.logged_out": "You were logged out. Log in again to go on.",
   "error.not_allowed": "You can't open this with your login.",
   "error.invalid": "I kept {kept}, because {reason}.",
-
   "theme.night_shift": "Night shift",
-  "loading": "One moment."
+  "loading": "One moment.",
+  "fact.from": "From",
+  "fact.due": "Due",
+  "fact.date": "Date",
+  "fact.amount": "Amount",
+  "fact.folder": "Folder",
+  "fact.says": "Says",
+  "fact.matched_to": "Matched to",
+  "fact.paper": "Paper",
+  "fact.none_yet": "None yet"
 }

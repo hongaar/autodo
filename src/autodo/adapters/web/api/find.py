@@ -95,7 +95,7 @@ def item(item: int, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter) 
         place=found.place,
         title=found.title,
         short=found.short,
-        facts=[Fact(key=k, value=v) for k, v in found.facts],
+        facts=[Fact.of(k, v) for k, v in found.facts],
         link=Link(place=found.place, id=str(found.id), title=found.title),
     )
 

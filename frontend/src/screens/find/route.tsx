@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { client } from "../../app/api";
-import { useT } from "../../app/i18n";
+import { factKey, factValue } from "../../app/facts";
+import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import type { ScreenRoute } from "../../app/routes";
 import { useShell } from "../../app/shell-state";
@@ -205,6 +206,7 @@ function Empty({ onTry, onAsked }: { onTry: (q: string) => void; onAsked: (id: s
 /** A mail, paper or payment opened in place, with a way to its place (SRH-016). */
 function OpenedMatch({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useT();
+  const language = useContext(LanguageContext);
   const found = useAnswer(() => api.call("find.item", { params: { item: id } }), [id]);
   const item = found.data;
   if (!item) return null;
@@ -217,8 +219,8 @@ function OpenedMatch({ id, onClose }: { id: string; onClose: () => void }) {
         <dl className={styles.facts}>
           {item.facts.map((f) => (
             <div key={f.key} className={styles.fact}>
-              <dt>{f.key}</dt>
-              <dd>{f.value}</dd>
+              <dt data-autodo-wrote={!f.word || undefined}>{factKey(t, f)}</dt>
+              <dd>{factValue(t, f, language)}</dd>
             </div>
           ))}
         </dl>

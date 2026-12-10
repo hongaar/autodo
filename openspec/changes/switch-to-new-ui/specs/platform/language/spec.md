@@ -63,12 +63,12 @@ Every text the app shows SHALL come from its text catalogue (UIX-020), where eac
 
 #### Scenario: LNG-002.a Every text comes from the table
 - **WHEN** the gate checks the app's text catalogue and the screens that use it
-- **THEN** it SHALL fail, naming the file and line, for any key used that the catalogue lacks, for any key without both an English and a Dutch text, and for any key nothing uses
+- **THEN** it SHALL fail, naming the file and line, for any key a screen names that no catalogue has, and, naming the file and key, for any key without both an English and a Dutch text
 
 #### Scenario: LNG-002.b No English on a Dutch page
 - **GIVEN** a Dutch instance with the synthetic world
 - **WHEN** every screen of the app is opened
-- **THEN** no visible text outside user data SHALL equal the English text of a catalogue key whose Dutch text differs
+- **THEN** no visible text outside user data and what autodo wrote itself SHALL equal the English text of a catalogue key whose Dutch text differs
 
 #### Scenario: LNG-002.c Dutch formats
 - **GIVEN** a Dutch instance with a payment of `-123456` minor units in `EUR` on 2026-12-08

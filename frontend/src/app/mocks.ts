@@ -29,3 +29,23 @@ for (const found of Object.values(modules)) Object.assign(table, found.mock);
 export function mockFor(name: string): MockHandler | undefined {
   return table[name];
 }
+
+const FACT_WORDS: Record<
+  string,
+  "from" | "due" | "date" | "amount" | "folder" | "says" | "matched_to" | "paper"
+> = {
+  From: "from",
+  Due: "due",
+  Date: "date",
+  Amount: "amount",
+  Folder: "folder",
+  Says: "says",
+  "Matched to": "matched_to",
+  Paper: "paper",
+};
+
+/** A fact as the API gives it (contract `Fact`): a fixed key's word, and a date value as a day. */
+export function fact(key: string, value: string) {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+  return { key, value, word: FACT_WORDS[key] ?? null, day };
+}

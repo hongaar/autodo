@@ -220,3 +220,20 @@ def test_reduced_motion(app: App, browser: Browser) -> None:
         "",
     )
     context.close()
+
+
+@pytest.mark.spec("UIX-006.b")
+def test_the_theme_follows_the_device(app: App, browser: Browser) -> None:
+    context = new_context(browser, viewport=WIDE, color_scheme="dark")
+    page = log_in(context, app.url)
+    assert page.locator("html").get_attribute("data-theme") is None  # follow_device
+    paint = "() => getComputedStyle(document.documentElement).getPropertyValue('--ink')"
+    seen: dict[str, str] = {}
+    for scheme in ("dark", "light"):
+        page.emulate_media(color_scheme=scheme)  # type: ignore[arg-type]
+        seen[scheme] = page.evaluate(paint)
+        page.evaluate(f"() => document.documentElement.setAttribute('data-theme', '{scheme}')")
+        assert page.evaluate(paint) == seen[scheme], scheme
+        page.evaluate("() => document.documentElement.removeAttribute('data-theme')")
+    assert seen["dark"] != seen["light"]
+    context.close()

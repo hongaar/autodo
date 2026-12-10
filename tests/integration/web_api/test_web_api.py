@@ -79,6 +79,38 @@ def test_the_theme_is_on_the_entry_page(site: Site, built: Path) -> None:
     assert '<html lang="en">' in other.get("/").text
 
 
+@pytest.mark.spec("UIX-006.a")
+def test_each_user_chooses_their_theme(site: Site, built: Path) -> None:
+    first = log_in(site, app_client(site, built))
+    assert put(first, "/api/settings/look.night_shift", {"value": "always"}).is_success
+    sam = log_in(site, app_client(site, built), "sam")
+    assert put(sam, "/api/settings/look.night_shift", {"value": "never"}).is_success
+    second = log_in(site, app_client(site, built))
+    page = second.get("/", headers={"Sec-CH-Prefers-Color-Scheme": "light"}).text
+    assert '<html lang="en" data-theme="dark">' in page
+    assert page.index('data-theme="dark"') < page.index("<script")
+    assert '<html lang="en" data-theme="light">' in sam.get("/").text
+
+
+@pytest.mark.spec("LNG-001.a")
+def test_existing_instances_stay_english(site: Site, built: Path) -> None:
+    client = log_in(site, app_client(site, built))
+    assert site.instance.settings.language == "en"
+    assert client.get("/").text.startswith('<!doctype html>\n<html lang="en"')
+    found = client.get("/api/settings").json()
+    (language,) = [s for s in found["settings"] if s["key"] == "you.language"]
+    assert language["value"] == "en"
+
+
+@pytest.mark.spec("LNG-001.c")
+def test_setting_up_follows_the_browser(fresh: Site, built: Path) -> None:
+    client = app_client(fresh, built)
+    dutch = client.get("/setup", headers={"Accept-Language": "nl-NL,nl;q=0.9,en;q=0.5"})
+    english = client.get("/setup", headers={"Accept-Language": "en-GB,en;q=0.9"})
+    assert '<html lang="nl">' in dutch.text
+    assert '<html lang="en">' in english.text
+
+
 # ── API-002 session and cross-site check ─────────────────────────────────────────
 @pytest.mark.spec("API-002.a")
 def test_no_session(site: Site, built: Path) -> None:

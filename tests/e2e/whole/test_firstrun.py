@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, expect
@@ -23,9 +24,12 @@ class Fresh:
     site: Site
     browser: Browser
     contexts: list[BrowserContext]
+    hosts: set[str] = dataclasses.field(default_factory=set[str])
+    """Every host a browser of this test asked for something."""
 
     def new_page(self) -> Page:
         context = new_context(self.browser, viewport=WIDE)
+        context.on("request", lambda r: self.hosts.add(urlparse(r.url).netloc))
         self.contexts.append(context)
         return context.new_page()
 
@@ -148,3 +152,17 @@ def test_a_name_is_needed_and_the_language_follows(fresh: Fresh) -> None:
     page.get_by_role("button", name="Next").click()
     expect(page.get_by_role("heading", name="Welke mail zal ik lezen?")).to_be_visible()
     assert fresh.site.instance.setting_store.get("alex", "you.language") == "nl"
+
+
+@pytest.mark.spec("WEB-003.b")
+def test_nothing_is_loaded_from_elsewhere(fresh: Fresh) -> None:
+    page = fresh.set_up()
+    expect(page.get_by_role("button", name="Start")).to_be_visible()
+    page = fresh.log_in()
+    for at in ("/", "/mail", "/papers", "/money", "/find", "/office"):
+        page.goto(f"{fresh.url}{at}")
+        page.wait_for_load_state("networkidle")
+    for section in ("did", "may", "know", "connections", "privacy", "computer"):
+        page.goto(f"{fresh.url}/office/{section}")
+        page.wait_for_load_state("networkidle")
+    assert fresh.hosts == {urlparse(fresh.url).netloc}

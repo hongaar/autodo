@@ -78,7 +78,8 @@ def instance_server(root: Path, port: int = PORT) -> Iterator[Served]:
                 raise RuntimeError("autodo did not start")
             time.sleep(0.02)
         try:
-            yield Served(f"https://{HOST}:{sock.getsockname()[1]}", load()["user"]["login"], PASSWORD)
+            url = f"https://{HOST}:{sock.getsockname()[1]}"
+            yield Served(url, load()["user"]["login"], PASSWORD)
         finally:
             server.should_exit = True
             thread.join(timeout=10)
