@@ -101,11 +101,18 @@ For quick local loops and for running Claude Code. The dev container is the refe
 pipx install uv                                     # Python toolchain manager (installs Python 3.13 itself)
 uv sync                                             # app + dev dependencies into .venv
 npm ci                                              # installs the pinned OpenSpec
+(cd frontend && npm ci && npm run build)            # the app: its toolchain, and the files the instance serves
 npm install -g @fission-ai/openspec@2.2.0           # the skills call `openspec` directly, so it must be on PATH
 openspec config set telemetry.enabled false         # optional: opt out of OpenSpec usage stats
 uv run playwright install chromium                  # browser for the UI tests (add --with-deps if libraries are missing)
 # or point the UI tests at another Chromium: export AUTODO_PLAYWRIGHT_CHROMIUM=/path/to/chrome
 uv run pre-commit install                           # git hooks (gitleaks, guardrails, spec validation, spec_trace)
+```
+
+See the app while changing it, with synthetic data on 127.0.0.1 only:
+```bash
+scripts/ui preview                                  # autodo with the synthetic world, and the frontend's dev server
+scripts/ui shots today --dark --phone               # full-page screenshots into .ui-shots/
 ```
 
 Run every gate (lint, format, types, import contract, tests, traceability, spec validation, hooks) on the

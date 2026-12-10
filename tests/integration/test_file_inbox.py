@@ -1,6 +1,6 @@
 """The file inbox: uploads, the folder, placement, routing and archiving (ingestion/file-inbox).
 
-INB-001.a/b, INB-002.b/c, INB-003.a/b/c/d, INB-004.a/b/c, INB-005.a/b/c/d, INB-007.a/b/c/d,
+INB-001.a/b, INB-002.a/b/c, INB-003.a/b/c/d, INB-004.a/b/c, INB-005.a/b/c/d, INB-007.a/b/c/d,
 CTR-006.g. Every file, statement and name is synthetic.
 """
 
@@ -90,6 +90,21 @@ def test_the_same_content_is_taken_once(i: Inboxed) -> None:
 
 
 # ── uploads (INB-002) ───────────────────────────────────────────────────────
+@pytest.mark.spec("INB-002.a")
+def test_uploading_files_into_a_scope(i: Inboxed) -> None:
+    received = i.upload(
+        ("invoice.pdf", PDF, pdf("Example Plumbing", "Invoice 2027-001")),
+        ("statement.xml", "application/xml", camt053(statement(fake_iban()))),
+        scope=i.bv,
+    )
+    assert len([r for r in received if r.item_id is not None]) == 2
+    for name in ("invoice.pdf", "statement.xml"):
+        row = i.row(name)
+        assert (row.scope_id, row.uploaded_by) == (i.bv, "alex")
+        assert i.instance.scopes.item(row.item_id).created_by == "user:alex"
+    assert i.assign_requests == []
+
+
 @pytest.mark.spec("INB-002.b")
 def test_a_file_that_is_too_large_is_refused(i: Inboxed) -> None:
     big = b"x" * (MAX_SIZE + 1)

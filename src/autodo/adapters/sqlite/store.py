@@ -19,6 +19,7 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import Connection, Engine, Row, create_engine, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.pool import QueuePool
 from sqlcipher3 import dbapi2  # pyright: ignore[reportMissingTypeStubs]
 
 from autodo.adapters.sqlite import tables as t
@@ -75,27 +76,46 @@ def connect(path: Path, key: bytes, *, read_only: bool = False) -> Any:
 
 
 def create_cipher_engine(path: Path, key: bytes) -> Engine:
+    """An engine whose threads take turns with a pool of connections. The URL names no file, which
+    would otherwise give one connection per thread, closed under another thread's feet once more
+    than five threads hold one."""
     return create_engine(
         "sqlite+pysqlite://",
         module=dbapi2,
         creator=lambda: connect(path, key),
+        poolclass=QueuePool,
         echo=False,
         hide_parameters=True,
     )
 
 
 def migrate(engine: Engine) -> None:
+    """Upgrade to the newest schema in one transaction.
+
+    Foreign keys are off while a migration rebuilds a table that others point to, as SQLite asks
+    for table rebuilds, and every key is checked before the transaction commits.
+    """
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS))
     known = {script.revision for script in ScriptDirectory.from_config(config).walk_revisions()}
-    with engine.begin() as connection:
-        current = MigrationContext.configure(connection).get_current_heads()
-        unknown = [revision for revision in current if revision not in known]
-        if unknown:
-            # Written by a newer autodo: upgrading or writing would damage it (REL-007.b).
-            raise NewerDatabase(", ".join(unknown))
-        config.attributes["connection"] = connection
-        command.upgrade(config, "head")
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        connection.commit()
+        try:
+            with connection.begin():
+                current = MigrationContext.configure(connection).get_current_heads()
+                unknown = [revision for revision in current if revision not in known]
+                if unknown:
+                    # Written by a newer autodo: upgrading or writing would damage it (REL-007.b).
+                    raise NewerDatabase(", ".join(unknown))
+                config.attributes["connection"] = connection
+                command.upgrade(config, "head")
+                broken = connection.exec_driver_sql("PRAGMA foreign_key_check").first()
+                if broken is not None:
+                    raise IntegrityError("PRAGMA foreign_key_check", None, Exception(broken[0]))
+        finally:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
 
 
 class SqliteStore:
@@ -153,6 +173,7 @@ def _user(row: Row[Any]) -> UserRecord:
         str(m["instance_id"]),
         None if theme is None else str(theme),
         None if seen is None else str(seen),
+        None if m.get("area_id") is None else int(m["area_id"]),
     )
 
 
@@ -225,6 +246,7 @@ class SqliteSession(
 
     def remove_user(self, name: str) -> None:
         self.c.execute(delete(t.calendar_feed).where(t.calendar_feed.c.user_name == name))
+        self.c.execute(delete(t.user_setting).where(t.user_setting.c.user_name == name))
         self.c.execute(delete(t.app_user).where(t.app_user.c.name == name))
 
     def set_theme(self, name: str, theme: str | None, by: Attribution) -> None:
@@ -233,6 +255,9 @@ class SqliteSession(
             .where(t.app_user.c.name == name)
             .values(theme=theme, theme_at=_ts(by.at), theme_by=by.actor)
         )
+
+    def set_user_area(self, name: str, area_id: int | None) -> None:
+        self.c.execute(update(t.app_user).where(t.app_user.c.name == name).values(area_id=area_id))
 
     def set_last_seen_version(self, name: str, version: str) -> None:
         self.c.execute(
@@ -254,11 +279,13 @@ class SqliteSession(
             )
         )
 
-    def list_events(self, offset: int, limit: int) -> list[AuditEvent]:
+    def list_events(self, offset: int, limit: int, kind: str | None = None) -> list[AuditEvent]:
         e, i = t.audit_event, t.instance
+        where = [] if kind is None else [e.c.kind == kind]
         rows = self.c.execute(
             select(e, i.c.name.label("instance_name"))
             .select_from(e.outerjoin(i, e.c.instance_id == i.c.id))
+            .where(*where)
             .order_by(e.c.at.desc(), e.c.id.desc())
             .offset(offset)
             .limit(limit)
@@ -300,6 +327,37 @@ class SqliteSession(
         done = self.c.execute(update(t.setting).where(t.setting.c.key == key).values(**values))
         if done.rowcount == 0:
             self.c.execute(t.setting.insert().values(key=key, **values))
+
+    def delete_setting(self, key: str) -> None:
+        self.c.execute(delete(t.setting).where(t.setting.c.key == key))
+
+    # ── a user's own settings (SET-005) ─────────────────────────────────────
+    def get_user_setting(self, user: str, key: str) -> str | None:
+        value = self.c.execute(
+            select(t.user_setting.c.value).where(
+                t.user_setting.c.user_name == user, t.user_setting.c.key == key
+            )
+        ).scalar_one_or_none()
+        return None if value is None else str(value)
+
+    def set_user_setting(self, user: str, key: str, value: str, by: Attribution) -> None:
+        mine = (t.user_setting.c.user_name == user, t.user_setting.c.key == key)
+        values = {
+            "value": value,
+            "updated_at": _ts(by.at),
+            "updated_by": by.actor,
+            "instance_id": by.instance_id,
+        }
+        done = self.c.execute(update(t.user_setting).where(*mine).values(**values))
+        if done.rowcount == 0:
+            self.c.execute(t.user_setting.insert().values(user_name=user, key=key, **values))
+
+    def delete_user_setting(self, user: str, key: str) -> None:
+        self.c.execute(
+            delete(t.user_setting).where(
+                t.user_setting.c.user_name == user, t.user_setting.c.key == key
+            )
+        )
 
     # ── job runs ────────────────────────────────────────────────────────────
     def start_job_run(
@@ -497,6 +555,7 @@ class SqliteSession(
                     entities_redacted=None
                     if a.entities_redacted is None
                     else int(a.entities_redacted),
+                    masked=a.masked,
                     actor=a.actor,
                     instance_id=a.instance_id,
                     at=_ts(a.at),
@@ -731,4 +790,5 @@ def _attempt(row: Row[Any]) -> Attempt:
         actor=str(m["actor"]),
         instance_id=str(m["instance_id"]),
         at=_dt(m["at"]),
+        masked=int(m["masked"]),
     )

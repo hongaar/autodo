@@ -89,7 +89,7 @@ def test_pending_proposals_become_actions(tmp_path: Path) -> None:
         command.upgrade(config, "0003")
         session = SqliteSession(connection)
         session.add_instance("inst-1", "test", by)
-        scope_id = session.add_scope("Example BV", None, by)
+        scope_id = session.add_scope("Example BV", by)
         proposal = session.add_proposal(
             scope_id, "add_rule", None, "Invoices go here", "Seen twice", (), 900, "c1", 0, by
         )

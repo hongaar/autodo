@@ -1,6 +1,6 @@
 """Holdings, valuations, pensions and the net worth overview (finance/net-worth).
 
-NW-001.a, NW-002.a/b/c, NW-003.a/b, NW-004.a, NW-005.a, NW-006.a, NW-007.a/b, NW-008.b. Every value
+NW-001.a, NW-002.a/b/c, NW-003.a/b, NW-004.a, NW-010.a, NW-006.a, NW-007.a/b, NW-008.b. Every value
 is synthetic.
 """
 
@@ -165,22 +165,22 @@ def test_totals_in_two_currencies(w: Worth) -> None:
     assert car.minor is None
 
 
-# ── scopes (NW-005) ─────────────────────────────────────────────────────────
-@pytest.mark.spec("NW-005.a")
-def test_a_scope_with_its_descendants(w: Worth) -> None:
+# ── areas (NW-010) ──────────────────────────────────────────────────────────
+@pytest.mark.spec("NW-010.a")
+def test_one_area_or_all(w: Worth) -> None:
     w.holding("Example Savings")
     w.holding("Example Kids Savings", scope=w.kids)
     w.holding("Example BV Car", scope=w.bv)
     page = w.page("2027-03-01")
-    assert {a.name for a in page.assets} == {"Example Savings", "Example Kids Savings"}
-    assert {a.scope for a in page.assets} == {"Household", "Kids"}
-    assert page.included == ("Household", "Kids")
+    assert {a.name for a in page.assets} == {"Example Savings"}
+    assert {a.scope for a in page.assets} == {"Household"}
+    assert page.included == ("Household",)
     everything = w.instance.net_worth.overview(None, date(2027, 3, 1))
     assert len(everything.assets) == 3
     assert set(everything.included) == {"Household", "Kids", "Example BV"}
 
 
-@pytest.mark.spec("NW-005.a")
+@pytest.mark.spec("NW-010.a")
 def test_an_unknown_scope_is_refused(w: Worth) -> None:
     with pytest.raises(ActionRefused):
         w.instance.net_worth.overview(9999, date(2027, 3, 1))
@@ -277,3 +277,26 @@ def test_stale_values_are_marked(w: Worth) -> None:
     assert stale == {"Example House": True, "Example Fund": False}
     (account,) = page.accounts
     assert account.stale
+
+
+@pytest.mark.spec("NW-008.a")
+def test_from_a_number_to_its_source(w: Worth) -> None:
+    from tests.fixtures.synthetic.camt import EXAMPLE_HOUSEHOLD
+
+    w.statement("2027-02-28", "1000.00", "-1.00", name="statement-2027-02.xml")
+    fund = w.holding("Example Fund")
+    paper = w.instance.scopes.add_item(
+        "user:alex", w.household, "document", "Example Fund statement 2027", "user"
+    )
+    w.instance.net_worth.record("alex", fund, "2027-03-31", "EUR", "1000.00", document_id=paper)
+    overview = w.page("2027-04-01")
+    (account,) = overview.accounts
+    assert account.filename == "statement-2027-02.xml" and account.statement_row is not None
+    found = w.instance.net_worth.statement_file(account.statement_row)
+    assert found is not None and found[0] == "statement-2027-02.xml"
+    assert f"<IBAN>{EXAMPLE_HOUSEHOLD}</IBAN>".encode() in found[1]
+    view = w.instance.net_worth.holding_view(fund)
+    assert view is not None
+    (valuation,) = view.valuations
+    assert valuation.recorded_by == "alex" and valuation.recorded_at is not None
+    assert view.documents == {paper: "Example Fund statement 2027"}

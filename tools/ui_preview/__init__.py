@@ -1,21 +1,24 @@
-"""See the web UI while changing it: a preview server and screenshots (specs DEV-004, DEV-005).
+"""See the app while changing it: a preview and screenshots (specs DEV-004, DEV-005).
 
-``scripts/ui preview`` serves the synthetic page inventory of the UI tests from a temporary
-folder on 127.0.0.1, restarts on source changes and keeps the stylesheet built.
-``scripts/ui shots [page ...] [--light|--dark] [--desktop|--phone]`` takes screenshots.
+``scripts/ui preview`` seeds the synthetic world (DEV-006) into a fresh temporary state folder,
+serves autodo with it on 127.0.0.1, and runs the frontend's dev server against it, so changes under
+``frontend/src/`` show without a build. ``scripts/ui shots [screen ...] [--light|--dark]
+[--desktop|--phone]`` takes full-page screenshots of the built app with the same world.
 
-Only synthetic data (``tests/fixtures/ui_pages.py``) is used; no state path is taken from the
-environment, so the data dir and secret stores are never read (constitution P2).
+No state path is taken from the environment, so the data dir and secret stores are never read
+(constitution P2).
 """
 
 from __future__ import annotations
 
 import argparse
 import os
-import re
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
@@ -24,147 +27,212 @@ from typing import Any
 
 HOST = "127.0.0.1"
 PORT = 8765
-SOURCE = Path("src")
-STATIC = SOURCE / "autodo/adapters/web/static"
-WATCHED = (".py", ".html")
+DEV_PORT = 5173
+FRONTEND = Path("frontend")
+SCREENS = {
+    "today": "/",
+    "mail": "/mail",
+    "papers": "/papers",
+    "money": "/money",
+    "find": "/find",
+    "settings": "/settings",
+    "office": "/office",
+    "gallery": "/gallery",
+}
 SCHEMES = ("light", "dark")
-SIZES = ("desktop", "phone")
+SIZES = {"desktop": {"width": 1280, "height": 800}, "phone": {"width": 390, "height": 844}}
 SHOTS_DIR = Path(".ui-shots")
+START_TIMEOUT = 30.0
 
 
-# ── the server ────────────────────────────────────────────────────────────────
+# ── the instance ──────────────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class Served:
+    url: str
+    user: str
+    password: str
+
+
 @contextmanager
-def preview_server(root: Path, port: int = PORT) -> Generator[tuple[Any, str, str]]:
-    """A server for the seeded synthetic site under ``root``: (server, url, user name)."""
-    from autodo.adapters.web.app import create_web_app
+def instance_server(root: Path, port: int = PORT) -> Generator[Served]:
+    """autodo with the synthetic world, in a fresh state folder under ``root``, on 127.0.0.1."""
+    from autodo.adapters.web.app import HERE, create_web_app
     from autodo.adapters.web.server import build_server
-    from tests.fixtures.ui_pages import seeded_site
+    from tests.fixtures.instance import PASSWORD
+    from tests.fixtures.site import make_site
+    from tools.world import load, seeded
 
-    site, _ = seeded_site(root)
+    claimed = seeded(root / "state")
+    site = make_site(claimed.instance, claimed.clock, built=HERE / "built")
     files = site.tls.files
     app = create_web_app(site.context())
     server = build_server(app, HOST, port, files.server_cert, files.server_key, quiet=True)
-    try:
-        yield server, f"https://{HOST}:{port}", "alex"
-    finally:
-        site.instance.close()
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind((HOST, port))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        deadline = time.monotonic() + START_TIMEOUT
+        while not server.started:
+            if time.monotonic() > deadline or not thread.is_alive():
+                raise RuntimeError("autodo did not start")
+            time.sleep(0.02)
+        try:
+            url = f"https://{HOST}:{sock.getsockname()[1]}"
+            yield Served(url, load()["user"]["login"], PASSWORD)
+        finally:
+            server.should_exit = True
+            thread.join(timeout=10)
+            claimed.instance.close()
 
 
-def serve(port: int) -> None:
-    from tests.fixtures.instance import PASSWORD
+# ── the dev server ────────────────────────────────────────────────────────────
+def dev_server(api: str, port: int = DEV_PORT) -> tuple[list[str], dict[str, str]]:
+    """The frontend's dev server on 127.0.0.1, sending ``/api`` to the instance at ``api``."""
+    command = ["npx", "--no-install", "vite", "--host", HOST, "--port", str(port), "--strictPort"]
+    return command, os.environ | {"AUTODO_API": api}
 
+
+def preview(port: int, dev_port: int) -> int:
+    if not (FRONTEND / "node_modules").is_dir():
+        subprocess.run(["npm", "ci"], cwd=FRONTEND, check=True)
     with (
         tempfile.TemporaryDirectory(prefix="autodo-preview-") as tmp,
-        preview_server(Path(tmp), port) as (server, url, user),
+        instance_server(Path(tmp), port) as served,
     ):
-        print(f"preview: {url}/  (log in as {user} / {PASSWORD}; synthetic data)", flush=True)
-        with suppress(KeyboardInterrupt):
-            server.run()
-
-
-# ── watching ──────────────────────────────────────────────────────────────────
-def css_watch_command(root: Path) -> list[str]:
-    """The Tailwind CLI in watch mode, writing the stylesheet the app serves."""
-    from tools.ui_build import CSS_IN
-    from tools.ui_build import STATIC as OUT
-
-    return [
-        *("npx", "--no-install", "@tailwindcss/cli"),
-        *("-i", str(root / CSS_IN), "-o", str(root / OUT / "app.css"), "--minify", "--watch"),
-    ]
-
-
-def restarts_on(path: str | Path) -> bool:
-    """A change to this file restarts the server: Python and templates, not built assets."""
-    p = Path(path)
-    return p.suffix in WATCHED and STATIC.as_posix() not in p.as_posix()
-
-
-def watch(port: int) -> int:
-    import watchfiles
-
-    from tools.ui_build import ensure_node_modules
-
-    root = Path.cwd()
-    ensure_node_modules(root)
-    css = subprocess.Popen(css_watch_command(root), cwd=root)
-    try:
-        watchfiles.run_process(
-            root / SOURCE,
-            target=serve,
-            args=(port,),
-            watch_filter=lambda _change, path: restarts_on(path),
-        )
-    except KeyboardInterrupt:
-        pass
-    finally:
-        css.terminate()
-        css.wait(timeout=10)
-        print("rebuilding the committed assets (tools.ui_build) …", flush=True)
-        subprocess.run([sys.executable, "-m", "tools.ui_build"], cwd=root, check=False)
+        command, env = dev_server(served.url, dev_port)
+        vite = subprocess.Popen(command, cwd=FRONTEND, env=env)
+        url = f"http://{HOST}:{dev_port}/"
+        print(f"preview: {url}  (log in as {served.user} / {served.password}; synthetic data)")
+        try:
+            vite.wait()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            vite.terminate()
+            with suppress(subprocess.TimeoutExpired):
+                vite.wait(timeout=10)
     return 0
 
 
 # ── screenshots ───────────────────────────────────────────────────────────────
 @dataclass(frozen=True)
 class Shot:
-    path: str
+    screen: str
     size: str
     scheme: str
 
     @property
+    def path(self) -> str:
+        return SCREENS[self.screen]
+
+    @property
     def file(self) -> str:
-        return f"{page_name(self.path)}-{self.size}-{self.scheme}.png"
-
-
-def page_name(path: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", path.lower()).strip("-") or "home"
+        return f"{self.screen}-{self.size}-{self.scheme}.png"
 
 
 def shot_plan(
-    paths: Sequence[str],
-    pages: Sequence[str] = (),
+    screens: Sequence[str] = (),
     schemes: Sequence[str] = SCHEMES,
-    sizes: Sequence[str] = SIZES,
+    sizes: Sequence[str] = tuple(SIZES),
 ) -> list[Shot]:
-    """The screenshots to take. A page name matches itself and the pages below it."""
-
-    def wanted(path: str) -> bool:
-        name = page_name(path)
-        return not pages or any(name == p or name.startswith(f"{p}-") for p in pages)
-
+    unknown = [s for s in screens if s not in SCREENS]
+    if unknown:
+        raise SystemExit(f"unknown screen {', '.join(unknown)}: use {', '.join(SCREENS)}")
     return [
-        Shot(path, size, scheme)
+        Shot(screen, size, scheme)
         for size in sizes
         for scheme in schemes
-        for path in paths
-        if wanted(path)
+        for screen in screens or SCREENS
     ]
 
 
-def shots_env(argv: Sequence[str]) -> dict[str, str]:
-    """Arguments of ``scripts/ui shots`` as the variables ``tests/e2e/test_ui_shots.py`` reads."""
+@dataclass(frozen=True)
+class ShotsArgs:
+    plan: list[Shot]
+    out: Path
+
+
+def parse_shots(argv: Sequence[str]) -> ShotsArgs:
     parser = argparse.ArgumentParser(prog="scripts/ui shots")
-    parser.add_argument("pages", nargs="*", help="page names, for example: home settings areas")
+    parser.add_argument("screens", nargs="*", help=f"screens: {', '.join(SCREENS)}")
     parser.add_argument("--light", action="store_const", const="light", dest="scheme")
     parser.add_argument("--dark", action="store_const", const="dark", dest="scheme")
     parser.add_argument("--desktop", action="store_const", const="desktop", dest="size")
     parser.add_argument("--phone", action="store_const", const="phone", dest="size")
-    parser.add_argument("--out", default=str(SHOTS_DIR), help=f"folder (default {SHOTS_DIR})")
+    parser.add_argument("--out", type=Path, default=SHOTS_DIR, help=f"folder (default {SHOTS_DIR})")
     args = parser.parse_args(argv)
-    return {
-        "UI_SHOTS": args.out,
-        "UI_SHOTS_PAGES": ",".join(args.pages),
-        "UI_SHOTS_SCHEMES": args.scheme or ",".join(SCHEMES),
-        "UI_SHOTS_SIZES": args.size or ",".join(SIZES),
-    }
+    schemes = (args.scheme,) if args.scheme else SCHEMES
+    sizes = (args.size,) if args.size else tuple(SIZES)
+    return ShotsArgs(shot_plan(args.screens, schemes, sizes), args.out)
+
+
+def take(
+    plan: Sequence[Shot], out: Path, url: str, user: str, password: str, browser: Any = None
+) -> list[Path]:
+    """Screenshots of ``plan`` from the app at ``url``, logged in as ``user``; their files. Uses
+    ``browser`` when given, else starts Chromium."""
+    if browser is not None:
+        return _take(browser, plan, out, url, user, password)
+    from playwright.sync_api import sync_playwright
+
+    chromium = os.environ.get("AUTODO_PLAYWRIGHT_CHROMIUM") or None
+    with sync_playwright() as p:
+        started = p.chromium.launch(executable_path=chromium)
+        try:
+            return _take(started, plan, out, url, user, password)
+        finally:
+            started.close()
+
+
+def _take(
+    browser: Any, plan: Sequence[Shot], out: Path, url: str, user: str, password: str
+) -> list[Path]:
+    out.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for size in dict.fromkeys(s.size for s in plan):
+        for scheme in dict.fromkeys(s.scheme for s in plan if s.size == size):
+            context = browser.new_context(
+                ignore_https_errors=True, viewport=SIZES[size], color_scheme=scheme
+            )
+            page = context.new_page()
+            _log_in(page, url, user, password)
+            for shot in (s for s in plan if s.size == size and s.scheme == scheme):
+                page.goto(f"{url}{shot.path}")
+                page.wait_for_load_state("networkidle")
+                file = out / shot.file
+                page.screenshot(path=str(file), full_page=True)
+                print(file, flush=True)
+                written.append(file)
+            context.close()
+    return written
+
+
+def _away_from_login(found: str) -> bool:
+    return not found.endswith("/login")
+
+
+def _log_in(page: Any, url: str, user: str, password: str) -> None:
+    page.goto(f"{url}/login")
+    page.get_by_label("Login name").fill(user)
+    page.get_by_label("Password").fill(password)
+    page.get_by_role("button", name="Log in").click()
+    page.wait_for_url(_away_from_login)
+    page.wait_for_load_state("networkidle")
 
 
 def shots(argv: Sequence[str]) -> int:
-    env = os.environ | shots_env(argv)
-    test = "tests/e2e/test_ui_shots.py"
-    argv_ = [sys.executable, "-m", "pytest", "-q", "-s", "-p", "no:randomly", test]
-    return subprocess.run(argv_, env=env, check=False).returncode
+    from autodo.adapters.web.app import HERE
+
+    args = parse_shots(argv)
+    if not (HERE / "built" / "index.html").is_file():
+        subprocess.run(["npm", "run", "build"], cwd=FRONTEND, check=True)
+    with (
+        tempfile.TemporaryDirectory(prefix="autodo-shots-") as tmp,
+        instance_server(Path(tmp), 0) as served,
+    ):
+        take(args.plan, args.out, served.url, served.user, served.password)
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -172,13 +240,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     command = args.pop(0) if args else "preview"
     if command == "preview":
         parser = argparse.ArgumentParser(prog="scripts/ui preview")
-        parser.add_argument("--port", type=int, default=PORT)
-        parser.add_argument("--no-watch", action="store_true", help="serve without reloading")
+        parser.add_argument("--port", type=int, default=PORT, help="autodo's port")
+        parser.add_argument("--dev-port", type=int, default=DEV_PORT, help="the dev server's port")
         opts = parser.parse_args(args)
-        if opts.no_watch:
-            serve(opts.port)
-            return 0
-        return watch(opts.port)
+        return preview(opts.port, opts.dev_port)
     if command == "shots":
         return shots(args)
     print(f"unknown command {command!r}: use preview or shots", file=sys.stderr)

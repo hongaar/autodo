@@ -1,8 +1,8 @@
 """Chat: conversations, the tool loop, waiting, onboarding, questions and votes.
 
-CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-004.a/b (events), CHT-005.a, CHT-006.a/b, CHT-007.a,
-CHT-010.b, CHT-011.a/b, CHT-012.a/b/c, CHT-013.b, LLM-007.d.
-The SSE endpoint, the panel and the workloads page are in tests/integration/web.
+CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-006.a/b, CHT-007.a, LLM-007.d. The chat service's
+events, stop, progress, onboarding and per-conversation models have no screen in the app; they are
+tested here untagged.
 """
 
 from __future__ import annotations
@@ -64,6 +64,17 @@ def test_the_conversation_follows_the_scope(rig: Rig) -> None:
     assert "A one-person BV" in sent(local)["context"]
 
 
+@pytest.mark.spec("SCP-011.c")
+def test_things_without_an_area_go_to_the_default_area(rig: Rig) -> None:
+    household = scope(rig)
+    scope(rig, "Example BV")
+    local = rig.model("local-a", answer("Hello"))
+    rig.add("local-a", "local")
+    conversation, _ = say(rig, None, "Hello")
+    assert chat(rig).conversation(conversation).scope_id == household.id
+    assert f"Scope {household.id}: Household" in sent(local)["context"]
+
+
 @pytest.mark.spec("CHT-001.b")
 def test_conversations_are_kept(rig: Rig) -> None:
     household = scope(rig)
@@ -91,7 +102,7 @@ def test_tools_that_are_off_are_not_offered(rig: Rig) -> None:
     assert "example.search" in names and "example.tag" not in names
 
 
-@pytest.mark.spec("CHT-003.a", "CHT-004.a")
+@pytest.mark.spec("CHT-003.a")
 def test_a_read_tools_result_goes_back(rig: Rig) -> None:
     household = scope(rig)
     local = rig.model("local-a", answer("", SEARCH), answer("Found 2 items"))
@@ -139,7 +150,6 @@ def test_the_request_limit(rig: Rig) -> None:
     assert reply.data["text"] == f"Still looking\n{STOPPED}"
 
 
-@pytest.mark.spec("CHT-004.b")
 def test_a_waiting_answer(rig: Rig) -> None:
     household = scope(rig)
     conversation, events = say(rig, household.id, "Hello?")
@@ -172,7 +182,6 @@ def test_the_waiting_reason_explains_itself(rig: Rig) -> None:
     assert "Nothing was sent to the cloud" in reason and "Send anyway" in reason
 
 
-@pytest.mark.spec("CHT-005.a")
 def test_onboarding_in_chat(rig: Rig) -> None:
     bv = scope(rig, "Example BV")
     rig.model("local-a", {"charter": "A one-person BV for consulting.", "confidence": 0.9})
@@ -231,7 +240,6 @@ def test_a_thumbs_down(rig: Rig) -> None:
 
 
 # ── chat-side-panel ────────────────────────────────────────────────────────
-@pytest.mark.spec("CHT-010.b")
 def test_stop_ends_the_answer_after_the_current_step(rig: Rig) -> None:
     household = scope(rig)
     local = rig.model("local-a", answer("Still looking", SEARCH))
@@ -250,7 +258,6 @@ def test_stop_ends_the_answer_after_the_current_step(rig: Rig) -> None:
     assert reply.data["text"].endswith("Stopped by you.")
 
 
-@pytest.mark.spec("CHT-011.a")
 def test_events_name_the_working_model(rig: Rig) -> None:
     household = scope(rig)
     rig.model("local-test", answer("Maybe", confidence=0.3))
@@ -270,7 +277,6 @@ def test_events_name_the_working_model(rig: Rig) -> None:
     assert (last.model_name, last.model_class) == ("cloud-small", "cloud_small")
 
 
-@pytest.mark.spec("CHT-011.d")
 def test_events_say_names_are_being_hidden(rig: Rig) -> None:
     household = scope(rig)
     rig.model("local-test", entities(("name", "Jan Jansen")))
@@ -283,7 +289,6 @@ def test_events_say_names_are_being_hidden(rig: Rig) -> None:
     assert kinds == [("redacting", "local-test"), ("model", "cloud-small")]
 
 
-@pytest.mark.spec("CHT-011.b")
 def test_tool_events_carry_a_summary_not_the_result(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -308,7 +313,6 @@ def test_a_model_that_is_off_is_not_offered(rig: Rig) -> None:
     assert [c.name for c in chat(rig).models()] == ["local-test"]
 
 
-@pytest.mark.spec("CHT-012.a")
 def test_only_allowed_models_are_offered(rig: Rig) -> None:
     rig.add("local-test", "local")
     rig.add("cloud-small", "cloud_small")
@@ -321,7 +325,6 @@ def test_only_allowed_models_are_offered(rig: Rig) -> None:
         chat(rig).set_model("alex", conversation, cloud.id)
 
 
-@pytest.mark.spec("CHT-012.b")
 def test_a_chosen_model_answers(rig: Rig) -> None:
     household = scope(rig)
     rig.model("local-test", answer("Local answer", confidence=0.3))
@@ -339,7 +342,6 @@ def test_a_chosen_model_answers(rig: Rig) -> None:
     assert any("model local-test" in s for s in summaries)
 
 
-@pytest.mark.spec("CHT-012.c")
 def test_an_unreachable_chosen_model_waits_until_auto(rig: Rig) -> None:
     household = scope(rig)
     rig.model("cloud-small", answer("Cloud answer"))
@@ -357,7 +359,6 @@ def test_an_unreachable_chosen_model_waits_until_auto(rig: Rig) -> None:
     assert next(e for e in events if e.kind == "reply").data["text"] == "Cloud answer"
 
 
-@pytest.mark.spec("CHT-013.b")
 def test_another_scope_starts_a_new_conversation(rig: Rig) -> None:
     household = scope(rig)
     bv = scope(rig, "Example BV")

@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { Link } from "react-router";
+import { client } from "../../app/api";
+import { useT } from "../../app/i18n";
+import type { ScreenRoute } from "../../app/routes";
+import { useShell } from "../../app/shell-state";
+import { useAnswer } from "../../app/useAnswer";
+import { Button } from "../../ui/Button";
+import { FilterRow } from "../../ui/Pill";
+import { Card } from "../../ui/Sheet";
+import { Stamp } from "../../ui/Stamp";
+import { Label, Prose, Title } from "../../ui/Type";
+import { type Endpoints, endpoints, type Line } from "./contract";
+import styles from "./Receipt.module.css";
+
+const api = client<Endpoints>(endpoints);
+type Tab = "all" | "mail" | "papers" | "money";
+const KNOWN = new Set([
+  "file_paper",
+  "file_inbox",
+  "mail_move",
+  "mail_label",
+  "mail_mark_read",
+  "mail_create_mailbox",
+  "make_card",
+  "match_payment",
+  "dismiss_match",
+  "import_statement",
+  "set_vat",
+  "backup",
+  "stepped_down",
+]);
+
+/** autodo's sentence for a line, from its name code, count and titles (ADR 0018). */
+export function sentence(t: ReturnType<typeof useT>, line: Line): string {
+  const code = KNOWN.has(line.code) ? line.code : "other";
+  const first = line.titles[0];
+  const title = line.code === "stepped_down" && first ? t(`kind.${first}`) : (first ?? t("receipt.untitled"));
+  return t(`receipt.line.${code}`, { count: line.count, title });
+}
+
+function time(at: string): string {
+  return at.slice(11, 16);
+}
+
+function ReceiptLine({ line, onChange }: { line: Line; onChange: () => void }) {
+  const t = useT();
+  const shell = useShell();
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState(false);
+  const [landing, setLanding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [members, setMembers] = useState<Line[]>();
+  const back = line.undo === "done";
+  const area = shell.areaById(line.area);
+  const place = line.place ? t(`place.${line.place}`) : t("receipt.place.none");
+  const meta = [time(line.at), place, area?.name, t(`receipt.how.${line.how}`)].filter(Boolean).join(" · ");
+  const press = (name: "receipt.put_back" | "receipt.undo") => {
+    setBusy(true);
+    api
+      .call(name, { params: { line: line.id } })
+      .catch(() => undefined)
+      .finally(() => {
+        setBusy(false);
+        setLanding(name === "receipt.put_back");
+        onChange();
+      });
+  };
+  const toggle = () => {
+    if (!open && !members) {
+      void api
+        .call("receipt.members", { params: { line: line.id } })
+        .then((found) => setMembers(found.lines));
+    }
+    setOpen(!open);
+  };
+  return (
+    <Card area={line.area} className={styles.line} data-line={line.id} data-put-back={back || undefined}>
+      <p className={styles.meta}>{meta}</p>
+      <div className={styles.head}>
+        <p className={`${styles.text} ${back ? styles.struck : ""}`}>{sentence(t, line)}</p>
+        {back && <Stamp word="put_back" landing={landing} />}
+      </div>
+      {line.error && (
+        <p className={styles.error} role="alert">
+          {t(`receipt.error.${line.error}`)}
+        </p>
+      )}
+      {why && line.reason && <p className={styles.why}>{line.reason}</p>}
+      {open && members && (
+        <ul className={styles.members}>
+          {members.map((m) => (
+            <li key={m.id}>{m.titles[0] ?? t("receipt.untitled")}</li>
+          ))}
+        </ul>
+      )}
+      <div className={styles.actions}>
+        {line.undo === "never" && <span className={styles.nothing}>{t("undo.nothing")}</span>}
+        {line.undo === "can" && (
+          <Button kind="act" disabled={busy} onClick={() => press("receipt.put_back")}>
+            {t("receipt.put_back", { count: line.count })}
+          </Button>
+        )}
+        {back && (
+          <Button kind="plain" disabled={busy} onClick={() => press("receipt.undo")}>
+            {t("action.undo")}
+          </Button>
+        )}
+        {line.count > 1 && (
+          <Button kind="plain" aria-expanded={open} onClick={toggle}>
+            {open ? t("receipt.hide_them") : t("action.show_them")}
+          </Button>
+        )}
+        {line.reason && (
+          <Button kind="plain" aria-expanded={why} onClick={() => setWhy(!why)}>
+            {t("receipt.why")}
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function dayLabel(day: string, language: string): string {
+  return new Date(`${day}T12:00:00`).toLocaleDateString(language, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
+
+/** The receipt (screens.md 3, ACT-013): everything I put away, by day, with Put it back. */
+function Receipt() {
+  const t = useT();
+  const shell = useShell();
+  const [tab, setTab] = useState<Tab>("all");
+  const area = shell.area;
+  const answer = useAnswer(
+    () => api.call("receipt.list", { query: { area, place: tab === "all" ? null : tab } }),
+    [area, tab],
+  );
+  const counts = answer.data?.counts;
+  const days = answer.data?.days ?? [];
+  const language = shell.shell?.language ?? "en";
+  return (
+    <section className={styles.receipt} data-screen="receipt">
+      <Link to="/" className={styles.back}>
+        <span aria-hidden="true">‹ </span>
+        {t("receipt.back")}
+      </Link>
+      <Title>{t("receipt.title")}</Title>
+      {counts && (
+        <Prose>
+          {t("receipt.summary", {
+            mail: t("receipt.summary.mail", { count: counts.mail }),
+            papers: t("receipt.summary.papers", { count: counts.papers }),
+            money: t("receipt.summary.money", { count: counts.money }),
+          })}
+        </Prose>
+      )}
+      <FilterRow<Tab>
+        label={t("receipt.tabs")}
+        look="tabs"
+        value={tab}
+        onChange={setTab}
+        choices={[
+          { value: "all", label: t("receipt.tab.all") },
+          { value: "mail", label: t("place.mail"), count: counts?.mail },
+          { value: "papers", label: t("place.papers"), count: counts?.papers },
+          { value: "money", label: t("place.money"), count: counts?.money },
+        ]}
+      />
+      {answer.error && <p role="alert">{t(`error.${answer.error.code}`)}</p>}
+      {answer.data && days.length === 0 && <Prose>{t("receipt.empty")}</Prose>}
+      {days.map((day) => (
+        <div key={day.day} className={styles.day}>
+          <Label>{dayLabel(day.day, language)}</Label>
+          {day.lines.map((line) => (
+            <ReceiptLine key={line.id} line={line} onChange={answer.reload} />
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export const route: ScreenRoute = {
+  path: "/receipt",
+  element: <Receipt />,
+  place: "today",
+};

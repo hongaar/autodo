@@ -1,0 +1,279 @@
+/**
+ * Mail (screens.md 4, MTR-024): everything that came in by mail, already sorted, for looking things up.
+ * One sentence with the counts, three folders, rows with autodo's line, and an opened mail with
+ * "Read it, put it away" for reading mail. Nothing here sends: a reply starts in the person's own mail app.
+ */
+
+import { useCallback, useContext, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { ApiError, client } from "../../app/api";
+import { type Language, LanguageContext, useT } from "../../app/i18n";
+import { placePath } from "../../app/places";
+import { useShell } from "../../app/shell-state";
+import { useAnswer } from "../../app/useAnswer";
+import { Button } from "../../ui/Button";
+import { DoneLine } from "../../ui/Done";
+import { Opened } from "../../ui/Opened";
+import { FilterRow, Tag } from "../../ui/Pill";
+import { Card } from "../../ui/Sheet";
+import { Label, Title } from "../../ui/Type";
+import { type Endpoints, endpoints, type MailRow } from "./contract";
+import styles from "./Mail.module.css";
+
+const api = client<Endpoints>(endpoints);
+
+type Folder = "needs_you" | "for_reading" | "put_away";
+const FOLDERS: Folder[] = ["needs_you", "for_reading", "put_away"];
+
+interface Note {
+  id: string;
+  text: string;
+}
+
+function isFolder(value: string | null): value is Folder {
+  return value !== null && (FOLDERS as string[]).includes(value);
+}
+
+function day(at: string, language: Language): string {
+  return new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(new Date(at));
+}
+
+function State({ needs, reading }: { needs: number; reading: number }) {
+  const t = useT();
+  return (
+    <p className={styles.state} data-mail-state>
+      {needs ? t("mail.state.needs", { count: needs }) : t("mail.state.needs.none")}{" "}
+      {reading ? t("mail.state.reading", { count: reading }) : t("mail.state.reading.none")}{" "}
+      {t("mail.state.rest")}
+    </p>
+  );
+}
+
+function Row({
+  row,
+  folder,
+  open,
+  current,
+}: {
+  row: MailRow;
+  folder: Folder;
+  open: string;
+  current: boolean;
+}) {
+  const t = useT();
+  const language = useContext(LanguageContext);
+  const shell = useShell();
+  const area = shell.several ? shell.areaById(row.area)?.name : undefined;
+  return (
+    <li>
+      <Card area={row.area} current={current} className={styles.row}>
+        <Link to={open} className={styles.rowLink} data-mail-row={row.id}>
+          <span className={styles.top}>
+            <span className={styles.sender}>{row.sender}</span>
+            <time className={styles.date} dateTime={row.at}>
+              {day(row.at, language)}
+            </time>
+          </span>
+          <span className={styles.summary}>{row.summary}</span>
+          {((row.on_today && folder === "needs_you") || area) && (
+            <span className={styles.meta}>
+              {row.on_today && folder === "needs_you" && <Tag>{t("mail.on_today")}</Tag>}
+              {area && <span className={styles.area}>{area}</span>}
+            </span>
+          )}
+        </Link>
+      </Card>
+    </li>
+  );
+}
+
+function OpenedMail({
+  id,
+  onClose,
+  onPutAway,
+}: {
+  id: string;
+  onClose: () => void;
+  onPutAway: (row: MailRow, subject: string) => void;
+}) {
+  const t = useT();
+  const language = useContext(LanguageContext);
+  const shell = useShell();
+  const { data, error } = useAnswer(() => api.call("mail.get", { params: { mail: id } }), [id]);
+  const [refused, setRefused] = useState<string>();
+  if (error) {
+    return (
+      <Opened title={t("place.mail")} onClose={onClose}>
+        <p role="alert">{t(`error.${error.code}`)}</p>
+      </Opened>
+    );
+  }
+  if (!data) {
+    return (
+      <Opened title={t("loading")} onClose={onClose}>
+        <p>{t("loading")}</p>
+      </Opened>
+    );
+  }
+  const subject = data.subject.replace(/^Re: /, "");
+  const area = shell.several ? shell.areaById(data.row.area)?.name : undefined;
+  const reply = `mailto:${data.address}?subject=${encodeURIComponent(data.subject)}`;
+  const putAway = async () => {
+    try {
+      await api.call("mail.put_away", { params: { mail: id } });
+      onPutAway(data.row, subject);
+    } catch (found) {
+      setRefused(found instanceof ApiError ? found.code : "failed");
+    }
+  };
+  return (
+    <Opened
+      title={subject}
+      onClose={onClose}
+      actions={
+        <>
+          {data.can_put_away && (
+            <Button kind="act" onClick={putAway}>
+              {t("mail.put_away")}
+            </Button>
+          )}
+          {data.card && <span className={styles.stays}>{t("mail.stays")}</span>}
+        </>
+      }
+    >
+      <p className={styles.from}>
+        {data.row.sender} · <time dateTime={data.row.at}>{day(data.row.at, language)}</time>
+        {area && <> · {area}</>}
+      </p>
+      {refused && <p role="alert">{t(`error.${refused}`)}</p>}
+      <div className={styles.short}>
+        <span className={styles.highlight}>{t("mail.in_short")}</span>
+        <p>{data.in_short}</p>
+      </div>
+      {data.card && (
+        <Link to="/" className={styles.card}>
+          {t("mail.card", { title: data.card })}
+          <span aria-hidden="true"> →</span>
+        </Link>
+      )}
+      <div className={styles.body} data-mail-body>
+        {data.body
+          .split(/\n{2,}/)
+          .filter((p) => p.trim())
+          .map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+      </div>
+      {data.attachments.length > 0 && (
+        <>
+          <Label>{t("mail.attachments")}</Label>
+          <ul className={styles.attachments}>
+            {data.attachments.map((a) => (
+              <li key={a.name}>
+                {a.paper ? (
+                  <Link to={placePath("papers", a.paper)}>
+                    {t("mail.attachment.paper", { name: a.name })}
+                  </Link>
+                ) : (
+                  a.name
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {data.where && (
+        <>
+          <Label>{t("mail.where")}</Label>
+          <p className={styles.where}>
+            {data.where.where}. {data.where.why}
+          </p>
+        </>
+      )}
+      <a href={reply} className={styles.answer}>
+        {t("mail.answer")}
+      </a>
+    </Opened>
+  );
+}
+
+export function Mail() {
+  const t = useT();
+  const shell = useShell();
+  const navigate = useNavigate();
+  const { mail: opened } = useParams();
+  const [search] = useSearchParams();
+  const asked = search.get("folder");
+  const folder: Folder = isFolder(asked) ? asked : "needs_you";
+  const [notes, setNotes] = useState<Note[]>([]);
+  const list = useAnswer(
+    () => api.call("mail.list", { query: { folder, area: shell.area } }),
+    [folder, shell.area],
+  );
+  const here = `/mail${folder === "needs_you" ? "" : `?folder=${folder}`}`;
+  const pick = (next: Folder) => navigate(`/mail${next === "needs_you" ? "" : `?folder=${next}`}`);
+  const close = useCallback(() => navigate(here), [navigate, here]);
+  const putAway = (row: MailRow, subject: string) => {
+    setNotes((found) => [
+      { id: row.id, text: t("mail.put_away.line", { sender: row.sender, subject }) },
+      ...found.filter((n) => n.id !== row.id),
+    ]);
+    navigate(here);
+    list.reload();
+  };
+  const undo = async (id: string) => {
+    await api.call("mail.undo", { params: { mail: id } });
+    setNotes((found) => found.filter((n) => n.id !== id));
+    list.reload();
+  };
+  const data = list.data;
+  const counts = data?.counts;
+  return (
+    <section className={styles.mail}>
+      <Title>{t("place.mail")}</Title>
+      {counts && <State needs={counts.needs_you} reading={counts.for_reading} />}
+      <div className={styles.tabs}>
+        <FilterRow<Folder>
+          label={t("mail.folders")}
+          look="tabs"
+          value={folder}
+          onChange={pick}
+          choices={FOLDERS.map((f) => ({
+            value: f,
+            label: t(`mail.folder.${f}`),
+            count: counts && f !== "put_away" ? counts[f] : undefined,
+          }))}
+        />
+      </div>
+      {notes.length > 0 && (
+        <div className={styles.notes}>
+          {notes.map((n) => (
+            <DoneLine key={n.id} stamp="put_away" text={n.text} onUndo={() => void undo(n.id)} />
+          ))}
+        </div>
+      )}
+      {list.error && <p role="alert">{t(`error.${list.error.code}`)}</p>}
+      {data && data.rows.length === 0 && <p className={styles.empty}>{t(`mail.empty.${folder}`)}</p>}
+      {data && data.rows.length > 0 && (
+        <ul className={styles.rows} aria-label={t(`mail.folder.${folder}`)}>
+          {data.rows.map((row) => (
+            <Row
+              key={row.id}
+              row={row}
+              folder={folder}
+              current={row.id === opened}
+              open={`/mail/${row.id}${folder === "needs_you" ? "" : `?folder=${folder}`}`}
+            />
+          ))}
+        </ul>
+      )}
+      {data && folder === "put_away" && data.noise > 0 && (
+        <p className={styles.noise} data-mail-noise>
+          {t("mail.noise", { count: data.noise })}{" "}
+          <Link to="/receipt?place=mail">{t("mail.noise.link")}</Link>.
+        </p>
+      )}
+      {opened && <OpenedMail key={opened} id={opened} onClose={close} onPutAway={putAway} />}
+    </section>
+  );
+}

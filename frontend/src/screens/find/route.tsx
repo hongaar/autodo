@@ -1,0 +1,431 @@
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { client } from "../../app/api";
+import { factKey, factValue } from "../../app/facts";
+import { LanguageContext, useT } from "../../app/i18n";
+import { placePath } from "../../app/places";
+import type { ScreenRoute } from "../../app/routes";
+import { useShell } from "../../app/shell-state";
+import { useAnswer } from "../../app/useAnswer";
+import { Button, OpenLink } from "../../ui/Button";
+import { Opened } from "../../ui/Opened";
+import { Card, Sheet } from "../../ui/Sheet";
+import { Label, Prose } from "../../ui/Type";
+import { useWide } from "../../ui/useWide";
+import { type Answered, type Endpoints, endpoints, type Match, type Matches, type Subject } from "./contract";
+import styles from "./Find.module.css";
+import { money, shortDay } from "./format";
+
+const api = client<Endpoints>(endpoints);
+
+type Place = "mail" | "papers" | "money";
+const GROUPS = ["subjects", "mail", "papers", "money"] as const;
+const DEBOUNCE_MS = 150;
+
+function isPlace(value: string | null): value is Place {
+  return value === "mail" || value === "papers" || value === "money";
+}
+
+function subLine(m: Match): string {
+  const parts: string[] = [];
+  if (m.kind !== "money" && m.amount) parts.push(money(m.amount));
+  if (m.day) parts.push(shortDay(m.day));
+  if (m.line) parts.push(m.line);
+  return parts.join(" · ");
+}
+
+/** A person or thing, with "What I know" unfolding in place (SRH-015). */
+function SubjectRow({ match }: { match: Match }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [known, setKnown] = useState<Subject>();
+  const [shown, setShown] = useState<Set<string>>(new Set());
+  const toggle = () => {
+    if (!open && !known) void api.call("find.subject", { params: { subject: match.id } }).then(setKnown);
+    setOpen(!open);
+  };
+  return (
+    <Card area={match.area} data-match="subject">
+      <span className={styles.rowTitle}>{match.title}</span>
+      <span className={styles.rowSub}>{match.line}</span>
+      {open && known && (
+        <dl className={styles.facts} data-what-i-know>
+          {known.knows.map((k) => (
+            <div key={k.id} className={styles.fact}>
+              <dt>{k.sensitive ? t("find.sensitive") : (k.label ?? "")}</dt>
+              <dd>
+                {k.sensitive && !shown.has(k.id) ? (
+                  <button
+                    type="button"
+                    className={styles.plain}
+                    onClick={() => setShown(new Set([...shown, k.id]))}
+                  >
+                    {t("find.show")}
+                  </button>
+                ) : (
+                  k.text
+                )}
+              </dd>
+            </div>
+          ))}
+          <div className={styles.fact}>
+            <dt>{t("find.with_me")}</dt>
+            <dd>
+              {t("find.with_me.counts", { papers: known.papers, mail: known.mail, money: known.money })}
+            </dd>
+          </div>
+        </dl>
+      )}
+      <button type="button" className={styles.plain} aria-expanded={open} onClick={toggle}>
+        {open ? t("find.less") : t("find.what_i_know")}
+      </button>
+    </Card>
+  );
+}
+
+function MatchRow({ match, current, onOpen }: { match: Match; current: boolean; onOpen: () => void }) {
+  const title =
+    match.kind === "money" && match.amount ? `${match.title}, ${money(match.amount)}` : match.title;
+  return (
+    <Card area={match.area} current={current} className={styles.row} data-match={match.kind}>
+      <button type="button" className={styles.rowButton} onClick={onOpen}>
+        <span className={styles.rowTitle}>{title}</span>
+        <span className={styles.rowSub}>{subLine(match)}</span>
+      </button>
+    </Card>
+  );
+}
+
+function Groups({
+  found,
+  open,
+  onOpen,
+  inPlace,
+}: {
+  found: Matches;
+  open: string | null;
+  onOpen: (id: string) => void;
+  inPlace: (place: Place) => void;
+}) {
+  const t = useT();
+  return (
+    <>
+      {GROUPS.map((name) => {
+        const group = found[name];
+        if (group.matches.length === 0) return null;
+        return (
+          <section key={name} className={styles.group} data-group={name}>
+            <Label>{t(`find.group.${name}`)}</Label>
+            {group.matches.map((m) =>
+              m.kind === "subject" ? (
+                <SubjectRow key={m.id} match={m} />
+              ) : (
+                <MatchRow key={m.id} match={m} current={open === m.id} onOpen={() => onOpen(m.id)} />
+              ),
+            )}
+            {group.more > 0 &&
+              (isPlace(name) ? (
+                <button type="button" className={styles.plain} onClick={() => inPlace(name)}>
+                  {t("find.more", { count: group.more })}
+                </button>
+              ) : (
+                <span className={styles.more}>{t("find.more", { count: group.more })}</span>
+              ))}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+/** autodo's answer in prose, with where it came from (CHT-017, CHT-018, CHT-020). */
+function Answer({ answer }: { answer: Answered }) {
+  const t = useT();
+  if (answer.state === "waiting") {
+    return (
+      <Prose>
+        {t("find.waiting")} {answer.text}
+      </Prose>
+    );
+  }
+  return (
+    <div className={styles.answer} data-answer>
+      <p className={styles.prose}>{answer.known ? answer.text : t("find.not_known")}</p>
+      {answer.sources.length > 0 && (
+        <section data-sources>
+          <Label>{t("find.where_from")}</Label>
+          <ul className={styles.sources}>
+            {answer.sources.map((s) => (
+              <li key={`${s.place}-${s.id}`}>
+                <Link to={placePath(s.place, s.id)}>{s.title}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Empty({ onTry, onAsked }: { onTry: (q: string) => void; onAsked: (id: string) => void }) {
+  const t = useT();
+  const before = useAnswer(() => api.call("find.asked"), []);
+  return (
+    <div className={styles.empty}>
+      {before.data && before.data.tries.length > 0 && (
+        <section>
+          <Label>{t("find.try")}</Label>
+          <div className={styles.tries}>
+            {before.data.tries.map((q) => (
+              <button key={q} type="button" className={styles.try} onClick={() => onTry(q)}>
+                {q}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {before.data && before.data.asked.length > 0 && (
+        <section data-asked-before>
+          <Label>{t("find.asked_before")}</Label>
+          <ul className={styles.asked}>
+            {before.data.asked.map((a) => (
+              <li key={a.id}>
+                <button type="button" className={styles.askedButton} onClick={() => onAsked(a.id)}>
+                  {a.question}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Prose>{t("find.how")}</Prose>
+    </div>
+  );
+}
+
+/** A mail, paper or payment opened in place, with a way to its place (SRH-016). */
+function OpenedMatch({ id, onClose }: { id: string; onClose: () => void }) {
+  const t = useT();
+  const language = useContext(LanguageContext);
+  const found = useAnswer(() => api.call("find.item", { params: { item: id } }), [id]);
+  const item = found.data;
+  if (!item) return null;
+  return (
+    <Opened title={item.title} onClose={onClose}>
+      <p className={styles.foundIn}>{t("find.found_in", { place: t(`place.${item.place}`) })}</p>
+      <Sheet className={styles.short}>
+        <Label as="span">{t("find.in_short")}</Label>
+        {item.short && <p className={styles.shortText}>{item.short}</p>}
+        <dl className={styles.facts}>
+          {item.facts.map((f) => (
+            <div key={f.key} className={styles.fact}>
+              <dt data-autodo-wrote={!f.word || undefined}>{factKey(t, f)}</dt>
+              <dd>{factValue(t, f, language)}</dd>
+            </div>
+          ))}
+        </dl>
+      </Sheet>
+      <OpenLink to={placePath(item.link.place, item.link.id)}>{t(`find.open_in.${item.place}`)}</OpenLink>
+      <Prose>{t("find.short_version")}</Prose>
+    </Opened>
+  );
+}
+
+/** Find or ask (screens.md 7, SRH-017): one field; a word finds, a question gets an answer. */
+function Find() {
+  const t = useT();
+  const wide = useWide();
+  const { area } = useShell();
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const inParam = params.get("in");
+  const place = isPlace(inParam) ? inParam : null;
+  const asked = params.get("asked");
+  const open = params.get("open");
+  const [found, setFound] = useState<Matches>();
+  const [answer, setAnswer] = useState<Answered>();
+  const [thinking, setThinking] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+
+  const change = useCallback(
+    (next: Record<string, string | null>) => {
+      setParams(
+        (current) => {
+          const made = new URLSearchParams(current);
+          for (const [key, value] of Object.entries(next)) {
+            if (value) made.set(key, value);
+            else made.delete(key);
+          }
+          return made;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
+
+  useEffect(() => {
+    field.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!q.trim() || asked) {
+      setFound(undefined);
+      return;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      void api.call("find.search", { query: { q, area, place } }).then((got) => {
+        if (live) setFound(got);
+      });
+    }, DEBOUNCE_MS);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [q, area, place, asked]);
+
+  useEffect(() => {
+    if (!asked) {
+      setAnswer(undefined);
+      return;
+    }
+    if (answer?.id === asked) return;
+    let live = true;
+    void api.call("find.answer", { params: { conversation: asked } }).then((got) => {
+      if (live) setAnswer(got);
+    });
+    return () => {
+      live = false;
+    };
+  }, [asked, answer?.id]);
+
+  const ask = async (question: string) => {
+    const text = question.trim();
+    if (!text) return;
+    setThinking(true);
+    setAnswer(undefined);
+    change({ q: text, open: null, asked: null });
+    try {
+      const got = await api.call("find.ask", { body: { question: text, area } });
+      setAnswer(got);
+      change({ asked: got.id });
+    } finally {
+      setThinking(false);
+    }
+  };
+
+  const typing = q.trim().length > 0 && !asked && !thinking;
+  const words = q.trim().split(/\s+/).filter(Boolean).length;
+  const canAsk = typing && (found?.can_ask ?? words >= 2);
+  const nothing =
+    typing && found !== undefined && GROUPS.every((g) => found[g].matches.length === 0) && words < 2;
+
+  return (
+    <section className={styles.find} aria-labelledby="find-title">
+      <div className={styles.head}>
+        <h1 id="find-title" className={wide ? "visually-hidden" : styles.title}>
+          {t("find.title")}
+        </h1>
+        {!wide && (
+          <Link to="/" className={styles.close}>
+            {t("find.close")}
+          </Link>
+        )}
+      </div>
+      <form
+        role="search"
+        className={styles.form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (words >= 2) void ask(q);
+        }}
+      >
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        >
+          <circle cx="9" cy="9" r="5.5" />
+          <path d="M13.5 13.5 17 17" />
+        </svg>
+        <input
+          ref={field}
+          type="search"
+          className={styles.field}
+          aria-label={t("find.field")}
+          placeholder={t(place ? `find.placeholder.${place}` : "find.placeholder")}
+          autoComplete="off"
+          value={q}
+          onChange={(event) => change({ q: event.target.value, asked: null, open: null })}
+        />
+        {q && (
+          <button
+            type="button"
+            className={styles.clear}
+            onClick={() => change({ q: null, asked: null, open: null })}
+          >
+            {t("find.clear")}
+          </button>
+        )}
+      </form>
+      {place && (
+        <p className={styles.inPlace}>
+          {t(`find.in.${place}`)}{" "}
+          <button type="button" className={styles.plain} onClick={() => change({ in: null })}>
+            {t("find.everywhere")}
+          </button>
+        </p>
+      )}
+
+      {!q && !asked && !thinking && (
+        <Empty
+          onTry={(text) => change({ q: text })}
+          onAsked={(id) => change({ asked: id, q: null, open: null })}
+        />
+      )}
+
+      {typing && (
+        <div className={styles.results} aria-live="polite">
+          {canAsk && (
+            <Sheet className={styles.offer} data-ask-offer>
+              <span>{t("find.ask_offer")}</span>
+              <Button kind="act" onClick={() => void ask(q)}>
+                {t("find.ask")}
+              </Button>
+            </Sheet>
+          )}
+          {found && (
+            <Groups
+              found={found}
+              open={open}
+              onOpen={(id) => change({ open: id })}
+              inPlace={(p) => change({ in: p })}
+            />
+          )}
+          {nothing && <Prose>{t("find.nothing")}</Prose>}
+        </div>
+      )}
+
+      {(thinking || asked) && (
+        <div className={styles.results} aria-live="polite">
+          {answer && <p className={styles.question}>{answer.question}</p>}
+          {thinking && <p className={styles.thinking}>{t("find.thinking")}</p>}
+          {answer && !thinking && <Answer answer={answer} />}
+        </div>
+      )}
+
+      {open && <OpenedMatch id={open} onClose={() => change({ open: null })} />}
+    </section>
+  );
+}
+
+export const route: ScreenRoute = {
+  path: "/find",
+  element: <Find />,
+};

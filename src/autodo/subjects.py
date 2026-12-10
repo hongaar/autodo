@@ -632,9 +632,8 @@ class SubjectService:
     def item_context(self, item_id: int, budget: int) -> ItemContext:
         """The context of a workload call for an item (SBJ-008, design D6)."""
         item = self.instance.scopes.item(item_id)
-        ids = self.instance.scopes.path(item.scope_id)
         with self._session() as session:
-            scopes = self.instance.scopes.context_scopes(session, ids)
+            scopes = self.instance.scopes.context_scopes(session, [item.scope_id])
             subjects = [self._context_subject(session, s) for s in self.about(item_id)]
         return build_item(scopes, subjects, budget)
 
@@ -681,16 +680,14 @@ class SubjectService:
         }
 
     def _scope_order(self, session: SqliteSession, scope_id: int) -> dict[int, tuple[int, str]]:
-        """Every scope, ranked: the asking scope, its ancestors nearest first, then by name."""
-        names = {sc.id: sc.name for sc in session.list_scopes()}
-        near = list(reversed(self.instance.scopes.path(scope_id)))
-        rank = {sid: (i, "") for i, sid in enumerate(near)}
-        for sid, name in names.items():
-            rank.setdefault(sid, (len(near), name.casefold()))
-        return rank
+        """Every area, ranked: the asking area first, then the rest by name (CHT-016, MEM-009)."""
+        return {
+            sc.id: (0, "") if sc.id == scope_id else (1, sc.name.casefold())
+            for sc in session.list_scopes()
+        }
 
     def chat_subjects(self, scope_id: int) -> list[dict[str, Any]]:
-        """The subjects chat sees, nearest scope first (CHT-016)."""
+        """The subjects chat sees, the conversation's area first (CHT-016)."""
         with self._session() as session:
             rank = self._scope_order(session, scope_id)
             names = {sc.id: sc.name for sc in session.list_scopes()}

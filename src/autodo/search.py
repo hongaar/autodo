@@ -1,8 +1,8 @@
 """Search across everything on an instance (assistant/search, change search-everything).
 
 The composition root for ``core/search``: it keeps the index current from the items (SRH-001,
-SRH-002), answers searches by keyword and by meaning (SRH-003, SRH-004, SRH-008), embeds items in
-the background (SRH-009), and registers the ``search.find`` read tool (SRH-006, SRH-007).
+SRH-002), answers searches by keyword and by meaning (SRH-003, SRH-018, SRH-008), embeds items in
+the background (SRH-009), and registers the ``search.find`` read tool (SRH-006, SRH-019).
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from autodo.core.search.entries import (
     rule_entry,
     subject_entry,
     todo_entry,
+    transaction_entry,
 )
 from autodo.core.search.query import parse
 from autodo.core.search.rank import by_scope_group, fuse, nearest
@@ -39,8 +40,8 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-INDEX_VERSION = "2"
-"""2: mail, episodes and conversations (search-mail-episodes-conversations)."""
+INDEX_VERSION = "3"
+"""3: payments (redesign-find-or-ask)."""
 VERSION_SETTING = "search.index_version"
 EMBED_JOB = "search-embed"
 EMBED_WORKLOAD = "index.embed"
@@ -53,7 +54,8 @@ KEYWORD_POOL = 200
 NO_EMBEDDING_MODEL = "no model for it is set up"
 MAIL_KIND = "mail"
 CONVERSATION = "conversation"
-"""Item kinds of mail and conversations (SRH-012)."""
+TRANSACTION_KIND = "transaction"
+"""Item kinds of mail, conversations (SRH-020) and payments (SRH-013)."""
 
 INDEX_EMBED = Workload(
     name=EMBED_WORKLOAD,
@@ -87,7 +89,6 @@ class Hit:
     snippet: str
     """A piece of the matching text; matched words between ``\\x02`` and ``\\x03``."""
     sensitive: bool
-    url: str
     sender: str | None = None
     """The sender of a mail (SRH-006)."""
 
@@ -152,6 +153,9 @@ class SearchService:
             if conversation is None:
                 return None
             return conversation_entry(conversation, session.messages(item_id))
+        if item.kind == TRANSACTION_KIND:
+            found = session.bank_transaction(item_id)
+            return None if found is None else transaction_entry(found[0])
         return None
 
     @staticmethod
@@ -200,24 +204,9 @@ class SearchService:
         return f"indexed {count} items"
 
     # ── scopes ──────────────────────────────────────────────────────────────
-    def _scopes(self) -> tuple[dict[int, str], dict[int, int | None]]:
-        scopes = self.instance.scopes.scopes()
-        return {s.id: s.name for s in scopes}, {s.id: s.parent_id for s in scopes}
+    def _scopes(self) -> dict[int, str]:
+        return {s.id: s.name for s in self.instance.scopes.scopes()}
 
-    @staticmethod
-    def _inside(scope_id: int, parents: dict[int, int | None]) -> frozenset[int]:
-        """The scope and every scope inside it (SRH-004.b)."""
-        found = {scope_id}
-        changed = True
-        while changed:
-            changed = False
-            for sid, parent in parents.items():
-                if parent in found and sid not in found:
-                    found.add(sid)
-                    changed = True
-        return frozenset(found)
-
-    # ── searching (SRH-003, SRH-004, SRH-008) ──────────────────────────────
     def search(
         self,
         text: str,
@@ -234,10 +223,10 @@ class SearchService:
     ) -> Results:
         """Only ``user``'s conversations are searched, none without a user (SRH-010)."""
         self.refresh()
-        names, parents = self._scopes()
+        names = self._scopes()
         filters = Filters(
             kind=EntryKind(kind) if kind else None,
-            scope_ids=None if scope_id is None else self._inside(scope_id, parents),
+            scope_ids=None if scope_id is None else frozenset({scope_id}),
             subject_id=subject_id,
             include_sensitive=include_sensitive,
             user=user,
@@ -262,8 +251,7 @@ class SearchService:
             about = session.search_about(ranked)
             snippets = session.search_snippets(match, ranked[:limit]) if match else {}
         if near_scope is not None:
-            near = set(self.instance.scopes.path(near_scope)) | self._inside(near_scope, parents)
-            ranked = by_scope_group(ranked, {i: r.scope_id for i, r in rows.items()}, near)
+            ranked = by_scope_group(ranked, {i: r.scope_id for i, r in rows.items()}, {near_scope})
         kinds: dict[str, int] = {}
         scope_counts: dict[int, int] = {}
         subject_counts: dict[int, int] = {}
@@ -334,29 +322,8 @@ class SearchService:
             subject,
             snippet,
             row.sensitive,
-            self._url(row),
             sender,
         )
-
-    @staticmethod
-    def _url(row: EntryRow) -> str:
-        if row.kind is EntryKind.DOCUMENT:
-            return f"/documents/{row.item_id}"
-        if row.kind is EntryKind.TODO:
-            return f"/todos/{row.item_id}"
-        if row.kind is EntryKind.SUBJECT:
-            return f"/subjects/{row.item_id}"
-        if row.kind is EntryKind.MAIL:
-            return f"/mail/{row.item_id}"
-        if row.kind is EntryKind.CONVERSATION:
-            return f"/conversations/{row.item_id}"
-        if row.kind is EntryKind.EPISODE:
-            return f"/areas/{row.scope_id}/memory#episode-{-row.item_id}"
-        if row.subject_id is not None:
-            return f"/subjects/{row.subject_id}"
-        if row.kind is EntryKind.DEADLINE:
-            return "/deadlines"
-        return f"/areas/{row.scope_id}/memory"
 
     # ── vectors (SRH-009) ───────────────────────────────────────────────────
     def embeds(self) -> bool:
@@ -405,17 +372,18 @@ class SearchService:
                 return f"{connection.id}:{connection.model}"
         return ""
 
-    # ── the read tool (SRH-006, SRH-007) ────────────────────────────────────
+    # ── the read tool (SRH-006, SRH-019) ────────────────────────────────────
     def core_tools(self) -> list[Tool]:
         kinds = [k.value for k in EntryKind]
         return [
             Tool(
                 "search.find",
                 "Searches documents (with their file text), todos, deadlines, facts, rules, "
-                "people and things, mail, history (what was done and why) and the user's "
-                "earlier conversations by words and by meaning. Optionally narrow by kind, area "
-                "id or subject id. Returns at most 20 results with their kind, id, title, area, "
-                "date, state, subject, a mail's sender and a short piece of the matching text.",
+                "people and things, mail, payments, history (what was done and why) and the "
+                "user's earlier conversations by words and by meaning. Optionally narrow by "
+                "kind, area id or subject id. Returns at most 20 results with their kind, id, "
+                "title, area, date, state, subject, a mail's sender and a short piece of the "
+                "matching text.",
                 {
                     "type": "object",
                     "additionalProperties": False,

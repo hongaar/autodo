@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 
@@ -19,19 +19,17 @@ GIB = 1024**3
 SPACE_FAIL_BELOW = 2 * GIB
 SPACE_WARN_BELOW = 10 * GIB
 SPACE_WARN_FRACTION_PERCENT = 10
-CLOUD_SETTINGS = "connect it under Settings, Cloud storage (/settings/cloud)"
-RUN_FROM_HEALTH = "start it from the health page"
-START_SYNC = "start the sync on the Cloud storage page (/settings/cloud)"
-SIGN_IN_AGAIN = "sign in again on the Cloud storage page (/settings/cloud)"
-SEE_SYNC = "the latest sync failed, see Sync to cloud storage under Background jobs"
-SEE_JOBS = "see Background jobs for what happened"
-FIX_JOBS = "fix the cause shown under Background jobs, then start the job again with Run now"
+CLOUD_SETTINGS = "connect cloud storage under Connections in the Back office"
+START_SYNC = "make a backup now under Connections in the Back office"
+SIGN_IN_AGAIN = "sign in again under Connections in the Back office"
+SEE_SYNC = "the latest backup to cloud storage failed"
+SEE_JOBS = "see the changes in This computer for what happened"
+FIX_JOBS = "fix the cause shown in This computer; the job runs again on its own"
 FREE_SPACE = "free space on that filesystem"
 RUNS_OUT = "the database and sync fail when it runs out"
-HOST_ENCRYPTION_ADVICE = (
-    "Encrypting this computer's disk (BitLocker, FileVault or LUKS) is recommended. autodo "
-    "encrypts its own data, but cannot check the host's disk from inside the container."
-)
+SEE_MAILBOX = "see the mail connection under Connections in the Back office"
+MAIL_BEHIND = timedelta(hours=2)
+"""A mail connection without a successful sweep for this long is behind (HLT-010)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,10 +67,6 @@ class HealthReport:
     results: tuple[CheckResult, ...]
     ran_at: datetime
 
-    @property
-    def ran_at_text(self) -> str:
-        return self.ran_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
-
     def count(self, status: Status) -> int:
         return sum(r.status is status for r in self.results)
 
@@ -83,28 +77,6 @@ class HealthReport:
     @property
     def status(self) -> Status:
         return max((r.status for r in self.results), key=lambda s: s.rank, default=Status.OK)
-
-    @property
-    def counts_text(self) -> str:
-        """e.g. ``4 ok, 1 warning, 1 failure``."""
-        ok, warn, fail = (self.count(s) for s in (Status.OK, Status.WARN, Status.FAIL))
-        return (
-            f"{ok} ok, {warn} warning{'s' if warn != 1 else ''}, "
-            f"{fail} failure{'s' if fail != 1 else ''}"
-        )
-
-    @property
-    def indicator(self) -> str:
-        """``OK`` or the warning and failure counts, for the dashboard header (HLT-007)."""
-        warn, fail = self.count(Status.WARN), self.count(Status.FAIL)
-        if not warn and not fail:
-            return "OK"
-        parts: list[str] = []
-        if warn:
-            parts.append(f"{warn} warning{'s' if warn != 1 else ''}")
-        if fail:
-            parts.append(f"{fail} failure{'s' if fail != 1 else ''}")
-        return ", ".join(parts)
 
 
 def _when(at: datetime) -> str:
@@ -150,7 +122,7 @@ def cloud_storage(
         assert synced is not None  # noqa: S101 - see above
         return CheckResult(name, Status.OK, f"last sync {_when(_finished(synced))}")
     if connected and sync_failed(histories):
-        # The failed sync is the cause; its message and fix are shown with the job (HLT-011).
+        # The failed sync is the cause; its message and fix are shown with the job (HLT-013).
         return CheckResult(name, Status.FAIL, "; ".join((found[0][1], SEE_SYNC)))
     return CheckResult(
         name,
@@ -166,9 +138,34 @@ def sync_failed(histories: Mapping[str, JobHistory]) -> bool:
     return latest is not None and latest.status is JobStatus.FAILED
 
 
+@dataclass(frozen=True, slots=True)
+class Mailbox:
+    """A mail connection tied to this instance, as the ``mail`` check sees it (HLT-010)."""
+
+    name: str
+    state: str | None
+    """``reachable``, ``not reachable``, ``login failed`` or ``certificate changed``."""
+    last_success_at: datetime | None
+
+
+def mail(mailboxes: Sequence[Mailbox], now: datetime) -> CheckResult:
+    """Warn naming each mail connection that fails or is behind; the rest is not named (HLT-010)."""
+    problems: list[str] = []
+    for m in mailboxes:
+        if m.state is not None and m.state != "reachable":
+            problems.append(f"{m.name}: {m.state}")
+        elif m.last_success_at is not None and now - m.last_success_at > MAIL_BEHIND:
+            problems.append(
+                f"{m.name} is behind, no successful check since {_when(m.last_success_at)}"
+            )
+    if not problems:
+        return CheckResult("mail", Status.OK, f"{len(mailboxes)} mail connection(s) up to date")
+    return CheckResult("mail", Status.WARN, "; ".join(problems), SEE_MAILBOX)
+
+
 def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
     """A warning naming each job whose latest run failed, except retired jobs (JOB-004). The time
-    and message are shown once, with the job in the jobs list (HLT-011)."""
+    and message are shown once, with the job in the jobs list (HLT-013)."""
     name = "jobs"
     failed = [
         (job, h.latest)
@@ -234,7 +231,7 @@ class StorageObservation:
     expired: bool = False
     """The cloud driver's sign-in has expired (HLT-008.b)."""
     same_as_sync: bool = False
-    """The problem is the one the latest ``sync`` run failed with (HLT-011)."""
+    """The problem is the one the latest ``sync`` run failed with (HLT-013)."""
 
 
 def storage(obs: StorageObservation) -> CheckResult:
@@ -264,7 +261,7 @@ def same_error(one: str, other: str) -> bool:
 
 
 def unlisted(results: Sequence[CheckResult], warnings: Sequence[Warning]) -> list[CheckResult]:
-    """The failing checks that none of Home's warnings already shows (HLT-007, HLT-011)."""
+    """The failing checks that none of Home's warnings already shows (HLT-013)."""
     failed_jobs = {job for w in warnings if w.kind == "job" for job in (w.job, *w.also)}
     cloud = "sync" in failed_jobs or any(w.kind in ("cloud", "sync") for w in warnings)
 

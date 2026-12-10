@@ -152,7 +152,7 @@ def run(
     root: Path,
     *,
     changes: Sequence[str] = (),
-    results: Path | None = None,
+    results: Sequence[Path] = (),
     static: bool = False,
     update_lock: bool = False,
 ) -> Report:
@@ -160,7 +160,7 @@ def run(
     index = load_index(root)
     scan = scan_tests(root)
     coverage = scan.coverage()
-    outcomes = None if static or results is None else load_results(results)
+    outcomes = None if static or not results else load_results(*results)
 
     report = Report(static=outcomes is None)
     targets = _targets(index, changes)
@@ -208,7 +208,13 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--change", action="append", default=[], help="also require coverage of this change"
     )
-    parser.add_argument("--results", type=Path, help="pytest JUnit XML results file")
+    parser.add_argument(
+        "--results",
+        type=Path,
+        action="append",
+        default=[],
+        help="JUnit XML results file (pytest, and the frontend's vitest); may be repeated",
+    )
     parser.add_argument("--static", action="store_true", help="skip the test-results check")
     parser.add_argument("--update-lock", action="store_true", help="rewrite openspec/trace.lock")
     parser.add_argument("--json", action="store_true", help="print a JSON report")
@@ -223,10 +229,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_OK if exc.code == 0 else EXIT_ERROR
 
     root: Path = args.root.resolve()
-    results: Path | None = args.results
-    if results is not None and not results.exists():
-        print(f"spec_trace: error: results file not found: {results}", file=sys.stderr)
-        return EXIT_ERROR
+    results: list[Path] = args.results
+    for path in results:
+        if not path.exists():
+            print(f"spec_trace: error: results file not found: {path}", file=sys.stderr)
+            return EXIT_ERROR
     try:
         report = run(
             root,

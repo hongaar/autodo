@@ -48,8 +48,8 @@ For a workload with the `identifiers_and_entities` profile routed to a cloud mod
 - **THEN** the cloud model SHALL receive `[NAME_1]` and `[ADDRESS_1]` instead, and the result SHALL have them restored
 
 #### Scenario: RED-003.b The entity workload's policy is fixed
-- **WHEN** a user opens `redact.entities` on the workloads page, or posts a policy change for it
-- **THEN** its mode SHALL be shown as `local_only` without an edit form, and the change SHALL be refused
+- **WHEN** a user sets a policy for `redact.entities`
+- **THEN** the change SHALL be refused, and its mode SHALL stay `local_only`
 
 #### Scenario: RED-003.c A failed entity pass counts as none
 - **GIVEN** a local model that answers the entity workload with invalid JSON
@@ -62,7 +62,7 @@ For a workload with the `identifiers_and_entities` profile routed to a cloud mod
 - **THEN** its request SHALL carry thinking `off`
 
 ### Requirement: RED-004 Redaction profile per workload
-Each workload SHALL declare its profile: `identifiers` (pattern rules only) or `identifiers_and_entities`; it SHALL apply to locked workloads. For every other workload, *Hide names first* in the defaults (LLM-016) SHALL set it: on is `identifiers_and_entities`, off is `identifiers`. A scope's setting (RED-006) SHALL win for calls made for that scope. The workloads page SHALL say that hard identifiers and known values are always hidden.
+Each workload SHALL declare its profile: `identifiers` (pattern rules only) or `identifiers_and_entities`; it SHALL apply to locked workloads. For every other workload, *Hide names first* in the defaults (LLM-016) SHALL set it: on is `identifiers_and_entities`, off is `identifiers`. A scope's setting (RED-008) SHALL win for calls made for that scope. Hard identifiers and known values SHALL always be hidden.
 
 #### Scenario: RED-004.a Identifiers-only workloads skip the entity pass
 - **GIVEN** a reachable local model, *Don't hide names* in the defaults, and a workload routed to a cloud model
@@ -105,23 +105,6 @@ A call MAY carry known values, each a text and a label of up to 24 uppercase let
 - **WHEN** a call carries a known value with empty text, or with the label `person` or `CAR-1`
 - **THEN** the call SHALL fail as `invalid input`, and no provider SHALL be contacted
 
-### Requirement: RED-006 A scope can tighten or loosen a workload's profile
-A user SHALL be able to set on a scope a redaction profile for a workload that overrides its declared profile (RED-004). A call made for a scope SHALL use the setting of the nearest scope up the tree, else the declared profile; a call for no scope SHALL use the declared one. A locked workload SHALL NOT accept a setting. Every change SHALL be recorded in the audit log, and the workloads page SHALL show which scopes override a workload.
-
-#### Scenario: RED-006.a Tightening applies to descendants
-- **GIVEN** a reachable local model, a workload declared with the `identifiers` profile, and the scope `Household` set to `identifiers_and_entities` for it
-- **WHEN** that workload is called for `Garden`, a child of `Household`, and routed to a cloud model
-- **THEN** the `redact.entities` workload SHALL run before the request leaves
-
-#### Scenario: RED-006.b Loosening and the nearest setting
-- **GIVEN** `Household` set to `identifiers_and_entities` for `scope.assign`, and `Garden` set to `identifiers`
-- **WHEN** `scope.assign` is called for `Garden` and routed to a cloud model
-- **THEN** only the pattern rules SHALL apply, and the audit log SHALL hold both settings
-
-#### Scenario: RED-006.c Locked workloads cannot be overridden
-- **WHEN** a user sets a profile for `redact.entities` on a scope
-- **THEN** the page SHALL say that its policy is fixed, and nothing SHALL change
-
 ### Requirement: RED-007 Bare placeholders are restored
 A placeholder a call created (RED-002) SHALL also be restored when the model's output gives it without the brackets (`<KIND>_<n>`), as a whole word with the same case, in every string of the output, tool calls included. A bare token the call did not create SHALL be left as it is.
 
@@ -134,3 +117,15 @@ A placeholder a call created (RED-002) SHALL also be restored when the model's o
 - **GIVEN** the same call, which created only `[CAR_1]`
 - **WHEN** the cloud model answers `CAR_2, car_1 and XCAR_1 are not CAR_1x`
 - **THEN** the returned result SHALL be unchanged
+
+### Requirement: RED-008 An area can tighten or loosen a workload's profile
+A user SHALL be able to set on an area a redaction profile for a workload that overrides its declared profile (RED-004). A call made for an area SHALL use that area's setting, else the declared profile; a call for no area SHALL use the declared one. A locked workload SHALL NOT accept a setting. Every change SHALL be recorded in the audit log.
+
+#### Scenario: RED-008.a Tightening and loosening per area
+- **GIVEN** a reachable local model, a workload declared with the `identifiers` profile, `Household` set to `identifiers_and_entities` for it, and `Example BV` with no setting
+- **WHEN** that workload is called for `Household` and for `Example BV`, each routed to a cloud model
+- **THEN** the `redact.entities` workload SHALL run before the request for `Household` leaves, and only the pattern rules SHALL apply to the request for `Example BV`
+
+#### Scenario: RED-008.b Locked workloads cannot be overridden
+- **WHEN** a user sets a profile for `redact.entities` on an area
+- **THEN** it SHALL be refused, and nothing SHALL change

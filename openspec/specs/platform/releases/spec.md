@@ -7,12 +7,14 @@ How autodo is versioned and released (ADR 0013): one SemVer version on two chann
 ## Requirements
 
 ### Requirement: REL-001 One version, shown everywhere
-The `version` field in `pyproject.toml` SHALL be the only place the version is written. The web UI SHALL show it at the bottom of the sidebar, linked to the What's new page, and on the health page. `autodo --version` SHALL print it, and the runtime image SHALL carry it in the OCI label `org.opencontainers.image.version`.
+The `version` field in `pyproject.toml` SHALL be the only place the version is written. This computer (CFG-013)
+SHALL show it. `autodo --version` SHALL print it, and the runtime image SHALL carry it in the OCI label
+`org.opencontainers.image.version`.
 
 #### Scenario: REL-001.a The UI shows the version
 - **GIVEN** an instance running version `1.2.0`
-- **WHEN** a logged-in user opens any page and then the health page
-- **THEN** the sidebar SHALL show `autodo 1.2.0` linked to `/whats-new`, and the health page SHALL show `1.2.0`
+- **WHEN** a logged-in user opens This computer
+- **THEN** it SHALL show `1.2.0`
 
 #### Scenario: REL-001.b The CLI prints the version
 - **WHEN** `autodo --version` runs
@@ -104,9 +106,9 @@ Every change to a living spec SHALL come with a changelog fragment `changelog.d/
 `scripts/upgrade-test <old-image> <new-image>` SHALL prove, using only throwaway containers and volumes and synthetic data, that state written by the old image opens in the new image, and that the old image then refuses the upgraded state. The release workflow SHALL run it against the previous release's image, and SHALL skip it with a logged reason only when no earlier release exists.
 
 #### Scenario: REL-006.a State written by the old image opens in the new one
-- **GIVEN** an instance claimed with the old image, with a scope and a fact
+- **GIVEN** an instance claimed with the old image, with a fact remembered in an area
 - **WHEN** the new image starts on the same volume
-- **THEN** it SHALL turn healthy, the same user SHALL log in, and the scope and fact SHALL be present
+- **THEN** it SHALL turn healthy, the same user SHALL log in through the app's API, and the area and the fact SHALL be present
 
 #### Scenario: REL-006.b The old image refuses the upgraded state
 - **WHEN** the old image starts again on the upgraded volume
@@ -127,33 +129,12 @@ An image SHALL NOT start on state written by a newer version, and SHALL NOT open
 #### Scenario: REL-007.b Unknown database revision at unlock
 - **GIVEN** a database at a migration revision this image doesn't know
 - **WHEN** a user logs in
-- **THEN** the database SHALL not be upgraded or written, the instance SHALL stay locked, and the page SHALL show the message
+- **THEN** the database SHALL not be upgraded or written, the instance SHALL stay locked, and the login SHALL answer `409` with the code `newer_database`
 
 #### Scenario: REL-007.c Same or older state starts and is stamped
 - **GIVEN** `written_by_version` `1.1.0`, or none on an instance claimed before this change
 - **WHEN** an image of version `1.2.0` starts
 - **THEN** it SHALL start normally and set `written_by_version` to `1.2.0`
-
-### Requirement: REL-008 What's new after an upgrade
-Each user SHALL have a last-seen version, starting at the version the user was created on. While it is older than the running version, Home SHALL show a dismissible What's new panel with the bundled changelog's newer sections. Dismissing it or opening `/whats-new`, which shows the whole bundled changelog, SHALL mark it seen. The app SHALL make no network request for any of this.
-
-#### Scenario: REL-008.a Shown once after an upgrade
-- **GIVEN** `alex` last saw `1.0.0`, and the bundled changelog has sections `1.2.0`, `1.1.0` and `1.0.0`
-- **WHEN** `alex` opens Home on version `1.2.0`
-- **THEN** a What's new panel SHALL show the `1.2.0` and `1.1.0` entries but not `1.0.0`
-
-#### Scenario: REL-008.b Dismissed stays dismissed
-- **WHEN** `alex` dismisses the panel and opens Home again
-- **THEN** no panel SHALL show, and `alex`'s last-seen version SHALL be `1.2.0`, while another user who hasn't dismissed it still sees it
-
-#### Scenario: REL-008.c Nothing on a fresh install
-- **GIVEN** a user created on version `1.2.0`
-- **WHEN** the user opens Home
-- **THEN** no What's new panel SHALL show
-
-#### Scenario: REL-008.d The full changelog
-- **WHEN** a user opens `/whats-new`
-- **THEN** it SHALL list every version in the bundled changelog, newest first, and mark the panel as seen
 
 ### Requirement: REL-009 A breaking change is a heads-up
 A fragment of type `heads-up` MAY say `breaking: true` when its change breaks the compatibility promise of the current major version. No other type SHALL say it, and `true` SHALL be its only value.
@@ -277,26 +258,31 @@ On a branch under `release/`, the required `gate` check of `ci.yml` SHALL fail u
 - **WHEN** the self-check inspects `ci.yml`
 - **THEN** it SHALL pass only if the `gate` job runs the release-branch check on branches under `release/`, for pull requests and for manual runs
 
-### Requirement: REL-017 The release check is asked during setup
-The setup wizard SHALL ask whether autodo may check for new releases, saying what the check sends, with Keep on preselected and Turn off. Nothing SHALL be sent until a user has kept it on or turned it on. Any user SHALL be able to change it later in the Updates section of Settings › This computer › Name and home network. Each answer and change SHALL be stored in `/state` and audited. While on, the connections page SHALL list `autodo.now` as its declared host.
+### Requirement: REL-017 The release check is asked in First run
+First run SHALL ask whether autodo may check for new releases (CFG-028), saying what the check sends, with Keep
+on picked and Turn off. Nothing SHALL be sent until a user has kept it on or turned it on. Any user SHALL be
+able to change it later with the setting `updates.release_check`. Each answer and change SHALL be stored in
+`/state` and audited.
 
 #### Scenario: REL-017.a Asked during setup
 - **GIVEN** a fresh instance
-- **WHEN** `alex` finishes the cloud storage step of the setup wizard
-- **THEN** the updates step SHALL explain the release check with Keep on selected, and a recording fake of `autodo.now` SHALL have received nothing
+- **WHEN** `alex` reaches the question in First run
+- **THEN** it SHALL explain the release check with Keep on picked, and a recording fake of `autodo.now` SHALL
+  have received nothing
 
 #### Scenario: REL-017.b Keep on is audited and declares the host
 - **WHEN** `alex` answers Keep on
-- **THEN** the audit log SHALL record `alex`'s answer, `alex` SHALL land on Home, the connections page SHALL list `autodo.now` as the release check's host, the Settings home SHALL say the release check is on, and the first check SHALL run
+- **THEN** the audit log SHALL record `alex`'s answer, `updates.release_check` SHALL be on, and the first check
+  SHALL run
 
 #### Scenario: REL-017.c Turn off
-- **WHEN** `sam` answers Turn off in the setup wizard, or later turns the check off in the Updates section
-- **THEN** the audit log SHALL record it, the connections page SHALL NOT list `autodo.now`, and no request SHALL be sent
+- **WHEN** `sam` answers Turn off in First run, or later sets `updates.release_check` off
+- **THEN** the audit log SHALL record it, and no request SHALL be sent
 
 #### Scenario: REL-017.d Not answered
-- **GIVEN** an instance whose setup recorded no answer to the updates step
-- **WHEN** a user opens the Updates section
-- **THEN** it SHALL show the release check as off, and no request SHALL have been sent
+- **GIVEN** an instance whose First run recorded no answer to the question
+- **WHEN** a user reads `updates.release_check`
+- **THEN** it SHALL be off, and no request SHALL have been sent
 
 ### Requirement: REL-018 What the release check sends
 A release check SHALL make one anonymous HTTPS `GET https://autodo.now/releases.json`: no query string, cookie or credential, and the fixed `User-Agent: autodo`. Its client SHALL reach only `autodo.now`, refuse other hosts and redirects before sending, time out after 10 seconds and read at most 64 KiB. While the check is off or unanswered, or while the running version is `0.0.0`, the app SHALL send nothing to `autodo.now`.
@@ -327,50 +313,47 @@ While on, the check SHALL run at start, as the daily `release-check` job and on 
 #### Scenario: REL-019.a A newer stable release is found
 - **GIVEN** the running version is `1.1.0` and `releases.json` lists `stable` `1.2.0` and `next` `1.3.0-rc.1`
 - **WHEN** a check runs
-- **THEN** it SHALL keep `1.2.0` as available, with the changelog URL `https://autodo.now/changelog/#v1.2.0`, and the Updates section SHALL show the time of the check and that `1.2.0` is available
+- **THEN** it SHALL keep `1.2.0` as available, with the changelog URL `https://autodo.now/changelog/#v1.2.0`, and This computer SHALL show the time of the check and that `1.2.0` is available
 
 #### Scenario: REL-019.b Up to date
 - **GIVEN** the running version is `1.2.0` and `releases.json` lists `stable` `1.2.0`
 - **WHEN** a check runs
-- **THEN** it SHALL keep no available version, and the Updates section SHALL say autodo is up to date as of the time of the check
+- **THEN** it SHALL keep no available version, and This computer SHALL say autodo is up to date as of the time of the check
 
 #### Scenario: REL-019.c A failed check is shown, not retried
 - **GIVEN** a check found `1.2.0` available earlier
 - **WHEN** a later check gets a server error, times out, or receives a `releases.json` without a valid version for the channel
-- **THEN** the Updates section SHALL say the last check failed, with its time and reason, the earlier `1.2.0` SHALL stay available, and no further request SHALL be sent until the next start, daily run or Check now
+- **THEN** This computer SHALL say the last check failed, with its time, the earlier `1.2.0` SHALL stay available, and no further request SHALL be sent until the next start, daily run or Check now
 
 #### Scenario: REL-019.d Check now
 - **GIVEN** the release check is on
-- **WHEN** a user presses Check now in the Updates section
-- **THEN** one check SHALL run, the page SHALL show its outcome, and the job run SHALL be recorded like any other job
-
-### Requirement: REL-020 Notice of a newer release
-While a newer version is available and the release check is on, Home SHALL show each user a dismissible panel saying that autodo `<version>` is available, linking to its changelog URL and giving the upgrade command `autodo upgrade`. The app SHALL NOT download or install anything. Dismissing the panel SHALL hide it for that user until a newer version than the dismissed one is available. Turning the release check off SHALL forget the kept result and hide the panel for everyone.
-
-#### Scenario: REL-020.a The notice on Home
-- **GIVEN** the release check is on and `1.2.0` is available while `1.1.0` runs
-- **WHEN** `alex` opens Home
-- **THEN** a panel SHALL say that autodo `1.2.0` is available, link to `https://autodo.now/changelog/#v1.2.0` and show `autodo upgrade`
-
-#### Scenario: REL-020.b Dismissed per user and version
-- **GIVEN** `alex` dismissed the panel for `1.2.0`
-- **WHEN** `alex` and `sam` open Home, and later a check finds `1.3.0`
-- **THEN** `alex` SHALL see no panel and `sam` SHALL see it for `1.2.0`; after the later check both SHALL see it for `1.3.0`
-
-#### Scenario: REL-020.c Turning the check off clears it
-- **GIVEN** `1.2.0` is available and shown on Home
-- **WHEN** a user turns the release check off
-- **THEN** no user SHALL see the panel, the Updates section SHALL show no available version, and the connections page SHALL NOT list `autodo.now`
+- **WHEN** a user presses Check now in This computer
+- **THEN** one check SHALL run, This computer SHALL show its outcome, and the job run SHALL be recorded like any other job
 
 ### Requirement: REL-021 Choosing the channel
-A user SHALL be able to pick the channel the release check follows, `stable` or `next`, in the Updates section. Until one is picked it SHALL be the running version's channel. A change SHALL be audited and SHALL forget a kept version that is not on the new channel.
+A user SHALL be able to pick the channel the release check follows, `stable` or `next`, with the setting `updates.channel`. Until one is picked it SHALL be the running version's channel. A change SHALL be audited and SHALL forget a kept version that is not on the new channel.
 
 #### Scenario: REL-021.a The channel defaults to the running version's
 - **GIVEN** the running version is `1.2.0-rc.1`, no channel was picked, and `releases.json` lists `stable` `1.1.0` and `next` `1.2.0-rc.2`
 - **WHEN** a check runs
-- **THEN** the Updates section SHALL show channel `next`, and the check SHALL keep `1.2.0-rc.2` as available
+- **THEN** `updates.channel` SHALL read `next`, and the check SHALL keep `1.2.0-rc.2` as available
 
 #### Scenario: REL-021.b Picking a channel
 - **GIVEN** the running version is `1.1.0` and `releases.json` lists `stable` `1.1.0` and `next` `1.2.0-rc.1`
-- **WHEN** `alex` picks channel `next` in the Updates section and presses Check now
+- **WHEN** `alex` sets `updates.channel` to `next` and presses Check now
 - **THEN** the audit log SHALL record the change, the check SHALL keep `1.2.0-rc.1` as available, and picking `stable` again SHALL forget it
+
+### Requirement: REL-022 A newer release in This computer
+While a newer version is available and the release check is on, This computer SHALL say that autodo
+`<version>` is available. The app SHALL NOT download or install anything. Turning the release check off SHALL
+forget the kept result.
+
+#### Scenario: REL-022.a The newer version is named
+- **GIVEN** the release check is on and `1.2.0` is available while `1.1.0` runs
+- **WHEN** `alex` opens This computer
+- **THEN** its version SHALL say that autodo `1.2.0` is available
+
+#### Scenario: REL-022.b Turning the check off clears it
+- **GIVEN** `1.2.0` is available
+- **WHEN** a user sets `updates.release_check` off
+- **THEN** This computer SHALL show no available version

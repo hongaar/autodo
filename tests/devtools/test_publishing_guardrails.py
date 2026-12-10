@@ -102,7 +102,7 @@ def _copy_root(tmp_path: Path) -> Path:
         "uv.lock",
         "Containerfile",
         "THIRD_PARTY_NOTICES",
-        "src/autodo/adapters/web/static/third-party-licences.txt",
+        "frontend/public/third-party-licences.txt",
     ):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO_ROOT / rel, tmp_path / rel)

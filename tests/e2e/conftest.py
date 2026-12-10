@@ -13,7 +13,7 @@ from playwright.sync_api import Browser, BrowserContext
 from autodo.adapters.web.app import create_web_app
 from autodo.adapters.web.server import build_server
 from tests.fixtures.ports import serving
-from tests.integration.web.conftest import Site, fresh  # noqa: F401 - re-exported fixture
+from tests.fixtures.site import Site, fresh  # noqa: F401 - re-exported fixture
 
 
 @dataclass

@@ -1,7 +1,7 @@
 """Gathers health observations and applies the rules (spec platform/system-health).
 
-Runs only while the instance is unlocked: the health page needs a login. Every check runs on its
-own, so one check crashing shows as that check failing instead of hiding the rest.
+Runs only while the instance is unlocked: its results are shown only after a login. Every check
+runs on its own, so one check crashing shows as that check failing instead of hiding the rest.
 """
 
 from __future__ import annotations
@@ -65,6 +65,7 @@ class HealthService:
             ("storage", self._storage),
             ("cloud-storage", self._cloud),
             ("jobs", lambda: health.jobs(instance.histories())),
+            ("mail", self._mail),
             ("disk-space", self._disk_space),
         ]
         results: list[CheckResult] = []
@@ -74,6 +75,17 @@ class HealthService:
             except Exception as exc:
                 results.append(health.crashed(name, redact(f"{type(exc).__name__}: {exc}")))
         return HealthReport(tuple(results), instance.clock())
+
+    def _mail(self) -> CheckResult:
+        """Each mail connection tied to this instance (HLT-010)."""
+        instance = self.instance
+        mail = instance.mail
+        mailboxes = [
+            health.Mailbox(c.name, c.state, c.last_success_at)
+            for c in mail.connections()
+            if mail.here(c)
+        ]
+        return health.mail(mailboxes, instance.clock())
 
     def _cloud(self) -> CheckResult:
         instance = self.instance
@@ -129,7 +141,7 @@ class HealthService:
         )
 
     def _same_as_sync(self, problem: str | None) -> bool:
-        """Whether ``problem`` is the error the latest ``sync`` run failed with (HLT-011)."""
+        """Whether ``problem`` is the error the latest ``sync`` run failed with (HLT-013)."""
         histories = self.instance.histories()
         if problem is None or not health.sync_failed(histories):
             return False

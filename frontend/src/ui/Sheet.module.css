@@ -1,0 +1,34 @@
+.sheet {
+  background: var(--sheet);
+  border-radius: var(--radius-sheet);
+  padding: 16px 18px;
+}
+
+.card {
+  position: relative;
+  border: 2px solid transparent;
+  overflow: hidden;
+}
+
+.card[data-edge]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+}
+.card[data-edge="mint"]::before {
+  background: var(--edge-mint);
+}
+.card[data-edge="sky"]::before {
+  background: var(--edge-sky);
+}
+.card[data-edge="butter"]::before {
+  background: var(--edge-butter);
+}
+.card[data-edge="lilac"]::before {
+  background: var(--edge-lilac);
+}
+
+.current {
+  border-color: var(--ink);
+}

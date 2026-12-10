@@ -1,6 +1,6 @@
 """Tools, the executor, autonomy and the action log.
 
-AUT-001.b/c, AUT-002.a, AUT-003.a/b/c (service), AUT-004.a/b, AUT-005.a, AUT-006.a-d, AUT-007.a/b,
+AUT-001.b/c, AUT-002.a, AUT-013.a/b (service), AUT-004.a/b, AUT-005.a,
 ACT-001.a/b, ACT-002.a/b, ACT-003.a-d, ACT-005.a-c, ACT-006.a, ACT-007.a, MSC-006.a.
 """
 
@@ -96,28 +96,27 @@ def test_read_tools_leave_out_sensitive_facts(rig: Rig) -> None:
     assert "Alarm code is 4321" not in str(found)
 
 
-# ── AUT-003 (the pages are in tests/integration/web) ────────────────────────
-@pytest.mark.spec("AUT-003.a", "AUT-003.b")
-def test_levels_are_inherited_and_overridden(rig: Rig) -> None:
+# ── AUT-013 ───────────────────────────────────────────────────────────────────────────────────────
+@pytest.mark.spec("AUT-013.a")
+def test_an_areas_own_level_and_clearing_it(rig: Rig) -> None:
     household = scope(rig)
-    garden = scope(rig, "Garden", household.id)
-    level(rig, household.id, "example.tag", "suggest")
+    garden = scope(rig, "Garden")
 
-    def row() -> tuple[str, str]:
-        found = next(r for r in svc(rig).levels(garden.id) if r.tool.name == "example.tag")
+    def row(scope_id: int) -> tuple[str, str]:
+        found = next(r for r in svc(rig).levels(scope_id) if r.tool.name == "example.tag")
         return found.level.value, found.origin
 
-    assert row() == ("suggest", "Household")
-    level(rig, garden.id, "example.tag", "off")
-    assert row() == ("off", "set here")
-    level(rig, garden.id, "example.tag", "")
-    assert row() == ("suggest", "Household")
+    level(rig, household.id, "example.tag", "suggest")
+    assert row(household.id) == ("suggest", "set here")
+    assert row(garden.id) == ("act_with_undo", "default")
+    level(rig, household.id, "example.tag", "")
+    assert row(household.id) == ("act_with_undo", "default")
     said = [e.summary for e in events(rig)]
-    assert "alex set example.tag in Garden from inherited to off" in said
-    assert "alex set example.tag in Garden from off to inherit" in said
+    assert "alex set example.tag in Household from the default to suggest" in said
+    assert "alex set example.tag in Household from suggest to the default" in said
 
 
-@pytest.mark.spec("AUT-003.c")
+@pytest.mark.spec("AUT-013.b")
 def test_irreversible_tools_stay_at_suggest(rig: Rig) -> None:
     household = scope(rig)
     for value in ("act_with_undo", "act"):
@@ -182,7 +181,8 @@ def test_an_irreversible_action_always_waits(rig: Rig) -> None:
     assert action(rig, second.action_id).state is State.PROPOSED
 
 
-# ── AUT-006 ─────────────────────────────────────────────────────────────────
+# ── a tool that is not a kind of action: one step more or less in its scope, for the old
+#    UI until #205 (kinds: test_office_may_kinds.py) ────────────────────────────────
 def _approve_tags(rig: Rig, scope_id: int, letter: int, n: int, edit_last: bool = False) -> None:
     for i in range(n):
         done = tag(rig, scope_id, letter, f"tag-{i}")
@@ -195,7 +195,6 @@ def _raises(rig: Rig, scope_id: int) -> list[State]:
     return [v.action.state for v in found]
 
 
-@pytest.mark.spec("AUT-006.a")
 def test_ten_approvals_propose_a_raise(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -213,7 +212,6 @@ def test_ten_approvals_propose_a_raise(rig: Rig) -> None:
     assert svc(rig).level(svc(rig).tool("example.tag"), household.id).level is Level.ACT_WITH_UNDO
 
 
-@pytest.mark.spec("AUT-006.b")
 def test_an_edit_breaks_the_run(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -224,7 +222,6 @@ def test_an_edit_breaks_the_run(rig: Rig) -> None:
     assert _raises(rig, household.id) == []
 
 
-@pytest.mark.spec("AUT-006.c")
 def test_declining_restarts_the_count(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -241,7 +238,6 @@ def test_declining_restarts_the_count(rig: Rig) -> None:
     assert _raises(rig, household.id) == [State.PROPOSED, State.REJECTED]
 
 
-@pytest.mark.spec("AUT-006.d")
 def test_irreversible_tools_are_never_raised(rig: Rig) -> None:
     household = scope(rig)
     for _ in range(10):
@@ -251,12 +247,11 @@ def test_irreversible_tools_are_never_raised(rig: Rig) -> None:
     assert _raises(rig, household.id) == []
 
 
-# ── AUT-007 ─────────────────────────────────────────────────────────────────
+# ── stepping down, a tool that is not a kind of action ──────────────────────
 def _applied(rig: Rig, scope_id: int, letter: int, n: int) -> list[int]:
     return [tag(rig, scope_id, letter, f"t{i}").action_id or 0 for i in range(n)]
 
 
-@pytest.mark.spec("AUT-007.a")
 def test_three_undos_lower_the_level(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -274,7 +269,6 @@ def test_three_undos_lower_the_level(rig: Rig) -> None:
     )
 
 
-@pytest.mark.spec("AUT-007.b")
 def test_never_below_suggest(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -343,7 +337,7 @@ def test_a_failing_tool_leaves_nothing(rig: Rig) -> None:
     assert setting(rig, "example.broken.second") is None
 
 
-# ── ACT-003 (the pages are in tests/integration/web) ────────────────────────
+# ── ACT-003 ───────────────────────────────────────────────────────────────────────────────────────
 def _proposal(rig: Rig) -> tuple[int, int, int]:
     household = scope(rig)
     letter = item(rig, household.id)
@@ -431,7 +425,6 @@ def test_a_failing_inverse(rig: Rig) -> None:
 
 
 # ── ACT-006 ─────────────────────────────────────────────────────────────────
-@pytest.mark.spec("ACT-006.a")
 def test_filtering_the_log(rig: Rig) -> None:
     household = scope(rig)
     bv = scope(rig, "Example BV")

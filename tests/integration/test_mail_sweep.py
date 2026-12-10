@@ -81,7 +81,7 @@ class Mailed:
 def _mailed(tmp_path: Path, server: ImapTestServer, cert: Tls) -> Mailed:
     claimed = claim(tmp_path / "state", mail_source=ImapSource(cafile=cert.cafile(tmp_path)))
     instance = claimed.instance
-    household = instance.scopes.add_scope("alex", "Household", None).id
+    household = instance.scopes.default_area().id
     return Mailed(instance, claimed.clock, server, cert, household, tmp_path)
 
 
@@ -183,6 +183,23 @@ def test_the_raw_message_is_kept_exactly_in_the_default_scope(mailed: Mailed) ->
     with mailed.instance.store.session() as session:
         (item,) = session.items("mail")
     assert item.scope_id == mailed.household and item.created_by == "job:mail-sweep"
+
+
+@pytest.mark.spec("MIN-003.b")
+def test_the_source_is_recorded(mailed: Mailed) -> None:
+    c = mailed.add()
+    mailed.sweep()
+    for _ in range(6):
+        mailed.server.deliver(message("before", message_id=None))
+    mailed.server.deliver(message("Seven", message_id="<a1@example.com>"))
+    mailed.sweep()
+    (mail,) = [m for m in mailed.mails() if m.message_id == "<a1@example.com>"]
+    view = mailed.instance.mail.view(mail.item_id)
+    assert mail.connection_id == c.id and view.connection == c.name
+    (location,) = view.locations
+    assert (location.mailbox, location.uid) == ("INBOX", 7) and location.uidvalidity > 0
+    assert view.batch is not None and mail.batch_id > 0
+    assert mail.adapter_version
 
 
 # ── MIN-004 ─────────────────────────────────────────────────────────────────
@@ -432,7 +449,7 @@ def test_a_bridge_like_server_from_start_to_resync(tmp_path: Path) -> None:
     with running(server):
         claimed = claim(tmp_path / "state", mail_source=ImapSource())
         instance = claimed.instance
-        household = instance.scopes.add_scope("alex", "Household", None).id
+        household = instance.scopes.default_area().id
         mail = instance.mail
         c = mail.add_connection(
             "alex",
@@ -487,7 +504,7 @@ def test_a_changed_certificate_is_refused_until_trusted(tmp_path: Path) -> None:
     with running(server):
         claimed = claim(tmp_path / "state", mail_source=ImapSource())
         instance = claimed.instance
-        household = instance.scopes.add_scope("alex", "Household", None).id
+        household = instance.scopes.default_area().id
         mail = instance.mail
         c = mail.add_connection(
             "alex",
@@ -532,7 +549,7 @@ def test_a_preset_only_fills_in_the_form(tmp_path: Path) -> None:
         source = ImapSource(cafile=cert.cafile(tmp_path), resolve=resolve)
         claimed = claim(tmp_path / "state", mail_source=source)
         instance = claimed.instance
-        household = str(instance.scopes.add_scope("alex", "Household", None).id)
+        household = str(instance.scopes.default_area().id)
         mail = instance.mail
         gmail = mail.add_connection(
             "alex", "from-preset", "imap.gmail.com", "993", "tls", USER, PASS, household, False
@@ -618,3 +635,26 @@ def test_a_mailbox_tied_to_another_instance_is_not_swept(mailed: Mailed) -> None
     assert SWEEP not in mailed.instance.job_intervals()
     assert mailed.sweep()[1] == "no mailbox on this computer"
     assert dataclasses.replace(c).id == c.id
+
+
+# ── problems on Today (BRF-015) ─────────────────────────────────────────────
+@pytest.mark.spec("BRF-015.a", "BRF-015.b")
+def test_a_mailbox_that_refuses_is_one_fog_card(mailed: Mailed) -> None:
+    mailed.add()
+    mailed.server.refuse_login = True
+    mailed.sweep()
+    today = mailed.instance.today
+    (c,) = mailed.instance.mail.connections()
+    card_id = f"problem:mail:{c.id}"
+    problems = [card for card in today.cards() if card.problem]
+    assert [p.id for p in problems] == [card_id]
+    (problem,) = problems
+    assert today.cards()[0].id == card_id
+    assert c.user in problem.title and problem.fix == "connections"
+    assert not problem.can_later and not problem.can_drop
+    assert today.report().weather == "fog"
+    assert today.done("alex", card_id) is False
+    assert card_id in [card.id for card in today.cards()]
+    mailed.server.refuse_login = False
+    assert today.done("alex", card_id) is True
+    assert card_id not in [card.id for card in today.cards()]

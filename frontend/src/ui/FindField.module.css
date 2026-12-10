@@ -1,0 +1,42 @@
+.form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.form:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: var(--display);
+  font-size: 16px;
+}
+
+.field:focus-visible {
+  outline: none;
+}
+
+.field::placeholder {
+  color: inherit;
+  opacity: 0.8;
+}

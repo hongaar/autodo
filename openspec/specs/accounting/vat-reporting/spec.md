@@ -10,21 +10,8 @@ and entries it came from (P4).
 
 ## Requirements
 
-### Requirement: VAT-001 Scopes that file a VAT return
-The `vat` module SHALL be declared. A scope that enables `vat` in its own module list (SCP-004) SHALL file VAT returns, covering itself and every descendant that inherits that list. A descendant with its own list enabling `vat` SHALL file its own return and SHALL NOT be covered by its ancestor's. The VAT pages SHALL list the filing scopes, and each return SHALL name the scopes it covers. No behaviour SHALL depend on a scope's name (P11).
-
-#### Scenario: VAT-001.a A scope that enables vat files returns for its subtree
-- **GIVEN** `Example BV` with its own module list enabling `vat`, its child `Projects` that sets nothing, and `Household` without `vat`
-- **WHEN** a user opens the VAT pages
-- **THEN** `Example BV` SHALL be listed, its return SHALL name `Example BV` and `Projects` as covered, and `Household` SHALL have no return
-
-#### Scenario: VAT-001.b A descendant with its own list files its own return
-- **GIVEN** `Example BV` enabling `vat`, and its child `Example Holding` with its own list that also enables `vat`
-- **WHEN** a user opens the return of `Example BV`
-- **THEN** it SHALL NOT cover `Example Holding`, and `Example Holding` SHALL be listed as a filing scope of its own
-
 ### Requirement: VAT-002 The filing period
-Each filing scope SHALL have a period length of `month`, `quarter` or `year`, `quarter` by default, set on its VAT page. Periods SHALL be calendar months, quarters or years. A change SHALL be recorded in the audit log.
+Each filing scope SHALL have a period length of `month`, `quarter` or `year`, `quarter` by default (setting `vat.period` of the area). Periods SHALL be calendar months, quarters or years. A change SHALL be recorded in the audit log.
 
 #### Scenario: VAT-002.a Changing the period
 - **GIVEN** `Example BV` filing with the default period
@@ -95,12 +82,12 @@ A return for a period SHALL count the consistent lines of invoices and receipts 
 
 #### Scenario: VAT-008.a Sales and purchases in the Netherlands
 - **GIVEN** in `Example BV`: a sales invoice dated `2027-01-15` with `21%` `domestic` net `1000.00` VAT `210.00`, a sales invoice dated `2027-02-10` with `9%` `domestic` net `200.00` VAT `18.00`, a purchase receipt dated `2027-03-01` with `21%` `domestic` net `100.00` VAT `21.00`, and a sales invoice dated `2027-04-02` with `21%` `domestic` net `500.00` VAT `105.00`
-- **WHEN** a user opens the return for the first quarter of 2027
+- **WHEN** the return is prepared for the first quarter of 2027
 - **THEN** it SHALL show 1a `1000` and `210`, 1b `200` and `18`, 5a `228`, 5b `21` and 5c `207`, and SHALL NOT count the invoice of `2027-04-02`
 
 #### Scenario: VAT-008.b Reverse charge, EU and outside the EU
 - **GIVEN** in `Example BV`, dated in the first quarter of 2027: purchases with net `1000.00` `21%` `reverse charge`, `500.00` `21%` `EU` and `300.00` `21%` `outside EU`, and sales with net `250.00` `21%` `reverse charge`, `800.00` `0%` `EU` and `400.00` `0%` `outside EU`, all with VAT `0.00`
-- **WHEN** a user opens the return for that quarter
+- **WHEN** the return is prepared for that quarter
 - **THEN** it SHALL show 2a `1000` and `210`, 4b `500` and `105`, 4a `300` and `63`, 1e `250`, 3b `800`, 3a `400`, 5a `378`, 5b `378` and 5c `0`
 
 ### Requirement: VAT-009 Whole euros and totals
@@ -108,7 +95,7 @@ Each line SHALL hold its exact sums in minor units and the whole-euro figure to 
 
 #### Scenario: VAT-009.a Rounded in the filer's favour
 - **GIVEN** sales lines that add up to 1a net `1000.99` and VAT `210.21`, and purchase lines that add up to 5b `20.01`
-- **WHEN** a user opens the return
+- **WHEN** the return is prepared
 - **THEN** it SHALL show 1a `1000` and `210`, 5a `210`, 5b `21`, 5c `189` and 5g `189`, each next to its exact sum
 
 #### Scenario: VAT-009.b The return follows the sums
@@ -116,68 +103,68 @@ Each line SHALL hold its exact sums in minor units and the whole-euro figure to 
 - **THEN** each line's exact sums SHALL equal the sum of its contributions, each whole-euro figure of 1a to 4b SHALL be the largest whole euro not above its exact sum, 5b's the smallest not below, and 5c SHALL equal 5a minus 5b and 5g SHALL equal 5c minus 5d
 
 ### Requirement: VAT-010 An explanation per line
-Each line of the return SHALL show what it covers in plain words, every contributing document with its date, counterparty, net and VAT and a link to its page, and its exact sums with how they were rounded. Self-assessed VAT SHALL show its computation. The contributions SHALL add up to the line's exact sums. The explanation SHALL be built from the documents and the rules alone, without a model.
+Each line of the return SHALL show what it covers in plain words, every contributing document with its date, counterparty, net and VAT and a link to it, and its exact sums with how they were rounded. Self-assessed VAT SHALL show its computation. The contributions SHALL add up to the line's exact sums. The explanation SHALL be built from the documents and the rules alone, without a model.
 
 #### Scenario: VAT-010.a A line lists its documents
 - **GIVEN** the return of VAT-008.a
-- **WHEN** a user opens the explanation of 1a
+- **WHEN** the return explains 1a
 - **THEN** it SHALL say that 1a covers sales in the Netherlands at 21%, list the invoice of `2027-01-15` with net `1000.00` and VAT `210.00` and a link to it, and show `1000.00` and `210.00` rounded down to `1000` and `210`
 
 #### Scenario: VAT-010.b Computed VAT is shown
 - **GIVEN** the return of VAT-008.b
-- **WHEN** a user opens the explanation of 4b and of 5b
+- **WHEN** the return explains 4b and 5b
 - **THEN** 4b SHALL show `500.00 × 21% = 105.00` for its purchase, and 5b SHALL list the self-assessed VAT of 2a, 4a and 4b as separate contributions that add up to `378.00`
 
 ### Requirement: VAT-011 Documents that need attention
-Next to the return, the page SHALL list without counting them the invoices and receipts in the covered scopes that are dated in the period and whose VAT `needs review`, that hold no VAT lines or that are not in `EUR`, and those without a date. While any is listed, the return SHALL be marked `incomplete`.
+Next to the return, it SHALL list without counting them the invoices and receipts in the covered scopes that are dated in the period and whose VAT `needs review`, that hold no VAT lines or that are not in `EUR`, and those without a date. While any is listed, the return SHALL be marked `incomplete`.
 
 #### Scenario: VAT-011.a Documents that need attention make the return incomplete
 - **GIVEN** in `Example BV`, dated in the first quarter of 2027, an invoice whose VAT needs review and an invoice of `121.00` `USD`, and an invoice without a date
-- **WHEN** a user opens the return for that quarter
+- **WHEN** the return is prepared for that quarter
 - **THEN** all three SHALL be listed with their reason, none SHALL be counted, and the return SHALL be marked `incomplete`
 
 ### Requirement: VAT-012 Payments without a document
-From the ledger, the page SHALL list the transactions booked in the period on accounts in the covered scopes that have no confirmed `pays` link (REC-001), as payments without an invoice or receipt. They SHALL NOT make the return `incomplete`, as bank costs and private payments have no document.
+From the ledger, the return SHALL list the transactions booked in the period on accounts in the covered scopes that have no confirmed `pays` link (REC-001), as payments without an invoice or receipt. They SHALL NOT make the return `incomplete`, as bank costs and private payments have no document.
 
 #### Scenario: VAT-012.a Unlinked payments are listed
 - **GIVEN** on an account in `Example BV`, a debit of `-60.50` `EUR` to `Example Grocer` and a debit of `-121.00` `EUR` with a confirmed `pays` link, both booked in the first quarter of 2027, and no document that needs attention
-- **WHEN** a user opens the return for that quarter
+- **WHEN** the return is prepared for that quarter
 - **THEN** only the debit of `-60.50` `EUR` SHALL be listed as a payment without an invoice or receipt, and the return SHALL NOT be marked `incomplete`
 
 ### Requirement: VAT-013 Prepared, never filed
-The return page SHALL say that autodo prepares the return and does not file it. The `vat` module SHALL declare no tool with an external effect, and preparing, explaining or downloading a return SHALL make no outbound request (P3).
+autodo SHALL prepare a return and never file it. The `vat` module SHALL declare no tool with an external effect, and preparing, explaining or exporting a return SHALL make no outbound request (P3).
 
 #### Scenario: VAT-013.a Nothing leaves the instance
-- **WHEN** the `vat` module's tools are listed, and a return is opened, explained and downloaded with every outbound request recorded
-- **THEN** no tool SHALL have an external effect class, no outbound request SHALL be recorded, and the page SHALL say the return is not filed
+- **WHEN** the `vat` module's tools are listed, and a return is prepared, explained and exported with every outbound request recorded
+- **THEN** no tool SHALL have an external effect class and no outbound request SHALL be recorded
 
-### Requirement: VAT-014 CSV download
-The return page SHALL offer a CSV download with one row per line (rubriek, exact net and VAT, whole-euro net and VAT) and one row per contribution (rubriek, document, date, counterparty, net, VAT), for the administrator.
+### Requirement: VAT-014 CSV export
+A return SHALL export as CSV with one row per line (rubriek, exact net and VAT, whole-euro net and VAT) and one row per contribution (rubriek, document, date, counterparty, net, VAT), for the administrator.
 
 #### Scenario: VAT-014.a The CSV holds the lines and their contributions
 - **GIVEN** the return of VAT-008.a
-- **WHEN** a user downloads it as CSV
+- **WHEN** it is exported as CSV
 - **THEN** it SHALL hold a row for 1a with `1000.00`, `210.00`, `1000` and `210`, and a row for the invoice of `2027-01-15` under 1a
 
-### Requirement: VAT-015 VAT lines on the document's page
-The page of an invoice or receipt in a scope covered by a return SHALL show its direction and VAT lines, or that its VAT needs review, and the period that counts it. A user SHALL be able to edit them there. Saving SHALL request `vat.set_lines` as that user; consistent lines SHALL clear `needs review`, and inconsistent ones SHALL be refused with the reason, leaving the stored lines unchanged.
+### Requirement: VAT-015 Editing VAT lines
+An invoice or receipt in a scope covered by a return SHALL carry its direction and VAT lines, or that its VAT needs review, and the period that counts it. A user SHALL be able to edit them. Saving SHALL request `vat.set_lines` as that user; consistent lines SHALL clear `needs review`, and inconsistent ones SHALL be refused with the reason, leaving the stored lines unchanged.
 
 #### Scenario: VAT-015.a Editing the lines
 - **GIVEN** an invoice of `121.00` `EUR` dated `2027-01-15` in `Example BV` whose VAT needs review
-- **WHEN** `alex` saves direction `purchase` and a line `21%` `domestic` with net `100.00` and VAT `21.00` on its page
-- **THEN** the page SHALL show the line and the first quarter of 2027, the VAT SHALL no longer need review, and the action log SHALL hold the `vat.set_lines` action of `user:alex`
+- **WHEN** `alex` saves direction `purchase` and a line `21%` `domestic` with net `100.00` and VAT `21.00`
+- **THEN** the invoice SHALL hold the line and count in the first quarter of 2027, the VAT SHALL no longer need review, and the action log SHALL hold the `vat.set_lines` action of `user:alex`
 
 #### Scenario: VAT-015.b An inconsistent edit is refused
 - **GIVEN** the invoice of VAT-015.a with that line
 - **WHEN** `alex` saves a line with net `100.00` and VAT `20.00`
-- **THEN** the page SHALL show the reason, and the invoice SHALL still hold VAT `21.00`
+- **THEN** it SHALL be refused with the reason, and the invoice SHALL still hold VAT `21.00`
 
 ### Requirement: VAT-016 Other rates in 1c
 A `domestic` sales line at a rate other than `21%`, `9%` and `0%` SHALL count in 1c with its net and VAT, and a `domestic` purchase line at such a rate SHALL count its VAT in 5b. Self-assessed VAT at such a rate SHALL use that rate.
 
 #### Scenario: VAT-016.a A sale at another rate
 - **GIVEN** in `Example BV` a sales invoice dated `2027-01-20` with a line `6%` `domestic` with net `100.00` and VAT `6.00`
-- **WHEN** a user opens the return for the first quarter of 2027
+- **WHEN** the return is prepared for the first quarter of 2027
 - **THEN** it SHALL show 1c `100` and `6`, and the explanation of 1c SHALL list the invoice with its rate
 
 ### Requirement: VAT-017 Private use in 1d
@@ -195,3 +182,11 @@ On a return, a user SHALL be able to enter the reduction under the small busines
 - **GIVEN** a return with 5c `207`
 - **WHEN** `alex` enters a reduction of `150.00`, and later one of `500.00`
 - **THEN** 5d SHALL first be `150` with 5g `57`, and then `207` with 5g `0` and an explanation that the entry was capped at 5c
+
+### Requirement: VAT-019 Areas that file a VAT return
+The `vat` module SHALL be declared. An area that enables `vat` (SCP-014) SHALL file VAT returns covering only itself. The `vat` module SHALL list the filing areas, and each return SHALL name its area. No behaviour SHALL depend on an area's name (P11).
+
+#### Scenario: VAT-019.a An area that enables vat files its own returns
+- **GIVEN** `Example BV` and `Example Holding`, each enabling `vat`, and `Household` without `vat`
+- **WHEN** the filing areas are listed
+- **THEN** `Example BV` and `Example Holding` SHALL each be listed with returns that name only themselves, and `Household` SHALL have no return

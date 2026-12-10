@@ -1,6 +1,6 @@
 """Effective context, names without behaviour, and sensitive facts.
 
-SCP-005.a/b, SCP-001.d, MEM-004.a.
+SCP-015.a/b/c, SCP-013.c, MEM-004.a.
 """
 
 from __future__ import annotations
@@ -12,57 +12,77 @@ from tests.fixtures.llm import Rig
 from tests.fixtures.scopes import assigned, episode, svc
 
 
-@pytest.mark.spec("SCP-005.a")
-def test_ancestors_come_first(rig: Rig) -> None:
+@pytest.mark.spec("SCP-015.a")
+def test_only_the_areas_own_context(rig: Rig) -> None:
     s = svc(rig)
-    household = s.add_scope("alex", "Household", None)
-    garden = s.add_scope("alex", "Garden", household.id)
+    household = s.default_area()
+    garden = s.add_scope("alex", "Garden")
     s.set_charter("alex", household.id, "Family of four")
     s.add_fact("alex", household.id, "Bin day is Tuesday")
     s.set_charter("alex", garden.id, "Allotment garden")
-    assert s.context(garden.id).text == (
-        f"## Scope {household.id}: Household\n"
-        "Charter: Family of four\n"
-        "Facts:\n"
-        "- Bin day is Tuesday\n"
-        "\n"
-        f"## Scope {garden.id}: Garden\n"
-        "Charter: Allotment garden"
-    )
+    assert s.context(garden.id).text == f"## Scope {garden.id}: Garden\nCharter: Allotment garden"
 
 
-@pytest.mark.spec("SCP-005.b")
-def test_over_budget_distant_ancestors_go_first(rig: Rig) -> None:
+def weak_and_strong(rig: Rig) -> tuple[int, list[int], list[int]]:
+    """``Household`` of SCP-015.b: a charter, a pinned fact, two facts at 0.5 and two at 0.9."""
     s = svc(rig)
-    household = s.add_scope("alex", "Household", None)
-    garden = s.add_scope("alex", "Garden", household.id)
-    s.set_charter("alex", household.id, "Family of four")
-    s.set_charter("alex", garden.id, "Allotment garden")
-    pinned = s.add_fact("alex", household.id, "The house number is 4")
+    household = s.default_area().id
+    s.set_charter("alex", household, "Family of four")
+    pinned = s.add_fact("alex", household, "The house number is 4")
     s.set_pinned("alex", pinned, True)
-    h1 = s.add_fact("alex", household.id, "Bin day is Tuesday")
-    h2 = s.add_fact("alex", household.id, "The boiler was serviced in May")
-    g1 = s.add_fact("alex", garden.id, "Plot 12 is ours")
-    g2 = s.add_fact("alex", garden.id, "The rent is due in March")
-    full = s.context(garden.id, 10_000)
+    weak = [s.add_fact("alex", household, t) for t in ("Bin day is Tuesday", "Plot 12 is ours")]
+    strong = [
+        s.add_fact("alex", household, t)
+        for t in ("The boiler was serviced in May", "The rent is due in March")
+    ]
+    at = rig.instance.attribution("user:alex")
+    with rig.instance.store.session() as session:
+        for item_id in weak:
+            session.update_fact(item_id, at, confidence_pm=500)
+        for item_id in strong:
+            session.update_fact(item_id, at, confidence_pm=900)
+    return household, weak, strong
+
+
+@pytest.mark.spec("SCP-015.b")
+def test_over_budget_the_weakest_facts_go_first(rig: Rig) -> None:
+    s = svc(rig)
+    household, weak, strong = weak_and_strong(rig)
+    full = s.context(household, 10_000)
     assert not full.left_out
     expected_text = full.text.replace("- Bin day is Tuesday\n", "").replace(
-        "- The boiler was serviced in May\n", ""
+        "- Plot 12 is ours\n", ""
     )
-    built = s.context(garden.id, tokens(expected_text))
+    built = s.context(household, tokens(expected_text))
     assert built.text == expected_text
-    assert {e.item_id for e in built.left_out} == {h1, h2}
-    assert "The house number is 4" in built.text
-    assert "Family of four" in built.text and "Allotment garden" in built.text
-    assert {g1, g2} <= {e.item_id for e in built.scopes[1].facts}
+    assert {e.item_id for e in built.left_out} == set(weak)
+    assert "The house number is 4" in built.text and "Family of four" in built.text
+    assert set(strong) <= {e.item_id for e in built.scopes[0].facts}
     assert not built.over_budget
 
 
-@pytest.mark.spec("SCP-001.d")
+@pytest.mark.spec("SCP-015.c")
+def test_the_preview_reports_what_was_left_out(rig: Rig) -> None:
+    import dataclasses
+
+    s = svc(rig)
+    household, weak, _ = weak_and_strong(rig)
+    full = s.context(household, 10_000).text
+    kept = full.replace("- Bin day is Tuesday\n", "").replace("- Plot 12 is ours\n", "")
+    registry = rig.instance.llm.registry
+    assert rig.instance.assistant  # declares scope.assign
+    registry.workloads["scope.assign"] = dataclasses.replace(
+        registry.workloads["scope.assign"], context_tokens=tokens(kept)
+    )
+    preview = s.preview(household, "scope.assign")
+    assert {e.item_id for e in preview.left_out} == set(weak)
+
+
+@pytest.mark.spec("SCP-013.c")
 def test_names_carry_no_behaviour(rig: Rig) -> None:
     s = svc(rig)
-    business = s.add_scope("alex", "Business", None)
-    other = s.add_scope("alex", "Scope 2", None)
+    business = s.add_scope("alex", "Business")
+    other = s.add_scope("alex", "Scope 2")
     for scope in (business, other):
         s.set_charter("alex", scope.id, "Dutch BV, quarterly BTW")
         s.add_rule("alex", scope.id, "Invoices from example.com belong here")
@@ -78,7 +98,7 @@ def test_names_carry_no_behaviour(rig: Rig) -> None:
 @pytest.mark.parametrize("mode", ["local_only", "local_first"])
 def test_sensitive_facts_are_left_out(rig: Rig, mode: str) -> None:
     s = svc(rig)
-    household = s.add_scope("alex", "Household", None)
+    household = s.default_area()
     s.add_fact("alex", household.id, "Alarm code is 4321", sensitive=True)
     s.add_fact("alex", household.id, "Bin day is Tuesday")
     local = rig.model("local-a", assigned(household.id, 0.2))

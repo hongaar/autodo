@@ -1,8 +1,8 @@
-"""Setting up a new instance from the wizard (spec CFG-001, STO-002, design D7).
+"""Setting up a new instance from the wizard (spec CFG-020, STO-002, design D7).
 
 The wizard builds the vault in memory; :func:`commit` writes everything only after the recovery
 sheet is confirmed, in this order: storage folder, vault header, database, ``instance.json``.
-If any step fails, what was written is removed again (CFG-001.b).
+If any step fails, what was written is removed again (CFG-020.b).
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from autodo import running_version
 from autodo.adapters.sqlite.store import SqliteStore
 from autodo.adapters.state import InstanceSettings, StorageSettings, save_settings
 from autodo.adapters.storage.local_dir import DRIVER, FolderRejected, LocalDir, check_folder
+from autodo.core.scopes.stocks import next_stock
 from autodo.core.vault import HEADER_NAME, NewVault
 from autodo.ports.store import Attribution
 
@@ -23,6 +24,8 @@ if TYPE_CHECKING:
     from autodo.instance import Instance
 
 SETUP_ACTOR = "setup"
+FIRST_AREA = {"en": "Household", "nl": "Huishouden"}
+"""The one area a fresh instance starts with, the default area, by setup language (SCP-011)."""
 
 
 class SetupRejected(Exception):
@@ -56,7 +59,7 @@ def commit(
     folder: Path,
     language: str = "en",
 ) -> None:
-    """Write the new instance (CFG-001.a). Leaves nothing behind on failure."""
+    """Write the new instance (CFG-020.a). Leaves nothing behind on failure."""
     paths = instance.paths
     instance_id = secrets.token_hex(16)
     created_folder = not folder.exists()
@@ -68,10 +71,16 @@ def commit(
         store = SqliteStore.open(paths.db, new.keys.db)
         try:
             by = Attribution(SETUP_ACTOR, instance_id, instance.clock())
+            first = Attribution(f"user:{user}", instance_id, by.at)
+            area = FIRST_AREA.get(language, FIRST_AREA["en"])
             with store.session() as session:
                 session.add_instance(instance_id, name, by)
                 session.add_user(user, by, running_version())
                 session.add_event(by, "setup", f"set up {name} with the first user {user}", user)
+                area_id = session.add_scope(area, first)
+                session.set_scope_stock(area_id, next_stock(()))
+                session.set_default_scope(area_id)
+                session.add_event(first, "scope", f"{user} created the area {area}", area)
         finally:
             store.close()
         save_settings(

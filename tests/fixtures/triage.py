@@ -45,6 +45,8 @@ class Triaged:
         default_factory=dict[str, tuple[str, float, str]]
     )
     """Subject → (category, confidence, reason); others are ``fyi`` at 0.9."""
+    gists: dict[str, str] = field(default_factory=dict[str, str])
+    """Subject → the gist ``mail.triage`` answers (MTR-020); others get none."""
     places: dict[str, int] = field(default_factory=dict[str, int])
     """Subject → scope id that ``scope.assign`` answers; others stay in the default scope."""
     triage_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
@@ -52,6 +54,8 @@ class Triaged:
         default_factory=dict[str, tuple[list[tuple[str, str]], float]]
     )
     """Subject → ([(title, due)], confidence) that ``mail.extract_actions`` answers."""
+    details: dict[str, dict[str, Any]] = field(default_factory=dict[str, dict[str, Any]])
+    """Subject → the card details ``mail.extract_actions`` answers with its first todo."""
     fields: dict[str, dict[str, Any]] = field(default_factory=dict[str, dict[str, Any]])
     """File name → the fields ``document.extract_fields`` answers; others are ``other``."""
     taxonomy: list[str] = field(default_factory=list[str])
@@ -77,7 +81,9 @@ class Triaged:
             self.extract_requests.append(data)
             subject = data["mail"]["subject"]
             todos, confidence = self.todos.get(subject, ([], 0.9))
-            listed = [{"title": title, "due": due} for title, due in todos]
+            listed: list[dict[str, Any]] = [{"title": title, "due": due} for title, due in todos]
+            if listed and subject in self.details:
+                listed[0]["details"] = self.details[subject]
             return {"todos": listed, "reason": self.extract_reason, "confidence": confidence}
         if request.workload == "archive.taxonomy":
             self.taxonomy_requests.append(data)
@@ -90,7 +96,10 @@ class Triaged:
         self.triage_requests.append(data)
         subject = data["mail"]["subject"]
         category, confidence, reason = self.decisions.get(subject, ("fyi", 0.9, "worth knowing"))
-        return {"category": category, "reason": reason, "confidence": confidence}
+        answer: dict[str, Any] = {"category": category, "reason": reason, "confidence": confidence}
+        if subject in self.gists:
+            answer["gist"] = self.gists[subject]
+        return answer
 
     def add(
         self,
@@ -192,8 +201,8 @@ def triaged(
     with running(server):
         rig = make_rig(tmp_path / "state", mail_source=ImapSource(cafile=cert.cafile(tmp_path)))
         scopes = rig.instance.scopes
-        household = scopes.add_scope("alex", "Household", None).id
-        bv = scopes.add_scope("alex", "Example BV", None).id
+        household = scopes.default_area().id
+        bv = scopes.add_scope("alex", "Example BV").id
         scopes.set_charter("alex", household, "Family of four")
         scopes.set_charter("alex", bv, "Dutch BV, quarterly BTW")
         made = Triaged(rig, server, cert, household, bv)

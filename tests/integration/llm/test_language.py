@@ -91,7 +91,7 @@ def test_a_language_change_keeps_stored_texts(mail_rig: Rig) -> None:
     rig.instance.set_language("alex", "nl")
     local = rig.model("local-a", _triage_answer())
     rig.add("local-a")
-    scope = rig.instance.scopes.add_scope("alex", "Household", None)
+    scope = rig.instance.scopes.default_area()
     rig.instance.todos.add("alex", scope.id, "Factuur betalen")
     rig.call(MAIL_TRIAGE.name, _first_input(MAIL_TRIAGE.name))
     rig.instance.set_language("alex", "en")

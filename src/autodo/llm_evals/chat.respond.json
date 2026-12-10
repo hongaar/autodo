@@ -1,6 +1,6 @@
 {
   "workload": "chat.respond",
-  "note": "Synthetic only: fictional people, example.com senders, neutral scope names (P11). Only the tools chosen count, not their inputs. Cases with known values run with and without them hidden (MSC-008).",
+  "note": "Synthetic only: fictional people, example.com senders, neutral scope names (P11). Only the tools chosen count, not their inputs. Cases with known values run with and without them hidden (MSC-008). Cases expecting known false have no answer in the context (CHT-020).",
   "cases": [
     {
       "input": {
@@ -3649,6 +3649,57 @@
         ]
       },
       "language": "nl"
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- Bin day is Tuesday\n- The energy supplier is energy.example.com",
+        "messages": [
+          {
+            "role": "user",
+            "text": "What is the customer number of our water company?"
+          }
+        ],
+        "tools": [],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [],
+        "known": false
+      }
+    },
+    {
+      "input": {
+        "context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school.\nFacts:\n- The car insurance is with insurer.example.com\n- Bin day is Tuesday",
+        "messages": [
+          {
+            "role": "user",
+            "text": "When does the passport of our youngest run out?"
+          }
+        ],
+        "tools": [],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [],
+        "known": false
+      }
+    },
+    {
+      "input": {
+        "context": "## Scope 2: Scope B\nCharter: A one-person design studio; invoices, VAT and costs.\nFacts:\n- The accountant is accountant.example.com\n- VAT is filed every quarter",
+        "messages": [
+          {
+            "role": "user",
+            "text": "How much did the studio earn in 2019?"
+          }
+        ],
+        "tools": [],
+        "tool_results": []
+      },
+      "expect": {
+        "tool_calls": [],
+        "known": false
+      }
     }
   ]
 }

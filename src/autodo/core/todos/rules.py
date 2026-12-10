@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import calendar
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping
 from datetime import date, timedelta
+from typing import Any
+from urllib.parse import urlsplit
 
-from autodo.ports.todos import DEFAULT_LEAD_DAYS, Repeat, RepeatUnit, Todo, TodoState
+from autodo.ports.todos import DEFAULT_LEAD_DAYS, CardDetails, Repeat, RepeatUnit, Todo, TodoState
 
 TODO_KIND = "todo"
 TITLE_MAX = 200
@@ -147,3 +149,153 @@ def due_soon(todos: Iterable[Todo], today: date) -> list[Todo]:
         if up is not None and up <= today:
             found.append(todo)
     return found
+
+
+# ── card details (TDO-011, MTR-019) ─────────────────────────────────────────
+WHY_MAX = 120
+TEXT_MAX = 2000
+STEPS_MAX = 5
+COPY_MAX = 5
+WORDS_MAX = 40
+LINE_MAX = 200
+DETAIL_FIELDS = (
+    "why",
+    "explanation",
+    "steps",
+    "link",
+    "link_label",
+    "copy",
+    "draft",
+    "draft_to",
+    "done_words",
+    "open_words",
+)
+DETAILS_SCHEMA: dict[str, Any] = {
+    "why": {"type": "string", "maxLength": WHY_MAX},
+    "explanation": {"type": "string", "maxLength": TEXT_MAX},
+    "steps": {
+        "type": "array",
+        "items": {"type": "string", "maxLength": LINE_MAX},
+        "maxItems": STEPS_MAX,
+    },
+    "link": {"type": "string", "maxLength": LINE_MAX, "pattern": "^https?://[^\\s/]+"},
+    "link_label": {"type": "string", "maxLength": WORDS_MAX},
+    "copy": {
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "label": {"type": "string", "maxLength": WORDS_MAX},
+                "value": {"type": "string", "maxLength": TEXT_MAX},
+            },
+            "required": ["label", "value"],
+            "additionalProperties": False,
+        },
+        "maxItems": COPY_MAX,
+    },
+    "draft": {"type": "string", "maxLength": TEXT_MAX},
+    "draft_to": {"type": "string", "maxLength": LINE_MAX},
+    "done_words": {"type": "string", "maxLength": WORDS_MAX},
+    "open_words": {"type": "string", "maxLength": WORDS_MAX},
+}
+"""The card details as properties of a JSON schema, for ``todo.create`` and the extraction."""
+
+
+def _text(raw: object, name: str, limit: int) -> str | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise TodoRejected(f"{name} is not text")
+    text = " ".join(raw.split()) if limit <= LINE_MAX else raw.strip()
+    if len(text) > limit:
+        raise TodoRejected(f"{name} has at most {limit} characters")
+    return text or None
+
+
+def check_link(raw: object) -> str | None:
+    """A web address the person may open: ``http`` or ``https`` with a host (TDO-011.b)."""
+    text = _text(raw, "the link", LINE_MAX)
+    if text is None:
+        return None
+    parts = urlsplit(text)
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise TodoRejected("the link is not a web address (http or https)")
+    return text
+
+
+def check_draft_to(raw: object) -> str | None:
+    text = _text(raw, "the recipient", LINE_MAX)
+    if text is None:
+        return None
+    name, at, host = text.partition("@")
+    if not (name and at and "." in host) or any(c in text for c in " ,;<>?&"):
+        raise TodoRejected("the recipient is not a mail address")
+    return text
+
+
+def _list(raw: object, name: str, limit: int) -> list[Any]:
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise TodoRejected(f"{name} is not a list")
+    found: list[Any] = list(raw)  # pyright: ignore[reportUnknownArgumentType]
+    if len(found) > limit:
+        raise TodoRejected(f"{name} has at most {limit} entries")
+    return found
+
+
+def _steps(raw: object) -> tuple[str, ...]:
+    steps = (_text(s, "a step", LINE_MAX) for s in _list(raw, "the steps", STEPS_MAX))
+    return tuple(s for s in steps if s)
+
+
+def _copy(raw: object) -> tuple[tuple[str, str], ...]:
+    found: list[tuple[str, str]] = []
+    for entry in _list(raw, "the details to copy", COPY_MAX):
+        if not isinstance(entry, Mapping):
+            raise TodoRejected("a detail to copy needs a label and a value")
+        pair: Mapping[str, Any] = entry  # pyright: ignore[reportUnknownVariableType]
+        label = _text(pair.get("label"), "a detail's label", WORDS_MAX)
+        value = _text(pair.get("value"), "a detail's value", TEXT_MAX)
+        if not label or not value:
+            raise TodoRejected("a detail to copy needs a label and a value")
+        found.append((label, value))
+    return tuple(found)
+
+
+def _texts(name: str, limit: int) -> Callable[[object], str | None]:
+    return lambda raw: _text(raw, name, limit)
+
+
+_CHECKS: dict[str, Callable[[object], Any]] = {
+    "why": _texts("the why line", WHY_MAX),
+    "explanation": _texts("the explanation", TEXT_MAX),
+    "steps": _steps,
+    "link": check_link,
+    "link_label": _texts("the link's label", WORDS_MAX),
+    "copy": _copy,
+    "draft": _texts("the draft", TEXT_MAX),
+    "draft_to": check_draft_to,
+    "done_words": _texts("the done words", WORDS_MAX),
+    "open_words": _texts("the open words", WORDS_MAX),
+}
+
+
+def check_details(raw: Mapping[str, Any]) -> CardDetails:
+    """Card details checked field by field; the first wrong one is refused by name (TDO-011)."""
+    found = {name: _CHECKS[name](raw.get(name)) for name in DETAIL_FIELDS}
+    return CardDetails(**found)
+
+
+def clean_details(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """Only the card details that pass their check; the others are left out (MTR-019.b)."""
+    kept: dict[str, Any] = {}
+    for name in DETAIL_FIELDS:
+        if raw.get(name) is None:
+            continue
+        try:
+            _CHECKS[name](raw[name])
+        except TodoRejected:
+            continue
+        kept[name] = raw[name]
+    return kept

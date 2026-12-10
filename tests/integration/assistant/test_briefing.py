@@ -1,7 +1,6 @@
-"""The briefing's sections, per user.
+"""The briefing's sections, per user: the briefing parts of AUT-004.c/d and AUT-007.a.
 
-BRF-002.a/b, BRF-003.a, BRF-004.a, BRF-005.a, and the briefing parts of AUT-004.c/d and AUT-007.a.
-The page itself (BRF-001.a) is in tests/integration/web.
+The briefing service has no screen in the app; its other sections are tested here untagged.
 """
 
 from __future__ import annotations
@@ -36,7 +35,7 @@ def _three_actions(rig: Rig) -> None:
     later(rig)
 
 
-@pytest.mark.spec("BRF-002.a", "AUT-004.c", "AUT-004.d")
+@pytest.mark.spec("AUT-004.c", "AUT-004.d")
 def test_new_actions_since_the_last_visit(rig: Rig) -> None:
     visit(rig)
     _three_actions(rig)
@@ -47,7 +46,6 @@ def test_new_actions_since_the_last_visit(rig: Rig) -> None:
     assert group.others == 1
 
 
-@pytest.mark.spec("BRF-002.b")
 def test_each_user_has_their_own_last_visit(rig: Rig) -> None:
     visit(rig)
     _three_actions(rig)
@@ -73,7 +71,6 @@ def test_the_briefing_says_when_a_level_was_lowered(rig: Rig) -> None:
     assert change.actor == ASSISTANT and "from act to act_with_undo" in change.summary
 
 
-@pytest.mark.spec("BRF-003.a")
 def test_waiting_work(rig: Rig) -> None:
     down = rig.add("local-down", "local")
     rig.llm.test_connection("alex", down.id)
@@ -94,7 +91,6 @@ def test_waiting_work(rig: Rig) -> None:
     assert waits.reason == NO_MODEL
 
 
-@pytest.mark.spec("BRF-004.a")
 def test_deadlines_within_and_outside_the_lead_time(rig: Rig) -> None:
     rig.claimed.clock.now = datetime(2027, 2, 10, 9, 0, tzinfo=UTC)
     household = scope(rig)
@@ -114,7 +110,6 @@ def test_deadlines_within_and_outside_the_lead_time(rig: Rig) -> None:
     ]
 
 
-@pytest.mark.spec("BRF-005.a")
 def test_what_waits(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)

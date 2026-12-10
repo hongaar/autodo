@@ -1,0 +1,113 @@
+/**
+ * The API client (design D3, D4). Each screen makes its own typed client from its generated contract:
+ *
+ *   import { endpoints, type Endpoints } from "./contract";
+ *   const api = client<Endpoints>(endpoints);
+ *   const list = await api.call("mail.list", { query: { area } });
+ *
+ * With mocks on (`VITE_MOCK=1`, and in component tests) the answers come from the screens' `mock.ts`
+ * files, built from the synthetic world, instead of the instance.
+ */
+
+import { mockFor } from "./mocks";
+
+export interface EndpointShape {
+  params: Record<string, string | number> | undefined;
+  query: object | undefined;
+  body: object | undefined;
+  answer: unknown;
+}
+
+export type EndpointTable<E> = { [K in keyof E]: { readonly method: string; readonly path: string } };
+
+export type Args<T extends EndpointShape> = (T["params"] extends undefined
+  ? { params?: undefined }
+  : { params: T["params"] }) &
+  (T["body"] extends undefined ? { body?: undefined } : { body: T["body"] }) & {
+    query?: T["query"];
+    /** A file sent as the body itself, with its own type (adding a paper). */
+    file?: Blob;
+  };
+
+/** An error answer: a stable code, and a code per refused field (API-003). */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly fields: Record<string, string> = {},
+    /** Numbers and keys that say why, for the screen to write its sentence (SET-012). */
+    readonly detail: unknown = null,
+  ) {
+    super(code);
+  }
+}
+
+let mocking = import.meta.env.VITE_MOCK === "1";
+
+/** Answer from the mocks instead of the instance; component tests turn this on. */
+export function useMocks(on: boolean): void {
+  mocking = on;
+}
+
+export function fillPath(path: string, params: Record<string, string | number> | undefined): string {
+  return path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(String(params?.[name] ?? "")));
+}
+
+function search(query: object | undefined): string {
+  if (!query) return "";
+  const found = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null) found.set(key, String(value));
+  }
+  const text = found.toString();
+  return text ? `?${text}` : "";
+}
+
+async function request(method: string, url: string, body: object | undefined, file?: Blob): Promise<unknown> {
+  const headers: Record<string, string> = file
+    ? { "Content-Type": file.type || "application/octet-stream" }
+    : body === undefined
+      ? { Accept: "application/json" }
+      : { "Content-Type": "application/json" };
+  const response = await fetch(`/api${url}`, {
+    method,
+    credentials: "same-origin",
+    headers,
+    body: file ?? (body === undefined ? undefined : JSON.stringify(body)),
+  });
+  if (response.status === 401) {
+    const here = window.location.pathname + window.location.search;
+    window.location.assign(`/login?next=${encodeURIComponent(here)}`);
+  }
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = (
+      data as { error?: { code?: string; fields?: Record<string, string>; detail?: unknown } } | null
+    )?.error;
+    throw new ApiError(response.status, error?.code ?? "failed", error?.fields ?? {}, error?.detail ?? null);
+  }
+  return data;
+}
+
+export function client<E extends { [K in keyof E]: EndpointShape }>(table: EndpointTable<E>) {
+  return {
+    async call<K extends keyof E & string>(
+      name: K,
+      args: Args<E[K]> = {} as Args<E[K]>,
+    ): Promise<E[K]["answer"]> {
+      const { method, path } = table[name];
+      if (mocking) {
+        const handler = mockFor(name);
+        if (!handler) throw new ApiError(404, "not_found");
+        return structuredClone(await handler(args as never)) as E[K]["answer"];
+      }
+      const { params, query, body, file } = args as {
+        params?: Record<string, string | number>;
+        query?: object;
+        body?: object;
+        file?: Blob;
+      };
+      return (await request(method, fillPath(path, params) + search(query), body, file)) as E[K]["answer"];
+    },
+  };
+}

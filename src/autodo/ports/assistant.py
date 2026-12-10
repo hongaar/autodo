@@ -55,6 +55,11 @@ class Action:
     undone_by: str | None
     undone_at: datetime | None
     note: str | None
+    job_run_id: int | None = None
+    """The job run that applied it, so the receipt shows a run's similar actions as one line
+    (ACT-010)."""
+    restores: int | None = None
+    """The put back action this one applies again (ACT-012)."""
 
     @property
     def edited(self) -> bool:
@@ -73,6 +78,8 @@ class NewAction:
     call_ids: tuple[str, ...]
     context_items: tuple[int, ...]
     state: State
+    job_run_id: int | None = None
+    restores: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +168,10 @@ class Question:
     """``open``, ``answered`` or ``dismissed``."""
     conversation_id: int | None
     at: datetime
+    answers: tuple[str, ...] = ()
+    """Fixed answers to pick from on Today (BRF-010, BRF-011), or none."""
+    answer: str | None = None
+    """The fixed answer it was closed with."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,7 +205,7 @@ class Graduation:
 
 
 class AssistantSession(Protocol):
-    # autonomy (AUT-003, AUT-006, AUT-007)
+    # autonomy (AUT-013, AUT-006, AUT-007)
     def set_autonomy(
         self, scope_id: int, tool: str, level: str | None, by: Attribution
     ) -> None: ...
@@ -289,11 +300,18 @@ class AssistantSession(Protocol):
     ) -> None: ...
     def set_vote(self, message_id: int, vote: str) -> None: ...
     def add_question(
-        self, scope_id: int, item_id: int | None, text: str, by: Attribution
+        self,
+        scope_id: int,
+        item_id: int | None,
+        text: str,
+        by: Attribution,
+        answers: tuple[str, ...] = (),
     ) -> int: ...
     def get_question(self, question_id: int) -> Question | None: ...
     def questions(self, state: str | None = "open") -> list[Question]: ...
-    def close_question(self, question_id: int, state: str, conversation_id: int | None) -> None: ...
+    def close_question(
+        self, question_id: int, state: str, conversation_id: int | None, answer: str | None = None
+    ) -> None: ...
 
     # the briefing (BRF-002)
     def visit_briefing(self, user: str, at: datetime) -> datetime | None: ...

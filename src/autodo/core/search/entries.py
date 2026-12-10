@@ -13,6 +13,7 @@ from autodo.core.ledger.money import MoneyRejected, to_text
 from autodo.core.search.query import amount_term, date_term
 from autodo.ports.archive import Document
 from autodo.ports.assistant import ChatMessage, Conversation, Subject
+from autodo.ports.ledger import Transaction
 from autodo.ports.mail import MailRecord
 from autodo.ports.scopes import SUBJECT_ANCHOR, Episode, Fact, Rule
 from autodo.ports.search import EntryKind, SearchEntry
@@ -170,7 +171,7 @@ def _day(at: datetime | None) -> date | None:
 
 
 def mail_entry(mail: MailRecord, text: str, attachment_names: tuple[str, ...]) -> SearchEntry:
-    """A mail: its subject, its sender, and its text as on its page (SRH-011, SRH-012).
+    """A mail: its subject, its sender, and its text as shown in Mail (SRH-011, SRH-020).
 
     The sender is its only other field, so its vector is made from the subject, the sender and
     the start of the text (SRH-011); recipients and attachment names are searched as terms.
@@ -192,7 +193,7 @@ def mail_entry(mail: MailRecord, text: str, attachment_names: tuple[str, ...]) -
 
 
 def episode_entry(episode: Episode, item_title: str = "") -> SearchEntry:
-    """What was done, why, by whom and the outcome, in the episode's scope (SRH-012)."""
+    """What was done, why, by whom and the outcome, in the episode's scope (SRH-020)."""
     day = episode.at.date()
     names = " ".join(p for p in (episode.actor, episode.outcome.value, item_title) if p)
     return _entry(
@@ -208,7 +209,7 @@ def episode_entry(episode: Episode, item_title: str = "") -> SearchEntry:
 
 
 CHAT_ROLES = ("user", "assistant")
-"""The messages of a conversation that are searched; tool events never are (SRH-012)."""
+"""The messages of a conversation that are searched; tool events never are (SRH-020)."""
 
 
 def conversation_entry(conversation: Conversation, messages: list[ChatMessage]) -> SearchEntry:
@@ -224,4 +225,24 @@ def conversation_entry(conversation: Conversation, messages: list[ChatMessage]) 
         terms=(date_term(day),),
         on_date=day,
         user=conversation.user,
+    )
+
+
+def transaction_entry(tx: Transaction) -> SearchEntry:
+    """A payment: who, what it says, its amount and its day (SRH-013).
+
+    Its title is the counterparty, or the description when there is none; the amount is searched
+    as a term without its sign, so ``142,10`` finds a payment of -142.10.
+    """
+    title = tx.counterparty or tx.description or "Payment"
+    amount = abs(tx.amount_minor)
+    return _entry(
+        tx.item_id,
+        EntryKind.TRANSACTION,
+        tx.scope_id,
+        title,
+        " ".join(p for p in (tx.counterparty or "", _amount_text(amount, tx.currency)) if p),
+        tx.description,
+        (amount_term(amount), date_term(tx.booked)),
+        tx.booked,
     )

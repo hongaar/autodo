@@ -2,90 +2,61 @@
 
 from __future__ import annotations
 
-import socket
-import threading
-import time
+import re
 from pathlib import Path
 
 import httpx
 import pytest
 
-from tests.fixtures.html import one, text
-from tests.fixtures.instance import PASSWORD
 from tools.ui_preview import (
     HOST,
-    SOURCE,
-    css_watch_command,
-    preview_server,
-    restarts_on,
+    SCREENS,
+    SHOTS_DIR,
+    dev_server,
+    instance_server,
+    parse_shots,
     shot_plan,
-    shots_env,
 )
-
-
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
 
 
 @pytest.mark.spec("DEV-004.a")
 def test_synthetic_data_on_loopback(tmp_path: Path) -> None:
-    port = _free_port()
-    with preview_server(tmp_path, port) as (server, url, user):
-        assert server.config.host == HOST == "127.0.0.1"
-        assert url == f"https://127.0.0.1:{port}" and user == "alex"
+    with instance_server(tmp_path, 0) as served:
+        assert HOST == "127.0.0.1" and re.fullmatch(r"https://127\.0\.0\.1:\d+", served.url)
+        assert served.user == "alex"
         assert (tmp_path / "state").is_dir()  # a fresh state folder under the given root
-        thread = threading.Thread(target=server.run, daemon=True)
-        thread.start()
-        deadline = time.monotonic() + 10
-        while not server.started:
-            assert time.monotonic() < deadline, "the preview did not start"
-            time.sleep(0.02)
-        try:
-            with httpx.Client(base_url=url, verify=False, follow_redirects=True) as client:  # noqa: S501
-                login = client.get("/login")
-                csrf = {"Origin": url}
-                home = client.post(
-                    "/login", data={"username": user, "password": PASSWORD}, headers=csrf
-                )
-                assert login.status_code == 200 and home.status_code == 200
-                assert text(one(home.text, "h1")) == f"Hello, {user}"
-        finally:
-            server.should_exit = True
-            thread.join(timeout=10)
+        origin = {"Origin": served.url}
+        with httpx.Client(base_url=served.url, verify=False) as client:  # noqa: S501
+            login = client.post(
+                "/api/firstrun/login",
+                json={"user": served.user, "password": served.password, "next": ""},
+                headers=origin,
+            )
+            assert login.status_code == 200, login.text
+            assert client.get("/api/shell").json()["user"] == served.user
+            assert client.get("/api/today").status_code == 200
 
 
 @pytest.mark.spec("DEV-004.b")
 def test_watching_for_changes() -> None:
-    root = Path("/repo")
-    css = css_watch_command(root)
-    assert "--watch" in css
-    assert css[css.index("-i") + 1] == "/repo/src/autodo/adapters/web/styles/app.css"
-    assert css[css.index("-o") + 1] == "/repo/src/autodo/adapters/web/static/app.css"
-    assert Path("src") == SOURCE
-    assert restarts_on("src/autodo/adapters/web/app.py")
-    assert restarts_on("src/autodo/adapters/web/templates/home.html")
-    assert not restarts_on("src/autodo/adapters/web/static/app.css")
-    assert not restarts_on("src/autodo/adapters/web/styles/app.css")  # Tailwind rebuilds it
+    command, env = dev_server("https://127.0.0.1:8765", 5173)
+    assert command[:3] == ["npx", "--no-install", "vite"]
+    assert command[command.index("--host") + 1] == HOST
+    assert command[command.index("--port") + 1] == "5173"
+    assert env["AUTODO_API"] == "https://127.0.0.1:8765"
+    # Vite serves frontend/src/ itself and sends /api to the seeded instance, as its own origin.
+    config = Path("frontend/vite.config.ts").read_text()
+    assert "process.env.AUTODO_API" in config
+    assert '"/api": apiProxy(api)' in config and "changeOrigin: true" in config
 
 
 @pytest.mark.spec("DEV-005.a")
 def test_narrowed_screenshots() -> None:
-    env = shots_env(["home", "--dark", "--phone"])
-    assert env == {
-        "UI_SHOTS": ".ui-shots",
-        "UI_SHOTS_PAGES": "home",
-        "UI_SHOTS_SCHEMES": "dark",
-        "UI_SHOTS_SIZES": "phone",
-    }
-    paths = ["/", "/settings", "/areas/1", "/areas/1/memory", "/areas"]
-    plan = shot_plan(paths, ["home"], ["dark"], ["phone"])
-    assert [s.file for s in plan] == ["home-phone-dark.png"]
-    areas = shot_plan(paths, ["areas-1"], ["light"], ["desktop"])
-    assert [s.file for s in areas] == [
-        "areas-1-desktop-light.png",
-        "areas-1-memory-desktop-light.png",
-    ]
-    everything = shot_plan(paths)
-    assert len(everything) == len(paths) * 4
+    args = parse_shots(["today", "--dark", "--phone"])
+    assert args.out == SHOTS_DIR
+    assert [s.file for s in args.plan] == ["today-phone-dark.png"]
+    assert args.plan[0].path == "/"
+    everything = shot_plan()
+    assert len(everything) == len(SCREENS) * 4
+    with pytest.raises(SystemExit, match="unknown screen"):
+        shot_plan(["home"])

@@ -140,7 +140,6 @@ def _fresh() -> dict[str, JobHistory]:
     return {"sync": JobHistory(synced, synced), "inbox-sweep": JobHistory(swept, swept)}
 
 
-@pytest.mark.spec("STO-005.b")
 def test_no_cloud_storage_is_warned_first() -> None:
     (first, *_) = warnings({}, NOW, connected=False)
     assert first.kind == "cloud"

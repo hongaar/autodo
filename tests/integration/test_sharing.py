@@ -396,3 +396,43 @@ def test_a_tied_connection_waits_for_its_own_instance_to_hold_the_lease(p: Pair)
     settle(p, p.alex)
     assert p.alex.holds_lease()
     assert "mail-sweep" in p.alex.job_intervals()
+
+
+# ── a reader's view of the holder (STO-012.c) and its tied connections (SHR-010) ──
+@pytest.mark.spec("STO-012.c")
+def test_a_reader_warns_when_the_holder_stopped_publishing(p: Pair) -> None:
+    from autodo.today import Everywhere
+
+    p.clock.advance(hours=49)
+    p.tick(p.sam)
+    assert p.sam.run_job("sync").status is JobStatus.SUCCEEDED
+    cards = [c for c in p.sam.today.report(Everywhere()).cards if c.problem]
+    assert [(c.title, c.fix) for c in cards if c.id == "problem:newest"] == [
+        ("The newest data from alex-laptop is more than 48 hours old.", "connections")
+    ]
+    assert not [c for c in p.alex.today.report(Everywhere()).cards if c.id == "problem:newest"]
+
+
+@pytest.mark.spec("SHR-010.a")
+def test_removing_another_computers_mailbox(p: Pair) -> None:
+    from tests.fixtures.instance import PASSWORD
+    from tests.fixtures.site import ORIGIN, make_site
+
+    scope = str(p.alex.scopes.scopes()[0].id)
+    p.alex.mail.add_connection(
+        "alex", "home-mail", "mail.example.com", "993", "tls", "alex", "synth-pass", scope, False
+    )
+    p.sam.sharing.request_handover("sam")
+    p.tick(p.alex)
+    p.alex.sharing.hand_over("alex")
+    p.tick(p.sam)
+    settle(p, p.sam)
+    found = p.sam.mail.connections()[0]
+    assert not p.sam.mail.here(found)
+    site = make_site(p.sam, p.clock)
+    sam = site.client()
+    assert site.login(sam, "sam", PASSWORD).status_code == 200
+    gone = sam.delete(f"/api/office/connections/mail:{found.id}", headers={"Origin": ORIGIN})
+    assert gone.status_code == 200, gone.text
+    assert p.sam.mail.connections() == []
+    assert any("sam removed the mailbox home-mail" in e for e in events(p.sam))

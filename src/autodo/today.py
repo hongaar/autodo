@@ -1,0 +1,721 @@
+"""Today: everything that waits for the person, the weather word, the outlook and Put away
+(assistant/briefing BRF-006 to BRF-015, change ``redesign-today``).
+
+The rules (headline, order, when a put-off card is back) are in :mod:`autodo.core.assistant.today`.
+This service gathers cards from the services that already hold them, and maps each press on a
+card to what already exists: a todo's state, a question's answer, a proposal's approval, a link's
+confirmation (design D4). Every press is recorded with the user as actor and can be undone.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+from typing import TYPE_CHECKING, Any, Protocol
+
+from autodo.assistant import ActionRefused as AssistantRefused
+from autodo.core import health as health_rules
+from autodo.core.assistant import today as rules
+from autodo.core.assistant.links import PROPOSED
+from autodo.core.assistant.today import Answer, Card, Place, Until, Weather
+from autodo.core.generations import SYNC_MAX_AGE
+from autodo.core.generations import warnings as job_warnings
+from autodo.core.health import HealthReport, Status
+from autodo.core.todos.rules import NOT_WANTED, comes_up
+from autodo.llm import EVAL_JOB
+from autodo.mail import SWEEP_JOB
+from autodo.ports.assistant import ASSISTANT, State
+from autodo.ports.todos import TodoState
+
+if TYPE_CHECKING:
+    from autodo.adapters.sqlite.store import SqliteSession
+    from autodo.instance import Instance
+
+LATER, DONE, ANSWER, DROP = "later", "done", "answer", "drop"
+YES, NO = "yes", "no"
+PLACES: dict[str, Place] = {"mail": "mail", "document": "papers", "transaction": "money"}
+"""The place an item of a kind lives in, for a card's sources."""
+MAIL_REVIEW = 200
+"""Mails that need review considered at most."""
+
+
+class CardGone(Exception):
+    """The card's thing is gone or no longer waits (design D3: the frontend refreshes)."""
+
+
+class PressRefused(Exception):
+    """This press does not fit this card. The message is for the log, not the person."""
+
+
+class View(Protocol):
+    """The area in view: which scopes are in it, and the area of a scope (API-005)."""
+
+    def keeps(self, scope_id: int | None) -> bool: ...
+    def area_of(self, scope_id: int | None) -> int | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class Everywhere:
+    """All areas, each scope its own area: for callers without an area filter."""
+
+    def keeps(self, scope_id: int | None) -> bool:
+        return True
+
+    def area_of(self, scope_id: int | None) -> int | None:
+        return scope_id
+
+
+@dataclass(frozen=True, slots=True)
+class Coming:
+    """One line of the outlook (BRF-013)."""
+
+    day: date
+    title: str
+    kind: str
+    """``todo``, ``deadline`` or ``vat``."""
+    area: int | None
+    what: str | None = None
+    """For a deadline: what is due ("Inspection due")."""
+    item_id: int | None = None
+    vat_minor: int | None = None
+    """For the VAT return: the VAT of the period so far, in cents."""
+
+
+@dataclass(frozen=True, slots=True)
+class PutAway:
+    """What autodo applied since the start of yesterday, per place (BRF-014)."""
+
+    mail: int = 0
+    papers: int = 0
+    money: int = 0
+    noise: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class Report:
+    today: date
+    weather: Weather
+    without_fog: Weather | None
+    cards: list[Card]
+    outlook: list[Coming]
+    outlook_more: int
+    put_away: PutAway
+
+
+@dataclass(frozen=True, slots=True)
+class Opened:
+    """An opened card's details (BRF-012, TDO-011)."""
+
+    body: str | None = None
+    facts: tuple[tuple[str, str], ...] = ()
+    steps: tuple[str, ...] = ()
+    link: str | None = None
+    link_label: str | None = None
+    copy: tuple[tuple[str, str], ...] = ()
+    draft: str | None = None
+    draft_to: str | None = None
+    draft_subject: str = ""
+    sources: tuple[tuple[Place, int, str], ...] = ()
+
+
+Health = Callable[[bool], HealthReport | None]
+"""The health report: a cached one, or a fresh one with ``True`` (HLT-012)."""
+
+
+FIXED_IN_CONNECTIONS = (
+    "mail:",
+    "model:",
+    "newest",
+    "check:cloud-storage",
+    "job:sync",
+    f"job:{EVAL_JOB}",
+    f"job:{SWEEP_JOB}",
+)
+"""Problems fixed in Connections: mailboxes, models, the sync and the model tests (JOB-004.b)."""
+
+
+def _no_health(_fresh: bool) -> HealthReport | None:
+    return None
+
+
+class TodayService:
+    def __init__(self, instance: Instance) -> None:
+        self.instance = instance
+
+    # ── reading ────────────────────────────────────────────────────────────
+    def report(self, view: View | None = None, health: Health = _no_health) -> Report:
+        """Everything Today shows for the area in view, in one read (BRF-006)."""
+        view = view or Everywhere()
+        now = self.instance.clock()
+        today = now.date()
+        found = self.cards(view, health(False))
+        weather, without = rules.headline(found, today, self._dues(view, today))
+        coming = self.outlook(view)
+        return Report(
+            today,
+            weather,
+            without,
+            found,
+            coming[: rules.OUTLOOK_MAX],
+            max(0, len(coming) - rules.OUTLOOK_MAX),
+            self.put_away(view),
+        )
+
+    def cards(
+        self, view: View | None = None, report: HealthReport | None = None, only_view: bool = True
+    ) -> list[Card]:
+        """The cards that wait, most urgent first (BRF-008, BRF-009)."""
+        view = view or Everywhere()
+        instance = self.instance
+        now = instance.clock()
+        with instance.store.session() as session:
+            hidden = {
+                p.card
+                for p in session.card_presses()
+                if p.press == LATER and p.until is not None and p.until > now
+            }
+        found: list[tuple[int | None, Card]] = []
+        found += self._todo_cards(view)
+        found += self._question_cards(view)
+        found += self._action_cards(view)
+        found += self._link_cards(view)
+        found += self._subject_cards(view)
+        found += self._mail_cards(view)
+        kept = [
+            card
+            for scope_id, card in found
+            if card.id not in hidden and (not only_view or view.keeps(scope_id))
+        ]
+        kept += self._problem_cards(report)
+        return rules.order(kept)
+
+    def card(self, card_id: str, health: Health = _no_health) -> Card:
+        """One card, whatever the area in view; :class:`CardGone` when it no longer waits."""
+        for card in self.cards(Everywhere(), health(False), only_view=False):
+            if card.id == card_id:
+                return card
+        raise CardGone(card_id)
+
+    def _todo_cards(self, view: View) -> list[tuple[int | None, Card]]:
+        instance = self.instance
+        today = instance.clock().date()
+        found: list[tuple[int | None, Card]] = []
+        for todo in instance.todos.todos():
+            if todo.state is not TodoState.OPEN:
+                continue
+            up = comes_up(todo)
+            if up is not None and up > today:
+                continue
+            d = todo.details
+            detailed = bool(d.open_words or d.copy or d.draft)
+            found.append(
+                (
+                    todo.scope_id,
+                    Card(
+                        f"todo:{todo.item_id}",
+                        "do",
+                        view.area_of(todo.scope_id),
+                        todo.title,
+                        d.why,
+                        todo.due,
+                        todo.created_at,
+                        light=not detailed,
+                        open_words=d.open_words,
+                        done_words=d.done_words,
+                        stamp=rules.stamp_for(d.done_words),
+                        details={"todo": todo.item_id},
+                    ),
+                )
+            )
+        return found
+
+    def _question_cards(self, view: View) -> list[tuple[int | None, Card]]:
+        return [
+            (
+                q.scope_id,
+                Card(
+                    f"question:{q.id}",
+                    "question",
+                    view.area_of(q.scope_id),
+                    q.text,
+                    None,
+                    None,
+                    q.at,
+                    answers=tuple(Answer(a, a) for a in q.answers),
+                    stamp="noted",
+                ),
+            )
+            for q in self.instance.chat.questions()
+        ]
+
+    def _action_cards(self, view: View) -> list[tuple[int | None, Card]]:
+        assistant = self.instance.assistant
+        with self.instance.store.session() as session:
+            proposed = session.actions(states=[State.PROPOSED], limit=500)
+        return [
+            (
+                v.action.scope_id,
+                Card(
+                    f"action:{v.action.id}",
+                    "question",
+                    view.area_of(v.action.scope_id),
+                    v.description,
+                    v.action.reason or None,
+                    None,
+                    v.action.created_at,
+                    answers=(Answer(YES), Answer(NO)),
+                    stamp="noted",
+                ),
+            )
+            for v in assistant.views(proposed)
+        ]
+
+    def _link_cards(self, view: View) -> list[tuple[int | None, Card]]:
+        found: list[tuple[int | None, Card]] = []
+        with self.instance.store.session() as session:
+            for link in session.proposed_links():
+                start, end = session.get_item(link.from_item), session.get_item(link.to_item)
+                if start is None or end is None or start.deleted_at or end.deleted_at:
+                    continue
+                found.append(
+                    (
+                        start.scope_id,
+                        Card(
+                            f"link:{link.id}",
+                            "question",
+                            view.area_of(start.scope_id),
+                            f"Does “{start.title}” belong with “{end.title}”?",
+                            None,
+                            None,
+                            link.created_at,
+                            answers=(Answer(YES), Answer(NO)),
+                            stamp="noted",
+                        ),
+                    )
+                )
+        return found
+
+    def _subject_cards(self, view: View) -> list[tuple[int | None, Card]]:
+        found: list[tuple[int | None, Card]] = []
+        with self.instance.store.session() as session:
+            subjects = session.subjects()
+        by_id = {s.item_id: s for s in subjects}
+        for s in subjects:
+            other = by_id.get(s.possible_duplicate_of or -1)
+            if other is None or s.merged_into is not None:
+                continue
+            found.append(
+                (
+                    s.scope_id,
+                    Card(
+                        f"subject:{s.item_id}",
+                        "question",
+                        view.area_of(s.scope_id),
+                        f"Are “{s.name}” and “{other.name}” the same?",
+                        None,
+                        None,
+                        s.created_at,
+                        answers=(Answer(YES), Answer(NO)),
+                        stamp="noted",
+                    ),
+                )
+            )
+        return found
+
+    def _mail_cards(self, view: View) -> list[tuple[int | None, Card]]:
+        found: list[tuple[int | None, Card]] = []
+        with self.instance.store.session() as session:
+            for mail in session.mails(None, None, 0, MAIL_REVIEW, category="review"):
+                triage = session.triage(mail.item_id)
+                if triage is None or triage.state != "done" or triage.review is None:
+                    continue
+                found.append(
+                    (
+                        mail.scope_id,
+                        Card(
+                            f"mail:{mail.item_id}",
+                            "do",
+                            view.area_of(mail.scope_id),
+                            mail.subject or mail.sender,
+                            None,
+                            None,
+                            triage.triaged_at or mail.sent_at or self.instance.clock(),
+                            light=False,
+                            can_drop=False,
+                            goes_to=("mail", str(mail.item_id)),
+                        ),
+                    )
+                )
+        return found
+
+    def _problem_cards(self, report: HealthReport | None) -> list[Card]:
+        """Problems are fog, each cause once (BRF-015, JOB-006, HLT-013)."""
+        instance = self.instance
+        now = instance.clock()
+        found: list[Card] = []
+
+        def problem(key: str, title: str, since: datetime | None) -> Card:
+            return Card(
+                f"problem:{key}",
+                "do",
+                None,
+                title,
+                None,
+                None,
+                since or now,
+                problem=True,
+                light=True,
+                stamp="fixed",
+                can_later=False,
+                can_drop=False,
+                fix="connections" if key.startswith(FIXED_IN_CONNECTIONS) else "computer",
+                since=since,
+            )
+
+        mailboxes = instance.mail.unreachable()
+        for c in mailboxes:
+            found.append(
+                problem(
+                    f"mail:{c.id}",
+                    f"I can't reach your mailbox {c.user}.",
+                    c.last_success_at or c.last_attempt_at,
+                )
+            )
+        for m in instance.llm.connections():
+            if instance.llm.here(m) and m.last_test_ok is False:
+                found.append(
+                    problem(f"model:{m.id}", f"I can't reach the model {m.name}.", m.last_test_at)
+                )
+        histories = instance.histories()
+        warnings = [
+            w
+            for w in job_warnings(histories, now, instance.cloud.connected())
+            if w.kind == "job" and not (mailboxes and w.job == SWEEP_JOB)
+        ]  # a failed sweep with a mailbox that refuses is one cause, shown as the mailbox
+        for w in warnings:
+            latest = histories[w.job].latest
+            since = None if latest is None else latest.finished_at or latest.started_at
+            found.append(problem(f"job:{w.job}", w.text, since))
+        newest = self._newest_too_old(now)
+        if newest is not None:
+            at, machine = newest
+            found.append(
+                problem("newest", f"The newest data from {machine} is more than 48 hours old.", at)
+            )
+        if report is not None:
+            # No cloud storage at all is a choice made in First run, not fog.
+            skip = {"jobs"} if instance.cloud.connected() else {"jobs", "cloud-storage"}
+            for r in health_rules.unlisted(report.results, warnings):
+                if r.status is Status.FAIL and r.name not in skip:
+                    found.append(problem(f"check:{r.name}", r.summary, report.ran_at))
+        return found
+
+    def _newest_too_old(self, now: datetime) -> tuple[datetime, str] | None:
+        """On a reader: the newest generation in the cloud folder, when older than 48 hours
+        (STO-012.c)."""
+        instance = self.instance
+        if not instance.cloud.connected() or instance.holds_lease():
+            return None
+        newest = instance.sharing.newest()
+        return newest if newest is not None and now - newest[0] > SYNC_MAX_AGE else None
+
+    def _dues(self, view: View, today: date) -> list[date]:
+        """Due dates of open todos and of deadlines without a todo, in view (BRF-007)."""
+        instance = self.instance
+        dues = [
+            t.due
+            for t in instance.todos.todos()
+            if t.state is TodoState.OPEN and t.due is not None and view.keeps(t.scope_id)
+        ]
+        with_todo = instance.deadlines.open_todos()
+        dues += [
+            d.due
+            for d in instance.deadlines.deadlines()
+            if d.fact_id not in with_todo and view.keeps(d.scope_id)
+        ]
+        return [d for d in dues if d >= today]
+
+    def outlook(self, view: View | None = None) -> list[Coming]:
+        """What is coming in the next 14 days that is not a card yet, by date (BRF-013)."""
+        view = view or Everywhere()
+        instance = self.instance
+        today = instance.clock().date()
+        last = today + timedelta(days=rules.OUTLOOK_DAYS)
+        found: list[Coming] = []
+        for t in instance.todos.todos():
+            up = comes_up(t)
+            if t.state is not TodoState.OPEN or t.due is None or up is None or up <= today:
+                continue
+            if t.due <= last and view.keeps(t.scope_id):
+                found.append(
+                    Coming(t.due, t.title, "todo", view.area_of(t.scope_id), item_id=t.item_id)
+                )
+        with_todo = instance.deadlines.open_todos()
+        for d in instance.deadlines.deadlines():
+            if d.fact_id in with_todo or not today <= d.due <= last or not view.keeps(d.scope_id):
+                continue
+            found.append(
+                Coming(
+                    d.due,
+                    d.subject_name,
+                    "deadline",
+                    view.area_of(d.scope_id),
+                    what=d.label,
+                    item_id=d.subject_id,
+                )
+            )
+        found += self._vat(view, today, last)
+        return sorted(found, key=lambda c: (c.day, c.title))
+
+    def _vat(self, view: View, today: date, last: date) -> list[Coming]:
+        vat = self.instance.vat
+        found: list[Coming] = []
+        for filer in vat.filers():
+            if not view.keeps(filer.scope.id):
+                continue
+            period = vat.period(filer, None)
+            if not today <= period.end <= last:
+                continue
+            prepared = vat.prepare(filer.scope.id, period.key)
+            total = prepared.result["5g"].vat_whole
+            found.append(
+                Coming(
+                    period.end,
+                    filer.scope.name,
+                    "vat",
+                    view.area_of(filer.scope.id),
+                    what=period.label,
+                    vat_minor=None if total is None else total * 100,
+                )
+            )
+        return found
+
+    def put_away(self, view: View | None = None) -> PutAway:
+        """What autodo applied since the start of yesterday and is not put back, per place,
+        and the mails it found that did not need the person (BRF-014)."""
+        view = view or Everywhere()
+        instance = self.instance
+        now = instance.clock()
+        since = datetime.combine(now.date() - timedelta(days=1), time(0), tzinfo=now.tzinfo)
+        counts = {"mail": 0, "papers": 0, "money": 0}
+        noise = 0
+        tools = instance.assistant.tools
+        with instance.store.session() as session:
+            applied = session.actions(
+                states=[State.APPLIED], actor=ASSISTANT, since=since, limit=10000
+            )
+            for action in applied:
+                tool = tools.get(action.tool)
+                if tool is not None and tool.place is not None and view.keeps(action.scope_id):
+                    counts[tool.place.value] += 1
+            for mail in session.mails(None, None, 0, 10000, category="noise"):
+                triage = session.triage(mail.item_id)
+                at = None if triage is None else triage.triaged_at
+                if at is not None and at >= since and view.keeps(mail.scope_id):
+                    noise += 1
+        return PutAway(counts["mail"], counts["papers"], counts["money"], noise)
+
+    def opened(self, card: Card) -> Opened:
+        """What an opened card shows (BRF-012): its details and the items it came from."""
+        todo_id = card.details.get("todo")
+        if not isinstance(todo_id, int):
+            return Opened()
+        view = self.instance.todos.view(todo_id)
+        d = view.todo.details
+        facts: list[tuple[str, str]] = []
+        sources: list[tuple[Place, int, str]] = []
+        for followed in view.followed:
+            place = PLACES.get(followed.item.kind)
+            if place is not None:
+                sources.append((place, followed.item.id, followed.item.title))
+            if followed.label and followed.value:
+                facts.append((followed.label, followed.value))
+            elif followed.sender:
+                facts.append(("From", followed.sender))
+        if view.todo.due is not None:
+            facts.append(("Due", view.todo.due.isoformat()))
+        return Opened(
+            d.explanation,
+            tuple(facts),
+            d.steps,
+            d.link,
+            d.link_label,
+            d.copy,
+            d.draft,
+            d.draft_to,
+            view.todo.title,
+            tuple(sources),
+        )
+
+    # ── presses (BRF-011, design D4) ──────────────────────────────────────
+    def _record(
+        self, session: SqliteSession, user: str, card: str, press: str, **data: Any
+    ) -> None:
+        at = self.instance.attribution(f"user:{user}")
+        session.set_card_press(card, press, at, data=data or None)
+
+    def _remember(self, user: str, card: str, press: str, **data: Any) -> None:
+        with self.instance.store.session() as session:
+            self._record(session, user, card, press, **data)
+
+    def done(self, user: str, card_id: str, health: Health = _no_health) -> bool:
+        """Done on a card: a todo becomes done; a problem is checked again. ``False`` when the
+        problem is still there (BRF-011, BRF-015)."""
+        card = self.card(card_id, health)
+        kind, _, key = card_id.partition(":")
+        if card.problem:
+            return self._check_again(user, key, health)
+        if kind != "todo":
+            raise PressRefused("only a thing to do can be done")
+        self.instance.todos.set_state(user, int(key), TodoState.DONE)
+        self._remember(user, card_id, DONE)
+        return True
+
+    def _check_again(self, user: str, key: str, health: Health) -> bool:
+        what, _, name = key.partition(":")
+        instance = self.instance
+        if what == "mail":
+            instance.mail.test_connection(user, int(name))
+        elif what == "model":
+            instance.llm.test_connection(user, int(name))
+        report = health(True)
+        return all(c.id != f"problem:{key}" for c in self._problem_cards(report))
+
+    def answer(self, user: str, card_id: str, answer: str) -> None:
+        """An answer on a question card (BRF-010, BRF-011, ACT-008, LNK-003, SBJ-006)."""
+        card = self.card(card_id)
+        if answer not in {a.id for a in card.answers}:
+            raise PressRefused("that is not one of the card's answers")
+        kind, _, key = card_id.partition(":")
+        instance = self.instance
+        if kind == "question":
+            instance.chat.pick(user, int(key), answer)
+            self._remember(user, card_id, ANSWER, answer=answer)
+        elif kind == "action":
+            if answer == YES:
+                instance.assistant.approve(user, int(key))
+            else:
+                instance.assistant.reject(user, int(key))
+            self._remember(user, card_id, ANSWER, answer=answer)
+        elif kind == "link":
+            self._answer_link(user, int(key), answer == YES)
+        elif kind == "subject":
+            self._answer_subject(user, int(key), answer == YES)
+        else:
+            raise PressRefused("this card has no answers")
+
+    def _answer_link(self, user: str, link_id: int, yes: bool) -> None:
+        if yes:
+            self.instance.subjects.confirm(user, link_id)
+            self._remember(user, f"link:{link_id}", ANSWER, answer=YES)
+            return
+        with self.instance.store.session() as session:
+            self._record(session, user, f"link:{link_id}", ANSWER, answer=NO)
+            session.set_link_state(link_id, "rejected")
+            session.add_event(
+                self.instance.attribution(f"user:{user}"),
+                "link",
+                f"{user} said link {link_id} is wrong",
+                str(link_id),
+            )
+
+    def _answer_subject(self, user: str, subject_id: int, same: bool) -> None:
+        subject = self.instance.subjects.subject(subject_id)
+        other = subject.possible_duplicate_of
+        if same and other is not None:
+            self.instance.subjects.merge(user, subject_id, other)
+        with self.instance.store.session() as session:
+            self._record(
+                session, user, f"subject:{subject_id}", ANSWER, answer=YES if same else NO, of=other
+            )
+            if not same:
+                session.set_possible_duplicate(subject_id, None)
+
+    def later(self, user: str, card_id: str, until: Until) -> datetime:
+        """Tomorrow or Next week: the card is off Today until then (TDO-010, BRF-011.c)."""
+        card = self.card(card_id)
+        if not card.can_later:
+            raise PressRefused("this card cannot be put off")
+        kind, _, key = card_id.partition(":")
+        if kind == "todo":
+            return self.instance.todos.put_off(user, int(key), until)
+        at = self.instance.attribution(f"user:{user}")
+        when = rules.back_at(at.at, until)
+        with self.instance.store.session() as session:
+            session.set_card_press(card_id, LATER, at, until=when)
+            session.add_event(at, "today", f"{user} put off {card_id} until {when.isoformat()}")
+        return when
+
+    def not_for_me(self, user: str, card_id: str) -> None:
+        """This isn't for me: a todo is dismissed, a question dismissed, a proposal rejected
+        (BRF-011.d, TDO-009)."""
+        card = self.card(card_id)
+        if not card.can_drop:
+            raise PressRefused("this card cannot be dropped")
+        kind, _, key = card_id.partition(":")
+        if kind == "todo":
+            self.instance.todos.set_state(user, int(key), TodoState.DISMISSED, NOT_WANTED)
+            self._remember(user, card_id, DROP)
+        elif kind == "question":
+            self.instance.chat.dismiss(user, int(key))
+            self._remember(user, card_id, DROP)
+        elif kind in ("action", "link", "subject"):
+            self.answer(user, card_id, NO)
+        else:
+            raise PressRefused("this card cannot be dropped")
+
+    def undo(self, user: str, card_id: str) -> None:
+        """Undo the last press on a card: the thing and its card are back (BRF-011)."""
+        with self.instance.store.session() as session:
+            press = session.card_press(card_id)
+        if press is None:
+            raise CardGone(card_id)
+        kind, _, key = card_id.partition(":")
+        instance = self.instance
+        if press.press == LATER and kind == "todo":
+            instance.todos.take_back_put_off(user, int(key))
+        elif kind == "todo":
+            instance.todos.set_state(user, int(key), TodoState.OPEN)
+        elif kind == "question":
+            instance.chat.reopen(user, int(key))
+        elif kind == "action" and press.press != LATER:
+            self._undo_action(user, int(key))
+        elif kind == "link" and press.press != LATER:
+            with instance.store.session() as session:
+                session.set_link_state(int(key), PROPOSED)
+        elif kind == "subject" and press.press != LATER:
+            self._undo_subject(user, int(key), press.data)
+        with instance.store.session() as session:
+            session.remove_card_press(card_id)
+            session.add_event(
+                instance.attribution(f"user:{user}"), "today", f"{user} undid {card_id}"
+            )
+
+    def _undo_action(self, user: str, action_id: int) -> None:
+        assistant = self.instance.assistant
+        action = assistant.action(action_id)
+        if action.state is State.APPLIED:
+            assistant.undo(user, action_id)
+            return
+        if action.state is State.REJECTED:
+            at = self.instance.attribution(f"user:{user}")
+            with self.instance.store.session() as session:
+                session.transition(action_id, State.REJECTED, State.PROPOSED, at)
+            return
+        raise AssistantRefused("this answer can no longer be undone")
+
+    def _undo_subject(self, user: str, subject_id: int, data: dict[str, Any]) -> None:
+        other = data.get("of")
+        if data.get("answer") == YES:
+            with self.instance.store.session() as session:
+                merges = session.actions(
+                    tool="subject.merge", states=[State.APPLIED], actor=f"user:{user}", limit=50
+                )
+            for action in merges:
+                if action.inputs.get("subject_id") == subject_id:
+                    self.instance.assistant.undo(user, action.id)
+                    break
+            return
+        with self.instance.store.session() as session:
+            session.set_possible_duplicate(subject_id, other if isinstance(other, int) else None)

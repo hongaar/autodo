@@ -34,8 +34,8 @@ class Searching:
     def instance(self):  # type: ignore[no-untyped-def]
         return self.rig.instance
 
-    def scope(self, name: str = "Household", parent: int | None = None) -> Scope:
-        return scope(self.rig, name, parent)
+    def scope(self, name: str = "Household") -> Scope:
+        return scope(self.rig, name)
 
     def document(
         self,

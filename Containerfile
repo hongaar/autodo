@@ -50,7 +50,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
 RUN useradd --create-home --uid "${UID}" --shell /bin/bash dev \
- && mkdir -p /opt/venv /opt/uv-cache /opt/node /opt/node-global /opt/pre-commit /opt/ms-playwright /workspace \
+ && mkdir -p /opt/venv /opt/uv-cache /opt/node /opt/frontend /opt/node-global /opt/pre-commit /opt/ms-playwright /workspace \
  && chown -R dev:dev /opt /workspace
 
 # Dependencies are baked in, so the gate runs without network (scripts/dev gate uses --network none).
@@ -76,6 +76,12 @@ COPY --chown=dev:dev package.json package-lock.json /opt/node/
 # looks only in the project's node_modules, which a fresh checkout lacks, and in the global packages.
 RUN npm ci --prefix /opt/node --no-audit --no-fund \
  && npm install -g --offline --no-audit --no-fund /opt/node/node_modules/@fission-ai/openspec
+
+# The frontend's packages (ADR 0018) also live outside the mounted repository; the frontend gate links
+# frontend/node_modules to them when a checkout has none (AUTODO_FRONTEND_MODULES).
+COPY --chown=dev:dev frontend/package.json frontend/package-lock.json /opt/frontend/
+RUN npm ci --prefix /opt/frontend --no-audit --no-fund
+ENV AUTODO_FRONTEND_MODULES=/opt/frontend/node_modules
 
 # Python dependencies from the lock file, without the project itself.
 COPY --chown=dev:dev pyproject.toml uv.lock /workspace/
@@ -103,6 +109,16 @@ ENV UV_OFFLINE=1 \
 CMD ["bash"]
 
 
+# The app (ADR 0018), built to static files in the web adapter. Only the built files go on:
+# the runtime image holds no Node (UIX-022.b).
+FROM node AS frontend
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend ./
+RUN npm run build
+
+
 FROM base AS builder
 COPY --from=uv /uv /usr/local/bin/
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
@@ -114,6 +130,7 @@ COPY pyproject.toml uv.lock /build/
 RUN uv sync --frozen --no-dev --no-install-project
 COPY README.md LICENSE /build/
 COPY src /build/src
+COPY --from=frontend /build/src/autodo/adapters/web/built /build/src/autodo/adapters/web/built
 RUN uv sync --frozen --no-dev --no-editable
 
 # The production image (spec CTR-001). One container, one process tree under tini (ADR 0005).

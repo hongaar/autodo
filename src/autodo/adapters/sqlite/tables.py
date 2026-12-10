@@ -46,6 +46,7 @@ app_user = Table(
     Column("theme_at", Text),
     Column("theme_by", Text),
     Column("last_seen_version", Text),
+    Column("area_id", Integer),
     sqlite_strict=True,
 )
 
@@ -88,6 +89,20 @@ setting = Table(
     Column("instance_id", Text, nullable=False),
     sqlite_strict=True,
 )
+
+user_setting = Table(
+    "user_setting",
+    metadata,
+    Column("user_name", Text, nullable=False),
+    Column("key", Text, nullable=False),
+    Column("value", Text, nullable=False),
+    Column("updated_at", Text, nullable=False),
+    Column("updated_by", Text, nullable=False),
+    Column("instance_id", Text, nullable=False),
+    PrimaryKeyConstraint("user_name", "key"),
+    sqlite_strict=True,
+)
+"""A user's own value of a user setting (SET-005); no row means the default."""
 
 # ── LLM gateway (llm-gateway, design D4). Ratios in per-mille, money in micro-units. ──
 llm_connection = Table(
@@ -167,6 +182,7 @@ llm_attempt = Table(
     Column("fields", Text, nullable=False),
     Column("body_sha256", Text, nullable=False),
     Column("entities_redacted", Integer),
+    Column("masked", Integer, nullable=False, server_default="0"),
     Column("actor", Text, nullable=False),
     Column("instance_id", Text, nullable=False),
     Column("at", Text, nullable=False),
@@ -225,14 +241,16 @@ scope = Table(
     Column("id", Integer, primary_key=True),
     Column("name", Text, nullable=False),
     Column("name_key", Text, nullable=False),
-    Column("parent_id", Integer, ForeignKey("scope.id")),
     Column("own_modules", Integer, nullable=False),
     Column("created_at", Text, nullable=False),
     Column("created_by", Text, nullable=False),
     Column("instance_id", Text, nullable=False),
+    Column("stock", Text),
+    Column("is_default", Integer, nullable=False, server_default="0"),
     sqlite_strict=True,
 )
 Index("ux_scope_name_key", scope.c.name_key, unique=True)
+Index("ux_scope_default", scope.c.is_default, unique=True, sqlite_where=scope.c.is_default == 1)
 
 scope_charter = Table(
     "scope_charter",
@@ -443,6 +461,8 @@ action = Table(
     Column("undone_by", Text),
     Column("undone_at", Text),
     Column("note", Text),
+    Column("job_run_id", Integer),
+    Column("restores", Integer),
     sqlite_strict=True,
 )
 Index("ix_action_scope_tool", action.c.scope_id, action.c.tool, action.c.id)
@@ -543,6 +563,8 @@ question = Table(
     Column("conversation_id", Integer),
     Column("at", Text, nullable=False),
     Column("instance_id", Text, nullable=False),
+    Column("answers", Text),
+    Column("answer", Text),
     sqlite_strict=True,
 )
 
@@ -756,6 +778,7 @@ mail_triage = Table(
     Column("completed", Integer, nullable=False, server_default=text("0")),
     Column("answered", Text),
     Column("no_todo", Text),
+    Column("gist", Text),
     sqlite_strict=True,
 )
 Index(
@@ -763,6 +786,15 @@ Index(
     mail_triage.c.connection_id,
     mail_triage.c.state,
     mail_triage.c.sort_at,
+)
+
+mail_put_away = Table(
+    "mail_put_away",
+    metadata,
+    Column("item_id", Integer, ForeignKey("item.id"), primary_key=True),
+    Column("put_at", Text, nullable=False),
+    Column("put_by", Text, nullable=False),
+    sqlite_strict=True,
 )
 
 mail_action = Table(
@@ -811,9 +843,23 @@ todo = Table(
     Column("series_n", Integer, nullable=False, server_default=text("0")),
     Column("next_todo", Integer),
     Column("dismiss_reason", Text),
+    Column("details", Text),
     sqlite_strict=True,
 )
 Index("ix_todo_state_due", todo.c.state, todo.c.due)
+
+# ── Today: the last press on each card (redesign-today, BRF-011, TDO-010) ───
+card_press = Table(
+    "card_press",
+    metadata,
+    Column("card", Text, primary_key=True),
+    Column("press", Text, nullable=False),
+    Column("until", Text),
+    Column("data", Text),
+    Column("at", Text, nullable=False),
+    Column("by", Text, nullable=False),
+    sqlite_strict=True,
+)
 
 # ── deadlines and calendar feeds (todos-deadlines) ──────────────────────────
 deadline_todo = Table(

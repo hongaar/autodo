@@ -37,6 +37,37 @@ class Level(StrEnum):
     ACT = "act"
 
 
+class Place(StrEnum):
+    """Where a kind of action is shown in What I may do (AUT-008)."""
+
+    MAIL = "mail"
+    PAPERS = "papers"
+    MONEY = "money"
+
+
+class Sureness(StrEnum):
+    """How sure autodo is in a kind of action (AUT-008)."""
+
+    SURE = "sure"
+    LESS_SURE = "less_sure"
+
+
+class Trust(StrEnum):
+    """How much I do on my own (AUT-009)."""
+
+    ASK_FIRST = "ask_first"
+    WHEN_SURE = "when_sure"
+    WHENEVER_CAN = "whenever_can"
+
+
+class KindLevel(StrEnum):
+    """The two visible levels of a kind (AUT-010): ``ask`` acts as ``suggest``, ``do`` as
+    ``act_with_undo``."""
+
+    ASK = "ask"
+    DO = "do"
+
+
 LEVEL_ORDER: tuple[Level, ...] = (Level.OFF, Level.SUGGEST, Level.ACT_WITH_UNDO, Level.ACT)
 IRREVERSIBLE_LEVELS: tuple[Level, ...] = (Level.OFF, Level.SUGGEST)
 NAME = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
@@ -110,6 +141,24 @@ class Tool:
     after: After | None = None
     scope_of: ScopeOf | None = None
     """When set, the call acts in the scope it gives instead of the asking scope (MEM-012)."""
+    place: Place | None = None
+    """Set for a kind of action the person sees in What I may do (AUT-008)."""
+    code: str | None = None
+    """The kind's stable name code for the frontend's words; the name with ``_`` by default."""
+    sureness: Sureness = Sureness.SURE
+
+    @property
+    def kind_of_action(self) -> bool:
+        return self.acting and self.place is not None
+
+    @property
+    def name_code(self) -> str:
+        return self.code or self.name.replace(".", "_")
+
+    @property
+    def locked(self) -> bool:
+        """A kind that always asks, whatever the setting or a level set by hand (AUT-010)."""
+        return self.effect is Effect.EXTERNAL_IRREVERSIBLE or self.always_ask
 
     @property
     def acting(self) -> bool:
@@ -146,7 +195,11 @@ def check_declaration(tool: Tool) -> None:
     if tool.kind is Kind.READ:
         if tool.effect is not None or tool.default_level is not None or tool.inverse is not None:
             raise refuse("reads, so it cannot declare an effect class, a level or an inverse")
+        if tool.place is not None:
+            raise refuse("reads, so it cannot declare a place")
         return
+    if tool.place is not None and tool.place not in tuple(Place):
+        raise refuse(f"declares the unknown place {tool.place}")
     effect: object = tool.effect
     if not isinstance(effect, Effect):
         raise refuse(f"declares the unknown effect class {effect}")
@@ -179,7 +232,7 @@ class ToolRegistry:
         return [t for t in self.all() if t.acting]
 
 
-# ── levels (AUT-003 to AUT-007) ─────────────────────────────────────────────
+# ── levels (AUT-004 to AUT-007, AUT-013) ─────────────────────────────────────────────
 def allowed_levels(tool: Tool) -> tuple[Level, ...]:
     if tool.effect is Effect.EXTERNAL_IRREVERSIBLE or tool.always_ask:
         return IRREVERSIBLE_LEVELS
@@ -196,20 +249,40 @@ def clamp(tool: Tool, level: Level) -> Level:
 @dataclass(frozen=True, slots=True)
 class EffectiveLevel:
     level: Level
-    from_scope: int | None
-    """The scope whose setting applies; ``None`` when the tool's default applies."""
+    set_here: bool
+    """Whether the area's own setting applies; else the tool's default (AUT-013)."""
 
 
 def effective_level(
-    tool: Tool, path: Sequence[int], settings: Mapping[int, Level]
+    tool: Tool,
+    scope_id: int,
+    settings: Mapping[int, Level],
+    fallback: Level | None = None,
 ) -> EffectiveLevel:
-    """The nearest setting up ``path`` (root first), else the default, clamped (AUT-003)."""
-    for scope_id in reversed(path):
-        found = settings.get(scope_id)
-        if found is not None:
-            return EffectiveLevel(clamp(tool, found), scope_id)
-    default = tool.default_level or Level.OFF
-    return EffectiveLevel(clamp(tool, default), None)
+    """The area's own setting, else ``fallback`` (a kind's level, AUT-010), else the
+    default, clamped (AUT-013)."""
+    found = settings.get(scope_id)
+    if found is not None:
+        return EffectiveLevel(clamp(tool, found), True)
+    return EffectiveLevel(clamp(tool, fallback or tool.default_level or Level.OFF), False)
+
+
+def kind_level(tool: Tool, trust: Trust, by_hand: KindLevel | None) -> KindLevel:
+    """The level of a kind: locked kinds ask, else set by hand, else the setting (AUT-010)."""
+    if tool.locked:
+        return KindLevel.ASK
+    if by_hand is not None:
+        return by_hand
+    if trust is Trust.WHENEVER_CAN:
+        return KindLevel.DO
+    if trust is Trust.WHEN_SURE and tool.sureness is Sureness.SURE:
+        return KindLevel.DO
+    return KindLevel.ASK
+
+
+def as_level(level: KindLevel) -> Level:
+    """``ask`` acts as ``suggest`` and ``do`` as ``act_with_undo`` (AUT-010, design D1)."""
+    return Level.SUGGEST if level is KindLevel.ASK else Level.ACT_WITH_UNDO
 
 
 def raised(tool: Tool, level: Level) -> Level | None:

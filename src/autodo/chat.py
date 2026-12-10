@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import threading
 import time
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, cast
@@ -22,6 +22,8 @@ from autodo.core.assistant.chat import (
     MAX_REQUESTS,
     STOPPED,
     SUBJECTS_HEADING,
+    checked_sources,
+    seen_ids,
 )
 from autodo.core.assistant.tools import InvalidInput, Level
 from autodo.core.llm.router import Answered, GatewayError
@@ -70,6 +72,20 @@ class ConversationView:
 
 Emit = Callable[[Event], None]
 STOPPED_BY_USER = "Stopped by you."
+
+
+def said(message_id: int, sources: list[int], known: bool) -> dict[str, str]:
+    """What a reply named, kept with its conversation by the reply's id (CHT-018, CHT-020)."""
+    return {
+        f"sources:{message_id}": ",".join(str(i) for i in sources),
+        f"known:{message_id}": "yes" if known else "no",
+    }
+
+
+def told(found: Conversation, message_id: int) -> tuple[list[int], bool]:
+    """The sources a reply named, and whether it knew the answer."""
+    ids = found.answers.get(f"sources:{message_id}", "")
+    return [int(i) for i in ids.split(",") if i], found.answers.get(f"known:{message_id}") != "no"
 
 
 def summarize(result: object) -> str:
@@ -129,12 +145,13 @@ class ChatService:
             found = session.conversations(user)
         return [self.view(c.item_id) for c in found]
 
-    def last_scope(self, user: str) -> int | None:
-        """The scope of the user's latest conversation: the one they chose last (CHT-001)."""
+    def last_scope(self, user: str) -> int:
+        """The area of the user's latest conversation, the one they chose last, else the default
+        area (CHT-001, SCP-011.c)."""
         with self._session() as session:
             found = session.conversations(user)
         latest = max(found, key=lambda c: (c.created_at, c.item_id), default=None)
-        return None if latest is None else latest.scope_id
+        return self.instance.scopes.default_area().id if latest is None else latest.scope_id
 
     def send(self, user: str, scope_id: int | None, conversation_id: int | None, text: str) -> int:
         """Store a user's message; the conversation it went to (CHT-001)."""
@@ -145,7 +162,7 @@ class ChatService:
             raise ActionRefused(f"a message has at most {MAX_MESSAGE} characters")
         if conversation_id is None:
             if scope_id is None:
-                raise ActionRefused("choose an area for the conversation")
+                scope_id = self.last_scope(user)
             conversation_id = self.start(user, scope_id, text)
         found = self.conversation(conversation_id)
         if found.user != user:
@@ -288,6 +305,9 @@ class ChatService:
         tool_events: list[dict[str, Any]] = []
         reply, call_id, note = "", None, ""
         answered: tuple[str, str] | None = None
+        seen = seen_ids(context, [])
+        sources: list[int] = []
+        known = True
         last_class: list[int] = []
 
         def progress(name: str, model_class: ModelClass) -> None:
@@ -353,6 +373,8 @@ class ChatService:
             call_id = outcome.call_id
             answered = (outcome.connection, outcome.model_class.value)
             reply = str(outcome.output.get("reply", "")).strip()
+            sources = checked_sources(outcome.output.get("sources"), seen)
+            known = outcome.output.get("known") is not False
             calls: list[Any] = list(outcome.output.get("tool_calls") or [])
             if not calls:
                 break
@@ -366,6 +388,7 @@ class ChatService:
                     break
                 event = self._run_tool(call, scope_id, offered, reply, outcome.call_id, found)
                 results.append(event)
+                seen |= seen_ids("", [{"result": event.get("result")}])
                 shown = {k: v for k, v in event.items() if k != "result"}
                 tool_events.append(shown)
                 emit(Event("tool", shown))
@@ -380,6 +403,9 @@ class ChatService:
             message_id = session.add_message(
                 found.item_id, REPLY, text, DONE, at, call_id, tool_events, answered
             )
+            if sources or not known:
+                answers = {**found.answers, **said(message_id, sources, known)}
+                session.set_conversation_step(found.item_id, found.step, answers)
         acted = [e["action_id"] for e in tool_events if e.get("action_id")]
         emit(
             Event(
@@ -388,6 +414,8 @@ class ChatService:
                     "text": text,
                     "message_id": message_id,
                     "actions": acted,
+                    "sources": sources,
+                    "known": known,
                     "model": None
                     if answered is None
                     else {"name": answered[0], "class": answered[1]},
@@ -481,12 +509,61 @@ class ChatService:
 
     # ── questions (CHT-006) ─────────────────────────────────────────────────
     def raise_question(
-        self, scope_id: int, text: str, item_id: int | None = None, by: str = ASSISTANT
+        self,
+        scope_id: int,
+        text: str,
+        item_id: int | None = None,
+        by: str = ASSISTANT,
+        answers: Sequence[str] = (),
     ) -> int:
-        """Workloads and tools ask the user something in a scope (CHT-006)."""
+        """Workloads and tools ask the user something in a scope (CHT-006), maybe with 2 to 4
+        fixed answers. A question its raiser asked about the same item and that was answered
+        is not asked again: its id is returned (BRF-011.b)."""
         self.instance.scopes.scope(scope_id)
+        words = tuple(" ".join(a.split()) for a in answers if a.strip())
+        if words and not MIN_ANSWERS <= len(words) <= MAX_ANSWERS:
+            raise ActionRefused(f"a question has {MIN_ANSWERS} to {MAX_ANSWERS} answers")
+        clean = text.strip()
         with self._session() as session:
-            return session.add_question(scope_id, item_id, text.strip(), self._at(by))
+            for asked in session.questions("answered"):
+                if (asked.raised_by, asked.item_id, asked.text) == (by, item_id, clean):
+                    return asked.id
+            return session.add_question(scope_id, item_id, clean, self._at(by), words)
+
+    def question(self, question_id: int) -> Question:
+        with self._session() as session:
+            found = session.get_question(question_id)
+        if found is None:
+            raise ActionRefused("there is no such question")
+        return found
+
+    def pick(self, user: str, question_id: int, answer: str) -> None:
+        """Close a question with one of its fixed answers, remembered as an episode (BRF-011)."""
+        question = self._open(question_id)
+        if answer not in question.answers:
+            raise ActionRefused("that is not one of the question's answers")
+        at = self._at(f"user:{user}")
+        with self._session() as session:
+            session.close_question(question_id, "answered", None, answer)
+            session.add_episode(
+                question.scope_id,
+                question.item_id,
+                f"question {question_id}: {question.text}",
+                f"{user} answered {answer}",
+                Outcome.ANSWERED,
+                at,
+            )
+            session.add_event(at, "question", f"{user} answered question {question_id}: {answer}")
+
+    def reopen(self, user: str, question_id: int) -> None:
+        """Undo an answer or a dismissal: the question is open again (BRF-011)."""
+        question = self.question(question_id)
+        if question.state == "open":
+            return
+        at = self._at(f"user:{user}")
+        with self._session() as session:
+            session.close_question(question_id, "open", None, None)
+            session.add_event(at, "question", f"{user} opened question {question_id} again")
 
     def questions(self) -> list[Question]:
         with self._session() as session:
@@ -545,6 +622,9 @@ class ChatService:
             if message.call_id:
                 outcome = "agree" if vote == UP else "disagree"
                 session.set_feedback(message.call_id, user, outcome, self.instance.clock())
+
+
+MIN_ANSWERS, MAX_ANSWERS = 2, 4
 
 
 # ── answers in the background (CHT-010, design D3) ─────────────────────────

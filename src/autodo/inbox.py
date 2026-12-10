@@ -23,7 +23,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.jobs import INTERRUPTED, JobFailed, JobSkipped
 from autodo.core.ledger.entries import LedgerRejected
 from autodo.core.objects import ObjectStore
@@ -171,34 +171,22 @@ class InboxService:
         with self._session() as session:
             return session.inbox_file(item_id)
 
-    def outcomes(self, files: list[InboxFile]) -> dict[int, tuple[str, str]]:
-        """Item id → (link, label) of what each file became: its document, its account, or the
-        earlier file it duplicates (INB-006.a)."""
-        found: dict[int, tuple[str, str]] = {}
-        with self._session() as session:
-            for f in files:
-                if f.duplicate_of is not None:
-                    found[f.item_id] = (f"/inbox#file-{f.duplicate_of}", "the earlier file")
-                    continue
-                docs = session.documents_from(f.item_id)
-                if docs:
-                    found[f.item_id] = (f"/documents/{docs[0].item_id}", docs[0].title)
-                    continue
-                accounts = session.accounts_from(f.item_id)
-                if accounts:
-                    account = session.bank_account(accounts[0])
-                    label = account.iban if account is not None else "the account"
-                    found[f.item_id] = (f"/ledger/accounts/{accounts[0]}", label)
-        return found
-
     # ── uploads (INB-002) ───────────────────────────────────────────────────
     def upload(
-        self, by: str, files: list[tuple[str, str, bytes]], scope_id: int | None
+        self,
+        by: str,
+        files: list[tuple[str, str, bytes]],
+        scope_id: int | None,
+        *,
+        fallback: int | None = None,
+        later: bool = False,
     ) -> list[Received]:
-        """Take uploaded files into ``scope_id``, or detect each file's scope when ``None``."""
+        """Take uploaded files into ``scope_id``, or detect each file's scope when ``None``,
+        starting from the default scope or else ``fallback``. With ``later`` a file is only
+        recorded; :meth:`process` reads and files it (ARC-020)."""
         if scope_id is not None:
             self.instance.scopes.scope(scope_id)
-        default = self.default_scope() if scope_id is None else scope_id
+        default = (self.default_scope() or fallback) if scope_id is None else scope_id
         received: list[Received] = []
         for name, mime, data in files:
             shown = _name(name)
@@ -218,9 +206,16 @@ class InboxService:
                 default,
                 detect=scope_id is None,
                 uploaded_by=by,
+                later=later,
             )
             received.append(Received(shown, item_id))
         return received
+
+    def process(self, item_id: int) -> None:
+        """Read and file a file :meth:`upload` recorded ``later``; nothing once it is done."""
+        row = self.file(item_id)
+        if row is not None and row.state == InboxState.WAITING:
+            self._process(row)
 
     # ── the sweep (INB-003) ─────────────────────────────────────────────────
     def sweep(self, interrupted: Callable[[], bool] = lambda: False) -> str:
@@ -295,6 +290,7 @@ class InboxService:
         detect: bool,
         uploaded_by: str | None = None,
         modified: str | None = None,
+        later: bool = False,
     ) -> int:
         sha = self._objects().put(data)
         at = self.instance.attribution(actor)
@@ -324,7 +320,7 @@ class InboxService:
             row = session.inbox_file(item_id)
         if row is None:
             raise InboxRefused(f"{name} could not be recorded")
-        if original is None:
+        if original is None and not later:
             self._process(row, data)
         if origin == CLOUD_FOLDER and path is not None:
             self._archive(item_id, path)
@@ -473,6 +469,8 @@ class InboxService:
             self._run_archive,
             module=MODULE,
             effect=Effect.EXTERNAL_REVERSIBLE,
+            place=Place.PAPERS,
+            code="file_inbox",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo_archive,
             describe=self._describe_archive,

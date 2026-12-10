@@ -1,12 +1,11 @@
-"""Modules: what they declare, and which a scope enables, inherited down the tree.
+"""Modules: what they declare, and which an area enables.
 
-A module declares itself once at start (SCP-004, scopes-and-memory design D9). Since assistant-core
+A module declares itself once at start (SCP-014, scopes-and-memory design D9). Since assistant-core
 (design D1) it also declares its tools, well-known fact keys, link types and link matchers.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from autodo.core.assistant.keys import FactKey
@@ -42,16 +41,6 @@ class ModuleRegistry:
 
 @dataclass(frozen=True, slots=True)
 class EnabledModules:
+    """The modules an area enables; a new area enables none (SCP-014)."""
+
     modules: tuple[str, ...]
-    from_scope: int | None
-    """The scope whose own list applies; ``None`` when no scope up the path sets one."""
-
-
-def effective_modules(
-    path: list[int], own: Mapping[int, bool], lists: Callable[[int], list[str]]
-) -> EnabledModules:
-    """The nearest own list from ``path`` (root first), else nothing (SCP-004.a/b)."""
-    for scope_id in reversed(path):
-        if own.get(scope_id):
-            return EnabledModules(tuple(lists(scope_id)), scope_id)
-    return EnabledModules((), None)

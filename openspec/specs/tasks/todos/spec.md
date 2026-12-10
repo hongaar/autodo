@@ -18,15 +18,17 @@ A todo SHALL be an item of kind `todo` in exactly one scope, with a title of at 
 - **WHEN** a todo with an empty title, or with the due date `next week`, is added
 - **THEN** it SHALL be refused naming the field, and no todo SHALL exist
 
-### Requirement: TDO-002 The todos page
-A todos page SHALL list the open todos of a scope, or of a scope and its descendants naming each one's scope, ordered by due date with undated ones last, and mark those past their due date `overdue`. Done and dismissed todos SHALL be listed apart, newest first. A user SHALL be able to add, edit, mark done, reopen and dismiss a todo, each audited.
+### Requirement: TDO-002 Changing a todo
+A user SHALL be able to add, edit, mark done, reopen and dismiss a todo, each audited. Open todos come up on Today
+(BRF-008).
 
 #### Scenario: TDO-002.a Open todos in due order
 - **GIVEN** today is `2027-02-10` and the open todos `B` due `2027-02-01`, `A` due `2027-02-20` and `C` without a due date, and the done todo `D`
-- **WHEN** a user opens the todos page
-- **THEN** it SHALL list `B` marked `overdue`, then `A`, then `C`, and `D` only under done
+- **WHEN** the open todos are listed
+- **THEN** they SHALL be `B` marked `overdue`, then `A`, then `C`, and `D` SHALL be listed only among the done ones
 
 #### Scenario: TDO-002.b Marking done and reopening
+- **GIVEN** the open todo `A`
 - **WHEN** `alex` marks `A` done and then reopens it
 - **THEN** it SHALL be `open` again, and the audit log SHALL record both changes by `alex`
 
@@ -38,23 +40,23 @@ The `todos` module SHALL declare the tool `todo.create` with effect class `inter
 - **WHEN** the assistant requests `todo.create` for it with the title `Pay the plumber` and due date `2027-02-15`, and a user then undoes the action
 - **THEN** the todo SHALL have been open with a `follows_up` link to the mail, and after the undo it SHALL no longer be listed
 
-### Requirement: TDO-004 A todo's page shows what it follows up
-A todo's page SHALL show its fields, its source and, inline, each item it follows up, linking to the item's page (LNK-004): for a mail, its sender, subject and date; for a document, its title, type and date; for a fact, its subject or scope, the key's label (or the key when it has none) and the value of a date. A sensitive fact SHALL be shown only by its subject or scope and key.
+### Requirement: TDO-004 A todo's view shows what it follows up
+A todo's view SHALL give its fields, its source and each item it follows up: for a mail, its sender, subject and date; for a document, its title, type and date; for a fact, its subject or scope, the key's label (or the key when it has none) and the value of a date. A sensitive fact SHALL be given only by its subject or scope and key. A todo opened on Today lists the items it follows up as its sources (BRF-012).
 
 #### Scenario: TDO-004.a The mail is shown inline
 - **GIVEN** a todo created from the mail `Quote for the new roof`
-- **WHEN** a user opens the todo
-- **THEN** the page SHALL show the mail's sender, subject and date and link to it
+- **WHEN** the todo is viewed
+- **THEN** it SHALL give the mail's sender, subject and date
 
 #### Scenario: TDO-004.b The contract is shown inline
 - **GIVEN** a todo that follows up the contract `Energy contract` dated `2026-03-01`
-- **WHEN** a user opens the todo
-- **THEN** the page SHALL show `Energy contract`, type `contract` and `2026-03-01` and link to the document
+- **WHEN** the todo is viewed
+- **THEN** it SHALL give `Energy contract`, type `contract` and `2026-03-01`
 
 #### Scenario: TDO-004.c The deadline is shown inline
 - **GIVEN** a todo that follows up the fact `example.expiry` `2027-03-01` of `Family car`, whose key has the label `Example expires`
-- **WHEN** a user opens the todo
-- **THEN** the page SHALL show `Family car`, `Example expires` and `2027-03-01` and link to the fact
+- **WHEN** the todo is viewed
+- **THEN** it SHALL give `Family car`, `Example expires` and `2027-03-01`
 
 ### Requirement: TDO-005 Corrections of the assistant's todos
 When a user dismisses, or edits the title or due date of, a todo that came from a workload call, an episode SHALL be recorded in its scope (`rejected` for a dismissal, `corrected` for an edit) naming the todo (MEM-003), and `disagree` SHALL be recorded as feedback on the call (MSC-006), except for a dismissal as `Already handled` or `Duplicate` (TDO-009). An edit SHALL also be kept as a personal eval case (MSC-007).
@@ -70,11 +72,11 @@ When a user dismisses, or edits the title or due date of, a todo that came from 
 - **THEN** its scope SHALL get an episode `corrected`, the call SHALL record `disagree`, and a personal eval case SHALL hold the edited todo
 
 ### Requirement: TDO-006 Lead time
-A todo SHALL have a lead time: a whole number of days from 0 to 365, 7 by default, which says how long before its due date it comes up (BRF-004, CAL-003). A lead time outside that range, or one set on a todo without a due date, SHALL be refused naming the field. The todo's page SHALL show the lead time and the date it comes up.
+A todo SHALL have a lead time: a whole number of days from 0 to 365, 7 by default, which says how long before its due date it comes up (BRF-008, CAL-003). A lead time outside that range, or one set on a todo without a due date, SHALL be refused naming the field.
 
 #### Scenario: TDO-006.a A todo with a lead time
 - **WHEN** `alex` adds the todo `File the tax return` due `2027-05-01` with a lead time of 30 days
-- **THEN** its page SHALL show a lead time of 30 days and that it comes up on `2027-04-01`
+- **THEN** it SHALL have a lead time of 30 days and come up on `2027-04-01`
 
 #### Scenario: TDO-006.b Invalid lead times are refused
 - **WHEN** a todo is saved with a lead time of `400` days, or with a lead time of `3` days and no due date
@@ -107,9 +109,37 @@ Dismissing a repeating todo, or removing its recurrence, SHALL end the series: n
 - **THEN** the first todo SHALL be open, and no todo due `2027-02-28` SHALL exist
 
 ### Requirement: TDO-009 Why a todo was dismissed
-A user dismissing a todo SHALL be able to give a reason: `Not something to do`, `Already handled`, `Duplicate` or `Wrong details`, or none. The reason SHALL be shown on the todo's page and named in its episode.
+A user dismissing a todo SHALL be able to give a reason: `Not something to do`, `Already handled`, `Duplicate` or `Wrong details`, or none. The reason SHALL be kept with the todo and named in its episode.
 
 #### Scenario: TDO-009.a Already handled teaches nothing
 - **GIVEN** a todo created by `todo.create` from a `mail.extract_actions` call
 - **WHEN** `alex` dismisses it as `Already handled`
-- **THEN** its page SHALL show `Already handled`, its scope SHALL get an episode `rejected` naming `Already handled`, no feedback SHALL be recorded on the call, and no example SHALL be stored (MTR-017)
+- **THEN** it SHALL keep `Already handled`, its scope SHALL get an episode `rejected` naming `Already handled`, no feedback SHALL be recorded on the call, and no example SHALL be stored (MTR-025)
+
+### Requirement: TDO-010 Putting a todo off
+A user SHALL be able to put an open todo off until tomorrow or until next week. A todo put off SHALL NOT be a card (BRF-008) until 08:00 on the next day, or on the same weekday a week later, and SHALL keep its due date. Putting off SHALL be recorded with the user as actor and SHALL be undoable. A todo that is done or dismissed SHALL NOT be put off.
+
+#### Scenario: TDO-010.a Tomorrow
+- **GIVEN** it is `2026-12-09 15:00` and the open todo `Sign the daycare renewal` due `2026-12-11`
+- **WHEN** `alex` puts it off until tomorrow
+- **THEN** it SHALL NOT be a card until `2026-12-10 08:00`, SHALL be one from then on, and its due date SHALL stay `2026-12-11`
+
+#### Scenario: TDO-010.b Next week, and undone
+- **GIVEN** it is Wednesday `2026-12-09` and an open todo
+- **WHEN** `alex` puts it off until next week, and then undoes that
+- **THEN** it SHALL first not be a card until `2026-12-16 08:00`, and after the undo it SHALL be a card again
+
+#### Scenario: TDO-010.c Only open todos
+- **WHEN** a user puts off a todo that is `done`
+- **THEN** the request SHALL be refused, and nothing SHALL change
+
+### Requirement: TDO-011 Card details on a todo
+A todo SHALL be able to carry, besides its title: a why line of at most 120 characters, an explanation, up to 5 steps, one `http` or `https` link with a label, up to 5 copyable details (label and value), a drafted message with an optional recipient address, and the words of its done and open buttons. `todo.create` SHALL accept them, checked against its schema. A todo without them SHALL still be a card, with plain words for its buttons.
+
+#### Scenario: TDO-011.a Details are kept
+- **WHEN** the assistant requests `todo.create` for `Sign the daycare renewal` with the why line `Due Friday. Sign it in the parent portal.`, three steps, the link `https://portal.example.com` labelled `Open the portal` and the done words `I've signed it`
+- **THEN** the todo SHALL keep them, and its card SHALL show them (BRF-012)
+
+#### Scenario: TDO-011.b A link that is not a web address is refused
+- **WHEN** the assistant requests `todo.create` with the link `javascript:alert(1)`
+- **THEN** the call SHALL fail as `invalid input` naming the link, and no todo SHALL be created

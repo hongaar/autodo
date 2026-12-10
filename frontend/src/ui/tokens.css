@@ -1,0 +1,105 @@
+/*
+ * The look (guidelines §4): ink on coloured paper. Every colour comes from these tokens. The paper
+ * follows the area in view (`data-stock` on the root, UIX-026); night shift follows the user's choice
+ * (`data-theme`, set by the server, UIX-023) or the device.
+ */
+
+:root,
+[data-theme="light"] {
+  --pink: #ffdde4;
+  --mint: #cff3dd;
+  --sky: #cfe6ff;
+  --butter: #ffedb0;
+  --lilac: #e3d6ff;
+  --ink: #1f2dba;
+  --ink-deep: #0e1670;
+  --highlighter: #fff04d;
+  --highlighter-ink: #1f2dba;
+  --stamp: #c2271d;
+  --paper: var(--pink);
+  --sheet: #fff6f7;
+  --plain: #fff6f7;
+  --bar: var(--ink);
+  --bar-text: var(--paper);
+  --edge-pink: #ff6f91;
+  --edge-mint: #2fc27d;
+  --edge-sky: #4a9dff;
+  --edge-butter: #e0a800;
+  --edge-lilac: #8f6bff;
+  --rail: var(--ink);
+  --rail-text: #ffffff;
+  color-scheme: light;
+}
+
+[data-stock="mint"] {
+  --paper: var(--mint);
+  --sheet: #f3fcf6;
+}
+[data-stock="sky"] {
+  --paper: var(--sky);
+  --sheet: #f3f9ff;
+}
+[data-stock="butter"] {
+  --paper: var(--butter);
+  --sheet: #fffbeb;
+}
+[data-stock="lilac"] {
+  --paper: var(--lilac);
+  --sheet: #f8f5ff;
+}
+
+[data-theme="dark"] {
+  --paper: #121750;
+  --sheet: #1c2370;
+  --plain: #121750;
+  --ink: #ffdde4;
+  --ink-deep: #ffffff;
+  --stamp: #ff9a90;
+  --bar: #ffdde4;
+  --bar-text: #121750;
+  --rail: #1c2370;
+  --rail-text: #ffdde4;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --paper: #121750;
+    --sheet: #1c2370;
+    --plain: #121750;
+    --ink: #ffdde4;
+    --ink-deep: #ffffff;
+    --stamp: #ff9a90;
+    --bar: #ffdde4;
+    --bar-text: #121750;
+    --rail: #1c2370;
+    --rail-text: #ffdde4;
+    color-scheme: dark;
+  }
+}
+
+:root {
+  --display: "Fraunces Variable", Georgia, serif;
+  --mono: "DM Mono", ui-monospace, monospace;
+  --radius-sheet: 18px;
+  --radius-control: 12px;
+  --radius-bar: 26px;
+  --control: 44px;
+  --gutter: 20px;
+  --quick: 0.25s;
+  --slow: 0.45s;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --quick: 0s;
+    --slow: 0s;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

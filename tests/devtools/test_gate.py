@@ -15,7 +15,9 @@ from tools.gate import (
     changes_in_progress,
     default_gates,
     fast_gates,
+    push_gates,
     run_gates,
+    touched_screens,
 )
 
 
@@ -63,7 +65,8 @@ def test_default_gates_cover_every_required_gate(tmp_path: Path) -> None:
         "format",
         "types",
         "import-contract",
-        "ui-assets",
+        "frontend",
+        "contract",
         "tests",
         "trace",
         "spec-validate",
@@ -167,3 +170,38 @@ def test_a_waiting_proposal_does_not_fail_the_gate(tmp_path: Path) -> None:
     assert changes_in_progress(tmp_path) == ["started"]
     assert trace[-2:] == ["--change", "started"]
     assert "waiting" not in trace
+
+
+def test_push_gates_cover_the_touched_screen(tmp_path: Path) -> None:
+    changes = tmp_path / "openspec" / "changes"
+    for name in ("today-screen", "other-slice", "waiting-proposal"):
+        (changes / name).mkdir(parents=True)
+    (changes / "today-screen" / "tasks.md").write_text("- [x] 1.1 Test\n")
+    (changes / "waiting-proposal" / "tasks.md").write_text("- [ ] 1.1 Test\n")
+    (tmp_path / "tests" / "integration").mkdir(parents=True)
+    (tmp_path / "tests" / "integration" / "test_today.py").write_text("")
+    (tmp_path / "tests" / "integration" / "test_mail.py").write_text("")
+    changed = [
+        "frontend/src/screens/today/Today.tsx",
+        "src/autodo/adapters/web/api/today.py",
+        "openspec/changes/today-screen/tasks.md",
+        "openspec/changes/waiting-proposal/proposal.md",
+        "tools/thing.py",
+    ]
+
+    gates = dict(push_gates(tmp_path, changed))
+
+    assert touched_screens(changed) == ["today"]
+    assert list(gates) == [
+        "lint",
+        "format",
+        "types",
+        "frontend",
+        "contract",
+        "tests",
+        "trace-today-screen",
+    ]
+    assert gates["lint"][-2:] == ["src/autodo/adapters/web/api/today.py", "tools/thing.py"]
+    assert gates["tests"][-1] == "tests/integration/test_today.py"
+    assert "tests/integration/test_mail.py" not in gates["tests"]
+    assert gates["trace-today-screen"][-2:] == ["--change", "today-screen"]

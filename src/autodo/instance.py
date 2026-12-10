@@ -38,6 +38,8 @@ from autodo.core.scheduler import (
     INBOX_INTERVAL,
     INBOX_JOB,
     INTERVALS,
+    PAPER_COPY_INTERVAL,
+    PAPER_COPY_JOB,
     RELEASE_INTERVAL,
     RELEASE_JOB,
     SEARCH_EMBED_INTERVAL,
@@ -63,12 +65,14 @@ if TYPE_CHECKING:
     from autodo.core.llm.evals import EvalSets
     from autodo.core.scopes.modules import Module
     from autodo.deadlines import DeadlineService
+    from autodo.find import FindService
     from autodo.fx_rates import FxRateService
     from autodo.inbox import InboxService
     from autodo.ledger import LedgerService
     from autodo.llm import LlmService
     from autodo.mail import MailService
     from autodo.net_worth import NetWorthService
+    from autodo.paper_copy import PaperCopyService
     from autodo.ports.fx_rates import RateSource
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
@@ -79,8 +83,10 @@ if TYPE_CHECKING:
     from autodo.release_check import ReleaseCheckService
     from autodo.scopes import ScopeService
     from autodo.search import SearchService
+    from autodo.settings import SettingStore
     from autodo.sharing import SharingService
     from autodo.subjects import SubjectService
+    from autodo.today import TodayService
     from autodo.todos import TodoService
     from autodo.tuning import TuningService
     from autodo.vat import VatService
@@ -170,7 +176,7 @@ class Options:
     modules: tuple[Module, ...] = ()
     """Modules to declare at start besides the built-in ones; tests add synthetic ones."""
     builtin_modules: bool = True
-    """Declare the built-in modules (``mail``); SCP-004.c turns them off to see none."""
+    """Declare the built-in modules (``mail``); SCP-014.b turns them off to see none."""
     mail_source: MailSource | None = None
     """Reads mail servers; ``None`` means IMAP with the system's CAs (mail-source)."""
     text_extractor: TextExtractor | None = None
@@ -178,6 +184,9 @@ class Options:
     """Fetches exchange rates; ``None`` means the ECB data API (FX-002)."""
     ocr_engine: OcrEngine | None = None
     """Reads scans and photos; ``None`` means OCRmyPDF and Tesseract (ADR 0015)."""
+    papers_dir: Path | None = None
+    """Where the folder on this computer for the readable copy of the papers is; ``None`` means
+    ``/papers``, mounted by the launcher (ARC-014, LCH-022)."""
     release_feed: ReleaseFeed | None = None
     """Lists the newest releases; ``None`` means ``releases.json`` on autodo.now (REL-018)."""
     """Reads the text of filed files; ``None`` means PDFs with ``pypdf`` (documents/archive)."""
@@ -213,6 +222,16 @@ class Instance:
     @property
     def instance_id(self) -> str:
         return self.settings.instance_id
+
+    @property
+    def lock(self) -> threading.RLock:
+        """Held while the instance file or settings change."""
+        return self._lock
+
+    def reload_settings(self, settings: InstanceSettings) -> None:
+        """Take the instance file the settings store just wrote (SET-011)."""
+        with self._lock:
+            self._settings = settings
 
     def claimed(self) -> bool:
         return self._settings is not None and self.vault.exists()
@@ -368,6 +387,22 @@ class Instance:
             raise ActionRefused("choose Light, Dark or Match my device")
         with self.store.session() as session:
             session.set_theme(name, THEMES[theme], self.attribution(f"user:{name}"))
+
+    def chosen_area(self, name: str) -> int | None:
+        """The area ``name`` has in view in the app, ``None`` for All areas (API-006)."""
+        with self.store.session() as session:
+            found = session.get_user(name)
+        if found is None or found.area_id is None:
+            return None
+        areas = {a.id for a in self.scopes.areas()}
+        return found.area_id if found.area_id in areas else None
+
+    def choose_area(self, name: str, area_id: int | None) -> None:
+        """Store the area in view; ``None`` is All areas. A preference, not an audit event."""
+        if area_id is not None and area_id not in {a.id for a in self.scopes.areas()}:
+            raise ActionRefused("there is no such area")
+        with self.store.session() as session:
+            session.set_user_area(name, area_id)
 
     # ── What's new (REL-008) ────────────────────────────────────────────────
     def last_seen_version(self, name: str) -> str | None:
@@ -608,6 +643,14 @@ class Instance:
         return InboxService(self)
 
     @service
+    def paper_copy(self) -> PaperCopyService:
+        from autodo.adapters.storage.papers_dir import PapersDir
+        from autodo.paper_copy import PaperCopyService
+
+        folder = self.options.papers_dir
+        return PaperCopyService(self, PapersDir(folder) if folder is not None else None)
+
+    @service
     def net_worth(self) -> NetWorthService:
         from autodo.net_worth import NetWorthService
 
@@ -664,6 +707,12 @@ class Instance:
         return SearchService(self)
 
     @service
+    def find(self) -> FindService:
+        from autodo.find import FindService
+
+        return FindService(self)
+
+    @service
     def assistant(self) -> AssistantService:
         from autodo.assistant import AssistantService
 
@@ -676,10 +725,22 @@ class Instance:
         return ChatService(self)
 
     @service
+    def setting_store(self) -> SettingStore:
+        from autodo.settings import SettingStore
+
+        return SettingStore(self)
+
+    @service
     def briefing(self) -> BriefingService:
         from autodo.briefing import BriefingService
 
         return BriefingService(self)
+
+    @service
+    def today(self) -> TodayService:
+        from autodo.today import TodayService
+
+        return TodayService(self)
 
     def histories(self) -> dict[str, JobHistory]:
         with self.store.session() as session:
@@ -700,6 +761,8 @@ class Instance:
             intervals[SWEEP_JOB] = timedelta(minutes=self.mail.interval())
         if self.unlocked and self.inbox.sweeps():
             intervals[INBOX_JOB] = INBOX_INTERVAL
+        if self.unlocked and self.paper_copy.place() == "this_computer":
+            intervals[PAPER_COPY_JOB] = PAPER_COPY_INTERVAL
         if self.unlocked and self.fx_rates.enabled():
             intervals[FX_JOB] = FX_INTERVAL
         if self.unlocked and self.search.embeds():
@@ -741,6 +804,17 @@ class Instance:
 
             def work() -> str:
                 return self.inbox.sweep(interrupted)
+
+        elif job == PAPER_COPY_JOB:
+            work = self.paper_copy.update
+        elif job == "sync":
+            synced = self.cloud.work(job, interrupted)
+
+            def work() -> str:
+                done = synced()
+                if self.holds_lease() and self.paper_copy.place() == "drive":
+                    return f"{done}; {self.paper_copy.update()}"
+                return done
 
         else:
             work = self.cloud.work(job, interrupted)

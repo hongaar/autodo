@@ -1,0 +1,570 @@
+"""The Back office's API (platform/settings-ui, CFG-007 to CFG-015). Synthetic only: example.com
+mailboxes, a FAKE bank account made at runtime, synthetic tools, a fake autodo.now."""
+
+from __future__ import annotations
+
+import re
+import secrets
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from autodo.adapters.llm.fake import FakeFactory
+from autodo.adapters.state import CloudSettings
+from autodo.adapters.web.api.contracts.office import ENDPOINTS
+from autodo.core.assistant.tools import Effect, Kind, Level, Place, Tool
+from autodo.core.health import CheckResult, HealthReport, Status
+from autodo.core.memory import update as mu
+from autodo.core.scopes.modules import Module
+from autodo.instance import Instance
+from autodo.ports.assistant import State
+from autodo.ports.jobs import JobStatus
+from autodo.ports.llm import Attempt, ModelClass
+from tests.fixtures.instance import Clock, claim
+from tests.fixtures.releases import Network, feed, releases_json
+from tests.fixtures.site import ORIGIN, Site, make_site
+from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
+from tests.fixtures.synthetic.camt import Statement, camt053, fake_iban
+from tests.integration.web_api.conftest import app_client, fake_build, log_in
+
+PLACES = Module(
+    "example_places",
+    "Synthetic tools with a place, for What I did.",
+    tools=tuple(
+        Tool(
+            name,
+            f"Synthetic {name}.",
+            TAG_SCHEMA,
+            Kind.ACT,
+            tag,
+            effect=Effect.INTERNAL,
+            default_level=Level.ACT_WITH_UNDO,
+            inverse=untag,
+            describe=lambda c: f"tag item {c.inputs['item_id']}",
+            place=place,
+        )
+        for name, place in (
+            ("mail.example_file", Place.MAIL),
+            ("ledger.example_category", Place.MONEY),
+        )
+    ),
+)
+# Synthetic credentials, made at runtime so no secret-looking literal is in the source.
+SECRET_KEY = "sk-test-" + secrets.token_hex(12)
+MAIL_PASSWORD = secrets.token_urlsafe(9)
+
+
+@pytest.fixture
+def network() -> Network:
+    return Network().serve(releases_json("0.9.2"))
+
+
+@pytest.fixture
+def site(tmp_path: Path, network: Network, monkeypatch: pytest.MonkeyPatch) -> Iterator[Site]:
+    monkeypatch.setattr("autodo.__version__", "0.9.2")
+    claimed = claim(
+        tmp_path / "state",
+        Clock(datetime(2026, 12, 9, 9, 0, tzinfo=UTC)),
+        llm_factory=FakeFactory(),
+        modules=(EXAMPLE, PLACES),
+        release_feed=feed(network),
+    )
+    claimed.instance.close()
+    instance = Instance(claimed.state, claimed.clock, claimed.instance.options)
+    made = make_site(instance, claimed.clock, claimed.recovery_key)
+    yield made
+    instance.close()
+
+
+def client(site: Site, tmp_path: Path) -> TestClient:
+    return log_in(site, app_client(site, fake_build(tmp_path / "built")))
+
+
+@pytest.fixture
+def app(site: Site, tmp_path: Path) -> TestClient:
+    return client(site, tmp_path)
+
+
+def household(site: Site) -> int:
+    found = site.instance.scopes.areas()
+    return found[0].id if found else site.instance.scopes.add_scope("alex", "Household").id
+
+
+def item(site: Site, area: int, title: str = "A synthetic letter") -> int:
+    return site.instance.scopes.add_item("user:alex", area, "document", title, "user")
+
+
+def act(
+    site: Site, tool: str, area: int, *, asked: bool = False, reason: str = "A synthetic reason"
+) -> int:
+    """An action autodo applied, on its own or after a user said yes."""
+    assistant = site.instance.assistant
+    assistant.set_level("alex", area, tool, "suggest" if asked else "act_with_undo")
+    done = assistant.request(tool, area, {"item_id": item(site, area), "tag": "x"}, reason)
+    assert done.action_id is not None
+    if asked:
+        assistant.approve("alex", done.action_id)
+    assert assistant.action(done.action_id).state is State.APPLIED
+    return done.action_id
+
+
+def post(app: TestClient, path: str, body: object = None) -> Any:
+    return app.post(path, json=body, headers={"Origin": ORIGIN})
+
+
+def put(app: TestClient, path: str, body: object) -> Any:
+    return app.put(path, json=body, headers={"Origin": ORIGIN})
+
+
+def mailbox(site: Site, name: str, area: int, state: str) -> int:
+    made = site.instance.mail.add_connection(
+        "alex", name, "imap.example.com", "993", "tls", name, MAIL_PASSWORD, str(area), False
+    )
+    with site.instance.store.session() as session:
+        session.record_mail_sweep(made.id, site.clock(), state, None)
+    return made.id
+
+
+def lines(answer: dict[str, Any]) -> list[dict[str, Any]]:
+    return [line for day in answer["days"] for line in day["lines"]]
+
+
+# ── CFG-007 the home ─────────────────────────────────────────────────────────────
+@pytest.mark.spec("CFG-007.a")
+def test_state_at_a_glance(site: Site, app: TestClient) -> None:
+    area = household(site)
+    for _ in range(38):
+        act(site, "example.tag", area)
+    mailbox(site, "alex@example.com", area, "reachable")
+    mailbox(site, "studio@example.com", area, "login failed")
+    home = app.get("/api/office").json()
+    assert home["did"] == {"since_yesterday": 38, "put_back": 0}
+    assert home["connections"]["mailboxes"] == 2
+    assert home["connections"]["needs_you"] == 1
+
+
+# ── CFG-008 What I did ───────────────────────────────────────────────────────────
+@pytest.mark.spec("CFG-008.a")
+def test_filtering_by_place_and_how(site: Site, app: TestClient) -> None:
+    area = household(site)
+    for _ in range(3):
+        act(site, "mail.example_file", area)
+    asked = act(site, "mail.example_file", area, asked=True)
+    for _ in range(2):
+        act(site, "ledger.example_category", area)
+    assert len(lines(app.get("/api/office/did").json())) == 6
+    assert len(lines(app.get("/api/office/did?place=mail").json())) == 4
+    assert len(lines(app.get("/api/office/did?place=money").json())) == 2
+    found = lines(app.get("/api/office/did?place=mail&how=after_asking").json())
+    assert [(x["id"], x["how"], x["place"]) for x in found] == [
+        (str(asked), "after_asking", "mail")
+    ]
+
+
+@pytest.mark.spec("CFG-008.b")
+def test_why_and_put_it_back(site: Site, app: TestClient) -> None:
+    action = act(site, "example.tag", household(site), reason="A rule you confirmed")
+    [line] = lines(app.get("/api/office/did").json())
+    assert (line["why"], line["undo"]) == ("A rule you confirmed", "can")
+    assert post(app, f"/api/office/did/{action}/put-back").status_code == 200
+    done = site.instance.assistant.action(action)
+    assert done.state is State.UNDONE and done.undone_by == "user:alex"
+    [line] = lines(app.get("/api/office/did").json())
+    assert line["undo"] == "done"
+    assert post(app, f"/api/office/did/{action}/undo").status_code == 200
+    assert site.instance.assistant.tools.get("example.tag") is not None
+
+
+@pytest.mark.spec("CFG-008.c")
+def test_nothing_to_put_back(site: Site, app: TestClient) -> None:
+    area = household(site)
+    assistant = site.instance.assistant
+    done = assistant.request("example.send", area, {"to": "someone"}, "A synthetic message")
+    assert done.action_id is not None
+    assistant.approve("alex", done.action_id)
+    [line] = lines(app.get("/api/office/did").json())
+    assert line["undo"] == "never"
+    refused = post(app, f"/api/office/did/{done.action_id}/put-back")
+    assert refused.status_code == 409
+    assert refused.json() == {"error": {"code": "cannot_undo"}}
+    assert assistant.action(done.action_id).state is State.APPLIED
+
+
+# ── CFG-010 What I know ──────────────────────────────────────────────────────────
+def learned_rule(site: Site, area: int, text: str) -> int:
+    with site.instance.store.session() as session:
+        proposal = session.add_proposal(
+            area, mu.ADD_RULE, None, text, "you did this 4 times", (), 900, "call-1", 0,
+            site.instance.attribution("assistant"),
+        )  # fmt: skip
+    site.instance.assistant.set_level("alex", area, "memory.change", "suggest")
+    site.instance.scopes.accept("alex", proposal)
+    with site.instance.store.session() as session:
+        found = session.get_proposal(proposal)
+    assert found is not None and found.action_id is not None
+    return found.action_id
+
+
+@pytest.mark.spec("CFG-010.a", "MEM-013.a")
+def test_where_it_comes_from(site: Site, app: TestClient) -> None:
+    area = household(site)
+    told = site.instance.scopes.add_fact("alex", area, "The bins go out on Tuesday")
+    action = learned_rule(site, area, "Mail from the school gets a card on Today")
+    paper = item(site, area, "Eneco, contract 2026")
+    with site.instance.store.session() as session:
+        at = site.instance.attribution("user:alex")
+        fact = session.add_item(area, "fact", "contract", f"document:{paper}", "user:alex", at)
+        session.add_fact(
+            fact, "The energy contract ends on 31 December 2026", 1000, False, None, at
+        )
+    know = app.get("/api/office/know").json()
+    facts = {x["id"]: x["source"] for x in know["facts"]}
+    assert facts[str(told)]["kind"] == "you"
+    assert facts[str(fact)] | {"at": None} == {
+        "kind": "paper", "ref": str(paper), "title": "Eneco, contract 2026", "at": None,
+    }  # fmt: skip
+    [rule] = know["rules"]
+    assert (rule["source"]["kind"], rule["source"]["ref"]) == ("learned", str(action))
+
+
+@pytest.mark.spec("MEM-013.d")
+def test_all_areas_name_their_areas(site: Site, app: TestClient) -> None:
+    home = household(site)
+    garden = site.instance.scopes.add_scope("alex", "Garden").id
+    site.instance.scopes.add_fact("alex", home, "Bin day is Tuesday")
+    site.instance.scopes.add_fact("alex", garden, "Plot 12 is ours")
+    site.instance.choose_area("alex", None)
+    rows = {(x["text"], x["area"]) for x in app.get("/api/office/know").json()["facts"]}
+    assert rows == {("Bin day is Tuesday", home), ("Plot 12 is ours", garden)}
+    alone = app.get(f"/api/office/know?area={home}").json()["facts"]
+    assert [x["text"] for x in alone] == ["Bin day is Tuesday"]
+
+
+@pytest.mark.spec("MEM-013.e")
+def test_facts_grouped_by_subject(site: Site, app: TestClient) -> None:
+    home = household(site)
+    site.instance.scopes.add_fact("alex", home, "Bin day is Tuesday")
+    car = site.instance.subjects.create("user:alex", home, "Family car", "car")
+    assert car
+    site.instance.subjects.add_fact("alex", car, "Winter tyres in the shed")
+    know = app.get(f"/api/office/know?area={home}").json()
+    assert [x["text"] for x in know["facts"]] == ["Bin day is Tuesday"]
+    (subject,) = know["subjects"]
+    assert (subject["name"], subject["facts"]) == ("Family car", ["Winter tyres in the shed"])
+
+
+@pytest.mark.spec("CFG-010.b")
+def test_forget_and_undo(site: Site, app: TestClient) -> None:
+    area = household(site)
+    fact = site.instance.scopes.add_fact("alex", area, "Swimming lessons are on Wednesday")
+    assert post(app, f"/api/office/know/{fact}/forget").status_code == 200
+    assert app.get("/api/office/know").json()["facts"] == []
+    assert "Swimming" not in site.instance.scopes.context(area).text
+    assert post(app, f"/api/office/know/{fact}/undo").status_code == 200
+    [back] = app.get("/api/office/know").json()["facts"]
+    assert back["text"] == "Swimming lessons are on Wednesday"
+    with site.instance.store.session() as session:
+        events = [e.summary for e in session.list_events(0, 20)]
+    assert f"alex deleted fact {fact}" in events and f"alex restored fact {fact}" in events
+
+
+@pytest.mark.spec("CFG-010.c")
+def test_telling_autodo_something(site: Site, app: TestClient) -> None:
+    area = household(site)
+    site.instance.choose_area("alex", area)
+    made = post(app, f"/api/office/know?area={area}", {"text": "The bins go out on Tuesday"})
+    assert made.status_code == 200
+    assert (made.json()["text"], made.json()["source"]["kind"], made.json()["area"]) == (
+        "The bins go out on Tuesday", "you", area,
+    )  # fmt: skip
+    [first, *_] = app.get("/api/office/know").json()["facts"]
+    assert first["id"] == made.json()["id"]
+    assert site.instance.scopes.item(int(first["id"])).source == "user"
+
+
+@pytest.mark.spec("CFG-010.d")
+def test_remembering_in_all_areas_goes_to_the_default_area(site: Site, app: TestClient) -> None:
+    household(site)
+    site.instance.scopes.add_scope("alex", "Business")
+    made = post(app, "/api/office/know", {"text": "The bins go out on Tuesday"})
+    assert made.status_code == 200
+    assert made.json()["area"] == site.instance.scopes.default_area().id
+
+
+# ── CFG-011 Connections ──────────────────────────────────────────────────────────
+@pytest.mark.spec("CFG-011.a")
+def test_a_mailbox_that_needs_you(site: Site, app: TestClient) -> None:
+    area = household(site)
+    mailbox(site, "alex@example.com", area, "reachable")
+    mailbox(site, "studio@example.com", area, "login failed")
+    rows = {m["name"]: m for m in app.get("/api/office/connections").json()["mailboxes"]}
+    assert (rows["studio@example.com"]["state"], rows["studio@example.com"]["action"]) == (
+        "needs_you", "sign_in",
+    )  # fmt: skip
+    assert (rows["alex@example.com"]["state"], rows["alex@example.com"]["action"]) == ("fine", None)
+
+
+@pytest.mark.spec("CFG-011.c", "STO-004.b")
+def test_papers_and_backups(site: Site, app: TestClient) -> None:
+    site.instance.set_cloud(CloudSettings("google_drive", "alex@example.com"))
+    site.instance.cloud.credentials_file.parent.mkdir(parents=True, exist_ok=True)
+    site.instance.cloud.credentials_file.write_bytes(b"synthetic")
+    three = datetime(2026, 12, 9, 3, 0, tzinfo=UTC)
+    with site.instance.store.session() as session:
+        run = session.start_job_run("sync", "job:sync", site.instance.instance_id, None, three)
+        session.finish_job_run(run, JobStatus.SUCCEEDED, "synced", three)
+    storage = app.get("/api/office/connections").json()["storage"]
+    assert storage["where"] == "cloud" and storage["cloud"] == site.instance.cloud.label()
+    assert storage["backup_at"].startswith("2026-12-09T03:00")
+    assert (storage["state"], storage["action"]) == ("fine", "make_backup")
+    assert post(app, "/api/office/connections/backup").status_code == 200
+
+
+@pytest.mark.spec("STO-018.a", "STO-004.b")
+def test_kept_on_this_computer_only(app: TestClient) -> None:
+    storage = app.get("/api/office/connections").json()["storage"]
+    assert storage == {
+        "where": "this_computer", "cloud": None, "backup_at": None, "state": "needs_you",
+        "action": None,
+    }  # fmt: skip
+
+
+@pytest.mark.spec("CFG-011.d")
+def test_the_bank(site: Site, app: TestClient) -> None:
+    area = household(site)
+    iban = fake_iban()
+    statement = Statement(iban=iban, id="2026-12", start="2026-12-01", end="2026-12-08")
+    site.instance.ledger.upload("alex", area, "statement.xml", camt053(statement))
+    [bank] = app.get("/api/office/connections").json()["banks"]
+    assert bank["last4"] == iban[-4:] and bank["last_statement"] == "2026-12-08"
+    assert iban not in app.get("/api/office/connections").text
+
+
+# ── CFG-012 Privacy ──────────────────────────────────────────────────────────────
+def attempt(site: Site, workload: str, cost: int, masked: int = 0) -> Attempt:
+    return Attempt(
+        "call-1", 1, workload, workload, 1, "cloud", "api.example.com", "m", ModelClass.CLOUD_LARGE,
+        "ok", True, None, 10, 100, 20, cost, False, True, ("subject", "body"), "0" * 64, True,
+        "assistant", site.instance.instance_id, site.clock(), masked,
+    )  # fmt: skip
+
+
+@pytest.mark.spec("CFG-012.a")
+def test_cost_against_the_limit(site: Site, app: TestClient) -> None:
+    llm = site.instance.llm
+    llm.set_policy("alex", "*", "local_first", "", "0.7", "wait", "10.00", "0.05", "on")
+    with site.instance.store.session() as session:
+        session.add_attempts([attempt(site, "mail.triage", 3_120_000)])
+    found = app.get("/api/office/privacy").json()
+    assert found["spent"] == {"minor": 312, "currency": llm.currency()}
+    assert found["limit"] == {"minor": 1000, "currency": llm.currency()}
+
+
+@pytest.mark.spec("CFG-012.b")
+def test_the_masking_switch(site: Site, app: TestClient) -> None:
+    assert app.get("/api/office/privacy").json()["hide_names"] is True
+    assert put(app, "/api/office/privacy/hide-names", {"on": False}).status_code == 200
+    assert app.get("/api/office/privacy").json()["hide_names"] is False
+    assert site.instance.llm.all_tasks().profile is not None
+    assert not site.instance.llm.hide_names()
+    with site.instance.store.session() as session:
+        assert any(e.kind == "llm-policy" for e in session.list_events(0, 5))
+
+
+@pytest.mark.spec("CFG-012.c")
+def test_what_was_sent_without_the_text(site: Site, app: TestClient) -> None:
+    with site.instance.store.session() as session:
+        session.add_attempts([attempt(site, "mail.summarise", 10, masked=6)])
+    [sent] = app.get("/api/office/privacy").json()["sent"]
+    assert sent | {"at": None} == {
+        "id": "call-1:1", "at": None, "workload": "mail.summarise",
+        "fields": ["subject", "body"], "masked": 6,
+    }  # fmt: skip
+
+
+# ── CFG-013 This computer ────────────────────────────────────────────────────────
+@pytest.mark.spec("CFG-013.a", "REL-019.d")
+def test_check_now(site: Site, app: TestClient, network: Network) -> None:
+    site.instance.release_check.set_enabled("alex", True)
+    before = len(network.requests)
+    checked = post(app, "/api/office/computer/check")
+    assert checked.status_code == 200
+    assert len(network.requests) == before + 1
+    version = checked.json()
+    assert (version["running"], version["newer"], version["failed"]) == ("0.9.2", None, False)
+    assert version["checked_at"] is not None
+    latest = site.instance.histories()["release-check"].latest
+    assert latest is not None and latest.status is JobStatus.SUCCEEDED
+    assert latest.started_by == "user:alex"
+
+
+@pytest.mark.spec("CFG-013.b")
+def test_no_check_while_it_is_off(site: Site, app: TestClient, network: Network) -> None:
+    site.instance.release_check.set_enabled("alex", False)
+    version = app.get("/api/office/computer").json()["version"]
+    assert version["check"] is False
+    refused = post(app, "/api/office/computer/check")
+    assert refused.json() == {"error": {"code": "check_off"}}
+    assert network.requests == []
+
+
+@pytest.mark.spec("CFG-013.c")
+def test_health_in_sentences(site: Site, tmp_path: Path) -> None:
+    results = (
+        CheckResult("disk", Status.OK, "41 GB free"),
+        CheckResult("sync", Status.WARN, "the last sync is old", "start the sync"),
+        CheckResult("jobs", Status.OK, "all jobs ran"),
+    )
+    site.health = lambda: HealthReport(results, site.clock())
+    health = client(site, tmp_path).get("/api/office/computer").json()["health"]
+    assert health[0] == {
+        "check": "sync", "state": "needs_you", "summary": "the last sync is old",
+        "hint": "start the sync",
+    }  # fmt: skip
+    assert {h["state"] for h in health[1:]} == {"fine"}
+
+
+@pytest.mark.spec("REL-001.a")
+def test_this_computer_shows_the_version(app: TestClient) -> None:
+    assert app.get("/api/office/computer").json()["version"]["running"] == "0.9.2"
+
+
+@pytest.mark.spec("REL-022.a", "REL-022.b")
+def test_the_newer_version_is_named(site: Site, app: TestClient, network: Network) -> None:
+    network.serve(releases_json("1.2.0"))
+    site.instance.release_check.set_enabled("alex", True)
+    assert post(app, "/api/office/computer/check").json()["newer"] == "1.2.0"
+    assert app.get("/api/office/computer").json()["version"]["newer"] == "1.2.0"
+    assert put(app, "/api/settings/updates.release_check", {"value": False}).status_code == 200
+    assert app.get("/api/office/computer").json()["version"]["newer"] is None
+
+
+@pytest.mark.spec("HLT-012.a")
+def test_every_check_in_this_computer(site: Site, tmp_path: Path) -> None:
+    results = (
+        CheckResult("storage", Status.OK, "stored in /state"),
+        CheckResult("jobs", Status.WARN, "latest run failed: inbox-sweep", "see the changes"),
+        CheckResult("disk-space", Status.FAIL, "/state: 1.0 GiB free (1%)", "free space"),
+    )
+    site.health = lambda: HealthReport(results, site.clock())
+    health = client(site, tmp_path).get("/api/office/computer").json()["health"]
+    assert [(h["check"], h["state"], h["summary"], h["hint"]) for h in health] == [
+        ("disk-space", "needs_you", "/state: 1.0 GiB free (1%)", "free space"),
+        ("jobs", "needs_you", "latest run failed: inbox-sweep", "see the changes"),
+        ("storage", "fine", "stored in /state", ""),
+    ]
+
+
+def problems(app: TestClient) -> dict[str, str | None]:
+    cards = app.get("/api/today").json()["cards"]
+    return {c["id"]: c["fix"] for c in cards if c["problem"]}
+
+
+@pytest.mark.spec("HLT-012.b")
+def test_a_failing_check_on_today(site: Site, tmp_path: Path) -> None:
+    failing = [Status.FAIL]
+
+    def report() -> HealthReport:
+        disk = CheckResult("disk-space", failing[0], "/state: 1.0 GiB free (1%)")
+        return HealthReport((CheckResult("storage", Status.OK, ""), disk), site.clock())
+
+    site.health = report
+    assert problems(client(site, tmp_path)) == {"problem:check:disk-space": "computer"}
+    failing[0] = Status.OK
+    assert problems(client(site, tmp_path)) == {}
+
+
+@pytest.mark.spec("HLT-012.c")
+def test_no_health_before_login(site: Site, tmp_path: Path) -> None:
+    site.health = lambda: HealthReport((CheckResult("disk", Status.FAIL, "full"),), site.clock())
+    anonymous = app_client(site, fake_build(tmp_path / "built"))
+    for path in ("/api/office/computer", "/api/today"):
+        answer = anonymous.get(path)
+        assert (
+            answer.status_code == 401 and "full" not in answer.text and "health" not in answer.text
+        )
+
+
+def record(site: Site, job: str, status: JobStatus, message: str = "") -> None:
+    at = site.clock()
+    with site.instance.store.session() as session:
+        run = session.start_job_run(job, f"job:{job}", site.instance.instance_id, None, at)
+        session.finish_job_run(run, status, message, at)
+
+
+def connect_cloud(site: Site) -> None:
+    """Cloud storage counts as connected: its settings and sealed credentials are there."""
+    instance = site.instance
+    instance.set_cloud(CloudSettings("google_drive", "alex@example.com"))
+    instance.cloud.credentials_file.parent.mkdir(parents=True, exist_ok=True)
+    instance.cloud.credentials_file.write_bytes(b"synthetic")
+
+
+@pytest.mark.spec("JOB-004.b")
+def test_each_warning_opens_its_fix(site: Site, app: TestClient) -> None:
+    connect_cloud(site)
+    record(site, "sync", JobStatus.FAILED, "Google Drive answered 503")
+    record(site, "llm.evals", JobStatus.FAILED, "no model answered")
+    found = problems(app)
+    assert found["problem:job:sync"] == "connections"
+    assert found["problem:job:llm.evals"] == "connections"
+
+
+@pytest.mark.spec("HLT-013.b")
+def test_no_second_card_for_a_failure_already_shown(site: Site, tmp_path: Path) -> None:
+    from autodo.core import health as rules
+
+    app = client(site, tmp_path)
+    connect_cloud(site)
+    record(site, "sync", JobStatus.FAILED, "Google Drive answered 503")
+
+    def report() -> HealthReport:
+        cloud = rules.cloud_storage(True, site.instance.histories(), site.clock())
+        assert cloud.status is Status.FAIL
+        return HealthReport((cloud,), site.clock())
+
+    site.health = report
+    assert list(problems(client(site, tmp_path))) == ["problem:job:sync"]
+    assert app
+
+
+def test_logins_and_changes(site: Site, app: TestClient) -> None:
+    made = post(app, "/api/office/computer/logins", {
+        "name": "robin", "password": "correct horse battery", "password2": "correct horse battery",
+    })  # fmt: skip
+    assert made.status_code == 200
+    logins = app.get("/api/office/computer").json()["logins"]
+    assert {(x["name"], x["you"]) for x in logins} >= {("alex", True), ("robin", False)}
+    assert (
+        app.delete("/api/office/computer/logins/robin", headers={"Origin": ORIGIN}).status_code
+        == 200
+    )
+    summaries = [c["summary"] for c in app.get("/api/office/computer/changes").json()["changes"]]
+    assert "alex removed user robin" in summaries
+
+
+# ── CFG-015 secrets stay out ─────────────────────────────────────────────────────
+@pytest.mark.spec("CFG-015.a")
+def test_secrets_never_in_an_answer(site: Site, app: TestClient) -> None:
+    area = household(site)
+    made = post(app, "/api/office/connections/models", {
+        "name": "cloud-model", "kind": "openai_compatible", "base_url": "https://api.example.com/v1",
+        "model": "m", "model_class": "cloud_large", "api_key": SECRET_KEY,
+    })  # fmt: skip
+    assert made.status_code == 200, made.text
+    mailbox(site, "studio@example.com", area, "login failed")
+    answers = [
+        app.get(f"/api/{e.path.lstrip('/')}").text
+        for e in ENDPOINTS
+        if e.method == "GET" and "{" not in e.path and e.name != "office.may"
+    ]
+    answers.append(made.text)
+    for secret in (SECRET_KEY, MAIL_PASSWORD):
+        pieces = {secret[i : i + 6] for i in range(len(secret) - 5)}
+        for answer in answers:
+            assert not any(p in answer for p in pieces), (secret[:3], answer[:200])
+    assert re.search(r"sk-test", " ".join(answers)) is None

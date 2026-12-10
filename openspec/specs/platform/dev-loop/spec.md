@@ -41,19 +41,35 @@ When `AUTODO_DEV_RELOAD` is `1`, `autodo run` SHALL serve with automatic reload 
 - **THEN** the first SHALL stop the stack without removing volumes, and the second SHALL also remove the dev volume
 
 ### Requirement: DEV-004 UI preview
-`scripts/ui preview` SHALL serve the web UI with the synthetic page inventory (users, scopes and records of the UI test fixtures) from a temporary state folder, on `127.0.0.1` only, print the URL and the synthetic login, restart the server when Python or template files change, and rebuild the stylesheet when templates or styles change. It SHALL never read the data dir or a secret store.
+`scripts/ui preview` SHALL seed the synthetic world (DEV-006) into a fresh temporary state folder, serve autodo with it on `127.0.0.1` only, run the frontend's dev server against it so changes under `frontend/src/` show without a rebuild, and print the URL and the synthetic login. It SHALL never read the data dir or a secret store.
 
 #### Scenario: DEV-004.a Synthetic data on loopback
 - **WHEN** the preview starts
-- **THEN** it SHALL listen on `127.0.0.1` only, use a fresh temporary state folder, print the URL and the synthetic user name, and Home SHALL greet that user after logging in
+- **THEN** it SHALL listen on `127.0.0.1` only, use a fresh temporary state folder, print the URL and the synthetic user name, and that user SHALL be able to log in and open Today
 
 #### Scenario: DEV-004.b Watching for changes
-- **WHEN** the preview starts its watchers
-- **THEN** the server SHALL restart on changes under `src/`, and the stylesheet build SHALL run in watch mode on the templates and styles
+- **WHEN** the preview runs and a file under `frontend/src/` changes
+- **THEN** the dev server SHALL serve the change without a restart or a build, with `/api` answered by the seeded instance
 
-### Requirement: DEV-005 Screenshots by page
-`scripts/ui shots` SHALL take full-page screenshots of the page inventory into a folder, by default every page in both colour schemes and both sizes. Page names, `--light`/`--dark` and `--desktop`/`--phone` SHALL narrow the set, and it SHALL print the path of each file it writes.
+### Requirement: DEV-005 Screenshots by screen
+`scripts/ui shots` SHALL take full-page screenshots of the app's screens with the synthetic world into a folder, by default every screen in both colour schemes and both sizes. Screen names, `--light`/`--dark` and `--desktop`/`--phone` SHALL narrow the set, and it SHALL print the path of each file it writes.
 
 #### Scenario: DEV-005.a Narrowed screenshots
-- **WHEN** `scripts/ui shots home --dark --phone` runs
-- **THEN** it SHALL write only the Home screenshot in the dark scheme at phone size, and print its path
+- **WHEN** `scripts/ui shots today --dark --phone` runs
+- **THEN** it SHALL write only the Today screenshot in the dark scheme at phone size, and print its path
+
+### Requirement: DEV-006 One synthetic world
+The repository SHALL hold one synthetic world: the prototype's people, areas (`Household` and a second one, so
+the area switch shows), mail, papers, payments and cards, with fake names, `example.com` addresses and `FAKE`
+IBANs made at runtime. It SHALL be the frontend's mock answers and a dev seed: `python -m tools.world seed`
+SHALL fill a fresh dev instance and refuse the instance `autodo` and any instance that holds data.
+
+#### Scenario: DEV-006.a Seeding a throwaway instance
+- **GIVEN** a fresh instance named `autodo-test`
+- **WHEN** the seed runs against it
+- **THEN** the instance SHALL have the user `alex` with the name `Alex` and the areas `Household` (`mint`) and
+  `Business` (`sky`), and running the seed a second time SHALL refuse with a message and change nothing
+
+#### Scenario: DEV-006.b The real instance is refused
+- **WHEN** the seed is started against the instance `autodo`
+- **THEN** it SHALL refuse before opening any storage and exit with a non-zero code

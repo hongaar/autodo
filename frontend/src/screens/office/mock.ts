@@ -1,0 +1,459 @@
+import { ApiError } from "../../app/api";
+import type { Mocks } from "../../app/mocks";
+import { world } from "../../world";
+import { areaId, eur, inArea } from "../../world/answers";
+import type { DidLine, Endpoints, Kind, KnownItem, May } from "./contract";
+
+/**
+ * The Back office's mock answers, ported from docs/redesign/prototype/office.js. Alex's world as on every
+ * other screen: Household and Business, alex@example.com and studio@example.com, Eneco, Studio Vos.
+ */
+
+const at = (day: string, time: string) => `${day}T${time}:00Z`;
+const today = world.today;
+const yesterday = "2026-12-08";
+
+interface MockLine extends DidLine {
+  area: number | null;
+}
+
+const did: MockLine[] = [
+  {
+    id: "d1",
+    area: areaId("household"),
+    place: "mail",
+    at: at(today, "08:12"),
+    text: 'Filed "Your bill for November" from Eneco under Bills, Energy.',
+    how: "on_my_own",
+    why: "A rule you confirmed on 3 November: mail from Eneco with a bill goes to Bills, Energy.",
+    undo: "can",
+  },
+  {
+    id: "d2",
+    area: areaId("household"),
+    place: "papers",
+    at: at(today, "08:12"),
+    text: "Read the bill: € 142,10, to be paid by 22 December.",
+    how: "on_my_own",
+    why: "I read the amount and the dates from every paper I file. You can correct them on the paper.",
+    undo: "can",
+  },
+  {
+    id: "d3",
+    area: areaId("household"),
+    place: "money",
+    at: at(today, "08:13"),
+    text: "Matched the payment of € 142,10 to that bill.",
+    how: "on_my_own",
+    why: "The amount is the same and the reference on the payment is on the bill.",
+    undo: "can",
+  },
+  {
+    id: "d4",
+    area: areaId("household"),
+    place: "mail",
+    at: at(today, "07:52"),
+    text: 'Made a card on Today from "School trip: reply by Friday".',
+    how: "after_asking",
+    why: "The mail asks for a reply before a date. I asked at 07:40 and you said yes at 07:52.",
+    undo: "can",
+  },
+  {
+    id: "d5",
+    area: areaId("household"),
+    place: "mail",
+    at: at(today, "07:31"),
+    text: "Put 14 newsletters in Newsletters.",
+    how: "on_my_own",
+    why: "They ask nothing of you, and you have not opened mail from these senders in three months.",
+    undo: "can",
+  },
+  {
+    id: "d6",
+    area: areaId("household"),
+    place: "papers",
+    at: at(yesterday, "16:05"),
+    text: 'Renamed "scan_0042.pdf" to "2026-12-07 Parking permit".',
+    how: "after_asking",
+    why: "I was not sure about the name, so I asked. The original name is kept.",
+    undo: "can",
+  },
+  {
+    id: "d7",
+    area: areaId("business"),
+    place: "money",
+    at: at(yesterday, "11:20"),
+    text: "Marked the payment from Studio Vos as Business.",
+    how: "after_asking",
+    why: "It changes your VAT, so I always ask at this level. You said yes.",
+    undo: "can",
+  },
+  {
+    id: "d8",
+    area: areaId("household"),
+    place: "mail",
+    at: at(yesterday, "09:02"),
+    text: "Sent the reply you approved to De Regenboog.",
+    how: "after_asking",
+    why: "You wrote yes on the card, and sending can't be taken back, so I asked first.",
+    undo: "never",
+  },
+];
+
+function kind(id: string, place: Kind["place"], level: Kind["level"], lock: Kind["lock"] = null): Kind {
+  const reason = lock === "never" ? "no_money" : lock ? "cannot_undo" : null;
+  return {
+    id,
+    code: id,
+    place,
+    level,
+    by_hand: false,
+    stepped_down: false,
+    offered: false,
+    lock,
+    reason,
+    overrides: [],
+  };
+}
+
+const kinds: Kind[] = [
+  kind("mail.file", "mail", "do"),
+  kind("mail.read", "mail", "do"),
+  kind("mail.card", "mail", "ask"),
+  kind("mail.unsubscribe", "mail", "ask", "always_ask"),
+  kind("mail.send", "mail", "ask", "always_ask"),
+  kind("papers.file", "papers", "do"),
+  kind("papers.read", "papers", "do"),
+  kind("papers.name", "papers", "ask"),
+  kind("papers.remove_double", "papers", "ask", "always_ask"),
+  kind("money.match", "money", "do"),
+  kind("money.category", "money", "do"),
+  kind("money.area", "money", "ask"),
+  kind("money.pay", "money", "never", "never"),
+];
+const lessSure = new Set(["mail.card", "papers.name", "money.area"]);
+
+const remembered: KnownItem[] = [];
+const forgotten = new Set<string>();
+
+const state = {
+  trust: "when_sure" as May["trust"],
+  byHand: new Map<string, "ask" | "do">(),
+  hideNames: true,
+  checked: null as string | null,
+  check: true,
+};
+
+export function resetOfficeMock(): void {
+  state.trust = "when_sure";
+  state.byHand.clear();
+  state.hideNames = true;
+  state.checked = null;
+  state.check = true;
+  remembered.length = 0;
+  forgotten.clear();
+}
+
+/** The release check is off, for CFG-013.b. */
+export function releaseCheckOff(): void {
+  state.check = false;
+}
+
+function follows(kind: Kind): "ask" | "do" {
+  if (state.trust === "ask_first") return "ask";
+  if (state.trust === "whenever_can") return "do";
+  return lessSure.has(kind.id) ? "ask" : "do";
+}
+
+function may(): May {
+  return {
+    trust: state.trust,
+    kinds: kinds.map((k) => {
+      if (k.lock) return k;
+      const hand = state.byHand.get(k.id);
+      return { ...k, level: hand ?? follows(k), by_hand: hand !== undefined };
+    }),
+  };
+}
+
+const source = (
+  kind: KnownItem["source"]["kind"],
+  day: string,
+  ref: string | null = null,
+  title: string | null = null,
+) => ({
+  kind,
+  ref,
+  title,
+  at: at(day, "09:00"),
+});
+
+const rules: KnownItem[] = [
+  {
+    id: "k4",
+    area: 1,
+    text: "Mail from Eneco with a bill goes to Bills, Energy.",
+    source: source("you", "2026-11-03"),
+    forgotten: false,
+  },
+  {
+    id: "k5",
+    area: 1,
+    text: "Mail from the school gets a card on Today when it asks for a reply.",
+    source: source("learned", "2026-11-20", "a12"),
+    forgotten: false,
+  },
+  {
+    id: "k6",
+    area: 2,
+    text: "Payments from Studio Vos are Business.",
+    source: source("you", "2026-10-12"),
+    forgotten: false,
+  },
+  {
+    id: "k7",
+    area: 1,
+    text: "Newsletters you have not opened in three months are put away unread.",
+    source: source("came_like_this", "2026-09-01"),
+    forgotten: false,
+  },
+];
+const facts: KnownItem[] = [
+  {
+    id: "k8",
+    area: 1,
+    text: "The energy contract ends on 31 December 2026.",
+    source: source("paper", "2026-11-02", "eneco-contract", "Eneco, contract 2026"),
+    forgotten: false,
+  },
+  {
+    id: "k9",
+    area: 2,
+    text: "VAT is due at the end of January, April, July and October.",
+    source: source("you", "2026-10-12"),
+    forgotten: false,
+  },
+  {
+    id: "k10",
+    area: 1,
+    text: "The parking permit has to be renewed every December.",
+    source: source("paper", "2026-12-07", "permit", "Parking permit"),
+    forgotten: false,
+  },
+];
+
+const ok = { ok: true } as const;
+
+export const mock: Mocks<Endpoints> = {
+  "office.home": () => ({
+    did: { since_yesterday: 38, put_back: 0 },
+    know: { facts: 212, rules: 18, learned_this_week: 2 },
+    connections: { mailboxes: 2, models: 2, needs_you: 1, backup_at: at(today, "03:00") },
+    privacy: { spent: eur(312), hide_names: state.hideNames },
+    computer: { name: "autodo-home", version: "0.9.2", newer: null, needs_you: 0 },
+  }),
+  "office.did": ({ query }) => {
+    const shown = did.filter(
+      (l) =>
+        inArea(world.areas.find((a) => a.id === l.area)?.key ?? null, query?.area) &&
+        (!query?.place || l.place === query.place) &&
+        (!query?.how || l.how === query.how),
+    );
+    const days = [...new Set(shown.map((l) => l.at.slice(0, 10)))];
+    return {
+      days: days.map((day) => ({ day, lines: shown.filter((l) => l.at.startsWith(day)) })),
+      more: null,
+    };
+  },
+  "office.put_back": () => ok,
+  "office.undo_put_back": () => ok,
+  "office.may": () => may(),
+  "office.trust": ({ body }) => {
+    state.trust = body.trust;
+    return ok;
+  },
+  "office.level": ({ params, body }) => {
+    const kind = kinds.find((k) => k.id === params.kind);
+    if (!kind || kind.lock) {
+      throw new ApiError(409, "locked");
+    }
+    if (body.level === null || body.level === follows(kind)) state.byHand.delete(kind.id);
+    else state.byHand.set(kind.id, body.level);
+    return ok;
+  },
+  "office.know": ({ query }) => {
+    const keep = (x: KnownItem) => !forgotten.has(x.id) && (query?.area == null || x.area === query.area);
+    return {
+      subjects: [
+        {
+          id: "eneco",
+          area: 1,
+          name: "Eneco",
+          kind: "organisation",
+          facts: ["Sends a bill around the 1st of each month."],
+        },
+        { id: "noor", area: 1, name: "Noor", kind: "person", facts: ["Goes to De Regenboog, group 6."] },
+        {
+          id: "vos",
+          area: 2,
+          name: "Studio Vos",
+          kind: "organisation",
+          facts: ["Pays invoices within about 20 days."],
+        },
+      ].filter((s) => query?.area == null || s.area === query.area),
+      rules: rules.filter(keep),
+      facts: [...remembered, ...facts].filter(keep),
+    };
+  },
+  "office.remember": ({ body }) => {
+    const made: KnownItem = {
+      id: `t${remembered.length + 1}`,
+      area: body.area ?? 1,
+      text: body.text.trim(),
+      source: source("you", today),
+      forgotten: false,
+    };
+    remembered.unshift(made);
+    return made;
+  },
+  "office.forget": ({ params }) => {
+    forgotten.add(String(params.item));
+    return ok;
+  },
+  "office.unforget": ({ params }) => {
+    forgotten.delete(String(params.item));
+    return ok;
+  },
+  "office.connections": () => ({
+    mailboxes: [
+      {
+        id: "mail:1",
+        name: "alex@example.com",
+        area: 1,
+        state: "fine",
+        action: null,
+        last_read: at(today, "08:56"),
+      },
+      {
+        id: "mail:2",
+        name: "studio@example.com",
+        area: 2,
+        state: "needs_you",
+        action: "sign_in",
+        last_read: at("2026-12-07", "18:00"),
+      },
+    ],
+    banks: [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }],
+    models: [
+      {
+        id: "model:1",
+        name: "A large model, online",
+        here: false,
+        enabled: true,
+        state: "fine",
+        used_this_month: 214,
+      },
+      {
+        id: "model:2",
+        name: "A small model, on this computer",
+        here: true,
+        enabled: true,
+        state: "fine",
+        used_this_month: 1902,
+      },
+    ],
+    storage: {
+      where: "cloud",
+      cloud: "Google Drive",
+      backup_at: at(today, "03:00"),
+      state: "fine",
+      action: "make_backup",
+    },
+  }),
+  "office.presets": () => ({
+    mailboxes: [
+      { id: "proton-bridge", kind: "imap", host: "", port: 1143, security: "starttls", model_class: null },
+      { id: "gmail", kind: "imap", host: "imap.gmail.com", port: 993, security: "tls", model_class: null },
+      { id: "other", kind: "imap", host: "", port: 993, security: "tls", model_class: null },
+    ],
+    models: [
+      {
+        id: "ollama",
+        kind: "openai_compatible",
+        host: "http://host.containers.internal:11434/v1",
+        port: null,
+        security: null,
+        model_class: "local",
+      },
+      { id: "other", kind: "openai_compatible", host: "", port: null, security: null, model_class: null },
+    ],
+  }),
+  "office.add_mailbox": () => ({ id: "mail:3", state: "fine" }),
+  "office.add_model": () => ({ id: "model:3", state: "fine" }),
+  "office.check": () => ({ state: "fine" }),
+  "office.enable": () => ok,
+  "office.remove": () => ok,
+  "office.backup": () => ok,
+  "office.privacy": () => ({
+    spent: eur(312),
+    limit: eur(1000),
+    hide_names: state.hideNames,
+    sent: [
+      {
+        id: "p1",
+        at: at(today, "08:12"),
+        workload: "mail.summarise",
+        fields: ["subject", "body"],
+        masked: 8,
+      },
+      { id: "p2", at: at(today, "08:12"), workload: "archive.read", fields: ["text"], masked: 4 },
+      { id: "p3", at: at(today, "07:40"), workload: "mail.triage", fields: ["subject", "body"], masked: 3 },
+    ],
+  }),
+  "office.hide_names": ({ body }) => {
+    state.hideNames = body.on;
+    return ok;
+  },
+  "office.computer": () => ({
+    name: "autodo-home",
+    address: "https://autodo-home.local",
+    lan: true,
+    hostnames: ["autodo-home.local"],
+    certificate: { until: "2027-03-14T00:00:00Z", fingerprint: "AB:CD" },
+    version: {
+      running: "0.9.2",
+      check: state.check,
+      checked_at: state.checked ?? at(today, "06:00"),
+      newer: null,
+      failed: false,
+    },
+    health: [
+      { check: "mail", state: "fine", summary: "Read 4 minutes ago", hint: "" },
+      { check: "papers", state: "fine", summary: "Last run today 08:12", hint: "" },
+      { check: "briefing", state: "fine", summary: "Made today at 06:30", hint: "" },
+      { check: "disk", state: "fine", summary: "41 GB free of 120 GB", hint: "" },
+    ],
+    logins: [
+      { name: "alex", you: true },
+      { name: "sam", you: false },
+    ],
+  }),
+  "office.check_release": () => {
+    state.checked = at(today, "09:30");
+    return { running: "0.9.2", check: true, checked_at: state.checked, newer: null, failed: false };
+  },
+  "office.release_check": ({ body }) => {
+    state.check = body.on;
+    return ok;
+  },
+  "office.rename": () => ok,
+  "office.network": () => ok,
+  "office.changes": () => ({
+    changes: [
+      { at: at(today, "08:00"), actor: "user:alex", kind: "setting", summary: "alex changed the defaults" },
+    ],
+  }),
+  "office.add_login": () => ok,
+  "office.password": () => ok,
+  "office.remove_login": () => ok,
+};

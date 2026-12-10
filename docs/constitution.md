@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.8 (2026-12-08, change `remove-restore-drill`).** These principles override any spec, design, task
+**Version 1.10 (2026-12-09, change `flat-areas`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -12,7 +12,8 @@ there is no hosted autodo backend. Outbound traffic goes only to the hosts that 
 declare: LLM providers, cloud storage, mail and API sources. Each adapter declares its hosts, and its HTTP
 client refuses every other host, also for a helper program it runs. Anything autodo stores outside the
 instance's own state (its cloud storage) is encrypted by the app vault first, except the vault header, which
-holds only wrapped keys.
+holds only wrapped keys, and a readable copy of the papers that a user chose to keep in one place, after autodo
+said that this copy is not encrypted.
 
 The project website (autodo.now) and the image registry only distribute releases. They are not a hosted
 backend: they hold no user data. The app makes no telemetry calls. Its one call to autodo.now is a release
@@ -104,12 +105,12 @@ describes is a defect.
 Amounts are integer minor units plus an ISO 4217 currency code. Each FX conversion stores its rate, source and
 date. No floats anywhere in money paths. VAT and budgeting arithmetic has property-based tests.
 
-## P11 Scopes are data
-Scopes are a tree that the users define, each with descriptive text that the assistant uses as context. Child
-scopes inherit their ancestors' context. No code may branch on a scope's name or kind: scopes differ only in
-their text, their enabled modules, their connections and their autonomy settings. Every item (mail, document,
-todo, transaction, memory, and so on) belongs to exactly one scope. Aggregated views say which scopes they
-include. Every action is attributed to the user who performed it, or to the assistant acting on a user's
+## P11 Areas are data
+Areas (scopes in the code) are a flat list that the users define, each with descriptive text that the assistant
+uses as context. An instance always has at least one area, and one of them is the default. No code may branch on
+an area's name or kind: areas differ only in their text, their enabled modules, their connections and their
+autonomy settings. Every item (mail, document, todo, transaction, memory, and so on) belongs to exactly one area.
+Aggregated views say which areas they include. Every action is attributed to the user who performed it, or to the assistant acting on a user's
 instance, and to the instance it ran on. There is no authorization model yet: every user can see and do
 everything.
 
@@ -134,7 +135,7 @@ live data does. There is no separate 7-year point-in-time history.
   (Ollama, LM Studio), mail bridges. Connections that depend on a host service are tied to that machine.
 - The one host-side helper is the `autodo` launcher: a POSIX shell script and its PowerShell twin for Windows.
   It only drives the container runtime to install, start, stop, upgrade, roll back and remove the app. It keeps its own settings file and
-  nothing else on the host, and never reads or changes the state of an instance it did not create.
+  nothing else on the host, apart from mounting the one folder a user names for the readable copy of the papers, and never reads or changes the state of an instance it did not create.
 - Every setting and administrative action is available in the web UI. Installing, upgrading and removing the
   app, starting the container, and reading the one-time setup token from its log are the only steps outside
   it. They need either the launcher or the runtime's own commands. The CLI is a development and recovery tool.

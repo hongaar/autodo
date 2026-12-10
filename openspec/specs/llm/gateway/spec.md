@@ -9,11 +9,11 @@ that leaves the machine (constitution P5, ADR 0008).
 ## Requirements
 
 ### Requirement: LLM-001 Workloads are declared
-Every model call SHALL name a declared workload. A declaration SHALL give a name, a description, an input JSON schema, an output JSON schema with a `confidence` between 0 and 1, a redaction profile (RED-004), whether tool calls are needed, a typical context size, a minimum quality and a default policy. A call to an undeclared workload, or with input that fails the input schema, SHALL be refused before any model is called. The workloads page SHALL list every workload.
+Every model call SHALL name a declared workload. A declaration SHALL give a name, a description, an input JSON schema, an output JSON schema with a `confidence` between 0 and 1, a redaction profile (RED-004), whether tool calls are needed, a typical context size, a minimum quality and a default policy. A call to an undeclared workload, or with input that fails the input schema, SHALL be refused before any model is called.
 
 #### Scenario: LLM-001.a Declared workloads are listed
-- **WHEN** a user opens the workloads page
-- **THEN** it SHALL list `redact.entities` with its description, profile, context size, minimum quality and current policy
+- **WHEN** the workloads are listed
+- **THEN** `redact.entities` SHALL be there with its description, profile, context size, minimum quality and current policy
 
 #### Scenario: LLM-001.b Undeclared workloads are refused
 - **WHEN** a module calls the gateway with the workload `unknown.workload`
@@ -28,8 +28,8 @@ Each workload SHALL have a policy: a mode (`local_only`, `local_first` or `cloud
 
 #### Scenario: LLM-002.a Defaults come from the declaration
 - **GIVEN** the locked workload `redact.entities`, declared `local_only`
-- **WHEN** a user saves the defaults with `cloud_only`
-- **THEN** the workloads page SHALL still show `redact.entities` as `local_only` without a form, and only a `local` model SHALL receive its calls
+- **WHEN** a user sets `ai.mode` to `cloud_only`
+- **THEN** `redact.entities` SHALL still be `local_only`, and only a `local` model SHALL receive its calls
 
 #### Scenario: LLM-002.b A user changes the policy
 - **GIVEN** defaults with cloud start class `cloud_large`
@@ -37,8 +37,8 @@ Each workload SHALL have a policy: a mode (`local_only`, `local_first` or `cloud
 - **THEN** the next call SHALL go to a `cloud_large` model, and the audit log SHALL record the old and new mode
 
 #### Scenario: LLM-002.c Invalid policies are refused
-- **WHEN** a user submits the mode `everywhere` for a workload, or defaults with a threshold of `1.5` or a negative budget
-- **THEN** the page SHALL name the problem and nothing SHALL change
+- **WHEN** a user sets the mode `everywhere` for a workload, `ai.threshold` to `1.5` or a negative `ai.monthly_limit`
+- **THEN** it SHALL be refused and nothing SHALL change
 
 ### Requirement: LLM-003 Candidates
 The router SHALL consider only models of the classes the mode allows (`local_only`: `local`; `cloud_only`: `cloud_small` and `cloud_large`; `local_first`: all three) that this instance may use (CON-004). It SHALL try classes in the order `local`, `cloud_small`, `cloud_large`, starting at `local`, or at the cloud start class under `cloud_only`. Within a class, models with an eval result (MSC-002) SHALL come first, by accuracy then median latency; the others follow by name.
@@ -89,7 +89,7 @@ When a candidate cannot be reached (connection refused, timeout, a `5xx` or `429
 - **THEN** the second model SHALL answer, and the call SHALL record the first as `unreachable`
 
 ### Requirement: LLM-006 Work waits when nothing allowed is reachable
-When the policy, the bindings, reachability, the budget (LLM-008) or `without_local_redaction` (LLM-007) leave no model to try, the call SHALL return `waiting` with its reason (`no model reachable`, `no local redaction` or `budget reached`), and nothing SHALL be sent to any provider for it. The caller decides when to try again. The workloads page SHALL show, per workload, how many calls waited in the last 7 days and the most recent reason.
+When the policy, the bindings, reachability, the budget (LLM-008) or `without_local_redaction` (LLM-007) leave no model to try, the call SHALL return `waiting` with its reason (`no model reachable`, `no local redaction` or `budget reached`), and nothing SHALL be sent to any provider for it. The caller decides when to try again. Per workload, how many calls waited in the last 7 days and the most recent reason SHALL be kept.
 
 #### Scenario: LLM-006.a Nothing reachable
 - **GIVEN** a `local_first` workload and no reachable model
@@ -98,11 +98,11 @@ When the policy, the bindings, reachability, the budget (LLM-008) or `without_lo
 
 #### Scenario: LLM-006.b Waiting is visible
 - **GIVEN** three calls of a workload that waited today for `no local redaction`
-- **WHEN** a user opens the workloads page
-- **THEN** that workload SHALL show `3 waiting in the last 7 days` and the reason `no local redaction`
+- **WHEN** the waiting of that workload is read
+- **THEN** it SHALL be `3 waiting in the last 7 days` with the reason `no local redaction`
 
 ### Requirement: LLM-007 Without local redaction: send or wait
-When a call with the entities profile would go to a cloud model and no entity redaction ran (RED-003), the `without_local_redaction` setting of the defaults SHALL decide. With `send`, the call SHALL go out with the pattern rules only (RED-001) and its egress log entry SHALL say `entities not redacted`. With `wait`, the call SHALL wait with the reason `no local redaction`, explaining what failed and what to do. The defaults SHALL offer it only while *Hide names first* (RED-004) is on.
+When a call with the entities profile would go to a cloud model and no entity redaction ran (RED-003), the setting `ai.without_local_masking` (`without_local_redaction`) SHALL decide. With `send`, the call SHALL go out with the pattern rules only (RED-001) and its egress log entry SHALL say `entities not redacted`. With `wait`, the call SHALL wait with the reason `no local redaction`, explaining what failed and what to do. It SHALL apply only while `ai.hide_names` (RED-004) is on.
 
 #### Scenario: LLM-007.a `send` goes out with the pattern rules only
 - **GIVEN** defaults with *Hide names first* on and `without_local_redaction: send`, no reachable local model and a reachable cloud model
@@ -115,16 +115,16 @@ When a call with the entities profile would go to a cloud model and no entity re
 - **THEN** the cloud model SHALL receive nothing and the call SHALL wait with the reason `no local redaction`
 
 #### Scenario: LLM-007.c The setting is visible
-- **WHEN** a user opens the defaults on the workloads page, then chooses *Don't hide names*
-- **THEN** the defaults SHALL first show `without_local_redaction`, then hide it, and no workload SHALL offer it
+- **WHEN** a user sets `ai.hide_names` off
+- **THEN** `ai.without_local_masking` SHALL no longer decide any call
 
 #### Scenario: LLM-007.d The waiting reason explains itself
 - **GIVEN** `without_local_redaction: wait`, a cloud model, and a local model `laptop` whose entity answer stops at the output limit
-- **WHEN** a user sends a chat message that goes to the cloud model
-- **THEN** the chat SHALL say that names couldn't be hidden on this computer, naming `laptop` and `cut off at the output limit`, that nothing was sent to the cloud, and that the user can check the local AI or choose *Send anyway*
+- **WHEN** a workload is called that would go to the cloud model
+- **THEN** the call SHALL wait with the reason `no local redaction`, naming `laptop` and `cut off at the output limit`, and nothing SHALL be sent to the cloud
 
 ### Requirement: LLM-008 Costs and monthly budgets
-A call to a priced model SHALL record its cost: tokens times their price per million, summed and rounded up to a whole micro-unit, in integers only. Prices and budgets SHALL share one currency, set on the workloads page (default `USD`). The defaults MAY hold one monthly budget for all workloads together. Once their cost this calendar month (UTC) reaches it, cloud models SHALL NOT be candidates. The page SHALL show this month's cost per workload and in total.
+A call to a priced model SHALL record its cost: tokens times their price per million, summed and rounded up to a whole micro-unit, in integers only. Prices and budgets SHALL share one currency, the setting `ai.currency` (default `USD`). The setting `ai.monthly_limit` MAY hold one monthly budget for all workloads together. Once their cost this calendar month (UTC) reaches it, cloud models SHALL NOT be candidates. Privacy (CFG-012) SHALL show this month's cost against the budget.
 
 #### Scenario: LLM-008.a Cost arithmetic
 - **GIVEN** a model priced at `0.15` per million input tokens and `0.60` per million output tokens
@@ -137,20 +137,25 @@ A call to a priced model SHALL record its cost: tokens times their price per mil
 - **THEN** the cloud model SHALL receive nothing and the result SHALL be the local answer marked `low confidence`; under `cloud_only` the call SHALL wait with the reason `budget reached`
 
 ### Requirement: LLM-009 Egress log
-Every request sent to a model that is not `local` SHALL be logged, whatever its outcome, with: time, actor, instance, connection and host, model id, workload, names of the input fields sent, SHA-256 of the request body sent, tokens, cost, duration, outcome, and whether entities were redacted. No input or output text SHALL be stored. An egress log page SHALL list the entries newest first, with filters by workload and by connection.
+Every request sent to a model that is not `local` SHALL be logged, whatever its outcome, with: time, actor, instance, connection and host, model id, workload, names of the input fields sent, SHA-256 of the request body sent, tokens, cost, duration, outcome, whether entities were redacted, and how many values were replaced by placeholders before sending. No input or output text SHALL be stored. Privacy (CFG-012) SHALL list the latest entries, newest first.
 
 #### Scenario: LLM-009.a A cloud call is logged
 - **WHEN** a workload sends the input fields `subject` and `body` to `cloud-small` and gets an answer
-- **THEN** the egress log SHALL show one entry naming `cloud-small`, its host, the model id, the workload, the fields `subject, body`, the SHA-256 of the body sent, the tokens, the cost, the duration and `ok`
+- **THEN** the egress log SHALL hold one entry naming `cloud-small`, its host, the model id, the workload, the fields `subject, body`, the SHA-256 of the body sent, the tokens, the cost, the duration and `ok`
 
 #### Scenario: LLM-009.b No payloads are kept
 - **GIVEN** a cloud call whose input held the text `synthetic-marker-7f3a`
-- **WHEN** the database and the egress log page are searched for `synthetic-marker-7f3a`
+- **WHEN** the database and every answer of Privacy are searched for `synthetic-marker-7f3a`
 - **THEN** it SHALL NOT be found
 
 #### Scenario: LLM-009.c Local calls are not egress
 - **WHEN** a workload is answered by a `local` model only
 - **THEN** the egress log SHALL have no entry for it, while its measurements SHALL still be recorded (MSC-001)
+
+#### Scenario: LLM-009.d The count of masked values
+- **GIVEN** an input holding two different IBANs
+- **WHEN** a workload sends it to a cloud model
+- **THEN** the egress log entry SHALL record 2 masked values, and neither IBAN
 
 ### Requirement: LLM-010 Provider adapters
 The `openai_compatible` and `anthropic` provider kinds SHALL ask the model for output matching the workload's output schema, and SHALL report the answer, the tokens, the duration and whether the answer hit the output limit. A successful HTTP answer without model output SHALL be a provider error. Both, and the LLM-011 doubles, SHALL pass one contract suite that also checks an unreachable server, a refused host (CON-002), a non-JSON answer and an answer without output.
@@ -186,12 +191,12 @@ A scripted `fake` provider and a `record_replay` provider SHALL exist for develo
 - **THEN** the connection SHALL be refused and the test SHALL fail with a message naming the address
 
 ### Requirement: LLM-012 Escalation pauses while the local model agrees with the user
-Each `local_first` workload SHALL have a graduation setting: on (default) or off, a window N (default `50`) and a rate X (default `0.90`). While on and at least a share X of the last N outcomes (MSC-006) on its local answers are `agree`, a schema-valid local answer SHALL be accepted whatever its confidence; invalid output SHALL still escalate. The workloads page SHALL show the pause and share, and each start and end SHALL be audited with actor `assistant`.
+Each `local_first` workload SHALL have a graduation setting: on (default) or off, a window N (default `50`) and a rate X (default `0.90`). While on and at least a share X of the last N outcomes (MSC-006) on its local answers are `agree`, a schema-valid local answer SHALL be accepted whatever its confidence; invalid output SHALL still escalate. Each start and end SHALL be audited with actor `assistant`.
 
 #### Scenario: LLM-012.a Escalation pauses
 - **GIVEN** a `local_first` workload with threshold `0.8`, N `50` and X `0.90`, and 46 `agree` among the last 50 outcomes on local answers
 - **WHEN** the local model answers validly with confidence `0.55`
-- **THEN** that answer SHALL be accepted without escalation, and the workloads page SHALL show escalation paused at `92%`
+- **THEN** that answer SHALL be accepted without escalation, with escalation paused at a share of `92%`
 
 #### Scenario: LLM-012.b The pause ends when agreement drops
 - **GIVEN** the paused workload from LLM-012.a
@@ -253,26 +258,34 @@ For every answer that is not valid, the router SHALL keep a reason: `empty`, `cu
 - **THEN** the answer SHALL be accepted with confidence `0.95`; with confidence `150` the call SHALL fail with `wrong shape at confidence`
 
 ### Requirement: LLM-016 Defaults
-The workloads page SHALL offer defaults for every policy field and *Hide names first* (RED-004). Until a user saves them, they SHALL be: `local_first`, threshold `0.70`, *Hide names first* on, `wait`, judge rate `0.05`, thinking off (LLM-017) and no budget. Every workload but a locked or embedding one (LLM-018) SHALL use the defaults, except for a mode a user set on it (LLM-002). Changes SHALL be validated and audited.
+The defaults of every policy field and *Hide names first* (RED-004) SHALL be the `ai.*` settings of the store
+(SET-011). They SHALL start as `local_first`, threshold `0.70`, *Hide names first* on,
+`wait`, judge rate `0.05`, thinking off (LLM-017) and no budget. Every workload but a locked or embedding one
+(LLM-018) SHALL use the defaults, except for a mode a user set on it (LLM-002). Changes SHALL be validated and
+audited.
 
 #### Scenario: LLM-016.a The defaults apply to every task
-- **GIVEN** a workload `example.a` without its own mode, `example.b` set to `local_only`, and reachable local and `cloud_small` models
-- **WHEN** a user saves the defaults with `cloud_only` and cloud start class `cloud_small`
-- **THEN** the next call of `example.a` SHALL go to the `cloud_small` model, `example.b` SHALL still reach only the local model, and the page SHALL show `example.a` with *Use defaults*
+- **GIVEN** a workload `example.a` without its own mode, `example.b` set to `local_only`, and reachable local and
+  `cloud_small` models
+- **WHEN** a user sets `ai.mode` to `cloud_only` with cloud start class `cloud_small`
+- **THEN** the next call of `example.a` SHALL go to the `cloud_small` model, and `example.b` SHALL still reach
+  only the local model
 
 #### Scenario: LLM-016.b A task goes back to the defaults
 - **GIVEN** the settings of LLM-016.a
-- **WHEN** a user sets the mode of `example.b` to *Use defaults*
-- **THEN** the next call of `example.b` SHALL go to the `cloud_small` model, and the audit log SHALL record the change
+- **WHEN** a user sets the mode of `example.b` back to the defaults
+- **THEN** the next call of `example.b` SHALL go to the `cloud_small` model, and the audit log SHALL record the
+  change
 
 #### Scenario: LLM-016.c Recommended defaults before the first save
-- **GIVEN** a workload declared `local_only` with threshold `0.9`, and no saved defaults
-- **WHEN** a user opens the workloads page and the workload is called
-- **THEN** the defaults SHALL show `local_first` and `0.70`, and the call SHALL be routed `local_first` with threshold `0.70`
+- **GIVEN** a workload declared `local_only` with threshold `0.9`, and no AI setting changed
+- **WHEN** the workload is called
+- **THEN** `ai.mode` SHALL read `local_first` and `ai.threshold` `0.70`, and the call SHALL be routed
+  `local_first` with threshold `0.70`
 
 #### Scenario: LLM-016.d Invalid defaults are refused
-- **WHEN** a user submits defaults without a mode, or with `without_local_redaction: later`
-- **THEN** the page SHALL name the problem next to the field and the defaults SHALL NOT change
+- **WHEN** a user sets `ai.mode` to nothing, or `ai.without_local_masking` to `later`
+- **THEN** it SHALL be refused and the defaults SHALL NOT change
 
 ### Requirement: LLM-017 Thinking
 The defaults SHALL say whether models may think before they answer: `off` or `on`. The setting SHALL reach the model as its provider understands it: `off` as `reasoning_effort: "none"` for `openai_compatible` and `thinking: {type: "disabled"}` for `anthropic`; `on` by leaving the parameter out, with an output limit of 4096 tokens and a local timeout of 300 s. A server that answers HTTP 400 to the parameter SHALL be asked once more without it.
@@ -298,8 +311,8 @@ The defaults SHALL say whether models may think before they answer: `off` or `on
 - **THEN** neither request SHALL carry a thinking parameter, and both SHALL allow 4096 output tokens
 
 #### Scenario: LLM-017.e The setting in the defaults
-- **WHEN** a user turns thinking on in the defaults on the workloads page
-- **THEN** the defaults SHALL show it on, the next call of a workload SHALL be sent with thinking on, and the audit log SHALL record the change
+- **WHEN** a user sets `ai.thinking` on
+- **THEN** the next call of a workload SHALL be sent with thinking on, and the audit log SHALL record the change
 
 ### Requirement: LLM-018 Embedding workloads
 A workload MAY be declared as an embedding workload, whose input is a list of at most 64 texts and whose result is one vector per text, all from one model. Its candidates SHALL be the embedding connections (CON-015) its mode allows, in the order of LLM-003, with failover (LLM-005) and waiting (LLM-006), but without confidence, escalation, judging or eval runs. Its mode SHALL be its declared one until a user sets one. `index.embed` SHALL be declared `local_only`.
@@ -307,7 +320,7 @@ A workload MAY be declared as an embedding workload, whose input is a list of at
 #### Scenario: LLM-018.a Embeddings stay local by default
 - **GIVEN** saved defaults with `cloud_only`, a reachable cloud embedding model and no local embedding model
 - **WHEN** `index.embed` is called
-- **THEN** the cloud model SHALL receive nothing, the call SHALL wait with the reason `no model reachable`, and the workloads page SHALL show `index.embed` as `local_only`
+- **THEN** the cloud model SHALL receive nothing, the call SHALL wait with the reason `no model reachable`, and `index.embed` SHALL be `local_only`
 
 #### Scenario: LLM-018.b Only embedding models embed
 - **GIVEN** reachable local models `local-chat` and `local-embed`, the latter an embedding connection
@@ -320,7 +333,7 @@ A workload MAY be declared as an embedding workload, whose input is a list of at
 - **THEN** the second model SHALL return three vectors of one length, and the call SHALL record the first as `unreachable`
 
 ### Requirement: LLM-019 Embedding calls are private like any other
-An embedding call to a model that is not `local` SHALL have its texts redacted as any workload's input is (RED-001 to RED-006), SHALL be logged in the egress log (LLM-009) with the input field `texts`, and SHALL count its input tokens towards costs and budgets (LLM-008). The `openai_compatible` kind SHALL send embedding calls to the `/embeddings` path of the base URL and report the vectors, tokens and duration; an answer with more or fewer vectors than texts SHALL be a provider error.
+An embedding call to a model that is not `local` SHALL have its texts redacted as any workload's input is (RED-001 to RED-008), SHALL be logged in the egress log (LLM-009) with the input field `texts`, and SHALL count its input tokens towards costs and budgets (LLM-008). The `openai_compatible` kind SHALL send embedding calls to the `/embeddings` path of the base URL and report the vectors, tokens and duration; an answer with more or fewer vectors than texts SHALL be a provider error.
 
 #### Scenario: LLM-019.a A cloud embedding call
 - **GIVEN** `index.embed` set to `cloud_only` and a cloud embedding model on a local test server speaking the OpenAI embeddings API, priced at `0.02` per million input tokens

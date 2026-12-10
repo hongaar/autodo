@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from typing import cast
 
 import pytest
 
 from autodo.ports.storage import (
     InvalidInboxPath,
     InvalidName,
+    InvalidPapersPath,
     ObjectMissing,
     StorageBackend,
     inbox_of,
+    papers_of,
 )
 
 UNSAFE_NAMES = ("../x", "/abs", "a//b", "a/./b", "UPPER", "", "a/..", "a b")
@@ -120,6 +123,37 @@ def check_inbox(
 
 INBOX_METHODS = {"inbox_location", "inbox_list", "inbox_get", "inbox_move"}
 """The whole ``inbox`` ability: nothing writes new content or deletes there (STO-016)."""
+
+
+UNSAFE_PAPERS_PATHS = ("../vault.json", "/etc/passwd", "", "a//b", "a/./b", "a\\b", "C:/x")
+
+
+def check_papers(backend: object, provider_calls: Callable[[], int]) -> None:
+    """A driver with the ``papers`` ability writes a nested plain file, replaces it, removes it,
+    and refuses paths outside its papers folder before contacting the provider (STO-017.a)."""
+    papers = papers_of(backend)
+    assert papers is not None
+    path = "Household/Bills/Energy/Example bill.pdf"
+    assert papers.papers_fingerprint(path) is None
+    first = papers.papers_put(path, b"%PDF-1.4 synthetic one")
+    assert first and papers.papers_fingerprint(path) == first
+    second = papers.papers_put(path, b"%PDF-1.4 synthetic, a longer second")
+    assert second != first and papers.papers_fingerprint(path) == second
+    papers.papers_remove(path)
+    assert papers.papers_fingerprint(path) is None
+    papers.papers_remove(path)  # gone already: nothing to do
+    before = provider_calls()
+    for bad in UNSAFE_PAPERS_PATHS:
+        with pytest.raises(InvalidPapersPath):
+            papers.papers_put(bad, b"x")
+        with pytest.raises(InvalidPapersPath):
+            papers.papers_remove(bad)
+        with pytest.raises(InvalidPapersPath):
+            papers.papers_fingerprint(bad)
+    assert provider_calls() == before
+    if isinstance(listing := getattr(backend, "list", None), Callable):
+        names = cast("list[str]", listing())
+        assert not [n for n in names if "papers" in n]
 
 
 def run_contract(backend: StorageBackend) -> None:

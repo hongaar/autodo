@@ -24,6 +24,8 @@ class EntryKind(StrEnum):
     """Not an item: its entry is keyed by the negated episode id (design D1 of
     search-mail-episodes-conversations)."""
     CONVERSATION = "conversation"
+    TRANSACTION = "transaction"
+    """A payment on a bank account: its counterparty, description, amount and date (SRH-013)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,7 +44,7 @@ class SearchEntry:
     """Amount and date tokens (``a12345``, ``d20270120``) so typed amounts and dates match."""
     on_date: date | None
     subject_id: int | None
-    """The subject a fact or deadline is about, or the subject itself (SRH-004)."""
+    """The subject a fact or deadline is about, or the subject itself (SRH-018)."""
     sensitive: bool
     embed_text: str
     """The text its vector is made from: title, fields, the start of its text (SRH-009)."""
@@ -66,14 +68,14 @@ class EntryRow:
 
 @dataclass(frozen=True, slots=True)
 class Filters:
-    """The facets a search is narrowed by (SRH-004); ``None`` is not narrowed."""
+    """The facets a search is narrowed by (SRH-018); ``None`` is not narrowed."""
 
     kind: EntryKind | None = None
     scope_ids: frozenset[int] | None = None
     """The scope and the scopes inside it."""
     subject_id: int | None = None
     include_sensitive: bool = True
-    """``False`` for the read tool (SRH-007)."""
+    """``False`` for the read tool (SRH-019)."""
     user: str | None = None
     """The user searching: only their conversations are kept, none without a user (SRH-010)."""
     exclude: frozenset[int] = frozenset()

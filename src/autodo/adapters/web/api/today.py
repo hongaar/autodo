@@ -1,0 +1,193 @@
+"""Today's endpoints (BRF-006): one read, and one call per press that answers with Today as it
+is now. The rules are in the Today service; this module only maps them to the contract."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from autodo.adapters.web.api import _deps
+from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api.contracts._common import Fact
+from autodo.adapters.web.api.contracts.today import (
+    AnswerChoice,
+    Card,
+    CardDetail,
+    Later,
+    Pressed,
+    Today,
+)
+from autodo.adapters.web.app import Web
+from autodo.core.assistant.today import Card as Found
+from autodo.instance import Instance
+from autodo.scopes import ActionRefused
+from autodo.today import CardGone, Health, PressRefused, Report
+from autodo.todos import ActionRefused as TodoRefused
+
+router = APIRouter()
+REFUSED = (CardGone, PressRefused, ActionRefused, TodoRefused)
+Inst = Annotated[Instance, Depends(_deps.instance)]
+WebApp = Annotated[Web, Depends(_deps.web)]
+
+
+def _health(web: Web) -> Health:
+    return web.health_report
+
+
+def _card(c: Found) -> Card:
+    return Card.model_validate(
+        {
+            "id": c.id,
+            "area": c.area,
+            "kind": c.kind,
+            "problem": c.problem,
+            "title": c.title,
+            "why": c.why,
+            "due": c.due,
+            "since": c.since,
+            "light": c.light,
+            "open_label": c.open_words,
+            "done_label": c.done_words,
+            "answers": [{"id": a.id, "label": a.label} for a in c.answers],
+            "stamp": c.stamp,
+            "can_later": c.can_later,
+            "can_drop": c.can_drop,
+            "goes_to": None if c.goes_to is None else {"place": c.goes_to[0], "id": c.goes_to[1]},
+            "fix": c.fix,
+        }
+    )
+
+
+def _today(report: Report) -> Today:
+    return Today.model_validate(
+        {
+            "today": report.today,
+            "weather": report.weather,
+            "without_fog": report.without_fog,
+            "cards": [_card(c) for c in report.cards],
+            "outlook": [
+                {
+                    "day": c.day,
+                    "kind": c.kind,
+                    "title": c.title,
+                    "what": c.what,
+                    "area": c.area,
+                    "vat": None
+                    if c.vat_minor is None
+                    else {"minor": c.vat_minor, "currency": "EUR"},
+                }
+                for c in report.outlook
+            ],
+            "outlook_more": report.outlook_more,
+            "put_away": {
+                "mail": report.put_away.mail,
+                "papers": report.put_away.papers,
+                "money": report.put_away.money,
+                "noise": report.put_away.noise,
+            },
+        }
+    )
+
+
+def _pressed(instance: Instance, web: Web, areas: _deps.Areas, done: bool = True) -> Pressed:
+    return Pressed(today=_today(instance.today.report(areas, _health(web))), done=done)
+
+
+def _refused(exc: Exception) -> ApiError:
+    if isinstance(exc, CardGone):
+        return ApiError(409, "conflict")
+    return ApiError(422, "invalid", {"card": "refused"})
+
+
+@router.get("/today", response_model=Today)
+def today(_user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter) -> Today:
+    return _today(instance.today.report(areas, _health(web)))
+
+
+@router.get("/today/cards/{card}", response_model=CardDetail)
+def card(card: str, _user: _deps.User, instance: Inst, web: WebApp) -> CardDetail:
+    try:
+        found = instance.today.card(card, _health(web))
+    except CardGone:
+        raise ApiError(404, "not_found") from None
+    opened = instance.today.opened(found)
+    return CardDetail.model_validate(
+        {
+            "card": _card(found),
+            "body": opened.body,
+            "facts": [Fact.of(k, v) for k, v in opened.facts],
+            "steps": list(opened.steps),
+            "go": None if opened.link is None else {"url": opened.link, "label": opened.link_label},
+            "copy_values": [{"key": k, "value": v} for k, v in opened.copy],
+            "draft": None
+            if opened.draft is None
+            else {"to": opened.draft_to, "subject": opened.draft_subject, "body": opened.draft},
+            "sources": [{"place": p, "id": str(i), "title": t} for p, i, t in opened.sources],
+        }
+    )
+
+
+@router.post("/today/cards/{card}/done", response_model=Pressed)
+def done(
+    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter
+) -> Pressed:
+    try:
+        worked = instance.today.done(user, card, _health(web))
+    except REFUSED as exc:
+        raise _refused(exc) from None
+    return _pressed(instance, web, areas, worked)
+
+
+@router.post("/today/cards/{card}/answer", response_model=Pressed)
+def answer(
+    card: str,
+    choice: AnswerChoice,
+    user: _deps.User,
+    instance: Inst,
+    web: WebApp,
+    areas: _deps.AreaFilter,
+) -> Pressed:
+    try:
+        instance.today.answer(user, card, choice.answer)
+    except REFUSED as exc:
+        raise _refused(exc) from None
+    return _pressed(instance, web, areas)
+
+
+@router.post("/today/cards/{card}/later", response_model=Pressed)
+def later(
+    card: str,
+    choice: Later,
+    user: _deps.User,
+    instance: Inst,
+    web: WebApp,
+    areas: _deps.AreaFilter,
+) -> Pressed:
+    try:
+        instance.today.later(user, card, choice.until)
+    except REFUSED as exc:
+        raise _refused(exc) from None
+    return _pressed(instance, web, areas)
+
+
+@router.post("/today/cards/{card}/not-for-me", response_model=Pressed)
+def not_for_me(
+    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter
+) -> Pressed:
+    try:
+        instance.today.not_for_me(user, card)
+    except REFUSED as exc:
+        raise _refused(exc) from None
+    return _pressed(instance, web, areas)
+
+
+@router.post("/today/cards/{card}/undo", response_model=Pressed)
+def undo(
+    card: str, user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter
+) -> Pressed:
+    try:
+        instance.today.undo(user, card)
+    except REFUSED as exc:
+        raise _refused(exc) from None
+    return _pressed(instance, web, areas)

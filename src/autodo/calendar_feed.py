@@ -1,7 +1,7 @@
-"""Each user's calendar feed and the calendar download (tasks/calendar-export; design D5, D6).
+"""Each user's calendar feed (tasks/calendar-export; design D5, D6).
 
 A feed is authorised by its URL: a random token, shown once, of which only a SHA-256 hash is
-stored (CAL-001). The feed and the download hold open todos with a due date and deadlines that
+stored (CAL-001). The feed holds open todos with a due date and deadlines that
 have no open todo and are not sensitive, as all-day events, and nothing else (CAL-003).
 """
 
@@ -17,7 +17,6 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from autodo.adapters.calendar.ics_feed import IcsFeed
-from autodo.core.scopes import tree
 from autodo.ports.calendar import CalendarEntry, CalendarSink
 from autodo.ports.todos import TodoState
 
@@ -123,27 +122,8 @@ class CalendarService:
             )
         return self.render(ids, base)
 
-    def download(self, user: str, scope_ids: list[int] | None, base: str) -> bytes:
-        at = self.instance.attribution(f"user:{user}")
-        with self._session() as session:
-            session.add_event(at, "calendar", f"{user} downloaded the calendar", user)
-        return self.render(scope_ids, base, descendants=False)
-
-    def _scope_ids(self, chosen: list[int] | None, descendants: bool) -> set[int] | None:
-        if not chosen:
-            return None
-        if not descendants:
-            return set(chosen)
-        parent_of = tree.parents(self.instance.scopes.scopes())
-        found: set[int] = set()
-        for scope_id in chosen:
-            found.update(tree.descendants(scope_id, parent_of))
-        return found
-
-    def entries(
-        self, chosen: list[int] | None, base: str, descendants: bool = True
-    ) -> list[CalendarEntry]:
-        ids = self._scope_ids(chosen, descendants)
+    def entries(self, chosen: list[int] | None, base: str) -> list[CalendarEntry]:
+        ids = set(chosen) if chosen else None
         names = {s.id: s.name for s in self.instance.scopes.scopes()}
         uid = self.instance.instance_id
         found: list[CalendarEntry] = []
@@ -156,7 +136,7 @@ class CalendarService:
                     todo.due,
                     todo.title,
                     names.get(todo.scope_id, "?"),
-                    f"{base}/todos/{todo.item_id}",
+                    f"{base}/card/todo:{todo.item_id}",
                     todo.lead_days,
                 )
             )
@@ -170,13 +150,11 @@ class CalendarService:
                     d.due,
                     d.title,
                     names.get(d.scope_id, "?"),
-                    f"{base}/deadlines#deadline-{d.fact_id}",
+                    f"{base}/",
                     d.lead_days,
                 )
             )
         return sorted(found, key=lambda e: (e.day, e.summary, e.uid))
 
-    def render(self, chosen: list[int] | None, base: str, descendants: bool = True) -> bytes:
-        return self.sink.render(
-            self.entries(chosen, base, descendants), NAME, self.instance.clock()
-        )
+    def render(self, chosen: list[int] | None, base: str) -> bytes:
+        return self.sink.render(self.entries(chosen, base), NAME, self.instance.clock())

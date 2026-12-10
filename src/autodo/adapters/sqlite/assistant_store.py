@@ -81,6 +81,8 @@ def _action(row: Row[Any]) -> Action:
         undone_by=m["undone_by"],
         undone_at=_opt_dt(m["undone_at"]),
         note=m["note"],
+        job_run_id=m["job_run_id"],
+        restores=m["restores"],
     )
 
 
@@ -128,6 +130,8 @@ def _question(row: Row[Any]) -> Question:
         str(m["state"]),
         m["conversation_id"],
         _dt(m["at"]),
+        tuple(json.loads(m["answers"])) if m["answers"] else (),
+        m["answer"],
     )
 
 
@@ -179,6 +183,8 @@ class AssistantStoreMixin:
                 context_items=_json(list(new.context_items)),
                 state=new.state.value,
                 created_at=_ts(by.at),
+                job_run_id=new.job_run_id,
+                restores=new.restores,
             )
         )
         return _new_id(result)
@@ -362,6 +368,23 @@ class AssistantStoreMixin:
     def confirm_link(self, link_id: int, matcher: str | None) -> None:
         self.c.execute(
             update(t.link).where(t.link.c.id == link_id).values(state="confirmed", matcher=matcher)
+        )
+
+    def proposed_links(self) -> list[Link]:
+        """Links waiting for a user's yes (LNK-003), oldest first."""
+        k = t.link.c
+        rows = self.c.execute(select(t.link).where(k.state == "proposed").order_by(k.id))
+        return [_link(r) for r in rows]
+
+    def set_link_state(self, link_id: int, state: str) -> None:
+        self.c.execute(update(t.link).where(t.link.c.id == link_id).values(state=state))
+
+    def set_possible_duplicate(self, item_id: int, duplicate_of: int | None) -> None:
+        """Clear or restore a subject's possible-duplicate mark (SBJ-005)."""
+        self.c.execute(
+            update(t.subject)
+            .where(t.subject.c.item_id == item_id)
+            .values(possible_duplicate_of=duplicate_of)
         )
 
     def move_link_end(self, link_id: int, from_item: int, to_item: int) -> None:
@@ -576,7 +599,14 @@ class AssistantStoreMixin:
             update(t.chat_message).where(t.chat_message.c.id == message_id).values(vote=vote)
         )
 
-    def add_question(self, scope_id: int, item_id: int | None, text: str, by: Attribution) -> int:
+    def add_question(
+        self,
+        scope_id: int,
+        item_id: int | None,
+        text: str,
+        by: Attribution,
+        answers: tuple[str, ...] = (),
+    ) -> int:
         result = self.c.execute(
             t.question.insert().values(
                 scope_id=scope_id,
@@ -586,6 +616,7 @@ class AssistantStoreMixin:
                 state="open",
                 at=_ts(by.at),
                 instance_id=by.instance_id,
+                answers=json.dumps(list(answers)) if answers else None,
             )
         )
         return _new_id(result)
@@ -601,11 +632,13 @@ class AssistantStoreMixin:
             query = query.where(q.c.state == state)
         return [_question(r) for r in self.c.execute(query)]
 
-    def close_question(self, question_id: int, state: str, conversation_id: int | None) -> None:
+    def close_question(
+        self, question_id: int, state: str, conversation_id: int | None, answer: str | None = None
+    ) -> None:
         self.c.execute(
             update(t.question)
             .where(t.question.c.id == question_id)
-            .values(state=state, conversation_id=conversation_id)
+            .values(state=state, conversation_id=conversation_id, answer=answer)
         )
 
     # ── the briefing ────────────────────────────────────────────────────────

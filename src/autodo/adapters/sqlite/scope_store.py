@@ -57,10 +57,11 @@ def _scope(row: Row[Any]) -> Scope:
     return Scope(
         int(m["id"]),
         str(m["name"]),
-        m["parent_id"],
         bool(m["own_modules"]),
         _dt(m["created_at"]),
         str(m["created_by"]),
+        None if m.get("stock") is None else str(m["stock"]),
+        bool(m["is_default"]),
     )
 
 
@@ -122,12 +123,11 @@ class ScopeStoreMixin:
     c: Connection
 
     # ── scopes ──────────────────────────────────────────────────────────────
-    def add_scope(self, name: str, parent_id: int | None, by: Attribution) -> int:
+    def add_scope(self, name: str, by: Attribution) -> int:
         result = self.c.execute(
             t.scope.insert().values(
                 name=name,
                 name_key=name_key(name),
-                parent_id=parent_id,
                 own_modules=0,
                 created_at=_ts(by.at),
                 created_by=by.actor,
@@ -143,6 +143,9 @@ class ScopeStoreMixin:
     def list_scopes(self) -> list[Scope]:
         return [_scope(r) for r in self.c.execute(select(t.scope).order_by(t.scope.c.name_key))]
 
+    def set_scope_stock(self, scope_id: int, stock: str | None) -> None:
+        self.c.execute(update(t.scope).where(t.scope.c.id == scope_id).values(stock=stock))
+
     def rename_scope(self, scope_id: int, name: str) -> None:
         self.c.execute(
             update(t.scope)
@@ -150,8 +153,10 @@ class ScopeStoreMixin:
             .values(name=name, name_key=name_key(name))
         )
 
-    def move_scope(self, scope_id: int, parent_id: int | None) -> None:
-        self.c.execute(update(t.scope).where(t.scope.c.id == scope_id).values(parent_id=parent_id))
+    def set_default_scope(self, scope_id: int) -> None:
+        """Mark ``scope_id`` as the one default area (SCP-011)."""
+        self.c.execute(update(t.scope).where(t.scope.c.is_default == 1).values(is_default=0))
+        self.c.execute(update(t.scope).where(t.scope.c.id == scope_id).values(is_default=1))
 
     def count_items(self, scope_id: int) -> int:
         return int(
@@ -163,7 +168,7 @@ class ScopeStoreMixin:
         )
 
     def remove_scope(self, scope_id: int) -> None:
-        """Remove a scope without live items or children, with everything that hangs off it."""
+        """Remove a scope without live items, with everything that hangs off it."""
         gone = select(t.item.c.id).where(t.item.c.scope_id == scope_id)
         self.c.execute(delete(t.folder).where(t.folder.c.scope_id == scope_id))
         self.c.execute(delete(t.memory_fact).where(t.memory_fact.c.item_id.in_(gone)))

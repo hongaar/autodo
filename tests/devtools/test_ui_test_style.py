@@ -1,7 +1,7 @@
-"""UI tests find elements by meaning, not by look (tests/fixtures/html.py).
+"""UI tests find elements by meaning, not by look.
 
-A test that matches class names or raw markup breaks on every restyle; it must use the helpers
-in ``tests/fixtures/html.py`` (or Playwright locators by role, text or ``data-*``) instead.
+A test that matches class names or raw markup breaks on every restyle; it must use Playwright
+locators by role, text or ``data-*`` instead.
 """
 
 from __future__ import annotations
@@ -10,9 +10,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-UI_TESTS = [*(ROOT / "tests/integration/web").glob("*.py"), *(ROOT / "tests/e2e").glob("*.py")]
-# The design rules measure classes on purpose: "every .btn has one height" is the rule itself.
-ALLOWED = {"tests/e2e/test_design_rules.py"}
+UI_TESTS = [*(ROOT / "tests/e2e").rglob("*.py")]
+ALLOWED: set[str] = set()
 
 CLASS_IN_MARKUP = re.compile(r"""class=\\?["']""")
 CLASS_LOCATOR = re.compile(r"""locator\(\s*["'][^"']*(?:^|[\s>])?\.[a-z][\w-]*""")

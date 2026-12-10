@@ -25,6 +25,7 @@ from autodo.ports.jobs import JobStatus
 from tests.fixtures.cloud import FakeProton, drivers
 from tests.fixtures.fake_drive import FakeGoogle
 from tests.fixtures.instance import INSTANCE_NAME, PASSWORD, Claimed, claim, reopen
+from tests.fixtures.site import make_site
 
 MARKER = "synthetic-marker-7f3a"
 OBJECT = f"synthetic raw object {MARKER}".encode()
@@ -121,7 +122,7 @@ def test_another_vaults_folder_is_left_alone(
         other.instance.close()
 
 
-@pytest.mark.spec("STO-005.c")
+@pytest.mark.spec("STO-018.b")
 def test_disconnecting_keeps_the_cloud_copy(cloudy: Claimed, google: FakeGoogle) -> None:
     instance = cloudy.instance
     connect_google(instance)
@@ -133,6 +134,9 @@ def test_disconnecting_keeps_the_cloud_copy(cloudy: Claimed, google: FakeGoogle)
     assert files(google, instance) == before
     assert "sync" not in instance.job_intervals()
     assert any("disconnected Google Drive" in e for e in events(instance))
+    site = make_site(instance, cloudy.clock)
+    storage = site.logged_in().get("/api/office/connections").json()["storage"]
+    assert (storage["where"], storage["cloud"]) == ("this_computer", None)
 
 
 def test_one_driver_at_a_time(cloudy: Claimed) -> None:
@@ -173,7 +177,7 @@ def test_folder_layout(cloudy: Claimed, google: FakeGoogle) -> None:
 def test_everything_but_the_header_is_ciphertext(cloudy: Claimed, google: FakeGoogle) -> None:
     instance = cloudy.instance
     ObjectStore(instance.backend, instance.keys).put(OBJECT)
-    instance.scopes.add_scope("alex", f"Area {MARKER}", None)
+    instance.scopes.add_scope("alex", f"Area {MARKER}")
     connect_google(instance)
     instance.run_job("sync")
     for name, data in files(google, instance).items():
@@ -239,13 +243,13 @@ def test_an_interrupted_sync_leaves_the_previous_generation(
     instance = cloudy.instance
     connect_google(instance)
     instance.run_job("sync")
-    instance.scopes.add_scope("alex", "Household", None)
+    instance.scopes.add_scope("alex", "Garden")
     instance.run_job("sync")
     cloud = files(google, instance)
     gen2 = generations.newest(cloud, instance.instance_id)
     assert gen2 is not None and gen2.seq == 2
     assert generations.complete(cloud) == [gen2]  # generation 1 is gone
-    instance.scopes.add_scope("alex", "Example BV", None)
+    instance.scopes.add_scope("alex", "Example BV")
     google.fail_upload = lambda name: name.endswith(generations.MANIFEST_SUFFIX)
     failed = instance.run_job("sync")
     assert failed.status is JobStatus.FAILED
@@ -272,7 +276,7 @@ def test_objects_listed_by_no_kept_generation_are_removed(
     name = objects.object_name(instance.keys, sha)
     assert name in files(google, instance)
     instance.backend.delete(name)  # gone locally, e.g. replaced by a correction
-    instance.scopes.add_scope("alex", "Household", None)
+    instance.scopes.default_area()
     instance.run_job("sync")
     assert name not in files(google, instance)
 
@@ -347,3 +351,14 @@ def test_proton_sync_takes_its_session_from_the_vault(tmp_path: Path, google: Fa
             assert "PASSWORD_STORE_DIR" not in env and "GNUPGHOME" not in env
     finally:
         instance.close()
+
+
+@pytest.mark.spec("STO-003.a")
+def test_the_lease_is_always_held_without_cloud_storage(cloudy: Claimed) -> None:
+    from autodo.ports.lease import SINGLE_INSTANCE_TEXT
+
+    instance = cloudy.instance
+    assert not instance.cloud.connected()
+    assert instance.ready() and instance.holds_lease()
+    assert instance.lease.describe() == SINGLE_INSTANCE_TEXT
+    assert instance.run_job("deadlines").status.value == "succeeded"

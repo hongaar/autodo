@@ -26,6 +26,8 @@ NOISE, FYI, ACTION, DOCUMENT = "noise", "fyi", "action", "document"
 CATEGORIES: tuple[str, ...] = (NOISE, FYI, ACTION, DOCUMENT)
 REVIEW = "needs review"
 TEXT_LIMIT = 2000
+GIST_LIMIT = 160
+"""A gist is one sentence of at most this many characters (MTR-020)."""
 BATCH = 50
 """At most this many mails are triaged per connection per run (MTR-005)."""
 ACTION_LABEL, DOCUMENT_LABEL = "Action", "Document"
@@ -50,7 +52,9 @@ MAIL_TRIAGE = Workload(
         "A mail arrived. Choose one category: noise (newsletters, promotions, notifications "
         "nobody needs), fyi (worth knowing, nothing to do), action (someone must reply, pay, "
         "sign, decide or do something) or document (a record to keep: an invoice, contract, "
-        "statement, policy or receipt). Use the scope's context. Give a one-line reason."
+        "statement, policy or receipt). Use the scope's context. Give a one-line reason. Also "
+        "give a gist: one sentence of at most 160 characters that tells the reader what the "
+        "mail is about for them."
     ),
     input_schema=tunable_schema(
         {
@@ -86,7 +90,11 @@ MAIL_TRIAGE = Workload(
         }
     ),
     output_schema=confidence_schema(
-        {"category": {"type": "string", "enum": list(CATEGORIES)}, "reason": {"type": "string"}},
+        {
+            "category": {"type": "string", "enum": list(CATEGORIES)},
+            "reason": {"type": "string"},
+            "gist": {"type": "string"},
+        },
         ["category", "reason"],
     ),
     profile=Profile.IDENTIFIERS_AND_ENTITIES,
@@ -163,7 +171,10 @@ MAIL_EXTRACT_ACTIONS = Workload(
         "This mail may need someone to do something. List what must be done as zero to three "
         "todos. Each todo has a short title that starts with a verb, and a due date "
         "(YYYY-MM-DD) only when the mail gives or clearly implies one, else an empty string. "
-        "Use the mail's date to resolve dates like 'within two weeks'. Follow the guidance and "
+        "Use the mail's date to resolve dates like 'within two weeks'. A todo may also carry "
+        "details for the person: a why line that says when and where to do it, the steps, a "
+        "web link to go there, values to copy (an amount, an account, a reference), and the "
+        "words of its done button. Follow the guidance and "
         "the examples: they show what these people wanted from similar mail. Give a one-line "
         "reason; with no todos, say why none is needed."
     ),
@@ -176,7 +187,11 @@ MAIL_EXTRACT_ACTIONS = Workload(
                 "maxItems": MAX_TODOS,
                 "items": {
                     "type": "object",
-                    "properties": {"title": {"type": "string"}, "due": {"type": "string"}},
+                    "properties": {
+                        "title": {"type": "string"},
+                        "due": {"type": "string"},
+                        "details": {"type": "object"},
+                    },
                     "required": ["title", "due"],
                 },
             },
@@ -224,6 +239,12 @@ def summary(
         "attachments": [{"name": n, "type": m} for n, m in attachments],
         "text": text[:TEXT_LIMIT],
     }
+
+
+def gist(output: dict[str, Any]) -> str | None:
+    """The gist of a triage answer, or ``None`` when it gave none (MTR-020)."""
+    found = " ".join(str(output.get("gist") or "").split())
+    return found[:GIST_LIMIT] or None
 
 
 def item_text(mail: dict[str, Any]) -> str:

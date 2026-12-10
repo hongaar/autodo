@@ -1,0 +1,229 @@
+"""The Back office, the receipt and Settings, the whole app (back-office, do-it-tell-me-after,
+settings-store): reached from Your menu, plain, and every change shows where the others read it."""
+
+from __future__ import annotations
+
+import re
+from datetime import timedelta
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e.whole.conftest import PHONE, WIDE, World
+
+SECTIONS = [
+    "What I did",
+    "What I may do",
+    "What I know",
+    "Connections",
+    "Privacy",
+    "This computer",
+    "Settings",
+]
+
+
+def section(page: Page, name: str) -> None:
+    page.get_by_role("navigation", name="Sections").get_by_role("link", name=name).click()
+
+
+@pytest.mark.spec("CFG-007.a", "CFG-007.b")
+def test_the_back_office_from_your_menu(world: World) -> None:
+    for viewport in (PHONE, WIDE):
+        page = world.open("/", viewport)
+        page.get_by_role("button", name="Your menu").click()
+        page.get_by_role("menuitem", name="Back office").click()
+        menu = page.get_by_role("navigation", name="Sections")
+        expect(menu.get_by_role("link")).to_have_text([re.compile(f"^{name}") for name in SECTIONS])
+        expect(page.get_by_role("navigation", name="Places")).to_have_count(0)
+        if viewport == PHONE:
+            expect(menu).to_contain_text("I act when I am sure.")
+            expect(menu).to_contain_text("Nothing was put back.")
+
+
+@pytest.mark.spec("CFG-008.a", "CFG-008.b", "ACT-009.b", "ACT-011.a", "ACT-012.a", "ACT-013.a")
+def test_put_back_in_what_i_did_and_on_the_receipt(world: World) -> None:
+    page = world.open("/office/did")
+    page.get_by_role("radio", name="Papers").click()
+    lines = page.get_by_role("listitem").filter(has_text="· Papers ·")
+    expect(lines).to_have_count(1)
+    page.get_by_role("radio", name="After asking").click()
+    expect(lines).to_have_count(0)
+    page.get_by_role("radio", name="I did it on my own").click()
+    filed = lines.filter(has_text="De Regenboog, trip form")
+    filed.get_by_role("button", name="Why?").click()
+    expect(filed).to_contain_text("It is the form from the school")
+    filed.get_by_role("button", name="Put it back").click()
+    expect(filed.get_by_text("Put back")).to_be_visible()
+
+    page.goto(f"{world.url}/")
+    expect(page.locator("[data-put-away]")).not_to_contain_text("paper")
+    page.goto(f"{world.url}/receipt?place=papers")
+    line = page.get_by_role("article").filter(has_text="Filed De Regenboog, trip form.")
+    expect(line.get_by_text("Put back")).to_be_visible()
+    line.get_by_role("button", name="Undo").click()
+    expect(line.get_by_role("button", name="Put it back")).to_be_visible()
+    expect(page.get_by_role("radio", name="Papers 1")).to_be_visible()
+    line.get_by_role("button", name="Put it back").click()
+    expect(line.get_by_text("Put back")).to_be_visible()
+    expect(page.get_by_role("radio", name=re.compile(r"^Papers$|^Papers 0$"))).to_be_visible()
+
+
+@pytest.mark.spec("ACT-009.a", "ACT-011.c")
+def test_the_receipt_is_one_timeline(world: World) -> None:
+    page = world.open("/receipt")
+    expect(page.get_by_role("heading", name="Put away", level=1)).to_be_visible()
+    backup = page.get_by_role("article").filter(has_text="Made the nightly backup.")
+    expect(backup.get_by_text("Nothing to put back.")).to_be_visible()
+    expect(backup.get_by_role("button", name="Put it back")).to_have_count(0)
+    expect(
+        page.get_by_role("article").filter(has_text="Matched a payment to Eneco.")
+    ).to_be_visible()
+
+
+@pytest.mark.spec("CFG-009.a", "CFG-009.b")
+def test_what_i_may_do(world: World) -> None:
+    page = world.open("/office/may")
+    expect(
+        page.get_by_role("listitem").filter(has_text="Make a folder in your mailbox")
+    ).to_contain_text("Locked: I always ask")
+    paying = page.get_by_role("listitem").filter(has_text="Pay a bill or move money")
+    expect(paying).to_contain_text("Locked: I never do this")
+    expect(paying.get_by_role("radio")).to_have_count(0)
+    kind = page.get_by_role("listitem").filter(has_text="Make a card on Today")
+    kind.get_by_role("radio", name="I ask first").click()
+    expect(kind).to_contain_text("By hand")
+    home = world.open("/office", PHONE)
+    expect(home.get_by_role("navigation", name="Sections")).to_contain_text(
+        "1 kind is set by hand."
+    )
+    kind.get_by_role("button", name="Follow the setting on top").click()
+    expect(kind).not_to_contain_text("By hand")
+    expect(kind.get_by_role("radio", name="I do it, then tell you")).to_be_checked()
+
+
+@pytest.mark.spec("CFG-009.c", "AUT-009.b")
+def test_the_trust_setting_is_the_same_in_settings(world: World) -> None:
+    page = world.open("/office/may")
+    page.get_by_role("radio", name="I always ask first").click()
+    expect(page.get_by_text("I ask before everything I do.")).to_be_visible()
+    section(page, "Settings")
+    trust = page.get_by_role("radiogroup", name="How much I do on my own")
+    expect(trust.get_by_role("radio", name="I always ask first")).to_be_checked()
+    trust.get_by_role("radio", name="I act whenever I can").click()
+    page.goto(f"{world.url}/office/may")
+    expect(page.get_by_role("radio", name="I act whenever I can")).to_be_checked()
+    with world.instance.store.session() as session:
+        changes = [e.summary for e in session.list_events(0, 20) if e.actor == "user:alex"]
+    assert any("ask_first" in c for c in changes) and any("whenever_can" in c for c in changes)
+
+
+@pytest.mark.spec("CFG-010.b", "CFG-010.c", "CFG-010.d")
+def test_telling_and_forgetting(world: World) -> None:
+    page = world.open("/office/know")
+    page.get_by_label("What should I remember?").fill("The bins go out on Tuesday")
+    with page.expect_response(
+        lambda r: r.request.method == "POST" and r.url.endswith("/api/office/know")
+    ) as made:
+        page.keyboard.press("Enter")
+    assert made.value.json()["area"] == world.area("Household")
+    row = page.locator("[data-row]").filter(has_text="The bins go out on Tuesday")
+    expect(row.get_by_text("Remembered")).to_be_visible()
+    row.get_by_role("button", name="Forget this").click()
+    expect(row.get_by_text("Forgotten")).to_be_visible()
+    row.get_by_role("button", name="Undo").click()
+    expect(row.get_by_text("Forgotten")).to_have_count(0)
+
+
+@pytest.mark.spec("CFG-011.a", "CFG-011.b", "CFG-011.d")
+def test_connections(world: World) -> None:
+    world.refusing_mailbox("alex@example.com", timedelta(minutes=46))
+    page = world.open("/office/connections")
+    refused = page.get_by_role("listitem").filter(has_text="alex@example.com")
+    expect(refused).to_contain_text("Needs you")
+    expect(refused.get_by_role("button", name="Sign in again")).to_be_visible()
+    bank = page.get_by_role("listitem").filter(has_text="Account ending in 4821")
+    expect(bank).to_contain_text("I can only look.")
+    expect(bank).to_contain_text("Last statement: 9 December")
+    expect(page.get_by_role("region", name=re.compile("^Add a"))).to_have_count(0)
+    page.get_by_role("button", name="Add a mailbox").click()
+    sheet = page.get_by_role("region", name="Add a mailbox")
+    expect(sheet.get_by_role("radio", name="Gmail")).to_be_visible()
+    sheet.get_by_role("button", name="Close").click()
+    page.get_by_role("button", name="Add an AI model").click()
+    expect(page.get_by_role("region", name="Add an AI model")).to_be_visible()
+
+
+@pytest.mark.spec("CFG-012.a", "CFG-012.b")
+def test_privacy(world: World) -> None:
+    page = world.open("/office/privacy")
+    expect(page.get_by_role("listitem").filter(has_text="spent on AI")).to_be_visible()
+    switch = page.get_by_role("switch")
+    expect(switch).to_be_checked()
+    switch.click()
+    expect(switch).not_to_be_checked()
+    assert world.instance.llm.hide_names() is False
+
+
+@pytest.mark.spec("CFG-013.b")
+def test_no_check_while_it_is_off(world: World) -> None:
+    page = world.open("/office/computer")
+    expect(page.get_by_role("button", name="Check now")).to_have_count(0)
+    expect(page.get_by_role("button", name="Look for new versions")).to_be_visible()
+
+
+# ── Settings ─────────────────────────────────────────────────────────────────────
+@pytest.mark.spec("CFG-016.a", "CFG-016.c")
+def test_the_short_list(world: World) -> None:
+    page = world.open("/settings")
+    for group in ("You", "Areas", "Trust", "Look", "Cost"):
+        expect(page.get_by_role("region", name=group)).to_be_visible()
+    expect(page.get_by_role("region", name="Today")).to_have_count(0)
+    night = page.get_by_role("radiogroup", name="Night shift")
+    expect(night.get_by_role("radio", name="Follow this device")).to_be_checked()
+    night.get_by_role("radio", name="Always").click()
+    expect(night.get_by_role("radio", name="Always")).to_be_checked()
+    expect(page.get_by_role("button", name="Save")).to_have_count(0)
+    assert world.instance.setting_store.get("alex", "look.night_shift") == "always"
+
+
+@pytest.mark.spec("CFG-017.a", "CFG-017.b", "CFG-017.c")
+def test_all_settings(world: World) -> None:
+    page = world.open("/settings/all")
+    search = page.get_by_role("searchbox", name="Search settings")
+    search.fill("minutes")
+    expect(page.get_by_text("mail.check_minutes", exact=True)).to_be_visible()
+    search.fill("")
+    changed = page.get_by_role("button", name=re.compile(r"^Changed only \(\d+\)$"))
+    count = int(re.findall(r"\d+", changed.inner_text())[0])
+    page.get_by_role("radiogroup", name="Things move when they change").get_by_role(
+        "radio", name="off"
+    ).click()
+    expect(page.get_by_role("button", name=f"Changed only ({count + 1})")).to_be_visible()
+    changed.click()
+    page.get_by_role("button", name="Reset Things move when they change").click()
+    expect(page.get_by_role("button", name=f"Changed only ({count})")).to_be_visible()
+    page.get_by_role("button", name=f"Changed only ({count})").click()
+    page.get_by_role("radiogroup", name="Things move when they change").get_by_role(
+        "radio", name="off"
+    ).click()
+    page.get_by_role("radio", name="The short list").click()
+    motion = page.get_by_role("radiogroup", name="Things move when they change")
+    expect(motion.get_by_role("radio", name="off")).to_be_checked()
+    page.goto(f"{world.url}/settings/text")
+    expect(page.get_by_role("textbox").first).to_contain_text("look.motion = off")
+
+
+@pytest.mark.spec("CFG-018.a", "CFG-018.b")
+def test_edit_as_text(world: World) -> None:
+    page = world.open("/settings/text")
+    text = page.get_by_role("textbox").first
+    current = text.input_value()
+    text.fill(current.replace("mail.check_minutes = 15", "mail.check_minute = 20"))
+    expect(page.get_by_text(re.compile("mail.check_minutes"))).not_to_have_count(0)
+    save = page.get_by_role("button", name=re.compile("^Save"))
+    expect(save).to_be_disabled()
+    text.fill(current.replace("mail.check_minutes = 15", "mail.check_minutes = 20"))
+    expect(page.get_by_text(re.compile(r"One setting changes|1 setting changes"))).to_be_visible()
+    save.click()
+    expect(page.get_by_text("Saved. One setting changed.")).to_be_visible()
+    assert world.instance.setting_store.get("alex", "mail.check_minutes") == 20

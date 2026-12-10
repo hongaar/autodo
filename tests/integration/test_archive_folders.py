@@ -5,14 +5,14 @@ Every value is synthetic: example.com senders, fictional counterparties, scans m
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from autodo.archive import FOLDERS, REMOVE, SUPERSEDES, FileSource
+from autodo.archive import FOLDERS, REMOVE, SUPERSEDES, ActionRefused, FileSource
 from autodo.core.archive.fields import FILE
 from autodo.core.assistant.links import ABOUT, CONFIRMED
 from autodo.core.jobs import JobStatus
@@ -23,10 +23,10 @@ from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
 from tests.fixtures.followups import at, episodes, events, feedback, invoice_pdf
 from tests.fixtures.ocr import FakeOcr, scan
+from tests.fixtures.site import make_site
 from tests.fixtures.synthetic.pdf import pdf
 from tests.fixtures.triage import triaged
-from tests.integration.test_archive import INVOICE, PDF, ArchiveSite, post
-from tests.integration.web.conftest import _site  # pyright: ignore[reportPrivateUsage]
+from tests.integration.test_archive import INVOICE, PDF, ArchiveSite
 
 PNG = "image/png"
 SUMMARY = {"from": "office@example.com", "subject": "Papers", "date": "2027-01-10", "text": ""}
@@ -36,8 +36,8 @@ SUMMARY = {"from": "office@example.com", "subject": "Papers", "date": "2027-01-1
 def archive_site(tmp_path: Path) -> Iterator[ArchiveSite]:
     with triaged(tmp_path) as t:
         t.add(tidy=False)
-        site = _site(t.instance, t.rig.claimed.clock)
-        yield ArchiveSite(t, site, site.logged_in())
+        site = make_site(t.instance, t.rig.claimed.clock)
+        yield ArchiveSite(t, site)
 
 
 # ── helpers ─────────────────────────────────────────────────────────────────
@@ -101,32 +101,19 @@ def links(s: ArchiveSite, item_id: int, kind: str) -> list[int]:
         ]
 
 
-def titles(page: str) -> list[str]:
-    return sorted(re.findall(r"data-document-title>([^<]*)<", page))
+def titles(s: ArchiveSite, superseded: bool = False) -> list[str]:
+    listed = s.t.instance.archive.listing(superseded=superseded)
+    return sorted(d.title for d in listed.documents)
 
 
 # ── folders (ARC-006) ───────────────────────────────────────────────────────
 @pytest.mark.spec("ARC-006.a")
 def test_users_manage_folders(s: ArchiveSite) -> None:
-    household = str(s.t.household)
-    form = {"verb": "create", "scope": household, "name": "Insurance"}
-    assert post(s.client, "/documents/folders", **form).status_code == 303
-    form = {
-        "verb": "create",
-        "scope": household,
-        "name": "Car",
-        "parent": str(folder(s, "Insurance")),
-    }
-    assert post(s.client, "/documents/folders", **form).status_code == 303
-    car = str(folder(s, "Insurance / Car"))
-    form = {"verb": "rename", "scope": household, "folder": car, "name": "Vehicles"}
-    assert post(s.client, "/documents/folders", **form).status_code == 303
-    page = s.client.get(f"/documents?scope={household}").text
-    assert re.findall(r"data-folder-path>([^<]*)<", page) == [
-        "Unsorted",
-        "Insurance",
-        "Insurance / Vehicles",
-    ]
+    archive = s.t.instance.archive
+    archive.create_folder("alex", s.t.household, None, "Insurance")
+    archive.create_folder("alex", s.t.household, folder(s, "Insurance"), "Car")
+    archive.rename_folder("alex", folder(s, "Insurance / Car"), "Vehicles")
+    assert paths(s) == ["Insurance", "Insurance / Vehicles"]
     changes = events(s.t.instance, "folder")
     assert [e.actor for e in changes] == ["user:alex"] * 3
     assert sorted(e.summary for e in changes) == [
@@ -142,10 +129,8 @@ def test_a_folder_that_holds_anything_is_not_removed(s: ArchiveSite) -> None:
     s.t.fields["policy.pdf"] = {"type": "policy", "title": "Home insurance", "folder": "Insurance"}
     found = s.file("Policy", "policy.pdf", pdf("Home insurance"), s.t.fields["policy.pdf"])
     assert path_of(s, found) == "Insurance"
-    form = {"verb": "remove", "scope": str(s.t.household), "folder": str(folder(s, "Insurance"))}
-    answer = post(s.client, "/documents/folders", **form)
-    assert answer.status_code == 400
-    assert "holds 1 document" in answer.text
+    with pytest.raises(ActionRefused, match="holds 1 document"):
+        s.t.instance.archive.remove_folder("alex", folder(s, "Insurance"))
     assert paths(s) == ["Insurance"]
 
 
@@ -215,9 +200,7 @@ def test_moving_a_document_is_a_correction(s: ArchiveSite) -> None:
     policy = {"type": "policy", "title": "Home insurance", "folder": "Insurance"}
     found = s.file("Policy", "policy.pdf", pdf("Home insurance"), policy)
     assert found.call_id is not None
-    form = {"folder": str(folder(s, "Housing"))}
-    answer = post(s.client, f"/documents/{found.item_id}/folder", **form)
-    assert answer.status_code == 200
+    s.t.instance.archive.move("alex", found.item_id, folder(s, "Housing"))
     assert path_of(s, found) == "Housing"
     mine = [e for e in episodes(s.t.instance, s.t.household) if e.item_id == found.item_id]
     assert [e.outcome for e in mine] == [Outcome.CORRECTED]
@@ -292,9 +275,8 @@ def test_a_subject_folder_follows_a_merge(s: ArchiveSite) -> None:
     _file_about(s, car, {"type": "policy", "title": "Car insurance"})
     blue = _car(s, "Blue car")
     s.t.instance.subjects.merge("alex", car, blue)
-    page = s.client.get(f"/documents?scope={s.t.household}").text
-    assert "Blue car" in re.findall(r"data-folder-path>([^<]*)<", page)
-    assert "Family car" not in re.findall(r"data-folder-path>([^<]*)<", page)
+    rows = s.t.instance.archive.folder_rows(s.t.household)
+    assert [r.path for r in rows] == ["Blue car"]
 
 
 # ── OCR (ARC-010, MTR-011.c) ────────────────────────────────────────────────
@@ -309,11 +291,8 @@ def test_a_scanned_pdf_is_read_by_ocr(s: ArchiveSite) -> None:
     assert found.ocr_sha is not None and found.ocr_sha != found.object_sha
     store = ObjectStore(s.t.instance.backend, s.t.instance.keys)
     assert store.get(found.object_sha) == data
-    page = s.client.get(f"/documents/{found.item_id}").text
-    assert "data-download" in page and "data-ocr-download" in page
-    scanned = s.client.get(f"/documents/{found.item_id}/ocr")
-    assert scanned.status_code == 200 and scanned.content.startswith(b"%PDF")
-    assert s.client.get(f"/documents/{found.item_id}/file").content == data
+    assert s.t.instance.archive.ocr_content(found.item_id)[1].startswith(b"%PDF")
+    assert s.t.instance.archive.content(found.item_id)[1] == data
 
 
 @pytest.mark.spec("ARC-010.b")
@@ -356,7 +335,6 @@ def test_an_image_attachment_is_filed_with_its_ocr_text(s: ArchiveSite) -> None:
 @pytest.mark.spec("ARC-011.a")
 def test_a_renewed_contract_supersedes_the_old_one(s: ArchiveSite) -> None:
     s.site.clock.now = at("2027-01-15")
-    s.client = s.site.logged_in()
     old_fields = {
         "type": "contract",
         "title": "Energy contract 2026",
@@ -377,8 +355,8 @@ def test_a_renewed_contract_supersedes_the_old_one(s: ArchiveSite) -> None:
     new = s.file("Energy 2027", "energy-2027.pdf", pdf("Example Energy", "2027"), new_fields)
     assert [e["id"] for e in s.t.file_requests[-1]["earlier"]] == [old.item_id]
     assert links(s, new.item_id, SUPERSEDES) == [old.item_id]
-    page = s.client.get(f"/documents/{old.item_id}").text
-    assert f'data-successor="{new.item_id}"' in page and "Energy contract 2027" in page
+    successor = s.t.instance.archive.view(old.item_id).successor
+    assert successor is not None and successor.title == "Energy contract 2027"
     assert s.t.instance.todos.todo(todo.item_id).state is TodoState.DONE
 
 
@@ -394,44 +372,37 @@ def _pair(s: ArchiveSite) -> tuple[Document, Document]:
 @pytest.mark.spec("ARC-011.c")
 def test_superseded_documents_are_hidden(s: ArchiveSite) -> None:
     old, new = _pair(s)
-    assert titles(s.client.get("/documents").text) == ["Rules 2027"]
-    every = s.client.get("/documents?superseded=1").text
-    assert titles(every) == ["Rules 2026", "Rules 2027"]
-    row = re.search(rf'data-document="{old.item_id}".*?</li>', every, re.S)
-    assert row is not None and "data-superseded" in row[0]
+    assert titles(s) == ["Rules 2027"]
+    assert titles(s, superseded=True) == ["Rules 2026", "Rules 2027"]
+    assert s.t.instance.archive.listing(superseded=True).superseded == {old.item_id}
     assert new.item_id != old.item_id
 
 
 @pytest.mark.spec("ARC-011.b")
 def test_a_user_clears_a_supersedes_link(s: ArchiveSite) -> None:
     old, new = _pair(s)
-    answer = post(s.client, f"/documents/{new.item_id}/supersedes", supersedes="")
-    assert answer.status_code == 200
+    s.t.instance.archive.set_supersedes("alex", new.item_id, None)
     assert links(s, new.item_id, SUPERSEDES) == []
-    assert "data-successor" not in s.client.get(f"/documents/{old.item_id}").text
-    assert "data-predecessor" not in s.client.get(f"/documents/{new.item_id}").text
-    assert titles(s.client.get("/documents").text) == ["Rules 2026", "Rules 2027"]
+    assert s.t.instance.archive.view(old.item_id).successor is None
+    assert s.t.instance.archive.view(new.item_id).predecessors == ()
+    assert titles(s) == ["Rules 2026", "Rules 2027"]
 
 
 # ── retention (ARC-012) ─────────────────────────────────────────────────────
 @pytest.mark.spec("ARC-012.a")
 def test_keep_until_of_a_business_record(s: ArchiveSite) -> None:
     found = s.file("Invoice", "invoice.pdf", invoice_pdf(), INVOICE)
-    page = s.client.get(f"/documents/{found.item_id}").text
-    assert 'data-keep-until="2034-12-31"' in page
-    listed = s.client.get("/documents").text
-    assert 'data-keep-until="2034-12-31"' in listed
+    assert s.t.instance.archive.view(found.item_id).keep_until == date(2034, 12, 31)
+    assert s.t.instance.archive.listing().keep[found.item_id] == date(2034, 12, 31)
 
 
 @pytest.mark.spec("ARC-012.b")
 def test_removing_a_business_record_too_early_is_refused(s: ArchiveSite) -> None:
     found = s.file("Invoice", "invoice.pdf", invoice_pdf(), INVOICE)
     s.site.clock.now = at("2030-06-01")
-    s.client = s.site.logged_in()
-    answer = post(s.client, f"/documents/{found.item_id}/remove")
-    assert answer.status_code == 400
-    assert "2034-12-31" in answer.text
-    assert titles(s.client.get("/documents").text) == ["Invoice 2027-001"]
+    with pytest.raises(ActionRefused, match="2034-12-31"):
+        s.t.instance.archive.remove("alex", found.item_id)
+    assert titles(s) == ["Invoice 2027-001"]
 
 
 @pytest.mark.spec("ARC-012.c")
@@ -439,13 +410,12 @@ def test_removing_a_letter_and_undoing_it(s: ArchiveSite) -> None:
     make(s, "Letters")
     letter = {"type": "letter", "title": "Road works", "folder": "Letters"}
     found = s.file("Letter", "letter.pdf", pdf("Road works"), letter)
-    answer = post(s.client, f"/documents/{found.item_id}/remove")
-    assert answer.status_code == 303
-    assert titles(s.client.get("/documents").text) == []
+    s.t.instance.archive.remove("alex", found.item_id)
+    assert titles(s) == []
     store = ObjectStore(s.t.instance.backend, s.t.instance.keys)
     assert store.get(found.object_sha) == pdf("Road works")
     (removal,) = actions(s, REMOVE)
     assert s.t.instance.assistant.action(removal).state is State.APPLIED
     s.t.instance.assistant.undo("alex", removal)
-    assert titles(s.client.get("/documents").text) == ["Road works"]
+    assert titles(s) == ["Road works"]
     assert path_of(s, found) == "Letters"

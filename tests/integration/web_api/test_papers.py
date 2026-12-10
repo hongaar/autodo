@@ -1,0 +1,295 @@
+"""The Papers API: folders across areas, the year switch, Just in, adding and one paper opened
+(ARC-017 to ARC-021, change redesign-papers). Every file and name is synthetic."""
+
+from __future__ import annotations
+
+import dataclasses
+import warnings
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    from fastapi.testclient import TestClient
+
+from autodo.adapters.web.app import create_web_app
+from autodo.archive import FileSource
+from autodo.core.assistant.links import CONFIRMED
+from autodo.core.reconciliation import PAYS
+from autodo.ports.scopes import Outcome
+from tests.fixtures.inbox import Inboxed, inboxed
+from tests.fixtures.site import ORIGIN, make_site
+from tests.fixtures.synthetic.pdf import pdf
+
+PDF = "application/pdf"
+
+
+@dataclasses.dataclass
+class P:
+    i: Inboxed
+    client: TestClient
+
+    @property
+    def instance(self) -> Any:
+        return self.i.instance
+
+    def at(self, day: str) -> None:
+        self.i.rig.claimed.clock.now = datetime.fromisoformat(f"{day}T09:00:00").replace(tzinfo=UTC)
+
+    def folder(self, scope: int, path: str) -> int:
+        archive = self.instance.archive
+        parent: int | None = None
+        for name in path.split("/"):
+            tree = archive.tree(scope)
+            found = tree.sibling(parent, name)
+            parent = (
+                found if found is not None else archive.create_folder("alex", scope, parent, name)
+            )
+        assert parent is not None
+        return parent
+
+    def paper(
+        self, scope: int, title: str, folder: str, dated: str | None = None, **more: Any
+    ) -> int:
+        """A paper filed through the inbox, read by the fake model as told."""
+        name = f"{title.lower().replace(' ', '-').replace(',', '')}.pdf"
+        self.i.fields[name] = {
+            "type": "invoice",
+            "title": title,
+            "date": dated or "",
+            "folder": folder.replace("/", " / "),
+            **more,
+        }
+        (got,) = self.i.upload((name, PDF, pdf("Synthetic paper", title)), scope=scope)
+        (doc,) = self.instance.archive.documents_from(got.item_id)
+        return doc.item_id
+
+    def get(self, path: str, **query: Any) -> Any:
+        answer = self.client.get(
+            f"/api{path}", params={k: v for k, v in query.items() if v is not None}
+        )
+        assert answer.status_code == 200, answer.text
+        return answer.json()
+
+
+@pytest.fixture
+def p(tmp_path: Path) -> Iterator[P]:
+    with inboxed(tmp_path) as i:
+        claimed = i.rig.claimed
+        claimed.clock.now = datetime(2026, 12, 9, 9, 0, tzinfo=UTC)
+        site = make_site(claimed.instance, claimed.clock)  # pyright: ignore[reportArgumentType]
+        app = create_web_app(site.context())
+        client = TestClient(
+            app, base_url=ORIGIN, client=("127.0.0.1", 50000), follow_redirects=False
+        )
+        assert site.login(client).status_code == 200  # type: ignore[attr-defined]
+        made = P(i, client)
+        made.at("2026-12-09")
+        yield made
+
+
+# ── ARC-017 folders across areas ──────────────────────────────────────────────────
+@pytest.mark.spec("ARC-017.a")
+def test_the_same_folder_of_two_areas_is_one_tile(p: P) -> None:
+    p.folder(p.i.household, "Bills")
+    p.folder(p.i.bv, "bills")
+    for n in range(3):
+        p.paper(p.i.household, f"Household bill {n}", "Bills", f"2026-0{n + 1}-10")
+    for n in range(2):
+        p.paper(p.i.bv, f"Business bill {n}", "bills", f"2026-0{n + 4}-10")
+    home = p.get("/papers", year="2026")
+    bills = [t for t in home["folders"] if t["id"] == "bills"]
+    assert bills == [{"id": "bills", "name": "Bills", "count": 5}]
+    only = p.get("/papers", year="2026", area=p.i.bv)
+    assert [t["count"] for t in only["folders"] if t["id"] == "bills"] == [2]
+    inside = p.get("/papers/folders/bills", year="2026")
+    assert len(inside["papers"]) == 5 and inside["parent"] is None
+    assert {r["area"] for r in inside["papers"]} == {p.i.household, p.i.bv}
+
+
+@pytest.mark.spec("ARC-017.b")
+def test_a_subfolder_knows_its_parent(p: P) -> None:
+    p.folder(p.i.household, "Bills/Energy")
+    p.paper(p.i.household, "Example Energy bill", "Bills/Energy", "2026-11-01")
+    bills = p.get("/papers/folders/bills")
+    assert bills["subfolders"] == [{"id": "bills/energy", "name": "Energy", "count": 1}]
+    energy = p.get("/papers/folders/bills/energy")
+    assert energy["name"] == "Energy"
+    assert energy["parent"] == {"id": "bills", "name": "Bills"}
+    assert [r["folder"] for r in energy["papers"]] == ["Bills / Energy"]
+    assert p.client.get("/api/papers/folders/nowhere").status_code == 404
+
+
+# ── ARC-018 the year switch ───────────────────────────────────────────────────────
+@pytest.mark.spec("ARC-018.a")
+def test_older_holds_every_year_before_last(p: P) -> None:
+    p.folder(p.i.household, "Letters")
+    p.at("2026-12-01")
+    march = p.paper(p.i.household, "Letter of March", "Letters", "2026-03-01")
+    june = p.paper(p.i.household, "Letter of June", "Letters", "2025-06-20")
+    old = p.paper(p.i.household, "Old letter", "Letters", "2023-01-10")
+    p.at("2026-12-08")
+    undated = p.paper(p.i.household, "Undated letter", "Letters")
+    p.at("2026-12-09")
+    assert p.get("/papers")["years"] == ["2026", "2025", "older"]
+
+    def ids(year: str | None) -> set[int]:
+        return {int(r["id"]) for r in p.get("/papers/folders/letters", year=year)["papers"]}
+
+    assert ids("2026") == {march, undated}
+    assert ids("2025") == {june}
+    assert ids("older") == {old}
+    assert ids(None) == {march, june, old, undated}
+    counts = {y: p.get("/papers", year=y)["folders"][0]["count"] for y in ("2026", "2025", "older")}
+    assert counts == {"2026": 2, "2025": 1, "older": 1}
+    assert p.client.get("/api/papers", params={"year": "2019"}).status_code == 422
+
+
+# ── ARC-019 Just in ───────────────────────────────────────────────────────────────
+@pytest.mark.spec("ARC-019.a")
+def test_just_in_lists_the_five_newest(p: P) -> None:
+    p.folder(p.i.household, "Receipts")
+    p.at("2026-11-20")
+    p.paper(
+        p.i.household,
+        "Receipt from November",
+        "Receipts",
+        "2026-11-20",
+        amount="12.00",
+        currency="EUR",
+    )
+    made = []
+    for n in range(7):
+        p.at(f"2026-12-0{n + 3}")
+        made.append(
+            p.paper(
+                p.i.household,
+                f"Receipt {n}",
+                "Receipts",
+                f"2026-12-0{n + 3}",
+                amount="9.50",
+                currency="EUR",
+            )
+        )
+    p.at("2026-12-09")
+    fresh = p.get("/papers")["just_in"]
+    assert [int(r["id"]) for r in fresh] == list(reversed(made))[:5]
+    assert all(r["fact"] and "9.50" in r["fact"] for r in fresh)
+    assert fresh[0]["folder"] == "Receipts"
+
+
+# ── ARC-020 adding a paper ────────────────────────────────────────────────────────
+def add(p: P, data: bytes, area: int | None, name: str = "eneco-november.pdf") -> Any:
+    query: dict[str, Any] = {"name": name}
+    if area is not None:
+        query["area"] = area
+    answer = p.client.post(
+        "/api/papers", params=query, content=data, headers={"Origin": ORIGIN, "Content-Type": PDF}
+    )
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+@pytest.mark.spec("ARC-020.a", "ARC-020.b")
+def test_adding_reads_then_files_and_a_duplicate_is_named(p: P) -> None:
+    p.folder(p.i.household, "Bills/Energy")
+    p.i.fields["eneco-november.pdf"] = {
+        "type": "invoice",
+        "title": "Eneco, bill for November",
+        "counterparty": "Eneco",
+        "folder": "Bills / Energy",
+    }
+    data = pdf("Eneco", "Bill November 2026")
+    first = add(p, data, p.i.household)
+    assert first["state"] == "reading"
+    filed = p.get(f"/papers/added/{first['id']}")
+    assert filed["state"] == "filed"
+    assert (filed["area"], filed["folder"]) == (p.i.household, "Bills / Energy")
+    paper = filed["paper"]
+    assert p.get(f"/papers/{paper}")["row"]["title"] == "Eneco, bill for November"
+
+    again = add(p, data, p.i.household)
+    assert again["state"] == "duplicate" and again["paper"] == paper
+    assert len(p.instance.archive.documents()) == 1
+
+
+def test_adding_in_all_areas_starts_in_the_default_area(p: P) -> None:
+    p.i.fields["letter.pdf"] = {"type": "letter", "title": "A letter"}
+    got = add(p, pdf("Example Municipality", "A letter"), None, "letter.pdf")
+    filed = p.get(f"/papers/added/{got['id']}")
+    assert filed["state"] == "filed" and filed["area"] == p.i.household
+
+
+# ── ARC-021 a paper, opened ───────────────────────────────────────────────────────
+@pytest.mark.spec("ARC-021.a")
+def test_a_paper_opened_and_corrected(p: P) -> None:
+    instance = p.instance
+    p.folder(p.i.household, "Bills/Energy")
+    name = "bill-november.pdf"
+    p.i.fields[name] = {
+        "type": "invoice",
+        "title": "Eneco, bill for November",
+        "counterparty": "Eneco",
+        "amount": "142.10",
+        "currency": "EUR",
+        "date": "2026-12-01",
+        "folder": "Bills / Energy",
+    }
+    at = instance.attribution("alex")
+    with instance.store.session() as session:
+        mail = session.add_item(p.i.household, "mail", "Mail from Eneco", "imap", "alex", at)
+    data = pdf("Eneco", "Bill November 2026")
+    source = FileSource(
+        mail,
+        "attachment-1",
+        name,
+        PDF,
+        data,
+        {"from": "Eneco", "subject": "Bill", "date": "2026-12-08", "text": ""},
+    )
+    instance.archive.file("alex", p.i.household, source, "the bill came with the mail from Eneco")
+    (doc,) = instance.archive.documents_from(mail)
+    with instance.store.session() as session:
+        paid = session.add_item(
+            p.i.household, "transaction", "Direct debit Eneco", "import", "alex", at
+        )
+        session.add_link(paid, doc.item_id, PAYS, 1000, CONFIRMED, at)
+
+    opened = p.get(f"/papers/{doc.item_id}")
+    read = {f["key"]: f["value"] for f in opened["read"]}
+    assert read["amount"] == "EUR 142.10" and read["who"] == "Eneco"
+    assert opened["corrected"] == []
+    assert {(x["place"], x["title"]) for x in opened["linked"]} == {
+        ("mail", "Mail from Eneco"),
+        ("money", "Direct debit Eneco"),
+    }
+    assert opened["where"] == {
+        "where": "Household, Bills, Energy",
+        "why": "the bill came with the mail from Eneco",
+    }
+    assert opened["kind"] == "pdf"
+    shown = p.client.get(opened["file"])
+    assert shown.status_code == 200 and shown.content == data
+    assert shown.headers["content-type"] == PDF and shown.headers["content-disposition"] == "inline"
+
+    fixed = p.client.put(
+        f"/api/papers/{doc.item_id}/read/amount",
+        json={"value": "124.10"},
+        headers={"Origin": ORIGIN},
+    )
+    assert fixed.status_code == 200, fixed.text
+    after = fixed.json()
+    assert {f["key"]: f["value"] for f in after["read"]}["amount"] == "EUR 124.10"
+    assert after["corrected"] == ["amount"]
+    assert instance.archive.document(doc.item_id).amount_minor == 12410
+    with instance.store.session() as session:
+        episodes = session.episodes([p.i.household], 0, 50)
+    assert any(e.outcome == Outcome.CORRECTED for e in episodes)
+    refused = p.client.put(
+        f"/api/papers/{doc.item_id}/read/colour", json={"value": "red"}, headers={"Origin": ORIGIN}
+    )
+    assert refused.status_code == 422

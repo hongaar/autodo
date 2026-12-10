@@ -16,6 +16,7 @@ from autodo.core.vat import Kind, Line, VatState, money, parse_rate
 from autodo.instance import Instance
 from autodo.ports.assistant import State
 from autodo.vat import SET_LINES
+from tests.fixtures.areas import area
 from tests.fixtures.reconcile import Rec, reconciled
 
 _serial = count(1)
@@ -54,10 +55,10 @@ class Vat:
         return self.rec.household
 
     def enable(self, scope_id: int) -> None:
-        self.instance.scopes.set_modules("alex", scope_id, False, ["vat"])
+        self.instance.scopes.set_modules("alex", scope_id, ["vat"])
 
-    def child(self, name: str, parent: int) -> int:
-        return self.instance.scopes.add_scope("alex", name, parent).id
+    def area(self, name: str) -> int:
+        return area(self.instance, name).id
 
     def document(
         self,
@@ -137,6 +138,6 @@ class Vat:
 def vat_instance(tmp_path: Path) -> Iterator[Vat]:
     with reconciled(tmp_path) as rec:
         found = Vat(rec)
-        assert found.instance.assistant  # declares the modules (SCP-004)
+        assert found.instance.assistant  # declares the modules (SCP-014)
         found.enable(rec.bv)
         yield found
