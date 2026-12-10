@@ -1,6 +1,6 @@
 """Mailbox actions on the test IMAP server: the write contract, tools, undo (mail/mailbox-actions).
 
-MBX-001.a/c, MBX-002.a, MBX-003.a/b, MBX-004.a/b, MBX-005.a/b, MBX-006.a/b, MBX-007.a/b, MBX-008.a,
+MBX-001.a/c, MBX-002.a, MBX-003.a/b, MBX-004.a/b/c, MBX-005.a/b, MBX-006.a/b, MBX-007.a/b, MBX-008.a,
 MBX-009.a.
 """
 
@@ -145,6 +145,20 @@ def test_a_keyword_label_and_undo(t: Triaged) -> None:
     (action,) = [a for a in t.by_tool("Reply", LABEL) if a.inputs["label"] == "Action"]
     t.instance.assistant.undo("alex", action.id)
     assert t.flags("INBOX", "Reply") == {"Household"}
+
+
+@pytest.mark.spec("MBX-004.c")
+def test_a_server_that_cannot_keep_keywords(t: Triaged) -> None:
+    t.server.permanent_flags = ("\\Seen", "\\Deleted")
+    added = t.add()
+    t.level(LABEL, "act_with_undo")
+    t.decisions["Reply"] = ("action", 0.9, "needs a reply")
+    t.deliver("Reply")
+    t.sweep()
+    assert t.by_tool("Reply", LABEL) == []
+    assert t.flags("INBOX", "Reply") == set()
+    result = t.instance.mail.test_connection("alex", added.id)
+    assert "this server can't keep labels as keywords" in result.message
 
 
 @pytest.mark.spec("MBX-004.b")
