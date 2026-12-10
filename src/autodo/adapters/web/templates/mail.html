@@ -23,7 +23,7 @@
 {% set filtering = scope or mailbox or category %}
 <details class="advanced filter-box"{% if filtering %} open{% endif %} data-testid="filters"><summary>{{ ui.icon("funnel") }}{{ t("mail.filter") }}{% if filtering %} <span class="chip chip-accent">{{ t("mail.filter_on") }}</span>{% endif %}</summary>
 <form method="get" action="/mail" class="row items-end mail-filter advanced-body">
-  <label class="field-x"><span class="label-text">{{ t("mail.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope, t("mail.all_areas")) }}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("mail.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(areas, scope, t("mail.all_areas")) }}</select></label>
   <label class="field-x"><span class="label-text">{{ t("mail.mailbox") }}</span><select name="mailbox" class="select w-60"><option value="">{{ t("mail.all_mailboxes") }}</option>{% for c in connections %}<option value="{{ c.id }}"{% if mailbox == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
   <label class="field-x"><span class="label-text">{{ t("mail.category") }}</span><select name="category" class="select w-48" data-category-filter><option value="">{{ t("mail.all_categories") }}</option>{% for c in categories %}<option value="{{ c }}"{% if category == c %} selected{% endif %}>{{ category_label(c) }}</option>{% endfor %}<option value="review"{% if category == "review" %} selected{% endif %}>{{ t("mail.needs_review") }}</option></select></label>
   <button type="submit" class="btn">{{ ui.icon("search") }}{{ t("mail.show") }}</button>

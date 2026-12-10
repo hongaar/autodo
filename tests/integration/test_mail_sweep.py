@@ -81,7 +81,7 @@ class Mailed:
 def _mailed(tmp_path: Path, server: ImapTestServer, cert: Tls) -> Mailed:
     claimed = claim(tmp_path / "state", mail_source=ImapSource(cafile=cert.cafile(tmp_path)))
     instance = claimed.instance
-    household = instance.scopes.add_scope("alex", "Household", None).id
+    household = instance.scopes.default_area().id
     return Mailed(instance, claimed.clock, server, cert, household, tmp_path)
 
 
@@ -432,7 +432,7 @@ def test_a_bridge_like_server_from_start_to_resync(tmp_path: Path) -> None:
     with running(server):
         claimed = claim(tmp_path / "state", mail_source=ImapSource())
         instance = claimed.instance
-        household = instance.scopes.add_scope("alex", "Household", None).id
+        household = instance.scopes.default_area().id
         mail = instance.mail
         c = mail.add_connection(
             "alex",
@@ -487,7 +487,7 @@ def test_a_changed_certificate_is_refused_until_trusted(tmp_path: Path) -> None:
     with running(server):
         claimed = claim(tmp_path / "state", mail_source=ImapSource())
         instance = claimed.instance
-        household = instance.scopes.add_scope("alex", "Household", None).id
+        household = instance.scopes.default_area().id
         mail = instance.mail
         c = mail.add_connection(
             "alex",
@@ -532,7 +532,7 @@ def test_a_preset_only_fills_in_the_form(tmp_path: Path) -> None:
         source = ImapSource(cafile=cert.cafile(tmp_path), resolve=resolve)
         claimed = claim(tmp_path / "state", mail_source=source)
         instance = claimed.instance
-        household = str(instance.scopes.add_scope("alex", "Household", None).id)
+        household = str(instance.scopes.default_area().id)
         mail = instance.mail
         gmail = mail.add_connection(
             "alex", "from-preset", "imap.gmail.com", "993", "tls", USER, PASS, household, False

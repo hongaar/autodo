@@ -323,7 +323,7 @@ def other(p: Pair, tmp_path: Path) -> Iterator[Any]:
         tmp_path / "kim", p.clock, user="kim", cloud_drivers=drivers(p.google, tmp_path / "kp")
     ).instance
     found.rename("kim", "kim-laptop")
-    found.scopes.add_scope("kim", "Business", None)
+    found.scopes.add_scope("kim", "Business")
     add_todo(found, "synthetic todo in kim's vault")
     connect_google(found, "kim")
     found.run_job("sync")

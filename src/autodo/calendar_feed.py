@@ -17,7 +17,6 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from autodo.adapters.calendar.ics_feed import IcsFeed
-from autodo.core.scopes import tree
 from autodo.ports.calendar import CalendarEntry, CalendarSink
 from autodo.ports.todos import TodoState
 
@@ -127,23 +126,10 @@ class CalendarService:
         at = self.instance.attribution(f"user:{user}")
         with self._session() as session:
             session.add_event(at, "calendar", f"{user} downloaded the calendar", user)
-        return self.render(scope_ids, base, descendants=False)
+        return self.render(scope_ids, base)
 
-    def _scope_ids(self, chosen: list[int] | None, descendants: bool) -> set[int] | None:
-        if not chosen:
-            return None
-        if not descendants:
-            return set(chosen)
-        parent_of = tree.parents(self.instance.scopes.scopes())
-        found: set[int] = set()
-        for scope_id in chosen:
-            found.update(tree.descendants(scope_id, parent_of))
-        return found
-
-    def entries(
-        self, chosen: list[int] | None, base: str, descendants: bool = True
-    ) -> list[CalendarEntry]:
-        ids = self._scope_ids(chosen, descendants)
+    def entries(self, chosen: list[int] | None, base: str) -> list[CalendarEntry]:
+        ids = set(chosen) if chosen else None
         names = {s.id: s.name for s in self.instance.scopes.scopes()}
         uid = self.instance.instance_id
         found: list[CalendarEntry] = []
@@ -176,7 +162,5 @@ class CalendarService:
             )
         return sorted(found, key=lambda e: (e.day, e.summary, e.uid))
 
-    def render(self, chosen: list[int] | None, base: str, descendants: bool = True) -> bytes:
-        return self.sink.render(
-            self.entries(chosen, base, descendants), NAME, self.instance.clock()
-        )
+    def render(self, chosen: list[int] | None, base: str) -> bytes:
+        return self.sink.render(self.entries(chosen, base), NAME, self.instance.clock())

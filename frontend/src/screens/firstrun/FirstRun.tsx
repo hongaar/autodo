@@ -588,7 +588,7 @@ function FirstReport({ state, onMail }: { state: State; onMail: () => void }) {
       {shown >= 3 && word && (
         <>
           <h1 className={styles.hello} data-weather={word}>
-            <mark className={styles.word}>{t(`firstrun.weather.${word}`)}</mark>
+            <mark className={styles.word}>{t(`weather.${word}`).replace(/\.$/, "")}</mark>
             {state.name ? `, ${state.name}.` : "."}
           </h1>
           <p className={styles.big}>

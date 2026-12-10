@@ -165,22 +165,22 @@ def test_totals_in_two_currencies(w: Worth) -> None:
     assert car.minor is None
 
 
-# ── scopes (NW-005) ─────────────────────────────────────────────────────────
-@pytest.mark.spec("NW-005.a")
-def test_a_scope_with_its_descendants(w: Worth) -> None:
+# ── areas (NW-010) ──────────────────────────────────────────────────────────
+@pytest.mark.spec("NW-010.a")
+def test_one_area_or_all(w: Worth) -> None:
     w.holding("Example Savings")
     w.holding("Example Kids Savings", scope=w.kids)
     w.holding("Example BV Car", scope=w.bv)
     page = w.page("2027-03-01")
-    assert {a.name for a in page.assets} == {"Example Savings", "Example Kids Savings"}
-    assert {a.scope for a in page.assets} == {"Household", "Kids"}
-    assert page.included == ("Household", "Kids")
+    assert {a.name for a in page.assets} == {"Example Savings"}
+    assert {a.scope for a in page.assets} == {"Household"}
+    assert page.included == ("Household",)
     everything = w.instance.net_worth.overview(None, date(2027, 3, 1))
     assert len(everything.assets) == 3
     assert set(everything.included) == {"Household", "Kids", "Example BV"}
 
 
-@pytest.mark.spec("NW-005.a")
+@pytest.mark.spec("NW-010.a")
 def test_an_unknown_scope_is_refused(w: Worth) -> None:
     with pytest.raises(ActionRefused):
         w.instance.net_worth.overview(9999, date(2027, 3, 1))

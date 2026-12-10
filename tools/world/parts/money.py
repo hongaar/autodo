@@ -100,7 +100,7 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
     areas = {a.name: a.id for a in instance.scopes.areas()}
     area_of = {a["key"]: areas[a["name"]] for a in world["areas"]}
     instance.assistant  # noqa: B018 -- declares the modules, vat among them
-    instance.scopes.set_modules(login, area_of["business"], False, ["vat"])
+    instance.scopes.set_modules(login, area_of["business"], ["vat"])
 
     titles = {p["id"]: p["title"] for p in world["papers"]}
     papers: dict[str, int] = {}

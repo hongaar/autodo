@@ -33,6 +33,9 @@ SEARCH_REINDEX_JOB = "search-reindex"
 SEARCH_EMBED_JOB = "search-embed"
 SEARCH_EMBED_INTERVAL = timedelta(minutes=5)
 """Embeds changed items; due while there is an embedding model (SRH-009)."""
+PAPER_COPY_JOB = "paper-copy"
+PAPER_COPY_INTERVAL = timedelta(minutes=1)
+"""Keeps the readable copy of the papers on this computer; due while that copy is on (ARC-014)."""
 CATCH_UP_DELAY = timedelta(seconds=60)
 """How long after start-up the scheduler first looks, so the server comes up first."""
 

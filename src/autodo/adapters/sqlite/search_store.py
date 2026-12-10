@@ -1,5 +1,5 @@
 """The search index in the instance database: FTS5 plus entry rows and vectors (SRH-001 to
-SRH-004, SRH-009; design D1, D2, D9).
+SRH-018, SRH-009; design D1, D2, D9).
 
 The FTS5 table ``search_fts`` uses the item id as its rowid. ``search_entry`` holds what results
 and facets need; ``search_dirty`` is filled by triggers (migration 0023).
@@ -124,7 +124,7 @@ class SearchStoreMixin:
     def search_count(self) -> int:
         return int(self.c.execute(text("SELECT count(*) FROM search_entry")).scalar_one())
 
-    # ── querying (SRH-003, SRH-004) ────────────────────────────────────────
+    # ── querying (SRH-003, SRH-018) ────────────────────────────────────────
     @staticmethod
     def _where(filters: Filters, params: dict[str, Any]) -> list[str]:
         where: list[str] = []
@@ -228,7 +228,7 @@ class SearchStoreMixin:
         return {int(c[0]): str(c[1] or "") for c in map(_cols, rows)}
 
     def search_about(self, item_ids: Sequence[int]) -> dict[int, set[int]]:
-        """The subjects each item has an ``about`` link to (SRH-004.c)."""
+        """The subjects each item has an ``about`` link to (SRH-018.c)."""
         if not item_ids:
             return {}
         rows = self.c.execute(

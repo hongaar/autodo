@@ -35,7 +35,6 @@ QUESTIONS = ("you", "mail", "ai", "backup", "papers", "trust", "updates")
 PAPERS_HOST_PATH = "AUTODO_PAPERS_HOST_PATH"
 """The host path of the folder the launcher mounted at ``/papers`` (LCH-022), if any."""
 ANSWERED, SKIPPED = "answered", "skipped"
-FIRST_AREA = "Household"
 
 
 class FirstRunRefused(Exception):
@@ -103,10 +102,8 @@ class FirstRun:
         self._set(progress.user, PROGRESS, progress.to_json())
 
     def begin(self, user: str) -> None:
-        """Called once a fresh instance is set up: First run is for ``user`` (CFG-022), and the
-        instance starts with one area (CFG-020, SCP-011)."""
-        if not self.instance.scopes.areas():
-            self.instance.scopes.add_scope(user, FIRST_AREA, None)
+        """Called once a fresh instance is set up, which made its one area (CFG-020, SCP-011):
+        First run is for ``user`` (CFG-022)."""
         self._save(Progress(user))
 
     def for_user(self, user: str) -> bool:

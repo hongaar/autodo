@@ -1,7 +1,7 @@
 """The scopes, scope, interview, context and memory pages.
 
-SCP-001.a, SCP-002.a (page), SCP-004.c, SCP-005.c, SCP-007.a, SCP-008.a/b, MEM-003.a (page),
-MEM-006.a/d, RED-006.b (workloads page).
+SCP-013.a (page), SCP-002.a/c (page), SCP-011.d (page), SCP-014.b, SCP-015.c, SCP-007.a,
+SCP-008.a/b, MEM-003.a (page), MEM-013.a/d, RED-008.a (workloads page).
 """
 
 from __future__ import annotations
@@ -63,70 +63,83 @@ def created_id(response: Any) -> int:
     return int(match.group(1))
 
 
-@pytest.mark.spec("SCP-001.a")
-def test_creating_a_tree(site: Site) -> None:
+@pytest.mark.spec("SCP-013.a")
+def test_creating_areas_page(site: Site) -> None:
     client = site.logged_in()
-    household = created_id(post(client, "/areas", name="Household"))
-    created_id(post(client, "/areas", name="Garden", parent_id=str(household)))
+    created_id(post(client, "/areas", name="Example BV"))
+    created_id(post(client, "/areas", name="Garden"))
     page = client.get("/areas").text
-    nodes = re.findall(r'data-scope="([^"]+)" data-depth="(\d)"', page)
-    assert nodes == [("Household", "0"), ("Garden", "1")]
+    listed = [attr(e, "data-scope") for e in select(page, "main [data-scope]")]
+    assert listed == ["Example BV", "Garden", "Household"]
+    assert "data-depth" not in page and 'name="parent_id"' not in page
     audit = client.get("/audit").text
-    assert "alex created the scope Household" in audit
-    assert "alex created the scope Garden under Household" in audit
-    assert audit.count("user:alex") >= 2
+    assert "alex created the area Example BV" in audit
+    assert "alex created the area Garden" in audit
 
 
 @pytest.mark.spec("SCP-002.a")
 def test_a_scope_in_use_is_not_removed_page(site: Site) -> None:
     client = site.logged_in()
-    household = created_id(post(client, "/areas", name="Household"))
-    created_id(post(client, "/areas", name="Garden", parent_id=str(household)))
+    bv = created_id(post(client, "/areas", name="Example BV"))
     for fact in ("Bin day is Tuesday", "Four people live here", "The boiler was serviced"):
-        post(client, f"/areas/{household}/memory/facts", text=fact)
-    asked = post(client, f"/areas/{household}/remove")
-    assert asked.status_code == 200 and "Remove the area Household?" in asked.text
+        post(client, f"/areas/{bv}/memory/facts", text=fact)
+    asked = post(client, f"/areas/{bv}/remove")
+    assert asked.status_code == 200 and "Remove the area Example BV?" in asked.text
+    response = post(client, f"/areas/{bv}/remove", confirm="yes")
+    assert response.status_code == 400
+    assert "Example BV has 3 items" in response.text
+
+
+@pytest.mark.spec("SCP-002.c", "SCP-011.d")
+def test_the_default_area_stays_page(site: Site) -> None:
+    client = site.logged_in()
+    household = scopes(site).default_area().id
+    bv = created_id(post(client, "/areas", name="Example BV"))
+    page = client.get(f"/areas/{household}/settings").text
+    assert select(page, "[data-default-area]") and not select(page, "[data-make-default]")
     response = post(client, f"/areas/{household}/remove", confirm="yes")
     assert response.status_code == 400
-    assert "Household has 1 area inside it and 3 items" in response.text
+    assert "make another area the default first" in response.text
+    assert post(client, f"/areas/{bv}/default").status_code == 303
+    assert scopes(site).default_area().id == bv
+    assert select(client.get(f"/areas/{household}/settings").text, "[data-make-default]")
 
 
-@pytest.mark.spec("SCP-004.c")
+@pytest.mark.spec("SCP-014.b")
 def test_no_modules_installed(site: Site) -> None:
     site.instance.options = dataclasses.replace(site.instance.options, builtin_modules=False)
     client = site.logged_in()
-    household = created_id(post(client, "/areas", name="Household"))
+    household = scopes(site).default_area().id
     assert "No features are installed yet." in client.get(f"/areas/{household}/settings").text
 
 
-@pytest.mark.spec("SCP-005.c")
+@pytest.mark.spec("SCP-015.c")
 def test_preview_with_what_was_left_out(site: Site) -> None:
     client = site.logged_in()
     s = scopes(site)
-    household = s.add_scope("alex", "Household", None).id
-    garden = s.add_scope("alex", "Garden", household).id
+    household = s.default_area().id
     s.set_charter("alex", household, "Family of four")
-    s.set_charter("alex", garden, "Allotment garden")
     pinned = s.add_fact("alex", household, "The house number is 4")
     s.set_pinned("alex", pinned, True)
-    s.add_fact("alex", household, "Bin day is Tuesday")
-    s.add_fact("alex", household, "The boiler was serviced in May")
-    s.add_fact("alex", garden, "Plot 12 is ours")
-    s.add_fact("alex", garden, "The rent is due in March")
-    full = s.context(garden, 10_000).text
-    kept = full.replace("- Bin day is Tuesday\n", "").replace(
-        "- The boiler was serviced in May\n", ""
-    )
+    weak = [s.add_fact("alex", household, t) for t in ("Bin day is Tuesday", "Plot 12 is ours")]
+    for t in ("The boiler was serviced in May", "The rent is due in March"):
+        s.add_fact("alex", household, t)
+    at = site.instance.attribution("user:alex")
+    with site.instance.store.session() as session:
+        for item_id in weak:
+            session.update_fact(item_id, at, confidence_pm=500)
+    full = s.context(household, 10_000).text
+    kept = full.replace("- Bin day is Tuesday\n", "").replace("- Plot 12 is ours\n", "")
     registry = site.instance.llm.registry
     from autodo.core.scopes.context import tokens
 
     registry.workloads["scope.assign"] = dataclasses.replace(
         registry.workloads["scope.assign"], context_tokens=tokens(kept)
     )
-    page = client.get(f"/areas/{garden}/context?workload=scope.assign").text
-    assert texts(one(page, "[data-testid=left-out]"), "[data-item]") == [
+    page = client.get(f"/areas/{household}/context?workload=scope.assign").text
+    assert sorted(texts(one(page, "[data-testid=left-out]"), "[data-item]")) == [
         "Bin day is Tuesday",
-        "The boiler was serviced in May",
+        "Plot 12 is ours",
     ]
     assert "Plot 12 is ours" in page and "The house number is 4" in page
 
@@ -179,8 +192,8 @@ def test_a_waiting_draft_keeps_the_answers(site: Site) -> None:
 
 def _memory_with_proposal(site: Site, fakes: FakeFactory) -> tuple[int, int, int]:
     s = scopes(site)
-    household = s.add_scope("alex", "Household", None).id
-    garden = s.add_scope("alex", "Garden", household).id
+    household = s.default_area().id
+    garden = s.add_scope("alex", "Garden").id
     fact = s.add_fact("alex", household, "Bin day is Tuesday")
     with site.instance.store.session() as session:
         first = session.add_episode(
@@ -203,7 +216,7 @@ def _memory_with_proposal(site: Site, fakes: FakeFactory) -> tuple[int, int, int
     return household, garden, fact
 
 
-@pytest.mark.spec("MEM-006.a")
+@pytest.mark.spec("MEM-013.a")
 def test_provenance_is_shown(site: Site, fakes: FakeFactory) -> None:
     client = site.logged_in()
     household, _, _ = _memory_with_proposal(site, fakes)
@@ -226,15 +239,15 @@ def test_episodes_are_read_only_on_the_page(site: Site, fakes: FakeFactory) -> N
     assert not select(section, "form")
 
 
-@pytest.mark.spec("MEM-006.d")
-def test_a_subtree_view_names_its_scopes(site: Site, fakes: FakeFactory) -> None:
+@pytest.mark.spec("MEM-013.d")
+def test_an_all_areas_view_names_its_areas(site: Site, fakes: FakeFactory) -> None:
     client = site.logged_in()
     household, garden, _ = _memory_with_proposal(site, fakes)
     scopes(site).add_fact("alex", garden, "Plot 12 is ours")
-    page = client.get(f"/areas/{household}/memory?descendants=1").text
+    page = client.get(f"/areas/{household}/memory?all=1").text
     assert [attr(e, "data-scope") for e in select(page, "main [data-scope]")] == [
-        "Household",
         "Garden",
+        "Household",
     ]
     rows = [
         (text(one(f, "[data-testid=item-text]")), text(one(f, "[data-testid=item-scope]")))
@@ -246,10 +259,10 @@ def test_a_subtree_view_names_its_scopes(site: Site, fakes: FakeFactory) -> None
     assert "Plot 12 is ours" not in alone
 
 
-@pytest.mark.spec("RED-006.b")
+@pytest.mark.spec("RED-008.a", "RED-008.b")
 def test_the_workloads_page_shows_overrides(site: Site) -> None:
     client = site.logged_in()
-    household = created_id(post(client, "/areas", name="Household"))
+    household = scopes(site).default_area().id
     post(
         client,
         f"/areas/{household}/redaction",

@@ -66,21 +66,19 @@ SCOPE_DRAFT_CHARTER = Workload(
     instructions=(
         "Write a short charter for this scope from the user's answers: what it is for, its "
         "form, the people and their roles, and the important counterparties. Use plain "
-        "sentences, keep every fact from the answers, and add nothing that is not in them or "
-        "in the parent context."
+        "sentences, keep every fact from the answers, and add nothing that is not in them."
     ),
     input_schema={
         "type": "object",
         "properties": {
             "scope_name": {"type": "string"},
-            "parent_context": {"type": "string"},
             "answers": {
                 "type": "object",
                 "properties": {key: {"type": "string"} for key, _ in INTERVIEW},
                 "required": [key for key, _ in INTERVIEW],
             },
         },
-        "required": ["scope_name", "parent_context", "answers"],
+        "required": ["scope_name", "answers"],
         "additionalProperties": False,
     },
     output_schema=confidence_schema({"charter": {"type": "string"}}, ["charter"]),

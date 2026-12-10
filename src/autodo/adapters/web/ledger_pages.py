@@ -47,7 +47,7 @@ def routes(app: FastAPI, web: Web) -> None:
             viewer=who,
             groups=sorted(grouped.items(), key=lambda kv: names.get(kv[0], "")),
             names=names,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             money=to_text,
             **values,
         )
@@ -169,7 +169,7 @@ def routes(app: FastAPI, web: Web) -> None:
             viewer=who,
             scope=scope,
             names=names,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             review=review,
             money=to_text,
             doc_type_label=doc_type_label,

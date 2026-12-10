@@ -129,8 +129,8 @@ def inboxed(tmp_path: Path) -> Iterator[Inboxed]:
     proton = FakeProton(tmp_path / "proton")
     rig = make_rig(tmp_path / "state", cloud_drivers=drivers(google, proton))
     scopes = rig.instance.scopes
-    household = scopes.add_scope("alex", "Household", None).id
-    bv = scopes.add_scope("alex", "Example BV", None).id
+    household = scopes.default_area().id
+    bv = scopes.add_scope("alex", "Example BV").id
     scopes.set_charter("alex", household, "Family of four")
     scopes.set_charter("alex", bv, "Dutch BV, quarterly BTW")
     made = Inboxed(rig, proton, google, household, bv)

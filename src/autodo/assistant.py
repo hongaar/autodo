@@ -98,7 +98,7 @@ class LevelRow:
     tool: Tool
     level: Level
     origin: str
-    """``default``, ``set here`` or the name of the ancestor whose setting applies (AUT-003)."""
+    """``default`` or ``set here`` (AUT-013)."""
     own: Level | None
     allowed: tuple[Level, ...]
 
@@ -233,34 +233,28 @@ class AssistantService:
                 log.debug("describing action %s failed", action.id)
         return f"{action.tool} {json.dumps(action.inputs, sort_keys=True)}"
 
-    # ── autonomy (AUT-003) ──────────────────────────────────────────────────
+    # ── autonomy (AUT-013) ──────────────────────────────────────────────────
     def _settings(self, tool: str) -> dict[int, Level]:
         with self._session() as session:
             rows = session.autonomy(tool)
         return {r.scope_id: Level(r.level) for r in rows if r.level is not None}
 
     def level(self, tool: Tool, scope_id: int) -> EffectiveLevel:
-        return effective_level(tool, self.instance.scopes.path(scope_id), self._settings(tool.name))
+        return effective_level(tool, scope_id, self._settings(tool.name))
 
     def levels(self, scope_id: int) -> list[LevelRow]:
-        names = {s.id: s.name for s in self.instance.scopes.scopes()}
         rows: list[LevelRow] = []
         for tool in self.tools.acting():
             settings = self._settings(tool.name)
-            found = effective_level(tool, self.instance.scopes.path(scope_id), settings)
-            if found.from_scope is None:
-                origin = "default"
-            elif found.from_scope == scope_id:
-                origin = "set here"
-            else:
-                origin = names.get(found.from_scope, "?")
+            found = effective_level(tool, scope_id, settings)
+            origin = "set here" if found.set_here else "default"
             rows.append(
                 LevelRow(tool, found.level, origin, settings.get(scope_id), allowed_levels(tool))
             )
         return rows
 
     def set_level(self, by: str, scope_id: int, tool_name: str, level: str) -> None:
-        """Set or (with ``""``) clear a tool's level on a scope, audited (AUT-003)."""
+        """Set or (with ``""``) clear a tool's level on an area, audited (AUT-013)."""
         tool = self.tool(tool_name)
         if not tool.acting:
             raise ActionRefused(f"{tool.name} only reads, so it has no level")
@@ -277,14 +271,14 @@ class AssistantService:
         if old == chosen:
             return
         at = self._at(f"user:{by}")
-        what = chosen.value if chosen else "inherit"
+        what = chosen.value if chosen else "the default"
         with self._session() as session:
             session.set_autonomy(scope_id, tool.name, chosen.value if chosen else None, at)
             session.add_event(
                 at,
                 "autonomy",
                 f"{by} set {tool.name} in {scope.name} from "
-                f"{old.value if old else 'inherited'} to {what}",
+                f"{old.value if old else 'the default'} to {what}",
                 scope.name,
             )
 
@@ -665,25 +659,15 @@ class AssistantService:
             out.append(ActionView(a, names.get(a.scope_id, "?"), undoable, self.describe(a)))
         return out
 
-    def scope_ids(self, scope_id: int | None, descendants: bool) -> list[int] | None:
-        if scope_id is None:
-            return None
-        from autodo.core.scopes import tree
-
-        if not descendants:
-            return [scope_id]
-        return tree.descendants(scope_id, tree.parents(self.instance.scopes.scopes()))
-
     def list_actions(
         self,
         scope_id: int | None = None,
-        descendants: bool = False,
         tool: str | None = None,
         states: list[State] | None = None,
         page: int = 0,
         size: int = 50,
     ) -> tuple[list[ActionView], int]:
-        ids = self.scope_ids(scope_id, descendants)
+        ids = None if scope_id is None else [scope_id]
         with self._session() as session:
             found = session.actions(
                 scope_ids=ids, tool=tool or None, states=states, offset=page * size, limit=size
