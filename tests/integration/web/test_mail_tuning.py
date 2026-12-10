@@ -44,7 +44,7 @@ class MailSite:
 def m(tmp_path: Path) -> Iterator[MailSite]:
     with triaged(tmp_path) as t:
         t.instance.assistant  # noqa: B018 - declares the modules
-        t.instance.scopes.set_modules("alex", t.household, False, ["mail"])
+        t.instance.scopes.set_modules("alex", t.household, ["mail"])
         yield MailSite(t, _site(t.instance, t.rig.claimed.clock).logged_in())
 
 
@@ -121,7 +121,7 @@ def test_only_clear_requests_by_default(m: MailSite) -> None:
 def test_the_todo_choice_and_maximum_apply(m: MailSite) -> None:
     t = m.t
     tuning = t.instance.tuning
-    garden = t.instance.scopes.add_scope("alex", "Garden", t.household).id
+    garden = t.instance.scopes.add_scope("alex", "Garden").id
     tuning.set_option("alex", t.household, EXTRACT, "max", "1")
     tuning.set_option("alex", garden, EXTRACT, "todos", "never")
     t.add(tidy=False)

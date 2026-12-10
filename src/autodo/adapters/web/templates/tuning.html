@@ -42,7 +42,7 @@
         </div>
         {% set v, f = sec.names[s.value], sec.names[s.fallback] %}
         <p class="hint m-0">{% if s.stop.value == "eager" %}{{ t("tuning.stop_hint.eager", value=v) }}{% elif s.stop.value == "balanced" %}{{ t("tuning.stop_hint.balanced", value=v, fallback=f) }}{% else %}{{ t("tuning.stop_hint.strict", value=v, fallback=f) }}{% endif %}
-          · <span class="origin">{% if s.origin == default %}{{ t("tuning.origin_default") }}{% elif s.origin == here %}{{ t("tuning.origin_here") }}{% else %}{{ t("tuning.origin_from", name=s.origin) }}{% endif %}</span></p>
+          · <span class="origin">{% if s.origin == here %}{{ t("tuning.origin_here") }}{% else %}{{ t("tuning.origin_default") }}{% endif %}</span></p>
       </fieldset>
       {% endfor %}
       {% for c in sec.choices %}
@@ -53,7 +53,7 @@
           <label class="row"><input type="radio" class="radio radio-sm" name="choice.{{ c.key }}" value="{{ o.value }}"{% if o.value == c.option %} checked{% endif %}> {{ sec.option_names[(c.key, o.value)] }}</label>
         {% endfor %}
         </div>
-        <p class="hint m-0"><span class="origin">{% if c.origin == default %}{{ t("tuning.origin_default") }}{% elif c.origin == here %}{{ t("tuning.origin_here") }}{% else %}{{ t("tuning.origin_from", name=c.origin) }}{% endif %}</span></p>
+        <p class="hint m-0"><span class="origin">{% if c.origin == here %}{{ t("tuning.origin_here") }}{% else %}{{ t("tuning.origin_default") }}{% endif %}</span></p>
       </fieldset>
       {% endfor %}
       <div class="row flex-wrap items-end">
@@ -65,10 +65,10 @@
       <p class="hint m-0">{{ t("tuning.saving_hint") }}</p>
     </form>
     {% for s in sec.settings if s.origin == here %}
-    <form method="post" action="/areas/{{ scope.id }}/tuning/{{ sec.name }}/clear" class="inline"><input type="hidden" name="value" value="{{ s.value }}"><button type="submit" class="btn btn-sm btn-ghost">{{ t("tuning.use_inherited", value=sec.names[s.value]) }}</button></form>
+    <form method="post" action="/areas/{{ scope.id }}/tuning/{{ sec.name }}/clear" class="inline"><input type="hidden" name="value" value="{{ s.value }}"><button type="submit" class="btn btn-sm btn-ghost">{{ t("tuning.use_default", value=sec.names[s.value]) }}</button></form>
     {% endfor %}
     {% for c in sec.choices if c.origin == here %}
-    <form method="post" action="/areas/{{ scope.id }}/tuning/{{ sec.name }}/clear" class="inline"><input type="hidden" name="value" value="{{ c.key }}"><button type="submit" class="btn btn-sm btn-ghost">{{ t("tuning.use_inherited_choice", name=sec.choice_names[c.key]) }}</button></form>
+    <form method="post" action="/areas/{{ scope.id }}/tuning/{{ sec.name }}/clear" class="inline"><input type="hidden" name="value" value="{{ c.key }}"><button type="submit" class="btn btn-sm btn-ghost">{{ t("tuning.use_default_choice", name=sec.choice_names[c.key]) }}</button></form>
     {% endfor %}
 
     <h3 class="mt-4 text-sm font-semibold">{{ t("tuning.lines") }}</h3>

@@ -25,11 +25,13 @@ from urllib.parse import urlencode
 from autodo.adapters.net.egress import Allowlist, AllowlistHttp
 from autodo.ports.cloud import CredentialsSaver, SignedIn, SignInExpired, SignInFailed, SignInPrompt
 from autodo.ports.storage import (
+    PAPERS,
     Capabilities,
     ObjectInfo,
     ObjectMissing,
     StorageError,
     check_name,
+    check_papers_path,
 )
 
 DRIVER = "google_drive"
@@ -43,6 +45,8 @@ DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 FOLDER_MIME = "application/vnd.google-apps.folder"
 FILE_MIME = "application/octet-stream"
 VAULT_PROPERTY = "autodo_vault"
+PAPERS_PROPERTY = "autodo_papers"
+"""Marks the ``autodo papers`` folder of a vault, so ``drive.file`` finds it again (STO-017)."""
 
 # The autodo project's OAuth client of type "TVs and limited input devices" (owner answer Q39 A).
 # Google's own guidance: the secret of an installed-app client is not confidential. Empty until
@@ -296,7 +300,7 @@ class GoogleDriveFolder:
     """autodo's folder in My Drive as a storage backend (STO-001, STO-013.c)."""
 
     driver = DRIVER
-    capabilities = Capabilities(atomic_rename=False, conditional_put=False)
+    capabilities = Capabilities(atomic_rename=False, conditional_put=False, papers=True)
 
     def __init__(self, service: Any, folder_name: str, vault_id: str) -> None:
         self.service = service
@@ -407,3 +411,99 @@ class GoogleDriveFolder:
             return None
         modified = str(meta.get("modifiedTime", "1970-01-01T00:00:00Z")).replace("Z", "+00:00")
         return ObjectInfo(name, int(meta.get("size", 0)), datetime.fromisoformat(modified))
+
+    # ── the readable copy of the papers (STO-017) ───────────────────────────
+    def papers_location(self) -> str:
+        return f"{PAPERS} in Google Drive"
+
+    def _papers_root(self, create: bool) -> str | None:
+        files = self.service.files()
+        query = (
+            f"mimeType = '{FOLDER_MIME}' and trashed = false and "
+            f"appProperties has {{ key='{PAPERS_PROPERTY}' and value='{_quote(self.vault_id)}' }}"
+        )
+        found = _execute(files.list(q=query, spaces="drive", fields="files(id, name)"))
+        for item in found.get("files", []):
+            return str(item["id"])
+        if not create:
+            return None
+        body = {
+            "name": PAPERS,
+            "mimeType": FOLDER_MIME,
+            "appProperties": {PAPERS_PROPERTY: self.vault_id},
+        }
+        return str(_execute(files.create(body=body, fields="id"))["id"])
+
+    def _child(self, parent: str, name: str) -> dict[str, Any] | None:
+        page = _execute(
+            self.service.files().list(
+                q=f"'{parent}' in parents and trashed = false",
+                spaces="drive",
+                fields="files(id, name, mimeType)",
+                pageSize=1000,
+            )
+        )
+        for item in page.get("files", []):
+            if item.get("name") == name:
+                return cast(dict[str, Any], item)
+        return None
+
+    def _papers_folder(self, parts: list[str], create: bool) -> str | None:
+        folder = self._papers_root(create)
+        for part in parts:
+            if folder is None:
+                return None
+            found = self._child(folder, part)
+            if found is not None:
+                folder = str(found["id"])
+            elif create:
+                body = {"name": part, "mimeType": FOLDER_MIME, "parents": [folder]}
+                folder = str(_execute(self.service.files().create(body=body, fields="id"))["id"])
+            else:
+                return None
+        return folder
+
+    def _papers_file(self, path: str) -> dict[str, Any] | None:
+        *parts, name = check_papers_path(path).split("/")
+        folder = self._papers_folder(parts, create=False)
+        found = None if folder is None else self._child(folder, name)
+        if found is None or found.get("mimeType") == FOLDER_MIME:
+            return None
+        return found
+
+    def papers_put(self, path: str, data: bytes) -> str:
+        *parts, name = check_papers_path(path).split("/")
+        upload: Any = _google("googleapiclient.http").MediaInMemoryUpload
+        media = upload(data, mimetype=FILE_MIME, resumable=False)
+        with self._lock:
+            folder = self._papers_folder(parts, create=True)
+            if folder is None:
+                raise StorageError("the papers folder could not be made")
+            found = self._child(folder, name)
+            files = self.service.files()
+            if found is not None:
+                _execute(files.update(fileId=str(found["id"]), media_body=media, fields="id"))
+            else:
+                body = {"name": name, "parents": [folder], "mimeType": FILE_MIME}
+                _execute(files.create(body=body, media_body=media, fields="id"))
+        return self.papers_fingerprint(path) or ""
+
+    def papers_remove(self, path: str) -> None:
+        with self._lock:
+            found = self._papers_file(path)
+            if found is not None:
+                _execute(self.service.files().delete(fileId=str(found["id"])))
+
+    def papers_fingerprint(self, path: str) -> str | None:
+        found = self._papers_file(path)
+        if found is None:
+            return None
+        try:
+            meta = _execute(
+                self.service.files().get(
+                    fileId=str(found["id"]), fields="size, modifiedTime, md5Checksum"
+                )
+            )
+        except ObjectMissing:
+            return None
+        return ":".join(str(meta.get(k, "")) for k in ("size", "modifiedTime", "md5Checksum"))

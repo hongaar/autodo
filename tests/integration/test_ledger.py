@@ -55,8 +55,8 @@ class Ledger:
 def ledger(tmp_path: Path) -> Iterator[Ledger]:
     claimed = claim(tmp_path / "state")
     scopes = claimed.instance.scopes
-    household = scopes.add_scope("alex", "Household", None).id
-    bv = scopes.add_scope("alex", "Example BV", None).id
+    household = scopes.default_area().id
+    bv = scopes.add_scope("alex", "Example BV").id
     yield Ledger(claimed.instance, household, bv)
     claimed.instance.close()
 

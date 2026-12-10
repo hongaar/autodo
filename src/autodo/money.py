@@ -139,8 +139,8 @@ class MoneyView:
         return [f for f in self.instance.vat.filers() if f.scope.id in ids]
 
     def _filing(self) -> set[int]:
-        """Every scope a VAT return covers."""
-        return {c.id for f in self.instance.vat.filers() for c in f.covered}
+        """Every area that files a VAT return."""
+        return {f.scope.id for f in self.instance.vat.filers()}
 
     # ── the figures (LED-016) ──────────────────────────────────────────────
     def figures(self, scope_ids: Sequence[int] | None) -> list[Figure]:
@@ -258,12 +258,10 @@ class MoneyView:
         return None
 
     def _areas(self, scope_ids: Sequence[int] | None) -> list[int | None]:
-        """The top scopes of ``scope_ids`` for the net worth overview, which adds descendants."""
+        """The areas of ``scope_ids`` for the net worth overview, one at a time."""
         if scope_ids is None:
             return [None]
-        ids = set(scope_ids)
-        tops = [s.id for s in self.instance.scopes.areas() if s.id in ids]
-        return [*tops] or list(ids)
+        return list(dict.fromkeys(scope_ids))
 
     # ── accounts (LED-017) ─────────────────────────────────────────────────
     def accounts(self, scope_ids: Sequence[int] | None) -> list[Holder]:

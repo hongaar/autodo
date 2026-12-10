@@ -241,15 +241,16 @@ scope = Table(
     Column("id", Integer, primary_key=True),
     Column("name", Text, nullable=False),
     Column("name_key", Text, nullable=False),
-    Column("parent_id", Integer, ForeignKey("scope.id")),
     Column("own_modules", Integer, nullable=False),
     Column("created_at", Text, nullable=False),
     Column("created_by", Text, nullable=False),
     Column("instance_id", Text, nullable=False),
     Column("stock", Text),
+    Column("is_default", Integer, nullable=False, server_default="0"),
     sqlite_strict=True,
 )
 Index("ux_scope_name_key", scope.c.name_key, unique=True)
+Index("ux_scope_default", scope.c.is_default, unique=True, sqlite_where=scope.c.is_default == 1)
 
 scope_charter = Table(
     "scope_charter",

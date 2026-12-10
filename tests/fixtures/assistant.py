@@ -7,6 +7,7 @@ from typing import Any
 from autodo.assistant import AssistantService, Requested
 from autodo.ports.assistant import Action
 from autodo.ports.scopes import Scope
+from tests.fixtures.areas import area
 from tests.fixtures.llm import Rig
 
 
@@ -14,8 +15,8 @@ def svc(rig: Rig) -> AssistantService:
     return rig.instance.assistant
 
 
-def scope(rig: Rig, name: str = "Household", parent: int | None = None) -> Scope:
-    return rig.instance.scopes.add_scope("alex", name, parent)
+def scope(rig: Rig, name: str = "Household") -> Scope:
+    return area(rig.instance, name)
 
 
 def item(rig: Rig, scope_id: int, title: str = "A synthetic letter") -> int:

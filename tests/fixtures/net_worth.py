@@ -76,9 +76,9 @@ class Worth:
 def worth(tmp_path: Path, fx_source: RateSource | None = None) -> Iterator[Worth]:
     claimed = claim(tmp_path / "state", fx_source=fx_source)
     scopes = claimed.instance.scopes
-    household = scopes.add_scope("alex", "Household", None).id
-    kids = scopes.add_scope("alex", "Kids", household).id
-    bv = scopes.add_scope("alex", "Example BV", None).id
+    household = scopes.default_area().id
+    kids = scopes.add_scope("alex", "Kids").id
+    bv = scopes.add_scope("alex", "Example BV").id
     try:
         yield Worth(claimed, household, kids, bv)
     finally:

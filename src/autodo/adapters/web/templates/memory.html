@@ -6,7 +6,7 @@
 {% set tab = "memory" %}{% include "_scope_tabs.html" %}
 <div class="vstack">
 <p class="includes m-0">{{ t("memory.showing") }} {% for s in view.scopes %}<span class="included chip" data-scope="{{ s.name }}">{{ s.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}
-{% if descendants %}<a href="/areas/{{ scope.id }}/memory">{{ t("memory.only", name=scope.name) }}</a>{% else %}<a href="/areas/{{ scope.id }}/memory?descendants=1">{{ t("memory.also_inside") }}</a>{% endif %}</p>
+{% if all_areas %}<a href="/areas/{{ scope.id }}/memory">{{ t("memory.only", name=scope.name) }}</a>{% else %}<a href="/areas/{{ scope.id }}/memory?all=1">{{ t("memory.all_areas") }}</a>{% endif %}</p>
 
 {% macro source(item_source, proposal_id) -%}
 <span class="source muted text-sm" data-source="{{ item_source }}">{{ source_label(item_source) }}{% if proposal_id %} (<a href="#proposal-{{ proposal_id }}" class="proposal-link" data-testid="proposal-link">{{ t("memory.suggestion", id=proposal_id) }}</a>){% endif %}</span>
@@ -18,7 +18,7 @@
   <form method="post" action="/memory/{{ i.item_id }}/edit" class="row"><input type="hidden" name="back_to" value="{{ back_scope }}"><input name="text" class="input input-sm grow" value="{{ i.text }}" maxlength="1000" aria-label="{{ t('memory.text') }}"><button type="submit" class="btn btn-sm">{{ t("common.save") }}</button></form>
   <form method="post" action="/memory/{{ i.item_id }}/pin"><input type="hidden" name="back_to" value="{{ back_scope }}"><input type="hidden" name="value" value="{{ '0' if i.pinned else '1' }}"><button type="submit" class="btn btn-sm btn-ghost">{{ ui.icon("pin") }}{{ t("memory.unpin") if i.pinned else t("memory.pin") }}</button></form>
   {% if i.sensitive is defined %}<form method="post" action="/memory/{{ i.item_id }}/sensitive"><input type="hidden" name="back_to" value="{{ back_scope }}"><input type="hidden" name="value" value="{{ '0' if i.sensitive else '1' }}"><button type="submit" class="btn btn-sm btn-ghost">{{ ui.icon("lock") }}{{ t("memory.not_private") if i.sensitive else t("memory.mark_private") }}</button></form>{% endif %}
-  <form method="post" action="/memory/{{ i.item_id }}/move" class="row"><input type="hidden" name="back_to" value="{{ back_scope }}"><select name="scope_id" class="select select-sm grow" aria-label="{{ t('memory.move_to_area') }}">{{ ui.scope_options(tree, i.scope_id) }}</select><button type="submit" class="btn btn-sm">{{ t("memory.move") }}</button></form>
+  <form method="post" action="/memory/{{ i.item_id }}/move" class="row"><input type="hidden" name="back_to" value="{{ back_scope }}"><select name="scope_id" class="select select-sm grow" aria-label="{{ t('memory.move_to_area') }}">{{ ui.scope_options(areas, i.scope_id) }}</select><button type="submit" class="btn btn-sm">{{ t("memory.move") }}</button></form>
   {{ ui.confirm_form("/memory/" ~ i.item_id ~ "/delete", t("memory.delete"), t("memory.delete_title"), t("memory.delete_body"), t("memory.delete"), {"back_to": back_scope}) }}
   </div>
 </details>
@@ -127,7 +127,7 @@
     <li class="muted">{{ t("assistant.nothing_yet") }}</li>
     {% endfor %}
   </ul>
-  {% if more %}<a href="?page={{ page + 1 }}{% if descendants %}&descendants=1{% endif %}" class="older btn btn-sm">{{ t("actions.older") }}</a>{% endif %}
+  {% if more %}<a href="?page={{ page + 1 }}{% if all_areas %}&all=1{% endif %}" class="older btn btn-sm">{{ t("actions.older") }}</a>{% endif %}
 </section>
 {% endcall %}
 </div>

@@ -115,7 +115,7 @@ def test_irreversible_kinds_always_ask(rig: Rig) -> None:
     assert svc(rig).request("example.send", household.id, {}, "Send it.").state == "proposed"
 
 
-@pytest.mark.spec("AUT-010.d")
+@pytest.mark.spec("AUT-010.d", "AUT-013.c")
 def test_an_area_overrides_the_setting(rig: Rig) -> None:
     household = scope(rig)
     business = scope(rig, "Business")
@@ -124,7 +124,7 @@ def test_an_area_overrides_the_setting(rig: Rig) -> None:
     assert file(rig, household.id, item(rig, household.id)) == "applied"
 
 
-@pytest.mark.spec("AUT-010.e")
+@pytest.mark.spec("AUT-010.e", "AUT-013.d")
 def test_without_an_override_the_setting_decides(rig: Rig) -> None:
     household = scope(rig)
 

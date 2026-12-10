@@ -20,6 +20,6 @@
 {% else %}
 {% call ui.empty("inbox", t("proposals.empty_title"), t("proposals.empty_text")) %}{% endcall %}
 {% endfor %}
-{% if more %}<a class="older btn" href="?page={{ page + 1 }}&scope={{ filters.scope }}&descendants={{ filters.descendants }}&tool={{ filters.tool }}">{{ t("proposals.more") }}</a>{% endif %}
+{% if more %}<a class="older btn" href="?page={{ page + 1 }}&scope={{ filters.scope }}&tool={{ filters.tool }}">{{ t("proposals.more") }}</a>{% endif %}
 </div>
 {% endblock %}

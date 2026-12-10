@@ -64,7 +64,7 @@ def routes(app: FastAPI, web: Web) -> None:
             state=shown_state,
             state_label=state_label,
             names=names,
-            tree=instance.scopes.tree(),
+            areas=instance.scopes.areas(),
             default_scope=inbox.default_scope(),
             location=inbox.location(),
             archive=inbox.archive_location(),

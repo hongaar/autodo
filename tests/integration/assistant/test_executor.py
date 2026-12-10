@@ -96,28 +96,27 @@ def test_read_tools_leave_out_sensitive_facts(rig: Rig) -> None:
     assert "Alarm code is 4321" not in str(found)
 
 
-# ── AUT-003 (the pages are in tests/integration/web) ────────────────────────
-@pytest.mark.spec("AUT-003.a", "AUT-003.b")
-def test_levels_are_inherited_and_overridden(rig: Rig) -> None:
+# ── AUT-013 (the pages are in tests/integration/web) ────────────────────────
+@pytest.mark.spec("AUT-013.a")
+def test_an_areas_own_level_and_clearing_it(rig: Rig) -> None:
     household = scope(rig)
-    garden = scope(rig, "Garden", household.id)
-    level(rig, household.id, "example.tag", "suggest")
+    garden = scope(rig, "Garden")
 
-    def row() -> tuple[str, str]:
-        found = next(r for r in svc(rig).levels(garden.id) if r.tool.name == "example.tag")
+    def row(scope_id: int) -> tuple[str, str]:
+        found = next(r for r in svc(rig).levels(scope_id) if r.tool.name == "example.tag")
         return found.level.value, found.origin
 
-    assert row() == ("suggest", "Household")
-    level(rig, garden.id, "example.tag", "off")
-    assert row() == ("off", "set here")
-    level(rig, garden.id, "example.tag", "")
-    assert row() == ("suggest", "Household")
+    level(rig, household.id, "example.tag", "suggest")
+    assert row(household.id) == ("suggest", "set here")
+    assert row(garden.id) == ("act_with_undo", "default")
+    level(rig, household.id, "example.tag", "")
+    assert row(household.id) == ("act_with_undo", "default")
     said = [e.summary for e in events(rig)]
-    assert "alex set example.tag in Garden from inherited to off" in said
-    assert "alex set example.tag in Garden from off to inherit" in said
+    assert "alex set example.tag in Household from the default to suggest" in said
+    assert "alex set example.tag in Household from suggest to the default" in said
 
 
-@pytest.mark.spec("AUT-003.c")
+@pytest.mark.spec("AUT-013.b")
 def test_irreversible_tools_stay_at_suggest(rig: Rig) -> None:
     household = scope(rig)
     for value in ("act_with_undo", "act"):

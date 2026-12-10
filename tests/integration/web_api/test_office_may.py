@@ -21,8 +21,8 @@ def kinds(app: Any) -> dict[str, dict[str, Any]]:
 
 @pytest.mark.spec("AUT-012.a")
 def test_the_answer(app: Any, site: Site) -> None:
-    household = site.instance.scopes.add_scope("alex", "Household", None)
-    site.instance.assistant.set_level("alex", household.id, "mail.move", "off")
+    garden = site.instance.scopes.add_scope("alex", "Garden")
+    site.instance.assistant.set_level("alex", garden.id, "mail.move", "off")
     assert put(app, "/api/office/may/kinds/archive.file", {"level": "ask"}).status_code == 200
     answer = app.get("/api/office/may").json()
     assert answer["trust"] == "when_sure"
@@ -41,7 +41,7 @@ def test_the_answer(app: Any, site: Site) -> None:
         "always_ask",
         "cannot_undo",
     )
-    assert found["mail.move"]["overrides"] == [{"area": household.id, "level": "off"}]
+    assert found["mail.move"]["overrides"] == [{"area": garden.id, "level": "off"}]
     never = found["money.pay"]
     assert (never["place"], never["level"], never["lock"]) == ("money", "never", "never")
 

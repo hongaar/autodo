@@ -5,7 +5,7 @@
 <div class="vstack">
 {{ ui.page_intro(t("reconcile.intro")) }}
 <form method="get" action="/ledger/reconcile" class="row items-end">
-  <label class="field-x"><span class="label-text">{{ t("reconcile.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(tree, scope) }}</select></label>
+  <label class="field-x"><span class="label-text">{{ t("reconcile.area") }}</span><select name="scope" class="select w-60">{{ ui.scope_options(areas, scope) }}</select></label>
   <button type="submit" class="btn">{{ ui.icon("search") }}{{ t("reconcile.show") }}</button>
 </form>
 {% if review is not none %}

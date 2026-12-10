@@ -34,7 +34,7 @@ Option 3.
   - No tool moves money.
   - `external_irreversible` tools need an explicit approval per action, whatever the autonomy level.
   - An adapter's contract tests prove it sends only the effects it declared.
-- **Autonomy levels** per scope and tool, inherited down the scope tree:
+- **Autonomy levels** per area (scope) and tool, each the area's own setting, else the tool's default:
   - `off`
   - `suggest`: the action waits in the proposal queue
   - `act_with_undo`: the action is applied, and undo is offered

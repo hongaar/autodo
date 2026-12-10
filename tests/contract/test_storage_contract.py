@@ -8,11 +8,13 @@ from pathlib import Path
 import pytest
 
 from autodo.adapters.storage.local_dir import LocalDir
-from autodo.ports.storage import Capabilities, ObjectInfo, StorageBackend, inbox_of
+from autodo.adapters.storage.papers_dir import PapersDir
+from autodo.ports.storage import Capabilities, ObjectInfo, StorageBackend, inbox_of, papers_of
 from tests.contract.storage_contract import (
     check_atomic_puts,
     check_basic_operations,
     check_inbox,
+    check_papers,
     check_unsafe_names,
 )
 from tests.fixtures.cloud import FakeProton, google_folder, proton_folder
@@ -52,6 +54,29 @@ def test_drivers_with_the_inbox_ability_pass(driver: str, tmp_path: Path) -> Non
         target.write_bytes(data)
 
     check_inbox(backend, drop, lambda: len(proton.calls()))
+
+
+@pytest.mark.spec("STO-017.a")
+@pytest.mark.parametrize("driver", sorted(DRIVERS))
+def test_drivers_with_the_papers_ability_pass(driver: str, tmp_path: Path) -> None:
+    if driver == "local_dir":
+        assert papers_of(DRIVERS[driver](tmp_path)) is None
+        return
+    if driver == "google_drive":
+        google = FakeGoogle()
+        backend = google_folder(google)
+        check_papers(backend, lambda: len(google.requests))
+        return
+    proton = FakeProton(tmp_path / "papers-proton")
+    check_papers(proton_folder(proton), lambda: len(proton.calls()))
+
+
+def test_the_folder_on_this_computer_passes(tmp_path: Path) -> None:
+    folder = PapersDir(tmp_path / "papers")
+    (tmp_path / "papers").mkdir()
+    check_papers(folder, lambda: 0)
+    assert list((tmp_path / "papers").iterdir()) == []
+    assert not (tmp_path / "vault.json").exists()
 
 
 @pytest.mark.spec("STO-001.c")

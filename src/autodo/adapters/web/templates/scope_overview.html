@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ scope.name }}{% endblock %}
-{% block crumbs %}<nav class="breadcrumbs-x" aria-label="{{ t('scope.breadcrumb') }}"><a href="/areas">{{ t("scopes.title") }}</a>{% for id in path[:-1] %}<span aria-hidden="true">/</span><a href="/areas/{{ id }}">{{ names[id] }}</a>{% endfor %}</nav>{% endblock %}
+{% block crumbs %}<nav class="breadcrumbs-x" aria-label="{{ t('scope.breadcrumb') }}"><a href="/areas">{{ t("scopes.title") }}</a></nav>{% endblock %}
 {% block content %}
 <div class="vstack" data-testid="area-overview">
 {% set tab = "overview" %}{% include "_scope_tabs.html" %}
@@ -46,11 +46,5 @@
   </ul>
 </div></section>
 
-{% if children %}
-<section class="panel"><div class="panel-body">
-  <h2 class="section-title">{{ t("scope_overview.areas_inside", name=scope.name) }}</h2>
-  <ul class="rows">{% for c in children %}<li data-scope-child="{{ c.name }}"><div class="row-main"><a class="row-title" href="/areas/{{ c.id }}">{{ c.name }}</a></div></li>{% endfor %}</ul>
-</div></section>
-{% endif %}
 </div>
 {% endblock %}

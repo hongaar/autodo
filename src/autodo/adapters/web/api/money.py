@@ -30,10 +30,10 @@ Inst = Annotated[Instance, Depends(_deps.instance)]
 
 
 def in_view(areas: _deps.Areas) -> list[int] | None:
-    """The scopes of the area in view; ``None`` for All areas."""
+    """The area in view; ``None`` for All areas."""
     if areas.chosen is None:
         return None
-    return [s for s in areas.top if areas.keeps(s)]
+    return [areas.chosen]
 
 
 def _money(minor: int, currency: str) -> Money:

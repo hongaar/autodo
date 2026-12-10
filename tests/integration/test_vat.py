@@ -47,28 +47,19 @@ def _figures(v: Vat, *codes: str) -> dict[str, tuple[int | None, int | None]]:
     return {c: (result[c].net_whole, result[c].vat_whole) for c in codes}
 
 
-# ── filing scopes and periods (VAT-001, VAT-002) ────────────────────────────
-@pytest.mark.spec("VAT-001.a")
-def test_a_scope_that_enables_vat_files_returns_for_its_subtree(v: Vat) -> None:
-    v.child("Projects", v.bv)
-    (filer,) = v.instance.vat.filers()
-    assert filer.scope.name == "Example BV"
-    assert [s.name for s in filer.covered] == ["Example BV", "Projects"]
-    assert filer.length is Length.QUARTER
-    with pytest.raises(ActionRefused):
-        v.instance.vat.prepare(v.household, Q1)
-
-
-@pytest.mark.spec("VAT-001.b")
-def test_a_descendant_with_its_own_list_files_its_own_return(v: Vat) -> None:
-    holding = v.child("Example Holding", v.bv)
+# ── filing areas and periods (VAT-019, VAT-002) ─────────────────────────────
+@pytest.mark.spec("VAT-019.a")
+def test_an_area_that_enables_vat_files_its_own_returns(v: Vat) -> None:
+    holding = v.area("Example Holding")
     v.enable(holding)
     filers = {f.scope.name: f for f in v.instance.vat.filers()}
     assert set(filers) == {"Example BV", "Example Holding"}
-    assert [s.name for s in filers["Example BV"].covered] == ["Example BV"]
+    assert filers["Example BV"].length is Length.QUARTER
     v.document("sales", [line("21%", "domestic", "100.00", "21.00")], scope=holding)
     assert v.instance.vat.prepare(v.bv, Q1).result["1a"].net == 0
     assert v.instance.vat.prepare(holding, Q1).result["1a"].net == 10000
+    with pytest.raises(ActionRefused):
+        v.instance.vat.prepare(v.household, Q1)
 
 
 @pytest.mark.spec("VAT-002.a")

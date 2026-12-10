@@ -76,6 +76,8 @@ class Capabilities:
     change_notifications: bool = False
     inbox: bool = False
     """The driver can list, read and move the files users put in its inbox folder (STO-016)."""
+    papers: bool = False
+    """The driver can keep the readable copy of the papers in ``autodo papers`` (STO-017)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,4 +140,58 @@ def inbox_of(backend: object) -> InboxFolder | None:
     capabilities = getattr(backend, "capabilities", None)
     if isinstance(capabilities, Capabilities) and capabilities.inbox:
         return cast(InboxFolder, backend)
+    return None
+
+
+PAPERS = "autodo papers"
+"""The folder next to the vault folder that holds the readable copy of the papers (STO-017)."""
+
+
+class InvalidPapersPath(StorageError):
+    def __init__(self, path: str) -> None:
+        self.path = path
+        super().__init__(f"{path!r} is not a path inside the papers folder")
+
+
+def check_papers_path(path: str) -> str:
+    """Return ``path`` if it names a file inside the papers folder (STO-017, ARC-014): relative,
+    with no empty, ``.`` or ``..`` part, no backslash and no control characters."""
+    parts = path.split("/")
+    if (
+        not path
+        or "\\" in path
+        or ":" in path
+        or any(not p or p in {".", ".."} for p in parts)
+        or any(ord(c) < 32 or ord(c) == 127 for c in path)
+    ):
+        raise InvalidPapersPath(path)
+    return path
+
+
+class PapersFolder(Protocol):
+    """Where the readable copy of the papers is kept (ARC-014, ARC-015, STO-017): a folder on
+    this computer or ``autodo papers`` in cloud storage. Plain files only, never read back."""
+
+    def papers_location(self) -> str:
+        """Where the folder is, as the user sees it."""
+        ...
+
+    def papers_put(self, path: str, data: bytes) -> str:
+        """Write or replace a file; returns its fingerprint (see :meth:`papers_fingerprint`)."""
+        ...
+
+    def papers_remove(self, path: str) -> None:
+        """Remove a file autodo wrote, if it is still there, and folders left empty by it."""
+        ...
+
+    def papers_fingerprint(self, path: str) -> str | None:
+        """Size and change time of a file, without reading it; ``None`` when it is gone."""
+        ...
+
+
+def papers_of(backend: object) -> PapersFolder | None:
+    """The backend's papers ability, if it has one (STO-017)."""
+    capabilities = getattr(backend, "capabilities", None)
+    if isinstance(capabilities, Capabilities) and capabilities.papers:
+        return cast(PapersFolder, backend)
     return None

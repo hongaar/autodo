@@ -73,29 +73,24 @@ def test_only_opted_in_workloads_are_tunable(ts: TuningSite) -> None:
     assert 'data-workload="scope.assign"' not in page
 
 
-@pytest.mark.spec("TUN-002.a")
-def test_a_child_area_inherits_overrides_and_clears(ts: TuningSite) -> None:
+@pytest.mark.spec("TUN-017.a")
+def test_an_area_sets_and_clears_its_own_tuning(ts: TuningSite) -> None:
     s = ts.s
-    s.instance.tuning.set_stop("alex", s.household, SORT, URGENT, "strict")
-    url = f"/areas/{s.garden}/tuning"
-    assert slider(section(ts.client.get(url).text, SORT), URGENT)["origin"] == "Household"
-    assert slider(section(ts.client.get(url).text, SORT), URGENT)["stop"] == "strict"
-    post(
-        ts.client,
-        f"/areas/{s.garden}/tuning/{SORT}/stops",
-        **{"stop.urgent": "eager", "do": "save"},
-    )
-    shown = slider(section(ts.client.get(url).text, SORT), URGENT)
-    assert (shown["stop"], shown["origin"]) == ("eager", "here")
-    post(ts.client, f"/areas/{s.garden}/tuning/{SORT}/clear", value=URGENT)
-    shown = slider(section(ts.client.get(url).text, SORT), URGENT)
-    assert (shown["stop"], shown["origin"]) == ("strict", "Household")
+    home = f"/areas/{s.household}/tuning"
+    post(ts.client, f"{home}/{SORT}/stops", **{"stop.urgent": "strict", "do": "save"})
+    shown = slider(section(ts.client.get(home).text, SORT), URGENT)
+    assert (shown["stop"], shown["origin"]) == ("strict", "here")
+    garden = slider(section(ts.client.get(f"/areas/{s.garden}/tuning").text, SORT), URGENT)
+    assert (garden["stop"], garden["origin"]) == ("balanced", "default")
+    post(ts.client, f"{home}/{SORT}/clear", value=URGENT)
+    shown = slider(section(ts.client.get(home).text, SORT), URGENT)
+    assert (shown["stop"], shown["origin"]) == ("balanced", "default")
     changes = [
-        e.summary for e in reversed(events(s.rig)) if "of example.sort in Garden" in e.summary
+        e.summary for e in reversed(events(s.rig)) if "of example.sort in Household" in e.summary
     ]
     assert changes == [
-        "alex set urgent of example.sort in Garden from Strict to Eager",
-        "alex set urgent of example.sort in Garden from Eager to Strict (inherited)",
+        "alex set urgent of example.sort in Household from Balanced to Strict",
+        "alex set urgent of example.sort in Household from Strict to Balanced (default)",
     ]
 
 
@@ -171,7 +166,7 @@ def test_mail_triage_is_tunable(tmp_path: Path) -> None:
     with triaged(tmp_path) as t:
         client = _site(t.instance, t.rig.claimed.clock).logged_in()
         t.instance.assistant  # noqa: B018 - declares the modules
-        t.instance.scopes.set_modules("alex", t.household, False, ["mail"])
+        t.instance.scopes.set_modules("alex", t.household, ["mail"])
         t.add(tidy=False)
         t.deliver("Hello")
         t.sweep()
@@ -198,21 +193,21 @@ def choice(block: str, key: str) -> dict[str, str]:
     return dict(re.findall(r'data-([a-z]+)="([^"]*)"', found[0]))
 
 
-@pytest.mark.spec("TUN-014.a")
-def test_a_choice_is_inherited_and_reaches_its_workload(ts: TuningSite) -> None:
+@pytest.mark.spec("TUN-018.a")
+def test_a_choice_reaches_its_workload(ts: TuningSite) -> None:
     s = ts.s
     post(
         ts.client,
         f"/areas/{s.household}/tuning/{EXTRACT}/stops",
         **{"choice.entries": MANY, "do": "save"},
     )
-    block = section(ts.client.get(f"/areas/{s.garden}/tuning").text, EXTRACT)
-    assert choice(block, ENTRIES) == {"choice": ENTRIES, "option": MANY, "origin": "Household"}
+    block = section(ts.client.get(f"/areas/{s.household}/tuning").text, EXTRACT)
+    assert choice(block, ENTRIES) == {"choice": ENTRIES, "option": MANY, "origin": "here"}
     assert "Many" in block and "Few" in block
     x = Extracting(s)
-    sent = x.handle(x.add("A list", [], scope=s.garden))
+    sent = x.handle(x.add("A list", [], scope=s.household))
     assert MANY_SENTENCE in sent["guidance"]
     assert MANY_SENTENCE in s.extract_requests[-1]["guidance"]
-    s.sort_new("Sorted too", scope=s.garden)
+    s.sort_new("Sorted too", scope=s.household)
     assert MANY_SENTENCE not in html.unescape(str(s.requests[-1]))
     assert "alex set Entries of example.extract in Household from Few to Many" in summaries(s.rig)

@@ -1,7 +1,7 @@
 """Search across everything on an instance (assistant/search, change search-everything).
 
 The composition root for ``core/search``: it keeps the index current from the items (SRH-001,
-SRH-002), answers searches by keyword and by meaning (SRH-003, SRH-004, SRH-008), embeds items in
+SRH-002), answers searches by keyword and by meaning (SRH-003, SRH-018, SRH-008), embeds items in
 the background (SRH-009), and registers the ``search.find`` read tool (SRH-006, SRH-007).
 """
 
@@ -205,24 +205,9 @@ class SearchService:
         return f"indexed {count} items"
 
     # ── scopes ──────────────────────────────────────────────────────────────
-    def _scopes(self) -> tuple[dict[int, str], dict[int, int | None]]:
-        scopes = self.instance.scopes.scopes()
-        return {s.id: s.name for s in scopes}, {s.id: s.parent_id for s in scopes}
+    def _scopes(self) -> dict[int, str]:
+        return {s.id: s.name for s in self.instance.scopes.scopes()}
 
-    @staticmethod
-    def _inside(scope_id: int, parents: dict[int, int | None]) -> frozenset[int]:
-        """The scope and every scope inside it (SRH-004.b)."""
-        found = {scope_id}
-        changed = True
-        while changed:
-            changed = False
-            for sid, parent in parents.items():
-                if parent in found and sid not in found:
-                    found.add(sid)
-                    changed = True
-        return frozenset(found)
-
-    # ── searching (SRH-003, SRH-004, SRH-008) ──────────────────────────────
     def search(
         self,
         text: str,
@@ -239,10 +224,10 @@ class SearchService:
     ) -> Results:
         """Only ``user``'s conversations are searched, none without a user (SRH-010)."""
         self.refresh()
-        names, parents = self._scopes()
+        names = self._scopes()
         filters = Filters(
             kind=EntryKind(kind) if kind else None,
-            scope_ids=None if scope_id is None else self._inside(scope_id, parents),
+            scope_ids=None if scope_id is None else frozenset({scope_id}),
             subject_id=subject_id,
             include_sensitive=include_sensitive,
             user=user,
@@ -267,8 +252,7 @@ class SearchService:
             about = session.search_about(ranked)
             snippets = session.search_snippets(match, ranked[:limit]) if match else {}
         if near_scope is not None:
-            near = set(self.instance.scopes.path(near_scope)) | self._inside(near_scope, parents)
-            ranked = by_scope_group(ranked, {i: r.scope_id for i, r in rows.items()}, near)
+            ranked = by_scope_group(ranked, {i: r.scope_id for i, r in rows.items()}, {near_scope})
         kinds: dict[str, int] = {}
         scope_counts: dict[int, int] = {}
         subject_counts: dict[int, int] = {}

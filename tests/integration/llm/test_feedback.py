@@ -17,7 +17,7 @@ from tests.fixtures.scopes import assigned, events
 
 def _scopes(rig: Rig) -> tuple[int, int]:
     s = rig.instance.scopes
-    return s.add_scope("alex", "Household", None).id, s.add_scope("alex", "Example BV", None).id
+    return s.default_area().id, s.add_scope("alex", "Example BV").id
 
 
 def _cases(rig: Rig) -> list[Any]:

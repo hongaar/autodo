@@ -83,7 +83,7 @@ def make_iban() -> str:
 @pytest.mark.spec("CHT-016.a")
 def test_subjects_in_the_chat_context(rig: Rig) -> None:
     household = scope(rig)
-    garden = scope(rig, "Garden", household.id)
+    garden = scope(rig, "Garden")
     bv = scope(rig, "Example BV")
     car = subject(rig, household.id, "my car", "car")
     shed = subject(rig, garden.id, "Old shed", "building")

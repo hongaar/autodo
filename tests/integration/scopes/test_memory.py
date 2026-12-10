@@ -1,6 +1,6 @@
 """Facts, rules, sensitivity, ``memory.update`` and its proposals.
 
-MEM-008.a, MEM-002.a, MEM-004.b, MEM-005.a/b, MEM-006.b/c, MEM-007.a/b/c.
+MEM-008.a, MEM-002.a, MEM-004.b, MEM-005.a/b, MEM-013.b/c, MEM-007.a/b/c.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ def proposals(*items: dict[str, Any], confidence: float = 0.9) -> dict[str, Any]
 @pytest.mark.spec("MEM-008.a")
 def test_a_user_adds_a_fact(rig: Rig) -> None:
     s = svc(rig)
-    bv = s.add_scope("alex", "Example BV", None)
+    bv = s.add_scope("alex", "Example BV")
     item_id = s.add_fact("alex", bv.id, "Accountant is Example Accountants")
     [fact] = s.memory(bv.id).facts
     assert fact.item_id == item_id
@@ -42,7 +42,7 @@ def test_a_user_adds_a_fact(rig: Rig) -> None:
 @pytest.mark.spec("MEM-002.a")
 def test_a_user_adds_a_rule(rig: Rig) -> None:
     s = svc(rig)
-    household = s.add_scope("alex", "Household", None)
+    household = s.default_area()
     s.add_rule("alex", household.id, RULE)
     [rule] = s.memory(household.id).rules
     assert (rule.text, rule.scope_id, rule.source) == (RULE, household.id, Source.USER)
@@ -52,7 +52,7 @@ def test_a_user_adds_a_rule(rig: Rig) -> None:
 @pytest.mark.spec("MEM-004.b")
 def test_identifiers_make_a_fact_sensitive(rig: Rig) -> None:
     s = svc(rig)
-    household = s.add_scope("alex", "Household", None)
+    household = s.default_area()
     item_id = s.add_fact(
         "alex", household.id, f"The savings account is {make_iban('FAKE', '0123456789')}"
     )
@@ -67,7 +67,7 @@ def test_identifiers_make_a_fact_sensitive(rig: Rig) -> None:
 
 def _with_proposal(rig: Rig) -> tuple[int, Any]:
     s = svc(rig)
-    bv = s.add_scope("alex", "Example BV", None)
+    bv = s.add_scope("alex", "Example BV")
     first = episode(rig, bv.id)
     local = rig.model(
         "local-a",
@@ -112,7 +112,7 @@ def test_no_new_episodes_no_call(rig: Rig) -> None:
 
 def test_a_waiting_call_is_retried(rig: Rig) -> None:
     s = svc(rig)
-    bv = s.add_scope("alex", "Example BV", None)
+    bv = s.add_scope("alex", "Example BV")
     episode(rig, bv.id)
     assert "1 waiting" in rig.instance.run_job("memory-update").message
     rig.model("local-a", proposals())
@@ -152,7 +152,7 @@ def test_rejecting_records_why(rig: Rig) -> None:
 @pytest.mark.spec("MEM-007.c")
 def test_stale_proposals_cannot_be_accepted(rig: Rig) -> None:
     s = svc(rig)
-    bv = s.add_scope("alex", "Example BV", None)
+    bv = s.add_scope("alex", "Example BV")
     fact = s.add_fact("alex", bv.id, "The accountant is Example Accountants")
     first = episode(rig, bv.id)
     rig.model(
@@ -178,7 +178,7 @@ def test_stale_proposals_cannot_be_accepted(rig: Rig) -> None:
     assert s.memory(bv.id).proposals == []
 
 
-@pytest.mark.spec("MEM-006.b")
+@pytest.mark.spec("MEM-013.b")
 def test_correcting_the_assistants_memory(rig: Rig) -> None:
     bv, local = _with_proposal(rig)
     local.answers[:] = [
@@ -205,10 +205,10 @@ def test_correcting_the_assistants_memory(rig: Rig) -> None:
     assert s.memory(bv).episodes[0].outcome is Outcome.CORRECTED
 
 
-@pytest.mark.spec("MEM-006.c")
+@pytest.mark.spec("MEM-013.c")
 def test_pin_and_delete(rig: Rig) -> None:
     s = svc(rig)
-    household = s.add_scope("alex", "Household", None)
+    household = s.default_area()
     s.set_charter("alex", household.id, "Family of four")
     keep = s.add_fact("alex", household.id, "The house number is 4")
     gone = s.add_fact("alex", household.id, "Bin day is Tuesday")

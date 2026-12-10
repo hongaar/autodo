@@ -2,8 +2,8 @@
 
 ## Context
 
-Autonomy today: four levels (`off`, `suggest`, `act_with_undo`, `act`) per scope and tool, inherited down
-the scope tree (AUT-003), raised by proposals (AUT-006) and lowered after undos (AUT-007). The redesign shows
+Autonomy today: four levels (`off`, `suggest`, `act_with_undo`, `act`) per area and tool
+(AUT-013), raised by proposals (AUT-006) and lowered after undos (AUT-007). The redesign shows
 one setting and two levels per kind (screens §8, prototype `office.js`). The receipt replaces Activity and
 "What the assistant did" (screens §3, prototype `receipt.js`). The base (`redesign-base`) gives the screen
 folders `receipt` and `office`, the contract per screen and `?area=` (API-005).
@@ -27,12 +27,10 @@ shown. *Alternative:* replace the four levels everywhere. Rejected: it rewrites 
 specs for no visible gain.
 
 **D2. An area can override a kind's level (owner's decision, 2026-12-09).** The instance has one setting
-and one level per kind (AUT-009, AUT-010); a level set on an area (AUT-003, AUT-013 once areas are flat) wins
-over it, as today. AUT-003's last fallback becomes the kind's level instead of the tool's default, so a new
-instance with no area settings follows the setting. Stepping down lowers the level where it came from: the
-area's override in that area, else the kind (AUT-007). What I may do (AUT-012) returns each kind's area
-overrides so #202 can show them. With flat areas (owner, 2026-12-09) an override applies to its own area only; the `flat-areas` change
-replaces AUT-003 with AUT-013 (no inheritance), which keeps this fallback to the kind's level.
+and one level per kind (AUT-009, AUT-010); a level set on an area (AUT-013, from `flat-areas`) wins over it
+in that area only. Without one the kind's level decides, so a new instance with no area settings follows the
+setting. Stepping down lowers the level where it came from: the area's override in that area, else the kind
+(AUT-007). What I may do (AUT-012) returns each kind's area overrides so #202 can show them.
 *Alternative considered:* one level per kind for the whole instance with
 per-area levels removed; the owner chose to keep the overrides.
 

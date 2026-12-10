@@ -87,7 +87,7 @@ def app(site: Site, tmp_path: Path) -> TestClient:
 
 def household(site: Site) -> int:
     found = site.instance.scopes.areas()
-    return found[0].id if found else site.instance.scopes.add_scope("alex", "Household", None).id
+    return found[0].id if found else site.instance.scopes.add_scope("alex", "Household").id
 
 
 def item(site: Site, area: int, title: str = "A synthetic letter") -> int:
@@ -258,7 +258,7 @@ def test_telling_autodo_something(site: Site, app: TestClient) -> None:
 
 def test_remembering_asks_for_an_area_when_there_are_several(site: Site, app: TestClient) -> None:
     household(site)
-    site.instance.scopes.add_scope("alex", "Business", None)
+    site.instance.scopes.add_scope("alex", "Business")
     refused = post(app, "/api/office/know", {"text": "Something synthetic"})
     assert refused.json() == {"error": {"code": "invalid", "fields": {"area": "missing"}}}
 

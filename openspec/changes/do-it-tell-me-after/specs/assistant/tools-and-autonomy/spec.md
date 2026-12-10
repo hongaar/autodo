@@ -79,24 +79,6 @@ An API for the Back office SHALL return the setting, and every kind grouped by p
 
 ## MODIFIED Requirements
 
-### Requirement: AUT-003 Autonomy per scope and tool, inherited
-Each acting tool SHALL have a level in each scope: `off`, `suggest`, `act_with_undo` or `act`. A scope SHALL use its own setting, else the nearest ancestor's, else the kind's level (AUT-010) for a tool with a place, else the tool's default. A scope's page SHALL list every acting tool with its effective level and its origin (`default`, `set here` or the ancestor), and let a user set or clear it. An `external_irreversible` tool SHALL accept only `off` and `suggest`. Changes SHALL be audited.
-
-#### Scenario: AUT-003.a A child inherits its parent's level
-- **GIVEN** the tool `example.tag` with default `act_with_undo`, the scope `Household` set to `suggest` for it, and its child `Garden` with no setting
-- **WHEN** a user opens the page of `Garden`
-- **THEN** `example.tag` SHALL show `suggest`, inherited from `Household`
-
-#### Scenario: AUT-003.b A child overrides, and clearing restores inheritance
-- **GIVEN** the same scopes
-- **WHEN** a user sets `Garden` to `off` for `example.tag`, and later clears that setting
-- **THEN** `Garden` SHALL first show `off`, `set here`, then `suggest` inherited from `Household`, and the audit log SHALL record both changes
-
-#### Scenario: AUT-003.c Irreversible tools stay at suggest or below
-- **GIVEN** an `external_irreversible` test tool
-- **WHEN** a user sets it to `act_with_undo` or `act` on a scope
-- **THEN** the page SHALL say that this tool needs an approval for each action, and the level SHALL NOT change
-
 ### Requirement: AUT-006 Proposing more autonomy
 When a kind at `ask` had its last N proposals approved without edits, autodo SHALL offer, in What I may do (AUT-012) and nowhere else, to do that kind on its own. Only a user accepting the offer SHALL change the level, to `do` set by hand, audited. A declined offer SHALL restart the count. N SHALL be a setting, default `10`. Nothing SHALL be offered for an `external_irreversible` kind, and no offer SHALL be a proposal or a card on Today.
 

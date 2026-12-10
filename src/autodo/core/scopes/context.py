@@ -1,4 +1,4 @@
-"""A scope's effective context and its budget (SCP-005, MEM-004, design D3).
+"""A scope's effective context and its budget (SCP-015, MEM-004, design D3).
 
 The text names each scope by id and name as a heading and nowhere else, so two scopes with the
 same charter and memory get the same context apart from those (SCP-001.d, P11).
@@ -71,7 +71,7 @@ def render(scopes: tuple[ContextScope, ...]) -> str:
 
 
 def _drop_order(scopes: tuple[ContextScope, ...]) -> list[tuple[int, Entry]]:
-    """Droppable entries, first to go first: root scope first; low confidence, then old."""
+    """Droppable entries, first to go first: low confidence, then old (SCP-015.b)."""
     order: list[tuple[int, Entry]] = []
     for index, s in enumerate(scopes):
         facts = sorted(
@@ -82,9 +82,9 @@ def _drop_order(scopes: tuple[ContextScope, ...]) -> list[tuple[int, Entry]]:
     return order
 
 
-def build(path: list[ContextScope], budget: int) -> EffectiveContext:
-    """Fit ``path`` (root first) into ``budget`` tokens; charters and pinned items stay."""
-    scopes = tuple(path)
+def build(found: list[ContextScope], budget: int) -> EffectiveContext:
+    """Fit ``found`` into ``budget`` tokens; charters and pinned items stay (SCP-015)."""
+    scopes = tuple(found)
     left: list[Entry] = []
     for index, entry in _drop_order(scopes):
         if tokens(render(scopes)) <= budget:
@@ -192,14 +192,14 @@ def render_subjects(subjects: tuple[ContextSubject, ...]) -> str:
 
 
 def build_item(
-    path: list[ContextScope], subjects: list[ContextSubject], budget: int
+    found: list[ContextScope], subjects: list[ContextSubject], budget: int
 ) -> ItemContext:
     """The scope context, then the subjects; names one hop away go first, then subject facts.
 
     Subject facts go lowest confidence first, then oldest; pinned ones stay. What is left of the
     budget then goes to the scope context, which keeps charters and pinned items (SBJ-008).
     """
-    scope_full = render(tuple(path))
+    scope_full = render(tuple(found))
     chosen = tuple(subjects)
     left: list[str] = []
 
@@ -225,4 +225,4 @@ def build_item(
         chosen = (*chosen[:index], replace(s, facts=facts), *chosen[index + 1 :])
     block = render_subjects(chosen)
     rest = budget - (tokens(f"\n\n{block}") if block else 0)
-    return ItemContext(build(path, max(0, rest)), chosen, budget, tuple(left))
+    return ItemContext(build(found, max(0, rest)), chosen, budget, tuple(left))
