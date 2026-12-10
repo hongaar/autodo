@@ -1,8 +1,8 @@
-"""Setting up a new instance from the wizard (spec CFG-001, STO-002, design D7).
+"""Setting up a new instance from the wizard (spec CFG-020, STO-002, design D7).
 
 The wizard builds the vault in memory; :func:`commit` writes everything only after the recovery
 sheet is confirmed, in this order: storage folder, vault header, database, ``instance.json``.
-If any step fails, what was written is removed again (CFG-001.b).
+If any step fails, what was written is removed again (CFG-020.b).
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ def commit(
     folder: Path,
     language: str = "en",
 ) -> None:
-    """Write the new instance (CFG-001.a). Leaves nothing behind on failure."""
+    """Write the new instance (CFG-020.a). Leaves nothing behind on failure."""
     paths = instance.paths
     instance_id = secrets.token_hex(16)
     created_folder = not folder.exists()

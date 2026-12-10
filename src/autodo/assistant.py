@@ -890,7 +890,7 @@ class AssistantService:
 
     def _after_decision(self, tool: Tool, scope_id: int) -> None:
         """Offer to do a kind on its own after N approvals in a row (AUT-006); a tool that is not
-        a kind proposes one step more in its scope, for the old UI until #205."""
+        a kind proposes one step more in its scope."""
         if not tool.acting or tool.name == RAISE_TOOL:
             return
         if tool.kind_of_action:

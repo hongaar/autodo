@@ -191,7 +191,7 @@ export interface VaultChoice {
   vault: string;
 }
 
-/** Where the browser goes next, an address of the new app. */
+/** Where the browser goes next, an address of the app. */
 export interface Where {
   to: string;
 }

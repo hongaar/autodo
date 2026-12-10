@@ -1,4 +1,4 @@
-"""The new app in a real browser, served by the instance with the synthetic world (redesign-base:
+"""The app in a real browser, served by the instance with the synthetic world (redesign-base:
 UIX-022 to UIX-029). Needs the built frontend: `npm run build` in frontend/ (the gate builds it)."""
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class App:
 @pytest.fixture
 def app(tmp_path: Path) -> Iterator[App]:
     if not (HERE / "built" / "index.html").is_file():
-        pytest.fail("the new app is not built: run `npm run build` in frontend/")
+        pytest.fail("the app is not built: run `npm run build` in frontend/")
     claimed = seeded(tmp_path / "state")
     site = make_site(claimed.instance, claimed.clock, built=HERE / "built")
     context = site.context()

@@ -14,7 +14,7 @@ function errorOf(error: unknown): string {
   return error instanceof ApiError ? error.code : "failed";
 }
 
-/** The login in the new look (CFG-021): back to the page that was asked for. */
+/** The login (CFG-021): back to the page that was asked for. */
 export function Login() {
   const t = useT();
   const [params] = useSearchParams();
@@ -66,7 +66,7 @@ export function Login() {
   );
 }
 
-/** A new password with the recovery key (VLT-005), in the new look. */
+/** A new password with the recovery key (VLT-005). */
 export function Recovery() {
   const t = useT();
   const [values, setValues] = useState({ key: "", user: "", password: "", password2: "" });

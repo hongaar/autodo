@@ -32,7 +32,7 @@ def s(tmp_path: Path) -> Iterator[Searching]:
 
 
 def api(s: Searching, user: str = "alex") -> TestClient:
-    """A client of the new app's API, logged in as ``user``."""
+    """A client of the app's API, logged in as ``user``."""
     found = site(s)
     client = TestClient(
         create_web_app(found.context()),

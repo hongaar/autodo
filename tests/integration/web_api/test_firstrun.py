@@ -41,7 +41,7 @@ def to_sheet(site: Site, client: TestClient, user: str = "alex") -> None:
 
 
 def set_up(site: Site, built: Path) -> TestClient:
-    """A fresh instance set up in the new look; ``alex`` is logged in, on First run."""
+    """A fresh instance, set up; ``alex`` is logged in, on First run."""
     client = app_client(site, built)
     to_sheet(site, client)
     sheet = call(client, "GET", "/firstrun/setup").json()["sheet"]

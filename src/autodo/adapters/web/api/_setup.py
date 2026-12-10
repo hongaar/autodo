@@ -1,6 +1,6 @@
-"""Setting up this computer in the new look (CFG-020), before anyone can log in.
+"""Setting up this computer (CFG-020), before anyone can log in.
 
-The steps and rules are CFG-001's and CTR-008's: the setup token first, then start fresh (name of
+The steps and rules are CFG-020's and CTR-008's: the setup token first, then start fresh (name of
 this computer and language, the first user, the recovery sheet) or use existing data from cloud
 storage (sign in, pick the data, name this computer, unlock). Progress lives in memory, keyed by a
 cookie issued once the token is accepted; nothing is written to ``/state`` before the recovery
@@ -258,7 +258,7 @@ def user(body: NewUser, request: Request, instance: Inst) -> Done:
 
 @router.post("/firstrun/setup/confirm", response_model=Where)
 def confirm(body: LastGroup, request: Request, instance: Inst) -> Response:
-    """Write the instance once the last group of the sheet is typed back (CFG-001.a, .b)."""
+    """Write the instance once the last group of the sheet is typed back (CFG-020.a, .b)."""
     key, progress = _at(request, "sheet")
     new = progress.new
     if new is None:

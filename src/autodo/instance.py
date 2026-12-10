@@ -389,7 +389,7 @@ class Instance:
             session.set_theme(name, THEMES[theme], self.attribution(f"user:{name}"))
 
     def chosen_area(self, name: str) -> int | None:
-        """The area ``name`` has in view in the new app, ``None`` for All areas (API-006)."""
+        """The area ``name`` has in view in the app, ``None`` for All areas (API-006)."""
         with self.store.session() as session:
             found = session.get_user(name)
         if found is None or found.area_id is None:

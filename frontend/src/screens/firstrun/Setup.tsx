@@ -10,7 +10,7 @@ import styles from "./firstrun.module.css";
 
 const api = client<Endpoints>(endpoints);
 
-/** Go to an address of the new app with a full load, so the shell starts with the new session. */
+/** Go to an address of the app with a full load, so the shell starts with the new session. */
 export function leaveTo(to: string): void {
   window.location.assign(to);
 }

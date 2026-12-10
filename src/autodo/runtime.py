@@ -42,7 +42,7 @@ SCHEDULER_STOP = 6.0
 HEALTHCHECK_TIMEOUT = 4.0
 EXIT_OK, EXIT_FAILED, EXIT_STORAGE, EXIT_NEWER_STATE = 0, 1, 2, 3
 RELOAD_ENV = "AUTODO_DEV_RELOAD"
-"""``1`` serves the new app at ``/next/`` and its API at ``/api/`` (API-001); off by default."""
+"""``1`` restarts the server when its Python code changes (the dev stack sets it)."""
 PACKAGE_DIR = Path(__file__).parent
 
 log = logging.getLogger("autodo.run")

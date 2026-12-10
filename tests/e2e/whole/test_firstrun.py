@@ -68,7 +68,7 @@ class Fresh:
 @pytest.fixture
 def fresh(tmp_path: Path, browser: Browser) -> Iterator[Fresh]:
     if not (HERE / "built" / "index.html").is_file():
-        pytest.fail("the new app is not built: run `npm run build` in frontend/")
+        pytest.fail("the app is not built: run `npm run build` in frontend/")
     clock = Clock()
     instance = new_instance(tmp_path / "state", clock)
     site = make_site(instance, clock, built=HERE / "built")

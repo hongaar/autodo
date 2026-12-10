@@ -280,7 +280,7 @@ class Source:
     def commit_fresh(
         self, unlocked: Unlocked, staging: Path, machine: str, language: str = "en"
     ) -> None:
-        """Put the staged data in place on a fresh instance (SHR-001, CFG-001)."""
+        """Put the staged data in place on a fresh instance (SHR-001, CFG-020)."""
         instance = self.instance
         paths = instance.paths
         storage = paths.default_storage

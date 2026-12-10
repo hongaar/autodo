@@ -34,7 +34,7 @@ def answer(reply: str, *calls: tuple[str, dict[str, Any]], **more: Any) -> dict[
 @pytest.fixture
 def app(tmp_path: Path) -> Iterator[App]:
     if not (HERE / "built" / "index.html").is_file():
-        pytest.fail("the new app is not built: run `npm run build` in frontend/")
+        pytest.fail("the app is not built: run `npm run build` in frontend/")
     rig = make_rig(tmp_path / "state")
     fill(rig.instance, load())
     household = min(a.id for a in rig.instance.scopes.areas())

@@ -5,7 +5,7 @@ The world is written in ``frontend/src/world/`` and exported to
 dev instance:
 
     python -m tools.world seed --state DIR [--instance NAME]   fill a fresh state folder
-    python -m tools.world serve [--port N]   seed a temporary folder, serve the new app
+    python -m tools.world serve [--port N]   seed a temporary folder, serve the app
 
 Each screen adds its part of the seed as ``tools/world/parts/<name>.py`` with
 ``seed(instance, world)``; parts are found by folder and run in name order after ``areas``,
@@ -99,7 +99,7 @@ def serve(port: int) -> None:
         files = site.tls.files
         app = create_web_app(context)
         server = build_server(app, "127.0.0.1", port, files.server_cert, files.server_key)
-        print(f"the new app: https://127.0.0.1:{port}/  (log in as alex / {PASSWORD}; synthetic)")
+        print(f"the app: https://127.0.0.1:{port}/  (log in as alex / {PASSWORD}; synthetic)")
         try:
             server.run()
         finally:
@@ -112,7 +112,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     filling = commands.add_parser("seed", help="fill a fresh state folder")
     filling.add_argument("--state", type=Path, required=True)
     filling.add_argument("--instance", default=None, help="the instance's name, e.g. autodo-test")
-    serving = commands.add_parser("serve", help="seed a temporary folder and serve the new app")
+    serving = commands.add_parser("serve", help="seed a temporary folder and serve the app")
     serving.add_argument("--port", type=int, default=8766)
     args = parser.parse_args(argv)
     try:

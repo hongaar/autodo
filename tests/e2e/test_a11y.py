@@ -1,4 +1,4 @@
-"""axe on every screen of the new app, both themes, phone and wide (redesign-base: UIX-023.c).
+"""axe on every screen of the app, both themes, phone and wide (redesign-base: UIX-023.c).
 Needs the built frontend: `npm run build` in frontend/ (the gate builds it). Synthetic only."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""The new app is built into the image and the runtime holds no Node (UIX-022.b): a static check of
+"""The app is built into the image and the runtime holds no Node (UIX-022.b): a static check of
 the Containerfile, as for the image contract."""
 
 from __future__ import annotations
