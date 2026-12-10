@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import stat
+from pathlib import Path
 
 import pytest
 
@@ -411,7 +412,7 @@ def test_settings_hold_no_secret(installed: Host) -> None:
     assert "fake-setup-token" not in text
     keys = {line.split("=", 1)[0] for line in text.splitlines() if not line.startswith("#")}
     assert keys == {
-        "runtime", "channel", "port", "lan", "image",
+        "runtime", "channel", "port", "lan", "papers", "image",
         "version", "digest", "previous_version", "previous_digest",
     }  # fmt: skip
 
@@ -513,3 +514,68 @@ def test_only_declared_runtime_calls(host: Host) -> None:
 )
 def test_the_contract_check_catches_violations(call: list[str]) -> None:
     assert _check_call(call, "autodo", set())
+
+
+# ── LCH-022 a papers folder on this computer ────────────────────────────────────
+def _papers(host: Host) -> Path:
+    folder = host.tmp / "example-papers"
+    folder.mkdir(exist_ok=True)
+    return folder.resolve()
+
+
+def _runs(host: Host) -> list[list[str]]:
+    return [c for c in host.calls() if c[0] == "run" and "--rm" not in c]
+
+
+@pytest.mark.spec("LCH-002.b")
+def test_the_papers_folder_is_the_only_host_path(host: Host) -> None:
+    host.runtime("docker").releases(("1.0.0", "stable"))
+    _launcher_installed(host)
+    folder = str(_papers(host))
+    assert host.run("install", "--papers", folder).returncode == 0
+    for args in (("status",), ("logs",), ("stop",), ("start",), ("open",)):
+        assert host.run(*args).returncode == 0, args
+    host.releases(("1.0.0", "stable"), ("1.1.0", "stable"))
+    assert host.run("upgrade").returncode == 0
+    host.releases(("1.0.0", "stable"), ("1.1.0", "stable"), ("1.2.0", "stable"))
+    host.set(unhealthy=[digest("1.2.0")])
+    assert host.run("upgrade").returncode != 0
+    assert host.run("rollback").returncode == 0
+    problems = [p for c in host.calls() for p in _check_call(c, "autodo", {folder})]
+    assert problems == []
+    runs = _runs(host)
+    assert len(runs) >= 3
+    for run in runs:  # install, upgrade, the failed upgrade's way back, rollback: all keep it
+        assert f"{folder}:/papers" in run, run
+    assert host.settings()["papers"] == folder
+
+
+@pytest.mark.spec("LCH-022.a")
+def test_adding_a_papers_folder_later(installed: Host) -> None:
+    host = installed
+    folder = str(_papers(host))
+    before = host.state()["volumes"]
+    result = host.run("papers", folder)
+    assert result.returncode == 0, result.stderr
+    (run,) = _runs(host)
+    assert run[-1] == ref("1.0.0")
+    assert f"{folder}:/papers" in run and "autodo-state:/state" in run
+    assert "127.0.0.1:8443:8443" in run
+    assert host.settings()["papers"] == folder
+    after = host.state()["volumes"]
+    assert {n: v["labels"] for n, v in after.items()} == {n: v["labels"] for n, v in before.items()}
+    assert not [c for c in host.calls() if c[0] == "volume" and c[1] in ("create", "rm")]
+    host.forget_calls()
+    assert host.run("papers", "--none").returncode == 0
+    (run,) = _runs(host)
+    assert not [a for a in run if a.endswith(":/papers")]
+    assert host.settings()["papers"] == ""
+
+
+@pytest.mark.spec("LCH-022.b")
+def test_a_papers_folder_that_does_not_exist(installed: Host) -> None:
+    host = installed
+    result = host.run("papers", str(host.tmp / "does-not-exist"))
+    assert result.returncode != 0
+    assert "does not exist" in result.stderr
+    assert host.calls() == []

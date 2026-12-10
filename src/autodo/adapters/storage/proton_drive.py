@@ -42,6 +42,7 @@ from autodo.ports.cloud import (
 )
 from autodo.ports.storage import (
     INBOX,
+    PAPERS,
     Capabilities,
     InboxEntry,
     ObjectInfo,
@@ -49,6 +50,7 @@ from autodo.ports.storage import (
     StorageError,
     check_inbox_path,
     check_name,
+    check_papers_path,
 )
 
 DRIVER = "proton_drive"
@@ -296,7 +298,7 @@ class ProtonDriveFolder:
     """autodo's folder in Proton Drive as a storage backend (STO-001, STO-013.c)."""
 
     driver = DRIVER
-    capabilities = Capabilities(inbox=True)
+    capabilities = Capabilities(inbox=True, papers=True)
 
     def __init__(
         self,
@@ -452,6 +454,68 @@ class ProtonDriveFolder:
                     self._run(["filesystem", "create-folder", folder, part])
                 folder = f"{folder}/{part}"
             self._run(["filesystem", "move", f"{self._inbox}/{source}", folder, "--name", name])
+
+    # ── the readable copy of the papers (STO-017) ───────────────────────────
+    @property
+    def _papers(self) -> str:
+        return f"{ROOT}/{PARENT}/{PAPERS}"
+
+    def papers_location(self) -> str:
+        return f"{self._papers.removeprefix(ROOT)} in Proton Drive"
+
+    def _papers_nodes(self, folder: str) -> dict[str, dict[str, Any]] | None:
+        """The nodes of a folder under the papers folder by name; ``None`` when it is missing."""
+        found: dict[str, dict[str, Any]] = {}
+        try:
+            listed = _json_list(self._run(["filesystem", "list", folder]))
+        except StorageError:
+            return None
+        for node in listed:
+            name = _node_name(node)
+            if name is not None:
+                found[name] = node
+        return found
+
+    def papers_put(self, path: str, data: bytes) -> str:
+        check_papers_path(path)
+        *parts, name = path.split("/")
+        with self._lock:
+            folder = f"{ROOT}/{PARENT}"
+            for part in (PAPERS, *parts):
+                if f"{part}/" not in self._children(folder):
+                    self._run(["filesystem", "create-folder", folder, part])
+                folder = f"{folder}/{part}"
+            self._run(
+                [
+                    "filesystem",
+                    "upload",
+                    "--file-conflict-strategy",
+                    "create-new-revision",
+                    "--skip-thumbnails",
+                    f"{{transfer}}/{name}",
+                    folder,
+                ],
+                {name: data},
+            )
+        return self.papers_fingerprint(path) or ""
+
+    def papers_remove(self, path: str) -> None:
+        check_papers_path(path)
+        with self._lock:
+            if self.papers_fingerprint(path) is None:
+                return
+            name = path.rsplit("/", 1)[-1]
+            self._run(["filesystem", "trash", f"{self._papers}/{path}"])
+            self._run(["filesystem", "delete", f"/trash/{name}"])
+
+    def papers_fingerprint(self, path: str) -> str | None:
+        check_papers_path(path)
+        folder, _, name = f"{self._papers}/{path}".rpartition("/")
+        nodes = self._papers_nodes(folder)
+        node = None if nodes is None else nodes.get(name)
+        if node is None or str(node.get("type", "file")).lower() == "folder":
+            return None
+        return f"{_node_size(node)}:{_node_time(node).isoformat()}"
 
 
 def _node_time(node: dict[str, Any]) -> datetime:

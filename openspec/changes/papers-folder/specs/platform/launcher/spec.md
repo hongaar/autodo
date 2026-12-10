@@ -13,6 +13,14 @@ The launcher SHALL invoke only the runtime subcommands `info`, `pull`, `image in
 - **WHEN** every launcher command runs as in LCH-002.a
 - **THEN** the only host path in any invocation SHALL be `/tmp/example-papers`, mounted at `/papers`
 
+### Requirement: LCH-010 Settings file
+The launcher SHALL keep its settings in `${XDG_CONFIG_HOME:-~/.config}/autodo/<instance>.env` as `key=value` lines: runtime, channel, port, lan, the papers folder (LCH-022), version, digest, previous version and previous digest, and nothing secret. It SHALL read the file by parsing those keys, never by sourcing or evaluating it, and SHALL ignore any other key. `AUTODO_INSTANCE` SHALL name the instance (default `autodo`), and with it the container, the volumes and the settings file.
+
+#### Scenario: LCH-010.a Parsed, never run
+- **GIVEN** a settings file for instance `autodo-test` with a leftover line `backup=$(touch /tmp/pwned)` and an unknown line `x=1`
+- **WHEN** `AUTODO_INSTANCE=autodo-test autodo status` runs
+- **THEN** no file `/tmp/pwned` SHALL exist, both lines SHALL be ignored, and the runtime calls SHALL name only container `autodo-test`
+
 ## ADDED Requirements
 
 ### Requirement: LCH-022 A papers folder on this computer
