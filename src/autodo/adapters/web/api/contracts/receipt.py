@@ -11,9 +11,13 @@ from autodo.adapters.web.api.contracts._common import Day, Line
 class ReceiptQuery(Model):
     area: int | None = None
     place: Literal["mail", "papers", "money"] | None = None
+    how: Literal["own", "asked"] | None = None
+    """What I did in the Back office filters on how a line came about."""
 
 
 class Counts(Model):
+    """What was put away and not put back, per place, in the area in view."""
+
     all: int
     mail: int
     papers: int

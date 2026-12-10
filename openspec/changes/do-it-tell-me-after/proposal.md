@@ -17,8 +17,8 @@ written against `docs/redesign/screens.md` §3 and §8 "What I may do", and guid
   set by hand; a whole place can be set at once; set by hand can be reset.
 - **Locks**: an irreversible kind is always `ask` (unchanged: P3, P16, AUT-005). Paying or moving money is a
   fixed "I never do this" row; no tool for it exists (AUT-001).
-- **Areas can still override** (owner's answer): a level set on an area (AUT-003, AUT-013 once areas are
-  flat in `flat-areas`) wins over the kind's level; without one, the setting and the hand-set level decide. Stored per-area levels
+- **Areas can still override** (owner's answer): a level set on an area (AUT-013, from `flat-areas`)
+  wins over the kind's level; without one, the setting and the hand-set level decide. Stored per-area levels
   stay as they are.
 - **Trust is quiet**: offers to do more appear only in What I may do, never on Today. Stepping down after
   put-backs stays, now visible on the receipt.
@@ -38,7 +38,8 @@ None.
 
 ### Modified Capabilities
 
-- `assistant/tools-and-autonomy`: ADDED AUT-008 to AUT-012; MODIFIED AUT-003, AUT-006, AUT-007.
+- `assistant/tools-and-autonomy`: ADDED AUT-008 to AUT-012; MODIFIED AUT-006, AUT-007. The area
+  override that falls back to the kind's level is AUT-013 in `flat-areas`.
 - `assistant/action-log`: ADDED ACT-008 to ACT-013.
 
 ## Scenario IDs
@@ -53,7 +54,6 @@ None.
 | AUT-006.a to AUT-006.d | changed (offer in What I may do, per kind, not a proposal per scope) |
 | AUT-007.a, AUT-007.b | changed (per kind, to `ask`, on the receipt) |
 | AUT-007.c, AUT-007.d | new |
-| AUT-003.a, AUT-003.b, AUT-003.c | unchanged text, requirement modified (falls back to the kind's level) |
 | AUT-010.d, AUT-010.e | new |
 | ACT-008.a, ACT-008.b, ACT-008.c | new |
 | ACT-009.a, ACT-009.b, ACT-009.c | new |

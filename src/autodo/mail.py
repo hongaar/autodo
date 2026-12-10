@@ -21,7 +21,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from autodo.core import redaction as secrets
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Sureness, Tool
 from autodo.core.jobs import JobFailed
 from autodo.core.llm.router import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
@@ -1851,6 +1851,8 @@ class MailService:
             "kind": Kind.ACT,
             "default_level": Level.SUGGEST,
             "describe": self._describe,
+            "place": Place.MAIL,
+            "sureness": Sureness.LESS_SURE,
         }
         return [
             Tool(
@@ -1901,6 +1903,7 @@ class MailService:
                 kind=Kind.ACT,
                 default_level=Level.SUGGEST,
                 describe=self._describe,
+                place=Place.MAIL,
             ),
         ]
 

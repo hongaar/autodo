@@ -100,26 +100,36 @@ const did: MockLine[] = [
   },
 ];
 
-const kinds: Kind[] = [
-  { id: "mail.file", place: "mail", level: "tell_after", by_hand: false, reason: null },
-  { id: "mail.read", place: "mail", level: "tell_after", by_hand: false, reason: null },
-  { id: "mail.card", place: "mail", level: "ask", by_hand: false, reason: null },
-  { id: "mail.unsubscribe", place: "mail", level: "always_asks", by_hand: false, reason: "cannot_undo" },
-  { id: "mail.send", place: "mail", level: "always_asks", by_hand: false, reason: "cannot_undo" },
-  { id: "papers.file", place: "papers", level: "tell_after", by_hand: false, reason: null },
-  { id: "papers.read", place: "papers", level: "tell_after", by_hand: false, reason: null },
-  { id: "papers.name", place: "papers", level: "ask", by_hand: false, reason: null },
-  {
-    id: "papers.remove_double",
-    place: "papers",
-    level: "always_asks",
+function kind(id: string, place: Kind["place"], level: Kind["level"], lock: Kind["lock"] = null): Kind {
+  const reason = lock === "never" ? "no_money" : lock ? "cannot_undo" : null;
+  return {
+    id,
+    code: id,
+    place,
+    level,
     by_hand: false,
-    reason: "cannot_undo",
-  },
-  { id: "money.match", place: "money", level: "tell_after", by_hand: false, reason: null },
-  { id: "money.category", place: "money", level: "tell_after", by_hand: false, reason: null },
-  { id: "money.area", place: "money", level: "ask", by_hand: false, reason: null },
-  { id: "money.pay", place: "money", level: "never", by_hand: false, reason: "money" },
+    stepped_down: false,
+    offered: false,
+    lock,
+    reason,
+    overrides: [],
+  };
+}
+
+const kinds: Kind[] = [
+  kind("mail.file", "mail", "do"),
+  kind("mail.read", "mail", "do"),
+  kind("mail.card", "mail", "ask"),
+  kind("mail.unsubscribe", "mail", "ask", "always_ask"),
+  kind("mail.send", "mail", "ask", "always_ask"),
+  kind("papers.file", "papers", "do"),
+  kind("papers.read", "papers", "do"),
+  kind("papers.name", "papers", "ask"),
+  kind("papers.remove_double", "papers", "ask", "always_ask"),
+  kind("money.match", "money", "do"),
+  kind("money.category", "money", "do"),
+  kind("money.area", "money", "ask"),
+  kind("money.pay", "money", "never", "never"),
 ];
 const lessSure = new Set(["mail.card", "papers.name", "money.area"]);
 
@@ -127,15 +137,15 @@ const remembered: KnownItem[] = [];
 const forgotten = new Set<string>();
 
 const state = {
-  trust: "sure" as May["trust"],
-  byHand: new Map<string, "ask" | "tell_after">(),
+  trust: "when_sure" as May["trust"],
+  byHand: new Map<string, "ask" | "do">(),
   hideNames: true,
   checked: null as string | null,
   check: true,
 };
 
 export function resetOfficeMock(): void {
-  state.trust = "sure";
+  state.trust = "when_sure";
   state.byHand.clear();
   state.hideNames = true;
   state.checked = null;
@@ -149,17 +159,17 @@ export function releaseCheckOff(): void {
   state.check = false;
 }
 
-function follows(kind: Kind): "ask" | "tell_after" {
-  if (state.trust === "ask") return "ask";
-  if (state.trust === "always") return "tell_after";
-  return lessSure.has(kind.id) ? "ask" : "tell_after";
+function follows(kind: Kind): "ask" | "do" {
+  if (state.trust === "ask_first") return "ask";
+  if (state.trust === "whenever_can") return "do";
+  return lessSure.has(kind.id) ? "ask" : "do";
 }
 
 function may(): May {
   return {
     trust: state.trust,
     kinds: kinds.map((k) => {
-      if (k.level === "always_asks" || k.level === "never") return k;
+      if (k.lock) return k;
       const hand = state.byHand.get(k.id);
       return { ...k, level: hand ?? follows(k), by_hand: hand !== undefined };
     }),
@@ -264,7 +274,7 @@ export const mock: Mocks<Endpoints> = {
   },
   "office.level": ({ params, body }) => {
     const kind = kinds.find((k) => k.id === params.kind);
-    if (!kind || kind.level === "always_asks" || kind.level === "never") {
+    if (!kind || kind.lock) {
       throw new ApiError(409, "locked");
     }
     if (body.level === null || body.level === follows(kind)) state.byHand.delete(kind.id);

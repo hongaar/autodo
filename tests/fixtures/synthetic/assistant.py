@@ -12,7 +12,7 @@ from typing import Any
 from autodo.adapters.sqlite.store import SqliteSession
 from autodo.core.assistant.keys import FactKey, ValueType
 from autodo.core.assistant.links import ABOUT, Matcher
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Sureness, Tool
 from autodo.core.scopes.modules import Module
 from autodo.ports.assistant import Link
 
@@ -86,6 +86,41 @@ def nothing(call: Call, result: Mapping[str, Any]) -> None:
     return None
 
 
+FILE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "item_id": {"type": "integer", "minimum": 1},
+        "folder": {"type": "string", "minLength": 1},
+    },
+    "required": ["item_id", "folder"],
+    "additionalProperties": False,
+}
+STUCK: set[int] = set()
+"""Items whose filing a test makes impossible to put back (ACT-011.b)."""
+
+
+def file(call: Call) -> dict[str, Any]:
+    key = f"example.folder:{call.inputs['item_id']}"
+    before = _s(call).get_setting(key)
+    _s(call).set_setting(key, str(call.inputs["folder"]), call.at)
+    return {"item_id": int(call.inputs["item_id"]), "before": before or ""}
+
+
+def unfile(call: Call, result: Mapping[str, Any]) -> None:
+    if int(result["item_id"]) in STUCK:
+        raise RuntimeError("the folder is locked")
+    _s(call).set_setting(f"example.folder:{result['item_id']}", str(result["before"]), call.at)
+
+
+def folder_of(session: SqliteSession, item_id: int) -> str:
+    return session.get_setting(f"example.folder:{item_id}") or ""
+
+
+def flag(call: Call) -> dict[str, Any]:
+    _count(call, "example.flags")
+    return {}
+
+
 def exact(link: Link, session: SqliteSession) -> bool:
     item = session.get_item(link.from_item)
     return item is not None and "exact" in item.title
@@ -126,6 +161,58 @@ EXAMPLE = Module(
             send,
             effect=Effect.EXTERNAL_IRREVERSIBLE,
             default_level=Level.SUGGEST,
+            place=Place.MAIL,
+            code="send_reply",
+        ),
+        Tool(
+            "example.file",
+            "Files an item in a folder.",
+            FILE_SCHEMA,
+            Kind.ACT,
+            file,
+            effect=Effect.INTERNAL,
+            default_level=Level.ACT_WITH_UNDO,
+            inverse=unfile,
+            still_applies=tag_still_applies,
+            place=Place.PAPERS,
+            code="file_paper",
+        ),
+        Tool(
+            "example.rename",
+            "Renames an item.",
+            TAG_SCHEMA,
+            Kind.ACT,
+            tag,
+            effect=Effect.INTERNAL,
+            default_level=Level.ACT_WITH_UNDO,
+            inverse=untag,
+            place=Place.PAPERS,
+            code="rename_paper",
+            sureness=Sureness.LESS_SURE,
+        ),
+        Tool(
+            "example.flag",
+            "Flags a synthetic mail.",
+            FREE,
+            Kind.ACT,
+            flag,
+            effect=Effect.EXTERNAL_REVERSIBLE,
+            default_level=Level.SUGGEST,
+            inverse=nothing,
+            place=Place.MAIL,
+            code="flag_mail",
+        ),
+        Tool(
+            "example.sort",
+            "Sorts a synthetic mail into a folder.",
+            FREE,
+            Kind.ACT,
+            flag,
+            effect=Effect.EXTERNAL_REVERSIBLE,
+            default_level=Level.SUGGEST,
+            inverse=nothing,
+            place=Place.MAIL,
+            code="sort_mail",
         ),
         Tool(
             "example.broken",

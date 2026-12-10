@@ -10,8 +10,9 @@ from typing import Literal
 from autodo.adapters.web.api.contracts import AreaQuery, Done, Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import Place
 
-Trust = Literal["ask", "sure", "always"]
-Level = Literal["ask", "tell_after", "always_asks", "never"]
+Trust = Literal["ask_first", "when_sure", "whenever_can"]
+"""How much I do on my own (AUT-009)."""
+Level = Literal["ask", "do", "never"]
 How = Literal["on_my_own", "after_asking"]
 State = Literal["fine", "needs_you"]
 
@@ -94,14 +95,30 @@ class Did(Model):
     """Pass as ``before`` for older lines; ``None`` at the end."""
 
 
-# ── What I may do (CFG-009; the levels are those of the autonomy change, #199) ────
+# ── What I may do (CFG-009, AUT-012) ─────────────────────────────────────────────
+class Override(Model):
+    """An area with its own level for a kind (AUT-003, design D2)."""
+
+    area: int
+    level: Literal["off", "ask", "do"]
+
+
 class Kind(Model):
     id: str
+    """The kind's tool name, used to change it; ``money.pay`` for the row that never happens."""
+    code: str
+    """The name code the frontend's words are found by."""
     place: Place
     level: Level
     by_hand: bool
-    reason: str | None
+    stepped_down: bool
+    """Lowered to ``ask`` after put backs (AUT-007); counts as by hand until reset."""
+    offered: bool
+    """autodo offers to do this on its own (AUT-006)."""
+    lock: Literal["always_ask", "never"] | None
+    reason: Literal["cannot_undo", "no_money"] | None
     """For a locked kind: why it always asks or is never done."""
+    overrides: list[Override]
 
 
 class May(Model):
@@ -114,8 +131,12 @@ class TrustChoice(Model):
 
 
 class LevelChoice(Model):
-    level: Literal["ask", "tell_after"] | None
+    level: Literal["ask", "do"] | None
     """``None`` follows the setting on top again."""
+
+
+class OfferAnswer(Model):
+    accept: bool
 
 
 # ── What I know (CFG-010) ────────────────────────────────────────────────────────
@@ -347,6 +368,9 @@ ENDPOINTS = [
     Endpoint("office.may", "GET", "/office/may", May),
     Endpoint("office.trust", "PUT", "/office/may/trust", Done, body=TrustChoice),
     Endpoint("office.level", "PUT", "/office/may/kinds/{kind}", Done, body=LevelChoice),
+    Endpoint("office.place", "PUT", "/office/may/places/{place}", Done, body=LevelChoice),
+    Endpoint("office.reset", "POST", "/office/may/reset", Done),
+    Endpoint("office.offer", "POST", "/office/may/kinds/{kind}/offer", Done, body=OfferAnswer),
     Endpoint("office.know", "GET", "/office/know", Know, query=AreaQuery),
     Endpoint("office.remember", "POST", "/office/know", KnownItem, body=Remember),
     Endpoint("office.forget", "POST", "/office/know/{item}/forget", Done),

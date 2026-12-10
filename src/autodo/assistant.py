@@ -25,16 +25,22 @@ from autodo.core.assistant.tools import (
     EffectiveLevel,
     InvalidInput,
     Kind,
+    KindLevel,
     Level,
+    Place,
     Tool,
     ToolRegistry,
+    Trust,
     all_kept,
     allowed_levels,
+    as_level,
     effective_level,
+    kind_level,
     lowered,
     raised,
     too_many_undos,
 )
+from autodo.core.jobs import current_run
 from autodo.core.scopes.modules import Module
 from autodo.ports.assistant import ASSISTANT, Action, NewAction, State
 from autodo.ports.scopes import Outcome
@@ -62,6 +68,20 @@ ACTION_IS: dict[State, str] = {
 text (#157)."""
 OFF = "off"
 AGREE, DISAGREE = "agree", "disagree"
+LOCKED = "locked"
+"""Refusal to change a kind that always asks, or the row for money (AUT-010.c, AUT-012.b)."""
+GONE = "gone"
+"""What a line says when a put back can't be applied again: its target is gone (ACT-012)."""
+UNDO_FAILED = "undo failed"
+STEPPED_DOWN = "stepped_down"
+"""The audit kind of a step down (AUT-007); the receipt shows each as a line."""
+TRUST_KEY = "assistant.trust"
+NEVER = "money.pay"
+"""The fixed row of What I may do: paying or moving money, which has no tool (P3, AUT-012)."""
+
+
+def _key(name: str, tool: str) -> str:
+    return f"assistant.kind.{name}:{tool}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +121,30 @@ class LevelRow:
     """``default`` or ``set here`` (AUT-013)."""
     own: Level | None
     allowed: tuple[Level, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class KindRow:
+    """A kind of action in What I may do (AUT-012)."""
+
+    tool: Tool
+    level: KindLevel
+    by_hand: bool
+    stepped_down: bool
+    offered: bool
+    overrides: tuple[tuple[int, Level], ...]
+    """The areas with their own level for this kind (AUT-003, design D2)."""
+
+
+@dataclass(frozen=True, slots=True)
+class ProposalCard:
+    """A proposed action as a card on Today (ACT-008)."""
+
+    action: Action
+    code: str
+    kind: str
+    """``question`` (answered on the card) or ``do`` (opened first: it cannot be undone)."""
+    undoable: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,13 +284,17 @@ class AssistantService:
         return {r.scope_id: Level(r.level) for r in rows if r.level is not None}
 
     def level(self, tool: Tool, scope_id: int) -> EffectiveLevel:
-        return effective_level(tool, scope_id, self._settings(tool.name))
+        return effective_level(tool, scope_id, self._settings(tool.name), self._fallback(tool))
+
+    def _fallback(self, tool: Tool) -> Level | None:
+        """A kind's level stands in for its default where no area sets one (AUT-010, D2)."""
+        return as_level(self.kind(tool).level) if tool.kind_of_action else None
 
     def levels(self, scope_id: int) -> list[LevelRow]:
         rows: list[LevelRow] = []
         for tool in self.tools.acting():
             settings = self._settings(tool.name)
-            found = effective_level(tool, scope_id, settings)
+            found = effective_level(tool, scope_id, settings, self._fallback(tool))
             origin = "set here" if found.set_here else "default"
             rows.append(
                 LevelRow(tool, found.level, origin, settings.get(scope_id), allowed_levels(tool))
@@ -281,6 +329,142 @@ class AssistantService:
                 f"{old.value if old else 'the default'} to {what}",
                 scope.name,
             )
+
+    # ── kinds of action and how much I do on my own (AUT-008 to AUT-012) ────
+    def _get(self, key: str) -> str:
+        with self._session() as session:
+            return session.get_setting(key) or ""
+
+    def trust(self) -> Trust:
+        """How much I do on my own; a new instance acts when it is sure (AUT-009)."""
+        try:
+            return Trust(self._get(TRUST_KEY))
+        except ValueError:
+            return Trust.WHEN_SURE
+
+    def set_trust(self, by: str, value: str) -> None:
+        try:
+            chosen = Trust(value)
+        except ValueError:
+            raise ActionRefused(f"there is no setting {value}") from None
+        old = self.trust()
+        if chosen is old:
+            return
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            session.set_setting(TRUST_KEY, chosen.value, at)
+            session.add_event(
+                at, "autonomy", f"{by} set how much I do on my own from {old} to {chosen}"
+            )
+
+    def kind_tools(self) -> list[Tool]:
+        return [t for t in self.tools.acting() if t.kind_of_action]
+
+    def kind_tool(self, name: str) -> Tool:
+        tool = self.tools.get(name)
+        if tool is None or not tool.kind_of_action:
+            raise ActionRefused(f"there is no kind of action {name}")
+        return tool
+
+    def kind(self, tool: Tool) -> KindRow:
+        """A kind's level, whether it is set by hand, stepped down or offered (AUT-010)."""
+        with self._session() as session:
+            raw = session.get_setting(_key("level", tool.name)) or ""
+            down = session.get_setting(_key("down", tool.name)) == "1"
+            offered = session.get_setting(_key("offer", tool.name)) == "1"
+        by_hand = KindLevel(raw) if raw in (KindLevel.ASK, KindLevel.DO) else None
+        if tool.locked:
+            by_hand, down, offered = None, False, False
+        overrides = tuple(sorted(self._settings(tool.name).items()))
+        return KindRow(
+            tool,
+            kind_level(tool, self.trust(), by_hand),
+            by_hand is not None,
+            down,
+            offered,
+            overrides,
+        )
+
+    def kinds(self) -> list[KindRow]:
+        return [self.kind(t) for t in self.kind_tools()]
+
+    def _write_kind(
+        self, session: SqliteSession, tool: Tool, level: KindLevel | None, at: Attribution
+    ) -> None:
+        """Set or clear a kind's level by hand; its counts start over (AUT-006, AUT-007)."""
+        session.set_setting(_key("level", tool.name), level.value if level else "", at)
+        session.set_setting(_key("down", tool.name), "", at)
+        session.set_setting(_key("offer", tool.name), "", at)
+        session.set_setting(_key("from", tool.name), at.at.isoformat(), at)
+
+    def set_kind(self, by: str, name: str, level: str | None) -> None:
+        """Set a kind by hand to ``ask`` or ``do``, or (``None``) reset it (AUT-010, AUT-011)."""
+        if name == NEVER:
+            raise ActionRefused(LOCKED)
+        tool = self.kind_tool(name)
+        if tool.locked:
+            raise ActionRefused(LOCKED)
+        chosen = self._kind_level(level)
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            self._write_kind(session, tool, chosen, at)
+            what = chosen.value if chosen else "follow the setting"
+            session.add_event(at, "autonomy", f"{by} set {tool.name} to {what}", tool.name)
+
+    @staticmethod
+    def _kind_level(level: str | None) -> KindLevel | None:
+        if level is None:
+            return None
+        try:
+            return KindLevel(level)
+        except ValueError:
+            raise ActionRefused(f"there is no level {level}") from None
+
+    def set_place(self, by: str, place: str, level: str | None) -> None:
+        """Set (or reset) every kind of one place at once; locked kinds stay (AUT-011.a)."""
+        try:
+            where = Place(place)
+        except ValueError:
+            raise ActionRefused(f"there is no place {place}") from None
+        chosen = self._kind_level(level)
+        at = self._at(f"user:{by}")
+        what = chosen.value if chosen else "follow the setting"
+        with self._session() as session:
+            for tool in self.kind_tools():
+                if tool.place is not where or tool.locked:
+                    continue
+                self._write_kind(session, tool, chosen, at)
+                session.add_event(at, "autonomy", f"{by} set {tool.name} to {what}", tool.name)
+
+    def reset_kinds(self, by: str) -> None:
+        """Every kind follows the setting again (AUT-011)."""
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            for row in self.kinds():
+                if row.by_hand:
+                    self._write_kind(session, row.tool, None, at)
+                    session.add_event(
+                        at, "autonomy", f"{by} set {row.tool.name} to follow the setting"
+                    )
+
+    def answer_offer(self, by: str, name: str, accept: bool) -> None:
+        """Accept an offer to do a kind on its own (``do``, by hand), or decline it (AUT-006)."""
+        tool = self.kind_tool(name)
+        if not self.kind(tool).offered:
+            raise ActionRefused("there is no such offer")
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            if accept:
+                self._write_kind(session, tool, KindLevel.DO, at)
+                session.add_event(at, "autonomy", f"{by} let me do {tool.name} on my own")
+            else:
+                session.set_setting(_key("offer", tool.name), "", at)
+                session.set_setting(_key("from", tool.name), at.at.isoformat(), at)
+                session.add_event(at, "autonomy", f"{by} declined to let me do {tool.name}")
+
+    def _counted_from(self, tool: str) -> datetime | None:
+        raw = self._get(_key("from", tool))
+        return datetime.fromisoformat(raw) if raw else None
 
     # ── the executor (AUT-004, AUT-005, ACT-001, ACT-002; design D1) ────────
     def read(
@@ -355,6 +539,7 @@ class AssistantService:
             tuple(call_ids),
             tuple(context_items),
             state,
+            job_run_id=current_run.get(),
         )
         with self._session() as session:
             action_id = session.add_action(new, at)
@@ -503,6 +688,155 @@ class AssistantService:
             raise ActionRefused(error)
         self._after_undo(tool, action.scope_id)
 
+    def put_back(self, by: str, action_ids: Sequence[int]) -> None:
+        """Undo a receipt line's actions, all of them or none (ACT-011, design D6).
+
+        The inverses run in one savepoint. When one fails, the external effects already undone
+        are applied again with their inputs and the savepoint is rolled back, so every action
+        stays ``applied``; each carries the error.
+        """
+        actions = [self.action(i) for i in action_ids]
+        for action in actions:
+            tool = self.tool(action.tool)
+            if not tool.undoable or tool.inverse is None:
+                raise ActionRefused(f"{tool.name} cannot be undone")
+            if action.state is not State.APPLIED:
+                raise ActionRefused(ACTION_IS[action.state])
+        actor = f"user:{by}"
+        at = self._at(actor)
+        error: str | None = None
+        with self._session() as session:
+            for action in actions:
+                session.set_action_error(action.id, None)
+            group = session.c.begin_nested()
+            done: list[Action] = []
+            try:
+                for action in actions:
+                    tool = self.tool(action.tool)
+                    call = Call(tool.name, action.inputs, action.scope_id, actor, session, at)
+                    if tool.inverse is not None:
+                        tool.inverse(call, action.result or {})
+                    done.append(action)
+                    if not session.mark_undone(action.id, at):
+                        raise ActionRefused(ACTION_IS[self.action(action.id).state])
+            except Exception as exc:
+                self._compensate(session, done, actor, at)
+                group.rollback()
+                error = f"{UNDO_FAILED}: {exc or type(exc).__name__}"
+                for action in actions:
+                    session.set_action_error(action.id, error)
+            else:
+                group.commit()
+                for action in actions:
+                    session.add_event(
+                        at, "action", f"{by} undid action {action.id}", str(action.id)
+                    )
+                    self._learn(session, action, Outcome.UNDONE, by, at)
+        if error is not None:
+            raise ActionRefused(error)
+        for tool_name, scope_id in dict.fromkeys((a.tool, a.scope_id) for a in actions):
+            self._after_undo(self.tool(tool_name), scope_id)
+
+    def _compensate(
+        self, session: SqliteSession, done: Sequence[Action], actor: str, at: Attribution
+    ) -> None:
+        """Apply external effects again whose inverse ran before a later one failed (D6)."""
+        for action in reversed(done):
+            tool = self.tool(action.tool)
+            if tool.effect is not Effect.EXTERNAL_REVERSIBLE:
+                continue
+            try:
+                tool.run(Call(tool.name, action.inputs, action.scope_id, actor, session, at))
+            except Exception:
+                log.exception("applying action %s again after a failed put back", action.id)
+
+    def restore(self, by: str, action_ids: Sequence[int]) -> list[int]:
+        """Undo a put back: apply the actions again with their inputs, as new actions by the
+        user that name the ones they restore (ACT-012, design D7). All or none."""
+        actions = [self.action(i) for i in action_ids]
+        for action in actions:
+            if action.state is not State.UNDONE:
+                raise ActionRefused(ACTION_IS[action.state])
+        actor = f"user:{by}"
+        at = self._at(actor)
+        for action in actions:
+            tool = self.tool(action.tool)
+            call = Call(tool.name, action.inputs, action.scope_id, actor, None, at)
+            why = tool.still_applies(call) if tool.still_applies is not None else None
+            if why is not None:
+                with self._session() as session:
+                    session.set_action_error(action.id, f"{GONE}: {why}")
+                raise ActionRefused(GONE)
+        made: list[int] = []
+        error: str | None = None
+        with self._session() as session:
+            group = session.c.begin_nested()
+            try:
+                for action in actions:
+                    tool = self.tool(action.tool)
+                    new = NewAction(
+                        action.scope_id,
+                        tool.name,
+                        action.effect,
+                        Level.ACT.value,
+                        actor,
+                        dict(action.inputs),
+                        f"{by} put it back again",
+                        (),
+                        (),
+                        State.APPLIED,
+                        restores=action.id,
+                    )
+                    action_id = session.add_action(new, at)
+                    call = Call(tool.name, action.inputs, action.scope_id, actor, session, at)
+                    self._run(session, tool, action_id, call, reraise=True)
+                    made.append(action_id)
+            except Exception as exc:
+                group.rollback()
+                error = f"{GONE}: {exc or type(exc).__name__}"
+                for action in actions:
+                    session.set_action_error(action.id, error)
+            else:
+                group.commit()
+                for action, action_id in zip(actions, made, strict=True):
+                    session.set_action_error(action.id, None)
+                    session.add_event(
+                        at,
+                        "action",
+                        f"{by} applied action {action.id} again as {action_id}",
+                        str(action_id),
+                    )
+        if error is not None:
+            raise ActionRefused(GONE)
+        return made
+
+    # ── proposals as questions on Today (ACT-008) ───────────────────────────
+    def proposal_cards(self) -> list[ProposalCard]:
+        """Every proposed action as a card: a question, or (irreversible) a card to open."""
+        with self._session() as session:
+            found = session.actions(states=[State.PROPOSED], limit=1000)
+        cards: list[ProposalCard] = []
+        for action in found:
+            tool = self.tools.get(action.tool)
+            if tool is None or tool.name == RAISE_TOOL:
+                continue
+            undoable = tool.undoable and not tool.always_ask
+            kind = "question" if undoable else "do"
+            cards.append(ProposalCard(action, tool.name_code, kind, undoable))
+        return cards
+
+    def answer_proposal(self, by: str, action_id: int, yes: bool) -> Requested | None:
+        """The yes or no on a question card: ACT-003's approve or reject (ACT-008.a/c). A card of
+        an action that cannot be undone has no answers; it is opened and approved there."""
+        action = self.action(action_id)
+        tool = self.tool(action.tool)
+        if yes and not tool.undoable:
+            raise ActionRefused("this action cannot be undone, so open it to approve it")
+        if yes:
+            return self.approve(by, action_id)
+        self.reject(by, action_id)
+        return None
+
     def _learn(
         self,
         session: SqliteSession,
@@ -536,6 +870,9 @@ class AssistantService:
             times = [r.set_at for r in session.autonomy(tool) if r.scope_id == scope_id]
             raises = session.actions(scope_ids=[scope_id], tool=RAISE_TOOL, limit=500)
         times += [_when(a) for a in raises if a.inputs.get("tool") == tool and a.decided_at]
+        counted = self._counted_from(tool)
+        if counted is not None:
+            times.append(counted)
         return max(times, default=None)
 
     def _recent(self, tool: str, scope_id: int) -> list[Action]:
@@ -552,8 +889,12 @@ class AssistantService:
         return next((a for a in found if a.inputs.get("tool") == tool), None)
 
     def _after_decision(self, tool: Tool, scope_id: int) -> None:
-        """Propose one step more autonomy after N kept actions in a row (AUT-006)."""
+        """Offer to do a kind on its own after N approvals in a row (AUT-006); a tool that is not
+        a kind proposes one step more in its scope, for the old UI until #205."""
         if not tool.acting or tool.name == RAISE_TOOL:
+            return
+        if tool.kind_of_action:
+            self._offer(tool)
             return
         up = raised(tool, self.level(tool, scope_id).level)
         if up is None or self.pending_raise(tool.name, scope_id) is not None:
@@ -570,8 +911,62 @@ class AssistantService:
             f"The last {n} actions of {tool.name} in {scope.name} were all kept.",
         )
 
+    def _offer(self, tool: Tool) -> None:
+        """Offer, in What I may do only, to do a kind at ``ask`` on its own (AUT-006)."""
+        row = self.kind(tool)
+        if tool.locked or row.level is not KindLevel.ASK or row.offered:
+            return
+        since = self._counted_from(tool.name)
+        with self._session() as session:
+            found = session.actions(tool=tool.name, actor=ASSISTANT, limit=1000)
+        asked = [
+            a
+            for a in found
+            if a.level == Level.SUGGEST.value
+            and a.state is not State.PROPOSED
+            and (since is None or _when(a) > since)
+        ]
+        asked.sort(key=_when, reverse=True)
+        n = self.number(RAISE_AFTER)
+        if not all_kept([_kept(a) is True for a in asked], n):
+            return
+        at = self._at(ASSISTANT)
+        with self._session() as session:
+            session.set_setting(_key("offer", tool.name), "1", at)
+
+    def _step_down(self, tool: Tool, scope_id: int) -> None:
+        """Lower a kind to ``ask`` where its level came from after U put backs (AUT-007)."""
+        found = self.level(tool, scope_id)
+        if found.level not in (Level.ACT_WITH_UNDO, Level.ACT):
+            return
+        own = [
+            a
+            for a in self._recent(tool.name, scope_id)
+            if a.state in (State.APPLIED, State.UNDONE) and a.decided_by is None
+        ]
+        undos = self.number(UNDO_COUNT)
+        if not too_many_undos(
+            [a.state is State.UNDONE for a in own], undos, self.number(UNDO_WINDOW)
+        ):
+            return
+        at = self._at(ASSISTANT)
+        with self._session() as session:
+            if found.set_here:
+                area = self.instance.scopes.scope(scope_id)
+                session.set_autonomy(scope_id, tool.name, Level.SUGGEST.value, at)
+                summary = f"I ask first for {tool.name} in {area.name} after {undos} put backs"
+                session.add_event(at, STEPPED_DOWN, summary, f"{tool.name}@{area.id}")
+            else:
+                self._write_kind(session, tool, KindLevel.ASK, at)
+                session.set_setting(_key("down", tool.name), "1", at)
+                summary = f"I ask first for {tool.name} after {undos} put backs"
+                session.add_event(at, STEPPED_DOWN, summary, tool.name)
+
     def _after_undo(self, tool: Tool, scope_id: int) -> None:
         """Step one level down after U undos among the last W applied actions (AUT-007)."""
+        if tool.kind_of_action:
+            self._step_down(tool, scope_id)
+            return
         current = self.level(tool, scope_id).level
         down = lowered(current)
         if down is None:
@@ -683,4 +1078,11 @@ class AssistantService:
             )
 
 
-__all__ = ["ActionRefused", "AssistantService", "InvalidInput", "Requested"]
+__all__ = [
+    "ActionRefused",
+    "AssistantService",
+    "InvalidInput",
+    "KindRow",
+    "ProposalCard",
+    "Requested",
+]

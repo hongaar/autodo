@@ -114,7 +114,7 @@ spec(["CFG-009.b"], "locked kinds show a lock and offer no choice", async () => 
     expect(within(row(id)).getByText(/Locked/)).toBeInTheDocument();
   }
   await expect(
-    api.call("office.level", { params: { kind: "money.pay" }, body: { level: "tell_after" } }),
+    api.call("office.level", { params: { kind: "money.pay" }, body: { level: "do" } }),
   ).rejects.toThrow("locked");
   expect((await api.call("office.may")).kinds.find((k) => k.id === "money.pay")?.level).toBe("never");
 });
@@ -124,7 +124,7 @@ spec(["CFG-009.c"], "changing the trust setting here stores it and the line foll
   render(<TestApp at="/office/may" />);
   await user.click(await screen.findByRole("radio", { name: "I always ask first" }));
   await waitFor(() => expect(screen.getByText("I ask before everything I do.")).toBeInTheDocument());
-  expect((await api.call("office.may")).trust).toBe("ask");
+  expect((await api.call("office.may")).trust).toBe("ask_first");
 });
 
 spec(["CFG-010.b"], "Forget this and Undo", async () => {

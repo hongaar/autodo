@@ -1,7 +1,8 @@
 """The Back office's endpoints (CFG-007 to CFG-015). A driving adapter: every endpoint calls the
 instance's services and returns numbers, states and codes (design, "Data, not sentences").
 
-What I may do (``/office/may``) belongs to the autonomy change of #199, which adds its endpoints.
+What I may do (``/office/may``, AUT-009 to AUT-012): the setting, each kind of action with its
+level, and the row for money that no call changes.
 """
 
 from __future__ import annotations
@@ -39,13 +40,16 @@ from autodo.adapters.web.api.contracts.office import (
     Know,
     KnownItem,
     KnowState,
+    LevelChoice,
     Login,
     Mailbox,
+    May,
     Name,
     Network,
     NewLogin,
     NewMailbox,
     NewModel,
+    OfferAnswer,
     Password,
     Preset,
     Presets,
@@ -58,9 +62,12 @@ from autodo.adapters.web.api.contracts.office import (
     Storage,
     Subject,
     Switch,
+    TrustChoice,
     Version,
 )
 from autodo.adapters.web.presets import MAIL_PRESETS, OTHER, PRESETS
+from autodo.assistant import LOCKED, NEVER, KindRow
+from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
 from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import MICRO
@@ -68,6 +75,7 @@ from autodo.instance import ActionRefused, Instance
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
 from autodo.ports.scopes import Source as MemorySource
+from autodo.scopes import ActionRefused as Refused
 
 if TYPE_CHECKING:
     from autodo.adapters.web.app import Web
@@ -265,6 +273,92 @@ def undo_put_back(line: str, user: _deps.User, instance: Inst) -> Done:
         )
     except ActionRefused:
         raise ApiError(409, "conflict") from None
+    return Done()
+
+
+# ── What I may do (AUT-009 to AUT-012) ──────────────────────────────────────────
+SHOWN = {Level.OFF: "off", Level.SUGGEST: "ask"}
+NEVER_ROW: dict[str, object] = {
+    "id": NEVER,
+    "code": "pay",
+    "place": "money",
+    "level": "never",
+    "by_hand": False,
+    "stepped_down": False,
+    "offered": False,
+    "lock": "never",
+    "reason": "no_money",
+    "overrides": [],
+}
+
+
+def kind_of(row: KindRow) -> dict[str, object]:
+    tool = row.tool
+    return {
+        "id": tool.name,
+        "code": tool.name_code,
+        "place": tool.place.value if tool.place else "mail",
+        "level": row.level.value,
+        "by_hand": row.by_hand,
+        "stepped_down": row.stepped_down,
+        "offered": row.offered,
+        "lock": "always_ask" if tool.locked else None,
+        "reason": "cannot_undo" if tool.locked else None,
+        "overrides": [
+            {"area": area, "level": SHOWN.get(level, "do")} for area, level in row.overrides
+        ],
+    }
+
+
+@router.get("/may", response_model=May)
+def may(_user: _deps.User, instance: Inst) -> May:
+    assistant = instance.assistant
+    kinds = [kind_of(row) for row in assistant.kinds()]
+    return May.model_validate({"trust": assistant.trust().value, "kinds": [*kinds, NEVER_ROW]})
+
+
+@router.put("/may/trust", response_model=Done)
+def trust(choice: TrustChoice, user: _deps.User, instance: Inst) -> Done:
+    instance.assistant.set_trust(user, choice.trust)
+    return Done()
+
+
+def refused(exc: Refused) -> ApiError:
+    if str(exc) == LOCKED:
+        return ApiError(409, "locked")
+    return ApiError(404, "not_found")
+
+
+@router.put("/may/kinds/{kind}", response_model=Done)
+def level(kind: str, choice: LevelChoice, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.assistant.set_kind(user, kind, choice.level)
+    except Refused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+@router.put("/may/places/{place}", response_model=Done)
+def place(place: str, choice: LevelChoice, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.assistant.set_place(user, place, choice.level)
+    except Refused as exc:
+        raise refused(exc) from None
+    return Done()
+
+
+@router.post("/may/reset", response_model=Done)
+def reset(user: _deps.User, instance: Inst) -> Done:
+    instance.assistant.reset_kinds(user)
+    return Done()
+
+
+@router.post("/may/kinds/{kind}/offer", response_model=Done)
+def offer(kind: str, answer: OfferAnswer, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.assistant.answer_offer(user, kind, answer.accept)
+    except Refused as exc:
+        raise refused(exc) from None
     return Done()
 
 

@@ -4049,6 +4049,29 @@ TEXTS: dict[str, tuple[str, str]] = {
     "msg.assistant.stale": ("this proposal is stale: {why}", "dit voorstel is verouderd: {why}"),
     "msg.assistant.already_applied": ("already applied", "al uitgevoerd"),
     "msg.assistant.cannot_undo": ("{tool} cannot be undone", "{tool} kan niet ongedaan worden"),
+    "msg.assistant.no_trust": (
+        "there is no setting {value}",
+        "die instelling bestaat niet: {value}",
+    ),
+    "msg.assistant.no_kind": (
+        "there is no kind of action {name}",
+        "dit soort actie bestaat niet: {name}",
+    ),
+    "msg.assistant.locked": ("locked", "vergrendeld"),
+    "msg.assistant.no_place": ("there is no place {place}", "die plek bestaat niet: {place}"),
+    "msg.assistant.no_offer": ("there is no such offer", "dit aanbod bestaat niet"),
+    "msg.assistant.gone": ("gone", "verdwenen"),
+    "msg.assistant.open_to_approve": (
+        "this action cannot be undone, so open it to approve it",
+        "deze actie kan niet ongedaan worden, dus open hem om hem goed te keuren",
+    ),
+    # ── refusals: receipt.py ──
+    "msg.receipt.no_line": ("there is no such line", "deze regel bestaat niet"),
+    "msg.receipt.nothing_to_put_back": (
+        "there is nothing to put back",
+        "er is niets terug te zetten",
+    ),
+    "msg.receipt.not_put_back": ("this line is not put back", "deze regel is niet teruggezet"),
     # ── refusals: calendar_feed.py ──
     "msg.calendar.feed_off": (
         "turn the calendar feed on first",

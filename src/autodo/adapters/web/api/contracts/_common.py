@@ -40,19 +40,29 @@ class WhereAndWhy(Model):
 
 
 class Line(Model):
-    """One line on the receipt or in What I did: one thing autodo did (receipt and office)."""
+    """One line on the receipt or in What I did: one thing autodo did (ACT-009). The frontend
+    writes the sentence from ``code``, ``count`` and ``titles``."""
 
     id: str
     area: int | None
     place: Place | None
     at: datetime
-    text: str
-    """autodo's sentence ("Filed 14 newsletters")."""
+    how: Literal["own", "asked"]
+    """``own``: autodo did it on its own; ``asked``: after the person said yes."""
+    code: str
+    """What kind of thing it was: a kind's name code, ``backup`` or ``stepped_down``."""
+    titles: list[str]
+    """What it touched, as titled in the app (a paper, a mail); for ``stepped_down`` the kind's
+    name code."""
     count: int = 1
     """More than one for a grouped line; "Show them" lists them."""
+    reason: str
+    """autodo's reason, in its own words, for Why?."""
     stamp: StampCode | None
     undo: Literal["can", "done", "never"]
     """``can``: Put it back; ``done``: put back (struck through); ``never``: nothing to put back."""
+    error: Literal["put_back_failed", "gone"] | None = None
+    """Why the last press on the line did not work."""
 
 
 class Day(Model):

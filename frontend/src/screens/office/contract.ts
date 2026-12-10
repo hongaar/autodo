@@ -143,12 +143,21 @@ export interface Home {
 }
 
 export interface Kind {
+  /** The kind's tool name, used to change it; ``money.pay`` for the row that never happens. */
   id: string;
+  /** The name code the frontend's words are found by. */
+  code: string;
   place: "mail" | "papers" | "money";
-  level: "ask" | "tell_after" | "always_asks" | "never";
+  level: "ask" | "do" | "never";
   by_hand: boolean;
+  /** Lowered to ``ask`` after put backs (AUT-007); counts as by hand until reset. */
+  stepped_down: boolean;
+  /** autodo offers to do this on its own (AUT-006). */
+  offered: boolean;
+  lock: "always_ask" | "never" | null;
   /** For a locked kind: why it always asks or is never done. */
-  reason: string | null;
+  reason: "cannot_undo" | "no_money" | null;
+  overrides: Override[];
 }
 
 export interface Know {
@@ -173,7 +182,7 @@ export interface KnownItem {
 
 export interface LevelChoice {
   /** ``None`` follows the setting on top again. */
-  level: "ask" | "tell_after" | null;
+  level: "ask" | "do" | null;
 }
 
 export interface Login {
@@ -192,7 +201,7 @@ export interface Mailbox {
 }
 
 export interface May {
-  trust: "ask" | "sure" | "always";
+  trust: "ask_first" | "when_sure" | "whenever_can";
   kinds: Kind[];
 }
 
@@ -236,6 +245,16 @@ export interface NewModel {
   model: string;
   model_class: "local" | "cloud_small" | "cloud_large";
   api_key?: string;
+}
+
+export interface OfferAnswer {
+  accept: boolean;
+}
+
+/** An area with its own level for a kind (AUT-003, design D2). */
+export interface Override {
+  area: number;
+  level: "off" | "ask" | "do";
 }
 
 export interface Password {
@@ -318,7 +337,7 @@ export interface Switch {
 }
 
 export interface TrustChoice {
-  trust: "ask" | "sure" | "always";
+  trust: "ask_first" | "when_sure" | "whenever_can";
 }
 
 export interface Version {
@@ -371,6 +390,24 @@ export interface Endpoints {
     params: { kind: string | number };
     query: undefined;
     body: LevelChoice;
+    answer: Done;
+  };
+  "office.place": {
+    params: { place: string | number };
+    query: undefined;
+    body: LevelChoice;
+    answer: Done;
+  };
+  "office.reset": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.offer": {
+    params: { kind: string | number };
+    query: undefined;
+    body: OfferAnswer;
     answer: Done;
   };
   "office.know": {
@@ -521,6 +558,9 @@ export const endpoints = {
   "office.may": { method: "GET", path: "/office/may" },
   "office.trust": { method: "PUT", path: "/office/may/trust" },
   "office.level": { method: "PUT", path: "/office/may/kinds/{kind}" },
+  "office.place": { method: "PUT", path: "/office/may/places/{place}" },
+  "office.reset": { method: "POST", path: "/office/may/reset" },
+  "office.offer": { method: "POST", path: "/office/may/kinds/{kind}/offer" },
   "office.know": { method: "GET", path: "/office/know" },
   "office.remember": { method: "POST", path: "/office/know" },
   "office.forget": { method: "POST", path: "/office/know/{item}/forget" },

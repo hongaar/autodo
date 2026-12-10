@@ -7,6 +7,8 @@ import { api, Group, Row, SectionHead, TextButton } from "./parts";
 
 type Trust = MayAnswer["trust"];
 const PLACES = ["mail", "papers", "money"] as const;
+/** The texts of the setting's three positions. */
+const TRUST: Record<Trust, string> = { ask_first: "ask", when_sure: "sure", whenever_can: "always" };
 
 function Lock() {
   return (
@@ -24,11 +26,11 @@ function Lock() {
 
 /** The state line of What I may do, from its own answer (CFG-007). */
 export function mayState(t: (key: string, vars?: Record<string, string | number>) => string, may: MayAnswer) {
-  const free = may.kinds.filter((k) => k.level === "ask" || k.level === "tell_after");
-  const mine = free.filter((k) => k.level === "tell_after").length;
+  const free = may.kinds.filter((k) => k.lock === null);
+  const mine = free.filter((k) => k.level === "do").length;
   const hand = free.filter((k) => k.by_hand).length;
   const line = t("office.state.may", {
-    trust: t(`trust.${may.trust}`),
+    trust: t(`trust.${TRUST[may.trust]}`),
     mine,
     ask: free.length - mine,
     fixed: may.kinds.length - free.length,
@@ -48,7 +50,7 @@ export function May({ onChange }: { onChange: () => void }) {
     await api.call("office.trust", { body: { trust } });
     changed();
   };
-  const setLevel = async (kind: Kind, level: "ask" | "tell_after" | null) => {
+  const setLevel = async (kind: Kind, level: "ask" | "do" | null) => {
     await api.call("office.level", { params: { kind: kind.id }, body: { level } });
     changed();
   };
@@ -64,20 +66,20 @@ export function May({ onChange }: { onChange: () => void }) {
               label={t("trust.question")}
               value={may.trust}
               onChange={setTrust}
-              choices={(["ask", "sure", "always"] as const).map((v) => ({
+              choices={(["ask_first", "when_sure", "whenever_can"] as const).map((v) => ({
                 value: v,
-                label: t(`trust.${v}`),
+                label: t(`trust.${TRUST[v]}`),
               }))}
             />
-            <p data-trust-says>{t(`trust.${may.trust}.help`)}</p>
+            <p data-trust-says>{t(`trust.${TRUST[may.trust]}.help`)}</p>
           </div>
           {PLACES.map((place) => (
             <Group key={place} name={t(`place.${place}`)}>
               {may.kinds
                 .filter((k) => k.place === place)
                 .map((k) => {
-                  const name = t(`may.kind.${k.id}`);
-                  const locked = k.level === "always_asks" || k.level === "never";
+                  const name = t(`may.kind.${k.code}`);
+                  const locked = k.lock !== null;
                   return (
                     <Row
                       key={k.id}
@@ -89,17 +91,17 @@ export function May({ onChange }: { onChange: () => void }) {
                           <span data-locked>
                             <Lock />
                             <span className="visually-hidden">{t("may.locked")}: </span>
-                            {t(`level.${k.level}`)}
+                            {t(k.lock === "never" ? "level.never" : "level.always_asks")}
                           </span>
                         ) : (
                           <>
-                            <FilterRow<"ask" | "tell_after">
+                            <FilterRow<"ask" | "do">
                               label={t("may.level", { kind: name })}
-                              value={k.level as "ask" | "tell_after"}
+                              value={k.level === "do" ? "do" : "ask"}
                               onChange={(level) => setLevel(k, level)}
                               choices={[
                                 { value: "ask", label: t("level.ask") },
-                                { value: "tell_after", label: t("level.tell_after") },
+                                { value: "do", label: t("level.tell_after") },
                               ]}
                             />
                             {k.by_hand && (

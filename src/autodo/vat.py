@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.scopes.modules import Module
 from autodo.core.vat import (
     CODES,
@@ -229,6 +229,8 @@ class VatService:
             Kind.ACT,
             self._run_set_lines,
             effect=Effect.INTERNAL,
+            place=Place.MONEY,
+            code="set_vat",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo_set_lines,
             describe=lambda call: f"Set the VAT lines of document {call.inputs.get('document_id')}",

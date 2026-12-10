@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from contextlib import AbstractContextManager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -14,6 +15,8 @@ from autodo.ports.jobs import JobSession, JobStatus
 
 log = logging.getLogger(__name__)
 INTERRUPTED = "interrupted by shutdown"
+current_run: ContextVar[int | None] = ContextVar("current_run", default=None)
+"""The id of the job run doing the work, so actions it applies name it (ACT-010)."""
 
 
 class JobFailed(Exception):
@@ -65,7 +68,11 @@ class JobRunner:
                     run_id = session.start_job_run(
                         job, actor, self.instance_id, started_by, self.clock()
                     )
-                outcome = self._execute(job, work)
+                token = current_run.set(run_id)
+                try:
+                    outcome = self._execute(job, work)
+                finally:
+                    current_run.reset(token)
                 with self.store.session() as session:
                     session.finish_job_run(run_id, outcome.status, outcome.message, self.clock())
                 return outcome

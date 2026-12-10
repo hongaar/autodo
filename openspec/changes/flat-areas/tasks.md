@@ -27,7 +27,7 @@
 - [x] 4.2 TUN-017.a, TUN-018.a, TUN-005 with examples of the item's area only
 - [x] 4.3 RED-008.a–b (retag RED-006.c)
 - [x] 4.4 VAT-019.a: each area that enables `vat` files its own return
-- [ ] 4.5 AUT-013.c–d, once `do-it-tell-me-after` has built the kind's level (AUT-010) on `redesign`
+- [x] 4.5 AUT-013.c–d, once `do-it-tell-me-after` has built the kind's level (AUT-010) on `redesign`
 
 ## 5. Lists and orderings
 
