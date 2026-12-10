@@ -1,0 +1,3 @@
+# Findings gitleaks reports in history that are synthetic test values, one fingerprint per line.
+1ead0f5a938cd1eb389895b1bef43700024a2481:tests/integration/web_api/test_office.py:generic-api-key:51
+1ead0f5a938cd1eb389895b1bef43700024a2481:tests/integration/web_api/test_office.py:generic-api-key:52

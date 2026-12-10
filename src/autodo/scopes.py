@@ -641,6 +641,24 @@ class ScopeService:
             session.add_event(at, "memory", f"{by} deleted {found.kind} {item_id}", str(item_id))
             self._correction(session, found, f"deleted {found.kind} {item_id}", by, at)
 
+    def restore(self, by: str, item_id: int) -> None:
+        """Bring back a fact or rule a user just forgot (Forget this, then Undo; CFG-010)."""
+        with self._session() as session:
+            found = session.get_item(item_id)
+            if found is None or found.kind not in (FACT, RULE):
+                raise ActionRefused("there is no such fact or rule")
+            if found.deleted_at is None:
+                return
+            at = self._at(f"user:{by}")
+            session.restore_item(item_id)
+            session.add_event(at, "memory", f"{by} restored {found.kind} {item_id}", str(item_id))
+
+    def learned_from(self, proposal_ids: list[int]) -> dict[int, int | None]:
+        """The ``memory.change`` action each accepted proposal became (MEM-007)."""
+        with self._session() as session:
+            found = {i: session.get_proposal(i) for i in proposal_ids}
+        return {i: None if p is None else p.action_id for i, p in found.items()}
+
     # ── the memory page (MEM-003, MEM-007, MEM-013) ─────────────────────────
     def memory(self, scope_id: int | None, page: int = 0) -> MemoryView:
         """One area's memory, or with ``None`` that of all areas, naming them (MEM-013.d)."""

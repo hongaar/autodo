@@ -64,6 +64,10 @@
   "stamp.fixed": "Fixed",
   "stamp.connected": "Connected",
   "stamp.saved": "Saved",
+  "stamp.forgotten": "Forgotten",
+  "stamp.remembered": "Remembered",
+  "stamp.up_to_date": "Up to date",
+  "stamp.made": "Made",
 
   "later.tomorrow": "Back tomorrow: {title}.",
   "later.next_week": "Back next week: {title}.",

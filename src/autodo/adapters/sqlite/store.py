@@ -548,6 +548,7 @@ class SqliteSession(
                     entities_redacted=None
                     if a.entities_redacted is None
                     else int(a.entities_redacted),
+                    masked=a.masked,
                     actor=a.actor,
                     instance_id=a.instance_id,
                     at=_ts(a.at),
@@ -782,4 +783,5 @@ def _attempt(row: Row[Any]) -> Attempt:
         actor=str(m["actor"]),
         instance_id=str(m["instance_id"]),
         at=_dt(m["at"]),
+        masked=int(m["masked"]),
     )
