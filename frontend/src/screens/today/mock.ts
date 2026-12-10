@@ -1,55 +1,130 @@
 import type { Mocks } from "../../app/mocks";
-import { world } from "../../world";
+import { type WorldCard, world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
-import type { Card, Endpoints } from "./contract";
+import type { Card, Endpoints, Today } from "./contract";
 
-function card(c: (typeof world.cards)[number]): Card {
+/** What was pressed in the mock: cards that left Today, until they are undone. */
+const state = { gone: new Set<string>(), failing: true, cards: undefined as WorldCard[] | undefined };
+
+/** Start again from the world; component tests may give their own cards. */
+export function resetTodayMock(cards?: WorldCard[]): void {
+  state.gone.clear();
+  state.failing = true;
+  state.cards = cards;
+}
+
+function cards(): WorldCard[] {
+  return state.cards ?? world.cards;
+}
+
+function card(c: WorldCard): Card {
+  const problem = c.kind === "failure";
   return {
     id: c.id,
     area: areaId(c.area),
-    kind: c.kind,
+    kind: c.kind === "question" ? "question" : "do",
+    problem,
     title: c.title,
-    why: c.why,
+    why: c.why || null,
     due: c.due,
-    detailed: c.detailed,
-    detail_label: c.detailLabel,
+    since: null,
+    light: !c.detailed,
+    open_label: c.detailLabel,
     done_label: c.doneLabel,
     answers: c.answers.map((label) => ({ id: label.toLowerCase(), label })),
     stamp: c.stamp,
-    can_later: c.kind !== "failure",
+    can_later: !problem,
+    can_drop: !problem,
+    goes_to: null,
+    fix: problem ? "connections" : null,
   };
 }
 
-const ok = { ok: true } as const;
+function weather(list: Card[], today: string): Pick<Today, "weather" | "without_fog"> {
+  const rest = list.filter((c) => !c.problem);
+  const tomorrow = new Date(`${today}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const next = tomorrow.toISOString().slice(0, 10);
+  const plain: Today["weather"] = rest.some((c) => c.due !== null && c.due <= today)
+    ? "rain"
+    : rest.length >= 3 || rest.some((c) => c.due === next)
+      ? "cloudy"
+      : rest.length > 0
+        ? "mostly_clear"
+        : "clear";
+  return rest.length < list.length
+    ? { weather: "fog", without_fog: plain }
+    : { weather: plain, without_fog: null };
+}
+
+function today(area: number | null | undefined): Today {
+  const shown = cards()
+    .filter((c) => !state.gone.has(c.id) && (c.kind === "failure" || inArea(c.area, area)))
+    .map(card)
+    .sort(
+      (a, b) => Number(b.problem) - Number(a.problem) || (a.due ?? "9999").localeCompare(b.due ?? "9999"),
+    );
+  return {
+    today: world.today,
+    ...weather(shown, world.today),
+    cards: shown,
+    outlook: [
+      {
+        day: "2026-12-15",
+        kind: "deadline",
+        title: "Family car",
+        what: "Inspection due",
+        area: areaId("household"),
+        vat: null,
+      },
+    ],
+    outlook_more: 0,
+    put_away: { mail: 19, papers: 4, money: 6, noise: 14 },
+  };
+}
+
+function find(id: string): WorldCard {
+  const found = cards().find((x) => x.id === id);
+  if (!found) throw new Error(`the world has no card ${id}`);
+  return found;
+}
+
+function leave(id: string, area: number | null | undefined) {
+  state.gone.add(id);
+  return { today: today(area), done: true };
+}
 
 export const mock: Mocks<Endpoints> = {
-  "today.get": ({ query }) => {
-    const cards = world.cards.filter((c) => inArea(c.area, query?.area));
-    const dueToday = cards.some((c) => c.due === world.today);
-    return {
-      weather: dueToday ? "rain" : cards.length >= 3 ? "cloudy" : cards.length ? "mostly_clear" : "clear",
-      cards: cards.map(card),
-      outlook: [],
-      put_away: { mail: 19, papers: 4, money: 6 },
-    };
-  },
+  "today.get": ({ query }) => today(query?.area),
   "today.card": ({ params }) => {
-    const c = world.cards.find((x) => x.id === params.card) ?? world.cards[0];
-    if (!c) throw new Error("the world has no cards");
+    const c = find(String(params.card));
+    const draft = c.copy.find(([key]) => key === "Draft");
     return {
       card: card(c),
-      meta: c.meta,
       body: c.body,
       facts: c.facts.map(([key, value]) => ({ key, value })),
       steps: c.steps,
-      go: c.go,
-      copy_values: c.copy.map(([key, value]) => ({ key, value })),
+      go: c.go ? { url: c.go, label: null } : null,
+      copy_values: c.copy.filter(([key]) => key !== "Draft").map(([key, value]) => ({ key, value })),
+      draft: draft ? { to: c.draftTo ?? null, subject: c.title, body: draft[1] } : null,
       sources: c.sources,
     };
   },
-  "today.done": () => ok,
-  "today.answer": () => ok,
-  "today.later": () => ok,
-  "today.not_for_me": () => ok,
-  "today.undo": () => ok,
+  "today.done": ({ params, query }) => {
+    const c = find(String(params.card));
+    if (c.kind === "failure" && state.failing) return { today: today(query?.area), done: false };
+    return leave(c.id, query?.area);
+  },
+  "today.answer": ({ params, query }) => leave(String(params.card), query?.area),
+  "today.later": ({ params, query }) => leave(String(params.card), query?.area),
+  "today.not_for_me": ({ params, query }) => leave(String(params.card), query?.area),
+  "today.undo": ({ params, query }) => {
+    state.gone.delete(String(params.card));
+    return { today: today(query?.area), done: true };
+  },
 };
+
+/** The mailbox accepts again: the next check of a problem card succeeds. */
+export function fixProblems(): void {
+  state.failing = false;
+}

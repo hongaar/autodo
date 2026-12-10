@@ -54,6 +54,8 @@ class Triaged:
         default_factory=dict[str, tuple[list[tuple[str, str]], float]]
     )
     """Subject → ([(title, due)], confidence) that ``mail.extract_actions`` answers."""
+    details: dict[str, dict[str, Any]] = field(default_factory=dict[str, dict[str, Any]])
+    """Subject → the card details ``mail.extract_actions`` answers with its first todo."""
     fields: dict[str, dict[str, Any]] = field(default_factory=dict[str, dict[str, Any]])
     """File name → the fields ``document.extract_fields`` answers; others are ``other``."""
     taxonomy: list[str] = field(default_factory=list[str])
@@ -79,7 +81,9 @@ class Triaged:
             self.extract_requests.append(data)
             subject = data["mail"]["subject"]
             todos, confidence = self.todos.get(subject, ([], 0.9))
-            listed = [{"title": title, "due": due} for title, due in todos]
+            listed: list[dict[str, Any]] = [{"title": title, "due": due} for title, due in todos]
+            if listed and subject in self.details:
+                listed[0]["details"] = self.details[subject]
             return {"todos": listed, "reason": self.extract_reason, "confidence": confidence}
         if request.workload == "archive.taxonomy":
             self.taxonomy_requests.append(data)

@@ -86,6 +86,7 @@ if TYPE_CHECKING:
     from autodo.settings import SettingStore
     from autodo.sharing import SharingService
     from autodo.subjects import SubjectService
+    from autodo.today import TodayService
     from autodo.todos import TodoService
     from autodo.tuning import TuningService
     from autodo.vat import VatService
@@ -734,6 +735,12 @@ class Instance:
         from autodo.briefing import BriefingService
 
         return BriefingService(self)
+
+    @service
+    def today(self) -> TodayService:
+        from autodo.today import TodayService
+
+        return TodayService(self)
 
     def histories(self) -> dict[str, JobHistory]:
         with self.store.session() as session:

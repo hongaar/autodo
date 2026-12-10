@@ -1,0 +1,90 @@
+"""Today's endpoints (BRF-006): one read, one call per press answered with Today as it is now.
+BRF-006.b, and the API side of BRF-011.a, BRF-012.a/b. Synthetic only."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from autodo.adapters.web.api.contracts.today import CardDetail, Pressed, Today
+from autodo.ports.todos import TodoState
+from tests.integration.web.conftest import ORIGIN, Site
+
+
+def home(site: Site) -> int:
+    """The default area every fresh instance starts with (#215)."""
+    return next(s.id for s in site.instance.scopes.scopes() if s.name == "Household")
+
+
+def post(client: Any, path: str, body: object = None, origin: str = ORIGIN) -> Any:
+    return client.post(path, json=body, headers={"Origin": origin})
+
+
+@pytest.mark.spec("BRF-006.b")
+def test_a_change_from_another_site_is_refused(site: Site, app: Any) -> None:
+    found = site.instance.todos.add("alex", home(site), "Sign the daycare renewal")
+    answer = post(app, f"/api/today/cards/todo:{found}/done", origin="https://elsewhere.example")
+    assert answer.status_code == 403
+    assert site.instance.todos.todo(found).state is TodoState.OPEN
+
+
+def test_one_read_and_a_press_with_undo(site: Site, app: Any) -> None:
+    found = site.instance.todos.add("alex", home(site), "Pay the dentist bill")
+    card = f"todo:{found}"
+    today = Today.model_validate(app.get("/api/today").json())
+    assert [c.id for c in today.cards] == [card]
+    pressed = Pressed.model_validate(post(app, f"/api/today/cards/{card}/done").json())
+    assert pressed.done and pressed.today.cards == []
+    assert site.instance.todos.todo(found).state is TodoState.DONE
+    again = Pressed.model_validate(post(app, f"/api/today/cards/{card}/undo").json())
+    assert [c.id for c in again.today.cards] == [card]
+    later = post(app, f"/api/today/cards/{card}/later", {"until": "tomorrow"})
+    assert later.status_code == 200 and later.json()["today"]["cards"] == []
+
+
+def test_a_card_that_is_gone(site: Site, app: Any) -> None:
+    found = site.instance.todos.add("alex", home(site), "Call the bank")
+    site.instance.todos.set_state("alex", found, TodoState.DONE)
+    assert post(app, f"/api/today/cards/todo:{found}/done").status_code == 409
+    assert app.get(f"/api/today/cards/todo:{found}").status_code == 404
+
+
+@pytest.mark.spec("BRF-012.a", "BRF-012.b")
+def test_an_opened_card(site: Site, app: Any) -> None:
+    scope = home(site)
+    iban = "NL00FAKE" + "0123456789"
+    done = site.instance.assistant.request(
+        "todo.create",
+        scope,
+        {
+            "title": "Studio Vos has not paid invoice 2026-031",
+            "details": {
+                "explanation": "I wrote a short reminder. I never send mail.",
+                "steps": ["Read the draft.", "Send it from your own mail app."],
+                "copy": [
+                    {"label": "Amount", "value": "€ 86,40"},
+                    {"label": "Account", "value": iban},
+                    {"label": "Reference", "value": "2026-11-0412"},
+                ],
+                "draft": "Hi Sanne, a small nudge about invoice 2026-031.",
+                "draft_to": "sanne@example.com",
+                "done_words": "I've paid it",
+                "open_words": "Read the draft",
+            },
+        },
+        "the mail asks",
+    )
+    assert done.result is not None
+    card = f"todo:{done.result['todo_id']}"
+    with site.instance.store.session() as session:
+        before = session.actions(limit=500)
+    detail = CardDetail.model_validate(app.get(f"/api/today/cards/{card}").json())
+    assert detail.card.open_label == "Read the draft" and not detail.card.light
+    assert detail.card.done_label == "I've paid it" and detail.card.stamp == "paid"
+    assert detail.body == "I wrote a short reminder. I never send mail."
+    assert [c.key for c in detail.copy_values] == ["Amount", "Account", "Reference"]
+    assert detail.steps == ["Read the draft.", "Send it from your own mail app."]
+    assert detail.draft is not None and detail.draft.to == "sanne@example.com"
+    with site.instance.store.session() as session:
+        assert session.actions(limit=500) == before
