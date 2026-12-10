@@ -271,6 +271,22 @@ def test_send_goes_out_with_pattern_rules_only(rig: Rig) -> None:
     assert page[0].entities_redacted is False
 
 
+@pytest.mark.spec("LLM-009.d")
+def test_the_count_of_masked_values(rig: Rig) -> None:
+    from tests.fixtures.synthetic.camt import fake_iban
+
+    rig.model("small-a", {"who": "x", "confidence": 0.95})
+    rig.add("small-a", "cloud_small")
+    rig.policy("test.extract", "local_first", without="send")
+    first, second = fake_iban(), fake_iban()
+    rig.call("test.extract", {"text": f"Pay to {first}, not to {second}, nor {first}."})
+    (entry,) = rig.attempts(egress_only=True)
+    assert entry.masked == 2
+    with rig.instance.store.session() as session:
+        rows = session.c.exec_driver_sql("SELECT * FROM llm_attempt").fetchall()
+    assert first not in str(rows) and second not in str(rows)
+
+
 @pytest.mark.spec("LLM-007.b")
 def test_wait_holds_the_call(rig: Rig) -> None:
     cloud = rig.model("small-a", {"who": "x", "confidence": 0.95})

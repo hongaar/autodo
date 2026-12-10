@@ -57,6 +57,7 @@ so instead of "the AI service now sees real names, amounts and account numbers".
 
 ### Modified Capabilities
 - `platform/settings-ui`: ADDED CFG-007 to CFG-015, the Back office in the new frontend.
+- `llm/gateway`: MODIFIED LLM-009, the egress log also keeps how many values were masked (question 1).
 
 ## Scenario IDs
 
@@ -71,6 +72,7 @@ so instead of "the AI service now sees real names, amounts and account numbers".
 | CFG-013 This computer | CFG-013.a, .b, .c | added |
 | CFG-014 Nothing is lost | CFG-014.a | added |
 | CFG-015 The Back office API keeps secrets out | CFG-015.a | added |
+| LLM-009 Egress log | LLM-009.d | added scenario; the requirement also keeps the masked count |
 
 No scenario is modified or removed.
 

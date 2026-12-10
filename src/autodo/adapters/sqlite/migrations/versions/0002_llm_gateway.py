@@ -88,6 +88,7 @@ def upgrade() -> None:
         sa.Column("fields", sa.Text(), nullable=False),
         sa.Column("body_sha256", sa.Text(), nullable=False),
         sa.Column("entities_redacted", sa.Integer()),
+        sa.Column("masked", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("actor", sa.Text(), nullable=False),
         sa.Column("instance_id", sa.Text(), nullable=False),
         sa.Column("at", sa.Text(), nullable=False),
