@@ -51,6 +51,7 @@
   "action.save": "Save",
   "action.cancel": "Cancel",
   "action.try_again": "Try again",
+  "list.and": "and",
   "more.one": "and {count} more",
   "more.other": "and {count} more",
 

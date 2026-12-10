@@ -87,7 +87,7 @@ function PutAwayText({ counts }: { counts: PutAway }) {
           {t("today.put_away.lead")}{" "}
           {parts.map((place, i) => (
             <Fragment key={place}>
-              {i > 0 && (i === parts.length - 1 ? " and " : ", ")}
+              {i > 0 && (i === parts.length - 1 ? ` ${t("list.and")} ` : ", ")}
               <Link to={`/receipt?place=${place}`}>
                 {t(`today.put_away.${place}`, { count: counts[place] })}
               </Link>

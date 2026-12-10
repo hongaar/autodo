@@ -4,7 +4,7 @@
   "today.sub.mostly_clear.one": "One small thing today, then you're free.",
   "today.sub.mostly_clear.other": "{count} small things today, then you're free.",
   "today.sub.mostly_clear_soon": "Nothing needs you now. Something is due this week.",
-  "today.sub.cloudy.one": "One thing needs you soon. Start with it.",
+  "today.sub.cloudy.one": "One thing is due tomorrow. Start with it.",
   "today.sub.cloudy.other": "{count} things need you. Start with the top one.",
   "today.sub.rain.one": "One thing is due today. The rest can wait.",
   "today.sub.rain.other": "{count} things are due today or overdue. Start with the top one.",
@@ -53,7 +53,7 @@
 
   "today.opened.change": "Change how this works",
   "today.opened.draft": "The draft",
-  "today.opened.write": "Write it in my mail app",
+  "today.opened.write": "Write it in your mail app",
   "today.opened.never": "I never send, pay or sign anything. You do that part yourself.",
   "today.opened.gone": "I can't find that any more. It may have been done already."
 }
