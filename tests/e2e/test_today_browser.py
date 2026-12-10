@@ -18,7 +18,7 @@ def test_today_is_where_the_app_opens(app: App, browser: Browser) -> None:
     today = page.locator("[data-screen=today]")
     expect(today.get_by_role("heading", level=1)).to_have_text(re.compile(r"\.$"))
     expect(today.get_by_text("The outlook")).to_be_visible()
-    expect(today.get_by_text("Put away")).to_be_visible()
+    expect(today.get_by_role("heading", name="Put away")).to_be_visible()
     page.get_by_role("button", name=re.compile(r"^and \d+ more$")).click()
     page.get_by_role("button", name="Business", exact=True).click()
     expect(page.get_by_role("status").filter(has_text="Business.")).to_be_visible()

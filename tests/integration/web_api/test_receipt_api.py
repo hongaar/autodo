@@ -48,7 +48,11 @@ def test_the_receipt_over_the_api(world: TestClient) -> None:
     codes = {(line["code"], line["undo"]) for line in every}
     assert {("file_paper", "can"), ("backup", "never")} <= codes
     [paper] = lines(world, place="papers")
-    assert (paper["titles"], paper["how"], paper["stamp"]) == (["De Regenboog, trip form"], "own", "filed")
+    assert (paper["titles"], paper["how"], paper["stamp"]) == (
+        ["De Regenboog, trip form"],
+        "own",
+        "filed",
+    )
     assert world.get("/api/receipt").json()["counts"]["papers"] == 1
     assert post(world, f"/api/receipt/lines/{paper['id']}/put-back").status_code == 200
     [paper] = lines(world, place="papers")

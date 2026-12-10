@@ -193,6 +193,7 @@ def test_the_shell_knows_alex(site: Site, built: Path, app: Any) -> None:
     first = app.get("/api/shell").json()
     assert first == {
         "user": "alex",
+        "name": "alex",
         "language": "en",
         "theme": None,
         "areas": [
