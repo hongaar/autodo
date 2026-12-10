@@ -86,7 +86,7 @@
 - [x] 4.1 `scripts/ui preview` on the seeded world and the Vite dev server; `scripts/ui shots` by screen (DEV-004, DEV-005)
 - [x] 4.2 Update `docs/ui.md`, `docs/architecture.md`, README and `openspec/config.yaml` (stack line) to describe the app only
 - [x] 4.3 Mark ADR 0012 superseded by ADR 0018
-- [ ] 4.4 File a Backlog issue for each feature in the proposal's list and add them to the bottom of the Todo queue
+- [x] 4.4 File a Backlog issue for each feature in the proposal's list (#245 to #258); each offers building the screen or deleting the logic
 
 ## 5. Finish
 

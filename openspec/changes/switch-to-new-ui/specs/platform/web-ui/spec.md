@@ -225,4 +225,3 @@ instant.
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Replaced by the empty states of each screen, in the voice of the guidelines.
-

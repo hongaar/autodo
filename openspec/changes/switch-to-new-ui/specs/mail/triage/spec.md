@@ -125,4 +125,3 @@ are made from mail`. Its choices (TUN-018):
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Not replaced in this change: tuning has no screen yet (TUN-011).
-

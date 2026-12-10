@@ -198,4 +198,3 @@ A workload MAY be declared as an embedding workload, whose input is a list of at
 - **GIVEN** two local embedding models, the first of which refuses connections
 - **WHEN** `index.embed` is called with three texts
 - **THEN** the second model SHALL return three vectors of one length, and the call SHALL record the first as `unreachable`
-

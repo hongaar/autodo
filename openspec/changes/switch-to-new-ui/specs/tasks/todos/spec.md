@@ -56,4 +56,3 @@ A user dismissing a todo SHALL be able to give a reason: `Not something to do`, 
 - **GIVEN** a todo created by `todo.create` from a `mail.extract_actions` call
 - **WHEN** `alex` dismisses it as `Already handled`
 - **THEN** it SHALL keep `Already handled`, its scope SHALL get an episode `rejected` naming `Already handled`, no feedback SHALL be recorded on the call, and no example SHALL be stored (MTR-025)
-

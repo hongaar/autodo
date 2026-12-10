@@ -46,4 +46,3 @@ The app SHALL have a Money place: the figures as sentences, each with one highli
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Statements come in through the file inbox (INB-005) or mail (MTR-014); accounts and their payments are on Money (LED-017, LED-019, LED-020).
-

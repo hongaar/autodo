@@ -19,4 +19,3 @@ A link created below the confidence threshold of the workload that proposed it S
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: An item opened in Mail, Papers, Money or Find shows what it is linked to (MTR-022, ARC-021, LED-020, SRH-016).
-

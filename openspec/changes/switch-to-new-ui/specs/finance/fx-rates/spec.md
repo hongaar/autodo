@@ -36,4 +36,3 @@ Each rate SHALL be stored as the exact decimal the ECB publishes for one euro, n
 - **GIVEN** a stored `USD` rate of `1.0832` dated `2027-03-31`
 - **WHEN** a later fetch reads the `USD` rate `1.0835` for `2027-03-31`
 - **THEN** conversions SHALL use `1.0835`, and the exchange rates SHALL show `1.0835` with both fetches still recorded
-

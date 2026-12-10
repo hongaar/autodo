@@ -21,4 +21,3 @@
 #### Scenario: DEV-005.a Narrowed screenshots
 - **WHEN** `scripts/ui shots today --dark --phone` runs
 - **THEN** it SHALL write only the Today screenshot in the dark scheme at phone size, and print its path
-

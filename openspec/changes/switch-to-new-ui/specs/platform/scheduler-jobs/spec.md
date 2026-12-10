@@ -60,4 +60,3 @@ that nothing has been synced yet or that the last sync is too old (STO-012).
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Not replaced in this change: the backup can be made now from Connections (CFG-011). Starting any job by hand is a Backlog issue for the Back office.
-

@@ -104,4 +104,3 @@ The net worth overview SHALL show one chosen area, or all areas, and SHALL name 
 - **GIVEN** the areas `Household`, `Kids` and `Example BV`, and a holding in each
 - **WHEN** the net worth overview is made for `Household`, and then for all areas
 - **THEN** the first SHALL list only the holding of `Household` and say it includes `Household`, and the second SHALL list all three, each naming its area, and say it includes all three
-

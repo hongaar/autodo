@@ -105,4 +105,3 @@ overflow controls or push a screen wider than the viewport.
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: The API takes amounts as integer minor units (API-003); the app reads what a person types.
-

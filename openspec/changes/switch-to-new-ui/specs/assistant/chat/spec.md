@@ -135,4 +135,3 @@ A vote on a reply SHALL be recorded as agreement or disagreement against the mod
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Find's field (SRH-017) and the prose of CHT-017.
-

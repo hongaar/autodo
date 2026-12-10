@@ -111,4 +111,3 @@ without a request, or 7 days after login, whichever comes first.
 **Reason**: The old server-rendered UI is removed (ADR 0018). The audit log page is part of the old pages.
 
 **Migration**: USR-009 lists the latest changes in This computer.
-

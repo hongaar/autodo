@@ -52,4 +52,3 @@ The feed SHALL be iCalendar (RFC 5545) with, for the user's chosen scopes (all b
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Not replaced: the feed (CAL-001 to CAL-003) serves every calendar that can reach this computer. Turning the feed on from the app is a Backlog issue.
-

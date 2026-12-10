@@ -55,4 +55,3 @@ Checking a text SHALL ignore blank lines and lines starting with `#`, and SHALL 
 **Reason**: The old server-rendered UI is removed (ADR 0018). No old pages are left to read the store.
 
 **Migration**: SET-011 lists the settings the store holds.
-

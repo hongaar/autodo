@@ -6,6 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import Browser
 
 from tests.e2e.test_app import App
 from tests.e2e.test_app import app as app  # the fixture, used by name
@@ -15,11 +16,11 @@ from tools.ui_preview import parse_shots, take
 
 @pytest.mark.spec("DEV-005.a")
 def test_narrowed_screenshots_are_written(
-    app: App, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    app: App, browser: Browser, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     out = tmp_path / "shots"
     args = parse_shots(["today", "--dark", "--phone", "--out", str(out)])
-    written = take(args.plan, args.out, app.url, "alex", PASSWORD)
+    written = take(args.plan, args.out, app.url, "alex", PASSWORD, browser)
     assert [p.name for p in out.iterdir()] == ["today-phone-dark.png"]
     assert written == [out / "today-phone-dark.png"]
     assert capsys.readouterr().out.strip() == str(out / "today-phone-dark.png")

@@ -89,4 +89,3 @@ Each acting tool SHALL have a level in each area: `off`, `suggest`, `act_with_un
 - **GIVEN** the kind `example.file` with no area setting anywhere
 - **WHEN** the level of `example.file` in `Household` is read with the setting `when_sure`, and then with `ask_first`
 - **THEN** it SHALL be `act_with_undo` and then `suggest`, with the origin `default`
-

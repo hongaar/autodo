@@ -73,4 +73,3 @@ Facts anchored to a subject (MEM-001) SHALL belong to the subject's scope and sh
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: People and things are found in Find (SRH-015) and listed in What I know (CFG-010). Merging and moving by hand is a Backlog issue.
-

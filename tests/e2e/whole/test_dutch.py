@@ -35,9 +35,11 @@ def dutch(world: World) -> Iterator[World]:
     yield world
 
 
-def open_nl(world: World, at: str = "/", viewport: ViewportSize = WIDE, **options: object) -> Page:
+def open_nl(
+    world: World, at: str = "/", viewport: ViewportSize | None = None, **options: object
+) -> Page:
     """Log in as ``alex`` on the Dutch login screen in a new browser, and open ``at``."""
-    context = new_context(world.browser, viewport=viewport, **options)
+    context = new_context(world.browser, viewport=viewport or WIDE, **options)
     world.contexts.append(context)
     page = context.new_page()
     page.goto(f"{world.url}{at}")

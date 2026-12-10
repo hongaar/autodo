@@ -122,4 +122,3 @@ An instance SHALL be able to replace its data with another vault folder of the c
 #### Scenario: SHR-011.d Only another vault can be picked
 - **WHEN** the vaults to replace with are listed on an instance whose account holds only this instance's own vault folder
 - **THEN** the list SHALL be empty
-

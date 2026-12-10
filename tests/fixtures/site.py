@@ -17,7 +17,7 @@ with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     from fastapi.testclient import TestClient
 
-from httpx import Response
+from httpx2 import Response
 
 from autodo.adapters.setup_token import SetupToken
 from autodo.adapters.tls import TlsState, ensure_tls

@@ -19,7 +19,7 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
@@ -54,7 +54,7 @@ class Served:
 
 
 @contextmanager
-def instance_server(root: Path, port: int = PORT) -> Iterator[Served]:
+def instance_server(root: Path, port: int = PORT) -> Generator[Served]:
     """autodo with the synthetic world, in a fresh state folder under ``root``, on 127.0.0.1."""
     from autodo.adapters.web.app import HERE, create_web_app
     from autodo.adapters.web.server import build_server
@@ -167,34 +167,49 @@ def parse_shots(argv: Sequence[str]) -> ShotsArgs:
     return ShotsArgs(shot_plan(args.screens, schemes, sizes), args.out)
 
 
-def take(plan: Sequence[Shot], out: Path, url: str, user: str, password: str) -> list[Path]:
-    """Screenshots of ``plan`` from the app at ``url``, logged in as ``user``; their files."""
+def take(
+    plan: Sequence[Shot], out: Path, url: str, user: str, password: str, browser: Any = None
+) -> list[Path]:
+    """Screenshots of ``plan`` from the app at ``url``, logged in as ``user``; their files. Uses
+    ``browser`` when given, else starts Chromium."""
+    if browser is not None:
+        return _take(browser, plan, out, url, user, password)
     from playwright.sync_api import sync_playwright
 
-    out.mkdir(parents=True, exist_ok=True)
-    written: list[Path] = []
     chromium = os.environ.get("AUTODO_PLAYWRIGHT_CHROMIUM") or None
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=chromium)
-        for size in dict.fromkeys(s.size for s in plan):
-            for scheme in dict.fromkeys(s.scheme for s in plan if s.size == size):
-                context = browser.new_context(
-                    ignore_https_errors=True,
-                    viewport=SIZES[size],  # type: ignore[arg-type]
-                    color_scheme=scheme,  # type: ignore[arg-type]
-                )
-                page = context.new_page()
-                _log_in(page, url, user, password)
-                for shot in (s for s in plan if s.size == size and s.scheme == scheme):
-                    page.goto(f"{url}{shot.path}")
-                    page.wait_for_load_state("networkidle")
-                    file = out / shot.file
-                    page.screenshot(path=str(file), full_page=True)
-                    print(file, flush=True)
-                    written.append(file)
-                context.close()
-        browser.close()
+        started = p.chromium.launch(executable_path=chromium)
+        try:
+            return _take(started, plan, out, url, user, password)
+        finally:
+            started.close()
+
+
+def _take(
+    browser: Any, plan: Sequence[Shot], out: Path, url: str, user: str, password: str
+) -> list[Path]:
+    out.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for size in dict.fromkeys(s.size for s in plan):
+        for scheme in dict.fromkeys(s.scheme for s in plan if s.size == size):
+            context = browser.new_context(
+                ignore_https_errors=True, viewport=SIZES[size], color_scheme=scheme
+            )
+            page = context.new_page()
+            _log_in(page, url, user, password)
+            for shot in (s for s in plan if s.size == size and s.scheme == scheme):
+                page.goto(f"{url}{shot.path}")
+                page.wait_for_load_state("networkidle")
+                file = out / shot.file
+                page.screenshot(path=str(file), full_page=True)
+                print(file, flush=True)
+                written.append(file)
+            context.close()
     return written
+
+
+def _away_from_login(found: str) -> bool:
+    return not found.endswith("/login")
 
 
 def _log_in(page: Any, url: str, user: str, password: str) -> None:
@@ -202,7 +217,7 @@ def _log_in(page: Any, url: str, user: str, password: str) -> None:
     page.get_by_label("Login name").fill(user)
     page.get_by_label("Password").fill(password)
     page.get_by_role("button", name="Log in").click()
-    page.wait_for_url(lambda found: not found.endswith("/login"))
+    page.wait_for_url(_away_from_login)
     page.wait_for_load_state("networkidle")
 
 

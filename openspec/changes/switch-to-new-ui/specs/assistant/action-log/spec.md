@@ -84,4 +84,3 @@ Every `proposed` action SHALL be a card on Today (BRF-008), in its scope's area,
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: What I did (CFG-008) lists every action with filters for place and for how.
-

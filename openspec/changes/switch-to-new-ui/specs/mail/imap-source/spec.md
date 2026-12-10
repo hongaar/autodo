@@ -119,4 +119,3 @@ Mail SHALL declare itself as the module `mail` with a description (SCP-014), so 
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: The Mail screen (MTR-019 to MTR-024).
-

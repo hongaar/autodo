@@ -138,4 +138,3 @@ set, given with its origin and audited as a slider is (TUN-017), and previewed a
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Not replaced in this change: tuning has no screen yet, and `Change how this works` (CFG-019) opens the settings. A tuning screen is a Backlog issue.
-

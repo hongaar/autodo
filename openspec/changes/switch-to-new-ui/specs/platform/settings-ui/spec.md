@@ -139,4 +139,3 @@ the screen the user asked for.
 **Reason**: It checked the move from the old pages to the Back office, which this change completes.
 
 **Migration**: None: the Back office sections (CFG-007 to CFG-013) are the administrative screens.
-

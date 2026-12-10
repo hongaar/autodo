@@ -98,7 +98,7 @@ def local(
     return cloud(name, base_url=url, model="small-local", model_class="local") | extra
 
 
-def add(site: Site, fields: dict[str, str]) -> int:
+def add(site: Site, fields: dict[str, Any]) -> int:
     return site.instance.llm.add_connection("alex", **fields).id
 
 
@@ -244,9 +244,8 @@ def test_an_empty_key_field_keeps_the_key(sdk_site: Site) -> None:
     llm = sdk_site.instance.llm
     with api_server(Reply(200, {})) as server:
         made = add(sdk_site, local(url=f"{server.url}/v1", api_key=KEY))
-        llm.update_connection(
-            "alex", made, **(local(url=f"{server.url}/v1", price_in="0.20") | {"api_key": ""})
-        )
+        fields: dict[str, Any] = local(url=f"{server.url}/v1", price_in="0.20") | {"api_key": ""}
+        llm.update_connection("alex", made, **fields)
         llm.test_connection("alex", made)
     assert server.received[-1].headers["authorization"] == f"Bearer {KEY}"
     assert llm.connection(made).price_in_micro == 200_000

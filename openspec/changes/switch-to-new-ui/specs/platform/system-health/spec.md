@@ -105,4 +105,3 @@ check warn, naming it as behind.
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Not replaced. The advice to encrypt the host's disk is in the install guide of the site.
-

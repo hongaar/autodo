@@ -39,4 +39,3 @@ The app SHALL open on Today after login, and its wordmark SHALL lead there. Toda
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Everything that waits for the person is a card on Today (BRF-008, ACT-008).
-

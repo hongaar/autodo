@@ -119,4 +119,3 @@ The `vat` module SHALL be declared. An area that enables `vat` (SCP-014) SHALL f
 - **GIVEN** `Example BV` and `Example Holding`, each enabling `vat`, and `Household` without `vat`
 - **WHEN** the filing areas are listed
 - **THEN** `Example BV` and `Example Holding` SHALL each be listed with returns that name only themselves, and `Household` SHALL have no return
-

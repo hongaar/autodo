@@ -102,4 +102,3 @@ An area's effective context SHALL hold its name, charter, rules and non-sensitiv
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Not replaced: an area's charter and context are set in Settings. The onboarding interview is a Backlog issue.
-

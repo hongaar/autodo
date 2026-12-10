@@ -69,4 +69,3 @@ A file that a statement source reads (LED-015) SHALL be requested as `ledger.imp
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: The state of an added file is reported by the Papers API (ARC-020); the inbox folder's place is shown in Connections. A list of all inbox files gets its own issue.
-

@@ -13,6 +13,8 @@ Everything is synthetic (P2). Exit code 0 means the step passed.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import http.cookiejar
 import json
 import re
@@ -56,7 +58,7 @@ class Client:
         method: str,
         path: str,
         form: dict[str, str] | None = None,
-        body: dict[str, object] | None = None,
+        body: Mapping[str, object] | None = None,
     ) -> tuple[int, str, str]:
         data = urllib.parse.urlencode(form).encode() if form is not None else None
         if body is not None:
@@ -89,7 +91,7 @@ class Client:
             raise CheckFailed(f"POST {path} answered {code}")
         return code, location, body
 
-    def call(self, method: str, path: str, body: dict[str, object] | None = None) -> object:
+    def call(self, method: str, path: str, body: Mapping[str, object] | None = None) -> object:
         code, _, text = self.request(method, f"/api{path}", body=body if method != "GET" else None)
         if code != 200:
             raise CheckFailed(f"{method} /api{path} answered {code}")
@@ -118,7 +120,8 @@ def seed_api(client: Client, token: str, password: str) -> dict[str, str]:
     client.call("PUT", "/firstrun/setup/machine", {"computer": INSTANCE, "language": "en"})
     user = {"user": USER, "password": password, "password2": password}
     client.call("PUT", "/firstrun/setup/user", user)
-    sheet = cast(dict[str, Any], client.call("GET", "/firstrun/setup")).get("sheet") or {}
+    found = cast(dict[str, Any], client.call("GET", "/firstrun/setup"))
+    sheet = cast(dict[str, Any], found.get("sheet") or {})
     if not sheet.get("groups"):
         raise CheckFailed("setup showed no recovery key")
     client.call("POST", "/firstrun/setup/confirm", {"last_group": sheet["groups"][-1]})

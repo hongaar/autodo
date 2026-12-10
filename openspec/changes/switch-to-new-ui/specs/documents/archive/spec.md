@@ -110,4 +110,3 @@ The app SHALL have a Papers place: `Add a paper` with its result right under it,
 - **GIVEN** the synthetic world
 - **WHEN** a user opens Papers, presses the tile `Bills`, then `Energy`, opens a paper, closes it and goes back
 - **THEN** `Energy` SHALL show its papers and a way back named `Bills`, the paper SHALL open in place, and going back SHALL show `Bills` with its subfolders
-

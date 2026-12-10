@@ -56,4 +56,3 @@ A user SHALL be able to set on an area a redaction profile for a workload that o
 #### Scenario: RED-008.b Locked workloads cannot be overridden
 - **WHEN** a user sets a profile for `redact.entities` on an area
 - **THEN** it SHALL be refused, and nothing SHALL change
-

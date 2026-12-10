@@ -24,4 +24,3 @@ The `mail` module SHALL declare the tools `mail.mark_read`, `mail.label` and `ma
 - **GIVEN** a connection with label mode `keywords` on a server whose `PERMANENTFLAGS` do not allow new keywords
 - **WHEN** a mail is triaged `action`
 - **THEN** no label action SHALL be requested, and the connection check SHALL report that this server can't keep labels as keywords
-

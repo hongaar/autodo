@@ -31,4 +31,3 @@ Whenever a recovery key is created, the user SHALL get a printable recovery shee
 #### Scenario: VLT-006.c The sheet is not kept
 - **WHEN** the recovery step is completed and the next `sync` run has finished
 - **THEN** no file in `/state` or the cloud folder SHALL contain the recovery key, and setting up SHALL no longer show the sheet
-

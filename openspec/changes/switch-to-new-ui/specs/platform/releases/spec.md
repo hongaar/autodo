@@ -146,4 +146,3 @@ A user SHALL be able to pick the channel the release check follows, `stable` or 
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Not replaced in this change. What's new after an upgrade is a Backlog issue for the app; the changelog stays on the site.
-

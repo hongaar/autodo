@@ -106,4 +106,3 @@ than 48 hours, naming its holder.
 **Reason**: The old server-rendered UI is removed (ADR 0018). The acknowledgement belonged to the old setup wizard; First run does not ask it.
 
 **Migration**: STO-018 says in Connections when the data is on this computer only.
-

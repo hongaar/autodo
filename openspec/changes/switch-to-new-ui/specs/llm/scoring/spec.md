@@ -37,4 +37,3 @@ Each `local_first` or `cloud_only` workload SHALL have a judge sample rate, `ai.
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Not replaced in this change: the measurements of MSC-001 to MSC-007 are kept, and Connections shows how much each model is used. A scoreboard screen is a Backlog issue.
-

@@ -27,4 +27,3 @@ A user SHALL be able to link a transaction `pays` to an invoice or receipt in th
 **Reason**: The old server-rendered UI is removed (ADR 0018).
 
 **Migration**: Confirming, dismissing and finding matches stay as logic (REC-002 to REC-005); their screen gets its own issue.
-
