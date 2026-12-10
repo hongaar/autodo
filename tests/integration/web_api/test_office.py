@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from autodo.adapters.llm.fake import FakeFactory
 from autodo.adapters.state import CloudSettings
 from autodo.adapters.web.api.contracts.office import ENDPOINTS
-from autodo.core.assistant.tools import Effect, Kind, Level, Tool
+from autodo.core.assistant.tools import Effect, Kind, Level, Place, Tool
 from autodo.core.health import CheckResult, HealthReport, Status
 from autodo.core.memory import update as mu
 from autodo.core.scopes.modules import Module
@@ -45,8 +45,12 @@ PLACES = Module(
             default_level=Level.ACT_WITH_UNDO,
             inverse=untag,
             describe=lambda c: f"tag item {c.inputs['item_id']}",
+            place=place,
         )
-        for name in ("mail.example_file", "ledger.example_category")
+        for name, place in (
+            ("mail.example_file", Place.MAIL),
+            ("ledger.example_category", Place.MONEY),
+        )
     ),
 )
 # Synthetic credentials, made at runtime so no secret-looking literal is in the source.
