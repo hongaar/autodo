@@ -117,7 +117,7 @@ class UnknownKey(Exception):
 
 
 class Kept(Exception):
-    """A refused value: the refusal and the value that was kept (SET-003)."""
+    """A refused value: the refusal and the value that was kept (SET-012)."""
 
     def __init__(self, refused: Refused, kept: Value) -> None:
         super().__init__(refused.code.value)
@@ -250,7 +250,7 @@ class SettingStore:
         return done
 
     def set(self, by: str, key: str, value: object) -> Current:
-        """Set one value as the API sends it; ``Kept`` when it is refused (SET-002, SET-003)."""
+        """Set one value as the API sends it; ``Kept`` when it is refused (SET-002, SET-012)."""
         with self._changing(by) as ctx:
             found = self._current(ctx)
             current = next((c for c in found if c.definition.key == key), None)

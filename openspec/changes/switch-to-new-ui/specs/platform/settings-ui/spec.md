@@ -101,8 +101,8 @@ unlocked.
 #### Scenario: CFG-020.e Choosing Dutch
 - **GIVEN** a fresh container and a browser that prefers `en-GB`
 - **WHEN** a user enters the token and the name `alex-laptop`, chooses `Nederlands`, and finishes setting up
-- **THEN** every step after that SHALL be in Dutch, the recovery sheet SHALL be in Dutch, and `you.language`
-  SHALL be `nl`
+- **THEN** every later step, the recovery sheet included, SHALL be given in Dutch, and `you.language` SHALL be
+  `nl`
 
 ### Requirement: CFG-021 Logging in
 The login and the recovery from the login screen SHALL follow USR-004, USR-005 and VLT-005, and SHALL return to

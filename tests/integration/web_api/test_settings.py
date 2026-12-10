@@ -114,8 +114,8 @@ def test_back_to_the_default_by_hand(site: Site, app: Any, monkeypatch: pytest.M
         registered.cache_clear()
 
 
-# ── SET-003 ──────────────────────────────────────────────────────────────────
-@pytest.mark.spec("SET-003.a")
+# ── SET-012 ──────────────────────────────────────────────────────────────────
+@pytest.mark.spec("SET-012.a")
 def test_out_of_range(app: Any) -> None:
     put(app, "trust.step_down_window", 7)
     answer = put(app, "mail.check_minutes", 2)
@@ -126,8 +126,8 @@ def test_out_of_range(app: Any) -> None:
     assert settings(app)["mail.check_minutes"]["value"] == 15
 
 
-@pytest.mark.spec("SET-003.b")
-def test_the_old_rules_still_hold(site: Site, app: Any) -> None:
+@pytest.mark.spec("SET-012.b")
+def test_name_and_host_names_are_checked(site: Site, app: Any) -> None:
     before = (site.state / "instance.json").read_bytes()
     name = site.instance.instance_name()
     assert put(app, "computer.name", "").json()["error"]["code"] == "empty"
@@ -168,12 +168,13 @@ def test_night_shift_is_per_user(site: Site, app: Any, built: Path) -> None:
     assert site.instance.theme("alex") == "dark" and site.instance.theme("sam") is None
 
 
-# ── SET-006 ──────────────────────────────────────────────────────────────────
-@pytest.mark.spec("SET-006.a")
+# ── SET-011 ──────────────────────────────────────────────────────────────────
+@pytest.mark.spec("SET-011.a")
 def test_a_setting_takes_effect_at_once(site: Site, app: Any) -> None:
     assert site.client("192.168.1.20").get("/login").status_code == 403
     assert put(app, "computer.lan", True).status_code == 200
     assert site.instance.settings.lan is True
+    assert app.get("/api/office/computer").json()["lan"] is True
     assert site.client("192.168.1.20").get("/login").status_code == 200
     assert len(events(site)) == 1
 

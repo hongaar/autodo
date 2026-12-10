@@ -4,9 +4,9 @@
 A value that its setting's validation refuses SHALL change nothing. The refusal SHALL carry a stable code (`empty`, `not_a_number`, `out_of_range`, `not_an_option`, `not_on_or_off`, `invalid`) with its numbers or options and the value that was kept.
 
 #### Scenario: SET-012.a Out of range
-- **GIVEN** a whole-number setting with range 2 to 30 and value `7`
-- **WHEN** a user sets it to `45`
-- **THEN** the API SHALL answer `422` with code `out_of_range`, minimum `2`, maximum `30` and kept value `7`, and the value SHALL stay `7`
+- **GIVEN** the whole-number setting `mail.check_minutes`, with range 5 to 1440 and value `15`
+- **WHEN** a user sets it to `2`
+- **THEN** the API SHALL answer `422` with code `out_of_range`, minimum `5`, maximum `1440` and kept value `15`, and the value SHALL stay `15`
 
 #### Scenario: SET-012.b Name and host names are checked
 - **WHEN** a user sets `computer.name` to an empty text, then to 65 characters, then adds the host name `not a host!` to `computer.hostnames`

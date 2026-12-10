@@ -352,7 +352,7 @@ def test_what_was_sent_without_the_text(site: Site, app: TestClient) -> None:
 
 
 # ── CFG-013 This computer ────────────────────────────────────────────────────────
-@pytest.mark.spec("CFG-013.a")
+@pytest.mark.spec("CFG-013.a", "REL-019.d")
 def test_check_now(site: Site, app: TestClient, network: Network) -> None:
     site.instance.release_check.set_enabled("alex", True)
     before = len(network.requests)
@@ -362,6 +362,9 @@ def test_check_now(site: Site, app: TestClient, network: Network) -> None:
     version = checked.json()
     assert (version["running"], version["newer"], version["failed"]) == ("0.9.2", None, False)
     assert version["checked_at"] is not None
+    latest = site.instance.histories()["release-check"].latest
+    assert latest is not None and latest.status is JobStatus.SUCCEEDED
+    assert latest.started_by == "user:alex"
 
 
 @pytest.mark.spec("CFG-013.b")
@@ -388,6 +391,110 @@ def test_health_in_sentences(site: Site, tmp_path: Path) -> None:
         "hint": "start the sync",
     }  # fmt: skip
     assert {h["state"] for h in health[1:]} == {"fine"}
+
+
+@pytest.mark.spec("REL-001.a")
+def test_this_computer_shows_the_version(app: TestClient) -> None:
+    assert app.get("/api/office/computer").json()["version"]["running"] == "0.9.2"
+
+
+@pytest.mark.spec("REL-022.a", "REL-022.b")
+def test_the_newer_version_is_named(site: Site, app: TestClient, network: Network) -> None:
+    network.serve(releases_json("1.2.0"))
+    site.instance.release_check.set_enabled("alex", True)
+    assert post(app, "/api/office/computer/check").json()["newer"] == "1.2.0"
+    assert app.get("/api/office/computer").json()["version"]["newer"] == "1.2.0"
+    assert put(app, "/api/settings/updates.release_check", {"value": False}).status_code == 200
+    assert app.get("/api/office/computer").json()["version"]["newer"] is None
+
+
+@pytest.mark.spec("HLT-012.a")
+def test_every_check_in_this_computer(site: Site, tmp_path: Path) -> None:
+    results = (
+        CheckResult("storage", Status.OK, "stored in /state"),
+        CheckResult("jobs", Status.WARN, "latest run failed: inbox-sweep", "see the changes"),
+        CheckResult("disk-space", Status.FAIL, "/state: 1.0 GiB free (1%)", "free space"),
+    )
+    site.health = lambda: HealthReport(results, site.clock())
+    health = client(site, tmp_path).get("/api/office/computer").json()["health"]
+    assert [(h["check"], h["state"], h["summary"], h["hint"]) for h in health] == [
+        ("disk-space", "needs_you", "/state: 1.0 GiB free (1%)", "free space"),
+        ("jobs", "needs_you", "latest run failed: inbox-sweep", "see the changes"),
+        ("storage", "fine", "stored in /state", ""),
+    ]
+
+
+def problems(app: TestClient) -> dict[str, str | None]:
+    cards = app.get("/api/today").json()["cards"]
+    return {c["id"]: c["fix"] for c in cards if c["problem"]}
+
+
+@pytest.mark.spec("HLT-012.b")
+def test_a_failing_check_on_today(site: Site, tmp_path: Path) -> None:
+    failing = [Status.FAIL]
+
+    def report() -> HealthReport:
+        disk = CheckResult("disk-space", failing[0], "/state: 1.0 GiB free (1%)")
+        return HealthReport((CheckResult("storage", Status.OK, ""), disk), site.clock())
+
+    site.health = report
+    assert problems(client(site, tmp_path)) == {"problem:check:disk-space": "computer"}
+    failing[0] = Status.OK
+    assert problems(client(site, tmp_path)) == {}
+
+
+@pytest.mark.spec("HLT-012.c")
+def test_no_health_before_login(site: Site, tmp_path: Path) -> None:
+    site.health = lambda: HealthReport((CheckResult("disk", Status.FAIL, "full"),), site.clock())
+    anonymous = app_client(site, fake_build(tmp_path / "built"))
+    for path in ("/api/office/computer", "/api/today"):
+        answer = anonymous.get(path)
+        assert (
+            answer.status_code == 401 and "full" not in answer.text and "health" not in answer.text
+        )
+
+
+def record(site: Site, job: str, status: JobStatus, message: str = "") -> None:
+    at = site.clock()
+    with site.instance.store.session() as session:
+        run = session.start_job_run(job, f"job:{job}", site.instance.instance_id, None, at)
+        session.finish_job_run(run, status, message, at)
+
+
+def connect_cloud(site: Site) -> None:
+    """Cloud storage counts as connected: its settings and sealed credentials are there."""
+    instance = site.instance
+    instance.set_cloud(CloudSettings("google_drive", "alex@example.com"))
+    instance.cloud.credentials_file.parent.mkdir(parents=True, exist_ok=True)
+    instance.cloud.credentials_file.write_bytes(b"synthetic")
+
+
+@pytest.mark.spec("JOB-004.b")
+def test_each_warning_opens_its_fix(site: Site, app: TestClient) -> None:
+    connect_cloud(site)
+    record(site, "sync", JobStatus.FAILED, "Google Drive answered 503")
+    record(site, "llm.evals", JobStatus.FAILED, "no model answered")
+    found = problems(app)
+    assert found["problem:job:sync"] == "connections"
+    assert found["problem:job:llm.evals"] == "connections"
+
+
+@pytest.mark.spec("HLT-013.b")
+def test_no_second_card_for_a_failure_already_shown(site: Site, tmp_path: Path) -> None:
+    from autodo.core import health as rules
+
+    app = client(site, tmp_path)
+    connect_cloud(site)
+    record(site, "sync", JobStatus.FAILED, "Google Drive answered 503")
+
+    def report() -> HealthReport:
+        cloud = rules.cloud_storage(True, site.instance.histories(), site.clock())
+        assert cloud.status is Status.FAIL
+        return HealthReport((cloud,), site.clock())
+
+    site.health = report
+    assert list(problems(client(site, tmp_path))) == ["problem:job:sync"]
+    assert app
 
 
 def test_logins_and_changes(site: Site, app: TestClient) -> None:

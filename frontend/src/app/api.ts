@@ -35,7 +35,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     readonly fields: Record<string, string> = {},
-    /** Numbers and keys that say why, for the screen to write its sentence (SET-003). */
+    /** Numbers and keys that say why, for the screen to write its sentence (SET-012). */
     readonly detail: unknown = null,
   ) {
     super(code);

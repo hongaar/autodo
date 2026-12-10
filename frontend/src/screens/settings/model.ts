@@ -49,7 +49,7 @@ interface Why {
   kind?: Setting["kind"];
 }
 
-/** Why a value is refused, in words (SET-003): the frontend writes the sentence from the code. */
+/** Why a value is refused, in words (SET-012): the frontend writes the sentence from the code. */
 export function why(t: T, found: Why): string {
   const { code, low = null, high = null, options = [] } = found;
   if (code === "out_of_range") {

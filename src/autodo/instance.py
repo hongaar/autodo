@@ -229,7 +229,7 @@ class Instance:
         return self._lock
 
     def reload_settings(self, settings: InstanceSettings) -> None:
-        """Take the instance file the settings store just wrote (SET-006)."""
+        """Take the instance file the settings store just wrote (SET-011)."""
         with self._lock:
             self._settings = settings
 

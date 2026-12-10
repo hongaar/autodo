@@ -99,6 +99,48 @@ def test_nothing_before_the_recovery_sheet(fresh: Site, built: Path) -> None:
     restarted.instance.close()
 
 
+@pytest.mark.spec("CFG-020.d")
+def test_steps_cannot_be_skipped(fresh: Site, built: Path) -> None:
+    stranger = app_client(fresh, built)
+    machine = {"computer": "alex-laptop", "language": "en"}
+    refused = call(stranger, "PUT", "/firstrun/setup/machine", machine)
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "start_again"
+    client = app_client(fresh, built)
+    assert call(client, "POST", "/firstrun/setup/token", {"token": fresh.setup.issue()}).is_success
+    assert call(client, "PUT", "/firstrun/setup/machine", machine).status_code == 409
+    made = {"user": "alex", "password": PASSWORD, "password2": PASSWORD}
+    assert call(client, "POST", "/firstrun/setup/start", {"existing": False}).is_success
+    skipped = call(client, "PUT", "/firstrun/setup/user", made)
+    assert skipped.status_code == 409 and skipped.json()["error"]["code"] == "wrong_step"
+    assert call(client, "POST", "/firstrun/setup/confirm", {"last_group": "x"}).status_code == 409
+    paths = fresh.instance.paths
+    assert not fresh.instance.claimed()
+    assert not paths.instance_file.exists() and not paths.db.exists()
+
+
+@pytest.mark.spec("CFG-020.e")
+def test_choosing_dutch(fresh: Site, built: Path) -> None:
+    client = app_client(fresh, built)
+    client.headers["Accept-Language"] = "en-GB,en;q=0.9"
+    assert call(client, "POST", "/firstrun/setup/token", {"token": fresh.setup.issue()}).is_success
+    assert call(client, "GET", "/firstrun/setup").json()["language"] == "en"
+    assert call(client, "POST", "/firstrun/setup/start", {"existing": False}).is_success
+    machine = {"computer": "alex-laptop", "language": "nl"}
+    assert call(client, "PUT", "/firstrun/setup/machine", machine).is_success
+    assert call(client, "GET", "/firstrun/setup").json()["language"] == "nl"
+    made = {"user": "alex", "password": PASSWORD, "password2": PASSWORD}
+    assert call(client, "PUT", "/firstrun/setup/user", made).is_success
+    found = call(client, "GET", "/firstrun/setup").json()
+    assert found["step"] == "sheet" and found["language"] == "nl"
+    done = call(
+        client, "POST", "/firstrun/setup/confirm", {"last_group": found["sheet"]["groups"][-1]}
+    )
+    assert done.status_code == 200, done.text
+    assert call(client, "GET", "/settings").json()["settings"]
+    values = {s["key"]: s["value"] for s in call(client, "GET", "/settings").json()["settings"]}
+    assert values["you.language"] == "nl"
+
+
 @pytest.mark.spec("CFG-020.c")
 def test_existing_data(tmp_path: Path, built: Path) -> None:
     p: Pair = pair(tmp_path)
@@ -416,7 +458,7 @@ def recorded(tmp_path: Path, network: Network, built: Path) -> Iterator[tuple[Si
     instance.close()
 
 
-@pytest.mark.spec("CFG-028.a")
+@pytest.mark.spec("CFG-028.a", "REL-017.a", "REL-017.b")
 def test_keep_on(recorded: tuple[Site, TestClient], network: Network) -> None:
     site, client = recorded
     call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
@@ -430,13 +472,21 @@ def test_keep_on(recorded: tuple[Site, TestClient], network: Network) -> None:
     assert "alex switched the release check on during setup" in " ".join(summaries)
 
 
-@pytest.mark.spec("CFG-028.b")
+@pytest.mark.spec("CFG-028.b", "REL-017.c")
 def test_turn_off(recorded: tuple[Site, TestClient], network: Network) -> None:
     site, client = recorded
     assert call(client, "PUT", "/firstrun/updates", {"check": False}).is_success
     assert not site.instance.release_check.enabled()
     assert site.instance.release_check.answered()
     assert state(client)["updates"] is False
+    on = call(client, "PUT", "/settings/updates.release_check", {"value": True})
+    assert on.status_code == 200, on.text
+    network.requests.clear()
+    assert call(client, "PUT", "/settings/updates.release_check", {"value": False}).is_success
+    with site.instance.store.session() as session:
+        summaries = " ".join(e.summary for e in session.list_events(0, 30))
+    assert "alex switched the release check off during setup" in summaries
+    assert "updates.release_check" in summaries
     assert network.requests == []
 
 

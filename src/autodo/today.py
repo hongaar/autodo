@@ -22,6 +22,7 @@ from autodo.core.assistant.today import Answer, Card, Place, Until, Weather
 from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
 from autodo.core.todos.rules import NOT_WANTED, comes_up
+from autodo.llm import EVAL_JOB
 from autodo.mail import SWEEP_JOB
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.todos import TodoState
@@ -118,7 +119,11 @@ class Opened:
 
 
 Health = Callable[[bool], HealthReport | None]
-"""The health report: a cached one, or a fresh one with ``True`` (HLT-007)."""
+"""The health report: a cached one, or a fresh one with ``True`` (HLT-012)."""
+
+
+FIXED_IN_CONNECTIONS = ("mail:", "model:", "job:sync", f"job:{EVAL_JOB}", f"job:{SWEEP_JOB}")
+"""Problems fixed in Connections: mailboxes, models, the sync and the model tests (JOB-004.b)."""
 
 
 def _no_health(_fresh: bool) -> HealthReport | None:
@@ -336,7 +341,7 @@ class TodayService:
         return found
 
     def _problem_cards(self, report: HealthReport | None) -> list[Card]:
-        """Problems are fog, each cause once (BRF-015, JOB-006, HLT-011)."""
+        """Problems are fog, each cause once (BRF-015, JOB-006, HLT-013)."""
         instance = self.instance
         now = instance.clock()
         found: list[Card] = []
@@ -355,7 +360,7 @@ class TodayService:
                 stamp="fixed",
                 can_later=False,
                 can_drop=False,
-                fix="connections" if key.startswith(("mail:", "model:")) else "computer",
+                fix="connections" if key.startswith(FIXED_IN_CONNECTIONS) else "computer",
                 since=since,
             )
 

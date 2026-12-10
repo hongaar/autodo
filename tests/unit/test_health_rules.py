@@ -81,10 +81,8 @@ def test_failed_job_warns_naming_only_that_job() -> None:
     assert result.summary == (
         "latest run failed: mail-sweep; see the changes in This computer for what happened"
     )
-    assert "login failed" not in result.summary  # the message is in the jobs list (HLT-011)
-    assert result.hint == (
-        "fix the cause shown in This computer; the job runs again on its own"
-    )
+    assert "login failed" not in result.summary  # the message is in the jobs list (HLT-013)
+    assert result.hint == ("fix the cause shown in This computer; the job runs again on its own")
     for other in ("inbox-sweep", "sync"):
         assert other not in result.summary
 
@@ -141,7 +139,7 @@ def test_broken_storage_fails_naming_the_cause() -> None:
     assert "read-only" in result.summary
 
 
-def test_report_counts_and_indicator() -> None:
+def test_report_status() -> None:
     results = (
         health.CheckResult("a", Status.OK, ""),
         health.CheckResult("b", Status.WARN, ""),
@@ -149,22 +147,28 @@ def test_report_counts_and_indicator() -> None:
     )
     report = HealthReport(results, NOW)
     assert report.failed and report.status is Status.FAIL
-    assert report.counts_text == "1 ok, 1 warning, 1 failure"
-    assert report.indicator == "1 warning, 1 failure"
-    assert HealthReport(results[:1], NOW).indicator == "OK"
+    assert HealthReport(results[:1], NOW).status is Status.OK
 
 
 EXPIRED = "the Google sign-in has expired; sign in again (Connections)"
 
 
-@pytest.mark.spec("HLT-011.a")
+@pytest.mark.spec("HLT-013.a")
 def test_checks_point_to_the_failed_sync() -> None:
-    histories = {"sync": _history(_run("sync", JobStatus.FAILED, timedelta(minutes=5), EXPIRED))}
+    histories = {
+        "sync": _history(_run("sync", JobStatus.FAILED, timedelta(minutes=5), EXPIRED)),
+        "search-embed": _history(
+            _run("search-embed", JobStatus.FAILED, timedelta(minutes=4), EXPIRED)
+        ),
+        "drill": _history(
+            _run("drill", JobStatus.FAILED, timedelta(days=1), "a synthetic failure")
+        ),
+    }
+    assert "drill" not in health.jobs(histories).summary
     cloud = health.cloud_storage(True, histories, NOW)
     assert cloud.status is Status.FAIL
     assert cloud.summary == (
-        "nothing has been synced yet; "
-        "the latest backup to cloud storage failed"
+        "nothing has been synced yet; the latest backup to cloud storage failed"
     )
     assert cloud.hint == ""
     obs = StorageObservation("local_dir", "/state", "single", EXPIRED, True, same_as_sync=True)
@@ -175,7 +179,7 @@ def test_checks_point_to_the_failed_sync() -> None:
     assert alone.hint == "sign in again under Connections in the Back office"
 
 
-@pytest.mark.spec("HLT-011.b")
+@pytest.mark.spec("HLT-013.b")
 def test_failing_checks_that_a_warning_already_shows() -> None:
     from autodo.core.generations import Warning
 
@@ -186,3 +190,25 @@ def test_failing_checks_that_a_warning_already_shows() -> None:
     assert health.unlisted([cloud, storage, disk], [sync]) == [disk]
     assert health.unlisted([cloud, storage], []) == [cloud, storage]
     assert health.unlisted([cloud], [Warning("sync", "Nothing has been synced")]) == []
+
+
+# ── mail connections (HLT-010) ──────────────────────────────────────────────
+@pytest.mark.spec("HLT-010.a")
+def test_a_healthy_and_a_failing_connection() -> None:
+    home = health.Mailbox("home-mail", "reachable", NOW - timedelta(minutes=10))
+    work = health.Mailbox("work-mail", "login failed", NOW - timedelta(days=1))
+    result = health.mail([home, work], NOW)
+    assert result.status is Status.WARN
+    assert result.summary == "work-mail: login failed"
+    assert "home-mail" not in result.summary and "Connections" in result.hint
+    assert health.mail([home], NOW).status is Status.OK
+
+
+@pytest.mark.spec("HLT-010.b")
+def test_a_connection_that_is_behind() -> None:
+    swept = NOW - timedelta(hours=3)
+    result = health.mail([health.Mailbox("home-mail", "reachable", swept)], NOW)
+    assert result.status is Status.WARN
+    assert result.summary == (
+        f"home-mail is behind, no successful check since {swept:%Y-%m-%d %H:%M} UTC"
+    )

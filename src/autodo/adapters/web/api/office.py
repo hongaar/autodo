@@ -92,6 +92,7 @@ PAGE = 100
 SCAN = 1000
 REACHABLE = "reachable"
 SYNC_JOB = "sync"
+RELEASE_JOB = "release-check"
 DOCUMENT_SOURCE = "document:"
 
 
@@ -754,11 +755,11 @@ def computer(request: Request, user: _deps.User, instance: Inst, web: WebApp) ->
 
 
 @router.post("/computer/check", response_model=Version)
-def check_release(_user: _deps.User, instance: Inst) -> Version:
-    """Check now (REL-019): one check, only while the release check is on."""
+def check_release(user: _deps.User, instance: Inst) -> Version:
+    """Check now (REL-019): one check, run and recorded as a job, only while the check is on."""
     if not instance.release_check.enabled():
         raise ApiError(409, "check_off")
-    instance.release_check.check()
+    instance.run_job(RELEASE_JOB, started_by=f"user:{user}")
     return version(instance)
 
 
