@@ -32,7 +32,7 @@ A transaction and a document SHALL be candidates for each other when they are in
 - **THEN** none of them SHALL get a `pays` link
 
 ### Requirement: REC-003 Paid and dismissed pairs are not candidates
-A transaction or document that already has a confirmed `pays` link SHALL NOT be a candidate. A pair that a user dismissed (REC-008) SHALL NOT be a candidate again.
+A transaction or document that already has a confirmed `pays` link SHALL NOT be a candidate. A user SHALL be able to dismiss a proposed link, which SHALL remove it and be recorded with the user as actor; a dismissed pair SHALL NOT be a candidate again.
 
 #### Scenario: REC-003.a A paid invoice is not proposed again
 - **GIVEN** an invoice of `50.00` `EUR` with a confirmed `pays` link from a transaction
@@ -101,36 +101,10 @@ An invoice or receipt with an amount SHALL be `open` when no live transaction ha
 - **WHEN** any invoice amount and any list of confirmed paying amounts in its currency are given (property-based)
 - **THEN** the status SHALL be `open` for an empty list, `partly paid` when the sum of the absolute amounts is below the invoice amount, and `paid` otherwise
 
-### Requirement: REC-007 Status and payments on the pages
-A document's page SHALL show its payment status and the transactions that pay it. A transaction's page SHALL show the documents it pays and its proposed `pays` links. The documents page SHALL be filterable on `open`.
-
-#### Scenario: REC-007.a Both ends show the payment
-- **GIVEN** an invoice `Example Plumbing` paid by a transaction of `-123.45` `EUR` booked `2027-02-03`
-- **WHEN** a user opens the invoice's page and the transaction's page
-- **THEN** the invoice's page SHALL show `paid` and the transaction with its date and amount, and the transaction's page SHALL show the invoice
-
-#### Scenario: REC-007.b Open invoices are filtered
-- **GIVEN** an `open` invoice and a `paid` invoice in `Household`
-- **WHEN** a user filters the documents page on `open`
-- **THEN** only the `open` invoice SHALL be listed
-
-### Requirement: REC-008 The reconciliation page
-The reconciliation page of a scope SHALL list its proposed `pays` links with both ends, amounts and dates, each to confirm or dismiss, and its `open` and `partly paid` invoices and receipts. It SHALL offer to find matches for the scope. Dismissing a proposed link SHALL remove it, and SHALL be recorded with the user as actor.
-
-#### Scenario: REC-008.a Confirming a proposed link
-- **GIVEN** a proposed `pays` link to an invoice of `50.00` `EUR` from a transaction of `-50.00` `EUR`
-- **WHEN** `alex` confirms it on the reconciliation page
-- **THEN** the link SHALL be confirmed, the invoice SHALL be `paid`, and the page SHALL no longer list it as proposed
-
-#### Scenario: REC-008.b A dismissed pair is not proposed again
-- **GIVEN** a proposed `pays` link between a transaction and an invoice in `Household`
-- **WHEN** `alex` dismisses it, and then asks to find matches for `Household`
-- **THEN** the link SHALL be gone, no `pays` link between the two SHALL be created again, and the audit log SHALL record the dismissal by `alex`
-
 ### Requirement: REC-009 Linking by hand
-On a transaction's page a user SHALL be able to link it `pays` to an invoice or receipt in the same currency that is not `paid`, in any scope. The link SHALL be confirmed, with the user as actor.
+A user SHALL be able to link a transaction `pays` to an invoice or receipt in the same currency that is not `paid`, in any scope. The link SHALL be confirmed, with the user as actor.
 
 #### Scenario: REC-009.a Linking by hand across scopes
 - **GIVEN** a transaction of `-80.00` `EUR` in `Household` and an `open` invoice of `80.00` `EUR` in `Example BV`
-- **WHEN** `alex` links the transaction to the invoice on the transaction's page
+- **WHEN** `alex` links the transaction to the invoice
 - **THEN** a confirmed `pays` link SHALL exist with actor `user:alex`, the transaction SHALL stay in `Household`, and the invoice SHALL be `paid`

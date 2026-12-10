@@ -11,20 +11,20 @@ The `net_worth` module SHALL be declared. A user SHALL be able to add a holding 
 
 #### Scenario: NW-001.a Adding a holding
 - **WHEN** `alex` adds the holding `Example Savings`, kind `asset`, currency `EUR`, in the scope `Household`
-- **THEN** it SHALL be an item of kind `holding` in `Household`, and the net worth page for `Household` SHALL list it under assets with no value yet
+- **THEN** it SHALL be an item of kind `holding` in `Household`, and the net worth overview for `Household` SHALL list it under assets with no value yet
 
 ### Requirement: NW-002 Valuations
-A valuation SHALL hold a date, a non-negative amount in minor units of the holding's currency read as in LED-009 (P10; a liability's is the amount owed), who recorded it and when, an optional note and an optional source document. A correction SHALL be a new valuation, never an edit (P4). A holding's value on a date SHALL be its latest valuation on or before that date, the last recorded winning a tie. The holding's page SHALL list all its valuations.
+A valuation SHALL hold a date, a non-negative amount in minor units of the holding's currency read as in LED-009 (P10; a liability's is the amount owed), who recorded it and when, an optional note and an optional source document. A correction SHALL be a new valuation, never an edit (P4). A holding's value on a date SHALL be its latest valuation on or before that date, the last recorded winning a tie. A holding SHALL list all its valuations.
 
 #### Scenario: NW-002.a The value on a date
 - **GIVEN** the holding `Example Fund` with valuations of `1000.00` `EUR` on `2027-01-31` and `1100.00` `EUR` on `2027-03-31`
-- **WHEN** a user opens the net worth page as of `2027-02-15`, and then as of `2027-04-01`
+- **WHEN** the net worth overview is made as of `2027-02-15`, and then as of `2027-04-01`
 - **THEN** `Example Fund` SHALL show `1000.00` `EUR` dated `2027-01-31` the first time and `1100.00` `EUR` dated `2027-03-31` the second time
 
 #### Scenario: NW-002.b A correction is a new valuation
 - **GIVEN** the holding `Example Fund` with a valuation of `1100.00` `EUR` on `2027-03-31`
 - **WHEN** `alex` records a valuation of `1010.00` `EUR` on `2027-03-31`
-- **THEN** the net worth page SHALL show `1010.00` `EUR` for `Example Fund`, and the holding's page SHALL list both valuations, each with who recorded it and when
+- **THEN** the net worth overview SHALL show `1010.00` `EUR` for `Example Fund`, and the holding SHALL list both valuations, each with who recorded it and when
 
 #### Scenario: NW-002.c Valuations that are refused
 - **GIVEN** the holding `Example Fund` in `EUR`
@@ -32,24 +32,24 @@ A valuation SHALL hold a date, a non-negative amount in minor units of the holdi
 - **THEN** each SHALL be refused with a reason, and the holding SHALL have no new valuation
 
 ### Requirement: NW-003 Bank balances from the ledger
-The net worth page SHALL list each bank account of the ledger (LED-008) in the scopes it includes, with the closing balance of the account's latest statement whose closing date is on or before the page's date, and that date. Statements of an undone import SHALL NOT count. An account with no such statement SHALL be listed with `no balance` and SHALL NOT be counted. A positive balance SHALL count as an asset and a negative balance as a liability.
+The net worth overview SHALL list each bank account of the ledger (LED-008) in the scopes it includes, with the closing balance of the account's latest statement whose closing date is on or before the overview's date, and that date. Statements of an undone import SHALL NOT count. An account with no such statement SHALL be listed with `no balance` and SHALL NOT be counted. A positive balance SHALL count as an asset and a negative balance as a liability.
 
 #### Scenario: NW-003.a The balance on a date
 - **GIVEN** the account `NL91ABNA0417164300` `EUR` in `Household` with a statement closing at `1000.00` `EUR` on `2027-01-31` and one closing at `926.55` `EUR` on `2027-02-28`
-- **WHEN** a user opens the net worth page for `Household` as of `2027-02-15`, and then as of `2027-03-01`
+- **WHEN** the net worth overview is made for `Household` as of `2027-02-15`, and then as of `2027-03-01`
 - **THEN** the account SHALL show `1000.00` `EUR` dated `2027-01-31` the first time and `926.55` `EUR` dated `2027-02-28` the second time
 
 #### Scenario: NW-003.b An account without a balance yet
 - **GIVEN** an account whose first statement closes on `2027-02-28`
-- **WHEN** a user opens the net worth page as of `2027-02-15`
+- **WHEN** the net worth overview is made as of `2027-02-15`
 - **THEN** the account SHALL be listed with `no balance` and SHALL NOT count in any total
 
 ### Requirement: NW-004 Totals per currency
-The net worth page SHALL show, for each currency that occurs on it, the total of the assets, the total of the liabilities, and the net worth (assets minus liabilities), in minor units of that currency. It SHALL NOT convert between currencies, except for the converted total of NW-009. A holding with no valuation on or before the page's date SHALL be listed with `no value` and SHALL NOT count. Pensions SHALL NOT count in these totals (NW-006).
+The net worth overview SHALL show, for each currency that occurs on it, the total of the assets, the total of the liabilities, and the net worth (assets minus liabilities), in minor units of that currency. It SHALL NOT convert between currencies, except for the converted total of NW-009. A holding with no valuation on or before the overview's date SHALL be listed with `no value` and SHALL NOT count. Pensions SHALL NOT count in these totals (NW-006).
 
 #### Scenario: NW-004.a Totals in two currencies
 - **GIVEN** in `Household`: an account with balance `926.55` `EUR`, the asset `Example Savings` at `5000.00` `EUR`, the liability `Example Mortgage` at `200000.00` `EUR`, the asset `Example Brokerage` at `1000.00` `USD`, and the asset `Example Car` with no valuation, and the exchange rates connection is off
-- **WHEN** a user opens the net worth page for `Household`
+- **WHEN** the net worth overview is made for `Household`
 - **THEN** it SHALL show for `EUR` assets `5926.55`, liabilities `200000.00` and net worth `-194073.45`, for `USD` assets `1000.00`, liabilities `0.00` and net worth `1000.00`, no converted total, and `Example Car` with `no value`
 
 #### Scenario: NW-004.b Totals are exact
@@ -57,11 +57,11 @@ The net worth page SHALL show, for each currency that occurs on it, the total of
 - **THEN** each currency's net worth SHALL equal the sum of its signed amounts in minor units exactly, assets minus liabilities SHALL equal the net worth, and no float SHALL be involved
 
 ### Requirement: NW-006 Pensions
-A pension holding's valuation SHALL record the expected gross yearly payout and the date the payout starts, and MAY record the accrued capital value, all in the holding's currency (P10). The net worth page SHALL show pensions in their own section: per pension its expected yearly payout, its start date and its accrued capital value if recorded, and per currency the total expected yearly payout. Pensions SHALL NOT count in the asset, liability or net worth totals.
+A pension holding's valuation SHALL record the expected gross yearly payout and the date the payout starts, and MAY record the accrued capital value, all in the holding's currency (P10). The net worth overview SHALL show pensions in their own section: per pension its expected yearly payout, its start date and its accrued capital value if recorded, and per currency the total expected yearly payout. Pensions SHALL NOT count in the asset, liability or net worth totals.
 
 #### Scenario: NW-006.a Pensions are shown apart
 - **GIVEN** in `Household` the asset `Example Savings` at `5000.00` `EUR`, and the pensions `Example Pension Fund` with a yearly payout of `12000.00` `EUR` from `2055-07-01` and an accrued capital value of `150000.00` `EUR`, and `Example State Pension` with a yearly payout of `9000.00` `EUR` from `2056-03-01`
-- **WHEN** a user opens the net worth page for `Household`
+- **WHEN** the net worth overview is made for `Household`
 - **THEN** the pensions section SHALL list both with their payouts and start dates and the capital value of `Example Pension Fund`, SHALL total `21000.00` `EUR` a year, and the `EUR` net worth SHALL be `5000.00`
 
 ### Requirement: NW-007 The net worth tools
@@ -70,7 +70,7 @@ The `net_worth` module SHALL declare the tools `net_worth.add_holding` and `net_
 #### Scenario: NW-007.a Undoing a valuation
 - **GIVEN** the holding `Example Fund` with valuations of `1000.00` `EUR` on `2027-01-31` and `1100.00` `EUR` on `2027-03-31`
 - **WHEN** a user undoes the action that recorded the second valuation
-- **THEN** the net worth page SHALL show `1000.00` `EUR` for `Example Fund`, and the action log SHALL show the action as undone
+- **THEN** the net worth overview SHALL show `1000.00` `EUR` for `Example Fund`, and the action log SHALL show the action as undone
 
 #### Scenario: NW-007.b Undoing a holding
 - **GIVEN** the holding `Example Car` added by `alex`, with one valuation
@@ -78,35 +78,35 @@ The `net_worth` module SHALL declare the tools `net_worth.add_holding` and `net_
 - **THEN** the first undo SHALL be refused with a reason naming the valuation, and after the last undo `Example Car` SHALL no longer be listed
 
 ### Requirement: NW-008 Every number traces back to its source
-Each line of the net worth page SHALL link to its source (P4): a bank account's balance to the account's page in the ledger and the statement file it came from (LED-011), and a holding's value to the holding's page, which SHALL show for each valuation who recorded it, when, its note, and a link to its source document if one was named. A value or balance dated more than 365 days before the page's date SHALL be marked `stale`.
+Each line of the net worth overview SHALL name its source (P4): a bank account's balance to the account in the ledger and the statement file it came from (LED-011), and a holding's value to the holding, which SHALL show for each valuation who recorded it, when, its note, and a link to its source document if one was named. A value or balance dated more than 365 days before the overview's date SHALL be marked `stale`.
 
 #### Scenario: NW-008.a From a number to its source
 - **GIVEN** the account `NL91ABNA0417164300` with a balance from `statement-2027-02.xml`, and the holding `Example Fund` with a valuation recorded by `alex` naming the archived document `Example Fund statement 2027`
-- **WHEN** a user follows the account's line and the holding's line from the net worth page
-- **THEN** the account's line SHALL lead to the account's page and to `statement-2027-02.xml`, and the holding's page SHALL show `alex`, the time of recording and a link to `Example Fund statement 2027`
+- **WHEN** the sources of the account's line and the holding's line are read
+- **THEN** the account's line SHALL name the account and `statement-2027-02.xml`, and the holding SHALL show `alex`, the time of recording and a link to `Example Fund statement 2027`
 
 #### Scenario: NW-008.b Stale values are marked
 - **GIVEN** the holding `Example House` valued on `2026-01-15` and the holding `Example Fund` valued on `2027-03-31`
-- **WHEN** a user opens the net worth page as of `2027-04-01`
+- **WHEN** the net worth overview is made as of `2027-04-01`
 - **THEN** `Example House` SHALL be marked `stale` and `Example Fund` SHALL NOT
 
 ### Requirement: NW-009 A converted total
-While the exchange rates connection is on (FX-001), the net worth page SHALL also show a total in the reporting currency (FX-008): each currency's assets and liabilities converted on the page's date (FX-006) and summed, and the net worth as converted assets minus converted liabilities. It SHALL name, for each currency it converted, the rate, its reference date and its source. If a currency has no usable rate (FX-007), the page SHALL show no converted total and SHALL name that currency.
+While the exchange rates connection is on (FX-001), the overview SHALL also show a total in the reporting currency (FX-008): each currency's assets and liabilities converted on its date (FX-006) and summed, and the net worth as converted assets minus converted liabilities. It SHALL name, for each currency it converted, the rate, its reference date and its source. If a currency has no usable rate (FX-007), it SHALL show no converted total and SHALL name that currency.
 
 #### Scenario: NW-009.a A converted total
 - **GIVEN** in `Household`: the asset `Example Savings` at `5000.00` `EUR`, the asset `Example Brokerage` at `1000.00` `USD` and the liability `Example Loan` at `500.00` `GBP`, the exchange rates connection is on with reporting currency `EUR`, and the rates `USD` `1.0800` and `GBP` `0.8500` dated `2027-03-31`
-- **WHEN** a user opens the net worth page for `Household` as of `2027-04-01`
+- **WHEN** the net worth overview is made for `Household` as of `2027-04-01`
 - **THEN** it SHALL show the per-currency totals, and a converted total in `EUR` of assets `5925.93`, liabilities `588.24` and net worth `5337.69`, naming `USD` `1.0800` and `GBP` `0.8500` dated `2027-03-31`, source `ECB`
 
 #### Scenario: NW-009.b A currency without a usable rate
 - **GIVEN** the holdings of NW-009.a, but the latest stored `GBP` rate is dated `2027-03-20`
-- **WHEN** a user opens the net worth page for `Household` as of `2027-04-01`
+- **WHEN** the net worth overview is made for `Household` as of `2027-04-01`
 - **THEN** it SHALL show the per-currency totals, no converted total, and a reason naming `GBP` as having no rate within 7 days of `2027-04-01`
 
 ### Requirement: NW-010 Areas on the overview
-The net worth page SHALL show one chosen area, or all areas, and SHALL name the areas it includes (P11). Each line SHALL name its area.
+The net worth overview SHALL show one chosen area, or all areas, and SHALL name the areas it includes (P11). Each line SHALL name its area.
 
 #### Scenario: NW-010.a One area or all
 - **GIVEN** the areas `Household`, `Kids` and `Example BV`, and a holding in each
-- **WHEN** a user opens the net worth page for `Household`, and then for all areas
+- **WHEN** the net worth overview is made for `Household`, and then for all areas
 - **THEN** the first SHALL list only the holding of `Household` and say it includes `Household`, and the second SHALL list all three, each naming its area, and say it includes all three

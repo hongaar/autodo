@@ -32,18 +32,6 @@ A setting whose value differs from its default SHALL be changed. Reset SHALL mak
 - **WHEN** a user sets it to `15`
 - **THEN** it SHALL NOT be changed, and a later version whose default is `10` SHALL give it the value `10`
 
-### Requirement: SET-003 Wrong values are refused
-A value that its setting's validation refuses SHALL change nothing. The refusal SHALL carry a stable code (`empty`, `not_a_number`, `out_of_range`, `not_an_option`, `not_on_or_off`, `invalid`) with its numbers or options and the value that was kept.
-
-#### Scenario: SET-003.a Out of range
-- **GIVEN** a whole-number setting with range 2 to 30 and value `7`
-- **WHEN** a user sets it to `45`
-- **THEN** the API SHALL answer `422` with code `out_of_range`, minimum `2`, maximum `30` and kept value `7`, and the value SHALL stay `7`
-
-#### Scenario: SET-003.b The old rules still hold
-- **WHEN** a user sets `computer.name` to an empty text, then to 65 characters, then adds the host name `not a host!` to `computer.hostnames`
-- **THEN** each SHALL be refused as CFG-003.c refuses them, and nothing SHALL change
-
 ### Requirement: SET-004 Every change is audited
 Every change of a setting, also a reset and every setting changed by a text save, SHALL be recorded in the audit log with the actor, the key, the old value and the new value.
 
@@ -59,13 +47,6 @@ A setting of this instance SHALL have one value for everyone. A user setting SHA
 - **WHEN** `alex` sets `look.night_shift` to `always`
 - **THEN** `alex` SHALL get it as `always`, `sam` SHALL still get the default `follow_device`, and the text of each SHALL show their own value
 
-### Requirement: SET-006 Today's settings live in the store
-The instance name, language, LAN access, host names, release check and channel, the AI defaults of LLM-016, the counters of AUT-006 and AUT-007, the mail check interval, the file inbox's default area, the exchange rates switch and the theme SHALL be settings in the store, and the old pages SHALL read and write them through it.
-
-#### Scenario: SET-006.a Old and new show the same value
-- **WHEN** a user turns LAN access on through `PUT /api/settings/computer.lan`
-- **THEN** the old `Name and home network` page SHALL show it on, the next request from `192.168.1.20` SHALL be handled (CFG-003.a), and the audit log SHALL hold one entry
-
 ### Requirement: SET-007 Settings as text
 The store SHALL be readable as one text: a header comment, then per group a `# <group>` comment and one `<key> = <value>` line per setting, in definition order, with the user settings of the user who asks. Switches SHALL read `on` or `off`, choices their option key, lists their items separated by commas.
 
@@ -79,7 +60,7 @@ The store SHALL be readable as one text: a header comment, then per group a `# <
 - **THEN** the save SHALL change nothing and say that nothing changes, and no audit entry SHALL be written
 
 ### Requirement: SET-008 Checking the text
-Checking a text SHALL ignore blank lines and lines starting with `#`, and SHALL report every other line that is wrong with its line number and a code: `unreadable` (not `key = value`), `unknown_key` (with the nearest key, if one is close), `duplicate` (with the line it repeats) or a refusal of SET-003. A line that is left out SHALL keep its value.
+Checking a text SHALL ignore blank lines and lines starting with `#`, and SHALL report every other line that is wrong with its line number and a code: `unreadable` (not `key = value`), `unknown_key` (with the nearest key, if one is close), `duplicate` (with the line it repeats) or a refusal of SET-012. A line that is left out SHALL keep its value.
 
 #### Scenario: SET-008.a A misspelled key
 - **WHEN** a user checks a text with line 12 reading `mail.check_minute = 20`
@@ -121,3 +102,25 @@ No setting SHALL hold a password, API key, token, recovery key or other credenti
 - **GIVEN** a model connection saved with the key `sk-test-0123456789abcdef` and a user with a synthetic password
 - **WHEN** a user reads `GET /api/settings` and `GET /api/settings/text`
 - **THEN** neither answer SHALL contain the key, the password or any six-character part of either
+
+### Requirement: SET-012 Wrong values are refused
+A value that its setting's validation refuses SHALL change nothing. The refusal SHALL carry a stable code (`empty`, `not_a_number`, `out_of_range`, `not_an_option`, `not_on_or_off`, `invalid`) with its numbers or options and the value that was kept.
+
+#### Scenario: SET-012.a Out of range
+- **GIVEN** the whole-number setting `mail.check_minutes`, with range 5 to 1440 and value `15`
+- **WHEN** a user sets it to `2`
+- **THEN** the API SHALL answer `422` with code `out_of_range`, minimum `5`, maximum `1440` and kept value `15`, and the value SHALL stay `15`
+
+#### Scenario: SET-012.b Name and host names are checked
+- **WHEN** a user sets `computer.name` to an empty text, then to 65 characters, then adds the host name `not a host!` to `computer.hostnames`
+- **THEN** each SHALL be refused, with the code `empty`, `out_of_range` and `invalid`, and nothing SHALL change
+
+### Requirement: SET-011 Settings live in the store
+The instance name, language, LAN access, host names, release check and channel, the AI defaults of LLM-016, the
+counters of AUT-006 and AUT-007, the mail check interval, the file inbox's default area, the exchange rates switch
+and the theme SHALL be settings in the store, and every part of autodo SHALL read them from it.
+
+#### Scenario: SET-011.a A setting takes effect
+- **WHEN** a user turns LAN access on through `PUT /api/settings/computer.lan`
+- **THEN** This computer SHALL show it on, the next request from `192.168.1.20` SHALL be handled (CTR-005), and
+  the audit log SHALL hold one entry

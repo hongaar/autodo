@@ -6,80 +6,8 @@ Makes every setting and administrative action of an instance available in the we
 
 ## Requirements
 
-### Requirement: CFG-001 Setup wizard steps
-After a valid setup token (CTR-008), `/setup` SHALL ask to start fresh or use existing data. Fresh: machine name and language (LNG-001), first user, recovery sheet (VLT-006), cloud storage (STO-005, STO-006), updates (REL-017), done. Existing: cloud storage and vault folder, machine name and language, unlocking (SHR-001), done. Going back keeps entries except secrets. Nothing SHALL be written to `/state` or storage before the recovery sheet is confirmed or the existing data is verified.
-
-#### Scenario: CFG-001.a A fresh instance is set up in the browser
-- **GIVEN** a fresh container with an empty `/state`
-- **WHEN** a user enters the token from the log, chooses `Start fresh`, enters the name `alex-laptop`, the user `alex` with a valid password, confirms the recovery sheet, connects a fake Google Drive on the cloud storage step, and keeps the release check on at the updates step
-- **THEN** the vault, the database and the storage folder SHALL be created, the first `sync` run SHALL start, the release check SHALL be on, `alex` SHALL be logged in on the home page, `/setup` SHALL answer `404`, and no file SHALL have been edited by hand
-
-#### Scenario: CFG-001.b Abandoned wizard writes nothing
-- **WHEN** a user stops after the first-user step, or after picking a vault folder of existing data, and the instance restarts
-- **THEN** `/state` SHALL hold no vault, database, storage folder or cloud sign-in, a new token SHALL be printed, and the wizard SHALL start from the token step
-
-#### Scenario: CFG-001.c Steps cannot be skipped
-- **WHEN** a client posts to a later step before completing the earlier ones, or without the wizard's cookie
-- **THEN** it SHALL be sent back to the first incomplete step and nothing SHALL be stored
-
-#### Scenario: CFG-001.d Choosing Dutch in the wizard
-- **GIVEN** a fresh container and a browser that prefers `en-GB`
-- **WHEN** a user enters the token, the name `alex-laptop`, chooses `Nederlands`, and finishes the wizard
-- **THEN** every step after the first SHALL be in Dutch, the recovery sheet SHALL be in Dutch, and the instance settings SHALL store the language `nl`
-
-### Requirement: CFG-003 Instance settings page
-A logged-in user SHALL be able to change, on the `Name and home network` page under Settings › This computer, the instance name (USR-008), the language (LNG-001), LAN access (CTR-005) and the extra certificate host names (CTR-004). Each change SHALL be validated, stored in `/state` and recorded in the audit log. LAN access and the language SHALL take effect for the next request. A host name change SHALL say that it takes effect after a restart.
-
-#### Scenario: CFG-003.a LAN access from the UI
-- **GIVEN** LAN access is off and a client at `192.168.1.20` gets `403 Forbidden`
-- **WHEN** a logged-in user turns LAN access on
-- **THEN** the next request from `192.168.1.20` SHALL be handled normally, and the audit log SHALL record the change
-
-#### Scenario: CFG-003.b Host names from the UI
-- **WHEN** a user adds `autodo.example.com` and `192.168.1.20` as host names and the instance restarts
-- **THEN** the page SHALL have said a restart is needed, and after the restart the server certificate SHALL name both
-
-#### Scenario: CFG-003.c Invalid values are refused
-- **WHEN** a user submits an empty instance name, a name longer than 64 characters, or a host name that is neither a valid DNS name nor an IP address
-- **THEN** the page SHALL name the problem and nothing SHALL change
-
-#### Scenario: CFG-003.d Changing the language
-- **GIVEN** an English instance
-- **WHEN** a logged-in user chooses `Nederlands` on the `Name and home network` page and saves
-- **THEN** the confirmation and every next page SHALL be in Dutch, and the audit log SHALL record the change from `en` to `nl`
-
-### Requirement: CFG-005 Settings home
-The Settings page SHALL list every Settings page under its group, each with one line on its current state from data the instance already keeps (appearance, who can log in, AI models and mailboxes with their reachability, the cloud storage driver and its last successful sync, whether the home network is open, the system status in a word and an icon). It SHALL say that what the assistant may do and what was sent to AI services are on the Assistant page.
-
-#### Scenario: CFG-005.a State at a glance
-- **GIVEN** users `alex` and `sam`, the model connection `laptop-ollama` not tested yet, the mailbox `home-mail` reachable, no cloud storage and LAN access off
-- **WHEN** `alex` opens Settings
-- **THEN** the page SHALL name `alex` and `sam`, `laptop-ollama` as not tested yet, `home-mail` as reachable, that no cloud storage is connected, and that only this computer can open autodo, and SHALL link to the Assistant page
-
-### Requirement: CFG-006 Cloud storage page
-The `Cloud storage` page SHALL show where the data is kept (STO-004), the driver and account, the last sync, the lease with every sharing instance and its heartbeat, any branches (SHR-008), and the warnings of STO-005 and STO-012. A logged-in user SHALL be able to connect, sync, disconnect, release, request or take over the lease, resolve a fork, and replace this computer's data (SHR-011). Each change SHALL be audited.
-
-#### Scenario: CFG-006.a Connecting from the page
-- **GIVEN** an instance set up without cloud storage
-- **WHEN** a user connects a fake Google Drive on the `Cloud storage` page
-- **THEN** the page SHALL show Google Drive with the account and `not synced yet` until the first `sync` run finishes and then its time, and the audit log SHALL record the connection
-
-#### Scenario: CFG-006.b One driver at a time
-- **GIVEN** Proton Drive is connected
-- **WHEN** a user opens the `Cloud storage` page
-- **THEN** it SHALL offer no second driver, and SHALL say that switching means disconnecting first
-
-#### Scenario: CFG-006.c Old address still works
-- **WHEN** a logged-in user opens `/settings/backups`
-- **THEN** they SHALL be redirected to the `Cloud storage` page
-
-#### Scenario: CFG-006.d Instances sharing the folder
-- **GIVEN** a holder `alex-laptop` and a reader `sam-laptop`
-- **WHEN** a user opens the `Cloud storage` page on `sam-laptop`
-- **THEN** it SHALL list both machines with their user, their lease state and their last heartbeat, and SHALL offer `Request handover` and no `Release`
-
 ### Requirement: CFG-007 The Back office home
-The Back office (`/next/office`, opened from your menu, UIX-027) SHALL use the plain `sheet` background with no area paper and no rail, and offer "Back to Today". It SHALL list seven sections in this order: What I did, What I may do, What I know, Connections, Privacy, This computer, Settings, each with one state line that the API works out from data the instance already keeps.
+The Back office (`/office`, opened from your menu, UIX-027) SHALL use the plain `sheet` background with no area paper and no rail, and offer "Back to Today". It SHALL list seven sections in this order: What I did, What I may do, What I know, Connections, Privacy, This computer, Settings, each with one state line that the API works out from data the instance already keeps.
 
 #### Scenario: CFG-007.a State at a glance
 - **GIVEN** an instance with 38 actions applied since yesterday and none undone, the mailbox `alex@example.com` reachable and `studio@example.com` needing a new sign-in, and 3 settings that differ from their defaults
@@ -149,7 +77,7 @@ What I know SHALL show three lists, People and things, Rules and Facts, each ite
 - **THEN** the fact SHALL be stored in `Household` without asking which area
 
 ### Requirement: CFG-011 Connections
-Connections SHALL list mailboxes, bank accounts, AI models, and papers and backups. Each row SHALL have a state word (Fine or Needs you) and at most one action of its own. Adding a mailbox or an AI model SHALL open from a button. Every ability of the old connection, cloud storage and file inbox pages SHALL be reachable from a row.
+Connections SHALL list mailboxes, bank accounts, AI models, and papers and backups. Each row SHALL have a state word (Fine or Needs you) and at most one action of its own. Adding a mailbox or an AI model SHALL open from a button.
 
 #### Scenario: CFG-011.a A mailbox that needs you
 - **GIVEN** the mail connection `studio@example.com` whose last sign-in was refused
@@ -158,12 +86,12 @@ Connections SHALL list mailboxes, bank accounts, AI models, and papers and backu
 
 #### Scenario: CFG-011.b Adding from a button
 - **WHEN** a user presses "Add a mailbox" and then "Add an AI model"
-- **THEN** each SHALL open the form for it in a sheet, with the presets of CON-011 and the address finder of UIX-009, and no form SHALL be shown before its button is pressed
+- **THEN** each SHALL open the form for it in a sheet, with the presets of CON-011, which find a service on this computer (CON-013), and no form SHALL be shown before its button is pressed
 
 #### Scenario: CFG-011.c Papers and backups
 - **GIVEN** cloud storage on a fake Google Drive, last synced today at 03:00
 - **WHEN** a user opens Connections
-- **THEN** papers and backups SHALL say that the data is kept on this computer with an encrypted copy in Google Drive, last made at 03:00, and the cloud storage abilities of CFG-006 SHALL open from that row
+- **THEN** papers and backups SHALL say that the data is kept on this computer with an encrypted copy in Google Drive, last made at 03:00, with `Make one now`
 
 #### Scenario: CFG-011.d The bank
 - **GIVEN** a ledger account `Fakebank, current account` whose last statement file is from 8 December
@@ -188,7 +116,7 @@ Privacy SHALL say this month's AI cost against the monthly limit (LLM-008), show
 - **THEN** it SHALL show the time, the task in words, the fields sent and the count of masked items, and SHALL NOT show any input or output text
 
 ### Requirement: CFG-013 This computer
-This computer SHALL show the instance name, the address to open it at, whether the home network can reach it, the certificate with its end date and its CA download, the running version with "Check now" while the release check is on, the health checks (HLT-007), who can log in, and the audit log.
+This computer SHALL show the instance name, the address to open it at, whether the home network can reach it, the certificate with its end date and its CA download, the running version with "Check now" while the release check is on, the health checks (HLT-012), who can log in, and the audit log (USR-009).
 
 #### Scenario: CFG-013.a Check now
 - **GIVEN** the release check is on, `0.9.2` runs, and a fake `autodo.now` lists `0.9.2` as newest
@@ -204,13 +132,6 @@ This computer SHALL show the instance name, the address to open it at, whether t
 - **GIVEN** one warning check and the others fine
 - **WHEN** a user opens This computer
 - **THEN** every check SHALL be listed with Fine or Needs you, its summary and its fix hint, and the warning SHALL come first
-
-### Requirement: CFG-014 Nothing is lost
-Every administrative ability of the old Assistant, Settings and System status pages SHALL be reachable in the new frontend from one Back office section, as listed in this change's design.
-
-#### Scenario: CFG-014.a Every old page has a place
-- **WHEN** the test suite walks the list of old administrative pages and their abilities
-- **THEN** each ability SHALL be offered by an API endpoint that one Back office section uses, and no entry of the list SHALL be without a section
 
 ### Requirement: CFG-015 The Back office API keeps secrets out
 No Back office endpoint SHALL return a password, API key, session or token, recovery key or vault material, also not masked or shortened (CON-003).
@@ -271,30 +192,47 @@ Edit as text SHALL show the text of SET-007 in an editor with line numbers, chec
 - **WHEN** a user opens All settings with the filter `mail.check_minutes,mail.noise_folder`
 - **THEN** only those settings that exist SHALL be listed, the page SHALL say it is filtered, and "Show all settings" SHALL remove the filter
 
-### Requirement: CFG-020 Setting up this computer in the new look
-With the new frontend on, an unclaimed instance SHALL be set up at `/next/setup` with the steps and rules of CFG-001 and CTR-008, except that cloud storage and updates are asked in First run for a fresh instance. A fresh setup SHALL create one area, `Household` (SCP-011), which can be renamed later in Settings, and end logged in, on First run. Using existing data SHALL end on Today.
+### Requirement: CFG-020 Setting up this computer
+An unclaimed instance SHALL be set up at `/setup` (CTR-008) after a valid token, fresh or from existing data.
+Fresh SHALL ask the name and language (LNG-001), the first user and the recovery sheet (VLT-006), create the
+area `Household` (SCP-011) and end on First run. Existing SHALL ask cloud storage, the vault folder, name and
+language, unlock (SHR-001) and end on Today. Steps SHALL go in order, and nothing SHALL be written to `/state` before the sheet is confirmed or the vault
+unlocked.
 
 #### Scenario: CFG-020.a A fresh instance
-- **GIVEN** a fresh container with an empty `/state` and the new frontend on
-- **WHEN** a user enters the token from the log, chooses to start fresh, enters the name `alex-laptop` and English, the user `alex` with a valid password, and confirms the recovery sheet
-- **THEN** the vault and the database SHALL be created with exactly one area, `Household`, `alex` SHALL be logged in on the hello screen of First run, and `/next/setup` SHALL answer `404`
+- **GIVEN** a fresh container with an empty `/state`
+- **WHEN** a user enters the token from the log, chooses to start fresh, enters the name `alex-laptop` and
+  English, the user `alex` with a valid password, and confirms the recovery sheet
+- **THEN** the vault and the database SHALL be created with exactly one area, `Household`, `alex` SHALL be
+  logged in on the hello screen of First run, and `/setup` SHALL answer `404`
 
 #### Scenario: CFG-020.b Nothing before the recovery sheet
 - **WHEN** a user stops after entering the user `alex` and the instance restarts
-- **THEN** `/state` SHALL hold no vault and no database, and `/next/setup` SHALL start again from the token
+- **THEN** `/state` SHALL hold no vault and no database, and `/setup` SHALL start again from the token
 
 #### Scenario: CFG-020.c Existing data
 - **GIVEN** a fake Google Drive holding the vault of another instance
 - **WHEN** a user sets up with existing data, connects that drive, picks the vault and unlocks it
 - **THEN** the user SHALL land on Today, and First run SHALL NOT be offered
 
-### Requirement: CFG-021 Logging in, in the new look
-With the new frontend on, the login and the recovery from the login page SHALL be in the new look, with the rules of USR-004, USR-005 and VLT-005 unchanged, and SHALL return to the `/next/` page the user asked for.
+#### Scenario: CFG-020.d Steps cannot be skipped
+- **WHEN** a client sends a later step before completing the earlier ones, or without the cookie of setting up
+- **THEN** it SHALL be refused and nothing SHALL be stored
+
+#### Scenario: CFG-020.e Choosing Dutch
+- **GIVEN** a fresh container and a browser that prefers `en-GB`
+- **WHEN** a user enters the token and the name `alex-laptop`, chooses `Nederlands`, and finishes setting up
+- **THEN** every later step, the recovery sheet included, SHALL be given in Dutch, and `you.language` SHALL be
+  `nl`
+
+### Requirement: CFG-021 Logging in
+The login and the recovery from the login screen SHALL follow USR-004, USR-005 and VLT-005, and SHALL return to
+the screen the user asked for.
 
 #### Scenario: CFG-021.a Back where you were
-- **GIVEN** a user without a session who opens `/next/money`
-- **WHEN** the user logs in on the new login page
-- **THEN** the browser SHALL show `/next/money`, and five wrong passwords in a row SHALL lock the name as USR-004 says
+- **GIVEN** a user without a session who opens `/money`
+- **WHEN** the user logs in on the login screen
+- **THEN** the browser SHALL show `/money`, and five wrong passwords in a row SHALL lock the name as USR-004 says
 
 ### Requirement: CFG-022 First run comes once
 First run SHALL be shown to the user who set up a fresh instance, starting at hello, until its first report is reached. Leaving it halfway SHALL bring that user back to the first unanswered step at the next login. Other users and later logins SHALL go to Today.
@@ -346,7 +284,7 @@ When no AI model is reachable after the mail question, First run SHALL ask which
 - **THEN** First run SHALL go to the backup question, and the progress SHALL show six questions
 
 ### Requirement: CFG-026 Where shall I keep a backup
-The backup question SHALL offer the cloud storage drivers that exist and connect one by signing in at the provider (STO-006), showing what to open while it waits. "Not now" SHALL skip it, and the warning of STO-005 SHALL then stay on Today.
+The backup question SHALL offer the cloud storage drivers that exist and connect one by signing in at the provider (STO-006), showing what to open while it waits. "Not now" SHALL skip it, and the warning of STO-018 SHALL then stay in Connections.
 
 #### Scenario: CFG-026.a Google Drive
 - **GIVEN** a fake Google sign-in service and Drive API

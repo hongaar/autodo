@@ -29,8 +29,8 @@ To change a mailbox the IMAP client SHALL add to the reading commands (MIN-001) 
 The `mail` module SHALL declare the tools `mail.mark_read`, `mail.label` and `mail.move` with the effect class `external_reversible`, and `mail.create_mailbox` with `external_irreversible` (AUT-001). All four SHALL start at `suggest` in every scope. Each acts on one mail in one connection, and each reversible tool SHALL have an inverse (ACT-005).
 
 #### Scenario: MBX-002.a The tools and their defaults
-- **WHEN** a user opens the tools page
-- **THEN** the four tools SHALL be listed with their effect classes, and each SHALL be at `suggest` in a new scope
+- **WHEN** the tools are listed
+- **THEN** the four tools SHALL be there with their effect classes, and each SHALL be at `suggest` in a new scope
 
 ### Requirement: MBX-003 Mark read
 `mail.mark_read` SHALL set `\Seen` on the mail's message in `INBOX`; its inverse SHALL remove `\Seen`. A mail already read on the server SHALL get no `mail.mark_read` request.
@@ -61,7 +61,7 @@ The `mail` module SHALL declare the tools `mail.mark_read`, `mail.label` and `ma
 #### Scenario: MBX-004.c A server that can't keep keywords
 - **GIVEN** a connection with label mode `keywords` on a server whose `PERMANENTFLAGS` do not allow new keywords
 - **WHEN** a mail is triaged `action`
-- **THEN** no label action SHALL be requested, and the Mailboxes page SHALL say that this server can't keep labels as keywords
+- **THEN** no label action SHALL be requested, and the connection check SHALL report that this server can't keep labels as keywords
 
 ### Requirement: MBX-005 Moves
 `mail.move` SHALL `UID MOVE` a mail's message from `INBOX` to the completed folder or the noise folder; its inverse SHALL move it back to `INBOX`. A server without `MOVE` SHALL get no moves: `mail.move` SHALL be unavailable with the reason, and a move SHALL never be emulated with `COPY`, `\Deleted` or `EXPUNGE`.

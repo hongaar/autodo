@@ -34,22 +34,14 @@ A link SHALL connect two different items with a type, a confidence between 0 and
 - **THEN** the link SHALL no longer exist
 
 ### Requirement: LNK-003 Proposed and confirmed links
-A link created below the confidence threshold of the workload that proposed it SHALL be `proposed`. A user SHALL be able to confirm or remove a proposed link on the item page. A deterministic matcher that a module registers SHALL be able to confirm a link, which SHALL record the matcher's name. Proposed links SHALL be shown apart from confirmed ones.
+A link created below the confidence threshold of the workload that proposed it SHALL be `proposed`. A proposed link SHALL be confirmable or removable by a user. A deterministic matcher that a module registers SHALL be able to confirm a link, which SHALL record the matcher's name.
 
 #### Scenario: LNK-003.a A user confirms a proposed link
 - **GIVEN** a proposed `about` link with confidence `0.5`
-- **WHEN** `alex` confirms it on the item page
+- **WHEN** `alex` confirms it
 - **THEN** it SHALL be `confirmed`, and the audit log SHALL record it with actor `user:alex`
 
 #### Scenario: LNK-003.b A matcher confirms a link
 - **GIVEN** a proposed link and a test matcher `example.exact` that accepts it
 - **WHEN** the matchers run on that link
 - **THEN** it SHALL be `confirmed` with the matcher `example.exact`
-
-### Requirement: LNK-004 Item pages show links
-Every item SHALL have a page that shows its kind, scope, source and creator, its links in both directions grouped by type with the other item's title and scope, and the actions recorded on it. Links to a merged subject SHALL show the subject it was merged into (SBJ-006).
-
-#### Scenario: LNK-004.a Both directions are shown
-- **GIVEN** a fact with an `about` link to the subject `Jan Jansen`
-- **WHEN** a user opens the fact's page and the subject's page
-- **THEN** the fact's page SHALL list `about: Jan Jansen` with its scope, and the subject's page SHALL list the fact under the incoming `about` links

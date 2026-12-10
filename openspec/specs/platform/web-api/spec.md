@@ -8,28 +8,12 @@ area parameter, and the shell's endpoint.
 
 ## Requirements
 
-### Requirement: API-001 The new app has its own address and is off by default
-The new frontend SHALL be served by the instance under `/next/` and its JSON API under `/api/`, from the same
-origin as the old UI, only when the instance is started with `AUTODO_NEXT_UI=1`. Without it, every path under
-`/next/` and `/api/` SHALL answer `404` and the old UI SHALL be unchanged. Any path under `/next/` that is not a
-built file SHALL answer the app's entry page, so a reload on a screen's address opens that screen.
-
-#### Scenario: API-001.a Off by default
-- **GIVEN** an instance started without `AUTODO_NEXT_UI`
-- **WHEN** a logged-in user requests `/next/`, `/next/mail` and `/api/shell`
-- **THEN** each SHALL answer `404`, and `/` SHALL still answer the old home page
-
-#### Scenario: API-001.b On, deep links open the app
-- **GIVEN** an instance started with `AUTODO_NEXT_UI=1`
-- **WHEN** a logged-in user requests `/next/papers`
-- **THEN** the answer SHALL be the app's entry page with the content security policy of WEB-003, and every
-  script, style and font it references SHALL be served by the instance under `/next/`
-
-### Requirement: API-002 The API uses the session and the cross-site check of the pages
-Every endpoint under `/api/` SHALL need the session of USR-005. A request without a valid session
-SHALL get `401` with the code `login_required` instead of a redirect. Every request that changes state SHALL
-pass the origin check of WEB-004. On a computer without the write lease (SHR-004), a request that changes state
-SHALL get `423` with the code `read_only` and have no effect.
+### Requirement: API-002 The API uses the session and the cross-site check
+Every endpoint under `/api/` SHALL need the session of USR-005, except logging in, recovery, setting up and the
+certificate's fingerprint. A request without a valid session SHALL get `401` with the code `login_required`
+instead of a redirect. Every request that changes state SHALL pass the origin check of WEB-004. On a computer
+without the write lease (SHR-004), a request that changes state SHALL get `423` with the code `read_only` and have
+no effect.
 
 #### Scenario: API-002.a No session
 - **WHEN** a request to `/api/shell` carries no session cookie, or an expired one
@@ -99,3 +83,19 @@ areas. `PUT /api/shell/area` SHALL store the chosen area with the user, as the t
   `/api/shell` again from a second browser
 - **THEN** the first answer SHALL name the user `alex`, list `Household` with stock `mint` and `Business` with stock
   `sky`, and have no chosen area, and the second answer SHALL have `Business` chosen
+
+### Requirement: API-007 The app and its API are served at the root
+The instance SHALL serve the app at `/` and its JSON API under `/api/`. Besides those, it SHALL serve only
+`/healthz`, the CA downloads under `/tls/` and the calendar feed (CAL-001). Any other address that is not a built
+file SHALL answer the app's entry page, so a reload on a screen's address opens that screen. A screen that needs
+a session SHALL send a visitor without one to `/login`, which SHALL bring them back after logging in.
+
+#### Scenario: API-007.a Deep links open the app
+- **WHEN** a logged-in user requests `/papers`
+- **THEN** the answer SHALL be the app's entry page with the content security policy of WEB-003, and every
+  script, style and font it references SHALL be served by the instance under `/assets/`
+
+#### Scenario: API-007.b Back where you were after logging in
+- **WHEN** a visitor without a session requests `/mail`, and then logs in
+- **THEN** the first answer SHALL send them to `/login?next=/mail`, and the login SHALL send them to `/mail`;
+  a `next` that points to another site SHALL send them to `/` instead

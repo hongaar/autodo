@@ -23,12 +23,12 @@ The `inbox` module SHALL be declared. Each file that comes in SHALL be kept as a
 - **THEN** both SHALL be listed as duplicates of `letter-2027-03.pdf`, there SHALL still be one document for that content, and no `scope.assign` or `document.extract_fields` call SHALL be made for them
 
 ### Requirement: INB-002 Uploading files
-The `File inbox` page SHALL let a logged-in user upload one or more files at once, choosing `Detect automatically` (the default) or a scope. With a chosen scope the files SHALL be placed there without `scope.assign`; with `Detect automatically` each SHALL be placed as in INB-004. An upload SHALL be an action of that user. A file larger than 50 MB SHALL be refused with a reason naming the limit, and nothing of it SHALL be stored.
+The inbox SHALL take uploads of one or more files at once from a logged-in user, for a chosen scope or `Detect automatically`. Adding a paper on Papers (ARC-020) SHALL upload for the area in view. With a chosen scope the files SHALL be placed there without `scope.assign`; with `Detect automatically` each SHALL be placed as in INB-004. An upload SHALL be an action of that user. A file larger than 50 MB SHALL be refused with a reason naming the limit, and nothing of it SHALL be stored.
 
 #### Scenario: INB-002.a Uploading files into a scope
 - **GIVEN** the scopes `Household` and `Example BV`
 - **WHEN** `alex` uploads a PDF and a CAMT.053 statement together and chooses `Example BV`
-- **THEN** both SHALL be `inbox_file` items in `Example BV` attributed to `alex`, the page SHALL confirm 2 files were received, and no `scope.assign` call SHALL be made
+- **THEN** both SHALL be `inbox_file` items in `Example BV` attributed to `alex`, the upload SHALL report both received, and no `scope.assign` call SHALL be made
 
 #### Scenario: INB-002.b A file that is too large is refused
 - **WHEN** a user uploads a file of 50 MB plus one byte together with a small PDF
@@ -54,13 +54,13 @@ While cloud storage with the `inbox` ability (STO-016) is connected and the inbo
 
 #### Scenario: INB-003.c No folder without the ability
 - **GIVEN** Google Drive is connected
-- **WHEN** a user opens the `File inbox` page, and `inbox-sweep` runs
-- **THEN** the page SHALL say that Google Drive shows autodo only the files it created, so files are added with the upload form, and the run SHALL be `skipped` saying the connected cloud storage has no inbox folder
+- **WHEN** `inbox-sweep` runs
+- **THEN** the run SHALL be `skipped` saying the connected cloud storage has no inbox folder
 
 #### Scenario: INB-003.d No sweep without a default scope
 - **GIVEN** Proton Drive is connected and no default scope is chosen for the inbox
 - **WHEN** `inbox-sweep` runs
-- **THEN** it SHALL read nothing from the inbox folder and record a `skipped` run saying a default scope must be chosen on the `File inbox` page
+- **THEN** it SHALL read nothing from the inbox folder and record a `skipped` run saying a default area for papers must be chosen (`papers.inbox_area`)
 
 ### Requirement: INB-004 Detecting a file's scope
 A folder file, or an upload with `Detect automatically`, SHALL be stored in the inbox's default scope and placed with `scope.assign` (SCP-007) against every scope's effective context. The request SHALL carry only the file's name, type and size and, unless it is a statement, the first 2000 characters of its text, read locally (OCR for scans and photos, ARC-010), never its bytes. Redaction (RED) and the egress log (LLM-009) SHALL apply.
@@ -86,7 +86,7 @@ A file that a statement source reads (LED-015) SHALL be requested as `ledger.imp
 #### Scenario: INB-005.a Statements are imported
 - **GIVEN** a CAMT.053 statement and an MT940 statement, each with 2 entries for an unknown account
 - **WHEN** both are taken into `Household`
-- **THEN** each account SHALL be created in `Household` with 2 transactions, no document SHALL be filed for either file, and a transaction's page SHALL name the inbox file and link to it
+- **THEN** each account SHALL be created in `Household` with 2 transactions, no document SHALL be filed for either file, and each transaction SHALL name the inbox file as its source
 
 #### Scenario: INB-005.b Other files are filed as documents
 - **GIVEN** a PDF invoice, a PNG photo of a synthetic receipt and a `.docx` letter
@@ -96,25 +96,12 @@ A file that a statement source reads (LED-015) SHALL be requested as `ledger.imp
 #### Scenario: INB-005.c A refused statement is shown with its reason
 - **GIVEN** a CAMT.053 statement whose balances do not add up (LED-012)
 - **WHEN** it is uploaded
-- **THEN** the file SHALL be marked `failed` with the reason on the `File inbox` page, nothing from it SHALL be added to the ledger, and its raw object SHALL be kept
+- **THEN** the file SHALL be marked `failed` with the reason, nothing from it SHALL be added to the ledger, and its raw object SHALL be kept
 
 #### Scenario: INB-005.d A waiting extraction is tried again
 - **GIVEN** no reachable model for `document.extract_fields`
 - **WHEN** `inbox-sweep` takes a PDF, a model becomes reachable, and `inbox-sweep` runs again
 - **THEN** the file SHALL be `waiting` and no document SHALL exist after the first run, and one document SHALL exist after the second
-
-### Requirement: INB-006 The File inbox page
-The `File inbox` page SHALL list inbox files newest first with name, origin, scope, state (`waiting`, `filed`, `imported`, `needs review`, `failed` or `duplicate`) and a link to what each became. It SHALL say where the folder and its archive are, or why there is none, and set the default scope. Documents and Ledger SHALL link to it with `Add files`. The `Cloud storage` page and the setup wizard's cloud step SHALL name the inbox folder when the driver has the `inbox` ability.
-
-#### Scenario: INB-006.a The page lists what came in
-- **GIVEN** an uploaded PDF that was filed, a folder statement that was imported and a duplicate upload
-- **WHEN** a user opens the Documents page and follows `Add files`
-- **THEN** the `File inbox` page SHALL list the three files newest first with their origin, scope and states `filed`, `imported` and `duplicate`, each linking to its document, account or earlier file
-
-#### Scenario: INB-006.b Where the inbox folder is
-- **GIVEN** Proton Drive is connected for the vault `v-123`
-- **WHEN** a user opens the `File inbox` page and the `Cloud storage` page, and another user finishes the setup wizard's cloud storage step with Proton Drive
-- **THEN** each SHALL show the inbox folder `/autodo/v-123/inbox` in Proton Drive, and the `File inbox` page SHALL say that picked-up files move to `/autodo/v-123/inbox/archive`
 
 ### Requirement: INB-007 Archiving picked-up files
 The `inbox` module SHALL declare the tool `inbox.archive` with effect class `external_reversible` and default level `act_with_undo`. Once a folder file is kept (INB-001), it SHALL be requested under the file's scope autonomy to move the file to the same relative path under `inbox/archive`, adding ` (2)`, ` (3)` and so on before the extension when that name is taken. Its inverse SHALL move the file back. Nothing in the folder SHALL ever be deleted.

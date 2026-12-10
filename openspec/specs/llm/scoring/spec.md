@@ -16,12 +16,12 @@ Every attempt on every model, local or not, SHALL be recorded with: the call id,
 - **THEN** two attempts SHALL be recorded under the returned call id: the local one as `escalated` and the cloud one as `accepted`, each with its latency, tokens and cost
 
 ### Requirement: MSC-002 Eval sets and eval runs
-Each workload SHALL ship a synthetic eval set: cases with an input and the expected values of named output fields. `Run evals` for a model on the scoreboard page SHALL run, as a recorded job (JOB-001), the eval sets of the workloads whose mode allows the model's class, through redaction and the egress log. It SHALL record per workload the accuracy (the share of cases whose named fields all match), the schema-valid rate and the median latency.
+Each workload SHALL ship a synthetic eval set: cases with an input and the expected values of named output fields. An eval run for a model SHALL run, as a recorded job (JOB-001), the eval sets of the workloads whose mode allows the model's class, through redaction and the egress log. It SHALL record per workload the accuracy (the share of cases whose named fields all match), the schema-valid rate and the median latency.
 
 #### Scenario: MSC-002.a An eval run records accuracy
 - **GIVEN** a `redact.entities` eval set of 5 cases and a local model that answers 4 of them correctly
 - **WHEN** a user runs the evals for that model
-- **THEN** the scoreboard SHALL show accuracy `0.80` for `redact.entities` on that model, with the time of the run, and the job log SHALL show the run
+- **THEN** accuracy `0.80` SHALL be recorded for `redact.entities` on that model, with the time of the run, and the job log SHALL hold the run
 
 #### Scenario: MSC-002.b Eval runs respect the mode
 - **GIVEN** a cloud model
@@ -29,35 +29,22 @@ Each workload SHALL ship a synthetic eval set: cases with an input and the expec
 - **THEN** the eval sets of `local_only` workloads, including `redact.entities`, SHALL NOT be sent to it
 
 ### Requirement: MSC-003 Sampled judge
-Each `local_first` or `cloud_only` workload SHALL have a judge sample rate (default `0.05`) on the workloads page. A sampled accepted call SHALL be sent, redacted as for the cloud and with its redacted output, to the first reachable `cloud_large` model other than the one that answered. Its rating (0 to 1) SHALL be recorded against the answering model. Judge requests SHALL be logged as workload `judge` and billed to the judged workload's budget. `local_only` workloads SHALL never be sampled.
+Each `local_first` or `cloud_only` workload SHALL have a judge sample rate, `ai.judge_rate` (default `0.05`). A sampled accepted call SHALL be sent, redacted as for the cloud and with its redacted output, to the first reachable `cloud_large` model other than the one that answered. Its rating (0 to 1) SHALL be recorded against the answering model. Judge requests SHALL be logged as workload `judge` and billed to the judged workload's budget. `local_only` workloads SHALL never be sampled.
 
 #### Scenario: MSC-003.a A sampled call is judged
 - **GIVEN** a `local_first` workload with sample rate `1.0`, and a reachable `cloud_large` model rating `0.9`
 - **WHEN** the workload is called and a local model's answer is accepted
-- **THEN** the judge SHALL receive the redacted input and output, the scoreboard SHALL show judge score `0.90` for the local model on that workload, and the egress log SHALL show a `judge` entry
+- **THEN** the judge SHALL receive the redacted input and output, judge score `0.90` SHALL be recorded for the local model on that workload, and the egress log SHALL hold a `judge` entry
 
 #### Scenario: MSC-003.b `local_only` workloads are never judged
 - **GIVEN** a `local_only` workload
 - **WHEN** it is called 20 times
-- **THEN** no judge request SHALL be sent and the sample rate SHALL NOT be offered on the workloads page
+- **THEN** no judge request SHALL be sent
 
 #### Scenario: MSC-003.c No judge available
 - **GIVEN** a sampled call and no reachable `cloud_large` model, or a reached budget
 - **WHEN** the call completes
 - **THEN** the result SHALL be returned as usual and the judgement SHALL be recorded as `skipped` with its reason
-
-### Requirement: MSC-004 Scoreboard
-A scoreboard page SHALL show, for each workload and each model that has measurements for it: the latest eval accuracy and its time, the latest personal accuracy (MSC-007), the schema-valid rate, the median latency, the escalation rate, the mean judge score with the number of judgements, the user agreement rate with the number of outcomes (MSC-006), the number of calls, and the cost in the current month. Rates SHALL cover the last 30 days.
-
-#### Scenario: MSC-004.a The scoreboard shows the measurements
-- **GIVEN** 10 recorded attempts of one workload on one model, 9 of them schema-valid and 2 escalated, and two judgements of `0.8` and `1.0`
-- **WHEN** a user opens the scoreboard
-- **THEN** that row SHALL show 10 calls, schema-valid `90%`, escalation `20%` and judge `0.90 (2)`
-
-#### Scenario: MSC-004.b Agreement is shown
-- **GIVEN** 3 agreements and 1 disagreement for one model on one workload
-- **WHEN** a user opens the scoreboard
-- **THEN** that row SHALL show agreement `75% (4)`
 
 ### Requirement: MSC-005 Developer eval harness
 A developer SHALL be able to run a workload's eval set against a model endpoint of their choosing from the repository, outside the app, and get the same accuracy, schema-valid rate and median latency per workload. The harness SHALL send only the synthetic eval sets, SHALL take the endpoint only from its explicit arguments, and SHALL NOT be part of the gate or CI.

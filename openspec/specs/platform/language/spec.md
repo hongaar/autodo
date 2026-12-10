@@ -7,44 +7,48 @@ Gives each instance one language, Nederlands or English, that the web UI and the
 ## Requirements
 
 ### Requirement: LNG-001 One language per instance
-Each instance SHALL have one language, `Nederlands` (`nl`) or `English` (`en`), stored in its settings in `/state`; settings without one SHALL mean English. The login page, every page behind it and the recovery sheet SHALL be served in it, with a matching `lang` attribute. Pages before the wizard's language choice SHALL follow the browser's `Accept-Language`: Dutch when it prefers `nl`, otherwise English.
+Each instance SHALL have one language, `Nederlands` (`nl`) or `English` (`en`), the setting `you.language`. The
+login screen, every screen behind it and the recovery sheet SHALL be in it, with a matching `lang` attribute on
+the entry page. Setting up, before its language question, SHALL follow the browser's `Accept-Language`: Dutch
+when it prefers `nl`, otherwise English.
 
 #### Scenario: LNG-001.a Existing instances stay English
-- **GIVEN** instance settings written before this change, with no language
-- **WHEN** a user logs in and opens Home
-- **THEN** the page SHALL be in English with `lang="en"`, and the settings page SHALL show `English` as the language
+- **GIVEN** settings with no `you.language`
+- **WHEN** a user logs in and opens Today
+- **THEN** the app SHALL be in English with `lang="en"`, and Settings SHALL show `English` as the language
 
 #### Scenario: LNG-001.b A Dutch instance is Dutch everywhere
 - **GIVEN** an instance whose language is `Nederlands`
-- **WHEN** a user opens the login page, logs in, and opens Home, Todos and Settings
-- **THEN** every page SHALL have `lang="nl"`, the login button SHALL read `Inloggen`, and the sidebar SHALL read `Overzicht`, `Taken` and `Instellingen`
+- **WHEN** a user opens the login screen, logs in, and opens Today and Papers
+- **THEN** the entry page SHALL have `lang="nl"`, the login button SHALL read `Inloggen`, and the places SHALL
+  read `Vandaag` and `Papieren`
 
 #### Scenario: LNG-001.c The wizard follows the browser until a language is chosen
 - **GIVEN** a fresh container
-- **WHEN** a browser that prefers `nl-NL` opens the setup token page, and another that prefers `en-GB` does the same
-- **THEN** the first SHALL see the page in Dutch and the second in English
+- **WHEN** a browser that prefers `nl-NL` opens `/setup`, and another that prefers `en-GB` does the same
+- **THEN** the first SHALL see the token step in Dutch and the second in English
 
 ### Requirement: LNG-002 Every visible text is translated
-Every text the web UI shows SHALL come from one text table, where each key has an English and a Dutch text and the Dutch texts follow the Dutch glossary of the UI guide: template text, labels, help texts, messages, the briefing and the names of tools and AI tasks. Technical details (UIX-003), user data and typed input SHALL be shown as they are. Dates, times, numbers and amounts SHALL be formatted for the language, in Dutch as `8 december 2026`, `14:05`, `0,80` and `€ 1.234,56`.
+Every text the app shows SHALL come from its text catalogue (UIX-020), where each key has an English and a Dutch text and the Dutch texts follow the Dutch glossary of the UI guide. User data and typed input SHALL be shown as they are. Dates, times, numbers and amounts SHALL be formatted for the language, in Dutch as `8 december 2026`, `14:05`, `0,80` and `€ 1.234,56`.
 
 #### Scenario: LNG-002.a Every text comes from the table
-- **WHEN** the gate checks every template and the web adapter's code
-- **THEN** it SHALL fail, naming the file and line, for any visible template text written in place instead of taken from the table, for any key used that the table lacks, for any key without both an English and a Dutch text, and for any key nothing uses
+- **WHEN** the gate checks the app's text catalogue and the screens that use it
+- **THEN** it SHALL fail, naming the file and line, for any key a screen names that no catalogue has, and, naming the file and key, for any key without both an English and a Dutch text
 
 #### Scenario: LNG-002.b No English on a Dutch page
-- **GIVEN** a Dutch instance with synthetic data in every module
-- **WHEN** every page of the inventory is opened, with every disclosure except Technical details expanded
-- **THEN** no visible text outside user data and Technical details SHALL equal the English text of a table key whose Dutch text differs
+- **GIVEN** a Dutch instance with the synthetic world
+- **WHEN** every screen of the app is opened
+- **THEN** no visible text outside user data and what autodo wrote itself SHALL equal the English text of a catalogue key whose Dutch text differs
 
 #### Scenario: LNG-002.c Dutch formats
-- **GIVEN** a Dutch instance with a ledger transaction of `-123456` minor units in `EUR` on 2026-12-08 and an eval accuracy of `0.80`
-- **WHEN** a user opens the transaction and the scoreboard
-- **THEN** the amount SHALL read `€ -1.234,56`, the date `8 december 2026` and the accuracy `0,80`
+- **GIVEN** a Dutch instance with a payment of `-123456` minor units in `EUR` on 2026-12-08
+- **WHEN** a user opens the payment in Money
+- **THEN** the amount SHALL read `€ -1.234,56` and the date `8 december 2026`
 
 #### Scenario: LNG-002.d Messages after an action are translated
 - **GIVEN** a Dutch instance
-- **WHEN** a user submits an empty instance name on the `Name and home network` page
-- **THEN** the page SHALL name the problem in Dutch and nothing SHALL change
+- **WHEN** a user saves an empty name for the computer in Settings
+- **THEN** the screen SHALL name the problem in Dutch and nothing SHALL change
 
 ### Requirement: LNG-003 The assistant writes in the instance language
 A workload that writes text for people (such as `chat.respond`, `mail.triage`, `mail.extract_actions`, `memory.update`) SHALL get one fixed sentence naming the instance language in its instructions, and SHALL write its reply, reasons, todo titles, facts and rules in it. Other workloads SHALL NOT get the sentence. It SHALL pass through redaction and the egress log like the rest of the instructions. Stored texts SHALL NOT be rewritten when the language changes.
@@ -76,45 +80,22 @@ The eval sets of `mail.triage`, `mail.extract_actions`, `chat.respond` and `reda
 - **WHEN** a user runs its evals
 - **THEN** neither the English nor the Dutch `redact.entities` cases SHALL be sent to it
 
-### Requirement: LNG-005 Quick jump knows both names
-Quick jump (UIX-011) SHALL find each page, area and setting by its name in the instance language, and also by its English name and its glossary synonyms.
-
-#### Scenario: LNG-005.a Jumping in Dutch
-- **GIVEN** a Dutch instance
-- **WHEN** a user presses `Ctrl+K`, types `donker`, and presses Enter, and later types `dark` and presses Enter
-- **THEN** both times the browser SHALL open `Je account` with the theme setting in view
-
 ### Requirement: LNG-006 Design rules and accessibility hold in Dutch
-The design rules (UIX-013) and the accessibility check (UIX-010) SHALL hold in both languages, so longer Dutch words SHALL NOT overflow controls or push the page wider than the viewport.
+The accessibility check of the app (UIX-023.c) SHALL hold in both languages, and longer Dutch words SHALL NOT
+overflow controls or push a screen wider than the viewport.
 
 #### Scenario: LNG-006.a Accessibility in Dutch
-- **WHEN** the accessibility check of UIX-010 runs on every page of the inventory on a Dutch instance, in the light and the dark theme
-- **THEN** it SHALL report no violation of impact `serious` or `critical`
+- **WHEN** the accessibility check of UIX-023.c runs on every screen on a Dutch instance, in the light theme and
+  the night shift
+- **THEN** it SHALL report no violation of impact `serious` or `critical`, and no screen SHALL scroll sideways
+  at 390px wide
 
 #### Scenario: LNG-006.b Design rules in Dutch
-- **WHEN** the design-rule checks of UIX-013 run on every page of the inventory on a Dutch instance, at 1280px and at 390px wide
-- **THEN** every check SHALL pass, no control's text SHALL overflow it, and no page SHALL scroll sideways
+- **WHEN** every screen of the app is opened on a Dutch instance, at 1280px and at 390px wide
+- **THEN** no control's text SHALL overflow it, and no screen SHALL scroll sideways
 
-### Requirement: LNG-007 Decimal fields take the instance format
-On a Dutch instance, every field where a user types an amount, a price or a share SHALL accept a decimal comma with dots between thousands, and also a decimal point. Without a comma, a single dot SHALL be a decimal point. Other text SHALL be refused, not guessed. A field showing a stored value SHALL show it in the instance format. English instances SHALL stay as they are.
-
-#### Scenario: LNG-007.a Dutch amounts are read
-- **GIVEN** a Dutch instance with a net worth asset in `EUR` and an AI connection
-- **WHEN** a user records the value `1.234,56`, later the value `1234.56`, and sets the connection's input price to `0,15`
-- **THEN** the values SHALL be stored as `123456` and `123456` minor units, and the price as `150000` micro-units
-
-#### Scenario: LNG-007.b Fields show the instance format
-- **GIVEN** a Dutch instance with an invoice whose VAT line has a net of `123450` minor units at `21%`, and an AI connection with an input price of `0.15`
-- **WHEN** a user opens the invoice's VAT lines and the connection's edit page
-- **THEN** the net field SHALL hold `1.234,50` and the price field `0,15`, and saving them unchanged SHALL keep the same values
-
-#### Scenario: LNG-007.c Ambiguous text is refused
-- **GIVEN** a Dutch instance with a net worth asset in `EUR`
-- **WHEN** a user records the value `1.234`, and then the value `1,234.56`
-- **THEN** both SHALL be refused with a message in Dutch and nothing SHALL be recorded, and on an English instance the value `1234,56` SHALL be refused as before
-
-### Requirement: LNG-008 One voice in the new frontend
-Every text of the new frontend SHALL come from a flat JSON catalogue, `texts/en.json` and `texts/nl.json` per folder under `frontend/src`, both with the same keys and placeholders. The gate SHALL check every catalogue and fail, naming the file and key, for a text that breaks the voice (autodo is "I", the person "you", in both languages): a label that calls the person "me" or "my", autodo in the third person, an exclamation mark or an emoji, or a key or catalogue missing in one language.
+### Requirement: LNG-008 One voice in the app
+Every text of the app SHALL come from a flat JSON catalogue, `texts/en.json` and `texts/nl.json` per folder under `frontend/src`, both with the same keys and placeholders. The gate SHALL check every catalogue and fail, naming the file and key, for a text that breaks the voice (autodo is "I", the person "you", in both languages): a label that calls the person "me" or "my", autodo in the third person, an exclamation mark or an emoji, or a key or catalogue missing in one language.
 
 #### Scenario: LNG-008.a A label in the person's voice is refused
 - **GIVEN** a catalogue with the labels `Ask me first`, `Open my mail app`, `I always ask first` and `How much I do on my own`, the sentence `Tell me when it is done.`, and the person's own reply `This isn't for me` under the key `reply.not_for_me`

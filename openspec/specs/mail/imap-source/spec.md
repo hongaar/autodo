@@ -34,8 +34,8 @@ The `mail-sweep` job SHALL, for each mail connection tied to this instance, impo
 - **THEN** both messages SHALL be imported in one batch, and the run SHALL be recorded as `succeeded` with a message that starts with `imap-test: 2 new`
 
 #### Scenario: MIN-002.b The interval is a setting
-- **WHEN** a user sets the sweep interval to `60` minutes on the mail settings page
-- **THEN** the scheduler SHALL start `mail-sweep` 60 minutes after its latest run started, and the audit log SHALL record the change; the values `0` and `2000` SHALL be refused with a message
+- **WHEN** a user sets `mail.check_minutes` to `60`
+- **THEN** the scheduler SHALL start `mail-sweep` 60 minutes after its latest run started, and the audit log SHALL record the change; the values `0` and `2000` SHALL be refused
 
 #### Scenario: MIN-002.c Catching up after a stop
 - **GIVEN** the instance was stopped for 3 days while 40 messages arrived in `INBOX`
@@ -51,7 +51,7 @@ Each imported message SHALL be stored as raw bytes in the encrypted object store
 
 #### Scenario: MIN-003.b The source is recorded
 - **WHEN** a message with Message-ID `<a1@example.com>` is imported from `INBOX` UID `7`
-- **THEN** its mail page SHALL show the connection, `INBOX`, the UIDVALIDITY, UID `7`, the import batch and the adapter version
+- **THEN** its mail record SHALL hold the connection, `INBOX`, the UIDVALIDITY, UID `7`, the import batch and the adapter version
 
 #### Scenario: MIN-003.c Mail lands in the default scope
 - **GIVEN** a mail connection with default scope `Household`, and no reachable model
@@ -90,58 +90,50 @@ The first sweep of a new connection SHALL record each swept mailbox's next UID a
 - **THEN** none of the 20 messages SHALL be imported
 
 ### Requirement: MIN-006 Backfill on request
-The connection page SHALL offer a backfill of the last N days (1 to 365) for each swept mailbox. Before anything is imported it SHALL show the number of messages and their total size, counted on the server, and ask for confirmation. A confirmed backfill SHALL be imported by the next sweep runs, and its mails SHALL be marked `backfill`. Backfill SHALL be audited.
+A backfill of the last N days (1 to 365) SHALL be possible for each swept mailbox. Before anything is imported it SHALL count the number of messages and their total size on the server, and wait for confirmation. A confirmed backfill SHALL be imported by the next sweep runs, and its mails SHALL be marked `backfill`. Backfill SHALL be audited.
 
 #### Scenario: MIN-006.a The estimate
 - **GIVEN** an `INBOX` holding 12 messages from the last 30 days, of 4 MB in total, and 8 older ones
 - **WHEN** a user asks for a backfill of 30 days
-- **THEN** the page SHALL show `12 messages, 4 MB` with a confirm button, and nothing SHALL be imported yet
+- **THEN** the estimate SHALL be `12 messages, 4 MB`, and nothing SHALL be imported yet
 
 #### Scenario: MIN-006.b Confirming imports them
 - **WHEN** the user confirms the backfill of MIN-006.a and `mail-sweep` runs
 - **THEN** the 12 messages SHALL be imported and marked `backfill`, the 8 older ones SHALL NOT, and the audit log SHALL record the backfill with its window and the user
 
 #### Scenario: MIN-006.c Cancelling imports nothing
-- **WHEN** the user leaves the estimate of MIN-006.a without confirming
+- **WHEN** the estimate of MIN-006.a is not confirmed
 - **THEN** no message older than the connection SHALL be imported
 
-### Requirement: MIN-007 The Mail page
-A Mail page SHALL list imported mails, newest first, with sender, subject, date, scope and mailbox, filterable by scope and connection, with paging. A mail SHALL be shown only through autodo's own pages. When there is no mail connection, the page SHALL say how to add one.
-
-#### Scenario: MIN-007.a Listing and filtering
-- **GIVEN** mails in `Household` and `Example BV`
-- **WHEN** a user opens the Mail page and filters on `Example BV`
-- **THEN** only the mails of `Example BV` SHALL be listed, newest first
-
-#### Scenario: MIN-007.b No connection yet
-- **WHEN** a user opens the Mail page and no mail connection exists
-- **THEN** the page SHALL say that no mailbox is connected and link to adding one
-
-### Requirement: MIN-008 A mail's page
-A mail's page SHALL show its sender, recipients, date, subject and scope, its text, its attachments with name, type and size, and its source (MIN-003.b). A text part SHALL be shown when there is one; otherwise an HTML part SHALL be shown converted to plain text. No part of a mail SHALL be rendered as HTML, and no remote resource SHALL be loaded. Each attachment SHALL be downloadable as a file.
+### Requirement: MIN-008 A mail's text
+A mail's text SHALL be its text part when there is one; otherwise its HTML part converted to plain text. No part
+of a mail SHALL be rendered as HTML, and no remote resource SHALL be loaded. Each attachment SHALL be kept with
+its name, type and size.
 
 #### Scenario: MIN-008.a Text and attachments
-- **GIVEN** a mail with a text part and the attachment `invoice-2027-001.pdf`
-- **WHEN** a user opens its page
-- **THEN** the page SHALL show the text and list `invoice-2027-001.pdf` with its type and size, and downloading it SHALL return the attachment's bytes as a file
+- **GIVEN** a mail with a text part and the attachment `invoice-2027-001.pdf`, filed as a paper
+- **WHEN** a user opens it in Mail
+- **THEN** the answer SHALL hold the text and list `invoice-2027-001.pdf` with the paper it became
 
 #### Scenario: MIN-008.b HTML is shown as text
-- **GIVEN** a mail with only an HTML part that contains a script, an image from `https://tracker.example.com/p.gif` and a link
-- **WHEN** a user opens its page
-- **THEN** the page SHALL show the readable text, SHALL contain no `script` or `img` element from the mail, and the browser SHALL request nothing from `tracker.example.com`
+- **GIVEN** a mail with only an HTML part that contains a script, an image from `https://tracker.example.com/p.gif`
+  and a link
+- **WHEN** a user opens it in Mail
+- **THEN** the mail SHALL be given as its readable text, with the link's address after its text, and with no
+  script, image, style or address of `tracker.example.com`
 
 #### Scenario: MIN-008.c Header text is escaped
 - **GIVEN** a mail whose subject is `<b>Hello</b>`
-- **WHEN** a user opens the Mail page and the mail's page
-- **THEN** both SHALL show the literal text `<b>Hello</b>`
+- **WHEN** a user opens the mail in Mail
+- **THEN** its subject SHALL be given as the literal text `<b>Hello</b>`, which the app shows as text
 
 ### Requirement: MIN-009 Failures and recovery
-A sweep that cannot reach a connection, cannot log in, or meets a certificate that is not trusted SHALL fail for that connection with the reason `not reachable`, `login failed` or `certificate changed`, SHALL go on with the other connections, and SHALL import nothing partial: a message is either fully imported or not at all. The next run SHALL retry from the last imported UID. The connection SHALL be listed as unreachable on the briefing (BRF-003) until a sweep succeeds.
+A sweep that cannot reach a connection, cannot log in, or meets a certificate that is not trusted SHALL fail for that connection with the reason `not reachable`, `login failed` or `certificate changed`, SHALL go on with the other connections, and SHALL import nothing partial: a message is either fully imported or not at all. The next run SHALL retry from the last imported UID. The connection SHALL say `Needs you` in Connections (CON-001) until a sweep succeeds.
 
 #### Scenario: MIN-009.a Bridge is not running
 - **GIVEN** two mail connections, one of which points at a port where nothing listens
 - **WHEN** `mail-sweep` runs
-- **THEN** the run SHALL be recorded as `failed` with a message naming that connection and `not reachable`, the other connection's new mail SHALL be imported, and the briefing SHALL list the first connection as unreachable
+- **THEN** the run SHALL be recorded as `failed` with a message naming that connection and `not reachable`, the other connection's new mail SHALL be imported, and Connections SHALL show the first connection as `Needs you`
 
 #### Scenario: MIN-009.b A wrong password
 - **GIVEN** a connection whose server refuses its login
@@ -156,22 +148,22 @@ A sweep that cannot reach a connection, cannot log in, or meets a certificate th
 #### Scenario: MIN-009.d Back again
 - **GIVEN** the connection of MIN-009.a listed as unreachable
 - **WHEN** its server is started and `mail-sweep` runs
-- **THEN** the run SHALL succeed and the briefing SHALL no longer list the connection
+- **THEN** the run SHALL succeed and Connections SHALL show the connection as `Fine`
 
 ### Requirement: MIN-010 The mail module
 Mail SHALL declare itself as the module `mail` with a description (SCP-014), so a scope can enable it. The module SHALL declare the mailbox tools (MBX-002) and the workloads `mail.triage` (MTR-003) and `mail.extract_actions` (MTR-010).
 
 #### Scenario: MIN-010.a The module is listed
-- **WHEN** a user opens a scope's page
-- **THEN** the module `mail` SHALL be offered with its description
+- **WHEN** the modules are listed
+- **THEN** the module `mail` SHALL be there with its description
 
 #### Scenario: MIN-010.b The module's tools
-- **WHEN** a user opens the tools page
-- **THEN** `mail.mark_read`, `mail.label`, `mail.move` and `mail.create_mailbox` SHALL be listed under the module `mail` with their effect classes
+- **WHEN** the tools are listed
+- **THEN** `mail.mark_read`, `mail.label`, `mail.move` and `mail.create_mailbox` SHALL be there under the module `mail` with their effect classes
 
 #### Scenario: MIN-010.c The module's workloads
-- **WHEN** a user opens the AI tasks page
-- **THEN** `mail.triage` and `mail.extract_actions` SHALL be listed, and `document.extract_fields` SHALL be listed for the module `archive`
+- **WHEN** the workloads are listed
+- **THEN** `mail.triage` and `mail.extract_actions` SHALL be there, and `document.extract_fields` for the module `archive`
 
 ### Requirement: MIN-011 Swept mailboxes
 A connection SHALL sweep `INBOX` and, when enabled, its sent mailbox: the one whose `LIST` attributes include `\Sent`, else the one named `Sent`. No other mailbox SHALL be swept.

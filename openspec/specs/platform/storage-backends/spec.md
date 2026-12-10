@@ -29,32 +29,32 @@ Every storage backend driver SHALL support getting, putting, listing by prefix, 
 The `local_dir` driver SHALL keep objects as files under `/state/storage`, inside the instance's state volume. It SHALL write each object to a temporary file in the same folder and rename it into place, and SHALL create files and folders readable by the owner only. No other folder SHALL be offered or accepted.
 
 #### Scenario: STO-002.a Default folder
-- **WHEN** the setup wizard finishes
+- **WHEN** setting up finishes
 - **THEN** the local store SHALL be `local_dir` at `/state/storage`, and its files and folders SHALL be accessible by the owner only
 
 #### Scenario: STO-002.b Chosen folder is checked
-- **WHEN** a user goes through the setup wizard, or a client posts a storage folder to it
-- **THEN** the wizard SHALL show no field for a storage folder, and SHALL refuse a posted folder other than `/state/storage`, saying the data is always kept in the autodo volume, and write nothing
+- **WHEN** a user sets up the instance, or a client sends a storage folder to setting up
+- **THEN** setting up SHALL show no field for a storage folder, and SHALL refuse a sent folder other than `/state/storage`, saying the data is always kept in the autodo volume, and write nothing
 
 #### Scenario: STO-002.c No temporary files are left behind
 - **WHEN** a put is interrupted after its temporary file was written
 - **THEN** the object SHALL keep its previous content, and the leftover temporary file SHALL be removed the next time the backend is opened
 
 ### Requirement: STO-003 Permanent lease holder on a local backend
-An instance without cloud storage connected SHALL be the permanent holder of its own write lease: it SHALL never wait for or hand over the lease, and the health and settings pages SHALL say `this instance holds the write lease (single instance)`. An instance with cloud storage connected SHALL hold the lease only as in SHR-002, and the health and `Cloud storage` pages SHALL say whether it holds the lease, is claiming it, or is a reader, naming the holder.
+An instance without cloud storage connected SHALL be the permanent holder of its own write lease: it SHALL never wait for or hand over the lease, and its sharing state SHALL say `this instance holds the write lease (single instance)`. An instance with cloud storage connected SHALL hold the lease only as in SHR-002, and its sharing state SHALL say whether it holds the lease, is claiming it, or is a reader, naming the holder.
 
 #### Scenario: STO-003.a Lease is always held
 - **GIVEN** an instance without cloud storage connected
-- **WHEN** a job is due, or a user opens the settings page
-- **THEN** the job SHALL start without any lease check that could refuse it, and the page SHALL show the single-instance lease text
+- **WHEN** a job is due
+- **THEN** the job SHALL start without any lease check that could refuse it, and the sharing state SHALL be the single-instance lease text
 
 #### Scenario: STO-003.b Lease state with cloud storage
 - **GIVEN** a holder `alex-laptop` and a reader `sam-laptop` sharing a cloud folder
-- **WHEN** a user opens the health page and the `Cloud storage` page on each
+- **WHEN** the sharing state of each is read
 - **THEN** `alex-laptop` SHALL say it holds the write lease, and `sam-laptop` SHALL say it is read-only while `alex` makes changes on `alex-laptop`, with the holder's last heartbeat
 
 ### Requirement: STO-004 Backend location is kept outside the vault
-The chosen cloud storage driver and its non-secret settings (the folder it uses) SHALL be stored in `/state`, so that the instance can find the vault header before anyone has logged in. The driver's credentials SHALL be kept only in the vault. The settings page SHALL show the local store read-only.
+The chosen cloud storage driver and its non-secret settings (the folder it uses) SHALL be stored in `/state`, so that the instance can find the vault header before anyone has logged in. The driver's credentials SHALL be kept only in the vault. Connections SHALL show the local store read-only.
 
 #### Scenario: STO-004.a Locked instance finds its vault
 - **GIVEN** an instance set up with the local store and cloud storage connected
@@ -62,38 +62,22 @@ The chosen cloud storage driver and its non-secret settings (the folder it uses)
 - **THEN** it SHALL read the vault header from `/state/storage` and unlock
 
 #### Scenario: STO-004.b Backend is shown read-only
-- **WHEN** a logged-in user opens the `Cloud storage` page
-- **THEN** it SHALL say the data is kept in this computer's autodo volume, with no control to move it, and SHALL show the connected cloud storage driver and account, or that none is connected
-
-### Requirement: STO-005 Cloud storage is optional but strongly recommended
-Setup and the `Cloud storage` page SHALL offer the `proton_drive` and `google_drive` drivers. Going without one SHALL need an explicit acknowledgement that losing this computer or its autodo volume then loses the data, and while none is connected the instance SHALL warn about it.
-
-#### Scenario: STO-005.a Skipping needs an acknowledgement
-- **WHEN** a user on the setup wizard's `Cloud storage` step chooses `Skip for now` without ticking `I understand that without cloud storage, my data is lost if this computer or its autodo volume is lost`, and then with it ticked
-- **THEN** the first attempt SHALL be refused naming the missing acknowledgement, and the second SHALL finish setup with no cloud storage and record the acknowledgement in the audit log
-
-#### Scenario: STO-005.b Warning while none is connected
-- **GIVEN** a claimed instance with no cloud storage connected
-- **WHEN** a user opens Home
-- **THEN** `Needs attention` SHALL show, first, a warning that the data exists only on this computer, linking to the `Cloud storage` page, and the health indicator on every page SHALL count it
-
-#### Scenario: STO-005.c Disconnecting keeps the cloud copy
-- **GIVEN** an instance syncing to `google_drive`
-- **WHEN** a user disconnects it and confirms
-- **THEN** the driver's credentials SHALL be removed from the vault, no further sync SHALL run, nothing in the cloud folder SHALL be deleted, the warning of STO-005.b SHALL appear, and the audit log SHALL record the disconnection
+- **WHEN** a logged-in user opens Connections
+- **THEN** papers and backups SHALL say the data is kept on this computer, with no control to move it, and SHALL
+  name the connected cloud storage service, or say that none is connected
 
 ### Requirement: STO-006 Connecting cloud storage
-A user SHALL connect a driver from setup or the `Cloud storage` page by signing in to the provider in their own browser; autodo SHALL never ask for the provider's password. On success the instance SHALL create its own folder for this vault and start syncing; a folder holding another vault SHALL be left untouched.
+A user SHALL connect a driver from setting up, First run (CFG-026) or Connections (CFG-011) by signing in to the provider in their own browser; autodo SHALL never ask for the provider's password. On success the instance SHALL create its own folder for this vault and start syncing; a folder holding another vault SHALL be left untouched.
 
 #### Scenario: STO-006.a Connecting Google Drive
 - **GIVEN** a fake Google sign-in service and Drive API
-- **WHEN** a user chooses Google Drive, the page shows a code with `https://www.google.com/device`, and the fake service approves the code
-- **THEN** the page SHALL say Google Drive is connected with the account's address, the folder `autodo-<vault id>` SHALL exist, and a `sync` run SHALL start
+- **WHEN** a user chooses Google Drive, the app shows a code with `https://www.google.com/device`, and the fake service approves the code
+- **THEN** the app SHALL say Google Drive is connected with the account's address, the folder `autodo-<vault id>` SHALL exist, and a `sync` run SHALL start
 
 #### Scenario: STO-006.b Connecting Proton Drive
 - **GIVEN** a fake Proton Drive CLI whose sign-in prints a URL and then succeeds
 - **WHEN** a user chooses Proton Drive
-- **THEN** the page SHALL show that URL to open in a browser on any device, SHALL say Proton Drive is connected once the CLI reports success, the folder `/autodo/<vault id>` SHALL exist, and a `sync` run SHALL start
+- **THEN** the app SHALL show that URL to open in a browser on any device, SHALL say Proton Drive is connected once the CLI reports success, the folder `/autodo/<vault id>` SHALL exist, and a `sync` run SHALL start
 
 #### Scenario: STO-006.c Another vault's folder is left alone
 - **GIVEN** a cloud store that already holds the folder of another vault
@@ -102,7 +86,7 @@ A user SHALL connect a driver from setup or the `Cloud storage` page by signing 
 
 #### Scenario: STO-006.d Sign-in fails or is cancelled
 - **WHEN** the provider refuses the sign-in, the code expires, or the user cancels
-- **THEN** the page SHALL say so in plain words and offer to try again, and nothing SHALL be stored in the vault or `/state`
+- **THEN** the app SHALL say so and offer to try again, and nothing SHALL be stored in the vault or `/state`
 
 ### Requirement: STO-007 What is kept in cloud storage
 The cloud folder SHALL hold the vault header, the encrypted objects, and per instance its encrypted `instance.json`, its encrypted lease state, and its database generations with their manifests, and any set-aside branch it keeps (SHR-008). Everything except the vault header SHALL be encrypted by the vault. The `inbox/` prefix SHALL be reserved and left untouched.
@@ -234,16 +218,23 @@ A cloud driver MAY have the optional ability `inbox`. Such a driver SHALL create
 - **THEN** it SHALL return both paths as they are named, with their sizes, and their exact bytes, and the CLI SHALL have been asked for that one move and no delete
 
 ### Requirement: STO-012 Sync staleness warning
-Home SHALL show a prominent warning when cloud storage is connected but no `sync` run succeeded in the last 48 hours, linking to the `Cloud storage` page. On a reader, the warning SHALL instead be about the newest generation in the cloud folder being older than 48 hours, naming its holder. The health indicator SHALL count it; other pages SHALL NOT repeat it.
+When cloud storage is connected but no `sync` run succeeded in the last 48 hours, Today SHALL show one problem
+card for it (BRF-015) with the time of the last successful sync, or saying there is none, whose fix opens
+Connections. On a reader, the card SHALL instead be about the newest generation in the cloud folder being older
+than 48 hours, naming its holder.
 
 #### Scenario: STO-012.a Sync too old or missing
-- **WHEN** cloud storage is connected and the last successful `sync` run is more than 48 hours old, or there has never been one
-- **THEN** Home SHALL show a warning with the time of the last successful sync, or saying there is none, linking to the `Cloud storage` page, the health indicator on every page SHALL count it, and other pages SHALL NOT show the warning
+- **WHEN** cloud storage is connected and the last successful `sync` run is more than 48 hours old, or there
+  has never been one
+- **THEN** Today SHALL show one problem card with the time of the last successful sync, or saying there is
+  none, whose fix opens Connections
 
 #### Scenario: STO-012.c The holder stopped publishing
-- **GIVEN** a reader whose own `sync` runs succeed, while the newest generation in the cloud folder is more than 48 hours old
-- **WHEN** a user opens Home on the reader
-- **THEN** Home SHALL warn that the newest data from `alex-laptop` is more than 48 hours old, naming the holder, and SHALL link to the `Cloud storage` page
+- **GIVEN** a reader whose own `sync` runs succeed, while the newest generation in the cloud folder is more
+  than 48 hours old
+- **WHEN** a user opens Today on the reader
+- **THEN** Today SHALL show one problem card saying that the newest data from `alex-laptop` is more than 48
+  hours old
 
 ### Requirement: STO-017 The papers ability
 A cloud driver MAY have the ability `papers`. Such a driver SHALL write, replace and remove plain files only under a folder `autodo papers` next to its vault folder, which it creates when the copy is turned on, and SHALL refuse any path outside it before contacting the provider. `google_drive` and `proton_drive` SHALL have the ability.
@@ -256,3 +247,19 @@ A cloud driver MAY have the ability `papers`. Such a driver SHALL write, replace
 - **GIVEN** a fake Google Drive, a copy turned on and a `sync` run done
 - **WHEN** every file outside `autodo papers` is read as bytes
 - **THEN** STO-007.b SHALL still hold for them, and the files under `autodo papers` SHALL be the documents' original bytes
+
+### Requirement: STO-018 Cloud storage is optional
+Setting up and First run SHALL offer the cloud storage drivers. While none is connected, Connections (CFG-011)
+SHALL say `Needs you` and that the data exists only on this computer.
+
+#### Scenario: STO-018.a Warning while none is connected
+- **GIVEN** a claimed instance with no cloud storage connected
+- **WHEN** a user opens Connections
+- **THEN** papers and backups SHALL say `Needs you` and that the data is kept on this computer only
+
+#### Scenario: STO-018.b Disconnecting keeps the cloud copy
+- **GIVEN** an instance syncing to `google_drive`
+- **WHEN** the cloud storage is disconnected
+- **THEN** the driver's credentials SHALL be removed from the vault, no further sync SHALL run, nothing in the
+  cloud folder SHALL be deleted, Connections SHALL say the data is kept on this computer only, and the audit log
+  SHALL record the disconnection

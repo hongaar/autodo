@@ -56,12 +56,12 @@ Importing a statement file SHALL store the file as a raw object (ING-009) and re
 - **THEN** the account SHALL have 2 such transactions after both imports
 
 ### Requirement: LED-011 Every transaction traces back to its file
-Each transaction SHALL keep its statement, the position of its entry in the file, its import batch, the adapter and its version, and the raw object of the file (P4). A transaction's page SHALL show these, and SHALL offer the original file for download.
+Each transaction SHALL keep its statement, the position of its entry in the file, its import batch, the adapter and its version, and the raw object of the file (P4). A transaction's trace SHALL return these, and the original file.
 
 #### Scenario: LED-011.a From a transaction to its file
 - **GIVEN** a transaction imported from the third entry of `statement-2027-01.xml` by `alex`
-- **WHEN** a user opens the transaction
-- **THEN** the page SHALL show the file name, the statement id, entry position 3, the import time, `alex`, the adapter name and version, and downloading the file SHALL return exactly the uploaded bytes
+- **WHEN** the transaction's trace is read
+- **THEN** it SHALL hold the file name, the statement id, entry position 3, the import time, `alex`, the adapter name and version, and the file SHALL read back as exactly the uploaded bytes
 
 ### Requirement: LED-012 Statement balances must add up
 For each statement the opening booked balance plus the sum of its booked entries SHALL equal the closing booked balance, in minor units. A file with a statement that does not add up SHALL be refused as a whole, naming the statement and the difference, and nothing from it SHALL be added to the ledger. The closing balance of the latest statement SHALL be the account's balance, with its date.
@@ -76,23 +76,6 @@ For each statement the opening booked balance plus the sum of its booked entries
 - **WHEN** it is imported
 - **THEN** the import SHALL be refused with a message naming the statement and a difference of `0.05` `EUR`, and no account, transaction or import batch SHALL be added
 
-### Requirement: LED-013 The ledger pages
-The ledger pages SHALL offer an upload form for a statement file with a scope to choose, a list of accounts grouped by scope with each account's balance and its date, and per account a list of its transactions, newest first, with date, counterparty, description and amount. The transactions SHALL be filterable by a date range and by text in the counterparty or description. Each import SHALL be recorded in the audit log.
-
-#### Scenario: LED-013.a Uploading a statement file
-- **WHEN** `alex` uploads a statement file with 4 new entries and chooses `Example BV`
-- **THEN** the page SHALL show 4 new and 0 already known for that account, and the audit log SHALL record the import by `alex`
-
-#### Scenario: LED-013.b Accounts per scope
-- **GIVEN** the account `NL91ABNA0417164300` in `Example BV` and `NL02ABNA0123456789` in `Household`
-- **WHEN** a user opens the ledger
-- **THEN** each account SHALL be listed under its scope with its balance and the balance's date
-
-#### Scenario: LED-013.c An account's transactions
-- **GIVEN** an account with transactions from `Example Plumbing` in January and `Example Grocer` in February
-- **WHEN** a user filters its transactions on January, or on the text `plumb`
-- **THEN** only the transactions from `Example Plumbing` SHALL be listed
-
 ### Requirement: LED-014 The ledger.import_statement tool
 The `ledger` module SHALL declare the tool `ledger.import_statement` with effect class `internal` and default level `act_with_undo`, and every import SHALL run through it: an upload as an action of the user, a mail attachment (MTR-014) as an action of the assistant, shown on the mail and keeping the mail as its source. Its inverse SHALL remove the transactions the import added, and the account if the import created it; the raw file SHALL stay (P13).
 
@@ -103,19 +86,19 @@ The `ledger` module SHALL declare the tool `ledger.import_statement` with effect
 
 #### Scenario: LED-014.b A statement from mail traces back to the mail
 - **GIVEN** a statement imported from an attachment of the mail `Your statement` in `Household`
-- **WHEN** a user opens one of its transactions
-- **THEN** the page SHALL name the mail and link to it, and the action log SHALL hold the import as an action of the assistant
+- **WHEN** one of its transactions' trace is read
+- **THEN** its trace SHALL name the mail, and the action log SHALL hold the import as an action of the assistant
 
 ### Requirement: LED-015 Statement files in every supported format
-The ledger SHALL take statement files in each format a statement source reads (CAMT.053, SCM-001; MT940, SMT-001), by upload and from mail alike. It SHALL recognise a file's format by its content, not by its name or type, and read it with that format's source. The import batch and each transaction's trace SHALL name that source and its version (LED-010, LED-011). A file in no supported format SHALL be refused with a reason that names the supported formats, and nothing from it SHALL be added.
+The ledger SHALL take statement files in each format a statement source reads (CAMT.053, SCM-001; MT940, SMT-001), by the file inbox and by mail. It SHALL recognise a file's format by its content, not its name, and read it with that format's source. The import batch and each transaction's trace SHALL name that source and its version (LED-010, LED-011). A file in no supported format SHALL be refused with a reason that names the supported formats, and nothing from it SHALL be added.
 
 #### Scenario: LED-015.a An MT940 file is read by the MT940 source
-- **WHEN** `alex` uploads an MT940 statement named `statement.txt` with 2 entries for an unknown account and chooses `Example BV`
-- **THEN** the account SHALL be created in `Example BV` with 2 transactions, and a transaction's page SHALL name the adapter `mt940` and its version
+- **WHEN** `alex` adds an MT940 statement named `statement.txt` with 2 entries for an unknown account in `Example BV`
+- **THEN** the account SHALL be created in `Example BV` with 2 transactions, and a transaction's trace SHALL name the adapter `mt940` and its version
 
 #### Scenario: LED-015.b A file in no supported format
-- **WHEN** a user uploads a plain text file that is neither CAMT.053 nor MT940
-- **THEN** the upload SHALL be refused with a reason naming CAMT.053 and MT940, and the ledger SHALL be unchanged
+- **WHEN** a user imports a plain text file that is neither CAMT.053 nor MT940
+- **THEN** the import SHALL be refused with a reason naming CAMT.053 and MT940, and the ledger SHALL be unchanged
 
 ### Requirement: LED-016 Money in sentences
 For the areas in view the Money API SHALL return, in minor units and each with the items behind it: what is left to pay on open or partly paid invoices that are not `sales` (REC-006); what is owed on such `sales` invoices; the VAT of the current period so far (VAT-008) and the day it is due; and the net worth (NW-004, NW-009) with its change over 30 days. The owed and VAT figures SHALL come only when a VAT-filing scope (VAT-019) is in view.
@@ -170,7 +153,7 @@ The Money API SHALL have no endpoint that changes anything, and no call made fro
 - **THEN** every endpoint in it SHALL be a `GET`, and the screen SHALL show the sentence that autodo can only look
 
 ### Requirement: LED-022 The Money screen
-The new frontend SHALL have a Money place: the figures as sentences, each with one highlighted figure and `How so?` that unfolds what is behind it; the accounts, where pressing one narrows the payments; and `In and out`. An opened payment SHALL show its amount, state, what the bank says and where it was put. There SHALL be no chart.
+The app SHALL have a Money place: the figures as sentences, each with one highlighted figure and `How so?` that unfolds what is behind it; the accounts, where pressing one narrows the payments; and `In and out`. An opened payment SHALL show its amount, state, what the bank says and where it was put. There SHALL be no chart.
 
 #### Scenario: LED-022.a How so, and one account
 - **GIVEN** the synthetic world
