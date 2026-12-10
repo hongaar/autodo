@@ -56,14 +56,6 @@ The net worth page SHALL show, for each currency that occurs on it, the total of
 - **WHEN** any set of balances and valuations in any supported currencies is totalled (property-based)
 - **THEN** each currency's net worth SHALL equal the sum of its signed amounts in minor units exactly, assets minus liabilities SHALL equal the net worth, and no float SHALL be involved
 
-### Requirement: NW-005 Scopes on the overview
-The net worth page SHALL show one chosen scope together with its descendant scopes, or all scopes, and SHALL name the scopes it includes (P11). Each line SHALL name its scope.
-
-#### Scenario: NW-005.a A scope with its descendants
-- **GIVEN** the scope `Household` with the child scope `Kids`, the scope `Example BV`, and a holding in each
-- **WHEN** a user opens the net worth page for `Household`
-- **THEN** it SHALL list the holdings of `Household` and `Kids` and not that of `Example BV`, and SHALL say that it includes `Household` and `Kids`
-
 ### Requirement: NW-006 Pensions
 A pension holding's valuation SHALL record the expected gross yearly payout and the date the payout starts, and MAY record the accrued capital value, all in the holding's currency (P10). The net worth page SHALL show pensions in their own section: per pension its expected yearly payout, its start date and its accrued capital value if recorded, and per currency the total expected yearly payout. Pensions SHALL NOT count in the asset, liability or net worth totals.
 
@@ -110,3 +102,11 @@ While the exchange rates connection is on (FX-001), the net worth page SHALL als
 - **GIVEN** the holdings of NW-009.a, but the latest stored `GBP` rate is dated `2027-03-20`
 - **WHEN** a user opens the net worth page for `Household` as of `2027-04-01`
 - **THEN** it SHALL show the per-currency totals, no converted total, and a reason naming `GBP` as having no rate within 7 days of `2027-04-01`
+
+### Requirement: NW-010 Areas on the overview
+The net worth page SHALL show one chosen area, or all areas, and SHALL name the areas it includes (P11). Each line SHALL name its area.
+
+#### Scenario: NW-010.a One area or all
+- **GIVEN** the areas `Household`, `Kids` and `Example BV`, and a holding in each
+- **WHEN** a user opens the net worth page for `Household`, and then for all areas
+- **THEN** the first SHALL list only the holding of `Household` and say it includes `Household`, and the second SHALL list all three, each naming its area, and say it includes all three

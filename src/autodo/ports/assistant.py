@@ -205,7 +205,7 @@ class Graduation:
 
 
 class AssistantSession(Protocol):
-    # autonomy (AUT-003, AUT-006, AUT-007)
+    # autonomy (AUT-013, AUT-006, AUT-007)
     def set_autonomy(
         self, scope_id: int, tool: str, level: str | None, by: Attribution
     ) -> None: ...

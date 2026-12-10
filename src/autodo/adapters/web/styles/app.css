@@ -317,7 +317,7 @@
   .toast-x { @apply toast toast-end toast-bottom z-50; }
   .toast-x .alert { @apply shadow-lg; }
 
-  /* Empty states (UIX-008) */
+  /* Empty states (UIX-030) */
   .empty { @apply flex flex-col items-center gap-3 px-5 py-10 text-center; }
   .empty-mark { @apply flex size-11 items-center justify-center rounded-xl bg-secondary text-secondary-content; }
   .empty .section-title { @apply text-[1.15rem]; }

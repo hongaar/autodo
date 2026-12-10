@@ -15,7 +15,7 @@ sorts` page.
 A workload that sorts or extracts items MAY declare that it can be tuned. The declaration SHALL name:
 - the output field it tunes: one value (a sort) or a list (an extraction, TUN-015)
 - for a sort, a name per value, and the values with a slider, each with a default stop and a fallback
-- its choice settings (TUN-014), the input fields an example carries, and its sender field, if any
+- its choice settings (TUN-018), the input fields an example carries, and its sender field, if any
 
 Only these workloads SHALL be shown on the Tuning page or carry examples.
 
@@ -23,16 +23,6 @@ Only these workloads SHALL be shown on the Tuning page or carry examples.
 - **GIVEN** the test workload `example.sort`, which declares tuning for the field `kind` with sliders on `urgent` and `junk`, and the workload `scope.assign`, which declares none
 - **WHEN** a user opens the Tuning page of `Household`
 - **THEN** the page SHALL have a section for `example.sort`, with one slider for `urgent` and one for `junk` at their default stops, and SHALL NOT have a section for `scope.assign`
-
-### Requirement: TUN-002 Tuning per area, inherited
-Each area SHALL use its own tuning setting for a workload's slider, else the nearest ancestor's, else the
-workload's default. The page SHALL show where each setting comes from: `default`, `set here` or the ancestor's
-name. A user SHALL be able to set or clear a setting. Changes SHALL be audited.
-
-#### Scenario: TUN-002.a A child area inherits, overrides and clears
-- **GIVEN** `Household` with `urgent` of `example.sort` set to `Strict`, and its child `Garden` with no setting
-- **WHEN** a user opens the Tuning page of `Garden`, sets `urgent` to `Eager`, and then clears it
-- **THEN** `Garden` SHALL first show `Strict` inherited from `Household`, then `Eager` set here, then `Strict` from `Household` again, and the audit log SHALL record both changes
 
 ### Requirement: TUN-003 Strictness stops and bars
 A tunable value SHALL have three stops, each setting a bar on the answer's confidence for that value: `Eager`
@@ -68,8 +58,8 @@ later one SHALL replace it. Episodes, feedback and personal eval cases SHALL be 
 - **THEN** `Household` SHALL have one example for that item, with `normal`
 
 ### Requirement: TUN-005 Examples in requests
-A tunable workload's request SHALL carry up to 8 examples from the item's area and its ancestors, from the
-last 180 days. They SHALL be chosen in this order:
+A tunable workload's request SHALL carry up to 8 examples from the item's area, from the last
+180 days. They SHALL be chosen in this order:
 1. the same sender
 2. the same sender domain
 3. the newest
@@ -89,7 +79,7 @@ Examples SHALL be sent as part of the request, so the workload's policy, redacti
 - **THEN** the IBAN SHALL be redacted in the request that leaves the machine, and the egress log SHALL record the call's example fields
 
 ### Requirement: TUN-006 Examples are visible and can be forgotten
-The Tuning page and the memory page (MEM-006) SHALL list an area's examples per workload, newest first, each
+The Tuning page and the memory page (MEM-013) SHALL list an area's examples per workload, newest first, each
 with its sender, subject or other declared fields, value, author, date and a link to its item. A user SHALL be
 able to forget an example. A forgotten example SHALL no longer be listed, and SHALL NOT be sent in any later
 request. Forgetting SHALL be audited, and SHALL NOT change the item, its episodes or its personal eval case.
@@ -173,17 +163,6 @@ episode or example. Its calls SHALL be measured (MSC-001) and logged (LLM-009) a
 - **WHEN** the items, the action log, the episodes, the examples and the scoreboard are read
 - **THEN** none of them SHALL have changed, and the egress and call logs SHALL hold the 20 calls marked `preview`
 
-### Requirement: TUN-014 Choice settings
-A tunable workload MAY declare choice settings: each with a plain name, two or more named options and a
-default. An option MAY add one fixed guidance sentence to that workload's requests only. A choice SHALL be
-set, inherited, shown with its origin and audited as a slider is (TUN-002), and previewed and saved as the
-sliders are (TUN-008, TUN-009).
-
-#### Scenario: TUN-014.a A choice is inherited and reaches its workload
-- **GIVEN** the test workload `example.extract` with the choice `Entries` of `Few`, the default, and `Many`, whose option `Many` adds the sentence `List every entry you find.`, and `Household` with `Entries` set to `Many`, and its child `Garden` with no setting
-- **WHEN** a user opens the Tuning page of `Garden`, and an item in `Garden` is handled by `example.extract`, and another by `example.sort`
-- **THEN** the page SHALL show `Entries` at `Many`, inherited from `Household`, the `example.extract` request SHALL carry `List every entry you find.`, and the `example.sort` request SHALL NOT
-
 ### Requirement: TUN-015 Tuning an extraction
 For an extraction, an example's value SHALL be what a user let stand: the item's entries after their
 correction, in order, or `None`. The labelling list (TUN-007) SHALL offer `Right` and `None needed` for each
@@ -203,3 +182,24 @@ now get none.
 - **GIVEN** 5 items in `Household` handled by `example.extract`, each with one entry, of which a user dismissed 3 and completed 1, and a fake model that, with `Entries` at `Few`, returns one entry only for the item whose entry was completed
 - **WHEN** a user sets `Entries` to `Few` on the page, without saving, and runs a preview over the 5 items
 - **THEN** the preview SHALL show `Entries 5 → 1`, `3 of 3 dismissed would no longer be made` and `0 of 1 done would no longer be made`, and list the 4 items that would get none
+
+### Requirement: TUN-017 Tuning per area
+Each area SHALL use its own tuning setting for a workload's slider, else the workload's default. The page SHALL
+show where each setting comes from: `default` or `set here`. A user SHALL be able to set or clear a setting.
+Changes SHALL be audited.
+
+#### Scenario: TUN-017.a An area sets and clears its own tuning
+- **GIVEN** the areas `Household` and `Garden`, and `urgent` of `example.sort` with no setting
+- **WHEN** a user sets `urgent` to `Strict` on the Tuning page of `Household`, opens that of `Garden`, and then clears the setting of `Household`
+- **THEN** `Household` SHALL show `Strict` set here, `Garden` SHALL show the default, `Household` SHALL then show the default again, and the audit log SHALL record both changes
+
+### Requirement: TUN-018 Choice settings
+A tunable workload MAY declare choice settings: each with a plain name, two or more named options and a
+default. An option MAY add one fixed guidance sentence to that workload's requests only. A choice SHALL be
+set, shown with its origin and audited as a slider is (TUN-017), and previewed and saved as the sliders are
+(TUN-008, TUN-009).
+
+#### Scenario: TUN-018.a A choice reaches its workload
+- **GIVEN** the test workload `example.extract` with the choice `Entries` of `Few`, the default, and `Many`, whose option `Many` adds the sentence `List every entry you find.`, and `Household` with `Entries` set to `Many`
+- **WHEN** a user opens the Tuning page of `Household`, and an item in `Household` is handled by `example.extract`, and another by `example.sort`
+- **THEN** the page SHALL show `Entries` at `Many`, set here, the `example.extract` request SHALL carry `List every entry you find.`, and the `example.sort` request SHALL NOT

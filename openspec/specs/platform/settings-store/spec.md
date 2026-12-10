@@ -1,10 +1,12 @@
+# platform/settings-store Specification
+
 ## Purpose
 
 One store for every setting of an instance and of each of its users: each setting is defined once, with its
 key, type, default, plain name and help, and is read, validated, changed, reset and audited the same way, as
 values in the UI or as one text document.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: SET-001 Every setting is defined once
 Every setting SHALL have one definition with a unique key of lowercase dotted words, a type (text, whole number with range and unit, decimal amount, choice, switch, or list of text), a default, a scope (this instance or each user), a group, a plain name, one line of help, and whether a change takes effect after a restart.

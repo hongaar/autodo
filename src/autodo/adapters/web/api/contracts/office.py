@@ -97,7 +97,7 @@ class Did(Model):
 
 # ── What I may do (CFG-009, AUT-012) ─────────────────────────────────────────────
 class Override(Model):
-    """An area with its own level for a kind (AUT-003, design D2)."""
+    """An area with its own level for a kind (AUT-013, design D2)."""
 
     area: int
     level: Literal["off", "ask", "do"]

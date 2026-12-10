@@ -1,6 +1,6 @@
 """How it sorts, on the web pages (assistant/tuning, mail/triage, assistant/memory).
 
-TUN-001.a, TUN-002.a, TUN-006.a (page), TUN-008.b, TUN-010.a, TUN-011.a, TUN-014.a, MTR-015.a.
+TUN-001.a, TUN-017.a, TUN-006.a (page), TUN-008.b, TUN-010.a, TUN-011.a, TUN-018.a, MTR-015.a.
 """
 
 from __future__ import annotations

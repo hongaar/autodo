@@ -32,7 +32,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `platform/web-ui` | UIX | living | 4b |
 | `platform/web-api` | API | living | #195 (change `redesign-base`) |
 | `platform/language` | LNG | living | #32 (change `dutch-language`) |
-| `platform/settings-store` | SET | planned | #203 (change `settings-store`) |
+| `platform/settings-store` | SET | living | #203 (change `settings-store`) |
 | `platform/backup-restore` | BAK | retired | 1, 6; retired in 7c (change `storage-drivers-sync`, replaced by STO-005 to STO-015) |
 | `llm/gateway` | LLM | living | 2, 4 (escalation pause) |
 | `llm/redaction` | RED | living | 2, 3 (scope overrides) |

@@ -1,4 +1,4 @@
-"""Scopes, a scope, its interview and context preview, and the memory page (SCP, MEM, RED-006)."""
+"""Scopes, a scope, its interview and context preview, and the memory page (SCP, MEM, RED-008)."""
 
 from typing import Annotated
 

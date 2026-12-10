@@ -10,19 +10,6 @@ and entries it came from (P4).
 
 ## Requirements
 
-### Requirement: VAT-001 Scopes that file a VAT return
-The `vat` module SHALL be declared. A scope that enables `vat` in its own module list (SCP-004) SHALL file VAT returns, covering itself and every descendant that inherits that list. A descendant with its own list enabling `vat` SHALL file its own return and SHALL NOT be covered by its ancestor's. The VAT pages SHALL list the filing scopes, and each return SHALL name the scopes it covers. No behaviour SHALL depend on a scope's name (P11).
-
-#### Scenario: VAT-001.a A scope that enables vat files returns for its subtree
-- **GIVEN** `Example BV` with its own module list enabling `vat`, its child `Projects` that sets nothing, and `Household` without `vat`
-- **WHEN** a user opens the VAT pages
-- **THEN** `Example BV` SHALL be listed, its return SHALL name `Example BV` and `Projects` as covered, and `Household` SHALL have no return
-
-#### Scenario: VAT-001.b A descendant with its own list files its own return
-- **GIVEN** `Example BV` enabling `vat`, and its child `Example Holding` with its own list that also enables `vat`
-- **WHEN** a user opens the return of `Example BV`
-- **THEN** it SHALL NOT cover `Example Holding`, and `Example Holding` SHALL be listed as a filing scope of its own
-
 ### Requirement: VAT-002 The filing period
 Each filing scope SHALL have a period length of `month`, `quarter` or `year`, `quarter` by default, set on its VAT page. Periods SHALL be calendar months, quarters or years. A change SHALL be recorded in the audit log.
 
@@ -195,3 +182,11 @@ On a return, a user SHALL be able to enter the reduction under the small busines
 - **GIVEN** a return with 5c `207`
 - **WHEN** `alex` enters a reduction of `150.00`, and later one of `500.00`
 - **THEN** 5d SHALL first be `150` with 5g `57`, and then `207` with 5g `0` and an explanation that the entry was capped at 5c
+
+### Requirement: VAT-019 Areas that file a VAT return
+The `vat` module SHALL be declared. An area that enables `vat` (SCP-014) SHALL file VAT returns covering only itself. The VAT pages SHALL list the filing areas, and each return SHALL name its area. No behaviour SHALL depend on an area's name (P11).
+
+#### Scenario: VAT-019.a An area that enables vat files its own returns
+- **GIVEN** `Example BV` and `Example Holding`, each enabling `vat`, and `Household` without `vat`
+- **WHEN** a user opens the VAT pages
+- **THEN** `Example BV` and `Example Holding` SHALL each be listed with returns that name only themselves, and `Household` SHALL have no return

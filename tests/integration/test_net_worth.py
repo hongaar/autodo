@@ -1,6 +1,6 @@
 """Holdings, valuations, pensions and the net worth overview (finance/net-worth).
 
-NW-001.a, NW-002.a/b/c, NW-003.a/b, NW-004.a, NW-005.a, NW-006.a, NW-007.a/b, NW-008.b. Every value
+NW-001.a, NW-002.a/b/c, NW-003.a/b, NW-004.a, NW-010.a, NW-006.a, NW-007.a/b, NW-008.b. Every value
 is synthetic.
 """
 

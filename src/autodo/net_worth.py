@@ -135,7 +135,7 @@ class Overview:
     day: date
     scope_id: int | None
     included: tuple[str, ...]
-    """The names of the scopes the page includes (NW-005)."""
+    """The names of the scopes the page includes (NW-010)."""
     accounts: tuple[Line, ...]
     assets: tuple[Line, ...]
     liabilities: tuple[Line, ...]

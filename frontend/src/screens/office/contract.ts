@@ -251,7 +251,7 @@ export interface OfferAnswer {
   accept: boolean;
 }
 
-/** An area with its own level for a kind (AUT-003, design D2). */
+/** An area with its own level for a kind (AUT-013, design D2). */
 export interface Override {
   area: number;
   level: "off" | "ask" | "do";

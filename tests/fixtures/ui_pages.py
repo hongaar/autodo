@@ -127,7 +127,7 @@ def _net_worth(instance: Instance, household: int) -> int:
 
 def _vat(instance: Instance, example_bv: int, mail: int) -> None:
     """``Example BV`` files VAT returns, with a sale and a purchase in the quarter of the clock
-    (VAT-001, VAT-008)."""
+    (VAT-019, VAT-008)."""
     instance.scopes.set_modules("alex", example_bv, ["vat"])
     store = ObjectStore(instance.backend, instance.keys)
     for n, (counterparty, amount, direction, net, vat) in enumerate(

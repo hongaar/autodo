@@ -1,4 +1,12 @@
-## ADDED Requirements
+# platform/web-api Specification
+
+## Purpose
+
+The JSON API the new frontend talks to (ADR 0018): where the app and its API are served and how they are
+switched on, the conventions every endpoint follows (session, CSRF, errors), a typed contract per screen, the
+area parameter, and the shell's endpoint.
+
+## Requirements
 
 ### Requirement: API-001 The new app has its own address and is off by default
 The new frontend SHALL be served by the instance under `/next/` and its JSON API under `/api/`, from the same

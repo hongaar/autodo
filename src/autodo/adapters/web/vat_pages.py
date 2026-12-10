@@ -1,5 +1,5 @@
 """The VAT return pages: filing areas, a return per period with an explanation per box, what needs
-attention, the period and the entries for 1d and 5d, and a CSV download (VAT-001, VAT-002,
+attention, the period and the entries for 1d and 5d, and a CSV download (VAT-019, VAT-002,
 VAT-010 to VAT-014, VAT-017, VAT-018). The return is prepared, never filed (P3)."""
 
 from typing import Annotated

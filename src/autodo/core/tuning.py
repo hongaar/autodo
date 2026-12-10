@@ -3,7 +3,7 @@
 A workload opts in by declaring a :class:`Tunable`: a sort, which picks one value of a field, or
 an extraction, which returns a list (TUN-001, TUN-015). This module holds what does not need a
 store: the stops and their bars (TUN-003), the fixed sentence of each stop and choice option
-(TUN-012, TUN-014), settling an answer against its bar, and choosing the examples a request
+(TUN-012, TUN-018), settling an answer against its bar, and choosing the examples a request
 carries (TUN-005). No workload name is special-cased here.
 """
 
@@ -78,7 +78,7 @@ class Option:
 
 @dataclass(frozen=True, slots=True)
 class Choice:
-    """A setting with a fixed list of options (TUN-014)."""
+    """A setting with a fixed list of options (TUN-018)."""
 
     key: str
     name: str
@@ -136,7 +136,7 @@ def sentences(
     options: Mapping[str, str] | None = None,
 ) -> list[str]:
     """The fixed sentence of each slider's stop and each chosen option that has one, in the
-    instance language (TUN-012, TUN-014)."""
+    instance language (TUN-012, TUN-018)."""
     index = 1 if language == "nl" else 0
     found: list[str] = []
     for s in tunable.sliders:
