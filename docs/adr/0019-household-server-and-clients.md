@@ -26,7 +26,7 @@ Option 2.
   Proton's unmodified source and signed like the app image. autodo reaches it by container name and pins its
   certificate. Bridge stays outside the autodo image (P14).
 - **Network.** Clients reach the instance over the LAN or a private network that the household controls
-  (recommended: Tailscale with `tailscale serve` for a publicly trusted certificate). Never over the public
+  (Tailscale, with `tailscale serve` for a publicly trusted certificate). Never over the public
   internet. This needs a `constitution:` change of P1.
 - **Devices.** A phone pairs by QR code and gets a vault key slot wrapped by a secret held in its hardware
   keystore, so it unlocks the vault and signs in the way a password does. A restarted instance stays locked until
@@ -36,7 +36,7 @@ Option 2.
   unlock, notifications, sharing, downloads and camera scanning through a small versioned bridge.
 - **Notifications** never pass through a backend run by autodo: the app checks periodically first, and
   UnifiedPush or Web Push with the instance's own keys may follow.
-- **Images.** `linux/arm64` is added next to `linux/amd64` only when an ARM NAS needs it.
+- **Hardware.** The household's NAS is an x86_64 Synology (DS224+), so the image stays `linux/amd64`.
 
 ## Consequences
 - P1 changes wording from "LAN" to "LAN or a private network", and WEB-002, WEB-004 and the certificate host

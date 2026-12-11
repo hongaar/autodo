@@ -13,7 +13,7 @@ owner approves the plan.
         │                              │                                         │
         └──────── private network (Tailscale or the user's own VPN), HTTPS ──────┘
                                        │
- Synology NAS (DSM 7.2+, Container Manager, x86_64)
+ Synology DS224+ (DSM 7.2+, Container Manager, Intel Celeron J4125, x86_64)
  ┌─────────────────────────────── one Container Manager project ───────────────────────────────┐
  │ autodo container (unchanged image, :8443, /state volume)  ◄── IMAP ──  bridge container       │
  │                                                                       (Proton Bridge, headless,│
@@ -29,6 +29,14 @@ owner approves the plan.
 - A laptop may still run its own instance as a read-only replica through cloud storage (ADR 0007). That is what
   exists today, not new work.
 
+## Decided
+- **The NAS is a DS224+** (owner, 2026-12-11): Intel Celeron J4125, four cores, x86_64, 2 GB of memory that
+  takes one more module up to 6 GB. It runs today's `linux/amd64` image and Proton's own x86_64 Bridge build, so
+  no arm64 image is needed.
+- **Remote access is Tailscale**, with `tailscale serve` on the NAS (owner, 2026-12-11).
+- **P1 may change** from "LAN" to "LAN or a private network the household controls"; the public internet stays
+  excluded (owner, 2026-12-11).
+
 ## Findings
 
 ### 1. The image on a Synology NAS
@@ -38,12 +46,13 @@ owner approves the plan.
 - **CPU architecture.** Synology's "+" models (DS224+, DS423+, DS923+, DS1522+ and so on) are x86_64 and run
   today's `linux/amd64` image as it is. Container Manager also runs on some ARMv8 models of the 2023 and later
   value series, which would need a `linux/arm64` image. ADR 0013 builds `linux/amd64` only; arm64 is backlog.
-- **arm64 is feasible** if it is needed: `python:3.13-slim`, Debian's `ocrmypdf` and `tesseract` are
+- **arm64 would be feasible** for an ARM NAS (not needed for the DS224+): `python:3.13-slim`, Debian's `ocrmypdf` and `tesseract` are
   multi-arch, `sqlcipher3` 0.6.5 ships a `manylinux_2_28_aarch64` wheel for cp313, and the Proton Drive CLI
   publishes `linux-arm64` builds (0.9.0). The release pipeline would build both platforms and sign one
   multi-arch index. Proton Bridge is the catch (section 3): it has no official ARM Linux build.
 - **Resources.** Bridge alone may use up to 2 GB of RAM (Proton's own guidance), and local OCR is CPU-heavy. A
-  NAS with 2 GB is too small; 8 GB or more is comfortable. A local LLM on a NAS without a GPU is not realistic:
+  NAS with 2 GB is too small: the DS224+ needs its extra 4 GB module (6 GB in all) for autodo, Bridge and OCR
+  side by side. A local LLM on a NAS without a GPU is not realistic:
   models stay cloud providers, or a local runtime on another machine on the LAN.
 - **What needs checking** on a real DSM: the `/state` named volume keeps the image's owner (uid 10001) and mode
   `0700`; the `HEALTHCHECK` shows in Container Manager; the setup token is readable in the container log view.
@@ -188,8 +197,8 @@ documentation, not a live check.
 
 | Stage | What | Lane | Delivers |
 |---|---|---|---|
-| **0. Spikes** | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S3 `tailscale serve` on DSM in front of autodo: client address, certificate, `Origin`. S4 (only if the NAS is ARM) an arm64 build. S5 Android WebView with a `ts.net` certificate and with the instance CA | spikes | Findings in this file and `docs/integrations.md` |
-| **1. autodo on the NAS, on the LAN** | A runbook `docs/runbooks/nas.md`; a Container Manager project file with autodo and Bridge; the signed `autodo-bridge` image; the Bridge preset finds the Bridge container; `linux/arm64` only if needed | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs) | The household uses autodo from the LAN |
+| **0. Spikes** | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S3 `tailscale serve` on DSM in front of autodo: client address, certificate, `Origin`. S4 Android WebView with a `ts.net` certificate and with the instance CA | spikes | Findings in this file and `docs/integrations.md` |
+| **1. autodo on the NAS, on the LAN** | A runbook `docs/runbooks/nas.md`; a Container Manager project file with autodo and Bridge; the signed `autodo-bridge` image; the Bridge preset finds the Bridge container | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs) | The household uses autodo from the LAN |
 | **2. From anywhere** | `constitution: private networks` (P1); private networks as an opt-in next to LAN (WEB-002); certificate host names and `Origin` for the tailnet name; the `tailscale serve` recipe in the runbook | full spec | The phone's browser and any desktop browser use autodo from anywhere |
 | **3. Devices** | Device key slots, pairing by QR code, unlock by device, Back office → Devices, an unlock prompt after a restart | full spec (vault, secrets); new capability `platform/devices` | Ready for a native client; a restarted NAS is unlocked from the phone |
 | **4. Desktop app** | Web app manifest, service worker, install prompt | quick spec | autodo installed on desktops as its own window |
@@ -200,12 +209,9 @@ Order: 0 → 1 → 2 → 3 → (4 and 5 in parallel) → 6. Stage 1 alone is alr
 browser a working client long before the app is on Play.
 
 ## Open questions for the owner
-- **Q1.** Which Synology model is it (x86_64 "+" model, or ARM)? An ARM NAS means an arm64 image and an
-  unofficial Bridge build.
-- **Q2.** Remote access through Tailscale (recommended), or the household's own VPN? Is Tailscale's coordination
-  server acceptable, or should it be Headscale?
-- **Q3.** May P1 change from "LAN" to "LAN or a private network the household controls", with the public
-  internet still excluded?
+Q1 to Q3 are answered under "Decided".
+- **Q2b.** Tailscale's own coordination server, or a self-hosted Headscale? (Recommended: Tailscale's; it sees
+  device names, not traffic.)
 - **Q4.** Bridge image: autodo builds and signs its own from Proton's source (recommended), or the runbook points
   at a community image?
 - **Q5.** "A locally installed instance connected to the NAS": is that a desktop window onto the NAS (the
