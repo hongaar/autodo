@@ -10,23 +10,25 @@
   overflow: hidden;
 }
 
-.card[data-edge]::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 6px;
+/* The area's edge: a 6px band painted under the card's rounded border, so it follows the corners like the
+   prototype's `border-left: 6px` and leaves no sliver of sheet outside it. */
+.card[data-edge] {
+  background: linear-gradient(to right, var(--edge-of-card) 6px, var(--sheet) 6px) border-box;
 }
-.card[data-edge="mint"]::before {
-  background: var(--edge-mint);
+.card[data-edge="pink"] {
+  --edge-of-card: var(--edge-pink);
 }
-.card[data-edge="sky"]::before {
-  background: var(--edge-sky);
+.card[data-edge="mint"] {
+  --edge-of-card: var(--edge-mint);
 }
-.card[data-edge="butter"]::before {
-  background: var(--edge-butter);
+.card[data-edge="sky"] {
+  --edge-of-card: var(--edge-sky);
 }
-.card[data-edge="lilac"]::before {
-  background: var(--edge-lilac);
+.card[data-edge="butter"] {
+  --edge-of-card: var(--edge-butter);
+}
+.card[data-edge="lilac"] {
+  --edge-of-card: var(--edge-lilac);
 }
 
 .current {

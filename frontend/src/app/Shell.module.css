@@ -148,6 +148,17 @@
   color: var(--rail-text);
 }
 
+/* In the rail the area switch lines up with your name below it: the same 10px inside its hover wash
+   (prototype: padding 9px 10px). */
+.rail .switchButton {
+  padding: 0 10px;
+}
+
+.switchButton,
+.youName {
+  transition: background-color var(--quick) var(--ease);
+}
+
 .page {
   display: flex;
   flex-direction: column;

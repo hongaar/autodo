@@ -63,7 +63,7 @@ export function Know({ onChange }: { onChange: () => void }) {
   const items = list === "rules" ? (data?.rules ?? []) : facts;
   return (
     <>
-      <SectionHead title={t("office.section.know")} intro={t("know.intro")} />
+      <SectionHead title={t("office.section.know")} intro={t("know.intro")} load={answer} />
       <form
         className={styles.tell}
         onSubmit={(event) => {
