@@ -1,11 +1,11 @@
+/* The line a done thing leaves (prototype `notes`): its stamp, what happened, and Undo. */
 .line {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 2px dashed var(--ink);
-  border-radius: var(--radius-sheet);
-  animation: unfold var(--slow) var(--ease) both;
+  gap: 10px;
+  padding: 2px 4px;
+  font-size: 15px;
+  line-height: 1.35;
 }
 
 .text {
@@ -14,18 +14,21 @@
 
 .undo {
   min-height: var(--control);
+  padding: 0 2px;
   background: none;
   border: none;
   font-family: var(--display);
-  font-size: 16px;
+  font-size: 15px;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+  transition:
+    opacity var(--quick) var(--ease),
+    transform var(--press) var(--ease);
 }
 
-@keyframes unfold {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
+@media (hover: hover) {
+  .undo:hover {
+    opacity: 0.75;
   }
 }

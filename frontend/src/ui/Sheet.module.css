@@ -32,3 +32,19 @@
 .current {
   border-color: var(--ink);
 }
+
+/* A row that opens something (one link or button across the whole card) shows a soft ink ring on hover; the
+   ring turns full ink once it is open (`.current`). */
+.card {
+  transition: border-color var(--quick) var(--ease);
+}
+
+@media (hover: hover) {
+  .card:not(.current):has(> a:only-of-type, > button:only-of-type):hover {
+    border-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  }
+
+  .card > a:only-of-type:hover {
+    opacity: 1;
+  }
+}

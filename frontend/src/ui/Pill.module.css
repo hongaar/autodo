@@ -18,11 +18,19 @@
   cursor: pointer;
   transition:
     background-color var(--quick) var(--ease),
-    transform var(--quick) var(--ease);
+    color var(--quick) var(--ease),
+    transform var(--press) var(--ease);
 }
 
 .pill:active {
-  transform: translateY(2px);
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .pill:not(.chosen):hover,
+  .tab:not(.chosen):hover {
+    background: var(--sheet);
+  }
 }
 
 .chosen {

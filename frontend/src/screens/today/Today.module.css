@@ -25,10 +25,28 @@
   }
 
   .side {
-    flex: 1 1 280px;
+    flex: 1 1 320px;
     min-width: 0;
-    max-width: 400px;
-    padding-top: 20px;
+    max-width: 440px;
+    gap: 24px;
+    padding-top: 14px;
+  }
+
+  .side .prose {
+    font-size: 18px;
+    line-height: 1.42;
+  }
+
+  .sub {
+    font-size: 19px;
+  }
+
+  .cardTitle {
+    font-size: 19px;
+  }
+
+  .why {
+    font-size: 16px;
   }
 }
 
@@ -36,48 +54,126 @@
   margin: 0 0 4px;
   font-family: var(--mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .sub {
   margin: 0 0 16px;
-  font-size: 18px;
-  line-height: 1.35;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* The sentence under a new headline drops in as the highlighter sweeps (prototype .a-in). */
+.drop {
+  animation: drop-in 0.4s ease-out both;
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
 }
 
 .cards {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin-bottom: 8px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .cards > button {
   align-self: flex-start;
 }
 
+/* Cards sit without a gap: each keeps its 8px below inside its fold, so a folded card leaves nothing. */
+.deck {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Fold open and shut at the real height (prototype .fold, `fold` and `unfold`). */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.deck .fold > div {
+  padding-bottom: 8px;
+}
+
+.shut {
+  animation: fold var(--slow) 0.5s var(--fold) both;
+}
+
+.shutNow {
+  animation: fold 0.4s var(--fold) both;
+}
+
+.open {
+  animation: unfold var(--slow) var(--fold) both;
+}
+
+.openLate {
+  animation: unfold var(--slow) 0.5s var(--fold) both;
+}
+
+@keyframes fold {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes unfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+/* The card as the prototype draws it: 12px 14px inside, 20px from a coloured edge (the 2px ring included). */
 .card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 10px 12px;
 }
 
 .card[data-edge] {
-  padding-left: 20px;
+  padding-left: 18px;
 }
 
 .cardTitle {
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 1.25;
 }
 
 .why {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.3;
 }
 
@@ -141,7 +237,7 @@
 }
 
 .leaving {
-  opacity: 0.6;
+  pointer-events: none;
 }
 
 .empty {
@@ -172,12 +268,35 @@
   line-height: 1.4;
 }
 
+/* "Open the portal": an ink button that leaves the app (prototype GO). */
 .go {
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   min-height: var(--control);
   margin: 4px 0 8px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: 15px;
   font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--quick) var(--ease),
+    transform var(--press) var(--ease);
+}
+
+.go:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .go:hover {
+    opacity: 1;
+    background: var(--ink-deep);
+  }
 }
 
 .copyRow {
@@ -237,4 +356,9 @@
   gap: 16px;
   align-items: center;
   margin-top: 16px;
+}
+
+/* The outlook and put away start level with the headline: their labels have no space above (gen.py prose). */
+.side :global(section) > :first-child {
+  margin-top: 0;
 }

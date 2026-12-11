@@ -15,6 +15,7 @@
   --ink-deep: #0e1670;
   --highlighter: #fff04d;
   --highlighter-ink: #1f2dba;
+  --highlighter-hover: #ffe81a;
   --stamp: #c2271d;
   --paper: var(--pink);
   --sheet: #fff6f7;
@@ -27,7 +28,7 @@
   --edge-butter: #e0a800;
   --edge-lilac: #8f6bff;
   --rail: var(--ink);
-  --rail-text: #ffffff;
+  --rail-text: var(--paper);
   color-scheme: light;
 }
 
@@ -86,13 +87,32 @@
   --radius-bar: 26px;
   --control: 44px;
   --gutter: 20px;
+  --press: 0.12s;
   --quick: 0.25s;
   --slow: 0.45s;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Things that fold shut or open at their real height (guidelines §4 Motion). */
+  --fold: cubic-bezier(0.4, 0, 0.2, 1);
+  /* A stamp that thumps down, overshooting a little. */
+  --thump: cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* "Things move when they change: off" keeps the page still, as reduced motion does (UIX-029, UIX-030). */
+[data-motion="off"] {
+  --press: 0s;
+  --quick: 0s;
+  --slow: 0s;
+}
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --press: 0s;
     --quick: 0s;
     --slow: 0s;
   }

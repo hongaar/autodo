@@ -1,11 +1,13 @@
-import { Fragment, useCallback, useContext, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
+import { TopNote } from "../../app/Shell";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
+import { after, FRESH_MS, LEAVE_MS, UNDO_MS } from "../../ui/motion";
 import type { StampWord } from "../../ui/Stamp";
 import { Headline, Label } from "../../ui/Type";
 import { api } from "./api";
@@ -22,6 +24,16 @@ interface Line {
   stamp: StampWord;
   text: string;
   undo: boolean;
+  /** Just added: it opens a little after the card's stamp lands (guidelines §4 Motion). */
+  fresh?: boolean;
+  /** Undone: it folds shut while its card opens back in its place. */
+  folding?: boolean;
+}
+
+/** The card that is leaving, with the stamp that lands on it before it folds shut. */
+interface Leaving {
+  id: string;
+  stamp: StampWord;
 }
 
 function lower(text: string): string {
@@ -103,6 +115,24 @@ function PutAwayText({ counts }: { counts: PutAway }) {
   );
 }
 
+/**
+ * Something that folds open or shut at its real height (guidelines §4 Motion), as the prototype's `.fold`:
+ * `shut` after the stamp has landed, `shutNow` at once, `open` at once and `openLate` once the stamp is down.
+ */
+function Fold({
+  state,
+  children,
+}: {
+  state?: "shut" | "shutNow" | "open" | "openLate";
+  children: ReactNode;
+}) {
+  return (
+    <div className={`${styles.fold} ${state ? styles[state] : ""}`} data-fold={state}>
+      <div>{children}</div>
+    </div>
+  );
+}
+
 /** Today (screens.md 1 and 2, BRF-006 to BRF-015): the report, the cards and what was put away. */
 export function Today() {
   const t = useT();
@@ -118,6 +148,8 @@ export function Today() {
   const [failing, setFailing] = useState<string>();
   const [error, setError] = useState<string>();
   const [sweep, setSweep] = useState(false);
+  const [leaving, setLeaving] = useState<Leaving>();
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     if (loaded.data) setData(loaded.data);
@@ -128,9 +160,17 @@ export function Today() {
 
   const close = useCallback(() => navigate("/"), [navigate]);
 
-  const take = (pressed: Pressed) => {
+  /** Show a new report; cards that come into view unfold where they land. */
+  const take = (pressed: Pressed, also: string[] = []) => {
+    const before = new Set((data?.cards ?? []).slice(0, more ? undefined : SHOWN).map((c) => c.id));
+    const now = pressed.today.cards.slice(0, more ? undefined : SHOWN).map((c) => c.id);
+    const opened = new Set([...now.filter((id) => !before.has(id)), ...also]);
     setSweep(data !== undefined && pressed.today.weather !== data.weather);
     setData(pressed.today);
+    if (opened.size > 0) {
+      setFresh(opened);
+      after(FRESH_MS, () => setFresh(new Set()));
+    }
   };
 
   const press = async (card: Card, call: () => Promise<Pressed>, line: Omit<Line, "card"> | null) => {
@@ -144,8 +184,18 @@ export function Today() {
       }
       setFailing(undefined);
       if (openId) close();
-      if (line) setLines((now) => [{ card, ...line }, ...now.filter((l) => l.card.id !== card.id)]);
-      take(pressed);
+      if (!line) {
+        take(pressed);
+        return;
+      }
+      // The stamp lands on the card, its line opens where the cards end, then the card folds shut (§4 Motion).
+      setLeaving({ id: card.id, stamp: line.stamp });
+      setLines((now) => [{ card, ...line, fresh: true }, ...now.filter((l) => l.card.id !== card.id)]);
+      after(LEAVE_MS, () => {
+        setLeaving(undefined);
+        setLines((now) => now.map((l) => (l.card.id === card.id ? { ...l, fresh: false } : l)));
+        take(pressed);
+      });
     } catch (found) {
       if (found instanceof ApiError && found.status === 409) {
         loaded.reload();
@@ -193,8 +243,9 @@ export function Today() {
   const undo = async (line: Line) => {
     setError(undefined);
     try {
-      take(await api.call("today.undo", { params: { card: line.card.id }, query }));
-      setLines((now) => now.filter((l) => l !== line));
+      take(await api.call("today.undo", { params: { card: line.card.id }, query }), [line.card.id]);
+      setLines((now) => now.map((l) => (l === line ? { ...l, folding: true } : l)));
+      after(UNDO_MS, () => setLines((now) => now.filter((l) => l.card.id !== line.card.id || !l.folding)));
     } catch {
       setError(t("error.failed"));
     }
@@ -213,29 +264,49 @@ export function Today() {
   return (
     <div className={styles.today} data-screen="today" data-weather={data.weather}>
       <div className={styles.lead}>
-        <p className={styles.date}>{t("today.date", { date })}</p>
+        <TopNote>
+          <p className={styles.date}>{t("today.date", { date })}</p>
+        </TopNote>
         <Headline sweep={sweep}>{t(`weather.${data.weather}`)}</Headline>
-        <p className={styles.sub}>{sub(data)}</p>
+        <p
+          key={sweep ? `${data.weather}:new` : data.weather}
+          className={`${styles.sub} ${sweep ? styles.drop : ""}`}
+        >
+          {sub(data)}
+        </p>
         <section aria-label={t("today.cards")} className={styles.cards}>
           {data.cards.length === 0 ? (
             <p className={styles.empty} data-nothing>
               {lines.length > 0 ? t("quirk.last_card") : t("quirk.nothing_needs_you")}
             </p>
           ) : (
-            shown.map((card) => (
-              <CardView
-                key={card.id}
-                card={card}
-                today={data.today}
-                current={card.id === openId}
-                leaving={undefined}
-                stillFails={failing === card.id}
-                presses={presses}
-              />
-            ))
+            <div className={styles.deck}>
+              {shown.map((card) => (
+                <Fold
+                  key={card.id}
+                  state={leaving?.id === card.id ? "shut" : fresh.has(card.id) ? "open" : undefined}
+                >
+                  <CardView
+                    card={card}
+                    today={data.today}
+                    current={card.id === openId}
+                    leaving={leaving?.id === card.id ? leaving.stamp : undefined}
+                    stillFails={failing === card.id}
+                    presses={presses}
+                  />
+                </Fold>
+              ))}
+            </div>
           )}
           {hidden > 0 && (
-            <Button kind="plain" onClick={() => setMore(true)}>
+            <Button
+              kind="plain"
+              onClick={() => {
+                setFresh(new Set(data.cards.slice(SHOWN).map((c) => c.id)));
+                setMore(true);
+                after(FRESH_MS, () => setFresh(new Set()));
+              }}
+            >
               {t("more", { count: hidden })}
             </Button>
           )}
@@ -245,12 +316,14 @@ export function Today() {
             </p>
           )}
           {lines.map((line) => (
-            <DoneLine
-              key={line.card.id}
-              stamp={line.stamp}
-              text={line.text}
-              onUndo={line.undo ? () => void undo(line) : undefined}
-            />
+            <Fold key={line.card.id} state={line.folding ? "shutNow" : line.fresh ? "openLate" : undefined}>
+              <DoneLine
+                stamp={line.stamp}
+                text={line.text}
+                late={line.fresh}
+                onUndo={line.undo && !line.folding ? () => void undo(line) : undefined}
+              />
+            </Fold>
           ))}
         </section>
       </div>

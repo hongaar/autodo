@@ -6918,7 +6918,7 @@
     },
     "UIX-026.c": {
       "tests": {
-        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "6d25ab7980220520"
+        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "f5aebeb0df5b6039"
       },
       "text": "7166aadf88705ab3"
     },
@@ -6957,6 +6957,18 @@
         "tests/e2e/test_app.py::test_reduced_motion": "328652d3f365637b"
       },
       "text": "6396087e0566806b"
+    },
+    "UIX-030.a": {
+      "tests": {
+        "frontend/src/screens/settings/settings.test.tsx::a pressed pill changes the page at once": "93c8f5fcc2f13cb2"
+      },
+      "text": "eea10015d9530875"
+    },
+    "UIX-030.b": {
+      "tests": {
+        "tests/integration/web_api/test_web_api.py::test_the_look_is_on_the_entry_page": "d5d07f981a74242e"
+      },
+      "text": "b25665bbaf01bb99"
     },
     "USR-001.a": {
       "tests": {
