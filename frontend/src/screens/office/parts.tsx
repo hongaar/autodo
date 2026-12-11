@@ -1,6 +1,8 @@
 import { type ReactNode, useContext } from "react";
 import { client } from "../../app/api";
-import { LanguageContext } from "../../app/i18n";
+import { LanguageContext, useT } from "../../app/i18n";
+import type { Answer } from "../../app/useAnswer";
+import { Button } from "../../ui/Button";
 import { Stamp, type StampWord } from "../../ui/Stamp";
 import { type Endpoints, endpoints, type Money } from "./contract";
 import styles from "./Office.module.css";
@@ -75,11 +77,29 @@ export function TextButton({ children, ...rest }: React.ButtonHTMLAttributes<HTM
   );
 }
 
-export function SectionHead({ title, intro }: { title: string; intro: string }) {
+/** A section's title and intro; when its answer could not be loaded, a plain line and Try again instead of a blank page. */
+export function SectionHead({
+  title,
+  intro,
+  load,
+}: {
+  title: string;
+  intro: string;
+  load?: Pick<Answer<unknown>, "error" | "reload">;
+}) {
+  const t = useT();
   return (
     <>
       <h2 className={styles.sectionTitle}>{title}</h2>
       <p className={styles.intro}>{intro}</p>
+      {load?.error && (
+        <p role="alert" className={styles.failed} data-load-failed>
+          {t(load.error.status === 0 ? "error.unreachable" : "error.load")}{" "}
+          <Button kind="plain" onClick={load.reload}>
+            {t("action.try_again")}
+          </Button>
+        </p>
+      )}
     </>
   );
 }

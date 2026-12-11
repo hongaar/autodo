@@ -37,7 +37,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
   const stateWord = (state: "fine" | "needs_you") => t(`connections.${state}`);
   return (
     <>
-      <SectionHead title={t("office.section.connections")} intro={t("connections.intro")} />
+      <SectionHead title={t("office.section.connections")} intro={t("connections.intro")} load={answer} />
       {c && (
         <>
           <Group name={t("connections.mailboxes")}>

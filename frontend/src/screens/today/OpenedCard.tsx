@@ -4,7 +4,7 @@ import { factKey, factValue } from "../../app/facts";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useAnswer } from "../../app/useAnswer";
-import { Button } from "../../ui/Button";
+import { Button, Out } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { Label, Prose } from "../../ui/Type";
 import { api } from "./api";
@@ -94,7 +94,7 @@ export function OpenedCard({
             {detail.go && (
               <a className={styles.go} href={detail.go.url} target="_blank" rel="noopener noreferrer">
                 {detail.go.label ?? detail.go.url}
-                <span aria-hidden="true"> →</span>
+                <Out />
               </a>
             )}
             {detail.copy_values.map((item) => (

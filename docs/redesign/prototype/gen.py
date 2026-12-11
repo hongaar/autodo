@@ -10,6 +10,13 @@ HEAD='''<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fr
 body{margin:0}
 a{color:inherit}a:hover{opacity:.75}
 button{font:inherit;cursor:pointer;transition:transform .12s}button:active{transform:scale(.96)}
+@media (hover:hover){
+.h-ink:hover{background:#0E1670!important;opacity:1}.h-ink:hover svg{transform:translateX(3px)}.h-ink svg{transition:transform .25s}
+.h-hl:hover{background:#FFE81A!important}
+.h-pill[aria-pressed="false"]:hover,.h-pill[aria-selected="false"]:hover{background:rgba(255,255,255,.55)!important}
+.h-row:hover{outline-color:rgba(31,45,186,.35)!important}
+.h-nav:not([aria-current]):hover{background:rgba(255,221,228,.16);opacity:1}
+}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF04D;outline-offset:2px}
 .scroll::-webkit-scrollbar{width:0}
 @keyframes in{from{opacity:0;transform:translateY(-10px)}}
@@ -44,7 +51,8 @@ def btn(kind, click, label, extra=""):
     st={"ink":"background: {{ink}}; color: {{sheet}}; border: 0; padding: 12px 16px",
         "line":"background: transparent; color: {{ink}}; border: 2px solid {{ink}}; padding: 10px 14px",
         "hl":"background: #FFF04D; color: {{hlText}}; border: 0; padding: 12px 20px"}[kind]
-    return f'<button onClick="{{{{{click}}}}}" style="{st}; border-radius: 12px; font-weight: 600; font-size: 15px; min-height: 44px; display: flex; align-items: center; gap: 8px; {extra}">{label}</button>'
+    cls={"ink":"h-ink","line":"h-pill","hl":"h-hl"}[kind]
+    return f'<button class="{cls}" onClick="{{{{{click}}}}}" style="{st}; border-radius: 12px; font-weight: 600; font-size: 15px; min-height: 44px; display: flex; align-items: center; gap: 8px; {extra}">{label}</button>'
 def quiet(click,label,extra=""):
     return f'<button onClick="{{{{{click}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-size: 15px; text-decoration: underline; {extra}">{label}</button>'
 POP='<button onClick="{{card.nextWeek}}" style="background: {{sheet}}; color: {{ink}}; border: 2px solid {{ink}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button>'
@@ -117,7 +125,7 @@ WHERE=f'''<div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}
             <div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.4"><span style="font-family: 'DM Mono', monospace; font-size: 14px; padding-top: 2px">{{{{step.n}}}}</span><span>{{{{step.text}}}}</span></div>
           </sc-for>'''
 GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
-            <a href="#" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{{{{openGo}}}}{OUT}</a>
+            <a class="h-ink" href="#" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{{{{openGo}}}}{OUT}</a>
           </sc-if>'''
 def detail(panel_bg, drop=True):
     tail = ('<div style="display: flex; gap: 18px; font-size: 15px; flex-wrap: wrap">' + (quiet("dropOpen","This isn\'t for me") if drop else "") + '<a href="#" style="padding: 12px 0">Change how this works</a></div>')
@@ -265,7 +273,7 @@ def nav(label,cur):
     extra='aria-current="page" ' if cur else ''
     st="font-weight: 600; background: {{barText}}; color: {{bar}}" if cur else "font-weight: 500"
     href = {"Mail": "MailWide.dc.html", "Papers": "PapersWide.dc.html", "Money": "MoneyWide.dc.html"}.get(label, "#")
-    return f'<a href="{href}" {extra}style="text-decoration: none; padding: 11px 10px; border-radius: 12px; font-size: 19px; {st}">{label}</a>'
+    return f'<a class="h-nav" href="{href}" {extra}style="text-decoration: none; padding: 11px 10px; border-radius: 12px; font-size: 19px; {st}">{label}</a>'
 wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-wrap: wrap; transition: background-color .4s, color .4s">
   <nav aria-label="Main" style="flex: 1 1 220px; box-sizing: border-box; background: {{{{bar}}}}; color: {{{{barText}}}}; padding: 28px 18px 22px; display: flex; flex-direction: column; gap: 26px; transition: color .4s">
     <div style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em; padding: 0 10px">autodo</div>
@@ -407,7 +415,7 @@ def rail(today_href, cur='Today'):
 def tabs():
     return f"""<div role="tablist" aria-label="Kind" style="display: flex; gap: 4px; border-bottom: 2px solid {{{{ink}}}}">
       <sc-for list="{{{{tabs}}}}" as="tab" hint-placeholder-count="4">
-        <button role="tab" aria-selected="{{{{tab.on}}}}" onClick="{{{{tab.pick}}}}" style="background: {{{{tab.bg}}}}; color: {{{{tab.fg}}}}; border: 0; border-radius: 12px 12px 0 0; padding: 10px 14px; min-height: 44px; {M}; font-size: 13px; display: flex; gap: 8px; align-items: center; transition: background-color .25s, color .25s">{{{{tab.label}}}}<span style="opacity: .75">{{{{tab.count}}}}</span></button>
+        <button class="h-pill" role="tab" aria-selected="{{{{tab.on}}}}" onClick="{{{{tab.pick}}}}" style="background: {{{{tab.bg}}}}; color: {{{{tab.fg}}}}; border: 0; border-radius: 12px 12px 0 0; padding: 10px 14px; min-height: 44px; {M}; font-size: 13px; display: flex; gap: 8px; align-items: center; transition: background-color .25s, color .25s">{{{{tab.label}}}}<span style="opacity: .75">{{{{tab.count}}}}</span></button>
       </sc-for>
     </div>"""
 def daylist(px):
@@ -525,7 +533,7 @@ def maillist(px, receipt):
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column">
         <sc-for list="{{{{rows}}}}" as="row" hint-placeholder-count="3">
           <div class="{{{{row.cls}}}}"><div>
-            <button onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{row.strip}}}}; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; transition: background-color .4s, outline-color .2s">
+            <button class="h-row" onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{row.strip}}}}; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; transition: background-color .4s, outline-color .2s">
               <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
                 <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{row.from}}}}</span>
                 <span style="{M}; flex: none">{{{{row.date}}}}</span>
@@ -660,7 +668,7 @@ PLUS='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="n
 STAMP="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{stamp}}; border: 2px solid {{stamp}}; border-radius: 6px; padding: 2px 6px"
 def paperrows(lst, px):
     return f"""<sc-for list="{{{{{lst}}}}}" as="row" hint-placeholder-count="3">
-          <button onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{row.strip}}}}; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
+          <button class="h-row" onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{row.strip}}}}; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
             <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
               <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{row.title}}}}</span>
               <span style="{M}; flex: none">{{{{row.date}}}}</span>
@@ -672,7 +680,7 @@ def paperrows(lst, px):
 def yearswitch():
     return f"""<div role="group" aria-label="Year" style="display: flex; gap: 4px">
               <sc-for list="{{{{years}}}}" as="year" hint-placeholder-count="3">
-                <button onClick="{{{{year.pick}}}}" aria-pressed="{{{{year.on}}}}" style="background: {{{{year.bg}}}}; color: {{{{year.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 4px 10px; min-height: 32px; {M}; transition: background-color .25s, color .25s">{{{{year.label}}}}</button>
+                <button class="h-pill" onClick="{{{{year.pick}}}}" aria-pressed="{{{{year.on}}}}" style="background: {{{{year.bg}}}}; color: {{{{year.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 4px 10px; min-height: 32px; {M}; transition: background-color .25s, color .25s">{{{{year.label}}}}</button>
               </sc-for>
             </div>"""
 def papershome(px, cols):
@@ -874,7 +882,7 @@ def accounts(px):
     return f"""<div style="display: flex; flex-direction: column; gap: 8px">
       <div style="{M}; padding: 0 4px">Accounts</div>
       <sc-for list="{{{{accounts}}}}" as="a" hint-placeholder-count="5">
-        <button onClick="{{{{a.pick}}}}" aria-pressed="{{{{a.on}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{a.strip}}}}; outline: 2px solid {{{{a.ring}}}}; outline-offset: -2px; border-radius: 16px; padding: 10px 14px; min-height: 56px; transition: background-color .4s, outline-color .2s">
+        <button class="h-row" onClick="{{{{a.pick}}}}" aria-pressed="{{{{a.on}}}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{a.strip}}}}; outline: 2px solid {{{{a.ring}}}}; outline-offset: -2px; border-radius: 16px; padding: 10px 14px; min-height: 56px; transition: background-color .4s, outline-color .2s">
           <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
             <span style="font-weight: 600; font-size: {px}px">{{{{a.name}}}}</span>
             <span style="{M}; font-size: 11px">{{{{a.sub}}}}</span>
@@ -894,7 +902,7 @@ def moves(px):
       </div>
       <div class="{{{{listCls}}}}" style="display: flex; flex-direction: column; gap: 8px">
         <sc-for list="{{{{moves}}}}" as="m" hint-placeholder-count="5">
-          <button onClick="{{{{m.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{m.strip}}}}; outline: 2px solid {{{{m.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
+          <button class="h-row" onClick="{{{{m.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{m.strip}}}}; outline: 2px solid {{{{m.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
             <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
               <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{m.who}}}}</span>
               <span style="flex: none; font-family: 'DM Mono', monospace; font-size: 14px; font-weight: {{{{m.weight}}}}">{{{{m.amt}}}}</span>
@@ -1045,7 +1053,7 @@ def findbody(px):
             <div style="{M}; padding: 0 4px">{{{{g.name}}}}</div>
             <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="2">
               <sc-if value="{{{{g.isOther}}}}" hint-placeholder-val="{{{{true}}}}">
-                <button onClick="{{{{r.open}}}}" style="width: 100%; box-sizing: border-box; text-align: left; display: flex; flex-direction: column; gap: 3px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{r.strip}}}}; outline: 2px solid {{{{r.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
+                <button class="h-row" onClick="{{{{r.open}}}}" style="width: 100%; box-sizing: border-box; text-align: left; display: flex; flex-direction: column; gap: 3px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{r.strip}}}}; outline: 2px solid {{{{r.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
                   <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25">{{{{r.title}}}}</span>
                   <span style="{M}; font-size: 11px">{{{{r.sub}}}}</span>
                 </button>
@@ -1169,7 +1177,7 @@ def may(px):
         <div style="{M}">How much I do on my own</div>
         <div role="group" aria-label="How much autodo does on its own" style="display: flex; gap: 6px; flex-wrap: wrap">
           <sc-for list="{{{{dials}}}}" as="d" hint-placeholder-count="3">
-            <button onClick="{{{{d.pick}}}}" aria-pressed="{{{{d.on}}}}" style="background: {{{{d.bg}}}}; color: {{{{d.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 9px 16px; min-height: 44px; font-weight: 600; font-size: 16px; transition: background-color .2s, color .2s">{{{{d.label}}}}</button>
+            <button class="h-pill" onClick="{{{{d.pick}}}}" aria-pressed="{{{{d.on}}}}" style="background: {{{{d.bg}}}}; color: {{{{d.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 9px 16px; min-height: 44px; font-weight: 600; font-size: 16px; transition: background-color .2s, color .2s">{{{{d.label}}}}</button>
           </sc-for>
         </div>
         <p style="margin: 0; font-size: {px}px; line-height: 1.42">{{{{dialSays}}}}</p>
@@ -1194,7 +1202,7 @@ def may(px):
               <sc-if value="{{{{r.isFree}}}}" hint-placeholder-val="{{{{true}}}}">
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
                   <sc-for list="{{{{r.opts}}}}" as="o" hint-placeholder-count="2">
-                    <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {SEG}">{{{{o.label}}}}</button>
+                    <button class="h-pill" onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {SEG}">{{{{o.label}}}}</button>
                   </sc-for>
                   <sc-if value="{{{{r.changed}}}}" hint-placeholder-val="{{{{false}}}}">
                     <button onClick="{{{{r.reset}}}}" class="a-in" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 4px; padding: 2px 6px; {M}; font-size: 11px">By hand · reset</button>
@@ -1224,7 +1232,7 @@ def rowsview(px):
       <sc-for list="{{{{filters}}}}" as="fl" hint-placeholder-count="1">
         <div role="group" aria-label="{{{{fl.label}}}}" style="display: flex; gap: 6px; flex-wrap: wrap">
           <sc-for list="{{{{fl.opts}}}}" as="o" hint-placeholder-count="3">
-            <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 4px 12px; min-height: 36px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color .2s, color .2s">{{{{o.label}}}}</button>
+            <button class="h-pill" onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 4px 12px; min-height: 36px; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color .2s, color .2s">{{{{o.label}}}}</button>
           </sc-for>
         </div>
       </sc-for>
@@ -1362,7 +1370,7 @@ def control(v, px=16):
               <sc-if value="{{{{{v}.isChoice}}}}" hint-placeholder-val="{{{{false}}}}">
                 <span role="group" aria-label="{{{{{v}.label}}}}" style="display: inline-flex; gap: 4px; flex-wrap: wrap">
                   <sc-for list="{{{{{v}.opts}}}}" as="o" hint-placeholder-count="2">
-                    <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {H(PILL)}">{{{{o.label}}}}</button>
+                    <button class="h-pill" onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {H(PILL)}">{{{{o.label}}}}</button>
                   </sc-for>
                 </span>
               </sc-if>
@@ -1533,14 +1541,14 @@ def runbody(big, px, today):
     def pills(lst):
         return f"""<div style="display: flex; gap: 6px; flex-wrap: wrap">
             <sc-for list="{{{{{lst}}}}}" as="o" hint-placeholder-count="3">
-              <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 7px 15px; min-height: 42px; font-size: 16px; font-weight: 500; transition: background-color .2s, color .2s">{{{{o.label}}}}</button>
+              <button class="h-pill" onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 7px 15px; min-height: 42px; font-size: 16px; font-weight: 500; transition: background-color .2s, color .2s">{{{{o.label}}}}</button>
             </sc-for>
           </div>"""
     def cards(lst, tag=False):
         t = f"""<sc-if value="{{{{o.hasTag}}}}" hint-placeholder-val="{{{{false}}}}"><span style="background: #FFF04D; color: {{{{hlText}}}}; border-radius: 4px; padding: 1px 6px; {M}; font-size: 11px">{{{{o.tag}}}}</span></sc-if>""" if tag else ""
         return f"""<div style="display: flex; flex-direction: column; gap: 8px">
             <sc-for list="{{{{{lst}}}}}" as="o" hint-placeholder-count="3">
-              <button onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {OPT}">
+              <button class="h-pill" onClick="{{{{o.pick}}}}" aria-pressed="{{{{o.on}}}}" style="background: {{{{o.bg}}}}; color: {{{{o.fg}}}}; {OPT}">
                 <span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; font-weight: 600">{{{{o.title}}}}{t}</span>
                 <span style="font-size: 15px; line-height: 1.38">{{{{o.line}}}}</span>
                 <sc-if value="{{{{o.hasFacts}}}}" hint-placeholder-val="{{{{false}}}}">

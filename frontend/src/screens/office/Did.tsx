@@ -43,7 +43,7 @@ export function Did() {
   const days = answer.data?.days ?? [];
   return (
     <>
-      <SectionHead title={t("office.section.did")} intro={t("did.intro")} />
+      <SectionHead title={t("office.section.did")} intro={t("did.intro")} load={answer} />
       <div className={styles.filters}>
         <FilterRow<Where>
           label={t("did.where")}

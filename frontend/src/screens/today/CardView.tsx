@@ -111,8 +111,10 @@ export function CardView({
       data-card={card.id}
       data-kind={card.problem ? "problem" : card.kind}
     >
-      <h2 className={styles.cardTitle}>{card.title}</h2>
-      {why && <p className={`${styles.why} ${late ? styles.late : ""}`}>{why}</p>}
+      <div className={styles.head}>
+        <h2 className={styles.cardTitle}>{card.title}</h2>
+        {why && <p className={`${styles.why} ${late ? styles.late : ""}`}>{why}</p>}
+      </div>
       {stillFails && (
         <p className={styles.late} role="status">
           {t("today.still_fails")}
@@ -124,7 +126,7 @@ export function CardView({
       </div>
       {leaving && (
         <span className={styles.stamp}>
-          <Stamp word={leaving} landing />
+          <Stamp word={leaving} landing big />
         </span>
       )}
     </Sheet>

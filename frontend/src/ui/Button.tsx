@@ -13,11 +13,51 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
 }
 
+/** The pen-drawn arrow on an ink button (prototype `ARROW`). */
+export function Arrow() {
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.arrow}
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 8h10M9 4l4 4-4 4" />
+    </svg>
+  );
+}
+
+/** The arrow that leaves the app, on a link to another site (prototype `OUT`). */
+export function Out() {
+  return (
+    <svg
+      aria-hidden="true"
+      className={styles.arrow}
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M5 11l6-6M6 5h5v5" />
+    </svg>
+  );
+}
+
 export function Button({ kind = "act", children, className, type = "button", ...rest }: Props) {
   return (
     <button type={type} className={`${styles.button} ${styles[kind]} ${className ?? ""}`} {...rest}>
       {children}
-      {kind === "open" && <span aria-hidden="true"> →</span>}
+      {kind === "open" && <Arrow />}
     </button>
   );
 }
@@ -27,7 +67,7 @@ export function OpenLink({ to, children }: { to: string; children: ReactNode }) 
   return (
     <Link to={to} className={`${styles.button} ${styles.open}`}>
       {children}
-      <span aria-hidden="true"> →</span>
+      <Arrow />
     </Link>
   );
 }

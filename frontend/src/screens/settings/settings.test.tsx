@@ -155,3 +155,23 @@ spec(["CFG-019.a"], "from a thing to its settings", async () => {
   await waitFor(() => expect(rows().length).toBeGreaterThan(2));
   expect(screen.queryByText("Showing the settings behind one thing.")).not.toBeInTheDocument();
 });
+
+spec(["UIX-030.a"], "a pressed pill changes the page at once", async () => {
+  const user = userEvent.setup();
+  const root = document.documentElement;
+  delete root.dataset.motion;
+  render(<TestApp at="/settings" />);
+  const night = await screen.findByRole("radiogroup", { name: "Night shift" });
+  await user.click(within(night).getByRole("radio", { name: "Always" }));
+  await waitFor(() => expect(root).toHaveAttribute("data-theme", "dark"));
+  const text = screen.getByRole("radiogroup", { name: "Text size" });
+  await user.click(within(text).getByRole("radio", { name: "large" }));
+  await waitFor(() => expect(root).toHaveAttribute("data-text", "large"));
+  const motion = screen.getByRole("radiogroup", { name: "Things move when they change" });
+  await user.click(within(motion).getByRole("radio", { name: "off" }));
+  await waitFor(() => expect(root).toHaveAttribute("data-motion", "off"));
+  const language = screen.getByRole("radiogroup", { name: "Language" });
+  await user.click(within(language).getByRole("radio", { name: "Nederlands" }));
+  await waitFor(() => expect(root).toHaveAttribute("lang", "nl"));
+  expect(await screen.findByRole("heading", { name: "Instellingen" })).toBeInTheDocument();
+});

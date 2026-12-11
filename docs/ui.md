@@ -186,8 +186,12 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
    highlighter for the one thing to do, the stamp for what can't wait. Night shift turns paper into deep ink.
 2. Fraunces for headlines and titles, DM Mono for labels and amounts, both served by the instance.
 3. One yellow (primary) button per sheet. Undo is a done line under the card, not a dialog.
-4. Every screen works with the keyboard, and respects reduced motion.
+4. Every screen works with the keyboard, and respects reduced motion and "Things move when they change: off"
+   (`data-motion="off"`). Waits that change what is on the page go through `after()` in `ui/motion.ts`, so they
+   are instant when the page keeps still; timings follow guidelines §4 Motion.
 5. No spec IDs or code names on screen.
+6. Hover follows the table in guidelines §4 Hover, inside `@media (hover: hover)`, and never moves or resizes
+   anything. A look setting takes effect through `relook()` in the shell state, at once (UIX-030).
 
 **Components** live in `frontend/src/ui/` and are shown in every state, on every stock, light and night, at
 `/gallery` (axe runs on it). Use them instead of new styles:

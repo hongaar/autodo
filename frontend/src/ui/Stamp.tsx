@@ -18,10 +18,26 @@ export type StampWord =
   | "made";
 
 /** The reward: a rotated, outlined, uppercase word in stamp red when something is finished. */
-export function Stamp({ word, landing = false }: { word: StampWord; landing?: boolean }) {
+export function Stamp({
+  word,
+  landing = false,
+  late = false,
+  big = false,
+}: {
+  word: StampWord;
+  landing?: boolean;
+  late?: boolean;
+  big?: boolean;
+}) {
   const t = useT();
+  const classes = [
+    styles.stamp,
+    big && styles.big,
+    landing && styles.landing,
+    landing && late && styles.late,
+  ];
   return (
-    <span className={`${styles.stamp} ${landing ? styles.landing : ""}`} data-stamp={word}>
+    <span className={classes.filter(Boolean).join(" ")} data-stamp={word}>
       {t(`stamp.${word}`)}
     </span>
   );

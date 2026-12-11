@@ -110,10 +110,29 @@
   text-decoration: none;
 }
 
+.railPlace {
+  transition:
+    background-color var(--quick) var(--ease),
+    color var(--quick) var(--ease);
+}
+
 .railPlace.currentPlace {
   background: var(--rail-text);
   color: var(--rail);
   font-weight: 600;
+}
+
+@media (hover: hover) {
+  .railPlace:not(.currentPlace):hover,
+  .tab:not(.currentPlace):hover {
+    opacity: 1;
+    background: color-mix(in srgb, var(--rail-text) 16%, transparent);
+  }
+
+  .switchButton:hover,
+  .youName:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
 }
 
 .railFoot {
@@ -129,6 +148,17 @@
   color: var(--rail-text);
 }
 
+/* In the rail the area switch lines up with your name below it: the same 10px inside its hover wash
+   (prototype: padding 9px 10px). */
+.rail .switchButton {
+  padding: 0 10px;
+}
+
+.switchButton,
+.youName {
+  transition: background-color var(--quick) var(--ease);
+}
+
 .page {
   display: flex;
   flex-direction: column;
@@ -136,8 +166,21 @@
 }
 
 .findTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
   padding: 24px 40px 0;
+}
+
+.findTop > form {
+  flex: 1 1 320px;
   max-width: 520px;
+}
+
+.topNote:empty {
+  display: none;
 }
 
 .wide .main {
@@ -289,4 +332,16 @@
   font-size: 32px;
   font-weight: 600;
   margin: 8px 0;
+}
+
+/* A new place or section fades in and rises a little (guidelines §4 Motion: a screen change). */
+.screen {
+  animation: screen-in var(--quick) var(--ease) backwards;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }

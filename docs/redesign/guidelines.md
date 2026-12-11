@@ -231,9 +231,33 @@ height; nothing jumps.
 | "and 2 more", the menu, "Next week" | They drop in next to the thing that was pressed |
 | An area is picked | The paper changes colour gradually |
 | Copy | The button reads "Copied" with a small pop |
-| Any button pressed | It dips slightly |
+| Any button pressed | It dips slightly (scales to 96% for 0.12s) |
+| Another place or Back office section opens | The page fades in and rises 6px (0.25s). Opening an item inside the same place (a card, a mail) does not move the page under it |
+| A look setting is pressed | The page changes at once, without a reload: night shift, text size, motion, language and an area's paper (UIX-030) |
 
-With "reduce motion" set on the device, nothing animates and every change is instant.
+With "reduce motion" set on the device, or "Things move when they change" off in Settings, nothing animates and
+every change is instant.
+
+Timings, as the prototype's `logic.js` runs them: the stamp lands 0.05s after the press and takes 0.34s
+(it thumps: from twice its size to a little small, then its size); the card folds shut from 0.5s, in 0.45s; its
+line opens from 0.5s and its small stamp lands at 0.8s; at about 1s the card is gone and a card that comes into
+view unfolds in 0.45s. Undo: the card unfolds at once, the line folds shut in 0.4s.
+
+### Hover
+A pointer that can hover shows what is pressable; a touch screen never depends on it.
+
+| What | On hover |
+|---|---|
+| A link, a plain (underlined) button, Undo | Fades to 75% |
+| An ink button | Turns `ink-deep`, and its arrow leans 3px forward |
+| A yellow button | A step deeper yellow (`#FFE81A`) |
+| A pill or folder tab that is not chosen | Fills with `sheet` |
+| A place in the rail that is not current | A light wash of the rail's text colour |
+| A row that opens something | A soft ink ring (35%), which becomes the full ink ring once it is open |
+| An item in a menu | Fills with `paper` |
+| "Tomorrow" | After 0.7s, "Next week" drops in above it (hold does the same on touch) |
+
+Hover never changes size or position, so nothing under the pointer moves.
 
 ### Layout
 - Phone first. One column, 20px gutters. The bottom bar holds four tabs (Today as a pen-drawn house icon, then

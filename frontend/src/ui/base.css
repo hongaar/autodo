@@ -32,8 +32,21 @@ body {
   min-height: 100dvh;
 }
 
+/* Large text makes everything a step bigger (look.text_size, UIX-030). */
+[data-text="large"] body {
+  zoom: 1.125;
+}
+
 a {
   color: inherit;
+  transition: opacity var(--quick) var(--ease);
+}
+
+/* Hover (guidelines §4): a link or quiet button fades a little; buttons with a fill darken (Button). */
+@media (hover: hover) {
+  a:hover {
+    opacity: 0.75;
+  }
 }
 
 :focus-visible {
@@ -47,6 +60,14 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+/* Any button pressed dips slightly (guidelines §4 Motion). */
+button {
+  transition: transform var(--press) var(--ease);
+}
+button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .visually-hidden {

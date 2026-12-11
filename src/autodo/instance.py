@@ -381,6 +381,14 @@ class Instance:
             found = session.get_user(name)
         return None if found is None else found.theme
 
+    def look(self, name: str) -> tuple[str | None, str | None]:
+        """``name``'s stored text size and motion, or ``None`` for the default (UIX-030)."""
+        with self.store.session() as session:
+            return (
+                session.get_user_setting(name, "look.text_size"),
+                session.get_user_setting(name, "look.motion"),
+            )
+
     def set_theme(self, name: str, theme: str) -> None:
         """Store ``name``'s own theme; ``device`` clears it. A preference, not an audit event."""
         if theme not in THEMES:
