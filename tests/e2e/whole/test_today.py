@@ -6,7 +6,7 @@ import re
 from datetime import timedelta
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Locator, Page, Route, expect
 
 from autodo.core.assistant.links import CONFIRMED
 from autodo.core.todos.rules import FOLLOWS_UP
@@ -209,6 +209,23 @@ def test_a_failed_job_is_one_plain_sentence(world: World) -> None:
         "I couldn't copy your papers to your own folder."
     )
     expect(problem).not_to_contain_text("OperationalError")
+
+
+@pytest.mark.spec("BRF-016.b")
+def test_checking_again_shows_it_is_busy(world: World) -> None:
+    world.refusing_mailbox("alex@example.com", timedelta(minutes=46))
+    page = world.open()
+    held: list[Route] = []
+    page.route("**/api/today/cards/*/done", lambda route: held.append(route))
+    problem = cards(page).first
+    problem.get_by_role("button", name="Check again").click()
+    busy = problem.get_by_role("button", name="Checking…")
+    expect(busy).to_be_disabled()
+    expect(busy).to_have_attribute("aria-busy", "true")
+    assert len(held) == 1
+    held[0].continue_()
+    expect(problem.get_by_role("button", name="Check again")).to_be_enabled()
+    assert len(held) == 1
 
 
 @pytest.mark.spec("BRF-015.b")

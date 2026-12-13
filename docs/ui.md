@@ -203,7 +203,7 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | Component | Use |
 |---|---|
 | `Sheet`, `Card` | The page's sheet; a card or row, with its area's edge in All areas |
-| `Button`, `OpenLink` | Yellow (does it), ink (goes on), quiet (the rest); a link that opens a thing |
+| `Button`, `OpenLink` | Yellow (does it), ink (goes on), quiet (the rest); a link that opens a thing. `busy` while a slow press is on its way: its words say so ("Checking…") and it takes no second press |
 | `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
 | `FilterRow`, `Tag` | Pills to narrow a list (arrow keys move, one can be cleared); a plain tag |
 | `Headline`, `Title`, `Label`, `Prose` | Type by role |
