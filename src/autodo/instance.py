@@ -73,6 +73,7 @@ if TYPE_CHECKING:
     from autodo.mail import MailService
     from autodo.net_worth import NetWorthService
     from autodo.paper_copy import PaperCopyService
+    from autodo.passkeys import PasskeyService
     from autodo.ports.fx_rates import RateSource
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
@@ -80,6 +81,7 @@ if TYPE_CHECKING:
     from autodo.ports.ocr import OcrEngine
     from autodo.ports.releases import ReleaseFeed
     from autodo.ports.text import TextExtractor
+    from autodo.profile import ProfileService
     from autodo.reconciliation import ReconciliationService
     from autodo.release_check import ReleaseCheckService
     from autodo.scopes import ScopeService
@@ -380,6 +382,40 @@ class Instance:
             self.sharing.note_user(name)
         self.record(f"user:{name}", "login", "login", subject=name)
         return self.sessions.start(name)
+
+    def login_passkey(self, origin: str, credential: dict[str, Any], prf: str) -> tuple[str, str]:
+        """Log in with a passkey (USR-004.d): check it, unwrap its slot, start a session.
+        Return the user and the session token."""
+        from autodo.passkeys import PasskeyFailedFor, PasskeyLoginFailed
+
+        try:
+            slot, count, output = self.passkeys.check_login(origin, credential, prf)
+        except PasskeyFailedFor as exc:
+            self.lockout.fail(LOGIN_KEY + exc.user)
+            raise LoginFailed from None
+        except PasskeyLoginFailed:
+            raise LoginFailed from None
+        key = LOGIN_KEY + slot.user
+        if self.lockout.locked(key):
+            raise LoginLocked
+        try:
+            keys = self.vault.unlock_passkey(slot, output)
+        except WrongSecret:
+            self.lockout.fail(key)
+            raise LoginFailed from None
+        self.attach(keys)
+        if self.holds_lease():
+            self.vault.update_passkey(slot.id, count, self.clock().isoformat())
+        if self.cloud.connected():
+            self.sharing.note_user(slot.user)
+        self.record(
+            f"user:{slot.user}",
+            "login",
+            "login.passkey",
+            {"label": slot.label},
+            slot.user,
+        )
+        return slot.user, self.sessions.start(slot.user)
 
     def logout(self, token: str, user: str) -> None:
         self.sessions.end(token)
@@ -746,6 +782,18 @@ class Instance:
         from autodo.chat import ChatService
 
         return ChatService(self)
+
+    @service
+    def passkeys(self) -> PasskeyService:
+        from autodo.passkeys import PasskeyService
+
+        return PasskeyService(self)
+
+    @service
+    def profile(self) -> ProfileService:
+        from autodo.profile import ProfileService
+
+        return ProfileService(self)
 
     @service
     def setting_store(self) -> SettingStore:

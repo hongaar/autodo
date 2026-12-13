@@ -299,7 +299,8 @@ can tell you have left the daily app.
 | What I know | Facts, rules and preferences per area; people and things |
 | Connections | Mailboxes, the AI model and AI services, storage and backups |
 | Privacy | What is sent to AI services, and how much it costs |
-| This computer | Name, network, certificate, system status, version |
+| This installation | Name, network, certificate, system status, version, who can log in (picture or initial, passkeys), changes made here |
+| Your profile | Your name and picture, your password, your passkeys (added, last used, Remove, add one on this device), Log out |
 | Settings | Section 7 |
 
 **What I may do** has one setting on top, "How much I do on my own", with three positions: I always ask first (asks

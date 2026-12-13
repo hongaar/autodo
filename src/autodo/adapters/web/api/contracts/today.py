@@ -82,7 +82,7 @@ class Card(Model):
     can_later: bool
     can_drop: bool
     goes_to: GoesTo | None
-    fix: Literal["connections", "computer"] | None
+    fix: Literal["connections", "installation"] | None
     """For a problem: the Back office section where it is fixed."""
     cause: Cause | None
     proposal: Proposal | None

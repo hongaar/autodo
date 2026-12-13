@@ -47,7 +47,7 @@ export interface Card {
   can_drop: boolean;
   goes_to: GoesTo | null;
   /** For a problem: the Back office section where it is fixed. */
-  fix: "connections" | "computer" | null;
+  fix: "connections" | "installation" | null;
   cause: Cause | null;
   proposal: Proposal | null;
   asks: Ask | null;

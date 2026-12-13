@@ -49,6 +49,11 @@ export function useMocks(on: boolean): void {
   mocking = on;
 }
 
+/** Whether answers come from the mocks (component tests, the gallery and the preview). */
+export function mocked(): boolean {
+  return mocking;
+}
+
 export function fillPath(path: string, params: Record<string, string | number> | undefined): string {
   return path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(String(params?.[name] ?? "")));
 }

@@ -24,11 +24,12 @@ class Component extends DCLogic {
       { id: 'know', name: 'What I know', state: '212 facts and 18 rules. 2 learned this week.' },
       { id: 'conn', name: 'Connections', state: '2 mailboxes, 2 AI services, backup made at 03:00. One mailbox needs you.' },
       { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are masked first.' },
-      { id: 'comp', name: 'This computer', state: 'autodo-home, version 0.9.2. Up to date.' },
+      { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. Up to date. 2 people can log in.' },
+      { id: 'me', name: 'Your profile', state: 'Alex. A password and 2 passkeys.' },
       { id: 'set', name: 'Settings', state: '3 settings differ from how they came.' }
     ];
   }
-  // ---- the five sections that are lists of rows: What I did, What I know, Connections, Privacy, This computer
+  // ---- the sections that are lists of rows: What I did, What I know, Connections, Privacy, This installation, Your profile
   rowsFor(s, ink, stamp, bg) {
     const F = (k) => s.f[k], setF = (k, v) => this.put({ f: { ...this.cur().f, [k]: v } });
     const work = (k, ms) => () => { setF(k, 'busy'); setTimeout(() => setF(k, 'done'), ms || 1400); };
@@ -38,7 +39,7 @@ class Component extends DCLogic {
     const R = (o) => {
       const open = !!F('o:' + o.id);
       return { title: '', line: '', meta: '', status: '', stampText: '', actLabel: '', act: null, links: [], strike: 'none', op: 1, ...o,
-        hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
+        hasFace: !!o.face || !!o.photo, face: o.face || '', photo: !!o.photo, noPhoto: !o.photo, faceBg: ink, faceSize: (o.big ? 72 : 44) + 'px', faceFont: (o.big ? 30 : 19) + 'px', hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
         isOpen: (open || !!o.shown) && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0 };
     };
     const P = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? bg : ink, pick });
@@ -258,6 +259,40 @@ class Component extends DCLogic {
         none: '', foot: [{ pre: 'The limit and hiding names are also settings:', label: 'see All settings', href: '__SET__' }]
       };
     }
+    if (sec === 'me') {
+      const open = (sheet) => () => this.put({ sheet });
+      const shut = () => this.put({ sheet: null });
+      const field = (k, label, value, hint, type) => ({ label, hint: hint || '', type: type || 'text', value: F('v:' + k) ?? value, edit: (e) => setF('v:' + k, e.target.value) });
+      const done = (k) => () => this.put({ sheet: null, f: { ...this.cur().f, [k]: true } });
+      const name = F('v:name') || 'Alex', pic = F('pic') ?? true;
+      const keys = ['pk1', 'pk2', 'pk3'].filter((k) => !F('x:' + k)).length + (F('pkadd') === 'done' ? 1 : 0);
+      const sheets = {
+        name: { title: 'Your name', lines: ['How I call you, and how the others see you here.'], fields: [field('name', 'Name', 'Alex')], buttons: [{ label: 'Save', go: done('savedName'), primary: true }] },
+        pic: { title: 'Your picture', lines: ['A square photo works best. It stays on this computer, locked like everything else.'], fields: [field('picf', 'Photo', '', 'JPEG, PNG or WebP, up to 5 MB', 'file')], buttons: [{ label: 'Use this picture', go: () => this.put({ sheet: null, f: { ...this.cur().f, pic: true } }), primary: true }] },
+        pw: { title: 'Change your password', lines: ['At least 12 characters. Your passkeys keep working, and you stay logged in here.'], fields: [field('pw1', 'New password', '', '', 'password'), field('pw2', 'The new password again', '', '', 'password')], buttons: [{ label: 'Change it', go: done('savedPw'), primary: true }] }
+      };
+      return {
+        intro: 'You, as autodo knows you: your name, your picture and how you log in.',
+        filters: [],
+        sheet: s.sheet && sheets[s.sheet] ? sheets[s.sheet] : null, closeSheet: shut,
+        groups: [
+          { name: 'You', rows: [
+            R({ id: 'me1', big: true, face: name[0], photo: !!pic, title: name, line: 'Logs in as alex.', ...(F('savedName') ? { stampText: 'Saved' } : {}), links: [B('Change your name', open('name')), B(pic ? 'Change the picture' : 'Add a picture', open('pic')), ...(pic ? [B('Remove the picture', () => setF('pic', false))] : [])] })
+          ] },
+          { name: 'Password', rows: [
+            R({ id: 'me2', title: 'Your password', line: 'The backup for your passkeys. It always works, also at a new address.', meta: 'Changed 2 December', ...(F('savedPw') ? { stampText: 'Changed' } : {}), links: [B('Change your password', open('pw'))] })
+          ] },
+          { name: 'Your passkeys', rows: [
+            R({ id: 'pk1', title: 'MacBook · iCloud Keychain', line: 'For autodo-home.local. Added 2 December, last used today.', ...gone('pk1', 'Remove', 'Removed') }),
+            R({ id: 'pk2', title: 'Pixel 9 · Google Password Manager', line: 'For autodo-home.local. Added 5 December, last used yesterday.', ...gone('pk2', 'Remove', 'Removed') }),
+            R({ id: 'pk3', title: 'Old laptop · Windows Hello', line: 'For autodo.local, an address I am no longer opened at. Added 1 November, last used 20 November.', status: 'Not in use', ...gone('pk3', 'Remove', 'Removed') }),
+            R({ id: 'pkadd', line: 'Log in on this device with your fingerprint, face or screen lock. ' + (keys ? 'You have ' + keys + ' in use.' : 'You have none yet.'), ...acting('pkadd', 'Add a passkey on this device', 'Added') })
+          ] },
+          { name: '', rows: [R({ id: 'me9', line: 'Done for now on this device?', links: [A('Log out', 'LogInWide.dc.html')] })] }
+        ],
+        none: '', foot: []
+      };
+    }
     const upd = F('update'), rs = F('restart');
     return {
       intro: 'The computer autodo runs on, and how it is doing.',
@@ -267,6 +302,11 @@ class Component extends DCLogic {
           R({ id: 'm1', title: 'autodo-home', line: 'The name of this computer on your network.' }),
           R({ id: 'm2', title: 'https://autodo-home.local', line: 'Open me at this address. It works at home, not from outside.', status: 'Home only' }),
           R({ id: 'm3', title: 'The lock on the address', line: 'The certificate is valid until 14 March 2027. I renew it myself.', status: 'Fine' })
+        ] },
+        { name: 'Who can log in', rows: [
+          R({ id: 'u1', face: 'A', photo: true, title: 'Alex', line: 'Logs in as alex. A password and 2 passkeys.', links: [B('Open your profile', () => this.put({ sec: 'me', sheet: null }))] }),
+          R({ id: 'u2', face: 'S', title: 'Sam', line: 'Logs in as sam. A password and 1 passkey.', links: [B('Set a new password', () => {}), B('Remove', () => {})] }),
+          R({ id: 'uadd', line: 'Someone else who uses autodo with you.', actLabel: 'Add a login', act: () => {} })
         ] },
         { name: 'Version', rows: [R({ id: 'm4', title: 'autodo 0.9.2', line: upd === 'done' ? 'Checked just now. There is nothing newer.' : 'Checked this morning. There is nothing newer.', ...(upd === 'busy' ? { status: 'Looking…', busy: true } : upd === 'done' ? { stampText: 'Up to date' } : { actLabel: 'Check now', act: work('update') }) })] },
         { name: 'How I am doing', rows: [

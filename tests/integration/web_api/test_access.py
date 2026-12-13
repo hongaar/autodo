@@ -37,7 +37,7 @@ def _shell(client: TestClient) -> int:
 
 
 def logins(client: TestClient) -> list[str]:
-    return [login["name"] for login in client.get("/api/office/computer").json()["logins"]]
+    return [login["name"] for login in client.get("/api/office/installation").json()["logins"]]
 
 
 # ── logging in (USR-004) ─────────────────────────────────────────────────────────
@@ -88,7 +88,7 @@ def test_lockout_after_repeated_failures(site: Site) -> None:
 @pytest.mark.spec("USR-005.a")
 def test_screens_and_the_api_require_a_session(site: Site) -> None:
     client = site.client()
-    for path in ("/", "/mail", "/office/computer"):
+    for path in ("/", "/mail", "/office/installation"):
         response = client.get(path)
         assert response.status_code == 303, path
         assert response.headers["location"].startswith("/login?next=")
@@ -96,8 +96,8 @@ def test_screens_and_the_api_require_a_session(site: Site) -> None:
     for path in (
         "/api/shell",
         "/api/today",
-        "/api/office/computer",
-        "/api/office/computer/changes",
+        "/api/office/installation",
+        "/api/office/installation/changes",
     ):
         response = client.get(path)
         assert response.status_code == 401, path
@@ -135,19 +135,19 @@ def test_expiry_and_restart(site: Site) -> None:
     assert _shell(after) == 401
 
 
-# ── logins in This computer (USR-001 to USR-003, USR-009) ───────────────────────
+# ── logins in This installation (USR-001 to USR-003, USR-009) ───────────────────────
 def add_login(client: TestClient, name: str, password: str, again: str) -> Any:
     body = {"name": name, "password": password, "password2": again}
-    return client.post("/api/office/computer/logins", json=body, headers=HEADERS)
+    return client.post("/api/office/installation/logins", json=body, headers=HEADERS)
 
 
 def set_password(client: TestClient, name: str, password: str) -> Any:
     body = {"password": password, "password2": password}
-    return client.put(f"/api/office/computer/logins/{name}", json=body, headers=HEADERS)
+    return client.put(f"/api/office/installation/logins/{name}", json=body, headers=HEADERS)
 
 
 def remove_login(client: TestClient, name: str) -> Any:
-    return client.delete(f"/api/office/computer/logins/{name}", headers=HEADERS)
+    return client.delete(f"/api/office/installation/logins/{name}", headers=HEADERS)
 
 
 @pytest.mark.spec("USR-001.a")
@@ -229,8 +229,10 @@ def test_listing_events(site: Site) -> None:
     alex = site.logged_in("alex")
     add_login(alex, "kim", PASSWORD, PASSWORD)
     site.clock.advance(minutes=1)
-    alex.put("/api/office/computer/network", json={"lan": True, "hostnames": []}, headers=HEADERS)
-    changes = alex.get("/api/office/computer/changes").json()["changes"]
+    alex.put(
+        "/api/office/installation/network", json={"lan": True, "hostnames": []}, headers=HEADERS
+    )
+    changes = alex.get("/api/office/installation/changes").json()["changes"]
     codes = [c["code"] for c in changes[:3]]
     assert codes == ["lan.on", "user.added", "login"]
     assert changes[1]["facts"] == {"name": "kim"}
@@ -375,12 +377,12 @@ def test_cross_site_requests_are_refused(site: Site, headers: dict[str, str]) ->
         ("POST", "/api/shell/logout", None),
         (
             "POST",
-            "/api/office/computer/logins",
+            "/api/office/installation/logins",
             {"name": "evil", "password": PASSWORD, "password2": PASSWORD},
         ),
-        ("PUT", "/api/office/computer/name", {"name": "evil"}),
-        ("PUT", "/api/office/computer/network", {"lan": True, "hostnames": []}),
-        ("DELETE", "/api/office/computer/logins/sam", None),
+        ("PUT", "/api/office/installation/name", {"name": "evil"}),
+        ("PUT", "/api/office/installation/network", {"lan": True, "hostnames": []}),
+        ("DELETE", "/api/office/installation/logins/sam", None),
     ]
     for method, path, payload in changes:
         response = client.request(method, path, json=payload, headers=headers)

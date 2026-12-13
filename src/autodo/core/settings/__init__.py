@@ -26,7 +26,7 @@ GROUPS = (
     "Money",
     "AI and privacy",
     "Updates",
-    "This computer",
+    "This installation",
     "Look",
 )
 """The groups in the order the views and the text show them."""

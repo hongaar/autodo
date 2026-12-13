@@ -393,7 +393,7 @@ class TodayService:
                 stamp="fixed",
                 can_later=False,
                 can_drop=False,
-                fix="connections" if key.startswith(FIXED_IN_CONNECTIONS) else "computer",
+                fix="connections" if key.startswith(FIXED_IN_CONNECTIONS) else "installation",
                 since=since,
                 cause=cause,
             )

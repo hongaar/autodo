@@ -9,7 +9,7 @@ import { useShell } from "./shell-state";
 const api = client<Endpoints>(endpoints);
 
 /** Ends the session through the API, then shows the login screen (UIX-027.b). */
-async function logOut(): Promise<void> {
+export async function logOut(): Promise<void> {
   await api.call("shell.logout", {}).catch(() => undefined);
   window.location.assign("/login");
 }

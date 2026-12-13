@@ -7,13 +7,13 @@ How autodo is versioned and released (ADR 0013): one SemVer version on two chann
 ## Requirements
 
 ### Requirement: REL-001 One version, shown everywhere
-The `version` field in `pyproject.toml` SHALL be the only place the version is written. This computer (CFG-013)
+The `version` field in `pyproject.toml` SHALL be the only place the version is written. This installation (CFG-013)
 SHALL show it. `autodo --version` SHALL print it, and the runtime image SHALL carry it in the OCI label
 `org.opencontainers.image.version`.
 
 #### Scenario: REL-001.a The UI shows the version
 - **GIVEN** an instance running version `1.2.0`
-- **WHEN** a logged-in user opens This computer
+- **WHEN** a logged-in user opens This installation
 - **THEN** it SHALL show `1.2.0`
 
 #### Scenario: REL-001.b The CLI prints the version
@@ -313,22 +313,22 @@ While on, the check SHALL run at start, as the daily `release-check` job and on 
 #### Scenario: REL-019.a A newer stable release is found
 - **GIVEN** the running version is `1.1.0` and `releases.json` lists `stable` `1.2.0` and `next` `1.3.0-rc.1`
 - **WHEN** a check runs
-- **THEN** it SHALL keep `1.2.0` as available, with the changelog URL `https://autodo.now/changelog/#v1.2.0`, and This computer SHALL show the time of the check and that `1.2.0` is available
+- **THEN** it SHALL keep `1.2.0` as available, with the changelog URL `https://autodo.now/changelog/#v1.2.0`, and This installation SHALL show the time of the check and that `1.2.0` is available
 
 #### Scenario: REL-019.b Up to date
 - **GIVEN** the running version is `1.2.0` and `releases.json` lists `stable` `1.2.0`
 - **WHEN** a check runs
-- **THEN** it SHALL keep no available version, and This computer SHALL say autodo is up to date as of the time of the check
+- **THEN** it SHALL keep no available version, and This installation SHALL say autodo is up to date as of the time of the check
 
 #### Scenario: REL-019.c A failed check is shown, not retried
 - **GIVEN** a check found `1.2.0` available earlier
 - **WHEN** a later check gets a server error, times out, or receives a `releases.json` without a valid version for the channel
-- **THEN** This computer SHALL say the last check failed, with its time, the earlier `1.2.0` SHALL stay available, and no further request SHALL be sent until the next start, daily run or Check now
+- **THEN** This installation SHALL say the last check failed, with its time, the earlier `1.2.0` SHALL stay available, and no further request SHALL be sent until the next start, daily run or Check now
 
 #### Scenario: REL-019.d Check now
 - **GIVEN** the release check is on
-- **WHEN** a user presses Check now in This computer
-- **THEN** one check SHALL run, This computer SHALL show its outcome, and the job run SHALL be recorded like any other job
+- **WHEN** a user presses Check now in This installation
+- **THEN** one check SHALL run, This installation SHALL show its outcome, and the job run SHALL be recorded like any other job
 
 ### Requirement: REL-021 Choosing the channel
 A user SHALL be able to pick the channel the release check follows, `stable` or `next`, with the setting `updates.channel`. Until one is picked it SHALL be the running version's channel. A change SHALL be audited and SHALL forget a kept version that is not on the new channel.
@@ -343,17 +343,17 @@ A user SHALL be able to pick the channel the release check follows, `stable` or 
 - **WHEN** `alex` sets `updates.channel` to `next` and presses Check now
 - **THEN** the audit log SHALL record the change, the check SHALL keep `1.2.0-rc.1` as available, and picking `stable` again SHALL forget it
 
-### Requirement: REL-022 A newer release in This computer
-While a newer version is available and the release check is on, This computer SHALL say that autodo
+### Requirement: REL-022 A newer release in This installation
+While a newer version is available and the release check is on, This installation SHALL say that autodo
 `<version>` is available. The app SHALL NOT download or install anything. Turning the release check off SHALL
 forget the kept result.
 
 #### Scenario: REL-022.a The newer version is named
 - **GIVEN** the release check is on and `1.2.0` is available while `1.1.0` runs
-- **WHEN** `alex` opens This computer
+- **WHEN** `alex` opens This installation
 - **THEN** its version SHALL say that autodo `1.2.0` is available
 
 #### Scenario: REL-022.b Turning the check off clears it
 - **GIVEN** `1.2.0` is available
 - **WHEN** a user sets `updates.release_check` off
-- **THEN** This computer SHALL show no available version
+- **THEN** This installation SHALL show no available version

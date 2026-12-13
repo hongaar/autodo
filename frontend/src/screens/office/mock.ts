@@ -10,6 +10,7 @@ import type {
   KnownItem,
   May,
   ModelPrice,
+  PasskeyView,
   ServiceModels,
 } from "./contract";
 
@@ -164,7 +165,42 @@ const state = {
   model: "ai:1/haiku" as string | null,
   search: "ai:2/embed" as string | null,
   services: ["ai:1", "ai:2"],
+  called: "Alex",
+  picture: true,
+  passkeys: [] as PasskeyView[],
+  logins: ["alex", "sam"],
 };
+
+/** Alex's passkeys as the mocks start: two in use, one for an address no longer used (USR-010.g). */
+function startingPasskeys(): PasskeyView[] {
+  return [
+    {
+      id: "pk1",
+      label: "MacBook · iCloud Keychain",
+      host: "localhost",
+      added: at("2026-12-02", "09:00"),
+      last_used: at(today, "07:40"),
+      in_use: true,
+    },
+    {
+      id: "pk2",
+      label: "Pixel 9 · Google Password Manager",
+      host: "localhost",
+      added: at("2026-12-05", "18:10"),
+      last_used: at(yesterday, "21:05"),
+      in_use: true,
+    },
+    {
+      id: "pk3",
+      label: "Old laptop · Windows Hello",
+      host: "autodo.local",
+      added: at("2026-11-01", "10:00"),
+      last_used: at("2026-11-20", "08:00"),
+      in_use: false,
+    },
+  ];
+}
+state.passkeys = startingPasskeys();
 
 const listed = (input: number, output: number): ModelPrice => ({
   input: eur(input),
@@ -256,8 +292,17 @@ export function resetOfficeMock(): void {
   state.check = true;
   state.banks = true;
   state.cloud = true;
+  state.called = "Alex";
+  state.picture = true;
+  state.passkeys = startingPasskeys();
+  state.logins = ["alex", "sam"];
   remembered.length = 0;
   forgotten.clear();
+}
+
+/** Alex has no passkey yet, for the offer of CFG-031.a. */
+export function noPasskeys(): void {
+  state.passkeys = [];
 }
 
 /** The release check is off, for CFG-013.b. */
@@ -367,7 +412,8 @@ export const mock: Mocks<Endpoints> = {
       backup_at: at(today, "03:00"),
     },
     privacy: { spent: eur(312), hide_names: state.hideNames },
-    computer: { name: "autodo-home", version: "0.9.2", newer: null, needs_you: 0 },
+    installation: { name: "autodo-home", version: "0.9.2", newer: null, needs_you: 0 },
+    profile: { called: state.called, passkeys: state.passkeys.length },
   }),
   "office.did": ({ query }) => {
     const shown = did.filter(
@@ -578,7 +624,7 @@ export const mock: Mocks<Endpoints> = {
     state.hideNames = body.on;
     return ok;
   },
-  "office.computer": () => ({
+  "office.installation": () => ({
     name: "autodo-home",
     address: "https://autodo-home.local",
     lan: true,
@@ -591,10 +637,17 @@ export const mock: Mocks<Endpoints> = {
       newer: null,
       failed: false,
     },
-    logins: [
-      { name: "alex", you: true },
-      { name: "sam", you: false },
-    ],
+    logins: state.logins.map((name) =>
+      name === "alex"
+        ? { name, you: true, called: state.called, picture: state.picture, passkeys: state.passkeys.length }
+        : {
+            name,
+            you: false,
+            called: name === "sam" ? "Sam" : name,
+            picture: false,
+            passkeys: 0,
+          },
+    ),
   }),
   "office.health": () => ({
     health: [
@@ -638,7 +691,69 @@ export const mock: Mocks<Endpoints> = {
       { at: at(today, "08:00"), actor: "user:alex", code: "todo.added", facts: { title: "Pay the rent" } },
     ],
   }),
-  "office.add_login": () => ok,
-  "office.password": () => ok,
-  "office.remove_login": () => ok,
+  "office.add_login": ({ body }) => {
+    if (body.password.length < 12 || body.password !== body.password2 || state.logins.includes(body.name))
+      throw new ApiError(422, "refused");
+    state.logins.push(body.name);
+    return ok;
+  },
+  "office.password": ({ body }) => {
+    if (body.password.length < 12 || body.password !== body.password2) throw new ApiError(422, "refused");
+    return ok;
+  },
+  "office.remove_login": ({ params }) => {
+    state.logins = state.logins.filter((n) => n !== params.name);
+    return ok;
+  },
+  "office.profile": () => ({
+    user: "alex",
+    called: state.called,
+    picture: state.picture,
+    passkeys: state.passkeys,
+    passkey_here: true,
+  }),
+  "office.call_me": ({ body }) => {
+    if (!body.name.trim() || body.name.length > 64) throw new ApiError(422, "invalid", { name: "invalid" });
+    state.called = body.name.trim();
+    return ok;
+  },
+  "office.own_password": ({ body }) => {
+    if (body.password.length < 12 || body.password !== body.password2)
+      throw new ApiError(422, "invalid", { password: "invalid" });
+    return ok;
+  },
+  "office.set_picture": () => {
+    state.picture = true;
+    return ok;
+  },
+  "office.remove_picture": () => {
+    state.picture = false;
+    return ok;
+  },
+  "office.passkey_options": () => ({
+    options: {
+      challenge: "c3ludGhldGlj",
+      rp: { id: "localhost", name: "autodo" },
+      user: { id: "YWxleA", name: "alex", displayName: state.called },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+      extensions: { prf: { eval: { first: "c2FsdA" } } },
+    },
+  }),
+  "office.add_passkey": ({ body }) => {
+    if (!body.prf) throw new ApiError(422, "no_prf");
+    const added: PasskeyView = {
+      id: `pk${state.passkeys.length + 10}`,
+      label: body.label,
+      host: "localhost",
+      added: at(today, "09:30"),
+      last_used: null,
+      in_use: true,
+    };
+    state.passkeys.push(added);
+    return added;
+  },
+  "office.remove_passkey": ({ params }) => {
+    state.passkeys = state.passkeys.filter((k) => k.id !== params.passkey);
+    return ok;
+  },
 };

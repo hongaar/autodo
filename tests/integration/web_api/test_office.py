@@ -500,12 +500,12 @@ def test_what_was_sent_without_the_text(site: Site, app: TestClient) -> None:
     }  # fmt: skip
 
 
-# ── CFG-013 This computer ────────────────────────────────────────────────────────
+# ── CFG-013 This installation ────────────────────────────────────────────────────────
 @pytest.mark.spec("CFG-013.a", "REL-019.d")
 def test_check_now(site: Site, app: TestClient, network: Network) -> None:
     site.instance.release_check.set_enabled("alex", True)
     before = len(network.requests)
-    checked = post(app, "/api/office/computer/check")
+    checked = post(app, "/api/office/installation/check")
     assert checked.status_code == 200
     assert len(network.requests) == before + 1
     version = checked.json()
@@ -519,9 +519,9 @@ def test_check_now(site: Site, app: TestClient, network: Network) -> None:
 @pytest.mark.spec("CFG-013.b")
 def test_no_check_while_it_is_off(site: Site, app: TestClient, network: Network) -> None:
     site.instance.release_check.set_enabled("alex", False)
-    version = app.get("/api/office/computer").json()["version"]
+    version = app.get("/api/office/installation").json()["version"]
     assert version["check"] is False
-    refused = post(app, "/api/office/computer/check")
+    refused = post(app, "/api/office/installation/check")
     assert refused.json() == {"error": {"code": "check_off"}}
     assert network.requests == []
 
@@ -554,7 +554,7 @@ def test_health_as_codes_and_facts(site: Site, tmp_path: Path) -> None:
         health_rules.jobs({}),
     )
     site.health = lambda: HealthReport(results, site.clock())
-    health = client(site, tmp_path).get("/api/office/computer/health").json()["health"]
+    health = client(site, tmp_path).get("/api/office/installation/health").json()["health"]
     at = stale.isoformat().replace("+00:00", "Z")
     assert health[0] == {
         "check": "cloud-storage", "state": "needs_you",
@@ -574,17 +574,17 @@ def test_health_as_codes_and_facts(site: Site, tmp_path: Path) -> None:
 
 @pytest.mark.spec("REL-001.a")
 def test_this_computer_shows_the_version(app: TestClient) -> None:
-    assert app.get("/api/office/computer").json()["version"]["running"] == "0.9.2"
+    assert app.get("/api/office/installation").json()["version"]["running"] == "0.9.2"
 
 
 @pytest.mark.spec("REL-022.a", "REL-022.b")
 def test_the_newer_version_is_named(site: Site, app: TestClient, network: Network) -> None:
     network.serve(releases_json("1.2.0"))
     site.instance.release_check.set_enabled("alex", True)
-    assert post(app, "/api/office/computer/check").json()["newer"] == "1.2.0"
-    assert app.get("/api/office/computer").json()["version"]["newer"] == "1.2.0"
+    assert post(app, "/api/office/installation/check").json()["newer"] == "1.2.0"
+    assert app.get("/api/office/installation").json()["version"]["newer"] == "1.2.0"
     assert put(app, "/api/settings/updates.release_check", {"value": False}).status_code == 200
-    assert app.get("/api/office/computer").json()["version"]["newer"] is None
+    assert app.get("/api/office/installation").json()["version"]["newer"] is None
 
 
 @pytest.mark.spec("HLT-012.a")
@@ -595,7 +595,7 @@ def test_every_check_in_this_computer(site: Site, tmp_path: Path) -> None:
         low_disk(Status.FAIL),
     )
     site.health = lambda: HealthReport(results, site.clock())
-    health = client(site, tmp_path).get("/api/office/computer/health").json()["health"]
+    health = client(site, tmp_path).get("/api/office/installation/health").json()["health"]
     assert [(h["check"], h["state"], [s["code"] for s in h["says"]]) for h in health] == [
         ("disk-space", "needs_you", ["space.free"]),
         ("jobs", "needs_you", ["jobs.failed", "jobs.see"]),
@@ -616,7 +616,7 @@ def test_a_failing_check_on_today(site: Site, tmp_path: Path) -> None:
         return HealthReport((storage_ok(), low_disk(failing[0])), site.clock())
 
     site.health = report
-    assert problems(client(site, tmp_path)) == {"problem:check:disk-space": "computer"}
+    assert problems(client(site, tmp_path)) == {"problem:check:disk-space": "installation"}
     failing[0] = Status.OK
     assert problems(client(site, tmp_path)) == {}
 
@@ -625,7 +625,7 @@ def test_a_failing_check_on_today(site: Site, tmp_path: Path) -> None:
 def test_no_health_before_login(site: Site, tmp_path: Path) -> None:
     site.health = lambda: HealthReport((low_disk(Status.FAIL),), site.clock())
     anonymous = app_client(site, fake_build(tmp_path / "built"))
-    for path in ("/api/office/computer", "/api/office/computer/health", "/api/today"):
+    for path in ("/api/office/installation", "/api/office/installation/health", "/api/today"):
         answer = anonymous.get(path)
         assert (
             answer.status_code == 401 and "space" not in answer.text and "health" not in answer.text
@@ -642,10 +642,10 @@ def test_this_computer_answers_without_the_checks(site: Site, tmp_path: Path) ->
 
     site.health = report
     app = client(site, tmp_path)
-    computer = app.get("/api/office/computer").json()
+    computer = app.get("/api/office/installation").json()
     assert computer["name"] and computer["logins"] and "health" not in computer
     assert ran == []
-    assert [h["check"] for h in app.get("/api/office/computer/health").json()["health"]] == [
+    assert [h["check"] for h in app.get("/api/office/installation/health").json()["health"]] == [
         "storage"
     ]
     assert len(ran) == 1
@@ -675,7 +675,7 @@ def test_today_answers_from_the_latest_report(site: Site, tmp_path: Path) -> Non
     assert problems(app) == {}  # and run there once, not once per ask
     assert len(later) == 1
     later.pop()()
-    assert problems(app) == {"problem:check:disk-space": "computer"}
+    assert problems(app) == {"problem:check:disk-space": "installation"}
 
 
 def record(site: Site, job: str, status: JobStatus, message: str = "") -> None:
@@ -720,17 +720,17 @@ def test_no_second_card_for_a_failure_already_shown(site: Site, tmp_path: Path) 
 
 
 def test_logins_and_changes(site: Site, app: TestClient) -> None:
-    made = post(app, "/api/office/computer/logins", {
+    made = post(app, "/api/office/installation/logins", {
         "name": "robin", "password": "correct horse battery", "password2": "correct horse battery",
     })  # fmt: skip
     assert made.status_code == 200
-    logins = app.get("/api/office/computer").json()["logins"]
+    logins = app.get("/api/office/installation").json()["logins"]
     assert {(x["name"], x["you"]) for x in logins} >= {("alex", True), ("robin", False)}
     assert (
-        app.delete("/api/office/computer/logins/robin", headers={"Origin": ORIGIN}).status_code
+        app.delete("/api/office/installation/logins/robin", headers={"Origin": ORIGIN}).status_code
         == 200
     )
-    changes = app.get("/api/office/computer/changes").json()["changes"]
+    changes = app.get("/api/office/installation/changes").json()["changes"]
     assert {"actor": "user:alex", "code": "user.removed", "facts": {"name": "robin"}} in [
         {k: c[k] for k in ("actor", "code", "facts")} for c in changes
     ]

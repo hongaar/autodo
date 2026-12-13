@@ -17,7 +17,7 @@ NIGHT = Definition(
     "look.night_shift", Kind.CHOICE, "never", "Look", "Night", "Dark.", options=("always", "never")
 )
 MOTION = Definition("look.motion", Kind.SWITCH, True, "Look", "Motion", "Moves.")
-HOSTS = Definition("computer.hostnames", Kind.LIST, (), "This computer", "Hosts", "Names.")
+HOSTS = Definition("computer.hostnames", Kind.LIST, (), "This installation", "Hosts", "Names.")
 
 
 @pytest.mark.parametrize(

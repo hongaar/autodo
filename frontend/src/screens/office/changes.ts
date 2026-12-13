@@ -1,4 +1,4 @@
-/** The changes on This computer (USR-009): each in the page's language, from its code and facts. */
+/** The changes on This installation (USR-009): each in the page's language, from its code and facts. */
 
 import type { Vars } from "../../app/i18n";
 import { factVars, said } from "../../app/sentence";

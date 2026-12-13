@@ -7,7 +7,7 @@ Keeps everything autodo stores at rest encrypted under one data key that each us
 ## Requirements
 
 ### Requirement: VLT-001 One data key, wrapped per user and by the recovery key
-When the vault is created it SHALL generate a random 256-bit data key and a 256-bit recovery key. The vault header SHALL hold one key slot per user and one recovery slot, each wrapping the data key under a key derived with argon2id from that password or recovery key. Each slot SHALL be bound to its vault and slot identifier. The header SHALL contain no plaintext key, password or password hash.
+When the vault is created it SHALL generate a random 256-bit data key and a 256-bit recovery key. The vault header SHALL hold one key slot per user and one recovery slot, and one slot per passkey (USR-010), each wrapping the data key under a key derived from that password or recovery key with argon2id, or from that passkey's PRF output with HKDF-SHA256. Each slot SHALL be bound to its vault and slot identifier. The header SHALL contain no plaintext key, password, password hash or PRF output.
 
 #### Scenario: VLT-001.a The header holds only wrapped keys
 - **GIVEN** a vault created with the user `alex` and a known password
@@ -22,8 +22,14 @@ When the vault is created it SHALL generate a random 256-bit data key and a 256-
 - **WHEN** a slot is copied into another vault's header, or given another slot's identifier
 - **THEN** unlocking with it SHALL fail even with the right password
 
+#### Scenario: VLT-001.d A passkey slot holds no secret
+- **GIVEN** `alex` has added a passkey
+- **WHEN** the vault header is read
+- **THEN** its passkey slot SHALL hold the credential id, the public key, the host name, the PRF salt and the
+  wrapped data key, and neither the PRF output nor any key derived from it SHALL appear in it
+
 ### Requirement: VLT-002 Logging in unlocks the vault
-Unlocking SHALL take a user name and password, unwrap that user's slot, and hold the data key in memory only. A wrong password or an unknown user name SHALL leave the vault as it was. The instance SHALL start locked after every restart.
+Unlocking SHALL take a user name and password, or a checked passkey login (USR-004) with its PRF output, unwrap that user's or that passkey's slot, and hold the data key in memory only. A wrong password, an unknown user name, or a passkey that does not unwrap its slot SHALL leave the vault as it was. The instance SHALL start locked after every restart.
 
 #### Scenario: VLT-002.a Correct password unlocks
 - **GIVEN** a locked instance with the user `alex`
@@ -38,6 +44,11 @@ Unlocking SHALL take a user name and password, unwrap that user's slot, and hold
 - **GIVEN** an unlocked instance
 - **WHEN** the instance restarts
 - **THEN** it SHALL be locked, and no file in `/state` or the storage backend SHALL contain the data key or a key derived from it
+
+#### Scenario: VLT-002.d A passkey unlocks
+- **GIVEN** a locked instance, and `alex` has added a passkey
+- **WHEN** `alex` logs in with that passkey
+- **THEN** the vault SHALL be unlocked with the same data key a password gives, and the database SHALL open
 
 ### Requirement: VLT-003 Data at rest is encrypted
 The database SHALL be encrypted with a key derived from the data key for that purpose, and every object written to the storage backend SHALL be encrypted with AES-256-GCM under another derived key, with a fresh nonce per object. Without the data key, no stored file SHALL reveal its content.

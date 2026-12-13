@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { client } from "../../app/api";
 import { type Endpoints as ShellEndpoints, endpoints as shellEndpoints } from "../../app/contract";
+import { withoutPasskeys, withPasskeys } from "../../test/passkeys";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { type Endpoints, endpoints } from "./contract";
@@ -38,7 +39,8 @@ spec(["CFG-007.b"], "plain and apart from the daily app, on a phone and wide", a
     "What I know",
     "Connections",
     "Privacy",
-    "This computer",
+    "This installation",
+    "Your profile",
     "Settings",
   ]);
   await waitFor(() =>
@@ -365,7 +367,7 @@ spec(
 
 spec(["CFG-013.a"], "Check now stamps the version up to date", async () => {
   const user = userEvent.setup();
-  render(<TestApp at="/office/computer" />);
+  render(<TestApp at="/office/installation" />);
   await user.click(await screen.findByRole("button", { name: "Check now" }));
   await waitFor(() => expect(within(row("version")).getByText("Up to date")).toBeInTheDocument());
   expect(row("version")).toHaveTextContent("09:30");
@@ -373,8 +375,107 @@ spec(["CFG-013.a"], "Check now stamps the version up to date", async () => {
 
 spec(["CFG-013.b"], "no Check now while the check is off", async () => {
   releaseCheckOff();
-  render(<TestApp at="/office/computer" />);
+  render(<TestApp at="/office/installation" />);
   await screen.findByText(/I don't look for new versions/);
   expect(screen.queryByRole("button", { name: "Check now" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Look for new versions" })).toBeInTheDocument();
+});
+
+// ── who can log in, Your profile (CFG-013.d, CFG-032, USR-010, USR-011) ────────────
+afterEach(() => withoutPasskeys());
+
+spec(["CFG-013.d", "USR-011.c"], "who can log in, with picture or initial and passkeys", async () => {
+  const user = userEvent.setup();
+  await api.call("office.remove_passkey", { params: { passkey: "pk3" } });
+  render(<TestApp at="/office/installation" />);
+  const alex = await findRow("login-alex");
+  expect(alex).toHaveTextContent("Alex");
+  expect(alex).toHaveTextContent("Logs in as alex. A password and 2 passkeys.");
+  expect(alex.querySelector("[data-avatar]")).toHaveAttribute("data-avatar", "picture");
+  expect(within(alex).queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  const sam = row("login-sam");
+  expect(sam).toHaveTextContent("Sam");
+  expect(sam).toHaveTextContent("A password, no passkey.");
+  expect(sam.querySelector("[data-avatar]")).toHaveAttribute("data-avatar", "initial");
+  expect(sam.querySelector("[data-avatar]")).toHaveTextContent("S");
+  await user.click(within(sam).getByRole("button", { name: "Set a new password" }));
+  const sheet = await screen.findByRole("region", { name: "A new password for sam" });
+  await user.type(within(sheet).getByLabelText("Password"), "short");
+  await user.type(within(sheet).getByLabelText("The password again"), "short");
+  await user.click(within(sheet).getByRole("button", { name: "Set it" }));
+  expect(await within(sheet).findByRole("alert")).toHaveTextContent("at least 12 characters");
+  await user.click(within(alex).getByRole("button", { name: "Open your profile" }));
+  expect(await screen.findByRole("heading", { name: "Your profile" })).toBeInTheDocument();
+});
+
+spec(["USR-003.a"], "removing someone else's login asks once more", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/installation" />);
+  const sam = await findRow("login-sam");
+  await user.click(within(sam).getByRole("button", { name: "Remove" }));
+  await user.click(within(sam).getByRole("button", { name: "Yes, remove Sam" }));
+  await waitFor(() => expect(document.querySelector('[data-row="login-sam"]')).toBeNull());
+});
+
+spec(["CFG-032.a", "USR-010.g"], "your passkeys in Your profile", async () => {
+  const user = userEvent.setup();
+  const key = withPasskeys();
+  render(<TestApp at="/office/profile" />);
+  const mac = await findRow("passkey-pk1");
+  expect(mac).toHaveTextContent("MacBook · iCloud Keychain");
+  expect(mac).toHaveTextContent("For localhost. Added 2 December, last used 9 December.");
+  expect(within(mac).getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  const old = row("passkey-pk3");
+  expect(old).toHaveTextContent("an address I am no longer opened at");
+  expect(old).toHaveTextContent("Not in use");
+  expect(within(old).getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  expect(screen.queryByText(/sam/i)).not.toBeInTheDocument();
+  const add = row("passkey-add");
+  expect(add).toHaveTextContent("You have 2 in use.");
+  await user.click(within(add).getByRole("button", { name: "Add a passkey on this device" }));
+  await waitFor(() =>
+    expect(within(row("passkey-add")).getByText("You have 3 in use.", { exact: false })).toBeInTheDocument(),
+  );
+  expect(key.created).toBe(1);
+  await user.click(within(row("passkey-pk3")).getByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(document.querySelector('[data-row="passkey-pk3"]')).toBeNull());
+});
+
+spec(["CFG-032.b"], "changing your name and password in Your profile", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/profile" />);
+  const me = await findRow("me");
+  expect(me).toHaveTextContent("Alex");
+  await user.click(within(me).getByRole("button", { name: "Change your name" }));
+  const name = await screen.findByRole("region", { name: "Your name" });
+  await user.clear(within(name).getByLabelText("Name"));
+  await user.type(within(name).getByLabelText("Name"), "Alexandra");
+  await user.click(within(name).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(row("me")).toHaveTextContent("Alexandra"));
+  await user.click(within(row("password")).getByRole("button", { name: "Change your password" }));
+  const password = await screen.findByRole("region", { name: "Change your password" });
+  await user.type(within(password).getByLabelText("New password"), "synthetic-password-2");
+  await user.type(within(password).getByLabelText("The new password again"), "synthetic-password-2");
+  await user.click(within(password).getByRole("button", { name: "Change it" }));
+  await waitFor(() => expect(row("password")).toHaveTextContent("Your password is changed."));
+});
+
+spec(["USR-011.a"], "a picture in Your profile", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/profile" />);
+  const me = await findRow("me");
+  await user.click(within(me).getByRole("button", { name: "Remove the picture" }));
+  await waitFor(() =>
+    expect(row("me").querySelector("[data-avatar]")).toHaveAttribute("data-avatar", "initial"),
+  );
+  await user.click(within(row("me")).getByRole("button", { name: "Add a picture" }));
+  const sheet = await screen.findByRole("region", { name: "Your picture" });
+  await user.upload(
+    within(sheet).getByLabelText("Photo"),
+    new File(["jpeg"], "me.jpg", { type: "image/jpeg" }),
+  );
+  await user.click(within(sheet).getByRole("button", { name: "Use this picture" }));
+  await waitFor(() =>
+    expect(row("me").querySelector("[data-avatar]")).toHaveAttribute("data-avatar", "picture"),
+  );
 });

@@ -158,7 +158,7 @@ The code mostly works on a NAS already; the assumptions that break are about peo
   and works only after a biometric or screen-lock check. To unlock, the phone decrypts the secret and sends it
   over the pinned connection, and the instance unwraps the slot with it and signs the device in, the way a
   password does today (ADR 0006: "logging in means
-  unwrapping your own slot"). The slot belongs to a user, is listed under Back office → This computer →
+  unwrapping your own slot"). The slot belongs to a user, is listed under Back office → This installation →
   Devices, and is removed there. Removing it does not rotate the data key, the same as removing a user (USR).
   Browsers keep the password, and could later use a passkey with the WebAuthn PRF extension to the same effect.
 - **Pairing.** A logged-in user chooses "Add a phone": the screen shows a QR code with the instance's address,

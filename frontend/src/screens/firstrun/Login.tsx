@@ -1,48 +1,151 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, client } from "../../app/api";
 import { useT } from "../../app/i18n";
+import { type Answered, markOffered, offeredHere, passkeysWork, pickPasskey } from "../../app/passkeys";
 import { Button } from "../../ui/Button";
-import { type Endpoints, endpoints } from "./contract";
+import { type Endpoints as OfficeEndpoints, endpoints as officeEndpoints } from "../office/contract";
+import { type Endpoints, endpoints, type PasskeyPossible } from "./contract";
 import { Field, Frame } from "./Frame";
 import styles from "./firstrun.module.css";
+import { PasskeyOffer } from "./Offer";
 import { leaveTo } from "./Setup";
 
 const api = client<Endpoints>(endpoints);
+const office = client<OfficeEndpoints>(officeEndpoints);
 
 function errorOf(error: unknown): string {
   return error instanceof ApiError ? error.code : "failed";
 }
 
-/** The login (CFG-021): back to the page that was asked for. */
+type Mode = "passkey" | "password";
+type Why = "ip" | "other" | "none" | "browser";
+
+/** Which way the login opens, and why it opens on name and password (CFG-021). */
+export function opening(found: PasskeyPossible | null, works: boolean): { mode: Mode; why?: Why } {
+  if (!works) return { mode: "password", why: "browser" };
+  if (!found) return { mode: "password" };
+  if (!found.possible) return { mode: "password", why: "ip" };
+  if (found.any) return { mode: "passkey" };
+  return { mode: "password", why: found.elsewhere ? "other" : "none" };
+}
+
+/** The login (CFG-021): a passkey first where one can be used, name and password as the backup, then back to the
+ * page that was asked for. After a password login, the offer of a passkey comes once per browser (CFG-031). */
 export function Login() {
   const t = useT();
   const [params] = useSearchParams();
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
+  const [possible, setPossible] = useState<PasskeyPossible | null>();
+  const [chosen, setChosen] = useState<Mode>();
+  const [offerTo, setOfferTo] = useState<string>();
+  const [busy, setBusy] = useState(false);
   const recovered = params.get("done") === "recovered";
+  const next = params.get("next") ?? "";
+  const works = passkeysWork();
+  useEffect(() => {
+    api.call("firstrun.passkey_possible").then(setPossible, () => setPossible(null));
+  }, []);
+  if (possible === undefined) return <Frame>{null}</Frame>;
+  const opened = opening(possible, works);
+  const mode = chosen ?? opened.mode;
+  const host = window.location.hostname;
+  const canPasskey = works && Boolean(possible?.possible);
+  const choose = (to: Mode) => {
+    setError(undefined);
+    setChosen(to);
+  };
+  const failed = (found: unknown, otherwise: string) => {
+    const code = errorOf(found);
+    setError(t(code === "locked" || code === "newer_database" ? `login.${code}` : otherwise));
+  };
+  const offerOrLeave = async (to: string) => {
+    if (!canPasskey || offeredHere()) return leaveTo(to);
+    try {
+      const mine = await office.call("office.profile");
+      if (!mine.passkey_here || mine.passkeys.some((p) => p.in_use && p.host === host)) return leaveTo(to);
+    } catch {
+      return leaveTo(to);
+    }
+    markOffered();
+    setOfferTo(to);
+  };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(undefined);
     try {
-      const { to } = await api.call("firstrun.login", {
-        body: { user, password, next: params.get("next") ?? "" },
-      });
-      leaveTo(to);
+      const { to } = await api.call("firstrun.login", { body: { user, password, next } });
+      await offerOrLeave(to);
     } catch (found) {
-      const code = errorOf(found);
-      setError(t(code === "locked" || code === "newer_database" ? `login.${code}` : "login.wrong_login"));
+      failed(found, "login.wrong_login");
       setPassword("");
     }
   };
+  const withPasskey = async () => {
+    setError(undefined);
+    setBusy(true);
+    try {
+      const { options } = await api.call("firstrun.passkey_options");
+      let answered: Answered;
+      try {
+        answered = await pickPasskey(options);
+      } catch {
+        return; // the browser's sheet was closed: nothing to say
+      }
+      const { to } = await api.call("firstrun.passkey", { body: { ...answered, next } });
+      leaveTo(to);
+    } catch (found) {
+      failed(found, "login.passkey.wrong");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (offerTo !== undefined) {
+    return (
+      <Frame>
+        <PasskeyOffer to={offerTo} onLeave={leaveTo} />
+      </Frame>
+    );
+  }
+  const status = recovered && (
+    <p className={styles.big} role="status">
+      {t("recovery.done")}
+    </p>
+  );
+  if (mode === "passkey") {
+    return (
+      <Frame>
+        <div data-view="login" data-mode="passkey">
+          <h1 className={styles.question}>{t("login.title")}</h1>
+          {status}
+          <p className={styles.big}>{t("login.passkey.line")}</p>
+          {error && (
+            <p className={styles.big} role="alert">
+              {error}
+            </p>
+          )}
+          <div className={styles.row}>
+            <Button kind="open" onClick={() => void withPasskey()} disabled={busy}>
+              {t("login.passkey.submit")}
+            </Button>
+          </div>
+          <Button kind="plain" onClick={() => choose("password")}>
+            {t("login.use_password")}
+          </Button>
+        </div>
+      </Frame>
+    );
+  }
   return (
     <Frame>
-      <form onSubmit={(event) => void submit(event)} data-view="login">
+      <form onSubmit={(event) => void submit(event)} data-view="login" data-mode="password">
         <h1 className={styles.question}>{t("login.title")}</h1>
-        {recovered && (
-          <p className={styles.big} role="status">
-            {t("recovery.done")}
+        {status}
+        {!chosen && opened.why && (
+          <p className={styles.big} data-why={opened.why}>
+            {t(`login.why.${opened.why}`, { host })}
           </p>
         )}
         <Field name="user" label={t("login.user")} value={user} onChange={setUser} autoComplete="username" />
@@ -61,6 +164,11 @@ export function Login() {
           </Button>
           <Link to="/recovery">{t("login.forgot")}</Link>
         </div>
+        {canPasskey && (
+          <Button kind="plain" onClick={() => choose("passkey")}>
+            {t("login.use_passkey")}
+          </Button>
+        )}
       </form>
     </Frame>
   );

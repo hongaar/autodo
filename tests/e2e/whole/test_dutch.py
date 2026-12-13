@@ -208,8 +208,8 @@ def test_a_failed_job_in_dutch(dutch: World) -> None:
     expect(problem.get_by_role("heading")).to_have_text(
         "Ik kon je papieren niet naar je eigen map kopiëren."
     )
-    expect(problem).to_contain_text("Op Deze computer staat wat er misging")
-    expect(problem.get_by_role("link", name="Open Deze computer")).to_be_visible()
+    expect(problem).to_contain_text("Op Deze installatie staat wat er misging")
+    expect(problem.get_by_role("link", name="Open Deze installatie")).to_be_visible()
     expect(problem).not_to_contain_text("OperationalError")
     expect(problem).not_to_contain_text("paper-copy")
 
@@ -217,7 +217,7 @@ def test_a_failed_job_in_dutch(dutch: World) -> None:
 @pytest.mark.spec("USR-009.b")
 def test_the_changes_in_dutch(dutch: World) -> None:
     dutch.instance.todos.add("alex", dutch.area("Household"), "Pay the rent")
-    page = open_nl(dutch, "/office/computer")
+    page = open_nl(dutch, "/office/installation")
     page.get_by_role("button", name="Laat de wijzigingen zien").click()
     expect(page.get_by_text("Kaart “Pay the rent” toegevoegd door alex")).to_be_visible()
     with dutch.instance.store.session() as session:
@@ -256,14 +256,14 @@ def test_what_autodo_reports_about_itself_in_dutch(dutch: World) -> None:
 
     page = open_nl(dutch)
     page.context.route(
-        "**/api/office/computer/health",
+        "**/api/office/installation/health",
         lambda route: route.fulfill(content_type="application/json", body=answer),
     )
     page.goto(f"{dutch.url}/card/subject:{one.item_id}")
     question = page.get_by_role("heading", name=f"Zijn “{one.name}” en “{other.name}” hetzelfde?")
     expect(question).to_be_visible()
 
-    page.goto(f"{dutch.url}/office/computer")
+    page.goto(f"{dutch.url}/office/installation")
     cloud = page.locator("[data-row=health-cloud-storage]")
     expect(cloud).to_contain_text("Er is geen cloudopslag verbonden")
     expect(cloud).to_contain_text("Verbind cloudopslag bij Verbindingen.")

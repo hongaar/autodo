@@ -2,11 +2,12 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { TestApp } from "../../app/App";
+import { withoutPasskeys, withPasskeys } from "../../test/passkeys";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { world } from "../../world";
-import { resetOfficeMock } from "../office/mock";
-import { mailboxConnects, resetFirstRunMock, withPapersFolder, withReachableModel } from "./mock";
+import { noPasskeys, resetOfficeMock } from "../office/mock";
+import { mailboxConnects, passkeysAt, resetFirstRunMock, withPapersFolder, withReachableModel } from "./mock";
 
 let assigned: string[] = [];
 
@@ -349,4 +350,166 @@ spec(["CFG-020.a"], "setting up a fresh computer ends on First run", async () =>
   await user.type(screen.getByLabelText(/Type the last group/), "H6YB");
   await user.click(screen.getByRole("button", { name: "I have it" }));
   await waitFor(() => expect(assigned).toEqual(["/firstrun"]));
+});
+
+// ── passkeys (CFG-021, CFG-031) ─────────────────────────────────────────────
+function openedAt(hostname: string) {
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { ...window.location, hostname, pathname: "/login", assign: (to: string) => assigned.push(to) },
+  });
+}
+
+afterEach(() => {
+  withoutPasskeys();
+  window.localStorage.clear();
+});
+
+async function passwordLogin(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(await screen.findByLabelText("Login name"), "alex");
+  await user.type(screen.getByLabelText("Password"), "synthetic-password");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+}
+
+spec(["CFG-021.b", "CFG-031.b"], "a passkey first: no name, no password, and no offer after it", async () => {
+  const user = userEvent.setup();
+  openedAt("localhost");
+  const key = withPasskeys();
+  render(<TestApp at="/login" />);
+  await user.click(await screen.findByRole("button", { name: "Log in with a passkey" }));
+  await waitFor(() => expect(assigned).toEqual(["/"]));
+  expect(key.used).toBe(1);
+  expect(screen.queryByLabelText("Login name")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+  expect(screen.queryByText("Log in faster next time?")).not.toBeInTheDocument();
+});
+
+spec(["CFG-021.b"], "name and password stay one link away, and a closed sheet says nothing", async () => {
+  const user = userEvent.setup();
+  openedAt("localhost");
+  const key = withPasskeys();
+  key.cancel = true;
+  render(<TestApp at="/login" />);
+  await user.click(await screen.findByRole("button", { name: "Log in with a passkey" }));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Use name and password" }));
+  expect(await screen.findByLabelText("Login name")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Use a passkey" }));
+  expect(await screen.findByRole("button", { name: "Log in with a passkey" })).toBeInTheDocument();
+});
+
+spec(["CFG-021.c"], "opened by an IP address: name and password, and why", async () => {
+  openedAt("127.0.0.1");
+  withPasskeys();
+  passkeysAt({ possible: false, any: false, elsewhere: false });
+  render(<TestApp at="/login" />);
+  expect(await screen.findByLabelText("Login name")).toBeInTheDocument();
+  expect(
+    screen.getByText(/A passkey needs this computer's name in the address, not a number like 127.0.0.1/),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /passkey/ })).not.toBeInTheDocument();
+});
+
+test("a browser without passkeys opens on name and password, saying so", async () => {
+  openedAt("localhost");
+  render(<TestApp at="/login" />);
+  expect(await screen.findByLabelText("Login name")).toBeInTheDocument();
+  expect(screen.getByText(/This browser can't use passkeys/)).toBeInTheDocument();
+});
+
+spec(["CFG-021.d"], "opened at another address: the password, then the offer", async () => {
+  const user = userEvent.setup();
+  openedAt("autodo.example.com");
+  withPasskeys();
+  passkeysAt({ possible: true, any: false, elsewhere: true });
+  render(<TestApp at="/login?next=/money" />);
+  expect(await screen.findByText(/Your passkeys are for another address/)).toBeInTheDocument();
+  await passwordLogin(user);
+  expect(await screen.findByRole("heading", { name: "Log in faster next time?" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Not now" }));
+  expect(assigned).toEqual(["/money"]);
+});
+
+spec(["CFG-031.a"], "the offer comes once per browser", async () => {
+  const user = userEvent.setup();
+  openedAt("localhost");
+  withPasskeys();
+  noPasskeys();
+  passkeysAt({ possible: true, any: false, elsewhere: false });
+  const first = render(<TestApp at="/login?next=/money" />);
+  await passwordLogin(user);
+  await user.click(await screen.findByRole("button", { name: "Not now" }));
+  expect(assigned).toEqual(["/money"]);
+  first.unmount();
+  render(<TestApp at="/login?next=/money" />);
+  await passwordLogin(user);
+  await waitFor(() => expect(assigned).toEqual(["/money", "/money"]));
+  expect(screen.queryByText("Log in faster next time?")).not.toBeInTheDocument();
+});
+
+spec(["CFG-031.a"], "adding a passkey from the offer", async () => {
+  const user = userEvent.setup();
+  openedAt("localhost");
+  const key = withPasskeys();
+  noPasskeys();
+  passkeysAt({ possible: true, any: false, elsewhere: false });
+  render(<TestApp at="/login" />);
+  await passwordLogin(user);
+  await user.click(await screen.findByRole("button", { name: "Add a passkey" }));
+  expect(await screen.findByText(/Passkey added/)).toBeInTheDocument();
+  expect(key.created).toBe(1);
+  await user.click(screen.getByRole("button", { name: /Go on/ }));
+  expect(assigned).toEqual(["/"]);
+});
+
+test("a passkey without PRF is not added from the offer", async () => {
+  const user = userEvent.setup();
+  openedAt("localhost");
+  withPasskeys(false);
+  noPasskeys();
+  passkeysAt({ possible: true, any: false, elsewhere: false });
+  render(<TestApp at="/login" />);
+  await passwordLogin(user);
+  await user.click(await screen.findByRole("button", { name: "Add a passkey" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("can't unlock autodo after a restart");
+});
+
+async function setUpTo(user: ReturnType<typeof userEvent.setup>) {
+  render(<TestApp at="/setup" />);
+  await user.type(await screen.findByLabelText("Setup code"), "SYNTHETIC-TOKEN");
+  await user.click(screen.getByRole("button", { name: /Go on/ }));
+  await user.click(await screen.findByRole("radio", { name: /Start fresh/ }));
+  await user.type(await screen.findByLabelText("Name of this computer"), "alex-laptop");
+  await user.click(screen.getByRole("button", { name: /Go on/ }));
+  await user.type(await screen.findByLabelText("Login name"), "alex");
+  await user.type(screen.getByLabelText("Password"), "synthetic-password");
+  await user.type(screen.getByLabelText("The password again"), "synthetic-password");
+  await user.click(screen.getByRole("button", { name: /Go on/ }));
+  await screen.findByRole("heading", { name: "Your recovery sheet" });
+  await user.type(screen.getByLabelText(/Type the last group/), "H6YB");
+  await user.click(screen.getByRole("button", { name: "I have it" }));
+  expect(await screen.findByRole("heading", { name: "Add a passkey?" })).toBeInTheDocument();
+}
+
+spec(["CFG-031.c"], "a passkey at the end of setting up, then First run", async () => {
+  const user = userEvent.setup();
+  openedAt("localhost");
+  const key = withPasskeys();
+  await setUpTo(user);
+  expect(assigned).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Add a passkey" }));
+  expect(await screen.findByText(/Passkey added/)).toBeInTheDocument();
+  expect(key.created).toBe(1);
+  await user.click(screen.getByRole("button", { name: /Go on/ }));
+  expect(assigned).toEqual(["/firstrun"]);
+});
+
+spec(["CFG-031.c"], "Not now at the end of setting up also lands on First run", async () => {
+  const user = userEvent.setup();
+  openedAt("localhost");
+  const key = withPasskeys();
+  await setUpTo(user);
+  await user.click(screen.getByRole("button", { name: "Not now" }));
+  expect(assigned).toEqual(["/firstrun"]);
+  expect(key.created).toBe(0);
 });

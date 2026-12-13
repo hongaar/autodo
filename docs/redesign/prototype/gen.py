@@ -1318,6 +1318,10 @@ def rowsview(px):
           </sc-if>
           <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="3">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 20px; flex-wrap: wrap; padding: 11px 0; border-bottom: 1px solid {{{{ink}}}}">
+              <sc-if value="{{{{r.hasFace}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="flex: 0 0 auto; width: {{{{r.faceSize}}}}; height: {{{{r.faceSize}}}}; border-radius: 999px; overflow: hidden; background: {{{{r.faceBg}}}}; color: {{{{bg}}}}; display: flex; align-items: center; justify-content: center; font-size: {{{{r.faceFont}}}}; font-weight: 600; letter-spacing: -0.02em; margin-right: -6px">
+                <sc-if value="{{{{r.photo}}}}" hint-placeholder-val="{{{{false}}}}"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="#F4B183"/><circle cx="32" cy="25" r="12" fill="#7A3E1D"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#2E6F6A"/></svg></sc-if>
+                <sc-if value="{{{{r.noPhoto}}}}" hint-placeholder-val="{{{{true}}}}">{{{{r.face}}}}</sc-if>
+              </span></sc-if>
               <div style="flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
                 <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: {px}px; font-weight: 500; line-height: 1.3; text-decoration: {{{{r.strike}}}}; opacity: {{{{r.op}}}}; overflow-wrap: anywhere">{{{{r.title}}}}</div></sc-if>
                 <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
@@ -1478,7 +1482,7 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html")
 ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html")
-SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("priv", "Privacy"), ("comp", "This computer")]
+SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("priv", "Privacy"), ("comp", "This installation"), ("me", "Your profile")]
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Change a mailbox", {"sheet": "ch:c1"}), ("Keep a copy in the cloud", {"sheet": "cloud"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
@@ -1638,7 +1642,7 @@ sphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     {setbody(16,30)}
   </div>
 </div>"""
-SECS=["What I did","What I may do","What I know","Connections","Privacy","This computer"]
+SECS=["What I did","What I may do","What I know","Connections","Privacy","This installation"]
 swide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
   <div style="padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
     <span style="{M}">autodo · Back office</span>
@@ -1874,13 +1878,41 @@ def entrybody(big, px):
         return f"""<button class="h-ink" onClick="{{{{{click}}}}}" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">{label}{ARROW}</button>"""
     refused = lambda text: f"""<sc-if value="{{{{refused}}}}" hint-placeholder-val="{{{{false}}}}"><p role="alert" style="{P}; color: {{{{stamp}}}}; font-weight: 600">{text}</p></sc-if>"""
     back = f"""<sc-if value="{{{{hasBack}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{back}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button></sc-if>"""
+    def quiet(label, click):
+        return f"""<button onClick="{{{{{click}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 2px; min-height: 44px; font-size: 16px; text-decoration: underline">{label}</button>"""
+    # The browser's own passkey sheet, drawn plainly: autodo does not style it.
+    passkey_sheet = f"""<div role="dialog" aria-label="Choose a passkey" style="background: #FFFFFF; color: #1A1A1A; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.25); padding: 16px; font-family: system-ui, sans-serif; font-size: 15px; display: flex; flex-direction: column; gap: 12px; max-width: 360px">
+            <div style="font-weight: 600">Sign in to {{{{host}}}} with a passkey</div>
+            <a href="Today.dc.html" style="display: flex; align-items: center; gap: 12px; border: 1px solid #D0D0D0; border-radius: 10px; padding: 10px 12px; color: inherit; text-decoration: none"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #E8E8E8; display: flex; align-items: center; justify-content: center">a</span><span style="display: flex; flex-direction: column"><b>alex</b><span style="color: #666; font-size: 13px">Passkey on this device</span></span></a>
+            <button onClick="{{{{stopAsking}}}}" style="align-self: flex-end; background: transparent; border: 0; color: #1A57D6; font-size: 15px; padding: 6px 4px">Cancel</button>
+          </div>"""
+    passkey_why = f"""<p style="{P}">Add a passkey on this device. Next time your fingerprint, your face or the screen lock is enough: no name, no password. Your password stays as the backup.</p>"""
+    def passkey_added(then):
+        return f"""<sc-if value="{{{{added}}}}" hint-placeholder-val="{{{{false}}}}"><p role="status" style="{P}; font-weight: 600">Passkey added. You find it in the Back office, under Your profile.</p>{then}</sc-if>"""
+    passkey_add = f"""<sc-if value="{{{{notAdded}}}}" hint-placeholder-val="{{{{true}}}}"><div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Add a passkey", "add")}<a href="Today.dc.html" style="color: {{{{ink}}}}; font-size: 16px; padding: 8px 2px">Not now</a></div></sc-if>""" + passkey_added(f"""<a href="Today.dc.html" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 16px; text-decoration: none; display: inline-flex; gap: 8px; align-items: center">Go on{ARROW}</a>""")
     choice = lambda key, title, line: f"""<button class="h-pill" onClick="{{{{{key}.pick}}}}" aria-pressed="{{{{{key}.on}}}}" style="background: {{{{{key}.bg}}}}; color: {{{{{key}.fg}}}}; {OPT}"><span style="font-size: 18px; font-weight: 600">{title}</span><span style="font-size: 15px; line-height: 1.38">{line}</span></button>"""
     return f"""<div style="display: flex; flex-direction: column; gap: 18px">
       <sc-if value="{{{{isLogin}}}}" hint-placeholder-val="{{{{true}}}}">
         <h1 style="{Q}">Log in</h1>
-        {field("Login name", "alex")}{field("Password", "", "password")}
-        {refused("That name and password do not match.")}
-        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Log in", "refuse")}<button onClick="{{{{forgot}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 2px; font-size: 16px; text-decoration: underline">Forgot your password?</button></div>
+        <sc-if value="{{{{isPasskey}}}}" hint-placeholder-val="{{{{true}}}}">
+          <p style="{P}">With the passkey on this device: your fingerprint, your face or the screen lock. Your name comes with it.</p>
+          {go("Log in with a passkey", "ask")}
+          <sc-if value="{{{{asking}}}}" hint-placeholder-val="{{{{false}}}}">{passkey_sheet}</sc-if>
+          <div>{quiet("Use name and password", "usePassword")}</div>
+        </sc-if>
+        <sc-if value="{{{{isPassword}}}}" hint-placeholder-val="{{{{false}}}}">
+          <sc-if value="{{{{byIp}}}}" hint-placeholder-val="{{{{false}}}}"><p style="{P}">A passkey needs this computer's name in the address, not a number like {{{{host}}}}. Add a name under Settings, Names on the certificate, and open me by that name.</p></sc-if>
+          <sc-if value="{{{{byOther}}}}" hint-placeholder-val="{{{{false}}}}"><p style="{P}">Your passkeys are for another address. Log in with your password here, and I will offer to add a passkey for {{{{host}}}}.</p></sc-if>
+          {field("Login name", "alex")}{field("Password", "", "password")}
+          {refused("That name and password do not match.")}
+          <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Log in", "refuse")}{quiet("Forgot your password?", "forgot")}</div>
+          <sc-if value="{{{{notIp}}}}" hint-placeholder-val="{{{{true}}}}"><div>{quiet("Use a passkey", "usePasskey")}</div></sc-if>
+        </sc-if>
+      </sc-if>
+      <sc-if value="{{{{isOffer}}}}" hint-placeholder-val="{{{{false}}}}">
+        <h1 style="{Q}">Log in faster next time?</h1>
+        {passkey_why}
+        {passkey_add}
       </sc-if>
       <sc-if value="{{{{isRecovery}}}}" hint-placeholder-val="{{{{false}}}}">
         <h1 style="{Q}">A new password</h1>
@@ -1907,6 +1939,12 @@ def entrybody(big, px):
         <sc-if value="{{{{isUser}}}}" hint-placeholder-val="{{{{false}}}}">
           <h1 style="{Q}">Your login</h1>
           {field("Login name", "alex")}{field("Password", "", "password")}{field("The password again", "", "password")}{back}{go("Go on")}
+        </sc-if>
+        <sc-if value="{{{{isPasskeyStep}}}}" hint-placeholder-val="{{{{false}}}}">
+          <h1 style="{Q}">Add a passkey?</h1>
+          {passkey_why}
+          <sc-if value="{{{{notAdded}}}}" hint-placeholder-val="{{{{true}}}}"><div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Add a passkey", "add")}<a href="FirstRun.dc.html" style="color: {{{{ink}}}}; font-size: 16px; padding: 8px 2px">Not now</a></div></sc-if>
+          {passkey_added(f"""<a href="FirstRun.dc.html" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 16px; text-decoration: none; display: inline-flex; gap: 8px; align-items: center">Go on{ARROW}</a>""")}
         </sc-if>
         <sc-if value="{{{{isSheet}}}}" hint-placeholder-val="{{{{false}}}}">
           <h1 style="{Q}">Your recovery sheet</h1>
@@ -1937,12 +1975,14 @@ ephone = f"""<div style="width: 390px; height: 844px; box-sizing: border-box; ba
   <div style="padding: 18px 24px 0"><span style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em">autodo</span></div>
   <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 44px 24px 32px">{entrybody(34, 17)}</div>
 </div>"""
-LOGIN = [("Log in", {}), ("Refused", {"refused": True})]
+LOGIN = [("Log in", {}), ("Choosing a passkey", {"asking": True}), ("Name and password", {"mode": "password"}),
+         ("Refused", {"mode": "password", "refused": True}), ("Opened by IP address", {"ip": True}), ("Opened at another address", {"other": True}),
+         ("Faster next time", {"screen": "offer"})]
 SETUP = [(name, {"screen": "setup", "step": step}) for step, name in
-         [("token", "The setup code"), ("start", "Start fresh or not"), ("machine", "Name this computer"), ("user", "Your login"), ("sheet", "Your recovery sheet")]]
+         [("token", "The setup code"), ("start", "Start fresh or not"), ("machine", "Name this computer"), ("user", "Your login"), ("sheet", "Your recovery sheet"), ("passkey", "A passkey")]]
 board("LogIn", "Log in", "Before the report", ephone, 390, 844, entryjs, RPROPS, LOGIN)
 board("LogInWide", "Log in, wide", "Before the report", ewide, 1280, 860, entryjs, RPROPS, LOGIN)
-board("RecoveryWide", "A new password", "Before the report", ewide, 1280, 860, entryjs, RPROPS, [("A new password", {"screen": "recovery"})])
+board("RecoveryWide", "A new password", "Before the report", ewide, 1280, 860, entryjs, RPROPS, [("A new password", {"screen": "recovery", "mode": "password"})])
 board("Setup", "Setup", "Before the report", ephone, 390, 844, entryjs, RPROPS, SETUP)
 board("SetupWide", "Setup, wide", "Before the report", ewide, 1280, 860, entryjs, RPROPS, SETUP)
 board("TlsWide", "Security certificate", "Before the report", ewide, 1280, 860, entryjs, RPROPS, [("The certificate", {"screen": "tls"})])

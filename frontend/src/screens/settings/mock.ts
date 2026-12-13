@@ -181,7 +181,7 @@ function definitions(): Def[] {
     }),
     def({
       key: "computer.name",
-      group: "This computer",
+      group: "This installation",
       kind: "text",
       name: "Name of this computer",
       help: "Shown in the audit log and when you share with another computer.",
@@ -192,7 +192,7 @@ function definitions(): Def[] {
     }),
     def({
       key: "computer.lan",
-      group: "This computer",
+      group: "This installation",
       kind: "switch",
       name: "Open on the home network",
       help: "Off: only this computer can open autodo.",
@@ -200,7 +200,7 @@ function definitions(): Def[] {
     }),
     def({
       key: "computer.hostnames",
-      group: "This computer",
+      group: "This installation",
       kind: "list",
       name: "Names on the certificate",
       help: "Host names or addresses other devices use to reach autodo.",

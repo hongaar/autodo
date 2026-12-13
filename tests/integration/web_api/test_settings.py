@@ -178,7 +178,7 @@ def test_a_setting_takes_effect_at_once(site: Site, app: Any) -> None:
     assert site.client("192.168.1.20").get("/login").status_code == 403
     assert put(app, "computer.lan", True).status_code == 200
     assert site.instance.settings.lan is True
-    assert app.get("/api/office/computer").json()["lan"] is True
+    assert app.get("/api/office/installation").json()["lan"] is True
     assert site.client("192.168.1.20").get("/login").status_code == 200
     assert len(events(site)) == 1
 

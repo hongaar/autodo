@@ -4,6 +4,7 @@ import { useT } from "../../app/i18n";
 import shellStyles from "../../app/Shell.module.css";
 import { useShell } from "../../app/shell-state";
 import { Later } from "../../screens/today/Later";
+import { Avatar, DRAWN_PICTURE } from "../Avatar";
 import { Button, OpenLink } from "../Button";
 import { DoneLine } from "../Done";
 import { FindField } from "../FindField";
@@ -150,6 +151,14 @@ function Pieces({ theme }: { theme: string }) {
         ))}
         <Stamp word="done" big />
         <Tag>On Today</Tag>
+      </div>
+
+      <Label>Avatars</Label>
+      <div className={styles.line} data-gallery="avatars">
+        <Avatar big name="Alex" picture={DRAWN_PICTURE} />
+        <Avatar big name="Sam" />
+        <Avatar name="Alex" picture={DRAWN_PICTURE} />
+        <Avatar name="Sam" />
       </div>
 
       <Label>Cards with the area edge</Label>

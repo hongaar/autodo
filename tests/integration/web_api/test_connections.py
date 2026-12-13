@@ -56,8 +56,8 @@ BACK_OFFICE = (
     "/api/office/know",
     "/api/office/connections",
     "/api/office/privacy",
-    "/api/office/computer",
-    "/api/office/computer/changes",
+    "/api/office/installation",
+    "/api/office/installation/changes",
 )
 
 
