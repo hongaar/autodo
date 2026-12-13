@@ -1,6 +1,6 @@
 """Every change and every proposal has its words in each language the app speaks.
 
-USR-009.b, BRF-017.a: the server sends a code and facts, the app writes the sentence (ADR 0018).
+USR-009.b, BRF-018.a: the server sends a code and facts, the app writes the sentence (ADR 0018).
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ def test_every_change_has_words() -> None:
         assert holes(en[key]) == holes(nl[key]), key
 
 
-@pytest.mark.spec("BRF-017.a")
+@pytest.mark.spec("BRF-018.a")
 def test_every_kind_of_action_has_a_proposal(instance: Instance) -> None:
     en, nl = (words("frontend/src/texts", lang) for lang in LANGUAGES)
     for tool in instance.assistant.tools.acting():

@@ -176,7 +176,7 @@ export interface Pressed {
   done: boolean;
 }
 
-/** What a proposed action's card asks (BRF-017); the frontend writes the question in the page's language. */
+/** What a proposed action's card asks (BRF-018); the frontend writes the question in the page's language. */
 export interface Proposal {
   /** The kind of action's name code, e.g. ``make_card``. */
   code: string;

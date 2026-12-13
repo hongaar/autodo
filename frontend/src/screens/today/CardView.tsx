@@ -36,7 +36,7 @@ function problemText(t: T, prefix: string, card: Card): string | undefined {
 }
 
 /** A card's title; a problem's, a proposed action's or a question's about two things in the page's
- * language (BRF-015, BRF-017, LNG-002.e). */
+ * language (BRF-015, BRF-018, LNG-002.e). */
 export function useTitle(): (card: Card) => string {
   const t = useT();
   const language = useContext(LanguageContext);

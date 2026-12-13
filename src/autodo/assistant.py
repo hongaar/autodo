@@ -157,7 +157,7 @@ class ActionView:
     code: str
     """The tool's name code: the frontend's words for it."""
     facts: dict[str, str]
-    """What it is about (BRF-017)."""
+    """What it is about (BRF-018)."""
 
 
 def _when(action: Action) -> datetime:
@@ -273,7 +273,7 @@ class AssistantService:
             session.add_event(at, "setting", "setting.set", {"key": setting.key, "new": value})
 
     def describe(self, action: Action) -> dict[str, str]:
-        """What an action is about, as facts for its sentence (BRF-017); ``{}`` when unknown."""
+        """What an action is about, as facts for its sentence (BRF-018); ``{}`` when unknown."""
         tool = self.tools.get(action.tool)
         if tool is not None and tool.describe is not None:
             call = Call(tool.name, action.inputs, action.scope_id, action.actor, None, None)

@@ -112,7 +112,7 @@ Rejected = Callable[[Call], None]
 """Called when a user rejects a proposal of the tool."""
 Describe = Callable[[Call], Mapping[str, str | int | None]]
 """What a call is about, as facts (``{"title": ...}``): the frontend writes the sentence from the
-tool's name code and these (BRF-017); ``None`` values are left out. A fact ``case`` picks one of the
+tool's name code and these (BRF-018); ``None`` values are left out. A fact ``case`` picks one of the
 tool's sentences."""
 After = Callable[[Call, Mapping[str, Any]], None]
 """Runs once an applied run is committed, outside its session, with the run's result: a tool

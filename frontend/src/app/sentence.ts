@@ -1,7 +1,7 @@
 /**
  * Sentences from a code and its facts (ADR 0018): the server says what happened or what autodo asks, the page
  * writes it in its language. Used by the changes on This computer (USR-009) and a proposed action's card on
- * Today (BRF-017).
+ * Today (BRF-018).
  *
  * A fact is put in as it is, except: `tool` is the words of a kind of action (`kind.<code>`), a level or trust
  * setting is its words, a date is written for the language, and `count` picks the `.one`/`.other` form. A text
@@ -40,7 +40,7 @@ export function said(t: T, key: string, vars: Vars, fallback: () => string): str
   return text === key || /\{\w+\}/.test(text) ? fallback() : text;
 }
 
-/** What a proposed action's card asks (BRF-017): `proposal.<code>`, or `proposal.<code>.<case>`. */
+/** What a proposed action's card asks (BRF-018): `proposal.<code>`, or `proposal.<code>.<case>`. */
 export function proposalText(
   t: T,
   day: (iso: string) => string,

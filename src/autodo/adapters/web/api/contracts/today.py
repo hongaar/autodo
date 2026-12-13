@@ -37,7 +37,7 @@ class Cause(Model):
 
 
 class Proposal(Model):
-    """What a proposed action's card asks (BRF-017); the frontend writes the question in the page's
+    """What a proposed action's card asks (BRF-018); the frontend writes the question in the page's
     language."""
 
     code: str

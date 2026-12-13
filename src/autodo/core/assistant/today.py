@@ -28,7 +28,7 @@ CauseKind = Literal["mailbox", "model", "job", "check", "newest"]
 
 @dataclass(frozen=True, slots=True)
 class Proposal:
-    """What a proposed action's card asks (BRF-017): the frontend writes the question from the
+    """What a proposed action's card asks (BRF-018): the frontend writes the question from the
     kind of action and its facts."""
 
     code: str

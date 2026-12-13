@@ -90,7 +90,7 @@ def test_an_opened_card(site: Site, app: Any) -> None:
         assert session.actions(limit=500) == before
 
 
-@pytest.mark.spec("BRF-017.a")
+@pytest.mark.spec("BRF-018.a")
 def test_a_proposal_card_sends_a_code_and_facts(site: Site, app: Any) -> None:
     done = site.instance.assistant.request(
         "todo.create", home(site), {"title": "Pay the rent"}, "a letter", propose=True

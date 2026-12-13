@@ -225,7 +225,7 @@ def test_the_changes_in_dutch(dutch: World) -> None:
     expect(page.get_by_text("added the card")).to_have_count(0)
 
 
-@pytest.mark.spec("BRF-017.a")
+@pytest.mark.spec("BRF-018.a")
 def test_a_proposal_in_dutch(dutch: World) -> None:
     done = dutch.instance.assistant.request(
         "todo.create", dutch.area("Household"), {"title": "Pay the rent"}, "a letter", propose=True
