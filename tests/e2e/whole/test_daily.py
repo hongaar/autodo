@@ -161,7 +161,7 @@ def test_a_word_finds_in_every_group(world: World) -> None:
     link = opened.get_by_role("link", name="Open in Papers")
     expect(link).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
     refused: list[str] = []
-    page.on("console", lambda m: "frame-ancestors" in m.text and refused.append(m.text))
+    page.on("console", lambda m: refused.append(m.text) if "frame-ancestors" in m.text else None)
     with page.expect_response(re.compile(r"/api/papers/\d+/file$")) as shown:
         link.click()
     expect(page).to_have_url(re.compile(r"/papers\?paper=\d+$"))
