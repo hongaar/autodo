@@ -15,7 +15,7 @@ import pytest
 from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
 from autodo.todos import ActionRefused
-from tests.fixtures.followups import at, episodes, events, feedback
+from tests.fixtures.followups import at, episodes, events
 from tests.fixtures.triage import Triaged, triaged
 
 ROOF = "Quote for the new roof"
@@ -156,7 +156,6 @@ def test_dismissing_an_assistants_todo(s: TodoSite) -> None:
     assert [(e.outcome, "Sign and return the quote" in e.what) for e in found] == [
         (Outcome.REJECTED, True)
     ]
-    assert feedback(s.t.instance, todo.call_id) == [("alex", "disagree")]
 
 
 @pytest.mark.spec("TDO-005.b")
@@ -168,7 +167,6 @@ def test_editing_an_assistants_todo(s: TodoSite) -> None:
     found = [e for e in episodes(s.t.instance, todo.scope_id) if e.item_id == item_id]
     assert [e.outcome for e in found] == [Outcome.CORRECTED]
     assert todo.call_id is not None
-    assert feedback(s.t.instance, todo.call_id) == [("alex", "disagree")]
 
 
 # ── lead time (TDO-006) ─────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 """Chat: conversations, the tool loop, waiting, onboarding, questions and votes.
 
-CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-006.a/b, CHT-007.a, LLM-007.d. The chat service's
+CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-006.a/b, LLM-007.d. The chat service's
 events, stop, progress, onboarding and per-conversation models have no screen in the app; they are
 tested here untagged.
 """
@@ -17,7 +17,7 @@ from autodo.core.assistant.chat import STOPPED
 from autodo.core.scopes.workloads import INTERVIEW
 from autodo.ports.assistant import State
 from autodo.ports.scopes import Outcome
-from tests.fixtures.assistant import item, level, scope, svc
+from tests.fixtures.assistant import actions, item, level, scope, svc
 from tests.fixtures.llm import Rig
 
 
@@ -125,7 +125,7 @@ def test_acting_tools_follow_autonomy(rig: Rig) -> None:
     )
     rig.add("local-a", "local")
     _conversation, events = say(rig, household.id, "Tag the letter")
-    [proposal], _ = svc(rig).list_actions(states=[State.PROPOSED])
+    [proposal] = actions(rig, states=[State.PROPOSED])
     assert proposal.action.reason == "I proposed a tag"
     assert proposal.action.call_ids
     reply = next(e for e in events if e.kind == "reply")
@@ -187,7 +187,7 @@ def test_onboarding_in_chat(rig: Rig) -> None:
         asked.append(events[0].data["text"])
     assert asked[:4] == [q for _key, q in INTERVIEW]
     assert "A one-person BV for consulting." in asked[4]
-    [proposal], _ = svc(rig).list_actions(tool="scope.set_charter", states=[State.PROPOSED])
+    [proposal] = actions(rig, tool="scope.set_charter", states=[State.PROPOSED])
     assert proposal.action.inputs["text"] == "A one-person BV for consulting."
     assert rig.instance.scopes.charter(bv.id) == ""
     svc(rig).approve("alex", proposal.action.id)
@@ -216,19 +216,6 @@ def test_dismissing_a_question(rig: Rig) -> None:
     assert chat(rig).questions() == []
     latest = rig.instance.scopes.memory(bv.id).episodes[0]
     assert latest.outcome is Outcome.IGNORED and f"question {question}" in latest.what
-
-
-@pytest.mark.spec("CHT-007.a")
-def test_a_thumbs_down(rig: Rig) -> None:
-    household = scope(rig)
-    rig.model("local-a", answer("Tuesday"))
-    rig.add("local-a", "local")
-    _conversation, events = say(rig, household.id, "When is bin day?")
-    reply = next(e for e in events if e.kind == "reply")
-    chat(rig).vote("alex", reply.data["message_id"], "up")
-    chat(rig).vote("alex", reply.data["message_id"], "down")
-    [votes] = [v for (_, w), v in rig.llm.agreement().items() if w == "chat.respond"]
-    assert votes == (0, 1)
 
 
 # ── chat-side-panel ────────────────────────────────────────────────────────

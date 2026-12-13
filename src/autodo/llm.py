@@ -533,21 +533,3 @@ class LlmService:
             )
             total = session.count_egress(workload or None, service_id)
         return rows, total
-
-    # ── user feedback (MSC-006) ─────────────────────────────────────────────
-    def agreement(self) -> dict[tuple[str, str], tuple[int, int]]:
-        """Per model (``<service>/<model>``) and workload: agreements and all outcomes."""
-        with self.instance.store.session() as session:
-            feedback = session.feedback()
-            calls = {
-                a.call_id: a for a in session.attempts_for(sorted({f.call_id for f in feedback}))
-            }
-        votes: dict[tuple[str, str], tuple[int, int]] = {}
-        for f in feedback:
-            call = calls.get(f.call_id)
-            if call is None:
-                continue
-            key = (model_key(call.service_id, call.model), call.workload)
-            agreed, total = votes.get(key, (0, 0))
-            votes[key] = (agreed + (f.outcome == "agree"), total + 1)
-        return votes
