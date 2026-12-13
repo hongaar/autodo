@@ -38,6 +38,10 @@ always ask for more.
 - UI work: `scripts/ui preview` to watch a change, `scripts/ui shots <screen> [--dark] [--phone]` instead of
   throwaway screenshot tests.
   UI tests find elements by `data-*`, role and text, never by class (see `docs/ui.md`).
+- **UI work keeps four copies in sync** (see "Four copies of one design" in `docs/ui.md`): the code, the
+  component page at `/gallery`, the guidelines in `docs/redesign/` and `docs/ui.md`, and the prototype canvas
+  "autodo redesign" (generated from `docs/redesign/prototype/`). Change them together, where feasible in the same
+  PR; say in the PR which copy could not follow and why.
 
 ## Work items live in GitHub issues
 How we work, and the key decisions behind the product, are in [docs/roadmap.md](docs/roadmap.md). The work items
@@ -108,7 +112,9 @@ update, label and close them on their own; no need to ask first.
   round-trip test in the gate (P8).
 - **No migration paths before v1.0.0.** All data in release candidates is wiped before an install. A change writes
   no upgrade step, data migration or compatibility code for existing data, and edits the stored schema in place.
-  The owner's decision, 2026-12-09.
+  The owner's decision, 2026-12-09. The dev stack keeps its data anyway: with `AUTODO_DEV_RELOAD=1` the database is brought in
+  line with today's schema when it opens, keeping its rows (DEV-007). That is not a migration path: nothing like it
+  runs in a release.
 - **Never put real data in issues** (P2), only synthetic examples.
 - **In cloud sessions** only `gh api` (REST) works: `gh api repos/hongaar/autodo/issues`, `…/issues/{n}`,
   `…/issues/{n}/comments`. `gh issue` and GraphQL are refused.

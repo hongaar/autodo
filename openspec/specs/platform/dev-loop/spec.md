@@ -73,3 +73,21 @@ SHALL fill a fresh dev instance and refuse the instance `autodo` and any instanc
 #### Scenario: DEV-006.b The real instance is refused
 - **WHEN** the seed is started against the instance `autodo`
 - **THEN** it SHALL refuse before opening any storage and exit with a non-zero code
+
+### Requirement: DEV-007 The dev instance keeps its data across schema edits
+With `AUTODO_DEV_RELOAD=1`, opening the database SHALL, after the migrations, compare each table with the schema
+the migrations make today. A missing table SHALL be created, and a table whose columns differ SHALL be rebuilt
+with today's columns, indexes and triggers, keeping every row: a column that is new SHALL take its default, or
+an empty value of its type when it has none. Each table changed SHALL be named in the log. Without
+`AUTODO_DEV_RELOAD=1` the database SHALL be opened as it is.
+
+#### Scenario: DEV-007.a A column added in place
+- **GIVEN** a dev database whose `llm_attempt` table has one row and no `masked` column, at the newest revision
+- **WHEN** the dev instance opens it
+- **THEN** `llm_attempt` SHALL have the column `masked` with `0` in that row, its other values unchanged, and the
+  log SHALL name `llm_attempt`
+
+#### Scenario: DEV-007.b Not outside the dev loop
+- **GIVEN** the same database
+- **WHEN** an instance without `AUTODO_DEV_RELOAD=1` opens it
+- **THEN** `llm_attempt` SHALL still have no `masked` column

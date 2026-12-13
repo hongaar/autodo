@@ -22,6 +22,9 @@ example the default of the `situation` tweak). Carry such edits into these files
 
 Synthetic data only (constitution P2).
 
+This is one of four copies of the design that are kept in sync: the code, the component page (`/gallery`), the
+guidelines, and the canvas made from these files. See "Four copies of one design" in `docs/ui.md`.
+
 ## Check a board before publishing
 Render it with the canvas's own runtime, not a stand-in: a stand-in hid a bug where `this.state` starts as
 `{}` rather than empty, so defaults must be merged in (`{ ...defaults, ...this.state }`).

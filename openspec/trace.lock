@@ -2023,6 +2023,19 @@
       },
       "text": "9939e2cc9f488fe3"
     },
+    "DEV-007.a": {
+      "tests": {
+        "tests/integration/test_dev_schema.py::test_a_column_added_in_place": "79860a6a30b43516",
+        "tests/integration/test_dev_schema.py::test_an_up_to_date_database_is_left_alone": "df1c7eb31f9e4243"
+      },
+      "text": "68d6374000896ee5"
+    },
+    "DEV-007.b": {
+      "tests": {
+        "tests/integration/test_dev_schema.py::test_not_outside_the_dev_loop": "2973584cbd5f356b"
+      },
+      "text": "e97071e558793662"
+    },
     "FX-001.a": {
       "tests": {
         "tests/integration/test_fx_rates.py::test_off_by_default": "37e4bf79298a16c5"
@@ -6918,7 +6931,7 @@
     },
     "UIX-026.c": {
       "tests": {
-        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "f5aebeb0df5b6039"
+        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "20c173e35eb3c87a"
       },
       "text": "7166aadf88705ab3"
     },
