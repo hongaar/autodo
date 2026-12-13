@@ -205,10 +205,6 @@ def test_moving_a_document_is_a_correction(s: ArchiveSite) -> None:
     mine = [e for e in episodes(s.t.instance, s.t.household) if e.item_id == found.item_id]
     assert [e.outcome for e in mine] == [Outcome.CORRECTED]
     assert feedback(s.t.instance, found.call_id) == [("alex", "disagree")]
-    cases = s.t.rig.llm.personal_cases()
-    assert [(c.workload, c.expect.get("folder")) for c in cases] == [
-        ("document.extract_fields", "Housing")
-    ]
 
 
 @pytest.mark.spec("ARC-003.d")

@@ -86,13 +86,13 @@ def test_an_unsure_answer_only_proposes(t: Triaged) -> None:
 @pytest.mark.spec("MTR-010.c")
 def test_a_waiting_call_is_tried_again(t: Triaged) -> None:
     t.add(tidy=False)
-    t.rig.llm.set_policy("alex", "mail.extract_actions", "cloud_only")
+    chosen = t.rig.pause()
     _roof(t)
     status, text = t.sweep()
     assert status is JobStatus.SUCCEEDED, text
     assert t.instance.todos.todos() == []
     assert t.extract_requests == []
-    t.rig.llm.set_policy("alex", "mail.extract_actions", "local_first")
+    t.rig.resume(chosen)
     status, text = t.sweep()
     assert status is JobStatus.SUCCEEDED, text
     (todo,) = t.instance.todos.todos()

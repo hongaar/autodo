@@ -9,6 +9,13 @@ Every call, to a model on this computer or not, SHALL be recorded with: the call
 - **THEN** one call SHALL be recorded under the returned call id with the outcome `low confidence`, its latency, tokens and cost
 
 ## MODIFIED Requirements
+### Requirement: MSC-006 User feedback is recorded against the model
+A user's approval, edit, rejection or undo of an action from a workload call (ACT-007), correction of a placed item (SCP-006.b), or vote on a chat reply (CHT-007) SHALL be recorded against the call (MSC-010), and so its model: `agree` for an unedited approval or a thumbs up, `disagree` otherwise. Only the last outcome per call and user SHALL count. No input or output text SHALL be stored with it.
+
+#### Scenario: MSC-006.a Approvals and undos
+- **GIVEN** two actions that came from calls answered by the same local model on `scope.assign`
+- **WHEN** a user approves the first unchanged and undoes the second
+- **THEN** the agreement of that model on `scope.assign` SHALL count one agreement out of two outcomes
 
 ### Requirement: MSC-005 Developer eval harness
 A developer SHALL be able to run a workload's eval set against a model endpoint of their choosing from the repository, outside the app, and get the accuracy, schema-valid rate and median latency per workload. The harness SHALL send only the synthetic eval sets, SHALL take the endpoint only from its explicit arguments, and SHALL NOT be part of the gate or CI.

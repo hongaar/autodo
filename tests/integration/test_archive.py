@@ -164,11 +164,6 @@ def test_the_eval_set_covers_every_type(s: ArchiveSite) -> None:
     for doc_type in ("invoice", "receipt", "contract", "statement", "policy", "letter", "other"):
         assert sum(c.expect.get("type") == doc_type for c in cases) >= 2
     assert "@example.com" in json.dumps([c.input for c in cases])
-    s.t.rig.sets["document.extract_fields"] = cases
-    (local,) = s.t.rig.llm.connections()
-    outcome = s.t.rig.llm.run_evals("alex", local.id)
-    assert outcome.status is JobStatus.SUCCEEDED, outcome.message
-    assert "document.extract_fields" in outcome.message, outcome.message
 
 
 # ── VAT lines in the extraction (ARC-013) ───────────────────────────────────
@@ -312,10 +307,6 @@ def test_correcting_a_field(s: ArchiveSite) -> None:
     ]
     assert [e.outcome for e in found_episodes] == [Outcome.CORRECTED]
     assert feedback(s.t.instance, found.call_id) == [("alex", "disagree")]
-    cases = s.t.rig.llm.personal_cases()
-    assert [(c.workload, c.expect.get("amount")) for c in cases] == [
-        ("document.extract_fields", "123.40")
-    ]
     assert s.t.instance.archive.content(found.item_id)[1] == invoice_pdf()
 
 

@@ -46,7 +46,7 @@ router.include_router(_setup.router)
 Inst = Annotated[Instance, Depends(_deps.instance)]
 HOME = "/"
 FIRST_RUN = "/firstrun"
-RUNTIMES = ("ollama", "lmstudio")
+RUNTIMES = ("ollama", "lm_studio")
 
 
 def first_run(request: Request) -> FirstRun:
@@ -137,7 +137,9 @@ def state(user: _deps.User, run: Run, instance: Inst) -> State:
         mailbox=Mailbox(address=boxes[0].user, connected=boxes[0].last_test_ok is not False)
         if boxes
         else None,
-        model=ModelAnswer(name=chosen.model.name, connected=chosen.service.last_test_ok is not False)
+        model=ModelAnswer(
+            name=chosen.model.name, connected=chosen.service.last_test_ok is not False
+        )
         if chosen is not None
         else None,
         model_reachable=run.model_reachable(),

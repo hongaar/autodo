@@ -64,10 +64,12 @@ def _get(service: Service, url: str, headers: dict[str, str], timeout_s: float) 
         raise
     except httpx.HTTPError as exc:
         ms = round((time.monotonic() - started) * 1000)
-        raise Unreachable(f"could not reach {service.host} ({type(exc).__name__})", None, ms) from None
+        raise Unreachable(
+            f"could not reach {service.host} ({type(exc).__name__})", None, ms
+        ) from None
     if response.status_code in (HTTP_UNAUTHORIZED, HTTP_FORBIDDEN):
         raise ProviderError(f"{REFUSED} (HTTP {response.status_code})")
-    if response.status_code >= 300:  # noqa: PLR2004 - any non-2xx answer
+    if response.status_code >= 300:
         raise ProviderError(f"the model list answered HTTP {response.status_code}")
     try:
         return response.json()
@@ -93,9 +95,7 @@ def _dict(value: Any) -> dict[str, Any]:
 def _anthropic(service: Service, timeout_s: float) -> list[ModelInfo]:
     headers = {"x-api-key": service.api_key or "", "anthropic-version": ANTHROPIC_VERSION}
     body = _get(service, _root(service.base_url) + "/v1/models?limit=1000", headers, timeout_s)
-    return [
-        ModelInfo(str(d["id"]), str(d.get("display_name") or d["id"])) for d in _items(body)
-    ]
+    return [ModelInfo(str(d["id"]), str(d.get("display_name") or d["id"])) for d in _items(body)]
 
 
 def _bearer(service: Service) -> dict[str, str]:
@@ -126,7 +126,9 @@ def _openrouter(service: Service, timeout_s: float) -> list[ModelInfo]:
 def _lm_studio(service: Service, timeout_s: float) -> list[ModelInfo] | None:
     """LM Studio's own list, which tells chat and embedding models apart; ``None`` elsewhere."""
     try:
-        body = _get(service, _root(service.base_url) + "/api/v1/models", _bearer(service), timeout_s)
+        body = _get(
+            service, _root(service.base_url) + "/api/v1/models", _bearer(service), timeout_s
+        )
     except ProviderError:
         return None
     try:
@@ -181,7 +183,7 @@ def exchange_code(base_url: str, code: str, verifier: str, timeout_s: float) -> 
         raise
     except httpx.HTTPError as exc:
         raise Unreachable(f"could not reach OpenRouter ({type(exc).__name__})") from None
-    if response.status_code >= 300:  # noqa: PLR2004 - any non-2xx answer
+    if response.status_code >= 300:
         raise ProviderError(f"the code was refused (HTTP {response.status_code})")
     try:
         key = response.json().get("key")

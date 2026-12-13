@@ -5,14 +5,41 @@ export interface Added {
   state: "fine" | "needs_you";
 }
 
-export interface AiModel {
-  id: string;
+/** A chosen model (LLM-020, LLM-021). */
+export interface AiChoice {
+  service: string;
+  model: string;
   name: string;
+  service_name: string;
   /** Runs on this computer; nothing it reads leaves it. */
   here: boolean;
-  enabled: boolean;
-  state: "fine" | "needs_you";
+  price: ModelPrice | null;
+  /** Requests to its service this calendar month. */
   used_this_month: number;
+}
+
+export interface AiModels {
+  services: ServiceModels[];
+}
+
+export interface AiService {
+  id: string;
+  name: string;
+  /** Connected with a key, by signing in (OpenRouter) or found on this computer. */
+  how: "key" | "sign_in" | "this_computer";
+  models: number;
+  state: "fine" | "needs_you";
+  /** ``choose_model`` when a chosen model left its list (CON-016.c). */
+  action: "choose_model" | "change_key" | null;
+  checked_at: string | null;
+}
+
+export interface AiState {
+  model: AiChoice | null;
+  /** The model for searching by meaning; ``None`` while it is off. */
+  search: AiChoice | null;
+  /** Hide names and numbers first (RED-011); IDs are always hidden. */
+  hide_names: boolean;
 }
 
 /** The query of every list: narrowed to one area or not (API-005). */
@@ -91,27 +118,27 @@ export interface ComputerState {
   needs_you: number;
 }
 
-/** A mailbox or AI model changed from its sheet. An empty password or key keeps the stored one. */
+/** A mailbox changed from its sheet. An empty password keeps the stored one. */
 export interface ConnectionChange {
   name: string;
   host: string;
   port?: number | null;
   username?: string;
   password?: string;
-  model?: string;
-  api_key?: string;
 }
 
 export interface Connections {
   mailboxes: Mailbox[];
   banks: Bank[];
-  models: AiModel[];
+  ai: AiState;
+  services: AiService[];
   storage: Storage;
 }
 
 export interface ConnectionsState {
   mailboxes: number;
-  models: number;
+  /** Connected AI services. */
+  services: number;
   needs_you: number;
   /** When the last copy to cloud storage was made, ``None`` without one. */
   backup_at: string | null;
@@ -162,18 +189,13 @@ export interface Done {
   ok: true;
 }
 
-/** A mailbox or AI model as its Change sheet starts (CFG-011.e, CFG-011.f). The stored password or key is never part of it. */
+/** A mailbox as its Change sheet starts (CFG-011.e). The stored password is never part of it. */
 export interface Editable {
   id: string;
-  kind: "mailbox" | "model";
   name: string;
-  /** The mail server, or the model's address. */
   host: string;
-  port: number | null;
-  username: string | null;
-  model: string | null;
-  /** A model on this computer, which has no key. */
-  here: boolean;
+  port: number;
+  username: string;
 }
 
 export interface Health {
@@ -255,6 +277,28 @@ export interface May {
   kinds: Kind[];
 }
 
+export interface ModelChoice {
+  id: string;
+  name: string;
+  /** ``None`` while the price is unknown; calls are then recorded without a cost. */
+  price: ModelPrice | null;
+  in_use: boolean;
+}
+
+/** A model of the service to mark as an embedding model (CON-015). */
+export interface ModelMark {
+  model: string;
+}
+
+/** A model's price per million tokens, and where it came from (CON-019). */
+export interface ModelPrice {
+  input: Money;
+  output: Money;
+  source: "typed" | "service" | "list" | "free";
+  /** The day the shipped price list was checked, for ``list``. */
+  checked: string | null;
+}
+
 /** An amount in integer minor units with its ISO 4217 currency (constitution: no floats). */
 export interface Money {
   minor: number;
@@ -289,13 +333,9 @@ export interface NewMailbox {
   preset?: "proton-bridge" | "gmail" | "other";
 }
 
-export interface NewModel {
-  name: string;
-  /** The provider kind of the preset (UIX-009). */
-  kind: string;
-  base_url: string;
-  model: string;
-  model_class: "local" | "cloud_small" | "cloud_large";
+export interface NewService {
+  /** The service to connect; OpenRouter connects by signing in instead (CON-017). */
+  service: "anthropic" | "openai" | "lm_studio" | "ollama";
   api_key?: string;
 }
 
@@ -314,6 +354,11 @@ export interface Password {
   password2: string;
 }
 
+export interface Pick {
+  service: string;
+  model: string;
+}
+
 export interface Preset {
   /** The preset's key; the frontend holds its name and help (``proton-bridge``, ``ollama``). */
   id: string;
@@ -322,18 +367,27 @@ export interface Preset {
   host: string;
   port: number | null;
   security: string | null;
-  model_class: string | null;
 }
 
 export interface Presets {
   mailboxes: Preset[];
-  models: Preset[];
+}
+
+/** Typed prices per million tokens; both empty go back to the next source (CON-019.c). */
+export interface PriceChange {
+  model: string;
+  input?: string;
+  output?: string;
 }
 
 export interface Privacy {
   spent: Money;
   limit: Money | null;
   hide_names: boolean;
+  /** The chosen model is not on this computer, so text leaves it. */
+  online: boolean;
+  /** The chosen model's name (CFG-012.b). */
+  model: string | null;
   sent: Sent[];
 }
 
@@ -348,6 +402,12 @@ export interface Remember {
   area?: number | null;
 }
 
+export interface SearchPick {
+  /** ``None`` turns searching by meaning off. */
+  service?: string | null;
+  model?: string;
+}
+
 export interface Sent {
   id: string;
   at: string;
@@ -356,6 +416,31 @@ export interface Sent {
   fields: string[];
   /** How many names and numbers were masked first. No text is kept (LLM-009). */
   masked: number;
+}
+
+export interface ServiceKey {
+  api_key: string;
+}
+
+/** One service's models for a purpose, as a side sheet lists them. */
+export interface ServiceModels {
+  service: string;
+  name: string;
+  how: "key" | "sign_in" | "this_computer";
+  here: boolean;
+  /** Models that may do all the work. */
+  work: ModelChoice[];
+  /** Embedding models, only for searching by meaning (CON-015). */
+  search: ModelChoice[];
+}
+
+export interface SignInCode {
+  code: string;
+}
+
+export interface SignInStart {
+  /** OpenRouter's sign-in page, to open in a new tab. */
+  url: string;
 }
 
 export interface Source {
@@ -505,11 +590,83 @@ export interface Endpoints {
     body: NewMailbox;
     answer: Added;
   };
-  "office.add_model": {
+  "office.ai_models": {
     params: undefined;
     query: undefined;
-    body: NewModel;
+    body: undefined;
+    answer: AiModels;
+  };
+  "office.choose_model": {
+    params: undefined;
+    query: undefined;
+    body: Pick;
+    answer: Done;
+  };
+  "office.choose_search": {
+    params: undefined;
+    query: undefined;
+    body: SearchPick;
+    answer: Done;
+  };
+  "office.hide_names": {
+    params: undefined;
+    query: undefined;
+    body: Switch;
+    answer: Done;
+  };
+  "office.add_service": {
+    params: undefined;
+    query: undefined;
+    body: NewService;
     answer: Added;
+  };
+  "office.sign_in": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: SignInStart;
+  };
+  "office.sign_in_code": {
+    params: undefined;
+    query: undefined;
+    body: SignInCode;
+    answer: Added;
+  };
+  "office.service": {
+    params: { service: string | number };
+    query: undefined;
+    body: undefined;
+    answer: ServiceModels;
+  };
+  "office.service_key": {
+    params: { service: string | number };
+    query: undefined;
+    body: ServiceKey;
+    answer: Checked;
+  };
+  "office.check_service": {
+    params: { service: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Checked;
+  };
+  "office.price": {
+    params: { service: string | number };
+    query: undefined;
+    body: PriceChange;
+    answer: Done;
+  };
+  "office.mark_embedding": {
+    params: { service: string | number };
+    query: undefined;
+    body: ModelMark;
+    answer: Done;
+  };
+  "office.remove_service": {
+    params: { service: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
   };
   "office.storage": {
     params: undefined;
@@ -541,12 +698,6 @@ export interface Endpoints {
     body: undefined;
     answer: Checked;
   };
-  "office.enable": {
-    params: { connection: string | number };
-    query: undefined;
-    body: Switch;
-    answer: Done;
-  };
   "office.remove": {
     params: { connection: string | number };
     query: undefined;
@@ -564,12 +715,6 @@ export interface Endpoints {
     query: undefined;
     body: undefined;
     answer: Privacy;
-  };
-  "office.hide_names": {
-    params: undefined;
-    query: undefined;
-    body: Switch;
-    answer: Done;
   };
   "office.computer": {
     params: undefined;
@@ -645,17 +790,27 @@ export const endpoints = {
   "office.connections": { method: "GET", path: "/office/connections" },
   "office.presets": { method: "GET", path: "/office/connections/presets" },
   "office.add_mailbox": { method: "POST", path: "/office/connections/mailboxes" },
-  "office.add_model": { method: "POST", path: "/office/connections/models" },
+  "office.ai_models": { method: "GET", path: "/office/connections/ai/models" },
+  "office.choose_model": { method: "PUT", path: "/office/connections/ai/model" },
+  "office.choose_search": { method: "PUT", path: "/office/connections/ai/search" },
+  "office.hide_names": { method: "PUT", path: "/office/connections/ai/hide-names" },
+  "office.add_service": { method: "POST", path: "/office/connections/ai" },
+  "office.sign_in": { method: "POST", path: "/office/connections/ai/openrouter" },
+  "office.sign_in_code": { method: "POST", path: "/office/connections/ai/openrouter/code" },
+  "office.service": { method: "GET", path: "/office/connections/ai/{service}" },
+  "office.service_key": { method: "PUT", path: "/office/connections/ai/{service}/key" },
+  "office.check_service": { method: "POST", path: "/office/connections/ai/{service}/check" },
+  "office.price": { method: "PUT", path: "/office/connections/ai/{service}/price" },
+  "office.mark_embedding": { method: "PUT", path: "/office/connections/ai/{service}/embedding" },
+  "office.remove_service": { method: "DELETE", path: "/office/connections/ai/{service}" },
   "office.storage": { method: "GET", path: "/office/connections/storage" },
   "office.connect_storage": { method: "POST", path: "/office/connections/storage" },
   "office.connection": { method: "GET", path: "/office/connections/{connection}" },
   "office.change": { method: "PUT", path: "/office/connections/{connection}" },
   "office.check": { method: "POST", path: "/office/connections/{connection}/check" },
-  "office.enable": { method: "PUT", path: "/office/connections/{connection}/enabled" },
   "office.remove": { method: "DELETE", path: "/office/connections/{connection}" },
   "office.backup": { method: "POST", path: "/office/connections/backup" },
   "office.privacy": { method: "GET", path: "/office/privacy" },
-  "office.hide_names": { method: "PUT", path: "/office/privacy/hide-names" },
   "office.computer": { method: "GET", path: "/office/computer" },
   "office.check_release": { method: "POST", path: "/office/computer/check" },
   "office.release_check": { method: "PUT", path: "/office/computer/check" },

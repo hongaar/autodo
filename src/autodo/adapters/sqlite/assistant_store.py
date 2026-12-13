@@ -662,4 +662,3 @@ class AssistantStoreMixin:
             Feedback(str(r.call_id), str(r.user_name), str(r.outcome), _dt(str(r.at)))
             for r in self.c.execute(query)
         ]
-

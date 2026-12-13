@@ -455,8 +455,8 @@ def test_an_undo_becomes_an_episode_and_feedback(rig: Rig) -> None:
     latest = view.episodes[0]
     assert latest.outcome is Outcome.UNDONE
     assert f"action {done.action_id}" in latest.what
-    [row] = [r for r in rig.llm.score_rows() if r.workload == "scope.assign"]
-    assert (row.agreements, row.outcomes) == (0, 1)
+    [votes] = [v for (_, w), v in rig.llm.agreement().items() if w == "scope.assign"]
+    assert votes == (0, 1)
 
 
 @pytest.mark.spec("MSC-006.a")
@@ -475,5 +475,5 @@ def test_approvals_and_undos_score_the_model(rig: Rig) -> None:
     level(rig, household.id, "example.tag", "act")
     second = tag(rig, household.id, letter, call_ids=(calls[1].call_id or "",))
     svc(rig).undo("alex", second.action_id or 0)
-    [row] = [r for r in rig.llm.score_rows() if r.workload == "scope.assign"]
-    assert (row.agreements, row.outcomes) == (1, 2)
+    [votes] = [v for (_, w), v in rig.llm.agreement().items() if w == "scope.assign"]
+    assert votes == (1, 2)

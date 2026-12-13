@@ -41,6 +41,7 @@ from autodo.ports.store import Attribution
 from autodo.scopes import WORKLOADS as SCOPE_WORKLOADS
 
 INSTANCE = "llm-eval-harness"
+LANGUAGES = {"en": "English", "nl": "Nederlands"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -94,7 +95,9 @@ def main(argv: list[str] | None = None) -> int:
         try:
             by = Attribution("job:llm-eval-harness", INSTANCE, datetime.now(UTC))
             with store.session() as session:
-                service_id = session.add_service(fields, key, INSTANCE if fields.local else None, by)
+                service_id = session.add_service(
+                    fields, key, INSTANCE if fields.local else None, by
+                )
                 session.set_models(service_id, [ModelInfo(args.model, args.model)], by.at)
                 session.set_setting(MODEL_SETTING, model_key(service_id, args.model), by)
             gateway = Gateway(
@@ -118,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"schema-valid    {ratio_text(result.schema_valid_pm)}")
     print(f"median latency  {result.median_latency_ms} ms")
     for language, accuracy in result.accuracy_by_language:
-        print(f"accuracy ({language})   {ratio_text(accuracy)}")
+        print(f"  {LANGUAGES.get(language, language)} {ratio_text(accuracy)}")
     return 0
 
 
@@ -130,17 +133,12 @@ def _tuning(gateway: Gateway, workload: Workload, cases: list[TuningCase], model
     sequence = [(c.input, str(c.expect[field])) for c in cases]
     now = datetime.now(UTC)
     actor = "job:llm-eval-harness"
-    without = [
-        run_case(gateway, workload, EvalCase(c.input, c.expect), actor)
-        for c in cases
-    ]
+    without = [run_case(gateway, workload, EvalCase(c.input, c.expect), actor) for c in cases]
     with_examples: list[CaseScore] = []
     for index, c in enumerate(cases):
         examples = examples_before(tunable, sequence, index, now)
         data = {**c.input, "examples": examples} if examples else c.input
-        with_examples.append(
-            run_case(gateway, workload, EvalCase(data, c.expect), actor)
-        )
+        with_examples.append(run_case(gateway, workload, EvalCase(data, c.expect), actor))
     differ = [i for i, c in enumerate(cases) if str(c.expect[field]) != c.generic]
 
     def ratio(scores: list[CaseScore], only: list[int] | None = None) -> str:

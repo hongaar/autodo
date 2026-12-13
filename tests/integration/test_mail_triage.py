@@ -109,11 +109,6 @@ def test_the_eval_set_covers_every_category(t: Triaged) -> None:
         assert sum(c.expect == {"category": category} for c in cases) >= 3
     text = json.dumps([c.input for c in cases])
     assert "@example.com" in text
-    t.rig.sets["mail.triage"] = cases
-    (local,) = t.rig.llm.connections()
-    outcome = t.rig.llm.run_evals("alex", local.id)
-    assert outcome.status is JobStatus.SUCCEEDED, outcome.message
-    assert "mail.triage" in outcome.message and "over 16 cases" in outcome.message
 
 
 # ── unsure or waiting (MTR-004) ─────────────────────────────────────────────
@@ -136,8 +131,7 @@ def test_low_confidence_changes_nothing(t: Triaged) -> None:
 @pytest.mark.spec("MTR-004.b")
 def test_waiting_for_a_model_then_triaged(t: Triaged) -> None:
     t.add(tidy=False)
-    (local,) = t.rig.llm.connections()
-    t.rig.llm.set_connection_enabled("alex", local.id, False)
+    chosen = t.rig.pause()
     t.deliver("Later")
     status, text = t.sweep()
     assert status is JobStatus.SUCCEEDED and "1 waiting for triage" in text, text
@@ -146,7 +140,7 @@ def test_waiting_for_a_model_then_triaged(t: Triaged) -> None:
     assert t.mail("Later").item_id in {
         m.item_id for m in t.instance.mail.mails(None, None, 0, "review")[0]
     }
-    t.rig.llm.set_connection_enabled("alex", local.id, True)
+    t.rig.resume(chosen)
     status, text = t.sweep()
     assert status is JobStatus.SUCCEEDED and "1 triaged" in text, text
     found = _triage(t, "Later")
@@ -293,8 +287,6 @@ def test_correcting_the_category(t: Triaged) -> None:
             "SELECT user_name, outcome FROM model_feedback WHERE call_id = ?", (call_id,)
         ).all()
     assert [tuple(r) for r in feedback] == [("alex", "disagree")]
-    cases = t.rig.llm.personal_cases()
-    assert [(c.workload, c.expect) for c in cases] == [("mail.triage", {"category": "action"})]
     after = {a.id: a for a in t.actions("Misread")}
     assert all(after[a.id].state is State.REJECTED for a in before)
     new = [a for a in after.values() if a.id not in {b.id for b in before}]

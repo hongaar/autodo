@@ -124,6 +124,8 @@ class ModelInfo:
     price_source: PriceSource = PriceSource.UNKNOWN
     price_checked: str = ""
     """The date the shipped price list was checked, for ``list`` prices (CON-019)."""
+    marked: bool = False
+    """A user marked it an embedding model; kept when the list is fetched again (CON-015)."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -66,8 +66,11 @@ def priced(
     """
     table = shipped_prices() if prices is None else prices
     typed = {m.id: m for m in kept if m.price_source is PriceSource.TYPED}
+    marked = {m.id for m in kept if m.marked}
     result: list[ModelInfo] = []
     for model in listed:
+        if model.id in marked:
+            model = dataclasses.replace(model, embedding=True, marked=True)
         if model.id in typed:
             t = typed[model.id]
             model = dataclasses.replace(

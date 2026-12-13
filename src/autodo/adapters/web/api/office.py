@@ -55,6 +55,7 @@ from autodo.adapters.web.api.contracts.office import (
     Mailbox,
     May,
     ModelChoice,
+    ModelMark,
     ModelPrice,
     Name,
     Network,
@@ -545,7 +546,11 @@ def ai_choice(
 
 def ai_service(instance: Instance, service: Service) -> AiService:
     llm = instance.llm
-    needs_model = llm.needs_model(service)
+    settings = llm.settings()
+    chosen = {split_key(k) for k in (settings.model, settings.embedding_model)}
+    holds_chosen = any(c is not None and c[0] == service.id for c in chosen)
+    # A chosen model missing from the list, or of a service tied to another instance (CON-004.a)
+    needs_model = llm.needs_model(service) or (holds_chosen and not llm.here(service))
     refused = service.last_test_ok is False
     return AiService(
         id=service_id(service),
@@ -787,7 +792,8 @@ def sign_in_code(body: SignInCode, user: _deps.User, instance: Inst) -> Added:
     return Added(id=service_id(made), state="fine")
 
 
-@router.get("/connections/ai/openrouter/done", name="sign_in_done")
+# A page the browser comes back to, not a JSON endpoint: it has no contract (API-004).
+@router.get("/connections/ai/openrouter/done", name="sign_in_done", include_in_schema=False)
 def sign_in_done(
     user: _deps.User, instance: Inst, code: str = "", state: str = ""
 ) -> RedirectResponse:
@@ -796,9 +802,7 @@ def sign_in_done(
         made = instance.llm.finish_sign_in(user, code, state)
     except ModelRefused:
         return RedirectResponse("/office?section=conn&sign_in=again", status_code=303)
-    return RedirectResponse(
-        f"/office?section=conn&signed_in={service_id(made)}", status_code=303
-    )
+    return RedirectResponse(f"/office?section=conn&signed_in={service_id(made)}", status_code=303)
 
 
 @router.get("/connections/ai/{service}", response_model=ServiceModels)
@@ -839,6 +843,17 @@ def price(service: str, body: PriceChange, user: _deps.User, instance: Inst) -> 
         instance.llm.set_price(user, found.id, body.model, body.input, body.output)
     except ModelRefused:
         raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.put("/connections/ai/{service}/embedding", response_model=Done)
+def mark_embedding(service: str, body: ModelMark, user: _deps.User, instance: Inst) -> Done:
+    """Mark a model as an embedding model (CON-015)."""
+    found = service_of(instance, service)
+    try:
+        instance.llm.mark_embedding(user, found.id, body.model)
+    except ModelRefused as exc:
+        raise ApiError(422, "refused", {"model": str(exc)}) from None
     return Done()
 
 
@@ -962,7 +977,7 @@ def privacy(_user: _deps.User, instance: Inst) -> Privacy:
         limit=None if limit is None else minor(limit, currency),
         hide_names=llm.hide_names(),
         online=chosen is not None and not chosen.is_local,
-        model=None if chosen is None else chosen.service.name,
+        model=None if chosen is None else chosen.model.name,
         sent=[
             Sent(
                 id=a.call_id,

@@ -380,6 +380,12 @@ class PriceChange(Model):
     output: str = ""
 
 
+class ModelMark(Model):
+    """A model of the service to mark as an embedding model (CON-015)."""
+
+    model: str
+
+
 class SignInStart(Model):
     url: str
     """OpenRouter's sign-in page, to open in a new tab."""
@@ -432,7 +438,7 @@ class Privacy(Model):
     online: bool
     """The chosen model is not on this computer, so text leaves it."""
     model: str | None
-    """The chosen model's service, that what is sent goes to."""
+    """The chosen model's name (CFG-012.b)."""
     sent: list[Sent]
 
 
@@ -531,17 +537,30 @@ ENDPOINTS = [
     Endpoint("office.add_service", "POST", "/office/connections/ai", Added, body=NewService),
     Endpoint("office.sign_in", "POST", "/office/connections/ai/openrouter", SignInStart),
     Endpoint(
-        "office.sign_in_code", "POST", "/office/connections/ai/openrouter/code", Added,
+        "office.sign_in_code",
+        "POST",
+        "/office/connections/ai/openrouter/code",
+        Added,
         body=SignInCode,
-    ),  # fmt: skip
+    ),
     Endpoint("office.service", "GET", "/office/connections/ai/{service}", ServiceModels),
     Endpoint(
-        "office.service_key", "PUT", "/office/connections/ai/{service}/key", Checked,
+        "office.service_key",
+        "PUT",
+        "/office/connections/ai/{service}/key",
+        Checked,
         body=ServiceKey,
-    ),  # fmt: skip
+    ),
     Endpoint("office.check_service", "POST", "/office/connections/ai/{service}/check", Checked),
     Endpoint(
         "office.price", "PUT", "/office/connections/ai/{service}/price", Done, body=PriceChange
+    ),
+    Endpoint(
+        "office.mark_embedding",
+        "PUT",
+        "/office/connections/ai/{service}/embedding",
+        Done,
+        body=ModelMark,
     ),
     Endpoint("office.remove_service", "DELETE", "/office/connections/ai/{service}", Done),
     Endpoint("office.storage", "GET", "/office/connections/storage", CloudSignIn),

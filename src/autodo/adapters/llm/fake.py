@@ -123,7 +123,7 @@ class FakeFactory:
     """
 
     models: dict[str, FakeModel] = field(default_factory=dict[str, FakeModel])
-    lists: dict[str, "list[ModelInfo] | ProviderFailure"] = field(
+    lists: dict[str, list[ModelInfo] | ProviderFailure] = field(
         default_factory=dict[str, "list[ModelInfo] | ProviderFailure"]
     )
     keys: dict[tuple[str, str], str] = field(default_factory=dict[tuple[str, str], str])

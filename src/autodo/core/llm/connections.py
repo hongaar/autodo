@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 from autodo.core.clients import ALLOWED_NETWORKS
 from autodo.core.llm.costs import parse_money
-from autodo.ports.llm import ServiceFields, ProviderKind
+from autodo.ports.llm import ProviderKind, ServiceFields
 
 HOST_GATEWAY_NAMES = frozenset({"localhost", "host.containers.internal", "host.docker.internal"})
 NAME_MAX = 64

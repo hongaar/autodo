@@ -6,8 +6,8 @@ import json
 
 import pytest
 
+from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.redaction import KnownValue
-from autodo.core.llm.router import Answered, GatewayError
 from tests.fixtures.llm import Rig, summary
 
 KNOWN = (KnownValue("PERSON", "Jan Jansen"), KnownValue("CAR", "XX-99-ZZ"))
@@ -17,13 +17,12 @@ TEXT = "Jan Jansen parked XX-99-ZZ"
 @pytest.mark.spec("RED-005.a")
 def test_known_values_are_replaced_without_a_local_model(rig: Rig) -> None:
     cloud = rig.model("small-a", summary("[PERSON_1] owns [CAR_1]"))
-    rig.add("small-a", "cloud_small")
-    rig.add("local-down")  # no answers: not reachable
+    rig.add("small-a", "cloud")
     outcome = rig.llm.gateway.call(
         "test.summary", {"subject": "Synthetic", "body": TEXT}, "user:alex", known=KNOWN
     )
     assert isinstance(outcome, Answered)
-    assert outcome.connection == "small-a"
+    assert outcome.service == "small-a"
     sent = cloud.received_text()
     assert json.loads(cloud.received[0].input_json)["body"] == "[PERSON_1] parked [CAR_1]"
     assert "Jan Jansen" not in sent and "XX-99-ZZ" not in sent
@@ -53,7 +52,7 @@ def test_invalid_known_values_are_refused(rig: Rig, bad: KnownValue) -> None:
     local = rig.model("local-a", summary())
     cloud = rig.model("small-a", summary())
     rig.add("local-a")
-    rig.add("small-a", "cloud_small")
+    rig.add("small-a", "cloud", choose=False)
     with pytest.raises(GatewayError) as error:
         rig.llm.gateway.call(
             "test.summary", {"subject": "s", "body": TEXT}, "user:alex", known=(bad,)

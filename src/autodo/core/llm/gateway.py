@@ -364,7 +364,12 @@ class Gateway:
     def _wait(self, call: _Call, reason: str, detail: str = "") -> Waiting:
         with self.store.session() as session:
             session.add_wait(
-                call.call_id, call.workload.name, reason, call.actor, self.instance_id(), self.clock()
+                call.call_id,
+                call.workload.name,
+                reason,
+                call.actor,
+                self.instance_id(),
+                self.clock(),
             )
         return Waiting(call.call_id, reason, detail)
 
@@ -409,7 +414,7 @@ class Gateway:
         )
 
     def _redact(self, call: _Call) -> bool:
-        """Hide what must not leave, once per call; ``False`` means wait (RED-001, RED-009 to 011)."""
+        """Hide what must not leave, once per call; ``False`` means wait (RED-001, RED-009-011)."""
         if call.redactor is not None:
             return True
         redactor = Redactor(known=call.known)
@@ -458,7 +463,9 @@ class Gateway:
         try:
             answer: ModelAnswer = provider.complete(request)
         except ProviderFailure as exc:
-            return _Tried(target, UNREACHABLE, body=exc.body, latency_ms=exc.duration_ms, error=str(exc))
+            return _Tried(
+                target, UNREACHABLE, body=exc.body, latency_ms=exc.duration_ms, error=str(exc)
+            )
         tried = _Tried(
             target,
             INVALID,
@@ -479,7 +486,12 @@ class Gateway:
 
     # ── embeddings (LLM-018, LLM-019, LLM-021) ─────────────────────────────
     def embed(
-        self, workload_name: str, texts: Sequence[str], actor: str, *, timeout_s: float | None = None
+        self,
+        workload_name: str,
+        texts: Sequence[str],
+        actor: str,
+        *,
+        timeout_s: float | None = None,
     ) -> Embedding:
         """Vectors for every text from the embedding model (LLM-018, LLM-021)."""
         workload = self.registry.get(workload_name)
@@ -497,7 +509,9 @@ class Gateway:
             target = self.target(settings.embedding_model, embedding=True)
             blocked = self._ready(call, target)
             if blocked is not None or target is None:
-                return self._wait(call, NO_MODEL if blocked == NO_MODEL_CHOSEN else blocked or NO_MODEL)
+                return self._wait(
+                    call, NO_MODEL if blocked == NO_MODEL_CHOSEN else blocked or NO_MODEL
+                )
             sent = list(texts)
             if not target.is_local and call.redactor is not None:
                 sent = [call.redactor.redact(t) for t in sent]
@@ -519,7 +533,9 @@ class Gateway:
         try:
             answer = provider.embed(request)
         except ProviderFailure as exc:
-            return _Tried(target, UNREACHABLE, body=exc.body, latency_ms=exc.duration_ms, error=str(exc)), None
+            return _Tried(
+                target, UNREACHABLE, body=exc.body, latency_ms=exc.duration_ms, error=str(exc)
+            ), None
         tried = _Tried(
             target,
             ACCEPTED,
@@ -532,7 +548,9 @@ class Gateway:
         if len(answer.vectors) != len(request.texts) or len(lengths) != 1 or 0 in lengths:
             tried.outcome = INVALID
             tried.schema_valid = False
-            tried.error = f"the answer held {len(answer.vectors)} vectors for {len(request.texts)} texts"
+            tried.error = (
+                f"the answer held {len(answer.vectors)} vectors for {len(request.texts)} texts"
+            )
             return tried, None
         return tried, answer.vectors
 
@@ -543,16 +561,22 @@ class Gateway:
         if model is None:
             return False, f"{model_id} is not in the service's list"
         target = Target(service, model)
-        probe = Workload(PROBE_WORKLOAD, "Checks that a model answers.", "", {"type": "object"}, PROBE_SCHEMA, 16)
+        probe = Workload(
+            PROBE_WORKLOAD, "Checks that a model answers.", "", {"type": "object"}, PROBE_SCHEMA, 16
+        )
         call = _Call(probe, {}, actor, AiSettings())
         if model.embedding:
-            tried, vectors = self._embed_attempt(target, EmbedRequest(PROBE_WORKLOAD, ("A short test text.",)))
+            tried, vectors = self._embed_attempt(
+                target, EmbedRequest(PROBE_WORKLOAD, ("A short test text.",))
+            )
             call.tried = tried
             self._record(call, ())
             if vectors is None:
                 return False, tried.error or "the model did not answer"
             return True, f"answered in {tried.latency_ms} ms, vector length {len(vectors[0])}"
-        request = ModelRequest(PROBE_WORKLOAD, 'Reply with {"ok": true, "confidence": 1}.', "{}", PROBE_SCHEMA)
+        request = ModelRequest(
+            PROBE_WORKLOAD, 'Reply with {"ok": true, "confidence": 1}.', "{}", PROBE_SCHEMA
+        )
         tried = self._attempt(target, request, PROBE_SCHEMA)
         call.tried = tried
         self._record(call, ())
@@ -582,7 +606,10 @@ class Gateway:
             tokens_in=t.tokens_in,
             tokens_out=t.tokens_out,
             cost_micro=call_cost(
-                t.tokens_in, t.tokens_out, t.target.model.price_in_micro, t.target.model.price_out_micro
+                t.tokens_in,
+                t.tokens_out,
+                t.target.model.price_in_micro,
+                t.target.model.price_out_micro,
             ),
             egress=not local,
             fields=fields,

@@ -386,7 +386,9 @@ class TodayService:
         for m in instance.llm.services():
             if instance.llm.here(m) and m.last_test_ok is False:
                 found.append(
-                    problem(f"model:{m.id}", f"I can't reach the AI service {m.name}.", m.last_test_at)
+                    problem(
+                        f"model:{m.id}", f"I can't reach the AI service {m.name}.", m.last_test_at
+                    )
                 )
         histories = instance.histories()
         warnings = [

@@ -24,6 +24,7 @@ class Received:
     path: str
     headers: dict[str, str]
     body: bytes
+    method: str = "POST"
 
     @property
     def json(self) -> Any:
@@ -94,6 +95,8 @@ class ApiServer:
     replies: list[Reply] = field(default_factory=list[Reply])
     received: list[Received] = field(default_factory=list[Received])
     port: int = 0
+    gets: dict[str, Reply] = field(default_factory=dict[str, Reply])
+    """Answers to GET requests by path, such as a model list (CON-016)."""
 
     @property
     def url(self) -> str:
@@ -126,6 +129,18 @@ def api_server(*replies: Reply) -> Iterator[ApiServer]:
             self.end_headers()
             self.wfile.write(data)
 
+        def do_GET(self) -> None:
+            path = self.path.split("?")[0]
+            request = Received(path, {k.lower(): v for k, v in self.headers.items()}, b"", "GET")
+            server.received.append(request)
+            reply = server.gets.get(path, Reply(404, {"error": "not found"}))
+            data = reply.raw if reply.raw is not None else json.dumps(reply.body).encode()
+            self.send_response(reply.status)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
         def log_message(self, format: str, *args: Any) -> None:
             del format, args
 
@@ -138,3 +153,8 @@ def api_server(*replies: Reply) -> Iterator[ApiServer]:
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def models_reply(*ids: str) -> Reply:
+    """A ``GET /v1/models`` answer, as OpenAI-compatible servers and Anthropic give it."""
+    return Reply(body={"object": "list", "data": [{"id": i, "object": "model"} for i in ids]})

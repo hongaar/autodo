@@ -514,7 +514,9 @@ class SqliteSession(
                 )
             )
 
-    def _attempt_query(self, egress_only: bool, workload: str | None, service_id: int | None) -> Any:
+    def _attempt_query(
+        self, egress_only: bool, workload: str | None, service_id: int | None
+    ) -> Any:
         query = select(t.llm_attempt)
         if egress_only:
             query = query.where(t.llm_attempt.c.egress == 1)
@@ -608,6 +610,7 @@ def _model_dict(m: ModelInfo) -> dict[str, Any]:
         "price_out_micro": m.price_out_micro,
         "price_source": m.price_source.value,
         "price_checked": m.price_checked,
+        "marked": m.marked,
     }
 
 
@@ -620,6 +623,7 @@ def _model(d: dict[str, Any]) -> ModelInfo:
         price_out_micro=d.get("price_out_micro"),
         price_source=PriceSource(d.get("price_source") or PriceSource.UNKNOWN.value),
         price_checked=str(d.get("price_checked") or ""),
+        marked=bool(d.get("marked")),
     )
 
 

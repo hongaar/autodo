@@ -130,10 +130,13 @@ def generate(root: Path = ROOT) -> str:
         out.append(
             f"- {dep.name} {dep.version}: {_licence(dist, _config().get('licence_overrides', {}))}"
         )
+    # Each distinct licence text once, under every package that ships it word for word.
+    shared: dict[str, list[str]] = {}
     for dep in deps:
-        dist = md.distribution(dep.name)
-        for text in _licence_texts(dist):
-            out += ["", f"== {dep.name} {dep.version} ==", "", text]
+        for text in _licence_texts(md.distribution(dep.name)):
+            shared.setdefault(text, []).append(f"{dep.name} {dep.version}")
+    for text, owners in shared.items():
+        out += ["", f"== {', '.join(owners)} ==", "", text]
     out += ["", RULE, "Bundled binaries and statically linked libraries", RULE]
     for item in _bundled(root):
         out += [

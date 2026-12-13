@@ -12,10 +12,8 @@ from typing import Any
 import pytest
 
 from autodo.core.assistant.chat import CHAT_RESPOND
-from autodo.core.llm.evals import EvalCase, packaged_eval_set
-from autodo.core.llm.redaction import KnownValue
+from autodo.core.llm.evals import packaged_eval_set
 from autodo.ports.assistant import ASSISTANT, State
-from autodo.ports.jobs import JobStatus
 from autodo.ports.scopes import SUBJECT_ANCHOR
 from autodo.scopes import ActionRefused
 from tests.fixtures.assistant import level, scope, svc
@@ -52,8 +50,8 @@ def sent(model: Any, index: int = -1) -> dict[str, Any]:
 def cloud(rig: Rig, *answers: Any) -> Any:
     """A cloud model for chat that only the pattern rules and known values hide from."""
     model = rig.model("small-a", *answers)
-    rig.add("small-a", "cloud_small", key="sk-synthetic")
-    rig.policy("chat.respond", "cloud_only", "cloud_small", hide="off")
+    rig.add("small-a", "cloud", key="sk-synthetic")
+    rig.llm.set_hide_names("alex", False)
     return model
 
 
@@ -288,34 +286,3 @@ def test_the_facts_scope_decides(rig: Rig) -> None:
     action = svc(rig).action(step.data["action_id"])
     assert (action.state, action.scope_id) == (State.PROPOSED, bv.id)
     assert fact_row(rig, parking) is not None
-
-
-# ── evals with known values (MSC-008) ───────────────────────────────────────
-@pytest.mark.spec("MSC-008.a")
-def test_a_case_with_known_values_runs_with_and_without_them(rig: Rig) -> None:
-    def pick(request: Any) -> dict[str, Any]:
-        if "my car" in request.input_json:
-            return answer("", ("subject.find", {"text": "my car"}))
-        return answer("Which car?")
-
-    model = cloud(rig, pick)
-    small = next(c for c in rig.llm.connections() if c.name == "small-a")
-    rig.sets["chat.respond"] = [
-        EvalCase(
-            {
-                "context": "",
-                "messages": [{"role": "user", "text": "What do you know about my car?"}],
-                "tools": [],
-                "tool_results": [],
-            },
-            {"tool_calls": [{"tool": "subject.find"}]},
-            (KnownValue("CAR", "my car"),),
-        )
-    ]
-    outcome = rig.llm.run_evals("alex", small.id)
-    assert outcome.status is JobStatus.SUCCEEDED
-    inputs = [r.input_json for r in model.received if r.workload == "chat.respond"]
-    assert len(inputs) == 2
-    assert any("[CAR_1]" in i and "my car" not in i for i in inputs)
-    assert any("my car" in i for i in inputs)
-    assert "chat.respond 0.00 over 1 cases" in outcome.message

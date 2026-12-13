@@ -296,14 +296,13 @@ def test_a_refused_statement_is_shown_with_its_reason(i: Inboxed) -> None:
 @pytest.mark.spec("INB-005.d")
 def test_a_waiting_extraction_is_tried_again(i: Inboxed) -> None:
     i.connect_proton()
-    (local,) = i.rig.llm.connections()
-    i.rig.llm.set_connection_enabled("alex", local.id, False)
+    chosen = i.rig.pause()
     i.drop("later.pdf", pdf("Example Municipality", "Later"))
     assert i.sweep()[0] is JobStatus.SUCCEEDED
     row = i.row("later.pdf")
     assert row.state is InboxState.WAITING
     assert documents(i, row.item_id) == []
-    i.rig.llm.set_connection_enabled("alex", local.id, True)
+    i.rig.resume(chosen)
     status, message = i.sweep()
     assert status is JobStatus.SUCCEEDED and "1 waiting file tried again" in message, message
     assert i.row("later.pdf").state is InboxState.FILED

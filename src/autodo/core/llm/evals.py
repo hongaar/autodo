@@ -10,8 +10,8 @@ from datetime import datetime
 from importlib import resources
 from typing import Any
 
-from autodo.core.llm.redaction import KnownValue
 from autodo.core.llm.gateway import Answered, Gateway, GatewayError
+from autodo.core.llm.redaction import KnownValue
 from autodo.core.llm.workloads import PER_MILLE, Workload
 
 EVAL_PACKAGE = "autodo.llm_evals"

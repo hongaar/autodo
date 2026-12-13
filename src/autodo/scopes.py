@@ -277,8 +277,7 @@ class ScopeService:
             "answers": {key: answers.get(key, "").strip() for key, _ in INTERVIEW},
         }
         try:
-            outcome = self.instance.llm.gateway.call(
-                SCOPE_DRAFT_CHARTER.name, data, f"user:{by}")
+            outcome = self.instance.llm.gateway.call(SCOPE_DRAFT_CHARTER.name, data, f"user:{by}")
         except GatewayError as exc:
             return Draft(None, str(exc))
         if isinstance(outcome, Answered):
@@ -436,8 +435,7 @@ class ScopeService:
         call_id: str | None = None
         waiting = False
         try:
-            outcome = self.instance.llm.gateway.call(
-                SCOPE_ASSIGN.name, data, actor)
+            outcome = self.instance.llm.gateway.call(SCOPE_ASSIGN.name, data, actor)
         except GatewayError as exc:
             outcome = None
             review = exc.kind
@@ -919,8 +917,7 @@ class ScopeService:
             "older_episodes": older,
         }
         try:
-            outcome = self.instance.llm.gateway.call(
-                mu.MEMORY_UPDATE.name, data, actor)
+            outcome = self.instance.llm.gateway.call(mu.MEMORY_UPDATE.name, data, actor)
         except GatewayError as exc:
             return f"!{exc}"
         if not isinstance(outcome, Answered):

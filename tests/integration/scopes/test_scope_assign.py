@@ -10,7 +10,7 @@ import re
 
 import pytest
 
-from autodo.core.llm.router import NO_MODEL
+from autodo.core.llm.gateway import NO_MODEL_CHOSEN
 from autodo.core.scopes.context import tokens
 from autodo.ports.scopes import ASSISTANT, Outcome
 from tests.fixtures.llm import Rig
@@ -53,7 +53,7 @@ def test_otherwise_the_item_stays_and_needs_review(rig: Rig, case: str) -> None:
         rig.add("local-a", "local")
     item = svc(rig).assign("job:test", "test", "Letter", "A synthetic letter", household)
     assert item.scope_id == household
-    assert item.needs_review == (NO_MODEL if case == "waiting" else case)
+    assert item.needs_review == (NO_MODEL_CHOSEN if case == "waiting" else case)
     assert item.placed_by == "job:test"
 
 
@@ -120,7 +120,7 @@ def test_only_a_subject_identifies_the_scope(rig: Rig) -> None:
     rental = _subject(rig, bv, "the rental")
     rig.instance.subjects.merge("user:alex", rental, street)
     cloud = rig.model("cloud-a", assigned(bv, 0.9))
-    rig.add("cloud-a", "cloud_small", key="sk-synthetic")
+    rig.add("cloud-a", "cloud", key="sk-synthetic")
     letter = "Tenant letter about the rental at Example Street 1"
     item = svc(rig).assign("job:test", "test", "Letter", letter, household)
     assert item.scope_id == bv

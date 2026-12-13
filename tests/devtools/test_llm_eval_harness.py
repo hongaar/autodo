@@ -1,7 +1,8 @@
-"""The developer eval harness (MSC-005.a, MSC-009.a)."""
+"""The developer eval harness (MSC-005.a, MSC-008.a, MSC-009.a, LNG-011.b)."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import socket
@@ -10,45 +11,113 @@ from typing import Any
 
 import pytest
 
-from autodo.core.llm.evals import packaged_eval_set, tuning_eval_set
+import tools.llm_eval.__main__ as harness
+from autodo.adapters.names.fake import FakeNameFinder
+from autodo.core.llm.evals import EvalCase, packaged_eval_set, tuning_eval_set
+from autodo.core.llm.redaction import KnownValue
 from tests.fixtures.llm_servers import Received, Reply, api_server, openai_reply
 from tools.llm_eval.__main__ import main
 
 
-def _answer_from_case(request: Received) -> Reply:
-    """Answers every case correctly, except the ones mentioning 'Daan'."""
-    texts: list[str] = json.loads(request.json["messages"][1]["content"])["texts"]
-    for case in packaged_eval_set("redact.entities") or []:
-        if case.input["texts"] == texts:
-            found: Any = case.expect["entities"]
-            if "Daan" in texts[0]:
-                found = []
-            return openai_reply(json.dumps({"entities": found, "confidence": 0.9}))
-    return openai_reply("{}")
+def _triage_answer(wrong: set[str]) -> Any:
+    """Answers each ``mail.triage`` case right, except those whose subject is in ``wrong``."""
+    expected = {
+        c.input["mail"]["subject"]: c.expect["category"]
+        for c in packaged_eval_set("mail.triage") or []
+    }
+
+    def answer(request: Received) -> Reply:
+        data: dict[str, Any] = json.loads(request.json["messages"][1]["content"])
+        subject = data["mail"]["subject"]
+        category = "fyi" if subject in wrong and expected[subject] != "fyi" else expected[subject]
+        if subject in wrong and expected[subject] == "fyi":
+            category = "noise"
+        return openai_reply(json.dumps({"category": category, "reason": "x", "confidence": 0.9}))
+
+    return answer
+
+
+def _run(server_url: str, workload: str = "mail.triage") -> int:
+    return main(
+        ["--workload", workload, "--base-url", f"{server_url}/v1", "--model", "small-local"]
+    )
 
 
 @pytest.mark.spec("MSC-005.a")
 def test_harness_against_a_test_server(capsys: pytest.CaptureFixture[str]) -> None:
+    cases = packaged_eval_set("mail.triage") or []
     with api_server() as server:
-        server.reply = lambda request: server.received.append(request) or _answer_from_case(request)  # type: ignore[method-assign]
-        code = main(
-            [
-                "--workload",
-                "redact.entities",
-                "--base-url",
-                f"{server.url}/v1",
-                "--model",
-                "small-local",
-            ]
-        )
+        answer = _triage_answer({cases[0].input["mail"]["subject"]})
+        server.reply = lambda request: server.received.append(request) or answer(request)  # type: ignore[method-assign]
+        code = _run(server.url)
     out = capsys.readouterr().out
-    assert code == 0
-    cases = len(packaged_eval_set("redact.entities") or [])
-    assert f"cases           {cases}" in out
-    assert f"accuracy        {(cases - 1) / cases:.2f}" in out
+    assert code == 0, out
+    assert f"cases           {len(cases)}" in out
+    assert f"accuracy        {(len(cases) - 1) / len(cases):.2f}" in out
     assert "schema-valid    1.00" in out
     assert "median latency" in out
-    assert len(server.received) == cases
+    assert len(server.received) == len(cases)
+
+
+@pytest.mark.spec("LNG-011.b")
+def test_accuracy_per_language(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    every = packaged_eval_set("mail.triage") or []
+    dutch = [c for c in every if c.language == "nl"][:3]
+    english = [c for c in every if c.language == "en"]
+    monkeypatch.setattr(harness, "packaged_eval_set", lambda _w: [*english, *dutch])
+    with api_server() as server:
+        server.reply = _triage_answer({c.input["mail"]["subject"] for c in dutch[1:]})  # type: ignore[method-assign]
+        code = _run(server.url)
+    out = capsys.readouterr().out
+    assert code == 0, out
+    assert "accuracy        " in out
+    assert "English 1.00" in out
+    assert "Nederlands 0.33" in out
+
+
+@pytest.mark.spec("MSC-008.a")
+def test_a_case_with_known_values_runs_with_and_without_them(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    case = EvalCase(
+        {
+            "context": "",
+            "messages": [{"role": "user", "text": "What do you know about my car?"}],
+            "tools": [],
+            "tool_results": [],
+        },
+        {"tool_calls": [{"tool": "subject.find"}]},
+        (KnownValue("CAR", "my car"),),
+    )
+    monkeypatch.setattr(harness, "packaged_eval_set", lambda _w: [case])
+    # Known values are hidden only from a model not on this computer: treat the server as one.
+    checked = harness.check_service
+    monkeypatch.setattr(
+        harness, "check_service", lambda *a: dataclasses.replace(checked(*a), local=False)
+    )
+    monkeypatch.setattr(harness, "SpacyNameFinder", lambda: FakeNameFinder({}))
+    inputs: list[str] = []
+
+    def answer(request: Received) -> Reply:
+        content = request.json["messages"][1]["content"]
+        inputs.append(content)
+        calls = (
+            [{"tool": "subject.find", "input": {"text": "my car"}}] if "my car" in content else []
+        )
+        reply = {"reply": "" if calls else "Which car?", "tool_calls": calls, "confidence": 0.9}
+        return openai_reply(json.dumps(reply))
+
+    with api_server() as server:
+        server.reply = answer  # type: ignore[method-assign]
+        code = _run(server.url, "chat.respond")
+    out = capsys.readouterr().out
+    assert code == 0, out
+    assert len(inputs) == 2
+    assert any("my car" in i for i in inputs)
+    assert any("[CAR_1]" in i and "my car" not in i for i in inputs)
+    assert "accuracy        0.00" in out
 
 
 @pytest.mark.spec("MSC-005.a")
@@ -56,7 +125,7 @@ def test_harness_needs_an_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
     opened: list[object] = []
     monkeypatch.setattr(socket.socket, "connect", lambda *a: opened.append(a))  # pyright: ignore[reportUnknownLambdaType]
     with pytest.raises(SystemExit) as exit_:
-        main(["--workload", "redact.entities"])
+        main(["--workload", "mail.triage"])
     assert exit_.value.code != 0
     assert opened == []
 

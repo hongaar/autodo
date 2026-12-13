@@ -19,5 +19,7 @@ class FakeNameFinder:
         self.calls += 1
         if self.fail:
             raise NameFinderFailed("the fake name finder was told to fail")
-        found = [Found(kind, text) for text, kind in self.known.items() if any(text in t for t in texts)]
+        found = [
+            Found(kind, text) for text, kind in self.known.items() if any(text in t for t in texts)
+        ]
         return sorted(found, key=lambda f: -len(f.text))

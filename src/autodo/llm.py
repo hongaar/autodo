@@ -194,8 +194,16 @@ class LlmService:
             secrets.register(key)
         now = self.clock()
         draft = Service(
-            0, fields.name, fields.kind, fields.base_url, fields.host, key, fields.local, None,
-            now, f"user:{by}",
+            0,
+            fields.name,
+            fields.kind,
+            fields.base_url,
+            fields.host,
+            key,
+            fields.local,
+            None,
+            now,
+            f"user:{by}",
         )
         models = self._list(draft)
         if not models:
@@ -292,16 +300,17 @@ class LlmService:
                 session.record_test(service_id, self.clock(), False, message)
             return False, message
         settings = self.settings()
+        said = service.last_test_message
         for key in (settings.model, settings.embedding_model):
             parts = split_key(key)
             if parts is not None and parts[0] == service_id:
-                ok, message = self.gateway.probe(service, parts[1], f"user:{by}")
-                message = secrets.redact(message)
+                ok, said = self.gateway.probe(service, parts[1], f"user:{by}")
+                said = secrets.redact(said)
                 with self._session() as session:
-                    session.record_test(service_id, self.clock(), ok, message)
+                    session.record_test(service_id, self.clock(), ok, said)
                 if not ok:
-                    return False, message
-        return True, service.last_test_message
+                    return False, said
+        return True, said
 
     def needs_model(self, service: Service) -> bool:
         """A chosen model of this service is missing from its list (CON-016.c)."""
@@ -353,6 +362,31 @@ class LlmService:
                 service.name,
             )
 
+    def mark_embedding(self, by: str, service_id: int, model_id: str) -> None:
+        """Mark a model as an embedding model, for searching by meaning only (CON-015)."""
+        service = self._editable(service_id)
+        if service.kind != ProviderKind.OPENAI_COMPATIBLE.value:
+            raise ActionRefused(f"a model of {service.name} cannot be an embedding model")
+        model = service.model(model_id)
+        if model is None:
+            raise ActionRefused(f"{service.name} has no model {model_id}")
+        if model.embedding:
+            return
+        chosen = split_key(self.settings().model)
+        if chosen == (service_id, model_id):
+            raise ActionRefused(f"{model.name} is the model for all work; choose another first")
+        marked = dataclasses.replace(model, embedding=True, marked=True)
+        models = [marked if m.id == model_id else m for m in service.models]
+        at = self.instance.attribution(f"user:{by}")
+        with self._session() as session:
+            session.set_models(service_id, models, service.models_at or at.at)
+            session.add_event(
+                at,
+                "llm-service-changed",
+                f"{by} marked {model.name} of {service.name} as an embedding model",
+                service.name,
+            )
+
     def remove_service(self, by: str, service_id: int) -> None:
         """Remove a service; a chosen model of it is no longer chosen (CON-020.b)."""
         old = self.service(service_id)
@@ -360,8 +394,10 @@ class LlmService:
         settings = self.settings()
         with self._session() as session:
             session.remove_service(service_id, at.at)
-            for setting, key in ((MODEL_SETTING, settings.model),
-                                 (EMBEDDING_SETTING, settings.embedding_model)):
+            for setting, key in (
+                (MODEL_SETTING, settings.model),
+                (EMBEDDING_SETTING, settings.embedding_model),
+            ):
                 parts = split_key(key)
                 if parts is not None and parts[0] == service_id:
                     session.delete_setting(setting)
@@ -403,9 +439,13 @@ class LlmService:
         if not code:
             raise ActionRefused("paste the code OpenRouter shows")
         try:
-            key = self.factory.exchange_code(self.openrouter_url, code, found.verifier, LIST_TIMEOUT)
+            key = self.factory.exchange_code(
+                self.openrouter_url, code, found.verifier, LIST_TIMEOUT
+            )
         except ProviderFailure as exc:
-            raise ActionRefused(f"OpenRouter did not give a key: {secrets.redact(str(exc))}") from None
+            raise ActionRefused(
+                f"OpenRouter did not give a key: {secrets.redact(str(exc))}"
+            ) from None
         secrets.register(key)
         name = "OpenRouter"
         taken = {s.name for s in self.services()}
@@ -493,7 +533,9 @@ class LlmService:
         """Per model (``<service>/<model>``) and workload: agreements and all outcomes."""
         with self.instance.store.session() as session:
             feedback = session.feedback()
-            calls = {a.call_id: a for a in session.attempts_for(sorted({f.call_id for f in feedback}))}
+            calls = {
+                a.call_id: a for a in session.attempts_for(sorted({f.call_id for f in feedback}))
+            }
         votes: dict[tuple[str, str], tuple[int, int]] = {}
         for f in feedback:
             call = calls.get(f.call_id)

@@ -9,6 +9,7 @@ from typing import Any
 
 from autodo.adapters.llm.fake import FakeFactory, FakeModel, Script
 from autodo.adapters.names.fake import FakeNameFinder
+from autodo.core.llm.connections import check_service
 from autodo.core.llm.workloads import Workload, confidence_schema
 from autodo.instance import Instance
 from autodo.llm import LlmService
@@ -102,7 +103,7 @@ class Rig:
         self.factory.lists.setdefault(name, [ModelInfo(name, name, embedding=embedding)])
         service = self.llm.add_service("alex", name, kind, url, key or ("" if local else "sk-test"))
         if price_in or price_out:
-            self.llm.set_price("alex", service.id, name, price_in, price_out)
+            self.llm.set_price("alex", service.id, name, price_in or "0", price_out or "0")
             service = self.llm.service(service.id)
         if choose:
             settings = self.llm.settings()
@@ -114,6 +115,15 @@ class Rig:
 
     def choose(self, service: Service, model_id: str | None = None) -> None:
         self.llm.choose_model("alex", service.id, model_id or service.name)
+
+    def pause(self) -> str | None:
+        """Choose no model, so calls wait (LLM-020.d); returns the key to :meth:`resume` with."""
+        key = self.llm.settings().model
+        self.set("ai.model", None)
+        return key
+
+    def resume(self, key: str | None) -> None:
+        self.set("ai.model", key)
 
     def hide(self, text: str, kind: Kind = "name") -> None:
         """Let the fake name finder find ``text`` (RED-010)."""
@@ -138,6 +148,27 @@ def make_rig(state: Path, **options: Any) -> Rig:
     rig.llm.registry.register(SUMMARY)
     rig.llm.registry.register(EXTRACT)
     return rig
+
+
+def stored_service(
+    instance: Instance,
+    name: str,
+    base_url: str,
+    api_key: str = "",
+    models: tuple[ModelInfo, ...] = (),
+    kind: str = "openai_compatible",
+) -> Service:
+    """A service written straight to the database, without asking it for its models: for tests
+    whose instance has no fake provider (the web API's)."""
+    fields = check_service(name, kind, base_url)
+    by = instance.attribution("user:alex")
+    with instance.store.session() as session:
+        tied = instance.instance_id if fields.local else None
+        service_id = session.add_service(fields, api_key or None, tied, by)
+        session.set_models(service_id, list(models or (ModelInfo("m", "m"),)), by.at)
+        found = session.get_service(service_id)
+    assert found is not None
+    return found
 
 
 MESSAGE_TEXTS = ("A first synthetic text.", "A second synthetic text.", "A third one.")
