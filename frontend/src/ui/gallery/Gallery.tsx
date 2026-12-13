@@ -1,15 +1,20 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useT } from "../../app/i18n";
+import shellStyles from "../../app/Shell.module.css";
 import { useShell } from "../../app/shell-state";
+import { Later } from "../../screens/today/Later";
 import { Button, OpenLink } from "../Button";
 import { DoneLine } from "../Done";
 import { FindField } from "../FindField";
+import { Fold, type FoldState } from "../Fold";
+import { after, LEAVE_MS, UNDO_MS } from "../motion";
 import { Opened } from "../Opened";
 import { FilterRow, Tag } from "../Pill";
 import { Card, Sheet } from "../Sheet";
 import { Stamp, type StampWord } from "../Stamp";
 import { Headline, Label, Prose, Title } from "../Type";
+import { type Forced, forcedCss } from "./force";
 import styles from "./Gallery.module.css";
 
 const STAMPS: StampWord[] = [
@@ -36,11 +41,15 @@ const ROWS = [
   { id: "eneco", title: "Eneco", line: "The bill for November, paid by direct debit.", area: "Household" },
 ];
 
+type State = "normal" | Forced;
+type Size = "normal" | "large";
+
 function Pieces({ theme }: { theme: string }) {
   const t = useT();
   const { shell } = useShell();
   const [folder, setFolder] = useState<"needs_you" | "for_reading" | "put_away">("needs_you");
   const [year, setYear] = useState<"2026" | "2025" | "older" | null>("2026");
+  const [paper, setPaper] = useState<(typeof STOCKS)[number]>("mint");
   const [done, setDone] = useState(false);
   const navigate = useNavigate();
   const { row } = useParams();
@@ -57,6 +66,23 @@ function Pieces({ theme }: { theme: string }) {
         <Button kind="open">How to sign</Button>
         <Button kind="plain">{t("action.tomorrow")}</Button>
         <OpenLink to="/gallery">All details</OpenLink>
+      </div>
+      <Label as="h3">Disabled</Label>
+      <div className={styles.line}>
+        <Button kind="act" disabled>
+          I've paid it
+        </Button>
+        <Button kind="open" disabled>
+          How to sign
+        </Button>
+        <Button kind="plain" disabled>
+          {t("action.tomorrow")}
+        </Button>
+      </div>
+      <Label as="h3">Tomorrow, with Next week</Label>
+      <div className={styles.line}>
+        <Later title={`Tomorrow (${theme})`} onLater={() => {}} />
+        <Later title={`Tomorrow, outlined (${theme})`} onLater={() => {}} outlined />
       </div>
 
       <Label>Filter row</Label>
@@ -76,11 +102,29 @@ function Pieces({ theme }: { theme: string }) {
         onChange={setYear}
         clearable
         onClear={() => setYear(null)}
+        look="small"
         choices={[
           { value: "2026", label: "2026" },
           { value: "2025", label: "2025" },
           { value: "older", label: "Older" },
         ]}
+      />
+      <FilterRow
+        label={`Tabs (${theme})`}
+        value={folder}
+        onChange={setFolder}
+        look="tabs"
+        choices={[
+          { value: "needs_you", label: t("section.needs_you"), count: 3 },
+          { value: "for_reading", label: "For reading", count: 4 },
+          { value: "put_away", label: t("section.put_away"), count: 12 },
+        ]}
+      />
+      <FilterRow
+        label={`Paper (${theme})`}
+        value={paper}
+        onChange={setPaper}
+        choices={STOCKS.map((s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1), tint: s }))}
       />
 
       <Label>Stamps</Label>
@@ -88,6 +132,7 @@ function Pieces({ theme }: { theme: string }) {
         {STAMPS.map((word) => (
           <Stamp key={word} word={word} />
         ))}
+        <Stamp word="done" big />
         <Tag>On Today</Tag>
       </div>
 
@@ -121,6 +166,7 @@ function Pieces({ theme }: { theme: string }) {
           </Button>
         </Sheet>
       )}
+      <DoneLine stamp="fixed" text="The mailbox works again." />
 
       <Label>Find or ask</Label>
       <FindField place="mail" />
@@ -136,42 +182,210 @@ function Panel({ theme, stock, children }: { theme: "light" | "dark"; stock: str
   );
 }
 
-/** The kit's gallery (UIX-024): every piece, both themes side by side, and ink on every stock. */
+/** A card finished, its line with Undo, and Undo: the real fold and stamp, with the app's timings. */
+function CardFold() {
+  const [card, setCard] = useState<{ state?: FoldState; stamp: boolean } | null>({ stamp: false });
+  const [line, setLine] = useState<{ state?: FoldState; late: boolean } | null>(null);
+  const finish = () => {
+    setCard({ state: "shut", stamp: true });
+    setLine({ state: "openLate", late: true });
+    after(LEAVE_MS, () => {
+      setCard(null);
+      setLine({ late: false });
+    });
+  };
+  const undo = () => {
+    setCard({ state: "open", stamp: false });
+    setLine({ state: "shutNow", late: false });
+    after(UNDO_MS, () => {
+      setLine(null);
+      setCard({ stamp: false });
+    });
+  };
+  return (
+    <div className={styles.deck} data-motion-demo="fold">
+      {card && (
+        <Fold state={card.state}>
+          <Sheet className={styles.demoCard}>
+            {card.stamp && (
+              <span className={styles.demoStamp}>
+                <Stamp word="paid" landing big />
+              </span>
+            )}
+            <p className={styles.cardTitle}>The dentist bill is due today</p>
+            <Button kind="act" onClick={card.state === undefined ? finish : undefined}>
+              I've paid it
+            </Button>
+          </Sheet>
+        </Fold>
+      )}
+      {line && (
+        <Fold state={line.state}>
+          <DoneLine
+            stamp="paid"
+            text="Dentist bill paid."
+            late={line.late}
+            onUndo={line.state === undefined ? undo : undefined}
+          />
+        </Fold>
+      )}
+    </div>
+  );
+}
+
+/** Replay buttons for the motion of guidelines §4, each running the kit's own animation. */
+function Motion() {
+  const navigate = useNavigate();
+  const [stamp, setStamp] = useState(0);
+  const [sweep, setSweep] = useState(0);
+  const [screen, setScreen] = useState(0);
+  return (
+    <div className={styles.motion}>
+      <section className={styles.demo} aria-label="Card done and Undo">
+        <Label as="h3">Card done, then Undo · stamp 0.34s, fold from 0.5s in 0.45s, Undo 0.4s</Label>
+        <CardFold />
+      </section>
+      <section className={styles.demo} aria-label="Stamp thump">
+        <Label as="h3">The stamp thumps · 0.34s after 0.05s</Label>
+        <div className={styles.line}>
+          <Stamp key={stamp} word="done" landing big />
+          <Button kind="plain" onClick={() => setStamp((n) => n + 1)}>
+            Replay the stamp
+          </Button>
+        </div>
+      </section>
+      <section className={styles.demo} aria-label="Headline sweep">
+        <Label as="h3">A new headline · sweep 0.45s, sentence drops in 0.4s</Label>
+        <div key={sweep}>
+          <Headline sweep={sweep > 0}>Two things</Headline>
+        </div>
+        <Button kind="plain" onClick={() => setSweep((n) => n + 1)}>
+          Replay the headline
+        </Button>
+      </section>
+      <section className={styles.demo} aria-label="Sheet slide">
+        <Label as="h3">An opened sheet · slides in from the right, out in 0.24s</Label>
+        <Button kind="plain" onClick={() => navigate("/gallery/vos")}>
+          Open a sheet
+        </Button>
+      </section>
+      <section className={styles.demo} aria-label="Screen change">
+        <Label as="h3">Another place · fades in and rises 6px in 0.25s</Label>
+        <div key={screen} className={screen > 0 ? shellStyles.screen : undefined}>
+          <Sheet>
+            <p className={styles.cardTitle}>Papers</p>
+          </Sheet>
+        </div>
+        <Button kind="plain" onClick={() => setScreen((n) => n + 1)}>
+          Replay the screen change
+        </Button>
+      </section>
+    </div>
+  );
+}
+
+/** Pointer and keyboard states forced on, and the text size, for as long as the page is open. */
+function useLook(size: Size): void {
+  useEffect(() => {
+    // A constructed sheet, since the page's policy refuses inline styles.
+    if (typeof CSSStyleSheet === "undefined" || !("replaceSync" in CSSStyleSheet.prototype)) return;
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(forcedCss());
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    return () => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+    };
+  }, []);
+  useEffect(() => {
+    const root = document.documentElement.dataset;
+    const before = root.text;
+    if (size === "large") root.text = "large";
+    else delete root.text;
+    return () => {
+      if (before === undefined) delete root.text;
+      else root.text = before;
+    };
+  }, [size]);
+}
+
+/**
+ * The component page (UIX-024): every piece of the kit in its variants and states, both themes side by side,
+ * ink on every stock, a switch that forces hover, focus or pressed on without a pointer, normal and large
+ * text, and replay buttons for the motion.
+ */
 export function Gallery() {
   const { row } = useParams();
   const navigate = useNavigate();
+  const [state, setState] = useState<State>("normal");
+  const [size, setSize] = useState<Size>("normal");
+  useLook(size);
   const opened = ROWS.find((r) => r.id === row);
+  const force = state === "normal" ? undefined : state;
   return (
     <main className={styles.gallery}>
       <h1 className={styles.heading}>The kit</h1>
-      <div className={styles.themes}>
-        <Panel theme="light" stock="pink">
-          <Pieces theme="light" />
-        </Panel>
-        <Panel theme="dark" stock="pink">
-          <Pieces theme="night" />
-        </Panel>
+      <div className={styles.switches}>
+        <FilterRow
+          label="State"
+          value={state}
+          onChange={setState}
+          look="small"
+          choices={[
+            { value: "normal", label: "Normal" },
+            { value: "hover", label: "Hover" },
+            { value: "focus", label: "Focus" },
+            { value: "pressed", label: "Pressed" },
+          ]}
+        />
+        <FilterRow
+          label="Text size"
+          value={size}
+          onChange={setSize}
+          look="small"
+          choices={[
+            { value: "normal", label: "Normal text" },
+            { value: "large", label: "Large text" },
+          ]}
+        />
       </div>
-      <h2 className={styles.heading}>Paper stocks</h2>
-      <div className={styles.stocks}>
-        {STOCKS.map((stock) => (
-          <Panel key={stock} theme="light" stock={stock}>
-            <Label as="h3">{stock}</Label>
-            <Prose>Ink on {stock} paper.</Prose>
-            <Sheet>
-              <p className={styles.cardTitle}>A sheet on {stock}</p>
-            </Sheet>
-            <div className={styles.line}>
-              <Button kind="act">Act</Button>
-              <Button kind="open">Open</Button>
-              <Stamp word="filed" />
-            </div>
+      <div data-force={force} data-forced-states>
+        <div className={styles.themes}>
+          <Panel theme="light" stock="pink">
+            <Pieces theme="light" />
           </Panel>
-        ))}
+          <Panel theme="dark" stock="pink">
+            <Pieces theme="night" />
+          </Panel>
+        </div>
+        <h2 className={styles.heading}>Paper stocks</h2>
+        <div className={styles.stocks}>
+          {STOCKS.map((stock) =>
+            (["light", "dark"] as const).map((theme) => (
+              <Panel key={`${stock}-${theme}`} theme={theme} stock={stock}>
+                <Label as="h3">{`${stock}, ${theme === "light" ? "light" : "night"}`}</Label>
+                <Prose>Ink on {stock} paper.</Prose>
+                <Sheet>
+                  <p className={styles.cardTitle}>A sheet on {stock}</p>
+                </Sheet>
+                <div className={styles.line}>
+                  <Button kind="act">Act</Button>
+                  <Button kind="open">Open</Button>
+                  <Button kind="plain">Later</Button>
+                  <Stamp word="filed" />
+                </div>
+              </Panel>
+            )),
+          )}
+        </div>
       </div>
+      <h2 className={styles.heading}>Motion</h2>
+      <Panel theme="light" stock="pink">
+        <Motion />
+      </Panel>
       {opened && (
         <Opened
           title={opened.title}
+          meta={`To do · ${opened.area}`}
           onClose={() => navigate("/gallery")}
           actions={
             <>

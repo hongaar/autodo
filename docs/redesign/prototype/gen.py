@@ -8,7 +8,7 @@ OUT='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="no
 HEAD='''<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,1&family=DM+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
-a{color:inherit}a:hover{opacity:.75}
+a{color:inherit}a:hover{opacity:.8}
 button{font:inherit;cursor:pointer;transition:transform .12s}button:active{transform:scale(.96)}
 @media (hover:hover){
 .h-ink:hover{background:#0E1670!important;opacity:1}.h-ink:hover svg{transform:translateX(3px)}.h-ink svg{transition:transform .25s}
