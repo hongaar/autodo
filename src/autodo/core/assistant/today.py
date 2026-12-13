@@ -27,6 +27,16 @@ CauseKind = Literal["mailbox", "model", "job", "check", "newest"]
 
 
 @dataclass(frozen=True, slots=True)
+class Proposal:
+    """What a proposed action's card asks (BRF-017): the frontend writes the question from the
+    kind of action and its facts."""
+
+    code: str
+    """The kind of action's name code, e.g. ``make_card``."""
+    facts: dict[str, str]
+
+
+@dataclass(frozen=True, slots=True)
 class Cause:
     """What a problem card is about (BRF-015): the frontend writes its sentence and next step in
     the person's language from these, never from the raw error."""
@@ -75,6 +85,8 @@ class Card:
     """For a problem: since when."""
     cause: Cause | None = None
     """For a problem: what it is about."""
+    proposal: Proposal | None = None
+    """For a proposed action: what it asks."""
     details: dict[str, object] = field(default_factory=dict[str, object])
     """What the opened card shows (BRF-012), as the service found it."""
 

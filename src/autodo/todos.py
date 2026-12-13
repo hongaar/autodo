@@ -292,7 +292,7 @@ class TodoService:
             session.add_todo(
                 item_id, new.title, new.notes, new.due, USER, None, at, new.lead_days, series
             )
-            session.add_event(at, "todo", f"{by} added the todo “{new.title}”", str(item_id))
+            session.add_event(at, "todo", "todo.added", {"title": new.title}, str(item_id))
         return item_id
 
     def edit(
@@ -330,8 +330,12 @@ class TodoService:
             session.add_event(
                 at,
                 "todo",
-                f"{by} changed the todo “{found.title}”: title “{clean}”, due "
-                f"{when.isoformat() if when else 'none'}",
+                "todo.changed",
+                {
+                    "old": found.title,
+                    "title": clean,
+                    "due": when.isoformat() if when else None,
+                },
                 str(item_id),
             )
             changed = (clean, when) != (found.title, found.due)
@@ -349,14 +353,10 @@ class TodoService:
         if found.state is state and found.dismiss_reason == reason:
             return
         at = self._at(f"user:{by}")
-        words = {TodoState.DONE: "marked done", TodoState.OPEN: "reopened"}
         with self._session() as session:
             self.change_state(session, found, state, at, reason)
-            word = words.get(state, "dismissed")
-            why = f" as {DISMISS_REASONS[reason]}" if reason else ""
-            session.add_event(
-                at, "todo", f"{by} {word} the todo “{found.title}”{why}", str(item_id)
-            )
+            facts = {"title": found.title, "reason": reason}
+            session.add_event(at, "todo", f"todo.{state.value}", facts, str(item_id))
             if state is TodoState.DISMISSED:
                 self._corrected(session, found, by, at, Outcome.REJECTED, None, reason)
         if state is TodoState.DISMISSED and reason not in NO_FAULT:
@@ -376,7 +376,8 @@ class TodoService:
             session.add_event(
                 at,
                 "todo",
-                f"{by} put off the todo “{found.title}” until {when.isoformat()}",
+                "todo.later",
+                {"title": found.title, "until": when.date().isoformat()},
                 str(item_id),
             )
         return when
@@ -390,9 +391,7 @@ class TodoService:
             if press is None or press.press != LATER:
                 return
             session.remove_card_press(card_id(item_id))
-            session.add_event(
-                at, "todo", f"{by} took back putting off the todo “{found.title}”", str(item_id)
-            )
+            session.add_event(at, "todo", "todo.later_undone", {"title": found.title}, str(item_id))
 
     def put_off_until(self, item_id: int) -> datetime | None:
         """Until when the todo is put off, if it still is (TDO-010)."""
@@ -453,7 +452,7 @@ class TodoService:
                 session.add_link(item_id, link.to_item, FOLLOWS_UP, 1000, CONFIRMED, at)
         session.set_next_todo(found.item_id, item_id)
         session.add_event(
-            at, "todo", f"the next “{found.title}” is due {due.isoformat()}", str(item_id)
+            at, "todo", "todo.next", {"title": found.title, "due": due.isoformat()}, str(item_id)
         )
 
     def _take_back(self, session: SqliteSession, found: Todo, at: Attribution) -> None:
@@ -471,8 +470,11 @@ class TodoService:
         session.add_event(
             at,
             "todo",
-            f"the next “{following.title}”, due "
-            f"{following.due.isoformat() if following.due else 'none'}, was taken back",
+            "todo.next_undone",
+            {
+                "title": following.title,
+                "due": following.due.isoformat() if following.due else None,
+            },
             str(following.item_id),
         )
 
@@ -596,14 +598,15 @@ class TodoService:
             effect=Effect.INTERNAL,
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._reopen,
-            describe=lambda call: f"Mark todo {call.inputs.get('todo_id')} done",
+            describe=lambda call: {"title": self.instance.scopes.title(call.inputs.get("todo_id"))},
             still_applies=self._done_still_applies,
         )
 
     @staticmethod
-    def _describe(call: Call) -> str:
+    def _describe(call: Call) -> dict[str, str | None]:
         due = call.inputs.get("due")
-        return f"Add the todo “{call.inputs.get('title', '')}”" + (f", due {due}" if due else "")
+        title = str(call.inputs.get("title", ""))
+        return {"case": "due", "title": title, "due": str(due)} if due else {"title": title}
 
     def _tool(self) -> Tool:
         return Tool(

@@ -75,6 +75,8 @@ GONE = "gone"
 UNDO_FAILED = "undo failed"
 STEPPED_DOWN = "stepped_down"
 """The audit kind of a step down (AUT-007); the receipt shows each as a line."""
+DEFAULT = "default"
+"""A level left to the default, as an audit entry names it."""
 TRUST_KEY = "assistant.trust"
 NEVER = "money.pay"
 """The fixed row of What I may do: paying or moving money, which has no tool (P3, AUT-012)."""
@@ -152,7 +154,10 @@ class ActionView:
     action: Action
     scope: str
     undoable: bool
-    description: str
+    code: str
+    """The tool's name code: the frontend's words for it."""
+    facts: dict[str, str]
+    """What it is about (BRF-017)."""
 
 
 def _when(action: Action) -> datetime:
@@ -265,17 +270,20 @@ class AssistantService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.set_setting(setting.key, str(value), at)
-            session.add_event(at, "setting", f"{by} set “{setting.label}” to {value}")
+            session.add_event(at, "setting", "setting.set", {"key": setting.key, "new": value})
 
-    def describe(self, action: Action) -> str:
+    def describe(self, action: Action) -> dict[str, str]:
+        """What an action is about, as facts for its sentence (BRF-017); ``{}`` when unknown."""
         tool = self.tools.get(action.tool)
         if tool is not None and tool.describe is not None:
             call = Call(tool.name, action.inputs, action.scope_id, action.actor, None, None)
             try:
-                return tool.describe(call)
+                found = tool.describe(call)
             except Exception:
                 log.debug("describing action %s failed", action.id)
-        return f"{action.tool} {json.dumps(action.inputs, sort_keys=True)}"
+            else:
+                return {k: str(v) for k, v in found.items() if v is not None}
+        return {}
 
     # ── autonomy (AUT-013) ──────────────────────────────────────────────────
     def _settings(self, tool: str) -> dict[int, Level]:
@@ -319,14 +327,18 @@ class AssistantService:
         if old == chosen:
             return
         at = self._at(f"user:{by}")
-        what = chosen.value if chosen else "the default"
         with self._session() as session:
             session.set_autonomy(scope_id, tool.name, chosen.value if chosen else None, at)
             session.add_event(
                 at,
                 "autonomy",
-                f"{by} set {tool.name} in {scope.name} from "
-                f"{old.value if old else 'the default'} to {what}",
+                "autonomy.area",
+                {
+                    "tool": tool.name_code,
+                    "area": scope.name,
+                    "old_level": old.value if old else DEFAULT,
+                    "level": chosen.value if chosen else DEFAULT,
+                },
                 scope.name,
             )
 
@@ -353,9 +365,7 @@ class AssistantService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.set_setting(TRUST_KEY, chosen.value, at)
-            session.add_event(
-                at, "autonomy", f"{by} set how much I do on my own from {old} to {chosen}"
-            )
+            session.add_event(at, "autonomy", "autonomy.trust", {"old_trust": old, "trust": chosen})
 
     def kind_tools(self) -> list[Tool]:
         return [t for t in self.tools.acting() if t.kind_of_action]
@@ -408,8 +418,20 @@ class AssistantService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             self._write_kind(session, tool, chosen, at)
-            what = chosen.value if chosen else "follow the setting"
-            session.add_event(at, "autonomy", f"{by} set {tool.name} to {what}", tool.name)
+            self._kind_event(session, tool, chosen, at)
+
+    def _code(self, name: str) -> str:
+        """A tool's name code for an audit entry, also for a tool no longer declared."""
+        tool = self.tools.get(name)
+        return tool.name_code if tool is not None else name.replace(".", "_")
+
+    @staticmethod
+    def _kind_event(
+        session: SqliteSession, tool: Tool, chosen: KindLevel | None, at: Attribution
+    ) -> None:
+        code = "autonomy.kind" if chosen else "autonomy.kind_follows"
+        facts = {"tool": tool.name_code, "kind_level": chosen.value if chosen else None}
+        session.add_event(at, "autonomy", code, facts, tool.name)
 
     @staticmethod
     def _kind_level(level: str | None) -> KindLevel | None:
@@ -428,13 +450,12 @@ class AssistantService:
             raise ActionRefused(f"there is no place {place}") from None
         chosen = self._kind_level(level)
         at = self._at(f"user:{by}")
-        what = chosen.value if chosen else "follow the setting"
         with self._session() as session:
             for tool in self.kind_tools():
                 if tool.place is not where or tool.locked:
                     continue
                 self._write_kind(session, tool, chosen, at)
-                session.add_event(at, "autonomy", f"{by} set {tool.name} to {what}", tool.name)
+                self._kind_event(session, tool, chosen, at)
 
     def reset_kinds(self, by: str) -> None:
         """Every kind follows the setting again (AUT-011)."""
@@ -443,9 +464,7 @@ class AssistantService:
             for row in self.kinds():
                 if row.by_hand:
                     self._write_kind(session, row.tool, None, at)
-                    session.add_event(
-                        at, "autonomy", f"{by} set {row.tool.name} to follow the setting"
-                    )
+                    self._kind_event(session, row.tool, None, at)
 
     def answer_offer(self, by: str, name: str, accept: bool) -> None:
         """Accept an offer to do a kind on its own (``do``, by hand), or decline it (AUT-006)."""
@@ -456,11 +475,15 @@ class AssistantService:
         with self._session() as session:
             if accept:
                 self._write_kind(session, tool, KindLevel.DO, at)
-                session.add_event(at, "autonomy", f"{by} let me do {tool.name} on my own")
+                session.add_event(
+                    at, "autonomy", "autonomy.offer_accepted", {"tool": tool.name_code}
+                )
             else:
                 session.set_setting(_key("offer", tool.name), "", at)
                 session.set_setting(_key("from", tool.name), at.at.isoformat(), at)
-                session.add_event(at, "autonomy", f"{by} declined to let me do {tool.name}")
+                session.add_event(
+                    at, "autonomy", "autonomy.offer_declined", {"tool": tool.name_code}
+                )
 
     def _counted_from(self, tool: str) -> datetime | None:
         raw = self._get(_key("from", tool))
@@ -545,14 +568,21 @@ class AssistantService:
             action_id = session.add_action(new, at)
             if state is State.PROPOSED:
                 session.add_event(
-                    at, "action", f"the assistant proposed {tool.name} in {scope.name}", scope.name
+                    at,
+                    "action",
+                    "action.proposed",
+                    {"tool": tool.name_code, "area": scope.name, "action": action_id},
+                    scope.name,
                 )
                 return Requested(State.PROPOSED.value, action_id)
             call = Call(tool.name, inputs, scope_id, actor, session, at)
             done = self._run(session, tool, action_id, call, reraise=user)
-            who = actor.removeprefix("user:") if user else "the assistant"
             session.add_event(
-                at, "action", f"{who} applied {tool.name} in {scope.name}", scope.name
+                at,
+                "action",
+                "action.applied",
+                {"tool": tool.name_code, "area": scope.name, "action": action_id},
+                scope.name,
             )
         if not user:
             self._after_decision(tool, scope_id)
@@ -625,9 +655,12 @@ class AssistantService:
                 raise ActionRefused(ALREADY_APPLIED)
             if edited:
                 session.edit_action(action_id, chosen)
-            how = " with edits" if edited else ""
             session.add_event(
-                at, "action", f"{by} approved action {action_id} ({tool.name}){how}", str(action_id)
+                at,
+                "action",
+                "action.approved_edited" if edited else "action.approved",
+                {"tool": tool.name_code, "action": action_id},
+                str(action_id),
             )
             call = Call(tool.name, chosen, action.scope_id, actor, session, at)
             done = self._run(session, tool, action_id, call, reraise=False)
@@ -652,7 +685,13 @@ class AssistantService:
                 tool.rejected(
                     Call(tool.name, action.inputs, action.scope_id, at.actor, session, at)
                 )
-            session.add_event(at, "action", f"{by} rejected action {action_id}", str(action_id))
+            session.add_event(
+                at,
+                "action",
+                "action.rejected",
+                {"tool": self._code(action.tool), "action": action_id},
+                str(action_id),
+            )
             self._learn(session, action, Outcome.REJECTED, by, at)
 
     def undo(self, by: str, action_id: int) -> None:
@@ -682,7 +721,13 @@ class AssistantService:
                 savepoint.commit()
                 if not session.mark_undone(action_id, at):
                     raise ActionRefused(ACTION_IS[self.action(action_id).state])
-                session.add_event(at, "action", f"{by} undid action {action_id}", str(action_id))
+                session.add_event(
+                    at,
+                    "action",
+                    "action.undone",
+                    {"tool": tool.name_code, "action": action_id},
+                    str(action_id),
+                )
                 self._learn(session, action, Outcome.UNDONE, by, at)
         if error is not None:
             raise ActionRefused(error)
@@ -729,7 +774,11 @@ class AssistantService:
                 group.commit()
                 for action in actions:
                     session.add_event(
-                        at, "action", f"{by} undid action {action.id}", str(action.id)
+                        at,
+                        "action",
+                        "action.undone",
+                        {"tool": self._code(action.tool), "action": action.id},
+                        str(action.id),
                     )
                     self._learn(session, action, Outcome.UNDONE, by, at)
         if error is not None:
@@ -803,7 +852,12 @@ class AssistantService:
                     session.add_event(
                         at,
                         "action",
-                        f"{by} applied action {action.id} again as {action_id}",
+                        "action.again",
+                        {
+                            "tool": self._code(action.tool),
+                            "old": action.id,
+                            "action": action_id,
+                        },
                         str(action_id),
                     )
         if error is not None:
@@ -852,7 +906,8 @@ class AssistantService:
         session.add_episode(
             action.scope_id,
             action.item_id,
-            f"action {action.id}: {self.describe(action)}",
+            f"action {action.id}: {self._code(action.tool)} "
+            f"{json.dumps(self.describe(action), ensure_ascii=False, sort_keys=True)}",
             action.reason,
             outcome,
             at,
@@ -952,13 +1007,14 @@ class AssistantService:
             if found.set_here:
                 area = self.instance.scopes.scope(scope_id)
                 session.set_autonomy(scope_id, tool.name, Level.SUGGEST.value, at)
-                summary = f"I ask first for {tool.name} in {area.name} after {undos} put backs"
-                session.add_event(at, STEPPED_DOWN, summary, f"{tool.name}@{area.id}")
+                facts = {"tool": tool.name_code, "area": area.name, "undos": undos}
+                code = "autonomy.stepped_down_area"
+                session.add_event(at, STEPPED_DOWN, code, facts, f"{tool.name}@{area.id}")
             else:
                 self._write_kind(session, tool, KindLevel.ASK, at)
                 session.set_setting(_key("down", tool.name), "1", at)
-                summary = f"I ask first for {tool.name} after {undos} put backs"
-                session.add_event(at, STEPPED_DOWN, summary, tool.name)
+                facts = {"tool": tool.name_code, "undos": undos}
+                session.add_event(at, STEPPED_DOWN, "autonomy.stepped_down", facts, tool.name)
 
     def _after_undo(self, tool: Tool, scope_id: int) -> None:
         """Step one level down after U undos among the last W applied actions (AUT-007)."""
@@ -984,8 +1040,14 @@ class AssistantService:
             session.add_event(
                 at,
                 "autonomy",
-                f"the assistant lowered {tool.name} in {scope.name} from {current.value} to "
-                f"{down.value} after {undos} undos",
+                "autonomy.lowered",
+                {
+                    "tool": tool.name_code,
+                    "area": scope.name,
+                    "old_level": current.value,
+                    "level": down.value,
+                    "undos": undos,
+                },
                 scope.name,
             )
 
@@ -1005,7 +1067,8 @@ class AssistantService:
             session.add_event(
                 call.at,
                 "autonomy",
-                f"{call.actor.removeprefix('user:')} raised {tool.name} in {name} to {level.value}",
+                "autonomy.raised",
+                {"tool": tool.name_code, "area": name, "level": level.value},
                 name,
             )
             return {"tool": tool.name, "before": before}
@@ -1017,8 +1080,11 @@ class AssistantService:
                 call.scope_id, str(result["tool"]), None if before is None else str(before), call.at
             )
 
-        def describe(call: Call) -> str:
-            return f"raise {call.inputs['tool']} to {call.inputs['level']}"
+        def describe(call: Call) -> dict[str, str]:
+            return {
+                "tool": self._code(str(call.inputs["tool"])),
+                "level": str(call.inputs["level"]),
+            }
 
         levels = [lv.value for lv in Level if lv is not Level.OFF]
         return Tool(
@@ -1049,7 +1115,11 @@ class AssistantService:
         for a in actions:
             tool = self.tools.get(a.tool)
             undoable = tool is not None and tool.undoable and a.state is State.APPLIED
-            out.append(ActionView(a, names.get(a.scope_id, "?"), undoable, self.describe(a)))
+            out.append(
+                ActionView(
+                    a, names.get(a.scope_id, "?"), undoable, self._code(a.tool), self.describe(a)
+                )
+            )
         return out
 
     def list_actions(

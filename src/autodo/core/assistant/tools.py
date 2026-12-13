@@ -110,8 +110,10 @@ StillApplies = Callable[[Call], str | None]
 """``None`` when the proposal still applies, else the reason it no longer does (ACT-003.d)."""
 Rejected = Callable[[Call], None]
 """Called when a user rejects a proposal of the tool."""
-Describe = Callable[[Call], str]
-"""A short plain-language line on what a call does, for episodes and pages."""
+Describe = Callable[[Call], Mapping[str, str | int | None]]
+"""What a call is about, as facts (``{"title": ...}``): the frontend writes the sentence from the
+tool's name code and these (BRF-017); ``None`` values are left out. A fact ``case`` picks one of the
+tool's sentences."""
 After = Callable[[Call, Mapping[str, Any]], None]
 """Runs once an applied run is committed, outside its session, with the run's result: a tool
 asks for follow-up actions here, each under its own autonomy (ARC-004)."""

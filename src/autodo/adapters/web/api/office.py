@@ -1092,7 +1092,7 @@ def changes(_user: _deps.User, instance: Inst) -> Changes:
     with instance.store.session() as session:
         events = session.list_events(0, PAGE)
     return Changes(
-        changes=[Change(at=e.at, actor=e.actor, kind=e.kind, summary=e.summary) for e in events]
+        changes=[Change(at=e.at, actor=e.actor, code=e.code, facts=e.facts) for e in events]
     )
 
 

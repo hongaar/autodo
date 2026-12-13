@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
+import { proposalText } from "../../app/sentence";
 import { Button, OpenLink } from "../../ui/Button";
 import { Card as Sheet } from "../../ui/Sheet";
 import { Stamp, type StampWord } from "../../ui/Stamp";
@@ -34,10 +35,14 @@ function problemText(t: T, prefix: string, card: Card): string | undefined {
   return found === own ? t(`${prefix}.${kind}`, { name }) : found;
 }
 
-/** A card's title; a problem's in the page's language, from what it is about (BRF-015). */
+/** A card's title; a problem's and a proposed action's in the page's language, from what it is about
+ * (BRF-015, BRF-017). */
 export function useTitle(): (card: Card) => string {
   const t = useT();
-  return (card) => problemText(t, "today.problem", card) ?? card.title;
+  const language = useContext(LanguageContext);
+  return (card) =>
+    problemText(t, "today.problem", card) ??
+    (card.proposal ? proposalText(t, (iso) => day(iso, language), card.proposal) : card.title);
 }
 
 /** The line under a card's title: autodo's own, since when and what to do for a problem, or one from its date (BRF-008, BRF-015). */

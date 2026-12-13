@@ -57,6 +57,7 @@ from autodo.ports.archive import Document, DocumentFields, Folder
 from autodo.ports.assistant import ASSISTANT
 from autodo.ports.ocr import ocr_type
 from autodo.ports.scopes import Item, Outcome
+from autodo.ports.store import Facts
 from autodo.ports.text import TextExtractor
 
 if TYPE_CHECKING:
@@ -215,9 +216,9 @@ class ArchiveService:
             raise ActionRefused("there is no such folder")
         return found
 
-    def _audit(self, session: SqliteSession, by: str, kind: str, text: str, scope: int) -> None:
+    def _audit(self, session: SqliteSession, by: str, code: str, facts: Facts, scope: int) -> None:
         name = self.instance.scopes.scope(scope).name
-        session.add_event(self._at(f"user:{by}"), kind, text, name)
+        session.add_event(self._at(f"user:{by}"), "folder", code, facts, name)
 
     def create_folder(self, by: str, scope_id: int, parent_id: int | None, name: str) -> int:
         self.instance.scopes.scope(scope_id)
@@ -230,7 +231,7 @@ class ArchiveService:
                 raise ActionRefused(str(exc)) from None
             made = session.add_folder(scope_id, parent_id, name, None, self._at(f"user:{by}"))
             path = self._tree(session, scope_id).path(made)
-            self._audit(session, by, "folder", f"{by} created the folder {path}", scope_id)
+            self._audit(session, by, "folder.created", {"path": path}, scope_id)
             return made
 
     def rename_folder(self, by: str, folder_id: int, name: str) -> None:
@@ -247,8 +248,8 @@ class ArchiveService:
             old = tree.path(folder_id)
             session.rename_folder(folder_id, name)
             new = self._tree(session, found.scope_id).path(folder_id)
-            text = f"{by} renamed the folder {old} to {new}"
-            self._audit(session, by, "folder", text, found.scope_id)
+            facts = {"old": old, "path": new}
+            self._audit(session, by, "folder.renamed", facts, found.scope_id)
 
     def move_folder(self, by: str, folder_id: int, parent_id: int | None) -> None:
         with self._session() as session:
@@ -261,8 +262,8 @@ class ArchiveService:
             old = tree.path(folder_id)
             session.move_folder(folder_id, parent_id)
             new = self._tree(session, found.scope_id).path(folder_id)
-            text = f"{by} moved the folder {old} to {new}"
-            self._audit(session, by, "folder", text, found.scope_id)
+            facts = {"old": old, "path": new}
+            self._audit(session, by, "folder.moved", facts, found.scope_id)
 
     def remove_folder(self, by: str, folder_id: int) -> None:
         """Only an empty folder goes (ARC-006.b)."""
@@ -277,7 +278,7 @@ class ArchiveService:
                 raise ActionRefused(held.format(path=path, documents=documents, folders=children))
             path = tree.path(folder_id)
             session.remove_folders([folder_id])
-            self._audit(session, by, "folder", f"{by} removed the folder {path}", found.scope_id)
+            self._audit(session, by, "folder.removed", {"path": path}, found.scope_id)
 
     # ── filing (ARC-002, ARC-003, ARC-007 to ARC-011, MTR-011) ──────────────
     def filed(self, item_id: int, file_key: str) -> int | None:
@@ -636,11 +637,10 @@ class ArchiveService:
         self._empty_folders(session, _ints(result.get("folders")))
 
     @staticmethod
-    def _describe(call: Call) -> str:
+    def _describe(call: Call) -> dict[str, str]:
         raw = call.inputs.get("fields")
         found: Mapping[str, Any] = raw if isinstance(raw, Mapping) else {}  # pyright: ignore[reportUnknownVariableType]
-        kind = found.get("type") or "document"
-        return f"File the {kind} “{found.get('title') or call.inputs.get('filename', '')}”"
+        return {"title": str(found.get("title") or call.inputs.get("filename", ""))}
 
     # archive.folders (ARC-007)
     def _run_folders(self, call: Call) -> dict[str, Any]:
@@ -671,9 +671,9 @@ class ArchiveService:
         session.remove_folders(gone)
 
     @staticmethod
-    def _describe_folders(call: Call) -> str:
+    def _describe_folders(call: Call) -> dict[str, str]:
         names: list[object] = list(call.inputs.get("names") or [])
-        return "Create the folders " + ", ".join(str(n) for n in names)
+        return {"folders": ", ".join(str(n) for n in names)}
 
     # archive.remove (ARC-012)
     def _run_remove(self, call: Call) -> dict[str, Any]:
@@ -701,9 +701,8 @@ class ArchiveService:
         if isinstance(fact, int):
             session.restore_item(fact)
 
-    @staticmethod
-    def _describe_remove(call: Call) -> str:
-        return f"Remove the document {call.inputs.get('document_id')}"
+    def _describe_remove(self, call: Call) -> dict[str, str | None]:
+        return {"title": self.instance.scopes.title(call.inputs.get("document_id"))}
 
     # archive.supersede (ARC-011)
     def _run_supersede(self, call: Call) -> dict[str, Any]:
@@ -749,13 +748,13 @@ class ArchiveService:
             if new_fact is not None:
                 session.set_fact_replaced(fact, new_fact)
 
-    @staticmethod
-    def _describe_supersede(call: Call) -> str:
+    def _describe_supersede(self, call: Call) -> dict[str, str | None]:
+        scopes = self.instance.scopes
+        title = scopes.title(call.inputs.get("document_id"))
         old = call.inputs.get("supersedes")
-        doc = call.inputs.get("document_id")
         if old is None:
-            return f"Clear what document {doc} supersedes"
-        return f"Mark document {doc} as superseding document {old}"
+            return {"case": "clear", "title": title}
+        return {"title": title, "old": scopes.title(old)}
 
     def module(self) -> Module:
         return Module(
@@ -1041,7 +1040,8 @@ class ArchiveService:
             session.add_event(
                 at,
                 "document",
-                f"{by} moved the document “{found.title}” to {path}",
+                "document.moved",
+                {"title": found.title, "path": path},
                 str(item_id),
             )
             corrected = {**fields_dict(_fields(found)), "folder": path}
@@ -1066,7 +1066,8 @@ class ArchiveService:
             session.add_event(
                 at,
                 "document",
-                f"{by} changed the fields of the document “{found.title}”",
+                "document.fields",
+                {"title": found.title},
                 str(item_id),
             )
             self._correct(session, by, found, "fields corrected by the user", fields_dict(new), at)

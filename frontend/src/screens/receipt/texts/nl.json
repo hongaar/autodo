@@ -57,16 +57,5 @@
   "receipt.line.stepped_down.one": "Je hebt dit vaker dan eens teruggezet, dus vanaf nu vraag ik het eerst: {title}.",
   "receipt.line.stepped_down.other": "Je hebt dit vaker dan eens teruggezet, dus vanaf nu vraag ik het eerst: {title}.",
   "receipt.line.other.one": "Eén ding gedaan: {title}.",
-  "receipt.line.other.other": "{count} dingen gedaan.",
-
-  "kind.file_paper": "papieren opbergen",
-  "kind.file_inbox": "opbergen uit de inboxmap",
-  "kind.mail_move": "mail opbergen",
-  "kind.mail_label": "mail labelen",
-  "kind.mail_mark_read": "mail als gelezen markeren",
-  "kind.make_card": "kaarten maken",
-  "kind.match_payment": "betalingen koppelen",
-  "kind.dismiss_match": "koppelingen weglaten",
-  "kind.import_statement": "bankafschriften inlezen",
-  "kind.set_vat": "btw noteren"
+  "receipt.line.other.other": "{count} dingen gedaan."
 }

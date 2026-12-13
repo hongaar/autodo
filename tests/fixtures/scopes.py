@@ -20,8 +20,13 @@ def events(rig: Rig) -> list[AuditEvent]:
         return session.list_events(0, 500)
 
 
+def line(event: AuditEvent) -> str:
+    """An audit entry as a test reads it: its code and facts, e.g. ``area.created area=Garden``."""
+    return " ".join([event.code, *(f"{k}={v}" for k, v in sorted(event.facts.items()))])
+
+
 def summaries(rig: Rig) -> list[str]:
-    return [e.summary for e in events(rig)]
+    return [line(e) for e in events(rig)]
 
 
 def episode(

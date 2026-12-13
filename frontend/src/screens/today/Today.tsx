@@ -236,7 +236,7 @@ export function Today() {
         stamp: card.problem ? "fixed" : card.stamp,
         text: card.problem
           ? t("today.line.fixed", { title: titleOf(card).replace(/\.$/, "") })
-          : t("today.line.done", { title: card.title }),
+          : t("today.line.done", { title: titleOf(card) }),
         undo: !card.problem,
       }),
     answer: (card, answer) => {
@@ -254,7 +254,7 @@ export function Today() {
     later: (card, until: Until) =>
       void press(card, () => api.call("today.later", { params: { card: card.id }, query, body: { until } }), {
         stamp: "later",
-        text: t(until === "tomorrow" ? "later.tomorrow" : "later.next_week", { title: lower(card.title) }),
+        text: t(until === "tomorrow" ? "later.tomorrow" : "later.next_week", { title: lower(titleOf(card)) }),
         undo: true,
       }),
   };

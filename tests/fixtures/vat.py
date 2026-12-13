@@ -18,6 +18,7 @@ from autodo.ports.assistant import State
 from autodo.vat import SET_LINES
 from tests.fixtures.areas import area
 from tests.fixtures.reconcile import Rec, reconciled
+from tests.fixtures.scopes import line as said
 
 _serial = count(1)
 
@@ -131,7 +132,7 @@ class Vat:
 
     def events(self) -> list[str]:
         with self.instance.store.session() as session:
-            return [e.summary for e in session.list_events(0, 200)]
+            return [said(e) for e in session.list_events(0, 200)]
 
 
 @contextmanager

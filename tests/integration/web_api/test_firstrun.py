@@ -21,6 +21,7 @@ from tests.fixtures.instance import PASSWORD, Clock, new_instance
 from tests.fixtures.llm import stored_service
 from tests.fixtures.mail import PASS, USER, tls
 from tests.fixtures.releases import Network, feed, releases_json
+from tests.fixtures.scopes import line
 from tests.fixtures.sharing import Pair, drivers, pair
 from tests.fixtures.site import ORIGIN, Site, make_site
 from tests.fixtures.triage import Triaged, triaged
@@ -377,8 +378,8 @@ def test_backup_not_now(started: tuple[Site, TestClient]) -> None:
     assert not site.instance.cloud.connected()
     assert "backup" in state(client)["skipped"]
     with site.instance.store.session() as session:
-        summaries = [e.summary for e in session.list_events(0, 20)]
-    assert any("chose to go without cloud storage" in s for s in summaries)
+        codes = [e.code for e in session.list_events(0, 20)]
+    assert "cloud.skipped" in codes
 
 
 @pytest.mark.spec("CFG-030.a")
@@ -397,8 +398,8 @@ def test_papers_in_the_drive(started: tuple[Site, TestClient]) -> None:
     assert site.instance.paper_copy.place() == "drive"
     assert found["next"] != "papers"
     with site.instance.store.session() as session:
-        summaries = [e.summary for e in session.list_events(0, 20)]
-    assert any("readable, unencrypted copy of the papers in drive" in s for s in summaries)
+        codes = [e.code for e in session.list_events(0, 20)]
+    assert "paper_copy.drive" in codes
 
 
 @pytest.mark.spec("CFG-030.b")
@@ -439,9 +440,7 @@ def test_the_trust_default(started: tuple[Site, TestClient]) -> None:
     with site.instance.store.session() as session:
         events = session.list_events(0, 20)
     assert any(
-        e.actor == "user:alex"
-        and "answered how much autodo does on its own: when_sure" in e.summary
-        for e in events
+        e.actor == "user:alex" and line(e) == "first_run.trust trust=when_sure" for e in events
     )
 
 
@@ -469,8 +468,8 @@ def test_keep_on(recorded: tuple[Site, TestClient], network: Network) -> None:
     assert site.instance.release_check.enabled()
     assert len(network.requests) == 1
     with site.instance.store.session() as session:
-        summaries = [e.summary for e in session.list_events(0, 30)]
-    assert "alex switched the release check on during setup" in " ".join(summaries)
+        summaries = [line(e) for e in session.list_events(0, 30)]
+    assert "release_check.on setup=yes" in summaries
 
 
 @pytest.mark.spec("CFG-028.b", "REL-017.c")
@@ -485,9 +484,9 @@ def test_turn_off(recorded: tuple[Site, TestClient], network: Network) -> None:
     network.requests.clear()
     assert call(client, "PUT", "/settings/updates.release_check", {"value": False}).is_success
     with site.instance.store.session() as session:
-        summaries = " ".join(e.summary for e in session.list_events(0, 30))
-    assert "alex switched the release check off during setup" in summaries
-    assert "updates.release_check" in summaries
+        summaries = " ".join(line(e) for e in session.list_events(0, 30))
+    assert "release_check.off setup=yes" in summaries
+    assert "key=updates.release_check" in summaries
     assert network.requests == []
 
 

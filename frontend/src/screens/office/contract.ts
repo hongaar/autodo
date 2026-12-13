@@ -60,11 +60,15 @@ export interface Certificate {
   fingerprint: string | null;
 }
 
+/** One audit entry (USR-009): the frontend writes the sentence from ``code`` and ``facts``. */
 export interface Change {
   at: string;
+  /** ``user:<name>``, ``assistant``, ``job:<name>``, ``setup``, ``recovery`` or ``system``. */
   actor: string;
-  kind: string;
-  summary: string;
+  /** What happened, e.g. ``todo.added``. */
+  code: string;
+  /** Who, what and which, as the sentence names them. */
+  facts: Record<string, string>;
 }
 
 export interface Changes {

@@ -1,0 +1,4 @@
+- [ ] Audit entries stored and served as a code with facts; every call site writes one
+- [ ] Proposed action cards send a code with facts
+- [ ] English and Dutch words for every change code and every kind of action, with a test that keeps them complete
+- [ ] This computer and Today write the sentences in the page's language; Dutch whole-app tests cover both

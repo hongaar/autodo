@@ -85,7 +85,8 @@ class Local:
     user: str = ""
     base: Base | None = None
     events: list[list[str]] = field(default_factory=list[list[str]])
-    """Audit events to record once this instance holds the lease: actor, kind, summary, subject."""
+    """Audit events to record once this instance holds the lease: actor, kind, code, facts as
+    JSON, subject."""
     stopped_holding: bool = False
     """It released the lease only because it stopped; it may hold again on restart."""
 
@@ -635,8 +636,8 @@ class SharingService:
     def _flush(self, local: Local) -> None:
         if not local.events:
             return
-        for actor, kind, summary, subject in local.events:
-            self.instance.record(actor, kind, summary, subject or None)
+        for actor, kind, code, facts, subject in local.events:
+            self.instance.record(actor, kind, code, json.loads(facts), subject or None)
         local.events = []
         self.save_local(local)
 
@@ -652,8 +653,8 @@ class SharingService:
                 session.add_event(
                     by,
                     "instance-joined",
-                    f"{record.machine} joined the shared data"
-                    + (f", used by {record.user}" if record.user else ""),
+                    "computer.joined",
+                    {"machine": record.machine, "user": record.user or None},
                     record.user or None,
                 )
 
@@ -669,7 +670,8 @@ class SharingService:
             self.instance.record(
                 f"user:{who}",
                 "lease-requested",
-                f"{who} on {record.machine} asked for the write lease",
+                "lease.requested",
+                {"machine": record.machine},
                 who,
             )
 
@@ -865,9 +867,7 @@ class SharingService:
                 raise LeaseRefused("this computer does not hold the write lease")
             self.instance.cloud.publish()
             if by:
-                self.instance.record(
-                    f"user:{by}", "lease-released", f"{by} released the write lease", by
-                )
+                self.instance.record(f"user:{by}", "lease-released", "lease.released", subject=by)
             local = self.local()
             assert local is not None  # noqa: S101 - a holder has local state
             local.state = State.READING
@@ -914,7 +914,8 @@ class SharingService:
             self.instance.record(
                 f"user:{by}",
                 "lease-handed-over",
-                f"{by} handed the write lease to {who} on {request.machine}",
+                "lease.handed_over",
+                {"name": who, "machine": request.machine},
                 who,
             )
             self.release("")
@@ -933,8 +934,14 @@ class SharingService:
                 [
                     f"user:{by}",
                     "lease-taken-over",
-                    f"{by} took over the write lease from {stale.user or 'someone'} on "
-                    f"{stale.machine}, last seen {_when(stale.heartbeat)}",
+                    "lease.taken_over",
+                    json.dumps(
+                        {
+                            "name": stale.user or None,
+                            "machine": stale.machine,
+                            "seen": stale.heartbeat.isoformat(),
+                        }
+                    ),
                     by,
                 ]
             )
@@ -980,7 +987,8 @@ class SharingService:
             instance.record(
                 f"user:{by}",
                 "fork-resolved",
-                f"{by} picked the branch of {machine}; the branch of {put_aside} was set aside",
+                "fork.resolved",
+                {"machine": machine, "others": put_aside},
                 by,
             )
             self._flush(local)
@@ -1031,7 +1039,8 @@ class SharingService:
                 instance.record(
                     f"user:{by}",
                     "set-aside-deleted",
-                    f"{by} deleted the set-aside branch of generation {found.seq}",
+                    "set_aside.deleted",
+                    {"generation": found.seq},
                     by,
                 )
 

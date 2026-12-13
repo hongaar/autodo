@@ -95,9 +95,9 @@ def test_a_language_change_keeps_stored_texts(mail_rig: Rig) -> None:
     assert local.received[-1].instructions.endswith(ENGLISH)
     assert [t.title for t in rig.instance.todos.todos()] == ["Factuur betalen"]
     with rig.instance.store.session() as session:
-        events = [e.summary for e in session.list_events(0, 100)]
-    assert any("changed the language from en to nl" in s for s in events)
-    assert any("changed the language from nl to en" in s for s in events)
+        events = [(e.code, e.facts) for e in session.list_events(0, 100)]
+    assert ("language.set", {"old": "en", "language": "nl"}) in events
+    assert ("language.set", {"old": "nl", "language": "en"}) in events
 
 
 @pytest.mark.spec("LNG-011.a")

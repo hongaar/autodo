@@ -79,8 +79,8 @@ class CalendarService:
         at = self.instance.attribution(f"user:{user}")
         with self._session() as session:
             session.set_calendar_feed(user, token_hash(token), scopes, at.at)
-            what = "made a new calendar feed URL" if old.on else "turned on the calendar feed"
-            session.add_event(at, "calendar", f"{user} {what}", user)
+            code = "calendar.new_url" if old.on else "calendar.on"
+            session.add_event(at, "calendar", code, subject=user)
         return token
 
     def turn_off(self, user: str) -> None:
@@ -89,7 +89,7 @@ class CalendarService:
         at = self.instance.attribution(f"user:{user}")
         with self._session() as session:
             session.set_calendar_feed(user, None, None, at.at)
-            session.add_event(at, "calendar", f"{user} turned off the calendar feed", user)
+            session.add_event(at, "calendar", "calendar.off", subject=user)
 
     def set_scopes(self, user: str, scope_ids: list[int]) -> None:
         if not self.status(user).on:
@@ -100,8 +100,9 @@ class CalendarService:
         names = {s.id: s.name for s in self.instance.scopes.scopes()}
         with self._session() as session:
             session.set_calendar_scopes(user, json.dumps(chosen) if chosen else None)
-            shown = ", ".join(names[i] for i in chosen) if chosen else "all areas"
-            session.add_event(at, "calendar", f"{user} set the calendar feed to {shown}", user)
+            code = "calendar.areas" if chosen else "calendar.all_areas"
+            facts = {"areas": ", ".join(names[i] for i in chosen)}
+            session.add_event(at, "calendar", code, facts, user)
 
     # ── serving (CAL-002, CAL-003, CAL-004) ─────────────────────────────────
     def fetch(self, token: str, client: str | None, base: str) -> bytes | None:
@@ -118,7 +119,7 @@ class CalendarService:
         with self._session() as session:
             session.calendar_fetched(user, now, client)
             session.add_event(
-                at, "calendar", f"the calendar feed of {user} was fetched by {client or '?'}", user
+                at, "calendar", "calendar.fetched", {"name": user, "client": client}, user
             )
         return self.render(ids, base)
 

@@ -18,7 +18,7 @@ from autodo.assistant import ActionRefused as AssistantRefused
 from autodo.core import health as health_rules
 from autodo.core.assistant import today as rules
 from autodo.core.assistant.links import PROPOSED
-from autodo.core.assistant.today import Answer, Card, Place, Until, Weather
+from autodo.core.assistant.today import Answer, Card, Place, Proposal, Until, Weather
 from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
@@ -261,12 +261,13 @@ class TodayService:
                     f"action:{v.action.id}",
                     "question",
                     view.area_of(v.action.scope_id),
-                    v.description,
+                    v.code,
                     v.action.reason or None,
                     None,
                     v.action.created_at,
                     answers=(Answer(YES), Answer(NO)),
                     stamp="noted",
+                    proposal=Proposal(v.code, v.facts),
                 ),
             )
             for v in assistant.views(proposed)
@@ -642,7 +643,8 @@ class TodayService:
             session.add_event(
                 self.instance.attribution(f"user:{user}"),
                 "link",
-                f"{user} said link {link_id} is wrong",
+                "link.rejected",
+                {"link": link_id},
                 str(link_id),
             )
 
@@ -670,7 +672,9 @@ class TodayService:
         when = rules.back_at(at.at, until)
         with self.instance.store.session() as session:
             session.set_card_press(card_id, LATER, at, until=when)
-            session.add_event(at, "today", f"{user} put off {card_id} until {when.isoformat()}")
+            session.add_event(
+                at, "today", "card.later", {"card": card_id, "until": when.date().isoformat()}
+            )
         return when
 
     def not_for_me(self, user: str, card_id: str) -> None:
@@ -715,7 +719,7 @@ class TodayService:
         with instance.store.session() as session:
             session.remove_card_press(card_id)
             session.add_event(
-                instance.attribution(f"user:{user}"), "today", f"{user} undid {card_id}"
+                instance.attribution(f"user:{user}"), "today", "card.undone", {"card": card_id}
             )
 
     def _undo_action(self, user: str, action_id: int) -> None:

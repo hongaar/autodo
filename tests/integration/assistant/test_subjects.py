@@ -20,7 +20,7 @@ from autodo.scopes import ActionRefused
 from autodo.subjects import SubjectService
 from tests.fixtures.assistant import item, level, scope, svc
 from tests.fixtures.llm import SUMMARY, Rig, summary
-from tests.fixtures.scopes import episode, events
+from tests.fixtures.scopes import episode, events, line
 
 
 def subjects(rig: Rig) -> SubjectService:
@@ -100,7 +100,10 @@ def test_a_user_confirms_a_proposed_link(rig: Rig) -> None:
     subjects(rig).confirm("alex", link_id or 0)
     assert links(rig, letter) == [(letter, jan, "about", "confirmed")]
     latest = events(rig)[0]
-    assert (latest.actor, latest.summary) == ("user:alex", f"alex confirmed about link {link_id}")
+    assert (latest.actor, line(latest)) == (
+        "user:alex",
+        f"link.confirmed link={link_id} type=about",
+    )
 
 
 @pytest.mark.spec("LNK-003.b")

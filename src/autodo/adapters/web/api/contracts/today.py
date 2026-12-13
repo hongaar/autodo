@@ -36,6 +36,16 @@ class Cause(Model):
     """The job or check, the mailbox's address, the AI service's or the other computer's name."""
 
 
+class Proposal(Model):
+    """What a proposed action's card asks (BRF-017); the frontend writes the question in the page's
+    language."""
+
+    code: str
+    """The kind of action's name code, e.g. ``make_card``."""
+    facts: dict[str, str]
+    """What it is about, e.g. ``{"title": "Pay the rent"}``."""
+
+
 class Card(Model):
     id: str
     """``<kind>:<item id>``, e.g. ``todo:12`` (design D3)."""
@@ -44,7 +54,8 @@ class Card(Model):
     problem: bool
     """A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again."""
     title: str
-    """For a problem: the name in ``cause``; the frontend writes the sentence."""
+    """For a problem: the name in ``cause``, for a proposed action: its kind in ``proposal``; the
+    frontend writes the sentence."""
     why: str | None
     """One line of why or when, as autodo wrote it; ``None``: the frontend writes one from
     ``due`` or ``since``."""
@@ -66,6 +77,7 @@ class Card(Model):
     fix: Literal["connections", "computer"] | None
     """For a problem: the Back office section where it is fixed."""
     cause: Cause | None
+    proposal: Proposal | None
 
 
 class Copyable(Model):

@@ -23,7 +23,7 @@ export interface Card {
   kind: "do" | "question";
   /** A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again. */
   problem: boolean;
-  /** For a problem: the name in ``cause``; the frontend writes the sentence. */
+  /** For a problem: the name in ``cause``, for a proposed action: its kind in ``proposal``; the frontend writes the sentence. */
   title: string;
   /** One line of why or when, as autodo wrote it; ``None``: the frontend writes one from ``due`` or ``since``. */
   why: string | null;
@@ -44,6 +44,7 @@ export interface Card {
   /** For a problem: the Back office section where it is fixed. */
   fix: "connections" | "computer" | null;
   cause: Cause | null;
+  proposal: Proposal | null;
 }
 
 export interface CardDetail {
@@ -134,6 +135,14 @@ export interface OutlookItem {
 export interface Pressed {
   today: Today;
   done: boolean;
+}
+
+/** What a proposed action's card asks (BRF-017); the frontend writes the question in the page's language. */
+export interface Proposal {
+  /** The kind of action's name code, e.g. ``make_card``. */
+  code: string;
+  /** What it is about, e.g. ``{"title": "Pay the rent"}``. */
+  facts: Record<string, string>;
 }
 
 export interface PutAway {

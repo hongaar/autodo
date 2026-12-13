@@ -214,12 +214,17 @@ class LlmService:
         with self._session() as session:
             new_id = session.add_service(fields, key, tied, at)
             session.set_models(new_id, models, now)
-            binding = "tied to this instance" if tied else "portable"
             session.add_event(
                 at,
                 "llm-service-added",
-                f"{by} added the AI service {fields.name} ({fields.kind}, {fields.host}, "
-                f"{binding}, {len(models)} models)",
+                "ai.added",
+                {
+                    "name": fields.name,
+                    "kind": fields.kind,
+                    "host": fields.host,
+                    "here": "yes" if tied else "no",
+                    "models": len(models),
+                },
                 fields.name,
             )
         return self.service(new_id)
@@ -249,13 +254,12 @@ class LlmService:
             models = self._list(draft, old.models)
             if not models:
                 raise KeyRefused(f"{fields.name} lists no models for this key")
-        changes = [
-            f"{label} {getattr(old, attr)} → {getattr(fields, attr)}"
-            for label, attr in (("name", "name"), ("URL", "base_url"))
+        changes: dict[str, str | None] = {
+            label: f"{getattr(old, attr)} → {getattr(fields, attr)}"
+            for label, attr in (("new_name", "name"), ("url", "base_url"))
             if getattr(old, attr) != getattr(fields, attr)
-        ]
-        if key:
-            changes.append("a new API key")
+        }
+        changes["key"] = "new" if key else None
         at = self.instance.attribution(f"user:{by}")
         with self._session() as session:
             session.update_service(service_id, fields, key, at)
@@ -265,7 +269,8 @@ class LlmService:
             session.add_event(
                 at,
                 "llm-service-changed",
-                f"{by} changed the AI service {old.name}: " + ("; ".join(changes) or "no changes"),
+                "ai.changed",
+                {"name": old.name, **changes},
                 fields.name,
             )
         return self.service(service_id)
@@ -340,7 +345,7 @@ class LlmService:
             reset = dataclasses.replace(model, price_source=PriceSource.UNKNOWN)
             kept = tuple(m for m in service.models if m.id != model_id)
             new_model = priced(service.kind, service.local, [reset], kept)[0]
-            shown = "the price from " + new_model.price_source.value
+            code, facts = "ai.price_reset", {"source": new_model.price_source.value}
         else:
             new_model = dataclasses.replace(
                 model,
@@ -349,7 +354,8 @@ class LlmService:
                 price_source=PriceSource.TYPED,
                 price_checked="",
             )
-            shown = f"{money_text(price_in_micro)} and {money_text(price_out_micro)}"
+            code = "ai.price"
+            facts = {"in": money_text(price_in_micro), "out": money_text(price_out_micro)}
         models = [new_model if m.id == model_id else m for m in service.models]
         at = self.instance.attribution(f"user:{by}")
         with self._session() as session:
@@ -357,8 +363,8 @@ class LlmService:
             session.add_event(
                 at,
                 "llm-service-changed",
-                f"{by} set the price of {model.name} of {service.name} to {shown} "
-                "per million tokens",
+                code,
+                {"model": model.name, "name": service.name, **facts},
                 service.name,
             )
 
@@ -383,7 +389,8 @@ class LlmService:
             session.add_event(
                 at,
                 "llm-service-changed",
-                f"{by} marked {model.name} of {service.name} as an embedding model",
+                "ai.embedding",
+                {"model": model.name, "name": service.name},
                 service.name,
             )
 
@@ -401,9 +408,7 @@ class LlmService:
                 parts = split_key(key)
                 if parts is not None and parts[0] == service_id:
                     session.delete_setting(setting)
-            session.add_event(
-                at, "llm-service-removed", f"{by} removed the AI service {old.name}", old.name
-            )
+            session.add_event(at, "llm-service-removed", "ai.removed", {"name": old.name}, old.name)
 
     # ── signing in with OpenRouter (CON-017) ────────────────────────────────
     def start_sign_in(self, by: str, callback_url: str) -> str:

@@ -24,6 +24,7 @@ from tests.fixtures.imap_server import ImapTestServer, bridge_like, running
 from tests.fixtures.instance import PASSWORD, Clock, claim
 from tests.fixtures.mail import PASS, USER, Tls, tls
 from tests.fixtures.ports import closed_port
+from tests.fixtures.scopes import line
 from tests.fixtures.synthetic.mail import message, numbered
 
 SWEEP = "mail-sweep"
@@ -75,7 +76,7 @@ class Mailed:
 
     def events(self) -> list[str]:
         with self.instance.store.session() as session:
-            return [e.summary for e in session.list_events(0, 100)]
+            return [line(e) for e in session.list_events(0, 100)]
 
 
 def _mailed(tmp_path: Path, server: ImapTestServer, cert: Tls) -> Mailed:
@@ -304,7 +305,7 @@ def test_the_estimate_imports_nothing(mailed: Mailed) -> None:
     _backfill_box(mailed)
     c = mailed.add()
     estimate = mailed.instance.mail.estimate(c.id, "30")
-    assert estimate.text == "12 messages, 4 MB"
+    assert (estimate.count, round(estimate.size / 1024 / 1024)) == (12, 4)
     mailed.sweep()
     assert mailed.mails() == []
 
@@ -319,8 +320,8 @@ def test_confirming_the_backfill_imports_them(mailed: Mailed) -> None:
     mails = mailed.mails()
     assert len(mails) == 12 and all(m.backfill for m in mails)
     assert all(m.subject.startswith("Recent") for m in mails)
-    (event,) = [e for e in mailed.events() if "older" in e or "last 30 days" in e]
-    assert "alex" in event and "30 days" in event and "12 messages" in event
+    (event,) = [e for e in mailed.events() if e.startswith("mail.backfill")]
+    assert "days=30" in event and "mails=12" in event
     status, text = mailed.sweep()
     assert status is JobStatus.SUCCEEDED and text.startswith("imap-test: 0 new"), text
 
@@ -623,7 +624,7 @@ def test_the_sweep_runs_every_interval(mailed: Mailed) -> None:
     mailed.clock.advance(minutes=1)
     assert scheduler.run_due() == [SWEEP]
     assert started == [SWEEP, SWEEP, SWEEP]
-    assert any("mail check interval from 15 to 60 minutes" in e for e in mailed.events())
+    assert any(e == "mail.interval minutes=60 old=15" for e in mailed.events())
 
 
 def test_a_mailbox_tied_to_another_instance_is_not_swept(mailed: Mailed) -> None:

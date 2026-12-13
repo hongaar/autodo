@@ -38,6 +38,7 @@ function card(c: WorldCard): Card {
     goes_to: null,
     fix: problem ? "connections" : null,
     cause: null,
+    proposal: null,
   };
 }
 
