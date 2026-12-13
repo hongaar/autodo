@@ -635,7 +635,7 @@ export const mock: Mocks<Endpoints> = {
   "office.network": () => ok,
   "office.changes": () => ({
     changes: [
-      { at: at(today, "08:00"), actor: "user:alex", kind: "setting", summary: "alex changed the defaults" },
+      { at: at(today, "08:00"), actor: "user:alex", code: "todo.added", facts: { title: "Pay the rent" } },
     ],
   }),
   "office.add_login": () => ok,

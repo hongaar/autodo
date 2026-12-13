@@ -500,10 +500,15 @@ class ComputerHealth(Model):
 
 
 class Change(Model):
+    """One audit entry (USR-009): the frontend writes the sentence from ``code`` and ``facts``."""
+
     at: datetime
     actor: str
-    kind: str
-    summary: str
+    """``user:<name>``, ``assistant``, ``job:<name>``, ``setup``, ``recovery`` or ``system``."""
+    code: str
+    """What happened, e.g. ``todo.added``."""
+    facts: dict[str, str]
+    """Who, what and which, as the sentence names them."""
 
 
 class Changes(Model):

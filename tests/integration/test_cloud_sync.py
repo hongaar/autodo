@@ -25,6 +25,7 @@ from autodo.ports.jobs import JobStatus
 from tests.fixtures.cloud import FakeProton, drivers
 from tests.fixtures.fake_drive import FakeGoogle
 from tests.fixtures.instance import INSTANCE_NAME, PASSWORD, Claimed, claim, reopen
+from tests.fixtures.scopes import line
 from tests.fixtures.site import make_site
 
 MARKER = "synthetic-marker-7f3a"
@@ -58,7 +59,7 @@ def files(google: FakeGoogle, instance: Instance) -> dict[str, bytes]:
 
 def events(instance: Instance) -> list[str]:
     with instance.store.session() as session:
-        return [e.summary for e in session.list_events(0, 200)]
+        return [line(e) for e in session.list_events(0, 200)]
 
 
 def manifest(instance: Instance, cloud: dict[str, bytes]) -> Manifest:
@@ -80,7 +81,10 @@ def test_connecting_creates_the_folder_and_stores_settings(
     assert settings["cloud"] == {"driver": "google_drive", "account": "alex@example.com"}
     assert google.folder(instance.keys.vault_id) is not None
     assert files(google, instance)[generations.VAULT_HEADER] == instance.vault.header_bytes()
-    assert any("connected Google Drive (alex@example.com)" in e for e in events(instance))
+    assert any(
+        e == "cloud.connected account=alex@example.com service=Google Drive"
+        for e in events(instance)
+    )
     again = reopen(cloudy)
     try:
         again.login("alex", PASSWORD)
@@ -133,7 +137,7 @@ def test_disconnecting_keeps_the_cloud_copy(cloudy: Claimed, google: FakeGoogle)
     assert not instance.cloud.credentials_file.exists()
     assert files(google, instance) == before
     assert "sync" not in instance.job_intervals()
-    assert any("disconnected Google Drive" in e for e in events(instance))
+    assert any(e == "cloud.disconnected service=Google Drive" for e in events(instance))
     site = make_site(instance, cloudy.clock)
     storage = site.logged_in().get("/api/office/connections").json()["storage"]
     assert (storage["where"], storage["cloud"]) == ("this_computer", None)

@@ -117,7 +117,7 @@ def test_the_trust_setting_is_the_same_in_settings(world: World) -> None:
     page.goto(f"{world.url}/office/may")
     expect(page.get_by_role("radio", name="I act whenever I can")).to_be_checked()
     with world.instance.store.session() as session:
-        changes = [e.summary for e in session.list_events(0, 20) if e.actor == "user:alex"]
+        changes = [str(e.facts) for e in session.list_events(0, 20) if e.actor == "user:alex"]
     assert any("ask_first" in c for c in changes) and any("whenever_can" in c for c in changes)
 
 

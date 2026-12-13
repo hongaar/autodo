@@ -36,6 +36,16 @@ class Cause(Model):
     """The job or check, the mailbox's address, the AI service's or the other computer's name."""
 
 
+class Proposal(Model):
+    """What a proposed action's card asks (BRF-018); the frontend writes the question in the page's
+    language."""
+
+    code: str
+    """The kind of action's name code, e.g. ``make_card``."""
+    facts: dict[str, str]
+    """What it is about, e.g. ``{"title": "Pay the rent"}``."""
+
+
 class Ask(Model):
     """What a question card asks about two things; the frontend writes the question in the page's
     language (``today.ask.<kind>``)."""
@@ -53,8 +63,8 @@ class Card(Model):
     problem: bool
     """A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again."""
     title: str
-    """For a problem: the name in ``cause``; for a question about two things: the first of them.
-    The frontend writes the sentence for both."""
+    """For a problem: the name in ``cause``; for a proposed action: its kind in ``proposal``; for a
+    question about two things: the first of them. The frontend writes the sentence for each."""
     why: str | None
     """One line of why or when, as autodo wrote it; ``None``: the frontend writes one from
     ``due`` or ``since``."""
@@ -75,6 +85,7 @@ class Card(Model):
     fix: Literal["connections", "computer"] | None
     """For a problem: the Back office section where it is fixed."""
     cause: Cause | None
+    proposal: Proposal | None
     asks: Ask | None
 
 

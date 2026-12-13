@@ -151,7 +151,7 @@ EXAMPLE = Module(
             default_level=Level.ACT_WITH_UNDO,
             inverse=untag,
             still_applies=tag_still_applies,
-            describe=lambda c: f"tag item {c.inputs['item_id']} {c.inputs['tag']}",
+            describe=lambda c: {"title": f"item {c.inputs['item_id']}", "tag": c.inputs["tag"]},
         ),
         Tool(
             "example.send",

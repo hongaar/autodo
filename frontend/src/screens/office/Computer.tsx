@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
+import { changeText } from "./changes";
 import type { Version } from "./contract";
 import { healthLines } from "./health";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
@@ -133,7 +134,11 @@ export function Computer({ onChange }: { onChange: () => void }) {
               />
             ) : (
               (history.data?.changes ?? []).map((x, n) => (
-                <Row key={`${x.at}-${n}`} title={x.summary} meta={`${f.day(x.at)} ${f.time(x.at)}`} />
+                <Row
+                  key={`${x.at}-${n}`}
+                  title={changeText(t, f.day, x)}
+                  meta={`${f.day(x.at)} ${f.time(x.at)}`}
+                />
               ))
             )}
           </Group>

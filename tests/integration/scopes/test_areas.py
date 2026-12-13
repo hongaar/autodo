@@ -11,14 +11,14 @@ from autodo.core.scopes.modules import Module
 from autodo.ports.scopes import ScopeMissing
 from autodo.scopes import ActionRefused
 from tests.fixtures.llm import Rig
-from tests.fixtures.scopes import events, summaries, svc
+from tests.fixtures.scopes import events, line, summaries, svc
 
 
 @pytest.mark.spec("SCP-011.a")
 def test_a_fresh_instance_has_household(rig: Rig) -> None:
     areas = svc(rig).scopes()
     assert [(a.name, a.is_default) for a in areas] == [("Household", True)]
-    created = [e for e in events(rig) if e.summary == "alex created the area Household"]
+    created = [e for e in events(rig) if line(e) == "area.created area=Household"]
     assert [e.actor for e in created] == ["user:alex"]
 
 
@@ -38,7 +38,7 @@ def test_another_default(rig: Rig) -> None:
     s.set_default("alex", bv.id)
     assert s.default_area().id == bv.id
     assert not s.scope(household.id).is_default
-    assert "alex made Example BV the default area" in summaries(rig)
+    assert "area.default area=Example BV" in summaries(rig)
 
 
 @pytest.mark.spec("SCP-013.a")
@@ -47,9 +47,9 @@ def test_creating_areas(rig: Rig) -> None:
     s.add_scope("alex", "Example BV")
     s.add_scope("alex", "Garden")
     assert sorted(a.name for a in s.areas()) == ["Example BV", "Garden", "Household"]
-    made = {(e.summary, e.actor) for e in events(rig)}
-    assert ("alex created the area Example BV", "user:alex") in made
-    assert ("alex created the area Garden", "user:alex") in made
+    made = {(line(e), e.actor) for e in events(rig)}
+    assert ("area.created area=Example BV", "user:alex") in made
+    assert ("area.created area=Garden", "user:alex") in made
 
 
 @pytest.mark.spec("SCP-013.b")
@@ -84,7 +84,7 @@ def test_an_empty_scope_is_removed(rig: Rig) -> None:
     s.delete("alex", deleted)
     s.remove_scope("alex", garden.id)
     assert [a.name for a in s.scopes()] == ["Household"]
-    assert "alex removed the area Garden" in summaries(rig)
+    assert "area.removed area=Garden" in summaries(rig)
 
 
 @pytest.mark.spec("SCP-002.c")
@@ -104,8 +104,8 @@ def test_editing_the_charter(rig: Rig) -> None:
     text = "Dutch BV, quarterly BTW, trades as Example Trading"
     s.set_charter("alex", bv.id, text)
     assert f"Charter: {text}" in s.context(bv.id).text
-    events = [e for e in summaries(rig) if "charter of Example BV" in e]
-    assert events == ["alex saved version 1 of the charter of Example BV"]
+    events = [e for e in summaries(rig) if e.startswith("charter.saved")]
+    assert events == ["charter.saved area=Example BV version=1"]
     with rig.instance.store.session() as session:
         latest = session.list_events(0, 1)[0]
     assert latest.actor == "user:alex"
@@ -138,7 +138,7 @@ def test_each_area_keeps_its_own_list(rig: Rig) -> None:
     s.set_modules("alex", garden, ["beta"])
     assert s.enabled_modules(garden).modules == ("beta",)
     assert s.enabled_modules(household).modules == ("alpha",)
-    assert "alex set Garden to enable beta" in summaries(rig)
+    assert "area.modules area=Garden modules=beta" in summaries(rig)
     with pytest.raises(ActionRefused, match="no module gamma"):
         s.set_modules("alex", garden, ["gamma"])
 

@@ -4,6 +4,7 @@ synthetic world. Needs the built frontend: `npm run build` in frontend/ (the gat
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import urlparse
@@ -211,6 +212,31 @@ def test_a_failed_job_in_dutch(dutch: World) -> None:
     expect(problem.get_by_role("link", name="Open Deze computer")).to_be_visible()
     expect(problem).not_to_contain_text("OperationalError")
     expect(problem).not_to_contain_text("paper-copy")
+
+
+@pytest.mark.spec("USR-009.b")
+def test_the_changes_in_dutch(dutch: World) -> None:
+    dutch.instance.todos.add("alex", dutch.area("Household"), "Pay the rent")
+    page = open_nl(dutch, "/office/computer")
+    page.get_by_role("button", name="Laat de wijzigingen zien").click()
+    expect(page.get_by_text("Kaart “Pay the rent” toegevoegd door alex")).to_be_visible()
+    with dutch.instance.store.session() as session:
+        assert all(e.code for e in session.list_events(0, 100))
+    expect(page.get_by_text("added the card")).to_have_count(0)
+
+
+@pytest.mark.spec("BRF-018.a")
+def test_a_proposal_in_dutch(dutch: World) -> None:
+    done = dutch.instance.assistant.request(
+        "todo.create", dutch.area("Household"), {"title": "Pay the rent"}, "a letter", propose=True
+    )
+    page = open_nl(dutch)
+    expect(page.locator("[data-card]").first).to_be_visible()
+    more = page.get_by_role("button", name=re.compile(r"^en nog \d+$"))
+    if more.count():
+        more.click()
+    card = page.locator(f'[data-card="action:{done.action_id}"]')
+    expect(card.get_by_role("heading")).to_have_text("Een kaart maken voor “Pay the rent”?")
 
 
 @pytest.mark.spec("LNG-002.e")

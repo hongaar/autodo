@@ -213,8 +213,7 @@ def test_turning_the_feed_on(w: World) -> None:
         dump = " ".join(str(v) for r in rows for v in r)
     assert rows and token not in dump
     assert any(
-        e.actor == "user:alex" and "turned on the calendar feed" in e.summary
-        for e in events(w.instance, "calendar")
+        e.actor == "user:alex" and e.code == "calendar.on" for e in events(w.instance, "calendar")
     )
 
 
@@ -246,7 +245,7 @@ def test_fetched_without_a_login(w: World) -> None:
     assert answer.status_code == 200 and answer.headers["content-type"].startswith("text/calendar")
     status = w.instance.calendar.status("alex")
     assert (status.last_fetch_at, status.last_fetch_client) == (w.site.clock(), "192.168.1.20")
-    assert any("192.168.1.20" in e.summary for e in events(w.instance, "calendar"))
+    assert any(e.facts.get("client") == "192.168.1.20" for e in events(w.instance, "calendar"))
 
 
 @pytest.mark.spec("CAL-002.b")

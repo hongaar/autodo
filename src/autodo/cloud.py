@@ -61,10 +61,6 @@ log = logging.getLogger(__name__)
 CREDENTIALS = "credentials.enc"
 CREDENTIALS_AAD = b"autodo/cloud-credentials/v1"
 NOT_CONNECTED = "no cloud storage is connected; connect it under Connections in the Back office"
-SKIP_NOTE = (
-    "chose to go without cloud storage, acknowledging that the data is lost if this computer "
-    "or its autodo volume is lost"
-)
 
 
 def _register(raw: bytes) -> None:
@@ -318,7 +314,8 @@ class CloudService:
         self.instance.record(
             f"user:{by}",
             "setting",
-            f"{by} connected {driver.label} ({signed.account}) as cloud storage",
+            "cloud.connected",
+            {"service": driver.label, "account": signed.account},
         )
         # A lone instance holds the write lease at once (SHR-002, design D5).
         try:
@@ -344,11 +341,12 @@ class CloudService:
         self.instance.record(
             f"user:{by}",
             "setting",
-            f"{by} disconnected {label}; nothing in its folder was deleted",
+            "cloud.disconnected",
+            {"service": label},
         )
 
     def skip(self, by: str) -> None:
-        self.instance.record(f"user:{by}", "setting", f"{by} {SKIP_NOTE}")
+        self.instance.record(f"user:{by}", "setting", "cloud.skipped")
 
     def header_changed(self, header: bytes) -> None:
         """Keep the cloud ``vault.json`` equal to the live header (STO-007.c)."""

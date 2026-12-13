@@ -116,10 +116,10 @@ def test_users_manage_folders(s: ArchiveSite) -> None:
     assert paths(s) == ["Insurance", "Insurance / Vehicles"]
     changes = events(s.t.instance, "folder")
     assert [e.actor for e in changes] == ["user:alex"] * 3
-    assert sorted(e.summary for e in changes) == [
-        "alex created the folder Insurance",
-        "alex created the folder Insurance / Car",
-        "alex renamed the folder Insurance / Car to Insurance / Vehicles",
+    assert sorted(((e.code, e.facts) for e in changes), key=str) == [
+        ("folder.created", {"path": "Insurance / Car"}),
+        ("folder.created", {"path": "Insurance"}),
+        ("folder.renamed", {"old": "Insurance / Car", "path": "Insurance / Vehicles"}),
     ]
 
 

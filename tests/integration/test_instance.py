@@ -62,7 +62,7 @@ def test_locked_after_a_restart_and_no_key_on_disk(claimed: Claimed) -> None:
 @pytest.mark.spec("VLT-003.a")
 def test_database_file_is_encrypted(claimed: Claimed) -> None:
     instance = claimed.instance
-    instance.record("user:alex", "test", MARKER)
+    instance.record("user:alex", "todo", "todo.added", {"title": MARKER})
     instance.close()
     db_files = list(instance.paths.db.parent.iterdir())
     assert db_files
@@ -101,7 +101,10 @@ def test_instance_identity_is_kept(claimed: Claimed) -> None:
     with again.store.session() as session:
         events = session.list_events(0, 50)
     assert all(e.instance_name == "alex-desktop" for e in events)
-    assert any("renamed the instance from alex-laptop to alex-desktop" in e.summary for e in events)
+    assert any(
+        (e.code, e.facts) == ("computer.renamed", {"old": "alex-laptop", "name": "alex-desktop"})
+        for e in events
+    )
     again.close()
 
 

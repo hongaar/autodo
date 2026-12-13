@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
+import { proposalText } from "../../app/sentence";
 import { Button, OpenLink } from "../../ui/Button";
 import { Card as Sheet } from "../../ui/Sheet";
 import { Stamp, type StampWord } from "../../ui/Stamp";
@@ -34,14 +35,18 @@ function problemText(t: T, prefix: string, card: Card): string | undefined {
   return found === own ? t(`${prefix}.${kind}`, { name }) : found;
 }
 
-/** A card's title; a problem's or a question's about two things in the page's language (BRF-015, LNG-002.e). */
+/** A card's title; a problem's, a proposed action's or a question's about two things in the page's
+ * language (BRF-015, BRF-018, LNG-002.e). */
 export function useTitle(): (card: Card) => string {
   const t = useT();
+  const language = useContext(LanguageContext);
   return (card) =>
     problemText(t, "today.problem", card) ??
-    (card.asks
-      ? t(`today.ask.${card.asks.kind}`, { one: card.asks.one, other: card.asks.other })
-      : card.title);
+    (card.proposal
+      ? proposalText(t, (iso) => day(iso, language), card.proposal)
+      : card.asks
+        ? t(`today.ask.${card.asks.kind}`, { one: card.asks.one, other: card.asks.other })
+        : card.title);
 }
 
 /** The line under a card's title: autodo's own, since when and what to do for a problem, or one from its date (BRF-008, BRF-015). */
