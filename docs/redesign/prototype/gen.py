@@ -248,24 +248,6 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
     {prose(16,'Receipt.dc.html')}
   </div>
   {bottombar("Today")}
-  <sc-if value="{{{{miniOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-    <div class="{{{{scrimCls}}}}" style="position: absolute; inset: 0; z-index: 8; background: rgba(14, 22, 112, 0.45)"></div>
-    <div role="dialog" aria-label="{{{{openTitle}}}}" class="{{{{miniCls}}}}" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; background: {{{{sheet}}}}; color: {{{{ink}}}}; border-radius: 26px 26px 0 0; padding: 10px 22px 24px; display: flex; flex-direction: column; gap: 14px">
-      <div aria-hidden="true" style="align-self: center; width: 44px; height: 5px; border-radius: 999px; background: {{{{ink}}}}; opacity: .35"></div>
-      <div style="display: flex; justify-content: space-between; align-items: center"><div style="{M}">{{{{openMeta}}}}</div><button onClick="{{{{closeSheet}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; margin: -10px -12px -10px 0">{X}</button></div>
-      <div style="font-weight: 600; font-size: 26px; line-height: 1.1; letter-spacing: -0.02em">{{{{openTitle}}}}</div>
-      <div style="display: flex; flex-direction: column; gap: 8px">
-        {WHERE}
-      </div>
-      <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap">
-        {GO}
-        <button onClick="{{{{showAll}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 0; min-height: 44px; font-size: 15px; display: flex; align-items: center; gap: 6px"><span style="text-decoration: underline">All details</span>{ARROW}</button>
-      </div>
-      <div style="display: flex; gap: 8px; border-top: 1px solid {{{{ink}}}}; padding-top: 14px">
-        {donebar("{{ink}}")}
-      </div>
-    </div>
-  </sc-if>
   <sc-if value="{{{{sheetOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div role="dialog" aria-label="{{{{openTitle}}}}" class="{{{{fullCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
       <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center">
@@ -384,7 +366,7 @@ qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
       </div>
 """+qwide[k:]
 qwide=qwide.replace(card,strip)
-TODAY = [("The report", {}), ("A card opened", {"open": "daycare", "full": True}),
+TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}),
          ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]})]
 board("Today", "Today", "Today", qphone, 390, 844, views=TODAY)
 board("TodayWide", "Today, wide", "Today", qwide, 1280, 860, views=TODAY)
