@@ -83,7 +83,8 @@ Replaces the Mail page and the mail parts of each area.
   any, "The mail", attachments (they link to Papers), "Where I put it, and why", "Open in Proton Mail" (or
   Gmail, when the mailbox names its web mail) and "Answer in your mail app", both with the outbound arrow.
 - The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
-  labels with their values. A link shows its own words with a small outbound arrow and names its site on hover;
+  labels with their values, in a thin ink frame and the device's own sans, so the sender's words read apart
+  from autodo's. A link shows its own words with a small outbound arrow and names its site on hover;
   long words wrap, so nothing scrolls sideways.
 - "Read it, put it away" is the one yellow action for reading mail. A mail with a card cannot be put away from
   Mail; that happens on the card.

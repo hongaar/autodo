@@ -21,7 +21,8 @@ def _text(text: str, subject: str = "Hello") -> list[Block]:
 def test_headings_lists_and_named_links() -> None:
     html = (
         "<html><body><table><tr><td><h1>Your parcel was dispatched</h1>"
-        "<p>You can <a href='https://shop.example.com/track?id=1'>track your parcel</a> at any time.</p>"
+        "<p>You can <a href='https://shop.example.com/track?id=1'>track your parcel</a>"
+        " at any time.</p>"
         "<ul><li>Desk lamp, black</li><li>Cable clips, 10 pieces</li></ul>"
         "<script>alert('x')</script><img src='https://tracker.example.com/p.gif'>"
         "</td></tr></table></body></html>"

@@ -112,7 +112,9 @@ def shop_mail(instance: Instance, area: str = "Household") -> int:
     objects = ObjectStore(instance.backend, instance.keys)
     at = instance.attribution("user:world")
     when = instance.clock()
-    track = "https://shop.example/gp/r.html?C=25NDE17QUA1UD&K=3E1EKGR217H5G&M=urn:rtn:msg:" + "7" * 120
+    track = (
+        "https://shop.example/gp/r.html?C=25NDE17QUA1UD&K=3E1EKGR217H5G&M=urn:rtn:msg:" + "7" * 120
+    )
     html = (
         "<div style='display:none;max-height:0'>Your parcel is on its way &zwnj;&#847;</div>"
         "<table><tr><td><h1>Your parcel is on its way</h1>"
@@ -120,7 +122,8 @@ def shop_mail(instance: Instance, area: str = "Household") -> int:
         "<table><tr><td>Arriving</td><td>Tuesday 15 December</td></tr>"
         "<tr><td>Order</td><td>4031-7720</td></tr></table>"
         f"<p>You can <a href='{track}&a=track'>track your parcel</a> at any time.</p>"
-        f"<p><a href='{track}&a=orders'>Your orders</a> · <a href='{track}&a=account'>Your account</a></p>"
+        f"<p><a href='{track}&a=orders'>Your orders</a> · "
+        f"<a href='{track}&a=account'>Your account</a></p>"
         "<img src='https://tracker.example/p.gif'></td></tr></table>"
     )
     subject = "Your parcel is on its way"

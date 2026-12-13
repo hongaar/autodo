@@ -81,7 +81,7 @@ def _safe(href: str | None) -> str | None:
 
 
 def _clean(text: str) -> str:
-    return text.translate(_SPACERS).replace(" ", " ")
+    return text.translate(_SPACERS).replace("\u00a0", " ")
 
 
 def _squash(runs: list[Run]) -> tuple[Run, ...]:

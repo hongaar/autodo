@@ -1,6 +1,7 @@
 """The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
 
-MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c. Synthetic only: example.com senders.
+MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c.
+Synthetic only: example.com senders.
 """
 
 from __future__ import annotations
