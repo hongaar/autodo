@@ -212,5 +212,8 @@ Work on branches. Use Conventional Commits. A commit that completes a spec chang
   through a PR. The agent that opened the PR merges it itself once all checks pass and the branch has no conflicts
   with `main`. Approving a full-lane proposal stays with the owner.
 - If a push is rejected, fetch and merge the remote branch, then push again. Don't rewrite history.
+- While a PR is open, watch `main` as well as CI. When `main` moves, judge whether it matters for your PR: a
+  conflict, files you also change, or behaviour your change depends on. If it does, merge it in and push at once,
+  without waiting for the running CI. If it doesn't, leave the branch as it is.
 - A PR body links the issues it touches (`Closes #n` for an issue it finishes, `Part of #n` for an issue it
   delivers only part of).
