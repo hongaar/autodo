@@ -1257,16 +1257,6 @@ def rowsview(px):
                     <sc-if value="{{{{r.hasMono}}}}" hint-placeholder-val="{{{{false}}}}"><pre style="margin: 0; font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere">{{{{r.mono}}}}</pre></sc-if>
                   </div>
                 </sc-if>
-                <sc-if value="{{{{r.hasForm}}}}" hint-placeholder-val="{{{{false}}}}">
-                  <div class="a-in" style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px">
-                    <sc-for list="{{{{r.form}}}}" as="x" hint-placeholder-count="3">
-                      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px">{{{{x.label}}}}
-                        <input type="{{{{x.type}}}}" value="{{{{x.value}}}}" placeholder="{{{{x.hint}}}}" onChange="{{{{x.edit}}}}" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px">
-                      </label>
-                    </sc-for>
-                    <button onClick="{{{{r.save}}}}" style="align-self: flex-start; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.saveLabel}}}}</button>
-                  </div>
-                </sc-if>
                 <sc-if value="{{{{r.hasLinks}}}}" hint-placeholder-val="{{{{false}}}}">
                   <div style="display: flex; gap: 0 16px; flex-wrap: wrap">
                     <sc-for list="{{{{r.links}}}}" as="l" hint-placeholder-count="1"><button onClick="{{{{l.go}}}}" style="{H(U)}">{{{{l.label}}}}</button></sc-for>
@@ -1286,6 +1276,31 @@ def rowsview(px):
         <p style="margin: 0; font-size: 15px; line-height: 1.42">{{{{l.pre}}}} <a href="{{{{l.href}}}}">{{{{l.label}}}}</a></p>
       </sc-for>
     </div>"""
+def sheet(wide):
+    box = ("position: fixed; top: 0; right: 0; bottom: 0; width: 440px; border-left: 2px solid {{ink}}; animation: slidein .35s cubic-bezier(.2,.8,.2,1)" if wide
+           else "position: absolute; inset: 0; animation: up .35s cubic-bezier(.2,.8,.2,1)")
+    return f"""<sc-if value="{{{{hasSheet}}}}" hint-placeholder-val="{{{{false}}}}">
+      <div onClick="{{{{closeSheet}}}}" style="position: {'fixed' if wide else 'absolute'}; inset: 0; background: rgba(18,23,80,.25); animation: fade .25s"></div>
+      <section aria-label="{{{{sheetTitle}}}}" style="{box}; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; padding: 18px 24px 28px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; z-index: 2">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+          <h2 style="margin: 0; font-size: 24px; font-weight: 600; line-height: 1.15">{{{{sheetTitle}}}}</h2>
+          <button onClick="{{{{closeSheet}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px; min-width: 44px; min-height: 44px; font-size: 22px">×</button>
+        </div>
+        <sc-for list="{{{{sheetLines}}}}" as="l" hint-placeholder-count="1"><p style="margin: 0; font-size: 16px; line-height: 1.42">{{{{l.text}}}}</p></sc-for>
+        <sc-if value="{{{{sheetHasCode}}}}" hint-placeholder-val="{{{{false}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 26px; letter-spacing: .08em">{{{{sheetCode}}}}</div></sc-if>
+        <sc-for list="{{{{sheetFields}}}}" as="x" hint-placeholder-count="3">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px">{{{{x.label}}}}
+            <input type="{{{{x.type}}}}" value="{{{{x.value}}}}" placeholder="{{{{x.hint}}}}" onChange="{{{{x.edit}}}}" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px">
+          </label>
+        </sc-for>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px">
+          <sc-for list="{{{{sheetButtons}}}}" as="b" hint-placeholder-count="1">
+            <sc-if value="{{{{b.isPrimary}}}}" hint-placeholder-val="{{{{true}}}}"><button class="h-hl" onClick="{{{{b.go}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 10px; padding: 9px 16px; min-height: 44px; font-weight: 600; font-size: 15px">{{{{b.label}}}}</button></sc-if>
+            <sc-if value="{{{{b.isLink}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{b.go}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; font-size: 15px; text-decoration: underline">{{{{b.label}}}}</button></sc-if>
+          </sc-for>
+        </div>
+      </section>
+    </sc-if>"""
 def section(px, receipt, settings):
     return f"""<sc-if value="{{{{isMay}}}}" hint-placeholder-val="{{{{true}}}}">
       {may(px).replace('href="#"',f'href="{settings}"')}
@@ -1340,6 +1355,7 @@ ophone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
       </div>
     </sc-if>
   </div>
+  {sheet(False)}
 </div>"""
 owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
   <div style="padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
@@ -1367,6 +1383,7 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
       </div>
     </main>
   </div>
+  {sheet(True)}
 </div>"""
 open(out+"/BackOffice.dc.html","w").write(page("Back office",ophone,390,844,officejs.replace("'__START__'","null").replace("__REC__","Receipt.dc.html").replace("__SET__","Settings.dc.html"),OPROPS))
 open(out+"/BackOfficeWide.dc.html","w").write(page("Back office, wide",owide,1280,860,officejs.replace("'__START__'","'may'").replace("__REC__","ReceiptWide.dc.html").replace("__SET__","SettingsWide.dc.html"),OPROPS))
