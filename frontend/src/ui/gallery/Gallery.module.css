@@ -72,3 +72,49 @@
   font-size: 18px;
   font-weight: 600;
 }
+
+/* The state and text size switches stay in view while the page scrolls. */
+.switches {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 -24px 16px;
+  padding: 10px 24px;
+  background: var(--paper);
+}
+
+.motion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.demo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.deck {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+
+.deck > * > div {
+  padding-bottom: 8px;
+}
+
+.demoCard {
+  position: relative;
+}
+
+.demoStamp {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+}
