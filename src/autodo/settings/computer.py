@@ -1,4 +1,4 @@
-"""This computer: its name, LAN access and host names (USR-008, CFG-003)."""
+"""This installation: its name, LAN access and host names (USR-008, CFG-003)."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ SETTINGS = [
             "computer.name",
             Kind.TEXT,
             NAME_DEFAULT,
-            "This computer",
+            "This installation",
             "Name of this computer",
             "Shown in the audit log and when you share with another computer.",
             low=1,
@@ -53,7 +53,7 @@ SETTINGS = [
             "computer.lan",
             Kind.SWITCH,
             False,
-            "This computer",
+            "This installation",
             "Open on the home network",
             "Off: only this computer can open autodo.",
         ),
@@ -64,7 +64,7 @@ SETTINGS = [
             "computer.hostnames",
             Kind.LIST,
             (),
-            "This computer",
+            "This installation",
             "Names on the certificate",
             "Host names or addresses other devices use to reach autodo.",
             restart=True,

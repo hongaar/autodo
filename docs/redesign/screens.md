@@ -184,7 +184,7 @@ sections are a plain menu on the left.
 - "What was sent last": each item unfolds to show exactly what left the computer, masked.
 - "What never leaves", then a copy of everything and "Delete everything" (asks twice).
 
-**This computer** ![](screens/backoffice-computer-wide.png)
+**This installation** ![](screens/backoffice-computer-wide.png)
 - Name, address, certificate, version with "Check now", four health lines, "Restart autodo" (asks first), and
   a report for whoever helps.
 

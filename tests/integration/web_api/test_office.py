@@ -490,7 +490,7 @@ def test_what_was_sent_without_the_text(site: Site, app: TestClient) -> None:
     }  # fmt: skip
 
 
-# ── CFG-013 This computer ────────────────────────────────────────────────────────
+# ── CFG-013 This installation ────────────────────────────────────────────────────────
 @pytest.mark.spec("CFG-013.a", "REL-019.d")
 def test_check_now(site: Site, app: TestClient, network: Network) -> None:
     site.instance.release_check.set_enabled("alex", True)

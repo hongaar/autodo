@@ -135,7 +135,7 @@ def test_expiry_and_restart(site: Site) -> None:
     assert _shell(after) == 401
 
 
-# ── logins in This computer (USR-001 to USR-003, USR-009) ───────────────────────
+# ── logins in This installation (USR-001 to USR-003, USR-009) ───────────────────────
 def add_login(client: TestClient, name: str, password: str, again: str) -> Any:
     body = {"name": name, "password": password, "password2": again}
     return client.post("/api/office/installation/logins", json=body, headers=HEADERS)

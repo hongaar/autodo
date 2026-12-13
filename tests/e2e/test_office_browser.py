@@ -13,7 +13,7 @@ SECTIONS = [
     "What I know",
     "Connections",
     "Privacy",
-    "This computer",
+    "This installation",
     "Settings",
 ]
 
@@ -36,7 +36,7 @@ def test_through_the_back_office(app: App, browser: Browser) -> None:  # noqa: F
 
     page.get_by_role("link", name="Back office").click()
     page.get_by_role("navigation", name="Sections").get_by_role(
-        "link", name="This computer"
+        "link", name="This installation"
     ).click()
     expect(page.get_by_role("heading", name="How I am doing")).to_be_visible()
 

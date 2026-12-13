@@ -99,10 +99,11 @@ def login(body: Login, request: Request, instance: Inst) -> Response:
 @router.get("/firstrun/passkey/possible", response_model=PasskeyPossible)
 def passkey_possible(request: Request, instance: Inst) -> PasskeyPossible:
     """Whether the login screen opens on a passkey (CFG-021.b to .d)."""
-    rp_id = instance.passkeys.rp_id(_deps.page(request)[0])
-    if rp_id is None:
-        return PasskeyPossible(possible=False, any=False)
-    return PasskeyPossible(possible=True, any=instance.passkeys.any_for(rp_id))
+    passkeys = instance.passkeys
+    rp_id = passkeys.rp_id(_deps.page(request)[0])
+    here = rp_id is not None and passkeys.any_for(rp_id)
+    elsewhere = not here and passkeys.any_elsewhere(rp_id)
+    return PasskeyPossible(possible=rp_id is not None, any=here, elsewhere=elsewhere)
 
 
 @router.post("/firstrun/passkey/options", response_model=LoginOptions)

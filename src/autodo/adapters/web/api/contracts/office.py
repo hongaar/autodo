@@ -53,6 +53,11 @@ class InstallationState(Model):
     """Health checks that warn or fail."""
 
 
+class ProfileState(Model):
+    called: str
+    passkeys: int
+
+
 class Home(Model):
     """The state lines worked out by the instance. What I may do takes its line from
     ``office.may`` and Settings from ``settings.list``, the answers those sections already give."""
@@ -62,6 +67,7 @@ class Home(Model):
     connections: ConnectionsState
     privacy: PrivacyState
     installation: InstallationState
+    profile: ProfileState
 
 
 # ── What I did (CFG-008) ─────────────────────────────────────────────────────────
@@ -638,7 +644,11 @@ ENDPOINTS = [
     Endpoint("office.remove_picture", "DELETE", "/office/profile/picture", Done),
     Endpoint("office.passkey_options", "POST", "/office/profile/passkeys/options", PasskeyOptions),
     Endpoint(
-        "office.add_passkey", "POST", "/office/profile/passkeys", PasskeyView, body=NewPasskey
+        "office.add_passkey",
+        "POST",
+        "/office/profile/passkeys",
+        PasskeyView,
+        body=NewPasskey,
     ),
     Endpoint("office.remove_passkey", "DELETE", "/office/profile/passkeys/{passkey}", Done),
 ]

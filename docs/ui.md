@@ -79,7 +79,7 @@ Technical details.
 | embedding model, semantic search | Searching by meaning |
 | entity redaction, `ai.hide_names` | Hiding names and numbers |
 | health problem | A Foggy card on Today with one fix |
-| instance, TLS, system status | This computer; Security certificate; How it is running |
+| instance, TLS, system status | This installation; Security certificate; How it is running |
 | documents, archive | Papers |
 | ledger, transactions, VAT, net worth | Money |
 | search, quick jump, chat | Find or ask |

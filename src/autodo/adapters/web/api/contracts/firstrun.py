@@ -114,6 +114,8 @@ class PasskeyPossible(Model):
     """The page's host name is one a passkey can be for: not an IP address."""
     any: bool
     """Some user has a passkey for this host name."""
+    elsewhere: bool
+    """Some passkey is for another host name only, as after a move to a new address (CFG-021.d)."""
 
 
 class LoginOptions(Model):

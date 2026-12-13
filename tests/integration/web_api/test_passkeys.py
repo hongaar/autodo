@@ -137,7 +137,7 @@ def test_no_passkey_on_an_ip_address(named: Site) -> None:
     assert answer.json()["error"]["code"] == "no_host_name"
     assert client.get("/api/office/profile").json()["passkey_here"] is False
     possible = client_at(named, address).get("/api/firstrun/passkey/possible").json()
-    assert possible == {"possible": False, "any": False}
+    assert possible == {"possible": False, "any": False, "elsewhere": False}
 
 
 @pytest.mark.spec("USR-010.d")
@@ -185,11 +185,13 @@ def test_a_new_password_keeps_the_passkeys(named: Site) -> None:
     assert login.status_code == 200, login.text
 
 
-@pytest.mark.spec("USR-010.g")
+@pytest.mark.spec("USR-010.g", "CFG-021.d")
 def test_a_passkey_for_an_address_no_longer_used(named: Site) -> None:
     home = logged_in(named, address=f"https://{OTHER}")
     add_passkey(home, Authenticator(), "Old laptop", origin=f"https://{OTHER}")
     named.instance.set_web("alex", True, HOST)
+    possible = client_at(named).get("/api/firstrun/passkey/possible").json()
+    assert possible == {"possible": True, "any": False, "elsewhere": True}
     client = logged_in(named)
     [listed] = client.get("/api/office/profile").json()["passkeys"]
     assert (listed["host"], listed["in_use"]) == (OTHER, False)
@@ -206,7 +208,7 @@ def test_a_passkey_logs_in_after_a_restart(named: Site) -> None:
     restart(named)
     assert not named.instance.unlocked
     possible = client_at(named).get("/api/firstrun/passkey/possible").json()
-    assert possible == {"possible": True, "any": True}
+    assert possible == {"possible": True, "any": True, "elsewhere": False}
     client, answer = passkey_login(named, key)
     assert answer.status_code == 200, answer.text
     assert answer.json()["to"] == "/"

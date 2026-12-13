@@ -76,6 +76,7 @@ from autodo.adapters.web.api.contracts.office import (
     Privacy,
     PrivacyState,
     Profile,
+    ProfileState,
     Remember,
     SearchPick,
     Sent,
@@ -176,7 +177,7 @@ def sync_state(instance: Instance) -> tuple[datetime | None, bool]:
 
 # ── the home (CFG-007) ───────────────────────────────────────────────────────────
 @router.get("", response_model=Home)
-def home(_user: _deps.User, instance: Inst, web: WebApp) -> Home:
+def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
     since = start_of_yesterday(instance.clock())
     recent = [a for a in done_actions(instance) if a.created_at >= since]
     view = [instance.scopes.memory(a.id) for a in instance.scopes.areas()]
@@ -219,6 +220,9 @@ def home(_user: _deps.User, instance: Inst, web: WebApp) -> Home:
             needs_you=0
             if report is None
             else sum(r.status is not Status.OK for r in report.results),
+        ),
+        profile=ProfileState(
+            called=instance.profile.name(user), passkeys=instance.passkeys.count(user)
         ),
     )
 

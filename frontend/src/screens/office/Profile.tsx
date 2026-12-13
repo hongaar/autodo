@@ -1,0 +1,281 @@
+import { type FormEvent, useState } from "react";
+import { ApiError } from "../../app/api";
+import { useT } from "../../app/i18n";
+import { logOut } from "../../app/Menus";
+import { createPasskey, deviceLabel, passkeysWork } from "../../app/passkeys";
+import { useAnswer } from "../../app/useAnswer";
+import { Avatar } from "../../ui/Avatar";
+import { Button } from "../../ui/Button";
+import { Opened } from "../../ui/Opened";
+import type { PasskeyView } from "./contract";
+import styles from "./Office.module.css";
+import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "./parts";
+
+type Sheet = "name" | "picture" | "password" | null;
+type Adding = "busy" | "added" | "no_prf" | "failed" | undefined;
+
+/** My profile (CFG-032): your name and picture (USR-011), your password (USR-002), your passkeys (USR-010) and
+ * Log out. */
+export function Profile() {
+  const t = useT();
+  const f = useFormat();
+  const answer = useAnswer(() => api.call("office.profile"), []);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [version, setVersion] = useState(0);
+  const [stamp, setStamp] = useState<"name" | "password">();
+  const [adding, setAdding] = useState<Adding>();
+  const p = answer.data;
+  const host = window.location.hostname;
+  const done = (what?: "name" | "password") => {
+    setSheet(null);
+    if (what) setStamp(what);
+    answer.reload();
+  };
+  const removePicture = async () => {
+    await api.call("office.remove_picture");
+    setVersion((v) => v + 1);
+    answer.reload();
+  };
+  const remove = async (passkey: string) => {
+    await api.call("office.remove_passkey", { params: { passkey } });
+    answer.reload();
+  };
+  const add = async () => {
+    setAdding("busy");
+    try {
+      const { options } = await api.call("office.passkey_options");
+      const { credential, prf } = await createPasskey(options);
+      await api.call("office.add_passkey", { body: { credential, prf, label: deviceLabel() } });
+      setAdding("added");
+      answer.reload();
+    } catch (error) {
+      setAdding(error instanceof ApiError && error.code === "no_prf" ? "no_prf" : "failed");
+    }
+  };
+  const passkeyLine = (k: PasskeyView) => {
+    const added = f.day(k.added);
+    if (!k.in_use) return t("profile.passkey.gone", { host: k.host, added });
+    if (!k.last_used) return t("profile.passkey.unused", { host: k.host, added });
+    return t("profile.passkey.line", { host: k.host, added, used: f.day(k.last_used) });
+  };
+  const inUse = p?.passkeys.filter((k) => k.in_use).length ?? 0;
+  const canAdd = Boolean(p?.passkey_here) && passkeysWork();
+  return (
+    <>
+      <SectionHead title={t("office.section.profile")} intro={t("profile.intro")} load={answer} />
+      {p && (
+        <>
+          <Group name={t("profile.you")}>
+            <Row
+              testId="me"
+              face={<Avatar big name={p.called} picture={p.picture ? pictureOf(p.user, version) : null} />}
+              title={p.called}
+              line={t("profile.logs_in_as", { name: p.user })}
+              stamp={stamp === "name" ? "saved" : undefined}
+              links={
+                <>
+                  <TextButton onClick={() => setSheet("name")}>{t("profile.change_name")}</TextButton>
+                  <TextButton onClick={() => setSheet("picture")}>
+                    {t(p.picture ? "profile.change_picture" : "profile.add_picture")}
+                  </TextButton>
+                  {p.picture && (
+                    <TextButton onClick={() => void removePicture()}>
+                      {t("profile.remove_picture")}
+                    </TextButton>
+                  )}
+                </>
+              }
+            />
+          </Group>
+          <Group name={t("profile.password")}>
+            <Row
+              testId="password"
+              title={t("profile.password.title")}
+              line={stamp === "password" ? t("profile.password.changed") : t("profile.password.line")}
+              stamp={stamp === "password" ? "saved" : undefined}
+              links={
+                <TextButton onClick={() => setSheet("password")}>{t("profile.password.change")}</TextButton>
+              }
+            />
+          </Group>
+          <Group name={t("profile.passkeys")}>
+            {p.passkeys.map((k) => (
+              <Row
+                key={k.id}
+                testId={`passkey-${k.id}`}
+                title={k.label}
+                line={passkeyLine(k)}
+                stateText={k.in_use ? undefined : t("profile.passkey.not_in_use")}
+                links={
+                  <TextButton onClick={() => void remove(k.id)}>{t("profile.passkey.remove")}</TextButton>
+                }
+              />
+            ))}
+            <Row
+              testId="passkey-add"
+              title={t("profile.passkey.add")}
+              line={
+                !p.passkey_here
+                  ? t("profile.passkey.no_host", { host })
+                  : !passkeysWork()
+                    ? t("profile.passkey.no_browser")
+                    : adding === "no_prf" || adding === "failed"
+                      ? t(`profile.passkey.${adding}`)
+                      : `${t("profile.passkey.add_line")} ${
+                          inUse ? t("profile.passkey.have", { count: inUse }) : t("profile.passkey.have_none")
+                        }`
+              }
+              stamp={adding === "added" ? "made" : undefined}
+              act={
+                canAdd && (
+                  <Button kind="act" onClick={() => void add()} disabled={adding === "busy"}>
+                    {t("profile.passkey.add")}
+                  </Button>
+                )
+              }
+            />
+          </Group>
+          <Group>
+            <Row
+              testId="logout"
+              title={t("profile.logout_line")}
+              links={<TextButton onClick={() => void logOut()}>{t("profile.logout")}</TextButton>}
+            />
+          </Group>
+          {sheet === "name" && (
+            <NameSheet called={p.called} onClose={() => setSheet(null)} onDone={() => done("name")} />
+          )}
+          {sheet === "picture" && (
+            <PictureSheet
+              onClose={() => setSheet(null)}
+              onDone={() => {
+                setVersion((v) => v + 1);
+                done();
+              }}
+            />
+          )}
+          {sheet === "password" && (
+            <PasswordSheet onClose={() => setSheet(null)} onDone={() => done("password")} />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function NameSheet({ called, onClose, onDone }: { called: string; onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const [name, setName] = useState(called);
+  const [refused, setRefused] = useState(false);
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      await api.call("office.call_me", { body: { name } });
+      onDone();
+    } catch {
+      setRefused(true);
+    }
+  };
+  return (
+    <Opened title={t("profile.name.title")} onClose={onClose}>
+      <form className={styles.form} onSubmit={(e) => void save(e)} data-profile-sheet="name">
+        <p>{t("profile.name.line")}</p>
+        <label>
+          {t("profile.name.field")}
+          <input
+            className={styles.field}
+            name="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        {refused && <p role="alert">{t("profile.name.refused")}</p>}
+        <Button type="submit" kind="act">
+          {t("profile.save")}
+        </Button>
+      </form>
+    </Opened>
+  );
+}
+
+function PictureSheet({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const [file, setFile] = useState<File | null>(null);
+  const [refused, setRefused] = useState(false);
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!file) return;
+    try {
+      await api.call("office.set_picture", { file });
+      onDone();
+    } catch {
+      setRefused(true);
+    }
+  };
+  return (
+    <Opened title={t("profile.picture.title")} onClose={onClose}>
+      <form className={styles.form} onSubmit={(e) => void save(e)} data-profile-sheet="picture">
+        <p>{t("profile.picture.line")}</p>
+        <label>
+          {t("profile.picture.field")}
+          <input
+            className={styles.field}
+            name="picture"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => {
+              setRefused(false);
+              setFile(e.target.files?.[0] ?? null);
+            }}
+          />
+        </label>
+        <p>{t("profile.picture.hint")}</p>
+        {refused && <p role="alert">{t("profile.picture.bad")}</p>}
+        <Button type="submit" kind="act" disabled={!file}>
+          {t("profile.picture.use")}
+        </Button>
+      </form>
+    </Opened>
+  );
+}
+
+function PasswordSheet({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const [values, setValues] = useState({ password: "", password2: "" });
+  const [refused, setRefused] = useState(false);
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      await api.call("office.own_password", { body: values });
+      onDone();
+    } catch {
+      setRefused(true);
+    }
+  };
+  const field = (name: keyof typeof values, label: string) => (
+    <label>
+      {label}
+      <input
+        className={styles.field}
+        name={name}
+        type="password"
+        autoComplete="new-password"
+        value={values[name]}
+        onChange={(e) => setValues((v) => ({ ...v, [name]: e.target.value }))}
+      />
+    </label>
+  );
+  return (
+    <Opened title={t("profile.password.change")} onClose={onClose}>
+      <form className={styles.form} onSubmit={(e) => void save(e)} data-profile-sheet="password">
+        <p>{t("profile.password.sheet_line")}</p>
+        {field("password", t("profile.password.new"))}
+        {field("password2", t("profile.password.again"))}
+        {refused && <p role="alert">{t("profile.password.refused")}</p>}
+        <Button type="submit" kind="act">
+          {t("profile.password.go")}
+        </Button>
+      </form>
+    </Opened>
+  );
+}

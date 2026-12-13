@@ -1,12 +1,14 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { ApiError, client } from "../../app/api";
 import { type Language, LanguageContext, useT } from "../../app/i18n";
+import { passkeysWork } from "../../app/passkeys";
 import { Button } from "../../ui/Button";
 import { FilterRow } from "../../ui/Pill";
 import { Label } from "../../ui/Type";
 import { type Endpoints, endpoints, type Setup as SetupState } from "./contract";
 import { Field, Frame, Option } from "./Frame";
 import styles from "./firstrun.module.css";
+import { PasskeyOffer } from "./Offer";
 
 const api = client<Endpoints>(endpoints);
 
@@ -36,6 +38,7 @@ export function Setup() {
   const [error, setError] = useState<string>();
   const [values, setValues] = useState<Record<string, string>>({});
   const [language, setLanguage] = useState<Language>("en");
+  const [offerTo, setOfferTo] = useState<string>();
   const value = (name: string) => values[name] ?? "";
   const set = (name: string) => (v: string) => setValues((old) => ({ ...old, [name]: v }));
   const reload = useCallback(async () => {
@@ -53,12 +56,31 @@ export function Setup() {
     return () => window.clearInterval(timer);
   }, [state, reload]);
   if (!state) return null;
-  const run = async (work: () => Promise<unknown>, onError: (found: ReturnType<typeof code>) => string) => {
+  if (offerTo !== undefined) {
+    return (
+      <LanguageContext.Provider value={language}>
+        <Frame>
+          <PasskeyOffer to={offerTo} setup onLeave={leaveTo} />
+        </Frame>
+      </LanguageContext.Provider>
+    );
+  }
+  /** After the recovery sheet, a passkey is offered before First run, where this address allows one (CFG-031.c). */
+  const offerPasskey = async (to: string) => {
+    const found = passkeysWork() ? await api.call("firstrun.passkey_possible").catch(() => null) : null;
+    if (found?.possible) setOfferTo(to);
+    else leaveTo(to);
+  };
+  const run = async (
+    work: () => Promise<unknown>,
+    onError: (found: ReturnType<typeof code>) => string,
+    onTo: (to: string) => void | Promise<void> = leaveTo,
+  ) => {
     setError(undefined);
     try {
       const answer = await work();
       if (answer && typeof answer === "object" && "to" in answer) {
-        leaveTo(String((answer as { to: string }).to));
+        await onTo(String((answer as { to: string }).to));
         return;
       }
       setValues({});
@@ -238,6 +260,7 @@ export function Setup() {
             run(
               () => api.call("firstrun.setup_confirm", { body: { last_group: value("last").trim() } }),
               () => t("setup.sheet.wrong"),
+              offerPasskey,
             )
           }
         >

@@ -1,5 +1,5 @@
 import { type ReactNode, useContext } from "react";
-import { client } from "../../app/api";
+import { client, fillPath, mocked } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
 import type { Answer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
@@ -8,6 +8,20 @@ import { type Endpoints, endpoints, type Money } from "./contract";
 import styles from "./Office.module.css";
 
 export const api = client<Endpoints>(endpoints);
+
+/** A drawn stand-in for a photo, so the mocks show a picture without a file (synthetic). */
+const DRAWN =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#F4B183"/>' +
+      '<circle cx="32" cy="25" r="12" fill="#7A3E1D"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#2E6F6A"/></svg>',
+  );
+
+/** The address of a user's picture (USR-011); ``version`` changes when the picture does, so the browser fetches it again. */
+export function pictureOf(name: string, version = 0): string {
+  if (mocked()) return DRAWN;
+  return `/api${fillPath(endpoints["office.picture_of"].path, { name })}?v=${version}`;
+}
 
 /** A row of a Back office list: a title, a line, a state word, at most one act button, and links. */
 export function Row({
@@ -22,7 +36,9 @@ export function Row({
   links,
   children,
   testId,
+  face,
 }: {
+  face?: ReactNode;
   title: ReactNode;
   line?: ReactNode;
   meta?: ReactNode;
@@ -35,8 +51,8 @@ export function Row({
   children?: ReactNode;
   testId?: string;
 }) {
-  return (
-    <li className={styles.row} data-struck={struck || undefined} data-row={testId}>
+  const body = (
+    <>
       <div className={styles.rowHead}>
         <span className={styles.rowTitle}>{title}</span>
         {stateText && (
@@ -55,6 +71,18 @@ export function Row({
         </div>
       )}
       {children}
+    </>
+  );
+  return (
+    <li className={styles.row} data-struck={struck || undefined} data-row={testId}>
+      {face ? (
+        <div className={styles.withFace}>
+          {face}
+          <div className={styles.faceBody}>{body}</div>
+        </div>
+      ) : (
+        body
+      )}
     </li>
   );
 }

@@ -102,6 +102,8 @@ export interface PasskeyPossible {
   possible: boolean;
   /** Some user has a passkey for this host name. */
   any: boolean;
+  /** Some passkey is for another host name only, as after a move to a new address (CFG-021.d). */
+  elsewhere: boolean;
 }
 
 export interface Recovery {

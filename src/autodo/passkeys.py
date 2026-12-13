@@ -90,6 +90,10 @@ class PasskeyService:
     def any_for(self, rp_id: str) -> bool:
         return any(p.host == rp_id for p in self.instance.vault.header().passkeys)
 
+    def any_elsewhere(self, rp_id: str | None) -> bool:
+        """Some passkey is for a host name other than ``rp_id`` (CFG-021.d)."""
+        return any(p.host != rp_id for p in self.instance.vault.header().passkeys)
+
     def _issue(self, challenge: Challenge) -> bytes:
         raw = secrets.token_bytes(KEY_BYTES)
         now = self.instance.clock()

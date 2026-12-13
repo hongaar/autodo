@@ -21,7 +21,7 @@ SECTIONS = [
     "What I know",
     "Connections",
     "Privacy",
-    "This computer",
+    "This installation",
     "Settings",
 ]
 

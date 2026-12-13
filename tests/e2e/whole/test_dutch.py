@@ -207,7 +207,7 @@ def test_a_failed_job_in_dutch(dutch: World) -> None:
     expect(problem.get_by_role("heading")).to_have_text(
         "Ik kon je papieren niet naar je eigen map kopiëren."
     )
-    expect(problem).to_contain_text("Op Deze computer staat wat er misging")
-    expect(problem.get_by_role("link", name="Open Deze computer")).to_be_visible()
+    expect(problem).to_contain_text("Op Deze installatie staat wat er misging")
+    expect(problem.get_by_role("link", name="Open Deze installatie")).to_be_visible()
     expect(problem).not_to_contain_text("OperationalError")
     expect(problem).not_to_contain_text("paper-copy")
