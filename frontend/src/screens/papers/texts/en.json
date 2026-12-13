@@ -35,5 +35,8 @@
   "papers.read.date": "Dated",
   "papers.read.end_date": "Ends",
   "papers.read.title": "Title",
-  "papers.not_read": "Nothing was read in it yet."
+  "papers.not_read": "Nothing was read in it yet.",
+  "papers.no_papers": "No papers yet.",
+  "papers.nothing_filed": "Nothing is filed yet.",
+  "papers.nothing_filed.how": "Add a paper above, or wait: papers that come with your mail land here by themselves. I make the folders as the papers come, so you never set them up."
 }

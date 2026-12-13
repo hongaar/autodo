@@ -49,5 +49,8 @@
   "money.where.folder": "{area}, {folder}.",
   "money.where.area": "{area}.",
   "money.where.nowhere": "Nog nergens opgeborgen. Het wacht op jouw antwoord.",
-  "money.not_found": "Ik kan die betaling niet vinden."
+  "money.not_found": "Ik kan die betaling niet vinden.",
+  "money.no_statement": "Ik heb nog geen bankafschrift gelezen, dus ik kan nog niets over je geld zeggen.",
+  "money.no_statement.how": "Download een afschriftbestand bij je bank (MT940 of CAMT.053) en zet het in Papieren. Ik lees het, koppel betalingen aan je rekeningen en houd bij wat er moet. Ik kijk alleen: ik kan nooit betalen of geld verplaatsen.",
+  "money.no_statement.add": "Zet een afschrift in Papieren"
 }

@@ -35,5 +35,8 @@
   "papers.read.date": "Datum",
   "papers.read.end_date": "Loopt af",
   "papers.read.title": "Titel",
-  "papers.not_read": "Er is nog niets in gelezen."
+  "papers.not_read": "Er is nog niets in gelezen.",
+  "papers.no_papers": "Nog geen papieren.",
+  "papers.nothing_filed": "Er is nog niets opgeborgen.",
+  "papers.nothing_filed.how": "Voeg hierboven een papier toe, of wacht: papieren die met je mail meekomen, komen hier vanzelf terecht. Ik maak de mappen als de papieren komen, dus je hoeft niets in te stellen."
 }
