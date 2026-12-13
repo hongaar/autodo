@@ -203,6 +203,25 @@ def test_opened_things(app: App, browser: Browser) -> None:
         context.close()
 
 
+@pytest.mark.spec("UIX-031.a")
+def test_a_sheet_for_reading_grows_with_the_window(app: App, browser: Browser) -> None:
+    for viewport, row, width in (
+        (WIDE, "letter", 512),
+        ({"width": 2400, "height": 1300}, "letter", 720),
+        ({"width": 2400, "height": 1300}, "vos", 456),
+    ):
+        context = new_context(browser, viewport=viewport)
+        page = log_in(context, app.url, f"/gallery/{row}")
+        opened = page.locator("[data-opened=side]")
+        expect(opened).to_be_visible()
+        page.wait_for_function(
+            "() => document.getAnimations().every(a => a.playState !== 'running')"
+        )
+        box = opened.bounding_box()
+        assert box is not None and round(box["width"]) == width, (row, viewport, box)
+        context.close()
+
+
 @pytest.mark.spec("UIX-029.a")
 def test_reduced_motion(app: App, browser: Browser) -> None:
     context = new_context(browser, viewport=WIDE, reduced_motion="reduce")

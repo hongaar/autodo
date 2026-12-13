@@ -333,7 +333,7 @@ function Paper({ id }: { id: string }) {
   };
   if (!paper) return null;
   return (
-    <Opened title={paper.row.title} onClose={close}>
+    <Opened title={paper.row.title} onClose={close} reading>
       <p className={styles.meta}>{[paper.row.folder, paper.row.day].join(" · ")}</p>
       <Label>{t("papers.the_page")}</Label>
       <Sheet className={styles.page}>

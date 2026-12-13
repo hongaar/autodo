@@ -34,6 +34,13 @@ const ROWS = [
   },
   { id: "vos", title: "Studio Vos", line: "They ask whether the hours can be split.", area: "Business" },
   { id: "eneco", title: "Eneco", line: "The bill for November, paid by direct debit.", area: "Household" },
+  {
+    id: "letter",
+    title: "Weekly letter, group 5",
+    line: "The museum trip is on 17 December. Opens as a sheet for reading.",
+    area: "Household",
+    reading: true,
+  },
 ];
 
 function Pieces({ theme }: { theme: string }) {
@@ -173,6 +180,7 @@ export function Gallery() {
         <Opened
           title={opened.title}
           onClose={() => navigate("/gallery")}
+          reading={opened.reading}
           actions={
             <>
               <Button kind="act">I've read it</Button>

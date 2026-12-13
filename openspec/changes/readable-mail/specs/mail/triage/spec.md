@@ -37,6 +37,6 @@ When a mail's connection names its web mail (CON-016), the Mail API SHALL give t
 An opened mail SHALL show its text for reading as headings, paragraphs, lists and labels with their values. A link SHALL show its own words with an outbound mark, name its site when pointed at, and open in a new tab without telling the site where it came from. It SHALL show `In short` only when the mail has a gist, and `Open in <web mail>` when the API gives that address. Nothing in it SHALL scroll sideways.
 
 #### Scenario: MTR-027.a A shop's mail, readable
-- **GIVEN** the synthetic world, whose mail `Your parcel is on its way` has no gist, long tracking links and labels with values, from a `Proton Mail` connection
+- **GIVEN** the synthetic world and a shop's mail `Your parcel is on its way` with no gist, long tracking links and labels with values, from a `Proton Mail` connection
 - **WHEN** a user opens it at 390×844 and at 1280×800
 - **THEN** it SHALL show no `In short`, the links by their own words, the labels with their values and `Open in Proton Mail`, and the opened mail SHALL NOT scroll sideways

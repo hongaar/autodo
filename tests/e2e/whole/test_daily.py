@@ -8,7 +8,8 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.whole.conftest import World
+from tests.e2e.whole.conftest import PHONE, WIDE, World
+from tools.world.parts.mail import shop_mail
 
 
 def find(world: World, query: str) -> Page:
@@ -69,6 +70,35 @@ def test_put_away_and_back(world: World) -> None:
     expect(page.get_by_text(re.compile("The museum trip"))).to_have_count(0)
     line.get_by_role("button", name="Undo").click()
     expect(page.get_by_text(re.compile("The museum trip"))).to_be_visible()
+
+
+@pytest.mark.spec("MTR-027.a")
+def test_a_shops_mail_reads_well(world: World) -> None:
+    item = shop_mail(world.instance)
+    for viewport in (PHONE, WIDE):
+        page = world.open(f"/mail/{item}", viewport=viewport)
+        opened = page.get_by_role("region", name="Your parcel is on its way")
+        expect(opened.get_by_role("link", name="track your parcel")).to_have_attribute(
+            "href", re.compile(r"^https://shop\.example/gp/r\.html\?")
+        )
+        expect(opened.get_by_role("link", name="track your parcel")).to_have_attribute(
+            "target", "_blank"
+        )
+        expect(opened.get_by_role("link", name="Your orders")).to_have_attribute(
+            "title", "shop.example"
+        )
+        expect(opened).not_to_contain_text("In short")
+        expect(opened).not_to_contain_text("https://")
+        expect(opened.locator("[data-mail-pair]").first).to_contain_text("Arriving")
+        expect(opened.locator("[data-mail-pair]").first).to_contain_text("Tuesday 15 December")
+        expect(opened.get_by_role("link", name="Open in Proton Mail")).to_have_attribute(
+            "href", "https://mail.proton.me/u/0/all-mail/world-parcel%3D%3D"
+        )
+        sideways = opened.evaluate(
+            "el => [el, ...el.querySelectorAll('*')].some(e => e.scrollWidth > e.clientWidth + 1"
+            " && getComputedStyle(e).overflowX !== 'visible')"
+        )
+        assert not sideways
 
 
 # ── Papers ───────────────────────────────────────────────────────────────────────

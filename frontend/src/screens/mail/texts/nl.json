@@ -18,6 +18,8 @@
   "mail.noise.other": "En {count} nieuwsbrieven en meldingen die ik je niet liet zien. Ze staan op",
   "mail.noise.link": "de bon",
   "mail.in_short": "Kort gezegd",
+  "mail.text": "De mail",
+  "mail.webmail": "Openen in {name}",
   "mail.card": "Op Vandaag: {title}",
   "mail.attachments": "Bijlagen",
   "mail.attachment.paper": "{name}, in Papieren",

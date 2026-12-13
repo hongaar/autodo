@@ -9,15 +9,17 @@ interface Props {
   onClose: () => void;
   /** Buttons that stay at the bottom ("I've paid it", "Tomorrow"). */
   actions?: ReactNode;
+  /** Something to read (a mail, a paper): on a wide screen the sheet grows with the window (UIX-031). */
+  reading?: boolean;
   children: ReactNode;
 }
 
 /**
  * An opened item (UIX-028): the whole screen on a phone with "‹ Back", a floating sheet on the right on a
- * wide screen. Its address is in the URL, so the caller renders it for an address and closes it by
+ * wide screen, wider for something to read. Its address is in the URL, so the caller renders it for an address and closes it by
  * going back. Escape closes it; focus returns to the element that opened it.
  */
-export function Opened({ title, onClose, actions, children }: Props) {
+export function Opened({ title, onClose, actions, reading = false, children }: Props) {
   const t = useT();
   const wide = useWide();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -37,7 +39,7 @@ export function Opened({ title, onClose, actions, children }: Props) {
   }, [onClose]);
   return (
     <section
-      className={`${styles.opened} ${wide ? styles.side : styles.full}`}
+      className={`${styles.opened} ${wide ? styles.side : styles.full} ${wide && reading ? styles.reading : ""}`}
       aria-labelledby="opened-title"
       data-opened={wide ? "side" : "full"}
     >
