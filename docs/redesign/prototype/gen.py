@@ -992,7 +992,7 @@ def movebody(panel, today):
         <a href="#" style="align-self: flex-start; font-size: 15px; padding: 10px 0">Put it somewhere else</a>
       </div>"""
 def nostatement(px):
-    """Money before any bank statement: one sentence and the way to give me one (a draft for the owner)."""
+    """Money before any bank statement: one sentence and the way to give me one."""
     return f"""<sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
       <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 12px; max-width: 520px">
         <p style="margin: 0; font-size: {px+3}px; line-height: 1.35; font-weight: 500">I haven't read a bank statement yet, so I can't tell you about your money.</p>
