@@ -6913,7 +6913,7 @@
     },
     "UIX-023.b": {
       "tests": {
-        "tests/e2e/test_app.py::test_the_gallery_passes_the_accessibility_check": "acfd15c449f65b59"
+        "tests/e2e/test_app.py::test_the_gallery_passes_the_accessibility_check": "40c8048185e9fadd"
       },
       "text": "561847b107a5087b"
     },
@@ -6926,7 +6926,7 @@
     },
     "UIX-024.a": {
       "tests": {
-        "tests/e2e/test_app.py::test_the_gallery_passes_the_accessibility_check": "acfd15c449f65b59"
+        "tests/e2e/test_app.py::test_the_gallery_passes_the_accessibility_check": "40c8048185e9fadd"
       },
       "text": "5f75c716db180d54"
     },
