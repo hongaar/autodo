@@ -13,6 +13,11 @@ const shell = client<ShellEndpoints>(shellEndpoints);
 
 afterEach(() => resetOfficeMock());
 
+async function findRow(id: string): Promise<HTMLElement> {
+  await waitFor(() => row(id));
+  return row(id);
+}
+
 function row(id: string): HTMLElement {
   const found = document.querySelector<HTMLElement>(`[data-row="${id}"]`);
   if (!found) throw new Error(`no row ${id}`);
@@ -200,14 +205,102 @@ spec(["CFG-011.a", "CFG-011.b"], "a mailbox that needs you, and adding from a bu
   expect(screen.getByLabelText("Server")).toHaveValue("imap.gmail.com");
   await user.click(screen.getByRole("button", { name: "Back" }));
 
-  await user.click(screen.getByRole("button", { name: /Add an AI model/ }));
-  const model = await screen.findByRole("radiogroup", { name: "What kind" });
-  await user.click(within(model).getByRole("radio", { name: "Ollama, on this computer" }));
-  expect(screen.getByLabelText("Address")).toHaveValue("http://host.containers.internal:11434/v1");
-  expect(screen.queryByLabelText("Key")).not.toBeInTheDocument();
+  await user.click(within(row("add-service")).getByRole("button", { name: /Add an AI service/ }));
+  const add = await screen.findByRole("region", { name: "Add an AI service" });
+  expect(within(row("add-anthropic")).getByText("Connected")).toBeInTheDocument();
+  expect(within(row("add-openrouter")).getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  expect(within(add).getByText(/LM Studio or Ollama, on this computer/)).toBeInTheDocument();
 });
 
-spec(["CFG-011.e", "CFG-011.f"], "changing a mailbox or a model in its sheet, filled in", async () => {
+spec(["CON-018.a", "CON-018.c"], "the guide for a key, and no sign-in with a Claude account", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(await screen.findByRole("button", { name: /Add an AI service/ }));
+  await screen.findByRole("region", { name: "Add an AI service" });
+  // Anthropic is connected in the mock; remove it to connect it again.
+  await user.click(within(row("ai:1")).getByRole("button", { name: "Remove" }));
+  await waitFor(() => within(row("add-anthropic")).getByRole("button", { name: "Connect" }));
+  await user.click(within(row("add-anthropic")).getByRole("button", { name: "Connect" }));
+  const sheet = await screen.findByRole("region", { name: "Connect Anthropic" });
+  expect(within(sheet).getByRole("link", { name: "Open Anthropic's key page" })).toHaveAttribute(
+    "href",
+    "https://platform.claude.com/settings/keys",
+  );
+  expect(sheet).toHaveTextContent(/monthly spend limit/);
+  expect(within(sheet).getByLabelText("The key")).toHaveAttribute("type", "password");
+  expect(within(sheet).queryByRole("button", { name: /sign in/i })).not.toBeInTheDocument();
+  expect(sheet).toHaveTextContent(/does not let other apps sign in with your Claude account/);
+  await user.type(within(sheet).getByLabelText("The key"), "sk-ant-test-0123");
+  await user.click(within(sheet).getByRole("button", { name: "Check the key" }));
+  expect(await screen.findByRole("region", { name: "Anthropic" })).toHaveTextContent("Claude Haiku 5.5");
+});
+
+spec(["CFG-011.i"], "choosing the model, grouped by service", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  expect(await within(await findRow("model")).findByText("Claude Haiku 5.5")).toBeInTheDocument();
+  await user.click(within(row("model")).getByRole("button", { name: "Choose another model" }));
+  const sheet = await screen.findByRole("region", { name: "Choose the model I use" });
+  expect(
+    within(sheet)
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent),
+  ).toEqual(["Anthropic", "LM Studio, on this computer"]);
+  expect(await findRow("work:sonnet")).toHaveTextContent(/€2\.85 per million words read, €14\.25 written/);
+  expect(row("work:haiku")).toHaveTextContent("In use");
+  expect(row("work:qwen")).toHaveTextContent("Free");
+  expect(row("work:qwen")).toHaveTextContent("Nothing leaves this computer");
+  expect(within(sheet).queryByText("nomic-embed")).not.toBeInTheDocument();
+  await user.click(within(row("work:qwen")).getByRole("button", { name: "Use this" }));
+  await waitFor(() => expect(row("model")).toHaveTextContent("Qwen 3.5"));
+  await user.click(within(row("search")).getByRole("button", { name: "Choose another model" }));
+  const search = await screen.findByRole("region", { name: "Choose the model for searching by meaning" });
+  expect(await within(search).findByText("nomic-embed")).toBeInTheDocument();
+  expect(within(search).queryByText("Qwen 3.5")).not.toBeInTheDocument();
+});
+
+spec(["CFG-011.j"], "a service's own models", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(within(await findRow("ai:2")).getByRole("button", { name: "Its models" }));
+  const sheet = await screen.findByRole("region", { name: "LM Studio, on this computer" });
+  await within(sheet).findByText("Qwen 3.5");
+  const groups = within(sheet).getAllByRole("heading", { level: 3 });
+  expect(groups.map((h) => h.textContent)).toEqual(["For reading and writing", "For searching by meaning"]);
+  expect(within(row("work:qwen")).getByRole("button", { name: "Use this" })).toBeInTheDocument();
+  expect(row("search:embed")).toHaveTextContent("In use");
+});
+
+spec(["CFG-011.k"], "searching by meaning turned off", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const search = await findRow("search");
+  await within(search).findByText(/With nomic-embed, on this computer/);
+  await user.click(within(row("search")).getByRole("button", { name: "Turn off" }));
+  await waitFor(() => expect(row("search")).toHaveTextContent("Off. Find looks for the words you type"));
+  await user.click(within(row("search")).getByRole("button", { name: "Turn on" }));
+  expect(
+    await screen.findByRole("region", { name: "Choose the model for searching by meaning" }),
+  ).toBeInTheDocument();
+});
+
+spec(["RED-011.c"], "turning hiding names off asks first, naming the service", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const toggle = within(await findRow("hide-names")).getByRole("switch");
+  expect(toggle).toBeChecked();
+  await user.click(toggle);
+  expect(row("hide-names")).toHaveTextContent("go to Anthropic as they are");
+  expect(row("hide-names")).toHaveTextContent("IBANs and other ID numbers stay hidden");
+  await user.click(within(row("hide-names")).getByRole("button", { name: "No, keep it on" }));
+  expect(within(row("hide-names")).getByRole("switch")).toBeChecked();
+  await user.click(within(row("hide-names")).getByRole("switch"));
+  await user.click(within(row("hide-names")).getByRole("button", { name: "Yes, stop hiding them" }));
+  await waitFor(() => expect(within(row("hide-names")).getByRole("switch")).not.toBeChecked());
+  expect(row("hide-names")).toHaveTextContent("IBANs and other ID numbers are always hidden");
+});
+
+spec(["CFG-011.e", "CFG-011.f"], "changing a mailbox in its sheet, and a key", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/connections" />);
   await screen.findByText("studio@example.com");
@@ -220,10 +313,15 @@ spec(["CFG-011.e", "CFG-011.f"], "changing a mailbox or a model in its sheet, fi
   await user.click(within(sheet).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(screen.queryByRole("region", { name: /^Change/ })).not.toBeInTheDocument());
 
-  await user.click(within(row("model:1")).getByRole("button", { name: "Change" }));
-  const model = await screen.findByRole("region", { name: "Change A large model, online" });
-  expect(await within(model).findByLabelText("Model")).toHaveValue("large-1");
-  expect(within(model).getByLabelText("Key")).toHaveValue("");
+  await user.click(within(row("ai:1")).getByRole("button", { name: "Change the key" }));
+  const key = await screen.findByRole("region", { name: "Change the key for Anthropic" });
+  expect(within(key).getByLabelText("The key")).toHaveValue("");
+  expect(within(key).getByRole("link", { name: "Open Anthropic's key page" })).toBeInTheDocument();
+  await user.type(within(key).getByLabelText("The key"), "sk-ant-test-4567");
+  await user.click(within(key).getByRole("button", { name: "Check the key" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("region", { name: /^Change the key/ })).not.toBeInTheDocument(),
+  );
 });
 
 spec(["CFG-011.g", "STO-018.a"], "an empty bank group, and keeping a copy in the cloud", async () => {
@@ -241,14 +339,14 @@ spec(["CFG-011.g", "STO-018.a"], "an empty bank group, and keeping a copy in the
   expect(await within(sheet).findByText("ABCD-EFGH")).toBeInTheDocument();
 });
 
-spec(["CFG-012.b"], "the masking switch says hard identifiers stay masked", async () => {
+spec(["CFG-012.b"], "the chosen model, and that IDs stay hidden", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/privacy" />);
-  const toggle = await screen.findByRole("switch");
-  expect(toggle).toBeChecked();
-  await user.click(toggle);
-  await waitFor(() => expect(row("hide-names")).toHaveTextContent(/now sees real names/));
-  expect(row("hide-names")).toHaveTextContent(/hard identifiers are still masked/);
+  expect(await findRow("model")).toHaveTextContent("The AI model is Claude Haiku 5.5, online");
+  expect(row("hide-names")).toHaveTextContent("On");
+  expect(row("hide-names")).toHaveTextContent("IBANs and other ID numbers are always hidden");
+  await user.click(within(row("hide-names")).getByRole("button", { name: "Change in Connections" }));
+  expect(await screen.findByRole("heading", { name: "Connections", level: 2 })).toBeInTheDocument();
 });
 
 spec(

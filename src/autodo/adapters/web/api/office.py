@@ -802,8 +802,8 @@ def sign_in_done(
     try:
         made = instance.llm.finish_sign_in(user, code, state)
     except ModelRefused:
-        return RedirectResponse("/office?section=conn&sign_in=again", status_code=303)
-    return RedirectResponse(f"/office?section=conn&signed_in={service_id(made)}", status_code=303)
+        return RedirectResponse("/office/connections?sign_in=again", status_code=303)
+    return RedirectResponse(f"/office/connections?signed_in={service_id(made)}", status_code=303)
 
 
 @router.get("/connections/ai/{service}", response_model=ServiceModels)

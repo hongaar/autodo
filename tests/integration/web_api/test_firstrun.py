@@ -324,7 +324,8 @@ def test_a_runtime_on_this_computer(
     assert "ai" in found["questions"] and not found["model_reachable"]
     runtime = call(client, "GET", "/firstrun/model").json()
     assert runtime["url"] == "http://host.docker.internal:11434/v1"
-    chosen = {"way": "runtime", "model": "small-local"}
+    added = call(client, "POST", "/office/connections/ai", {"service": runtime["service"]})
+    chosen = {"service": added.json()["id"], "model": "small-local"}
     assert call(client, "POST", "/firstrun/model", chosen).is_success
     (saved,) = site.instance.llm.services()
     assert saved.base_url == "http://host.docker.internal:11434/v1"

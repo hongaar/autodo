@@ -4,12 +4,15 @@ settings-store): reached from Your menu, plain, and every change shows where the
 from __future__ import annotations
 
 import re
+import secrets
 from datetime import timedelta
 
 import pytest
 from playwright.sync_api import Page, expect
 
+from autodo.ports.llm import ModelInfo, PriceSource
 from tests.e2e.whole.conftest import PHONE, WIDE, World
+from tests.fixtures.llm import stored_service
 
 SECTIONS = [
     "What I did",
@@ -149,8 +152,75 @@ def test_connections(world: World) -> None:
     sheet = page.get_by_role("region", name="Add a mailbox")
     expect(sheet.get_by_role("radio", name="Gmail")).to_be_visible()
     sheet.get_by_role("button", name="Close").click()
-    page.get_by_role("button", name="Add an AI model").click()
-    expect(page.get_by_role("region", name="Add an AI model")).to_be_visible()
+    page.locator("[data-row=add-service]").get_by_role("button", name="Add an AI service").click()
+    sheet = page.get_by_role("region", name="Add an AI service")
+    expect(sheet.get_by_role("button", name="Sign in")).to_be_visible()
+
+
+def ai_services(world: World) -> None:
+    """Anthropic with two priced models, and LM Studio here with a chat and an embedding model."""
+
+    def listed(model: str, price_in: int, price_out: int) -> ModelInfo:
+        return ModelInfo(
+            model,
+            model,
+            price_in_micro=price_in,
+            price_out_micro=price_out,
+            price_source=PriceSource.LIST,
+            price_checked="2026-12-01",
+        )
+
+    free = {"price_in_micro": 0, "price_out_micro": 0, "price_source": PriceSource.FREE}
+    anthropic = stored_service(
+        world.instance,
+        "Anthropic",
+        "https://api.anthropic.com",
+        "sk-ant-test-" + secrets.token_hex(4),
+        (
+            listed("model-a", 1_000_000, 5_000_000),
+            listed("model-b", 3_000_000, 15_000_000),
+        ),
+        kind="anthropic",
+    )
+    stored_service(
+        world.instance,
+        "LM Studio",
+        "http://127.0.0.1:1234/v1",
+        models=(
+            ModelInfo("chat-7b", "chat-7b", **free),
+            ModelInfo("embed-small", "embed-small", embedding=True, **free),
+        ),
+    )
+    world.instance.llm.choose_model("alex", anthropic.id, "model-a")
+
+
+@pytest.mark.spec("CFG-011.i", "CFG-011.j")
+def test_choosing_the_model(world: World) -> None:
+    ai_services(world)
+    page = world.open("/office/connections")
+    model = page.locator("[data-row=model]")
+    expect(model).to_contain_text("model-a")
+    model.get_by_role("button", name="Choose another model").click()
+    sheet = page.get_by_role("region", name="Choose the model I use")
+    expect(sheet.get_by_role("heading", level=3)).to_have_text(
+        ["Anthropic", "LM Studio, on this computer"]
+    )
+    expect(sheet.locator("[data-row='work:model-b']")).to_contain_text("price list of 1 December")
+    expect(sheet.locator("[data-row='work:chat-7b']")).to_contain_text("Free")
+    expect(sheet.get_by_text("embed-small")).to_have_count(0)
+    sheet.locator("[data-row='work:chat-7b']").get_by_role("button", name="Use this").click()
+    expect(model).to_contain_text("chat-7b")
+    assert world.instance.llm.chosen().model.id == "chat-7b"  # type: ignore[union-attr]
+    page.locator("[data-row=search]").get_by_role("button", name="Turn on").click()
+    search = page.get_by_role("region", name="Choose the model for searching by meaning")
+    expect(search.locator("[data-row^='search:']")).to_have_count(1)
+    search.locator("[data-row='search:embed-small']").get_by_role("button", name="Use this").click()
+    expect(page.locator("[data-row=search]")).to_contain_text("With embed-small, on this computer")
+    lm_studio = page.get_by_role("listitem").filter(has_text="Found on this computer")
+    lm_studio.get_by_role("button", name="Its models").click()
+    own = page.get_by_role("region", name="LM Studio, on this computer")
+    expect(own.locator("[data-row='work:chat-7b']")).to_contain_text("In use")
+    expect(own.locator("[data-row='search:embed-small']")).to_contain_text("In use")
 
 
 @pytest.mark.spec("CFG-011.e")
@@ -183,13 +253,21 @@ def test_keeping_a_copy_in_the_cloud(world: World) -> None:
     expect(page.get_by_role("region", name="Keep a copy in the cloud")).to_have_count(0)
 
 
-@pytest.mark.spec("CFG-012.a", "CFG-012.b")
+@pytest.mark.spec("CFG-012.a", "CFG-012.b", "RED-011.c")
 def test_privacy(world: World) -> None:
+    ai_services(world)
     page = world.open("/office/privacy")
     expect(page.get_by_role("listitem").filter(has_text="spent on AI")).to_be_visible()
-    switch = page.get_by_role("switch")
+    expect(page.locator("[data-row=model]")).to_contain_text("The AI model is model-a, online")
+    hiding = page.locator("[data-row=hide-names]")
+    expect(hiding).to_contain_text("IBANs and other ID numbers are always hidden")
+    hiding.get_by_role("button", name="Change in Connections").click()
+    switch = page.locator("[data-row=hide-names]").get_by_role("switch")
     expect(switch).to_be_checked()
     switch.click()
+    expect(page.locator("[data-row=hide-names]")).to_contain_text("go to Anthropic as they are")
+    assert world.instance.llm.hide_names() is True
+    page.get_by_role("button", name="Yes, stop hiding them").click()
     expect(switch).not_to_be_checked()
     assert world.instance.llm.hide_names() is False
 

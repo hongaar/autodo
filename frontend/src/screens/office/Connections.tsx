@@ -1,16 +1,19 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { ApiError } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
-import type { ConnectionChange, Editable, NewMailbox, NewModel, Preset } from "./contract";
+import { AiGroups, type AiSheet, AiSheetView } from "./Ai";
+import type { ConnectionChange, Editable, NewMailbox, Preset } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
-/** The sheet that is open: adding a mailbox or model, changing one, or keeping a copy in the cloud. */
-type Sheet = { add: "mailbox" | "model" } | { change: string } | { cloud: true } | null;
+/** The sheet that is open: adding or changing a mailbox, keeping a copy in the cloud, or one of the AI
+ * sheets. */
+type Sheet = { add: "mailbox" } | { change: string } | { cloud: true } | AiSheet | null;
 
 /** Connections (CFG-011): each row a state word and at most one act button; adding opens from a button,
  * changing from the row, in the same sheet. */
@@ -21,6 +24,17 @@ export function Connections({ onChange }: { onChange: () => void }) {
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [sheet, setSheet] = useState<Sheet>(null);
   const [made, setMade] = useState(false);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const signedIn = params.get("signed_in");
+  const signInFailed = params.get("sign_in") === "again";
+  // Back from OpenRouter's sign-in page (CON-017): this tab shows the new service's models.
+  useEffect(() => {
+    if (!signedIn) return;
+    setFresh(signedIn);
+    setSheet({ ai: "service", service: signedIn });
+    setParams({}, { replace: true });
+  }, [signedIn, setParams]);
   const run = async (id: string, work: () => Promise<unknown>) => {
     setBusy((b) => new Set(b).add(id));
     try {
@@ -36,11 +50,25 @@ export function Connections({ onChange }: { onChange: () => void }) {
     }
   };
   const close = () => setSheet(null);
-  const done = () => {
+  const done = useCallback(() => {
     setSheet(null);
     answer.reload();
     onChange();
-  };
+  }, [answer.reload, onChange]);
+  const reload = useCallback(() => {
+    answer.reload();
+    onChange();
+  }, [answer.reload, onChange]);
+  // A new AI service goes on to its own models, to choose one (CON-018.b).
+  const added = useCallback(
+    (id: string) => {
+      setFresh(id);
+      setSheet({ ai: "service", service: id });
+      answer.reload();
+      onChange();
+    },
+    [answer.reload, onChange],
+  );
   const c = answer.data;
   const stateWord = (state: "fine" | "needs_you") => t(`connections.${state}`);
   return (
@@ -118,55 +146,8 @@ export function Connections({ onChange }: { onChange: () => void }) {
               />
             ))}
           </Group>
-          <Group name={t("connections.models")}>
-            {c.models.length === 0 && <li className={styles.none}>{t("connections.models.empty")}</li>}
-            {c.models.map((m) => (
-              <Row
-                key={m.id}
-                testId={m.id}
-                title={m.name}
-                line={t(m.here ? "connections.model.here" : "connections.model.online")}
-                meta={
-                  m.enabled
-                    ? t("connections.model.used", { count: m.used_this_month })
-                    : t("connections.model.off")
-                }
-                state={m.state}
-                stateText={stateWord(m.state)}
-                links={
-                  <>
-                    <TextButton
-                      onClick={() =>
-                        run(m.id, () =>
-                          api.call("office.enable", {
-                            params: { connection: m.id },
-                            body: { on: !m.enabled },
-                          }),
-                        )
-                      }
-                    >
-                      {t(m.enabled ? "connections.model.switch_off" : "connections.model.switch_on")}
-                    </TextButton>
-                    <TextButton onClick={() => setSheet({ change: m.id })}>
-                      {t("connections.change")}
-                    </TextButton>
-                    <TextButton
-                      onClick={() =>
-                        run(m.id, () => api.call("office.remove", { params: { connection: m.id } }))
-                      }
-                    >
-                      {t("connections.remove")}
-                    </TextButton>
-                  </>
-                }
-              />
-            ))}
-          </Group>
-          <div className={styles.add}>
-            <Button kind="open" onClick={() => setSheet({ add: "model" })}>
-              {t("connections.add_model")}
-            </Button>
-          </div>
+          {signInFailed && <p role="alert">{t("ai.add.openrouter.refused")}</p>}
+          <AiGroups ai={c.ai} services={c.services} open={setSheet} onChange={reload} fresh={fresh} />
           <Group name={t("connections.storage")}>
             <Row
               testId="storage"
@@ -214,32 +195,39 @@ export function Connections({ onChange }: { onChange: () => void }) {
           <p className={styles.foot}>{t("connections.foot")}</p>
         </>
       )}
-      {sheet && "add" in sheet && <Add what={sheet.add} onClose={close} onAdded={done} />}
+      {sheet && "add" in sheet && <Add onClose={close} onAdded={done} />}
+      {sheet && "ai" in sheet && c && (
+        <AiSheetView
+          sheet={sheet}
+          ai={c.ai}
+          services={c.services}
+          open={setSheet}
+          onClose={close}
+          onDone={done}
+          onAdded={added}
+        />
+      )}
       {sheet && "change" in sheet && <Change connection={sheet.change} onClose={close} onChanged={done} />}
       {sheet && "cloud" in sheet && <Cloud onClose={close} onConnected={done} />}
     </>
   );
 }
 
-function Add({
-  what,
-  onClose,
-  onAdded,
-}: {
-  what: "mailbox" | "model";
-  onClose: () => void;
-  onAdded: () => void;
-}) {
+function Add({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
   const t = useT();
   const presets = useAnswer(() => api.call("office.presets"), []);
   const [preset, setPreset] = useState<Preset | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [refused, setRefused] = useState(false);
-  const list = what === "mailbox" ? presets.data?.mailboxes : presets.data?.models;
+  const list = presets.data?.mailboxes;
   const pick = (id: string) => {
     const found = list?.find((p) => p.id === id) ?? null;
     setPreset(found);
-    setValues((v) => ({ ...v, host: found?.host ?? "", port: String(found?.port ?? "") }));
+    setValues((v) => ({
+      ...v,
+      host: found?.host ?? "",
+      port: String(found?.port ?? ""),
+    }));
   };
   const field = (name: string, label: string, type = "text") => (
     <label>
@@ -258,49 +246,37 @@ function Add({
     event.preventDefault();
     if (!preset) return;
     try {
-      if (what === "mailbox") {
-        const body: NewMailbox = {
-          name: values.username ?? "",
-          host: values.host ?? "",
-          port: Number(values.port || preset.port || 993),
-          security: preset.security === "starttls" ? "starttls" : "tls",
-          username: values.username ?? "",
-          password: values.password ?? "",
-          preset: preset.id === "proton-bridge" || preset.id === "gmail" ? preset.id : "other",
-        };
-        await api.call("office.add_mailbox", { body });
-      } else {
-        const body: NewModel = {
-          name: values.name ?? "",
-          kind: preset.kind,
-          base_url: values.host ?? "",
-          model: values.model ?? "",
-          model_class: preset.model_class === "local" ? "local" : "cloud_large",
-          api_key: values.key ?? "",
-        };
-        await api.call("office.add_model", { body });
-      }
+      const body: NewMailbox = {
+        name: values.username ?? "",
+        host: values.host ?? "",
+        port: Number(values.port || preset.port || 993),
+        security: preset.security === "starttls" ? "starttls" : "tls",
+        username: values.username ?? "",
+        password: values.password ?? "",
+        preset: preset.id === "proton-bridge" || preset.id === "gmail" ? preset.id : "other",
+      };
+      await api.call("office.add_mailbox", { body });
       onAdded();
     } catch (error) {
       if (error instanceof ApiError) setRefused(true);
       else throw error;
     }
   };
-  const title = t(what === "mailbox" ? "connections.add_mailbox" : "connections.add_model");
-  const presetName = (id: string) =>
-    t(what === "model" && id === "other" ? "add.preset.model.other" : `add.preset.${id}`);
   return (
-    <Opened title={title} onClose={onClose}>
-      <form className={styles.form} onSubmit={save} data-add={what}>
+    <Opened title={t("connections.add_mailbox")} onClose={onClose}>
+      <form className={styles.form} onSubmit={save} data-add="mailbox">
         {list && (
           <FilterRow<string>
             label={t("add.preset")}
             value={preset?.id ?? null}
             onChange={pick}
-            choices={list.map((p) => ({ value: p.id, label: presetName(p.id) }))}
+            choices={list.map((p) => ({
+              value: p.id,
+              label: t(`add.preset.${p.id}`),
+            }))}
           />
         )}
-        {preset && what === "mailbox" && (
+        {preset && (
           <>
             {field("username", t("add.username"))}
             {field("password", t("add.password"), "password")}
@@ -308,21 +284,10 @@ function Add({
             {field("port", t("add.port"))}
           </>
         )}
-        {preset && what === "model" && (
-          <>
-            {field("name", t("add.name"))}
-            {field("model", t("add.model"))}
-            {preset.model_class !== "local" && field("key", t("add.key"), "password")}
-            <details>
-              <summary>{t("add.advanced")}</summary>
-              {field("host", t("add.address"))}
-            </details>
-          </>
-        )}
         {refused && <p role="alert">{t("add.refused")}</p>}
         {preset && (
           <Button type="submit" kind="act">
-            {t(what === "mailbox" ? "add.save_mailbox" : "add.save_model")}
+            {t("add.save_mailbox")}
           </Button>
         )}
       </form>
@@ -330,8 +295,8 @@ function Add({
   );
 }
 
-/** Change a mailbox or AI model (CFG-011.e, CFG-011.f): the add form, filled in. The stored password or
- * key is never sent here; an empty field keeps it. */
+/** Change a mailbox (CFG-011.e): the add form, filled in. The stored password is never sent here; an
+ * empty field keeps it. */
 function Change({
   connection,
   onClose,
@@ -349,11 +314,9 @@ function Change({
   useEffect(() => {
     if (!was) return;
     setValues({
-      name: was.name,
       host: was.host,
-      port: was.port == null ? "" : String(was.port),
-      username: was.username ?? "",
-      model: was.model ?? "",
+      port: String(was.port),
+      username: was.username,
     });
   }, [was]);
   const field = (name: string, label: string, type = "text", hint?: string) => (
@@ -373,23 +336,15 @@ function Change({
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!was) return;
-    const mailbox = was.kind === "mailbox";
     const username = values.username ?? "";
-    const body: ConnectionChange = mailbox
-      ? {
-          // A mailbox named after its address follows a new address.
-          name: was.name === was.username ? username : was.name,
-          host: values.host ?? "",
-          port: Number(values.port || was.port || 993),
-          username,
-          password: values.password ?? "",
-        }
-      : {
-          name: values.name ?? "",
-          host: values.host ?? "",
-          model: values.model ?? "",
-          api_key: values.key ?? "",
-        };
+    const body: ConnectionChange = {
+      // A mailbox named after its address follows a new address.
+      name: was.name === was.username ? username : was.name,
+      host: values.host ?? "",
+      port: Number(values.port || was.port || 993),
+      username,
+      password: values.password ?? "",
+    };
     try {
       await api.call("office.change", { params: { connection }, body });
       onChanged();
@@ -401,25 +356,11 @@ function Change({
   return (
     <Opened title={t("change.title", { name: was?.name ?? "" })} onClose={onClose}>
       {was && (
-        <form className={styles.form} onSubmit={save} data-change={was.kind}>
-          {was.kind === "mailbox" ? (
-            <>
-              {field("username", t("add.username"))}
-              {field("password", t("add.password"), "password", t("change.keep"))}
-              {field("host", t("add.host"))}
-              {field("port", t("add.port"))}
-            </>
-          ) : (
-            <>
-              {field("name", t("add.name"))}
-              {field("model", t("add.model"))}
-              {!was.here && field("key", t("add.key"), "password", t("change.keep"))}
-              <details>
-                <summary>{t("add.advanced")}</summary>
-                {field("host", t("add.address"))}
-              </details>
-            </>
-          )}
+        <form className={styles.form} onSubmit={save} data-change="mailbox">
+          {field("username", t("add.username"))}
+          {field("password", t("add.password"), "password", t("change.keep"))}
+          {field("host", t("add.host"))}
+          {field("port", t("add.port"))}
           {refused && <p role="alert">{t("change.refused")}</p>}
           <Button type="submit" kind="act">
             {t("change.save")}
