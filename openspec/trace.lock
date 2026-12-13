@@ -1759,6 +1759,18 @@
       },
       "text": "0b948d859b7be997"
     },
+    "CON-016.a": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_presets_fill_in_the_web_mail": "a7646c49d1e8061b"
+      },
+      "text": "1f83ae8bc7e8ac46"
+    },
+    "CON-016.b": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_changing_the_web_mail": "f041bdd271223fc0"
+      },
+      "text": "9909930e7c524ac9"
+    },
     "CTR-002.a": {
       "tests": {
         "tests/integration/test_run.py::test_start_up": "a1f54a753ec4bf2a"
@@ -4084,13 +4096,13 @@
     },
     "MIN-008.a": {
       "tests": {
-        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "65bf40c3f38497c6"
+        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "bac25faec9d4ba0e"
       },
       "text": "31cba212140723f3"
     },
     "MIN-008.b": {
       "tests": {
-        "tests/integration/web_api/test_mail_api.py::test_html_is_given_as_text": "d985ca0c7a1114cb"
+        "tests/integration/web_api/test_mail_api.py::test_html_is_given_as_text": "ddd9adbaf44ef01b"
       },
       "text": "c25f0e46fe4653d0"
     },
@@ -4165,6 +4177,36 @@
         "tests/integration/test_mail_sweep.py::test_a_bridge_like_server_from_start_to_resync": "e12fbc1a3d0aeba9"
       },
       "text": "7b4bedf1c908ea12"
+    },
+    "MIN-014.a": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_headings_lists_and_named_links": "0a8aded67ca59dd0"
+      },
+      "text": "44864ec75f54fafe"
+    },
+    "MIN-014.b": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_two_cells_become_a_label_and_its_value": "88643c8be30cfede"
+      },
+      "text": "75acb0aa1af60aa8"
+    },
+    "MIN-014.c": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_addresses_in_a_text_part": "01b02b63e51639ce"
+      },
+      "text": "001311360d52a73f"
+    },
+    "MIN-015.a": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_clutter_is_dropped": "23257b3c86468238"
+      },
+      "text": "7d5b1397eed65980"
+    },
+    "MIN-015.b": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_only_web_and_mail_links": "70ec24cc0ac9f5b6"
+      },
+      "text": "25097bc14fde7efb"
     },
     "MSC-001.a": {
       "tests": {
@@ -4486,9 +4528,15 @@
     "MTR-022.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "c0bde7e3a980268b",
-        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "65bf40c3f38497c6"
+        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "bac25faec9d4ba0e"
       },
-      "text": "3885ba0ad4d503e4"
+      "text": "52d2892571e8ea38"
+    },
+    "MTR-022.b": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_no_gist_no_gist_line": "ee18f5b945d820cd"
+      },
+      "text": "f7aad5b20f896bc0"
     },
     "MTR-023.a": {
       "tests": {
@@ -4516,6 +4564,30 @@
         "tests/integration/test_mail_todos.py::test_a_dismissed_todo_becomes_an_example": "275f94ddc0210be3"
       },
       "text": "f5a395cd5a9ef6e6"
+    },
+    "MTR-026.a": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_opened_in_proton_mail": "2bfa2ad9813ff513"
+      },
+      "text": "429f91d34e549084"
+    },
+    "MTR-026.b": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_opened_in_gmail": "57755e2ccceb8386"
+      },
+      "text": "0880dcb7a916569b"
+    },
+    "MTR-026.c": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_no_web_mail_no_address": "14b08f6d8578e5a1"
+      },
+      "text": "32e01ce17a11e61a"
+    },
+    "MTR-027.a": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_shops_mail_reads_well": "c9d1feb8671328a2"
+      },
+      "text": "95077567f74a201d"
     },
     "NW-001.a": {
       "tests": {
@@ -6982,6 +7054,12 @@
         "tests/integration/web_api/test_web_api.py::test_the_look_is_on_the_entry_page": "d5d07f981a74242e"
       },
       "text": "b25665bbaf01bb99"
+    },
+    "UIX-031.a": {
+      "tests": {
+        "tests/e2e/test_app.py::test_a_sheet_for_reading_grows_with_the_window": "58180a9175e60ecf"
+      },
+      "text": "99fbf6cdd820ab9b"
     },
     "USR-001.a": {
       "tests": {
