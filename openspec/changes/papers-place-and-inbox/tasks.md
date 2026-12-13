@@ -1,0 +1,8 @@
+- [ ] Place: `papers.copy_to` takes a service id; the `paper-copy` job runs for a service too
+- [ ] Folder name per service, saved from its sheet; drivers use it (Google renames its folder)
+- [ ] Inbox inside the papers folder: Proton Drive and the folder on this computer; none otherwise
+- [ ] The copy never writes into `Inbox`
+- [ ] Disconnecting the service that keeps the papers stops the copy
+- [ ] API: place and folder name endpoints, the storage answer names the place
+- [ ] Connections: papers row and sheets; drive sheet folder name
+- [ ] Tests for every scenario; docs, prototype check, changelog
