@@ -10,10 +10,6 @@ import re
 from typing import Any, cast
 
 from autodo.core.llm.workloads import (
-    Mode,
-    Policy,
-    Profile,
-    WithoutLocalRedaction,
     Workload,
     confidence_schema,
 )
@@ -80,12 +76,7 @@ CHAT_RESPOND = Workload(
         },
         ["reply", "tool_calls"],
     ),
-    profile=Profile.IDENTIFIERS_AND_ENTITIES,
-    default_policy=Policy(
-        Mode.LOCAL_FIRST, threshold_pm=600, without_local_redaction=WithoutLocalRedaction.WAIT
-    ),
     context_tokens=8000,
-    min_quality_pm=700,
     tools=True,
     eval_fields=("tool_calls",),
     writes_for_people=True,

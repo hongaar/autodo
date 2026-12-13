@@ -53,8 +53,8 @@ pull requests as `alpha#n`; they are not public.
 - One container per person per laptop; localhost by default, LAN opt-in, never exposed to the internet
 - Data and config encrypted in a configurable storage backend; one writer at a time (lease)
 - Connections are portable or tied to one machine (Proton Bridge, local folders, local models)
-- Hybrid LLM: per-workload policy (`local_only` / `local_first` / `cloud_only`), redaction before anything leaves
-  the machine, routing on measured performance
+- One AI model of the user's choice, here or online, for every task; a name finder in the container hides names,
+  addresses, email addresses and amounts before anything goes online, and identifiers are always hidden (ADR 0020)
 - Scopes are data: a flat list of areas, each with charter text and memory, one the default; no behaviour tied to scope names
 - Accountable autonomy: tools with effect classes, autonomy per scope and tool, action log with why and undo
 - Subjects (ADR 0011, change `subjects-decision`): people, houses, cars and other things are thin anchor items

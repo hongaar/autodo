@@ -17,13 +17,12 @@ import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from autodo.adapters.llm.factory import SdkFactory
+from autodo.adapters.names.spacy_finder import SpacyNameFinder
 from autodo.adapters.sqlite.store import SqliteStore
 from autodo.archive import WORKLOADS as ARCHIVE_WORKLOADS
-from autodo.core.llm.builtin import default_registry
-from autodo.core.llm.connections import ConnectionRejected, check_connection, is_local_host
+from autodo.core.llm.connections import ConnectionRejected, check_service
 from autodo.core.llm.evals import (
     CaseScore,
     EvalCase,
@@ -33,14 +32,16 @@ from autodo.core.llm.evals import (
     score,
     tuning_eval_set,
 )
-from autodo.core.llm.router import Gateway
-from autodo.core.llm.workloads import PER_MILLE, Workload, ratio_text
+from autodo.core.llm.gateway import MODEL_SETTING, Gateway, model_key
+from autodo.core.llm.workloads import PER_MILLE, Registry, Workload, ratio_text
 from autodo.core.tuning import examples_before
 from autodo.mail import WORKLOADS as MAIL_WORKLOADS
+from autodo.ports.llm import ModelInfo
 from autodo.ports.store import Attribution
 from autodo.scopes import WORKLOADS as SCOPE_WORKLOADS
 
 INSTANCE = "llm-eval-harness"
+LANGUAGES = {"en": "English", "nl": "Nederlands"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -51,7 +52,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--model", required=True)
     parser.add_argument(
-        "--kind", default="openai_compatible", choices=["openai_compatible", "anthropic"]
+        "--kind",
+        default="openai_compatible",
+        choices=["openai_compatible", "anthropic", "openrouter"],
     )
     parser.add_argument(
         "--api-key-env", default="", help="name of an environment variable holding the key"
@@ -63,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    registry = default_registry()
+    registry = Registry()
     for workload in (*SCOPE_WORKLOADS, *MAIL_WORKLOADS, *ARCHIVE_WORKLOADS):
         registry.register(workload)
     workload = registry.get(args.workload)
@@ -79,52 +82,50 @@ def main(argv: list[str] | None = None) -> int:
     if workload is None or not cases:
         print(f"no eval set for workload {args.workload!r}", file=sys.stderr)
         return 2
-    base_url: str = args.base_url
-    host = urlsplit(base_url.strip()).hostname or ""
-    model_class = "local" if is_local_host(host) else "cloud_small"
     try:
-        fields = check_connection(
-            "harness", args.kind, args.base_url, args.model, model_class, "", ""
-        )
+        fields = check_service("harness", args.kind, args.base_url)
     except ConnectionRejected as exc:
         print(f"invalid endpoint: {exc}", file=sys.stderr)
         return 2
-    if fields.model_class not in workload.default_policy.classes:
-        print(f"{workload.name} may not run on a {model_class} model", file=sys.stderr)
-        return 2
     key = os.environ.get(args.api_key_env) if args.api_key_env else None
+    where = "on this computer" if fields.local else "online"
 
     with tempfile.TemporaryDirectory(prefix="llm-eval-") as folder:
         store = SqliteStore.open(Path(folder) / "eval.db", secrets.token_bytes(32))
         try:
             by = Attribution("job:llm-eval-harness", INSTANCE, datetime.now(UTC))
             with store.session() as session:
-                tied = INSTANCE if model_class == "local" else None
-                connection_id = session.add_connection(fields, key, tied, by)
-            # The harness forces this one connection, whatever the workload's policy says.
+                service_id = session.add_service(
+                    fields, key, INSTANCE if fields.local else None, by
+                )
+                session.set_models(service_id, [ModelInfo(args.model, args.model)], by.at)
+                session.set_setting(MODEL_SETTING, model_key(service_id, args.model), by)
             gateway = Gateway(
-                registry, store, SdkFactory(), lambda: INSTANCE, lambda: datetime.now(UTC)
+                registry,
+                store,
+                SdkFactory(),
+                SpacyNameFinder(),
+                lambda: INSTANCE,
+                lambda: datetime.now(UTC),
             )
             if tuning_cases:
-                return _tuning(gateway, workload, tuning_cases, connection_id, args.model)
-            scores = [
-                run_case(gateway, workload, c, connection_id, "job:llm-eval-harness") for c in cases
-            ]
+                return _tuning(gateway, workload, tuning_cases, args.model)
+            scores = [run_case(gateway, workload, c, "job:llm-eval-harness") for c in cases]
         finally:
             store.close()
-    result = score(connection_id, workload.name, scores, datetime.now(UTC))
+    result = score(workload.name, scores, datetime.now(UTC))
     print(f"workload        {workload.name}")
-    print(f"model           {args.model} at {fields.host} ({model_class})")
+    print(f"model           {args.model} at {fields.host} ({where})")
     print(f"cases           {result.cases}")
     print(f"accuracy        {ratio_text(result.accuracy_pm)}")
     print(f"schema-valid    {ratio_text(result.schema_valid_pm)}")
     print(f"median latency  {result.median_latency_ms} ms")
+    for language, accuracy in result.accuracy_by_language:
+        print(f"  {LANGUAGES.get(language, language)} {ratio_text(accuracy)}")
     return 0
 
 
-def _tuning(
-    gateway: Gateway, workload: Workload, cases: list[TuningCase], connection_id: int, model: str
-) -> int:
+def _tuning(gateway: Gateway, workload: Workload, cases: list[TuningCase], model: str) -> int:
     """Each case without examples, then with those TUN-005 would choose from the earlier ones."""
     tunable = workload.tuning
     assert tunable is not None  # noqa: S101 - checked by the caller
@@ -132,17 +133,12 @@ def _tuning(
     sequence = [(c.input, str(c.expect[field])) for c in cases]
     now = datetime.now(UTC)
     actor = "job:llm-eval-harness"
-    without = [
-        run_case(gateway, workload, EvalCase(c.input, c.expect), connection_id, actor)
-        for c in cases
-    ]
+    without = [run_case(gateway, workload, EvalCase(c.input, c.expect), actor) for c in cases]
     with_examples: list[CaseScore] = []
     for index, c in enumerate(cases):
         examples = examples_before(tunable, sequence, index, now)
         data = {**c.input, "examples": examples} if examples else c.input
-        with_examples.append(
-            run_case(gateway, workload, EvalCase(data, c.expect), connection_id, actor)
-        )
+        with_examples.append(run_case(gateway, workload, EvalCase(data, c.expect), actor))
     differ = [i for i, c in enumerate(cases) if str(c.expect[field]) != c.generic]
 
     def ratio(scores: list[CaseScore], only: list[int] | None = None) -> str:

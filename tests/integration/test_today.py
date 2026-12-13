@@ -216,7 +216,7 @@ def test_the_order(rig: Rig) -> None:
     late = todo(rig, "Pay the dentist bill", "2026-12-08")
     question = rig.instance.chat.raise_question(area(rig), "Home or business?")
     down = rig.add("local-down", "local")
-    rig.llm.test_connection("alex", down.id)
+    rig.llm.check_service("alex", down.id)
     assert ids(rig) == [
         f"problem:model:{down.id}",
         f"todo:{late}",

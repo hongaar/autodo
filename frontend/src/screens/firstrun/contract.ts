@@ -67,12 +67,10 @@ export interface ModelAnswer {
   connected: boolean;
 }
 
-/** The runtime found here (``runtime``), or a model with a key (``key``). */
+/** A model of an AI service connected from Connections' endpoints (CFG-025). */
 export interface ModelChoice {
-  way: "runtime" | "key";
-  preset?: "anthropic" | "openai" | null;
+  service: string;
   model?: string;
-  api_key?: string;
 }
 
 export interface NewUser {
@@ -108,7 +106,9 @@ export interface Report {
 /** A model runtime found on this computer (CON-013), or none. */
 export interface Runtime {
   url: string | null;
+  /** The service to connect it as, with ``office.add_service``. */
   label: string | null;
+  service: "lm_studio" | "ollama" | null;
 }
 
 export interface Setup {

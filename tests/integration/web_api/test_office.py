@@ -23,8 +23,9 @@ from autodo.core.scopes.modules import Module
 from autodo.instance import Instance
 from autodo.ports.assistant import State
 from autodo.ports.jobs import JobStatus
-from autodo.ports.llm import Attempt, ModelClass
+from autodo.ports.llm import Attempt, ModelInfo, ProviderError
 from tests.fixtures.instance import Clock, claim
+from tests.fixtures.llm import stored_service
 from tests.fixtures.releases import Network, feed, releases_json
 from tests.fixtures.site import ORIGIN, Site, make_site
 from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
@@ -378,8 +379,8 @@ def test_changing_a_mailbox(site: Site, app: TestClient) -> None:
     made = mailbox(site, "studio@example.com", household(site), "reachable")
     found = app.get(f"/api/office/connections/mail:{made}")
     assert found.status_code == 200 and secret_free(MAIL_PASSWORD, found.text)
-    assert {k: found.json()[k] for k in ("kind", "name", "host", "port", "username")} == {
-        "kind": "mailbox", "name": "studio@example.com", "host": "imap.example.com", "port": 993,
+    assert {k: found.json()[k] for k in ("name", "host", "port", "username")} == {
+        "name": "studio@example.com", "host": "imap.example.com", "port": 993,
         "username": "studio@example.com",
     }  # fmt: skip
     changed = put(app, f"/api/office/connections/mail:{made}", {
@@ -394,23 +395,37 @@ def test_changing_a_mailbox(site: Site, app: TestClient) -> None:
 
 
 @pytest.mark.spec("CFG-011.f")
-def test_changing_an_ai_model(site: Site, app: TestClient) -> None:
-    made = post(app, "/api/office/connections/models", {
-        "name": "cloud-model", "kind": "openai_compatible", "base_url": "https://api.example.com/v1",
-        "model": "m", "model_class": "cloud_large", "api_key": SECRET_KEY,
-    })  # fmt: skip
-    model = made.json()["id"]
-    found = app.get(f"/api/office/connections/{model}")
-    assert found.status_code == 200 and secret_free(SECRET_KEY, found.text)
-    assert (found.json()["model"], found.json()["here"]) == ("m", False)
-    changed = put(app, f"/api/office/connections/{model}", {
-        "name": "cloud-model", "host": "https://api.example.com/v1", "model": "m-2", "api_key": "",
-    })  # fmt: skip
+def test_changing_an_ai_key(site: Site, app: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    factory = FakeFactory()
+    factory.lists["Anthropic"] = [ModelInfo("model-a", "Model A")]
+    monkeypatch.setattr(site.instance.llm, "factory", factory)
+    service = stored_service(
+        site.instance, "Anthropic", "https://api.anthropic.com", SECRET_KEY, kind="anthropic"
+    )
+    new_key = SECRET_KEY[::-1]
+    changed = put(app, f"/api/office/connections/ai/ai:{service.id}/key", {"api_key": new_key})
     assert changed.status_code == 200, changed.text
-    assert secret_free(SECRET_KEY, changed.text)
-    stored = site.instance.llm.connection(int(model.split(":")[1]))
-    assert (stored.model, stored.api_key) == ("m-2", SECRET_KEY)
-    assert any("changed the model connection cloud-model" in s for s in summaries(site))
+    found = app.get(f"/api/office/connections/ai/ai:{service.id}")
+    listed = app.get("/api/office/connections")
+    for answer in (changed.text, found.text, listed.text):
+        assert secret_free(SECRET_KEY, answer) and secret_free(new_key, answer)
+    assert site.instance.llm.service(service.id).api_key == new_key
+    assert any("Anthropic" in s and "key" in s for s in summaries(site))
+
+
+@pytest.mark.spec("CFG-011.f")
+def test_a_refused_key_keeps_the_old_one(
+    site: Site, app: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    factory = FakeFactory()
+    factory.lists["Anthropic"] = ProviderError("the service refused the key (HTTP 401)", status=401)
+    monkeypatch.setattr(site.instance.llm, "factory", factory)
+    service = stored_service(
+        site.instance, "Anthropic", "https://api.anthropic.com", SECRET_KEY, kind="anthropic"
+    )
+    refused = put(app, f"/api/office/connections/ai/ai:{service.id}/key", {"api_key": "sk-wrong"})
+    assert refused.status_code == 422
+    assert site.instance.llm.service(service.id).api_key == SECRET_KEY
 
 
 @pytest.mark.spec("CFG-011.d")
@@ -427,16 +442,16 @@ def test_the_bank(site: Site, app: TestClient) -> None:
 # ── CFG-012 Privacy ──────────────────────────────────────────────────────────────
 def attempt(site: Site, workload: str, cost: int, masked: int = 0) -> Attempt:
     return Attempt(
-        "call-1", 1, workload, workload, 1, "cloud", "api.example.com", "m", ModelClass.CLOUD_LARGE,
-        "ok", True, None, 10, 100, 20, cost, False, True, ("subject", "body"), "0" * 64, True,
-        "assistant", site.instance.instance_id, site.clock(), masked,
+        "call-1", workload, 1, "online", "api.example.com", "model-a", "accepted", True, None, 10,
+        100, 20, cost, True, ("subject", "body"), "0" * 64, True, "assistant",
+        site.instance.instance_id, site.clock(), masked,
     )  # fmt: skip
 
 
 @pytest.mark.spec("CFG-012.a")
 def test_cost_against_the_limit(site: Site, app: TestClient) -> None:
     llm = site.instance.llm
-    llm.set_policy("alex", "*", "local_first", "", "0.7", "wait", "10.00", "0.05", "on")
+    site.instance.setting_store.set("alex", "ai.monthly_limit", "10.00")
     with site.instance.store.session() as session:
         session.add_attempts([attempt(site, "mail.triage", 3_120_000)])
     found = app.get("/api/office/privacy").json()
@@ -446,13 +461,20 @@ def test_cost_against_the_limit(site: Site, app: TestClient) -> None:
 
 @pytest.mark.spec("CFG-012.b")
 def test_the_masking_switch(site: Site, app: TestClient) -> None:
-    assert app.get("/api/office/privacy").json()["hide_names"] is True
-    assert put(app, "/api/office/privacy/hide-names", {"on": False}).status_code == 200
+    service = stored_service(
+        site.instance,
+        "online",
+        "https://api.example.com/v1",
+        "sk-x",
+        (ModelInfo("model-a", "model-a"),),
+    )
+    site.instance.llm.choose_model("alex", service.id, "model-a")
+    found = app.get("/api/office/privacy").json()
+    assert (found["online"], found["model"], found["hide_names"]) == (True, "model-a", True)
+    assert put(app, "/api/office/connections/ai/hide-names", {"on": False}).status_code == 200
     assert app.get("/api/office/privacy").json()["hide_names"] is False
-    assert site.instance.llm.all_tasks().profile is not None
     assert not site.instance.llm.hide_names()
-    with site.instance.store.session() as session:
-        assert any(e.kind == "llm-policy" for e in session.list_events(0, 5))
+    assert any("ai.hide_names" in s for s in summaries(site))
 
 
 @pytest.mark.spec("CFG-012.c")
@@ -461,7 +483,7 @@ def test_what_was_sent_without_the_text(site: Site, app: TestClient) -> None:
         session.add_attempts([attempt(site, "mail.summarise", 10, masked=6)])
     [sent] = app.get("/api/office/privacy").json()["sent"]
     assert sent | {"at": None} == {
-        "id": "call-1:1", "at": None, "workload": "mail.summarise",
+        "id": "call-1", "at": None, "workload": "mail.summarise",
         "fields": ["subject", "body"], "masked": 6,
     }  # fmt: skip
 
@@ -588,10 +610,8 @@ def connect_cloud(site: Site) -> None:
 def test_each_warning_opens_its_fix(site: Site, app: TestClient) -> None:
     connect_cloud(site)
     record(site, "sync", JobStatus.FAILED, "Google Drive answered 503")
-    record(site, "llm.evals", JobStatus.FAILED, "no model answered")
     found = problems(app)
     assert found["problem:job:sync"] == "connections"
-    assert found["problem:job:llm.evals"] == "connections"
 
 
 @pytest.mark.spec("HLT-013.b")
@@ -631,18 +651,14 @@ def test_logins_and_changes(site: Site, app: TestClient) -> None:
 @pytest.mark.spec("CFG-015.a")
 def test_secrets_never_in_an_answer(site: Site, app: TestClient) -> None:
     area = household(site)
-    made = post(app, "/api/office/connections/models", {
-        "name": "cloud-model", "kind": "openai_compatible", "base_url": "https://api.example.com/v1",
-        "model": "m", "model_class": "cloud_large", "api_key": SECRET_KEY,
-    })  # fmt: skip
-    assert made.status_code == 200, made.text
+    made = stored_service(site.instance, "cloud-model", "https://api.example.com/v1", SECRET_KEY)
     mailbox(site, "studio@example.com", area, "login failed")
     answers = [
         app.get(f"/api/{e.path.lstrip('/')}").text
         for e in ENDPOINTS
         if e.method == "GET" and "{" not in e.path and e.name != "office.may"
     ]
-    answers.append(made.text)
+    answers.append(app.get(f"/api/office/connections/ai/ai:{made.id}").text)
     for secret in (SECRET_KEY, MAIL_PASSWORD):
         pieces = {secret[i : i + 6] for i in range(len(secret) - 5)}
         for answer in answers:

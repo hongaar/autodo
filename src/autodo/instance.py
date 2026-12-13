@@ -63,7 +63,6 @@ if TYPE_CHECKING:
     from autodo.calendar_feed import CalendarService
     from autodo.chat import ChatService
     from autodo.cloud import CloudService
-    from autodo.core.llm.evals import EvalSets
     from autodo.core.scopes.modules import Module
     from autodo.deadlines import DeadlineService
     from autodo.find import FindService
@@ -77,6 +76,7 @@ if TYPE_CHECKING:
     from autodo.ports.fx_rates import RateSource
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
+    from autodo.ports.names import NameFinder
     from autodo.ports.ocr import OcrEngine
     from autodo.ports.releases import ReleaseFeed
     from autodo.ports.text import TextExtractor
@@ -175,11 +175,11 @@ class Options:
     cloud_drivers: Mapping[str, CloudDriver] | None = None
     """Cloud storage drivers by name; ``None`` means Proton Drive and Google Drive (STO-006)."""
     llm_factory: ProviderFactory | None = None
-    """Turns model connections into providers; ``None`` means the real SDKs (LLM-010)."""
-    llm_eval_sets: EvalSets | None = None
-    """The eval sets to run; ``None`` means the ones shipped in the image (MSC-002)."""
-    llm_rng: Callable[[], float] | None = None
-    """Draws judge samples (MSC-003); tests make it deterministic."""
+    """Turns a chosen model into its provider; ``None`` means the real SDKs (LLM-010)."""
+    name_finder: NameFinder | None = None
+    """Finds names to hide; ``None`` means spaCy's pipelines in the image (RED-009)."""
+    openrouter_url: str | None = None
+    """OpenRouter's API; ``None`` means ``https://openrouter.ai/api/v1`` (CON-017)."""
     modules: tuple[Module, ...] = ()
     """Modules to declare at start besides the built-in ones; tests add synthetic ones."""
     builtin_modules: bool = True
@@ -598,16 +598,16 @@ class Instance:
     @service
     def llm(self) -> LlmService:
         from autodo.adapters.llm.factory import SdkFactory
-        from autodo.core.llm.evals import packaged_eval_set
         from autodo.llm import LlmService
 
         o = self.options
-        return LlmService(
-            self,
-            o.llm_factory or SdkFactory(),
-            o.llm_eval_sets or packaged_eval_set,
-            o.llm_rng,
-        )
+        if o.name_finder is not None:
+            names = o.name_finder
+        else:
+            from autodo.adapters.names.spacy_finder import SpacyNameFinder
+
+            names = SpacyNameFinder()
+        return LlmService(self, o.llm_factory or SdkFactory(), names)
 
     @service
     def mail(self) -> MailService:

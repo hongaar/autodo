@@ -10,8 +10,10 @@ import logging
 import secrets
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,18 +21,26 @@ from fastapi.testclient import TestClient
 from autodo.adapters.llm.fake import FakeFactory
 from autodo.adapters.mail.imap import ImapSource
 from autodo.adapters.state import save_settings
-from autodo.core.llm.connections import check_connection
-from autodo.core.llm.router import Answered
+from autodo.core.llm.connections import check_service
+from autodo.core.llm.gateway import Answered, Waiting
+from autodo.core.llm.prices import parse_price_list, priced
 from autodo.instance import Instance
-from autodo.llm import ActionRefused
+from autodo.llm import ActionRefused, challenge
 from autodo.mail import ActionRefused as MailRefused
-from autodo.ports.llm import ModelAnswer
+from autodo.ports.llm import ModelAnswer, ModelInfo, ProviderError, Service
 from autodo.ports.mail import MailSource
 from autodo.ports.store import Attribution
 from tests.fixtures.imap_server import ImapTestServer, running
 from tests.fixtures.instance import claim
-from tests.fixtures.llm import SUMMARY, make_rig, summary
-from tests.fixtures.llm_servers import Received, Reply, api_server
+from tests.fixtures.llm import SUMMARY, make_rig, stored_service, summary
+from tests.fixtures.llm_servers import (
+    ApiServer,
+    Received,
+    Reply,
+    api_server,
+    models_reply,
+    openai_reply,
+)
 from tests.fixtures.mail import PASS, USER, Tls, tls
 from tests.fixtures.ports import closed_port
 from tests.fixtures.site import ORIGIN, Site, make_site
@@ -50,11 +60,14 @@ BACK_OFFICE = (
 )
 
 
-def _site(tmp_path: Path, factory: FakeFactory | None) -> Site:
-    claimed = claim(tmp_path / "state", llm_factory=factory)
+def _site(tmp_path: Path, factory: FakeFactory | None, **options: Any) -> Site:
+    claimed = claim(tmp_path / "state", llm_factory=factory, **options)
     claimed.instance.close()
     instance = Instance(claimed.state, claimed.clock, claimed.instance.options)
-    return make_site(instance, claimed.clock, claimed.recovery_key)
+    site = make_site(instance, claimed.clock, claimed.recovery_key)
+    if options:
+        site.logged_in()
+    return site
 
 
 @pytest.fixture
@@ -79,141 +92,165 @@ def sdk_site(tmp_path: Path) -> Iterator[Site]:
     site.instance.close()
 
 
-def cloud(name: str = "cloud-small", **extra: str) -> dict[str, str]:
-    return {
-        "name": name,
-        "kind": "openai_compatible",
-        "base_url": "https://llm.example.com/v1",
-        "model": "small-1",
-        "model_class": "cloud_small",
-        "api_key": "",
-        "price_in": "",
-        "price_out": "",
-    } | extra
-
-
-def local(
-    name: str = "laptop-ollama", url: str = "http://host.containers.internal:11434/v1", **extra: str
-) -> dict[str, str]:
-    return cloud(name, base_url=url, model="small-local", model_class="local") | extra
-
-
-def add(site: Site, fields: dict[str, Any]) -> int:
-    return site.instance.llm.add_connection("alex", **fields).id
-
-
-def add_in_app(app: TestClient, fields: dict[str, str]) -> Any:
-    body = {k: fields[k] for k in ("name", "kind", "base_url", "model", "model_class", "api_key")}
-    return app.post("/api/office/connections/models", json=body, headers={"Origin": ORIGIN})
-
-
-def check(app: TestClient, connection: str) -> str:
-    answer = app.post(f"/api/office/connections/{connection}/check", headers={"Origin": ORIGIN})
-    assert answer.status_code == 200, answer.text
-    return answer.json()["state"]
-
-
-def shown(app: TestClient, kind: str, name: str) -> dict[str, Any]:
-    listed = app.get("/api/office/connections").json()[kind]
-    (found,) = [c for c in listed if c["name"] == name]
-    return found
-
-
 def events(site: Site) -> list[str]:
     with site.instance.store.session() as session:
         return [e.summary for e in session.list_events(0, 500)]
 
 
-def answered_by(site: Site, workload: str, data: dict[str, str]) -> str:
-    outcome = site.instance.llm.gateway.call(workload, data, "user:alex")
-    assert isinstance(outcome, Answered), outcome
-    return outcome.connection
+def shown(app: TestClient, name: str) -> dict[str, Any]:
+    (found,) = [
+        c for c in app.get("/api/office/connections").json()["services"] if c["name"] == name
+    ]
+    return found
 
 
-# ── adding a model (CON-001) ─────────────────────────────────────────────────────
-@pytest.mark.spec("CON-001.a")
-def test_adding_a_cloud_model(llm_site: Site) -> None:
-    made = add(llm_site, cloud(api_key=KEY, price_in="0.15", price_out="0.60"))
-    c = llm_site.instance.llm.connection(made)
-    assert (c.model_class.value, c.host, c.tied_instance_id) == (
-        "cloud_small",
-        "llm.example.com",
-        None,
+def check(app: TestClient, service: Service) -> str:
+    answer = app.post(
+        f"/api/office/connections/ai/ai:{service.id}/check", headers={"Origin": ORIGIN}
     )
-    assert (c.price_in_micro, c.price_out_micro) == (150_000, 600_000)
-    (added,) = [e for e in events(llm_site) if "added the model connection" in e]
-    assert "cloud-small" in added and KEY not in added
+    assert answer.status_code == 200, answer.text
+    return answer.json()["state"]
+
+
+def shown_mailbox(app: TestClient, name: str) -> dict[str, Any]:
+    listed = app.get("/api/office/connections").json()["mailboxes"]
+    (found,) = [c for c in listed if c["name"] == name]
+    return found
+
+
+def check_mailbox(app: TestClient, connection: int) -> str:
+    answer = app.post(
+        f"/api/office/connections/mail:{connection}/check", headers={"Origin": ORIGIN}
+    )
+    assert answer.status_code == 200, answer.text
+    return answer.json()["state"]
+
+
+def listing(fakes: FakeFactory, name: str, *models: str) -> None:
+    fakes.lists[name] = [ModelInfo(m, m, embedding="embed" in m) for m in models]
+
+
+def online(site: Site, fakes: FakeFactory, name: str = "online", *models: str) -> Service:
+    listing(fakes, name, *(models or ("small-1",)))
+    return site.instance.llm.add_service(
+        "alex", name, "openai_compatible", "https://llm.example.com/v1", KEY
+    )
+
+
+def laptop(site: Site, fakes: FakeFactory, name: str = "laptop-ollama", *models: str) -> Service:
+    listing(fakes, name, *(models or ("small-local",)))
+    return site.instance.llm.add_service(
+        "alex", name, "openai_compatible", "http://host.containers.internal:11434/v1"
+    )
+
+
+def summarise(site: Site) -> Any:
+    llm = site.instance.llm
+    if llm.registry.get(SUMMARY.name) is None:
+        llm.registry.register(SUMMARY)
+    return llm.gateway.call(SUMMARY.name, {"subject": "s", "body": "b"}, "user:alex")
+
+
+# ── adding a service (CON-001, CON-002.c, CON-018.b) ────────────────────────────
+@pytest.mark.spec("CON-001.a")
+def test_adding_a_cloud_service(llm_site: Site, fakes: FakeFactory) -> None:
+    made = online(llm_site, fakes)
+    assert (made.host, made.tied_instance_id, made.local) == ("llm.example.com", None, False)
+    assert [m.id for m in made.models] == ["small-1"]
+    (added,) = [e for e in events(llm_site) if "added the AI service" in e]
+    assert "online" in added and "portable" in added and KEY not in added
 
 
 @pytest.mark.spec("CON-001.b")
-def test_adding_a_local_model_on_the_host(llm_site: Site) -> None:
-    app = llm_site.logged_in()
-    assert add_in_app(app, local()).status_code == 200
-    (c,) = llm_site.instance.llm.connections()
-    assert c.tied_instance_id == llm_site.instance.instance_id and c.api_key is None
-    assert shown(app, "models", "laptop-ollama")["here"] is True
+def test_adding_a_local_service_on_the_host(llm_site: Site, fakes: FakeFactory) -> None:
+    made = laptop(llm_site, fakes)
+    assert made.tied_instance_id == llm_site.instance.instance_id and made.api_key is None
+    assert shown(llm_site.logged_in(), "laptop-ollama")["how"] == "this_computer"
 
 
 @pytest.mark.spec("CON-001.c")
 @pytest.mark.parametrize(
-    ("fields", "problem"),
+    ("url", "problem"),
     [
-        (cloud(base_url="http://llm.example.com/v1"), "must use https"),
-        (cloud(base_url="https://192.168.1.20/v1"), "local or LAN address"),
-        (local(url="http://llm.example.com:11434/v1"), "must be on this machine or the LAN"),
-        (cloud(model=""), "model id is required"),
-        (cloud(price_in="-1"), "price must be a number"),
-        (cloud(price_out="cheap"), "price must be a number"),
-        (cloud(name="first"), "already exists"),
+        ("http://llm.example.com/v1", "must use https"),
+        ("https://llm.example.com/v1", "already exists"),
     ],
 )
-def test_invalid_connections_are_refused(
-    llm_site: Site, fields: dict[str, str], problem: str
+def test_invalid_services_are_refused(
+    llm_site: Site, fakes: FakeFactory, url: str, problem: str
 ) -> None:
-    if fields["name"] == "first":
-        add(llm_site, cloud("first"))
-    before = len(llm_site.instance.llm.connections())
+    online(llm_site, fakes)
+    listing(fakes, "other", "m")
+    name = "online" if problem == "already exists" else "other"
     with pytest.raises(ActionRefused, match=problem):
-        add(llm_site, fields)
-    assert len(llm_site.instance.llm.connections()) == before
-    if "price" not in problem:  # Connections sets no prices
-        assert add_in_app(llm_site.logged_in(), fields).status_code == 422
+        llm_site.instance.llm.add_service("alex", name, "openai_compatible", url, KEY)
+    assert len(llm_site.instance.llm.services()) == 1
 
 
-# ── hosts and bindings (CON-002.c, CON-004.a) ───────────────────────────────────
+@pytest.mark.spec("CON-001.c")
+@pytest.mark.parametrize("price", ["-1", "cheap"])
+def test_invalid_prices_are_refused(llm_site: Site, fakes: FakeFactory, price: str) -> None:
+    made = online(llm_site, fakes)
+    with pytest.raises(ActionRefused, match="price must be a number"):
+        llm_site.instance.llm.set_price("alex", made.id, "small-1", price, "1.00")
+    assert llm_site.instance.llm.service(made.id).models == made.models
+
+
 @pytest.mark.spec("CON-002.c")
-def test_declared_hosts_are_listed(llm_site: Site) -> None:
-    add(llm_site, cloud())
-    add(llm_site, local())
-    hosts = {c.name: c.host for c in llm_site.instance.llm.connections()}
-    assert hosts == {"cloud-small": "llm.example.com", "laptop-ollama": "host.containers.internal"}
+def test_declared_hosts_are_listed(llm_site: Site, fakes: FakeFactory) -> None:
+    online(llm_site, fakes)
+    laptop(llm_site, fakes)
+    hosts = {c.name: c.host for c in llm_site.instance.llm.services()}
+    assert hosts == {"online": "llm.example.com", "laptop-ollama": "host.containers.internal"}
 
 
+@pytest.mark.spec("CON-018.b")
+def test_a_key_that_works(llm_site: Site, fakes: FakeFactory) -> None:
+    listing(fakes, "Anthropic", "model-a")
+    app = llm_site.logged_in()
+    body = {"service": "anthropic", "api_key": "sk-ant-test-0123"}
+    added = app.post("/api/office/connections/ai", json=body, headers={"Origin": ORIGIN})
+    assert added.status_code == 200, added.text
+    (made,) = llm_site.instance.llm.services()
+    assert (made.kind, made.api_key, [m.id for m in made.models]) == (
+        "anthropic", "sk-ant-test-0123", ["model-a"],
+    )  # fmt: skip
+    sheet = app.get(f"/api/office/connections/ai/{added.json()['id']}").json()
+    assert [m["id"] for m in sheet["work"]] == ["model-a"]
+
+
+@pytest.mark.spec("CON-021.d")
+def test_a_refused_list(llm_site: Site, fakes: FakeFactory) -> None:
+    fakes.lists["Anthropic"] = ProviderError("the service refused the key (HTTP 401)", status=401)
+    app = llm_site.logged_in()
+    body = {"service": "anthropic", "api_key": "sk-ant-wrong"}
+    refused = app.post("/api/office/connections/ai", json=body, headers={"Origin": ORIGIN})
+    assert refused.status_code == 422
+    assert refused.json()["error"]["fields"] == {"key": "refused"}
+    assert llm_site.instance.llm.services() == []
+
+
+# ── bindings (CON-004.a) ─────────────────────────────────────────────────────────
 @pytest.mark.spec("CON-004.a")
-def test_tied_connection_on_another_instance(llm_site: Site, fakes: FakeFactory) -> None:
-    fields = check_connection(
-        "sam-ollama", "openai_compatible", "http://192.168.1.30:11434/v1", "m", "local", "", ""
-    )
+def test_tied_service_on_another_instance(llm_site: Site, fakes: FakeFactory) -> None:
+    fields = check_service("sam-ollama", "openai_compatible", "http://192.168.1.30:11434/v1")
+    by = Attribution("user:sam", "instance-elsewhere", llm_site.clock())
     with llm_site.instance.store.session() as session:
-        foreign = session.add_connection(
-            fields,
-            None,
-            "instance-elsewhere",
-            Attribution("user:sam", "instance-elsewhere", llm_site.clock()),
-        )
+        foreign = session.add_service(fields, None, "instance-elsewhere", by)
+        session.set_models(foreign, [ModelInfo("m", "m")], by.at)
+        session.set_setting("ai.model", f"{foreign}/m", by)
     other = fakes.model("sam-ollama", summary())
     app = llm_site.logged_in()
-    assert shown(app, "models", "sam-ollama")["state"] == "needs_you"
-    refused = app.post(f"/api/office/connections/model:{foreign}/check", headers={"Origin": ORIGIN})
-    assert refused.status_code == 404
-    outcome = llm_site.instance.llm.gateway.call(
-        "redact.entities", {"texts": ["Synthetic."]}, "user:alex"
-    )
-    assert outcome.__class__.__name__ == "Waiting"
+    row = shown(app, "sam-ollama")
+    assert (row["state"], row["action"]) == ("needs_you", "choose_model")
+    refused = app.post(f"/api/office/connections/ai/ai:{foreign}/check", headers={"Origin": ORIGIN})
+    assert refused.json()["state"] == "needs_you"
+    outcome = summarise(llm_site)
+    assert isinstance(outcome, Waiting) and outcome.reason == "no model reachable"
     assert other.received == []
-    removed = app.delete(f"/api/office/connections/model:{foreign}", headers={"Origin": ORIGIN})
+    removed = app.delete(f"/api/office/connections/ai/ai:{foreign}", headers={"Origin": ORIGIN})
     assert removed.status_code == 200
-    assert llm_site.instance.llm.connections() == []
+    assert llm_site.instance.llm.services() == []
 
 
 # ── keys (CON-003.a/b) ───────────────────────────────────────────────────────────
@@ -225,143 +262,386 @@ def _echo(request: Received) -> Reply:
 def test_the_key_is_never_shown_again(sdk_site: Site, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)
     app = sdk_site.logged_in()
+    llm = sdk_site.instance.llm
     with api_server() as server:
+        server.gets["/v1/models"] = models_reply("small-local")
         server.reply = lambda request: server.received.append(request) or _echo(request)  # type: ignore[method-assign]
-        added = add_in_app(app, local(url=f"{server.url}/v1", api_key=KEY))
-    assert server.received[0].headers["authorization"] == f"Bearer {KEY}"
-    assert added.json()["state"] == "needs_you"
-    answers = [added.text] + [app.get(path).text for path in BACK_OFFICE]
+        made = llm.add_service("alex", "laptop", "openai_compatible", f"{server.url}/v1", KEY)
+        llm.choose_model("alex", made.id, "small-local")
+        assert check(app, made) == "needs_you"
+    posted = [r for r in server.received if r.method == "POST"]
+    assert posted[0].headers["authorization"] == f"Bearer {KEY}"
+    answers = [app.get(path).text for path in BACK_OFFICE]
+    answers.append(app.get(f"/api/office/connections/ai/ai:{made.id}").text)
     for answer in answers:
         assert KEY not in answer
     assert KEY not in " ".join(events(sdk_site))
     assert KEY not in caplog.text
-    (c,) = sdk_site.instance.llm.connections()
-    assert "HTTP 401" in c.last_test_message and KEY not in c.last_test_message
+    stored = llm.service(made.id)
+    assert "HTTP 401" in stored.last_test_message and KEY not in stored.last_test_message
 
 
 @pytest.mark.spec("CON-003.b")
 def test_an_empty_key_field_keeps_the_key(sdk_site: Site) -> None:
     llm = sdk_site.instance.llm
-    with api_server(Reply(200, {})) as server:
-        made = add(sdk_site, local(url=f"{server.url}/v1", api_key=KEY))
-        fields: dict[str, Any] = local(url=f"{server.url}/v1", price_in="0.20") | {"api_key": ""}
-        llm.update_connection("alex", made, **fields)
-        llm.test_connection("alex", made)
+    with api_server(openai_reply('{"ok": true, "confidence": 1}')) as server:
+        server.gets["/v1/models"] = models_reply("small-local")
+        made = llm.add_service("alex", "laptop", "openai_compatible", f"{server.url}/v1", KEY)
+        llm.choose_model("alex", made.id, "small-local")
+        llm.update_service("alex", made.id, "laptop-renamed", made.base_url, "")
+        ok, _message = llm.check_service("alex", made.id)
+    assert ok
     assert server.received[-1].headers["authorization"] == f"Bearer {KEY}"
-    assert llm.connection(made).price_in_micro == 200_000
+    assert llm.service(made.id).name == "laptop-renamed"
 
 
-# ── checking a model (CON-005) ───────────────────────────────────────────────────
+# ── checking a service (CON-005) ─────────────────────────────────────────────────
 @pytest.mark.spec("CON-005.a")
 def test_a_reachable_model(llm_site: Site, fakes: FakeFactory) -> None:
-    fakes.model("laptop-ollama", {"ok": True, "confidence": 1}, latency_ms=42)
+    fakes.model("small-local", {"ok": True, "confidence": 1}, latency_ms=42)
     app = llm_site.logged_in()
-    made = add(llm_site, local())
-    assert check(app, f"model:{made}") == "fine"
-    c = llm_site.instance.llm.connection(made)
-    assert c.last_test_ok and "answered in 42 ms" in c.last_test_message
-    assert c.last_test_at == llm_site.clock()
-    assert shown(app, "models", "laptop-ollama")["state"] == "fine"
+    made = laptop(llm_site, fakes)
+    llm_site.instance.llm.choose_model("alex", made.id, "small-local")
+    assert check(app, made) == "fine"
+    stored = llm_site.instance.llm.service(made.id)
+    assert stored.last_test_ok and "answered in 42 ms" in stored.last_test_message
+    assert stored.last_test_at == llm_site.clock()
+    assert shown(app, "laptop-ollama")["state"] == "fine"
 
 
 @pytest.mark.spec("CON-005.b")
 def test_an_unreachable_model(sdk_site: Site) -> None:
     app = sdk_site.logged_in()
     with closed_port() as port:
-        made = add(sdk_site, local(url=f"http://127.0.0.1:{port}/v1", api_key=KEY))
-        assert check(app, f"model:{made}") == "needs_you"
-    c = sdk_site.instance.llm.connection(made)
-    assert "could not connect" in c.last_test_message and KEY not in c.last_test_message
-    assert shown(app, "models", "laptop-ollama")["state"] == "needs_you"
+        made = stored_service(sdk_site.instance, "laptop", f"http://127.0.0.1:{port}/v1", KEY)
+        assert check(app, made) == "needs_you"
+    stored = sdk_site.instance.llm.service(made.id)
+    assert "could not reach" in stored.last_test_message and KEY not in stored.last_test_message
+    assert shown(app, "laptop")["state"] == "needs_you"
 
 
 @pytest.mark.spec("CON-005.c")
 def test_a_wrong_address_that_answers(sdk_site: Site) -> None:
     app = sdk_site.logged_in()
     with api_server(Reply(200, {"error": "Unexpected endpoint or method."})) as server:
-        made = add(sdk_site, local(url=server.url))
-        assert check(app, f"model:{made}") == "needs_you"
-    message = sdk_site.instance.llm.connection(made).last_test_message
+        server.gets["/v1/models"] = models_reply("m")
+        made = stored_service(sdk_site.instance, "laptop", server.url)
+        sdk_site.instance.llm.choose_model("alex", made.id, "m")
+        assert check(app, made) == "needs_you"
+    message = sdk_site.instance.llm.service(made.id).last_test_message
     assert "/v1" in message and "Unexpected" not in message
 
 
 @pytest.mark.spec("CON-005.d")
 def test_an_answer_that_is_not_usable(llm_site: Site, fakes: FakeFactory) -> None:
-    fakes.model("laptop-ollama", ModelAnswer('{"ok": tr', 20, 1024, 30, b"", truncated=True))
-    made = add(llm_site, local())
-    assert check(llm_site.logged_in(), f"model:{made}") == "needs_you"
-    assert "cut off at the output limit" in llm_site.instance.llm.connection(made).last_test_message
-
-
-# ── removing and switching off (CON-006.b, CON-007) ─────────────────────────────
-@pytest.mark.spec("CON-006.b")
-def test_removing_keeps_the_history(llm_site: Site, fakes: FakeFactory) -> None:
-    llm = llm_site.instance.llm
-    llm.registry.register(SUMMARY)
-    cloud_model = fakes.model("cloud-small", summary())
-    made = add(llm_site, cloud())
-    llm.set_policy("alex", "*", "local_first", "", "0.8", "send", "", "0", "off")
-    llm.set_policy("alex", "test.summary", "cloud_only")
-    llm.gateway.call("test.summary", {"subject": "s", "body": "b"}, "user:alex")
-    app = llm_site.logged_in()
-    assert app.delete(
-        f"/api/office/connections/model:{made}", headers={"Origin": ORIGIN}
-    ).is_success
-    assert "alex removed the model connection cloud-small" in events(llm_site)
-    outcome = llm.gateway.call("test.summary", {"subject": "s", "body": "b"}, "user:alex")
-    assert outcome.__class__.__name__ == "Waiting"
-    assert len(cloud_model.received) == 1
-    (gone,) = llm.all_connections()
-    assert gone.name == "cloud-small" and gone.removed_at is not None
-    entries, _total = llm.egress(None, made, 0, 10)
-    assert len(entries) == 1
-
-
-@pytest.mark.spec("CON-007.a", "CON-007.b")
-def test_a_model_that_is_off_is_not_used(llm_site: Site, fakes: FakeFactory) -> None:
-    llm = llm_site.instance.llm
-    llm.registry.register(SUMMARY)
-    llm.set_policy("alex", "*", "local_first", "", "0.8", "send", "", "0", "off")
-    on_laptop = fakes.model("local-test", summary("local"))
-    fakes.model("cloud-small", summary("cloud"))
-    first = add(llm_site, local("local-test"))
-    add(llm_site, cloud("cloud-small"))
-    app = llm_site.logged_in()
-    data = {"subject": "s", "body": "b"}
-    switch = f"/api/office/connections/model:{first}/enabled"
-    assert app.put(switch, json={"on": False}, headers={"Origin": ORIGIN}).is_success
-    assert answered_by(llm_site, "test.summary", data) == "cloud-small"
-    assert on_laptop.received == []
-    assert shown(app, "models", "local-test")["enabled"] is False
-    assert "alex switched the model connection local-test off" in events(llm_site)
-    assert app.put(switch, json={"on": True}, headers={"Origin": ORIGIN}).is_success
-    assert answered_by(llm_site, "test.summary", data) == "local-test"
-    back = llm.connection(first)
-    assert (back.enabled, back.model) == (True, "small-local")
+    fakes.model("small-local", ModelAnswer('{"ok": tr', 20, 1024, 30, b"", truncated=True))
+    made = laptop(llm_site, fakes)
+    llm_site.instance.llm.choose_model("alex", made.id, "small-local")
+    assert check(llm_site.logged_in(), made) == "needs_you"
+    stored = llm_site.instance.llm.service(made.id)
+    assert "cut off at the output limit" in stored.last_test_message
 
 
 # ── embedding models (CON-015) ───────────────────────────────────────────────────
 @pytest.mark.spec("CON-015.a")
 def test_adding_a_local_embedding_model(llm_site: Site, fakes: FakeFactory) -> None:
-    fakes.model("laptop-embed").embedder = lambda _text: [0.01] * 768
+    fakes.model("embed-local").embedder = lambda _text: [0.01] * 768
     llm = llm_site.instance.llm
-    made = llm.add_connection("alex", **local("laptop-embed", model="embed-local"), embedding=True)
-    assert made.embedding and made.tied_instance_id == llm_site.instance.instance_id
-    ok, message = llm.test_connection("alex", made.id)
+    fakes.lists["laptop"] = [ModelInfo("embed-local", "embed-local")]
+    made = llm.add_service(
+        "alex", "laptop", "openai_compatible", "http://host.containers.internal:11434/v1"
+    )
+    app = llm_site.logged_in()
+    body = {"model": "embed-local"}
+    marked = app.put(
+        f"/api/office/connections/ai/ai:{made.id}/embedding", json=body, headers={"Origin": ORIGIN}
+    )
+    assert marked.status_code == 200, marked.text
+    llm.choose_embedding("alex", made.id, "embed-local")
+    ok, message = llm.check_service("alex", made.id)
     assert ok and "vector length 768" in message
-    assert any("embedding model" in e for e in events(llm_site))
+    stored = llm.service(made.id).model("embed-local")
+    assert stored is not None and stored.embedding
+    assert llm.service(made.id).tied_instance_id == llm_site.instance.instance_id
+    assert any("as an embedding model" in e for e in events(llm_site))
+
+
+@pytest.mark.spec("CON-015.b")
+def test_anthropic_cannot_embed(llm_site: Site, fakes: FakeFactory) -> None:
+    listing(fakes, "Anthropic", "model-a")
+    llm = llm_site.instance.llm
+    made = llm.add_service("alex", "Anthropic", "anthropic", "https://api.anthropic.com", KEY)
+    with pytest.raises(ActionRefused):
+        llm.mark_embedding("alex", made.id, "model-a")
+    assert llm.service(made.id).models == made.models
 
 
 @pytest.mark.spec("CON-015.c")
 def test_an_embedding_model_is_not_offered_in_chat(tmp_path: Path) -> None:
     rig = make_rig(tmp_path / "state")
     try:
+        chat = rig.model("local-chat", summary())
+        embed = rig.model("laptop-embed")
         rig.add("local-chat", "local")
         rig.add("laptop-embed", "local", embedding=True)
-        rig.policy("chat.respond", "local_first")
-        assert [c.name for c in rig.instance.chat.models()] == ["local-chat"]
+        outcome = rig.call("test.summary", {"subject": "s", "body": "b"})
+        assert isinstance(outcome, Answered) and outcome.model == "local-chat"
+        assert len(chat.received) == 1 and embed.received == []
     finally:
         rig.instance.close()
+
+
+# ── model lists (CON-021) ────────────────────────────────────────────────────────
+@pytest.mark.spec("CON-021.a")
+def test_the_list_comes_from_the_service(sdk_site: Site) -> None:
+    llm = sdk_site.instance.llm
+    with api_server() as server:
+        server.gets["/v1/models"] = Reply(
+            body={"data": [{"id": "model-a", "display_name": "Model A"}, {"id": "model-b"}]}
+        )
+        made = llm.add_service("alex", "Claude", "anthropic", server.url, KEY)
+    assert [r.headers.get("x-api-key") for r in server.received] == [KEY]
+    app = sdk_site.logged_in()
+    sheet = app.get("/api/office/connections/ai/models").json()["services"]
+    assert [m["id"] for s in sheet for m in s["work"]] == ["model-a", "model-b"]
+    assert made.model("model-a") is not None
+
+
+@pytest.mark.spec("CON-021.b")
+def test_lm_studio_tells_chat_and_embedding_models_apart(sdk_site: Site) -> None:
+    llm = sdk_site.instance.llm
+    with api_server() as server:
+        server.gets["/api/v1/models"] = Reply(
+            body={
+                "models": [
+                    {"key": "chat-7b", "type": "llm", "display_name": "Chat 7B"},
+                    {"key": "embed-small", "type": "embedding"},
+                ]
+            }
+        )
+        made = llm.add_service("alex", "LM Studio", "openai_compatible", f"{server.url}/v1")
+    sheet = sdk_site.logged_in().get(f"/api/office/connections/ai/ai:{made.id}").json()
+    assert [m["id"] for m in sheet["work"]] == ["chat-7b"]
+    assert [m["id"] for m in sheet["search"]] == ["embed-small"]
+    assert sheet["here"] is True
+
+
+@pytest.mark.spec("CON-021.c")
+def test_a_chosen_model_that_went_away(llm_site: Site, fakes: FakeFactory) -> None:
+    made = online(llm_site, fakes, "online", "model-a", "model-b")
+    llm_site.instance.llm.choose_model("alex", made.id, "model-b")
+    listing(fakes, "online", "model-a")
+    app = llm_site.logged_in()
+    assert check(app, made) == "needs_you"
+    row = shown(app, "online")
+    assert (row["state"], row["action"]) == ("needs_you", "choose_model")
+    outcome = summarise(llm_site)
+    assert isinstance(outcome, Waiting) and outcome.reason == "no model reachable"
+
+
+# ── signing in with OpenRouter (CON-017, CON-019.b) ──────────────────────────────
+def _openrouter(server: ApiServer, key: str) -> None:
+    server.replies = [Reply(body={"key": key, "user_id": "user-test"})]
+    server.gets["/api/v1/models"] = Reply(
+        body={
+            "data": [
+                {
+                    "id": "vendor/model-x",
+                    "name": "Model X",
+                    "pricing": {"prompt": "0.0000002", "completion": "0.0000008"},
+                    "architecture": {"output_modalities": ["text"]},
+                }
+            ]
+        }
+    )
+
+
+def _started(app: TestClient) -> dict[str, str]:
+    answer = app.post("/api/office/connections/ai/openrouter", headers={"Origin": ORIGIN})
+    assert answer.status_code == 200, answer.text
+    query = parse_qs(urlsplit(answer.json()["url"]).query)
+    callback = urlsplit(query["callback_url"][0])
+    return {
+        "challenge": query["code_challenge"][0],
+        "method": query["code_challenge_method"][0],
+        "state": parse_qs(callback.query)["state"][0],
+        "path": callback.path,
+    }
+
+
+def _verifier_matches(server: ApiServer, challenge_: str, code: str) -> bool:
+    (sent,) = [r.json for r in server.received if r.method == "POST"]
+    return sent["code"] == code and challenge(sent["code_verifier"]) == challenge_
+
+
+@pytest.mark.spec("CON-017.a", "CON-019.b")
+def test_signing_in(tmp_path: Path) -> None:
+    key = "sk-or-test-" + secrets.token_hex(6)
+    with api_server() as server:
+        _openrouter(server, key)
+        site = _site(tmp_path, None, openrouter_url=f"{server.url}/api/v1")
+        try:
+            app = site.logged_in()
+            started = _started(app)
+            assert started["method"] == "S256"
+            back = app.get(
+                f"{started['path']}?state={started['state']}&code=code-1", follow_redirects=False
+            )
+            assert back.status_code == 303 and "signed_in=ai:" in back.headers["location"]
+            assert _verifier_matches(server, started["challenge"], "code-1")
+            (made,) = site.instance.llm.services()
+            assert (made.kind, made.api_key) == ("openrouter", key)
+            (model,) = made.models
+            assert (model.price_in_micro, model.price_out_micro) == (200_000, 800_000)
+            assert model.price_source.value == "service"
+        finally:
+            site.instance.close()
+
+
+@pytest.mark.spec("CON-017.b")
+def test_pasting_the_code(tmp_path: Path) -> None:
+    with api_server() as server:
+        _openrouter(server, "sk-or-test-" + secrets.token_hex(6))
+        site = _site(tmp_path, None, openrouter_url=f"{server.url}/api/v1")
+        try:
+            app = site.logged_in()
+            started = _started(app)
+            pasted = app.post(
+                "/api/office/connections/ai/openrouter/code",
+                json={"code": "code-2"},
+                headers={"Origin": ORIGIN},
+            )
+            assert pasted.status_code == 200, pasted.text
+            assert _verifier_matches(server, started["challenge"], "code-2")
+            assert [s.kind for s in site.instance.llm.services()] == ["openrouter"]
+        finally:
+            site.instance.close()
+
+
+@pytest.mark.spec("CON-017.c")
+def test_a_callback_autodo_did_not_ask_for(tmp_path: Path) -> None:
+    with api_server() as server:
+        _openrouter(server, "sk-or-test-" + secrets.token_hex(6))
+        site = _site(tmp_path, None, openrouter_url=f"{server.url}/api/v1")
+        try:
+            app = site.logged_in()
+            started = _started(app)
+            back = app.get(f"{started['path']}?state=forged&code=code-3", follow_redirects=False)
+            assert back.status_code == 303 and "sign_in=again" in back.headers["location"]
+            assert [r for r in server.received if r.method == "POST"] == []
+            assert site.instance.llm.services() == []
+        finally:
+            site.instance.close()
+
+
+@pytest.mark.spec("CON-017.d")
+def test_the_signed_in_key_stays_hidden(
+    llm_site: Site, fakes: FakeFactory, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    key = "sk-or-test-0123456789"
+    app = llm_site.logged_in()
+    llm = llm_site.instance.llm
+    llm.start_sign_in("alex", "http://localhost/cb")
+    (pending,) = llm._sign_ins.values()  # pyright: ignore[reportPrivateUsage]
+    fakes.keys[("code-4", pending.verifier)] = key
+    listing(fakes, "OpenRouter", "vendor/model-x")
+    made = llm.finish_sign_in("alex", "code-4")
+    answers = [app.get(path).text for path in BACK_OFFICE]
+    answers.append(app.get(f"/api/office/connections/ai/ai:{made.id}").text)
+    for answer in answers:
+        assert key not in answer
+    assert key not in " ".join(events(llm_site)) and key not in caplog.text
+
+
+# ── prices (CON-019) ─────────────────────────────────────────────────────────────
+@pytest.mark.spec("CON-019.a")
+def test_the_shipped_price_list() -> None:
+    table = parse_price_list(
+        '[anthropic."model-a"]\ninput = "1.00"\noutput = "5.00"\nchecked = "2026-12-01"\n'
+    )
+    (model,) = priced("anthropic", False, [ModelInfo("model-a", "Model A")], prices=table)
+    assert (model.price_in_micro, model.price_out_micro) == (1_000_000, 5_000_000)
+    assert (model.price_source.value, model.price_checked) == ("list", "2026-12-01")
+
+
+@pytest.mark.spec("CON-019.c")
+def test_a_typed_price_wins(llm_site: Site, fakes: FakeFactory) -> None:
+    fakes.model("small-1", summary(), tokens_in=1_000_000, tokens_out=1_000_000)
+    made = online(llm_site, fakes)
+    llm = llm_site.instance.llm
+    llm.choose_model("alex", made.id, "small-1")
+    llm.set_price("alex", made.id, "small-1", "1.10", "5.50")
+    summarise(llm_site)
+    (entry,) = llm.egress(None, None, 0, 10)[0]
+    assert entry.cost_micro == 6_600_000
+    assert any("set the price of small-1" in e for e in events(llm_site))
+    llm.refresh_models("alex", made.id)
+    assert llm.service(made.id).model("small-1").price_source.value == "typed"  # type: ignore[union-attr]
+
+
+@pytest.mark.spec("CON-019.d")
+def test_on_this_computer_is_free(llm_site: Site, fakes: FakeFactory) -> None:
+    fakes.model("small-local", summary())
+    made = laptop(llm_site, fakes)
+    (model,) = made.models
+    assert (model.price_in_micro, model.price_out_micro, model.price_source.value) == (0, 0, "free")
+    summarise(llm_site)
+    (attempt,) = [a for a in llm_site.instance.llm.egress(None, None, 0, 10)[0]] or [None]
+    assert attempt is None
+    with llm_site.instance.store.session() as session:
+        assert session.cost_since(datetime(2000, 1, 1, tzinfo=UTC)) == 0
+
+
+# ── editing and removing (CON-020) ───────────────────────────────────────────────
+@pytest.mark.spec("CON-020.a")
+def test_changing_the_key(sdk_site: Site) -> None:
+    llm = sdk_site.instance.llm
+    new_key = KEY[::-1]
+    answer = openai_reply('{"ok": true, "summary": "s", "confidence": 1}')
+    with api_server(answer) as server:
+        server.gets["/v1/models"] = models_reply("small-local")
+        made = llm.add_service("alex", "laptop", "openai_compatible", f"{server.url}/v1", KEY)
+        llm.choose_model("alex", made.id, "small-local")
+        with sdk_site.instance.store.session() as session:
+            session.record_test(made.id, sdk_site.clock(), False, "the service refused this key")
+        app = sdk_site.logged_in()
+        assert (
+            shown(app, "laptop")["action"] == "change_key"
+            or shown(app, "laptop")["state"] == "needs_you"
+        )
+        changed = app.put(
+            f"/api/office/connections/ai/ai:{made.id}/key",
+            json={"api_key": new_key},
+            headers={"Origin": ORIGIN},
+        )
+        assert changed.status_code == 200, changed.text
+        summarise(sdk_site)
+    assert server.received[-1].headers["authorization"] == f"Bearer {new_key}"
+    assert shown(app, "laptop")["state"] == "fine"
+    audit = " ".join(events(sdk_site))
+    assert "a new API key" in audit and KEY not in audit and new_key not in audit
+
+
+@pytest.mark.spec("CON-020.b")
+def test_removing_keeps_the_history(llm_site: Site, fakes: FakeFactory) -> None:
+    llm = llm_site.instance.llm
+    fakes.model("small-1", summary())
+    made = online(llm_site, fakes)
+    llm.choose_model("alex", made.id, "small-1")
+    summarise(llm_site)
+    app = llm_site.logged_in()
+    assert app.delete(
+        f"/api/office/connections/ai/ai:{made.id}", headers={"Origin": ORIGIN}
+    ).is_success
+    assert "alex removed the AI service online" in events(llm_site)
+    assert llm.settings().model is None
+    outcome = summarise(llm_site)
+    assert isinstance(outcome, Waiting) and outcome.reason == "no model chosen"
+    (gone,) = llm.all_services()
+    assert gone.name == "online" and gone.removed_at is not None
+    entries, _total = llm.egress(None, made.id, 0, 10)
+    assert [e.service_name for e in entries] == ["online"]
 
 
 # ── mail connections (CON-003.c, CON-008, CON-010 to CON-013) ───────────────────
@@ -410,7 +690,7 @@ def test_adding_a_mail_connection(mail_site: MailSite) -> None:
     added = mail_site.add()
     assert added.status_code == 200, added.text
     assert added.json()["state"] == "fine"
-    box = shown(mail_site.app, "mailboxes", "home-mail")
+    box = shown_mailbox(mail_site.app, "home-mail")
     assert box["area"] == mail_site.site.instance.scopes.default_area().id
     (c,) = mail_site.site.instance.mail.connections()
     assert c.tied_instance_id == mail_site.site.instance.instance_id
@@ -466,7 +746,7 @@ def test_a_working_connection(mail_site: MailSite) -> None:
         mail_site.server.deliver(raw)
     mail_site.add()
     cid = mail_site.connection_id()
-    assert check(mail_site.app, f"mail:{cid}") == "fine"
+    assert check_mailbox(mail_site.app, cid) == "fine"
     result = mail_site.site.instance.mail.test_connection("alex", cid)
     assert result.state == "reachable"
     assert "4 messages in INBOX" in result.message
@@ -479,7 +759,7 @@ def test_nothing_listening(mail_site: MailSite) -> None:
         assert mail_site.add(port=port).json()["state"] == "needs_you"
         cid = mail_site.connection_id()
         assert mail_site.site.instance.mail.test_connection("alex", cid).state == "not reachable"
-    assert shown(mail_site.app, "mailboxes", "home-mail")["state"] == "needs_you"
+    assert shown_mailbox(mail_site.app, "home-mail")["state"] == "needs_you"
 
 
 @pytest.mark.spec("CON-010.c")
@@ -488,7 +768,7 @@ def test_a_wrong_password(mail_site: MailSite) -> None:
     mail_site.add()
     cid = mail_site.connection_id()
     assert mail_site.site.instance.mail.test_connection("alex", cid).state == "login failed"
-    box = shown(mail_site.app, "mailboxes", "home-mail")
+    box = shown_mailbox(mail_site.app, "home-mail")
     assert (box["state"], box["action"]) == ("needs_you", "sign_in")
 
 
@@ -517,7 +797,7 @@ def test_a_mail_password_is_never_shown_again(
 
 def presets(app: TestClient) -> dict[str, dict[str, Any]]:
     found = app.get("/api/office/connections/presets").json()
-    return {p["id"]: p for p in found["mailboxes"] + found["models"]}
+    return {p["id"]: p for p in found["mailboxes"]}
 
 
 @pytest.mark.spec("CON-011.a")
@@ -529,7 +809,7 @@ def test_the_proton_bridge_preset(mail_site: MailSite) -> None:
 
 def test_each_preset_is_offered_once(mail_site: MailSite) -> None:
     found = mail_site.app.get("/api/office/connections/presets").json()
-    for kind in ("mailboxes", "models"):
+    for kind in ("mailboxes",):
         ids = [p["id"] for p in found[kind]]
         assert len(ids) == len(set(ids)), (kind, ids)
 

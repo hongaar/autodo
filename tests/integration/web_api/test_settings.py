@@ -12,6 +12,7 @@ from autodo.assistant import RAISE_AFTER
 from autodo.core.settings import KEY
 from autodo.settings import registered
 from tests.fixtures.instance import PASSWORD
+from tests.fixtures.llm import stored_service
 from tests.fixtures.site import ORIGIN, Site
 from tests.integration.web_api.conftest import app_client, log_in
 
@@ -152,8 +153,7 @@ def test_one_entry_per_setting(site: Site, app: Any) -> None:
         "alex set ai.hide_names from on to off",
     ]
     assert all(e.actor == "user:alex" for e in events(site))
-    profile = site.instance.llm.all_tasks().profile
-    assert profile is not None and profile.value == "identifiers"
+    assert site.instance.llm.hide_names() is False
 
 
 # ── SET-005 ──────────────────────────────────────────────────────────────────
@@ -304,17 +304,7 @@ def test_someone_changed_it_meanwhile(site: Site, app: Any, built: Path) -> None
 @pytest.mark.spec("SET-010.a")
 def test_the_text_holds_no_secret(site: Site, app: Any) -> None:
     key = "sk-" + "test-0123456789abcdef"
-    site.instance.llm.add_connection(
-        "alex",
-        "Cloud",
-        "openai_compatible",
-        "https://api.example.com/v1",
-        "m",
-        "cloud_small",
-        key,
-        "",
-        "",
-    )
+    stored_service(site.instance, "Cloud", "https://api.example.com/v1", key)
     answers = app.get("/api/settings").text + app.get("/api/settings/text").text
     for secret in (key, PASSWORD):
         parts = {secret[i : i + 6] for i in range(len(secret) - 5)}

@@ -91,18 +91,17 @@ def test_a_new_model_embeds_everything_again(s: Searching) -> None:
         s.todo(home.id, f"Vehicle task {n}")
     run_embed(s)
     assert len(first.embedded_texts()) == 5
-    (a,) = [c for c in s.instance.llm.connections() if c.name == "embed-a"]
-    s.instance.llm.set_connection_enabled("alex", a.id, False)
     second = embedder(s, "embed-b")
+    (b,) = [c for c in s.instance.llm.services() if c.name == "embed-b"]
+    s.instance.llm.choose_embedding("alex", b.id, "embed-b")
     # by meaning only: the words share nothing with the items
     before = s.search("insurance")
     assert before.hits == ()
     assert [r.texts for r in second.embedded] == [("insurance",)]
     run_embed(s)
-    (b,) = [c for c in s.instance.llm.connections() if c.name == "embed-b"]
     keys = {k for _, k in vectors(s)}
-    assert f"{b.id}:{b.model}" in keys
-    assert sorted(i for i, k in vectors(s) if k == f"{b.id}:{b.model}") == sorted(
+    assert f"{b.id}/embed-b" in keys
+    assert sorted(i for i, k in vectors(s) if k == f"{b.id}/embed-b") == sorted(
         h.item_id for h in s.search("", kind="todo").hits
     )
     assert len(s.search("insurance").hits) == 5

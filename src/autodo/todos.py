@@ -497,25 +497,6 @@ class TodoService:
         if found.call_id is None or reason in NO_FAULT:
             return
         session.set_feedback(found.call_id, by, "disagree", at.at)
-        if edited is None:
-            return
-        same = [
-            t
-            for t in session.todos()
-            if t.call_id == found.call_id and t.state is not TodoState.DISMISSED
-        ]
-        todos = [
-            {
-                "title": edited[0] if t.item_id == found.item_id else t.title,
-                "due": (
-                    (edited[1].isoformat() if edited[1] else "")
-                    if t.item_id == found.item_id
-                    else (t.due.isoformat() if t.due else "")
-                ),
-            }
-            for t in same
-        ]
-        self.instance.llm.keep_case(session, found.call_id, {"todos": todos}, at.at)
 
     # ── the module and its tool (TDO-003) ───────────────────────────────────
     def module(self) -> Module:

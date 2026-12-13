@@ -95,28 +95,20 @@ def test_names_carry_no_behaviour(rig: Rig) -> None:
 
 
 @pytest.mark.spec("MEM-004.a")
-@pytest.mark.parametrize("mode", ["local_only", "local_first"])
-def test_sensitive_facts_are_left_out(rig: Rig, mode: str) -> None:
+@pytest.mark.parametrize("where", ["local", "cloud"])
+def test_sensitive_facts_are_left_out(rig: Rig, where: str) -> None:
     s = svc(rig)
     household = s.default_area()
     s.add_fact("alex", household.id, "Alarm code is 4321", sensitive=True)
     s.add_fact("alex", household.id, "Bin day is Tuesday")
-    local = rig.model("local-a", assigned(household.id, 0.2))
-    cloud = rig.model("small-a", assigned(household.id, 0.9))
-    rig.add("local-a", "local")
-    rig.add("small-a", "cloud_small")
-    rig.policy("scope.assign", mode)
+    chosen = rig.model("chosen", assigned(household.id, 0.9))
+    rig.add("chosen", where)
     s.assign("user:alex", "test", "A synthetic item", "A letter about the bins", household.id)
     episode(rig, household.id)
-    rig.policy("memory.update", mode)
-    local.answers[:] = [{"proposals": [], "confidence": 0.9}]
+    chosen.answers[:] = [{"proposals": [], "confidence": 0.9}]
     s.run_memory_update()
-    received = [*local.received, *cloud.received]
+    received = chosen.received
     assert {r.workload for r in received} >= {"scope.assign", "memory.update"}
-    if mode == "local_first":
-        assert cloud.received
     for request in received:
-        if request.workload == "redact.entities":
-            continue
         assert "Alarm code is 4321" not in request.input_json
         assert "Bin day is Tuesday" in request.input_json

@@ -17,10 +17,9 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from autodo.core import tuning as tu
-from autodo.core.llm.router import Answered, GatewayError
+from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
 from autodo.core.scopes.context import tokens
-from autodo.ports.llm import CLOUD_CLASSES
 from autodo.ports.store import Attribution
 from autodo.scopes import ActionRefused
 
@@ -440,7 +439,7 @@ class TuningService:
         self, scope_id: int, workload: str, size: int, options: Mapping[str, str] | None = None
     ) -> tuple[int, bool]:
         """How many calls a preview makes, and whether a cloud model may receive them."""
-        declared, tunable = self.workload(workload)
+        _, tunable = self.workload(workload)
         if size not in tu.PREVIEW_SIZES:
             sizes = " or ".join(map(str, tu.PREVIEW_SIZES))
             raise ActionRefused(f"a preview covers {sizes} items")
@@ -449,8 +448,8 @@ class TuningService:
         draft = tunable.options({**self.options(scope_id, workload), **(options or {})})
         if isinstance(sorter, Extractor) and not sorter.asks(draft):
             calls = 0
-        policy = self.instance.llm.gateway.policy(declared)
-        return calls, any(c in CLOUD_CLASSES for c in policy.classes)
+        chosen = self.instance.llm.chosen()
+        return calls, chosen is not None and not chosen.is_local
 
     def start_preview(
         self,
@@ -505,7 +504,7 @@ class TuningService:
             return
         declared, _ = self.workload(preview.workload)
         gateway = self.instance.llm.gateway
-        threshold = gateway.policy(declared).threshold_pm
+        threshold = gateway.threshold_pm()
         for found in items:
             if preview.cancelled:
                 return
@@ -521,8 +520,6 @@ class TuningService:
                     preview.workload,
                     payload,
                     f"{PREVIEW_ACTOR}:user:{by}",
-                    judge=False,
-                    scope=scope_id,
                 )
             except GatewayError as exc:
                 outcome, reason = None, exc.kind
@@ -548,9 +545,9 @@ class TuningService:
         self, by: str, preview: Preview, items: list[Sorted], sorter: Extractor
     ) -> None:
         """What an extraction would make for each item with the draft options (TUN-016)."""
-        declared, _ = self.workload(preview.workload)
+        self.workload(preview.workload)
         gateway = self.instance.llm.gateway
-        threshold = gateway.policy(declared).threshold_pm
+        threshold = gateway.threshold_pm()
         asks = sorter.asks(preview.options)
         for found in items:
             if preview.cancelled:
@@ -570,8 +567,6 @@ class TuningService:
                         preview.workload,
                         payload,
                         f"{PREVIEW_ACTOR}:user:{by}",
-                        judge=False,
-                        scope=scope_id,
                     )
                 except GatewayError as exc:
                     outcome, reason = None, exc.kind

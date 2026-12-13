@@ -26,12 +26,10 @@ from autodo.core.assistant.chat import (
     seen_ids,
 )
 from autodo.core.assistant.tools import InvalidInput, Level
-from autodo.core.llm.router import Answered, GatewayError
-from autodo.core.llm.workloads import ALLOWED_CLASSES
+from autodo.core.llm.gateway import HIDING_NAMES, Answered, GatewayError
 from autodo.core.scopes.context import tokens
 from autodo.core.scopes.workloads import INTERVIEW
 from autodo.ports.assistant import ASSISTANT, ChatMessage, Conversation, Question
-from autodo.ports.llm import CLASS_ORDER, Connection, ModelClass
 from autodo.ports.scopes import Outcome
 from autodo.ports.store import Attribution
 from autodo.scopes import SET_CHARTER, ActionRefused, title_of
@@ -247,37 +245,6 @@ class ChatService:
         with self._lock:
             return conversation_id in self._stops
 
-    # ── the model of a conversation (CHT-012) ───────────────────────────────
-    def models(self) -> list[Connection]:
-        """Models a conversation may be set to: those the policy's mode allows here."""
-        gateway = self.instance.llm.gateway
-        policy = gateway.policy(CHAT_RESPOND)
-        by_class = gateway.candidates(CHAT_RESPOND.name, ALLOWED_CLASSES[policy.mode])
-        return [c for members in by_class.values() for c in members]
-
-    def set_model(self, user: str, conversation_id: int, model_id: int | None) -> None:
-        found = self.conversation(conversation_id)
-        if found.user != user:
-            raise ActionRefused("this conversation belongs to someone else")
-        name = "Auto"
-        if model_id is not None:
-            chosen = next((c for c in self.models() if c.id == model_id), None)
-            if chosen is None:
-                raise ActionRefused("that model is not allowed for chat")
-            name = chosen.name
-        at = self._at(f"user:{user}")
-        with self._session() as session:
-            session.set_conversation_model(conversation_id, model_id)
-            session.add_event(
-                at, "chat", f"{user} set conversation {conversation_id} to model {name}"
-            )
-
-    def model_name(self, model_id: int | None) -> str | None:
-        if model_id is None:
-            return None
-        # A model switched off keeps its name here, so the conversation still says which it is.
-        return next((c.name for c in self.instance.llm.connections() if c.id == model_id), None)
-
     def _context(self, scope_id: int, budget: int) -> str:
         """The scope's effective context, then the subjects chat sees while they fit (CHT-016)."""
         context = self.instance.scopes.context(scope_id, budget).text
@@ -304,31 +271,17 @@ class ChatService:
         results: list[dict[str, Any]] = []
         tool_events: list[dict[str, Any]] = []
         reply, call_id, note = "", None, ""
-        answered: tuple[str, str] | None = None
+        answered: str | None = None
         seen = seen_ids(context, [])
         sources: list[int] = []
         known = True
-        last_class: list[int] = []
 
-        def progress(name: str, model_class: ModelClass) -> None:
-            rank = CLASS_ORDER.index(model_class)
-            escalated = bool(last_class) and rank > last_class[-1]
-            last_class.append(rank)
-            emit(
-                Event(
-                    "model",
-                    {
-                        "name": name,
-                        "class": model_class.value,
-                        "local": model_class is ModelClass.LOCAL,
-                        "escalated": escalated,
-                    },
-                )
-            )
-
-        def redacting(name: str) -> None:
-            # Names are hidden on this computer before the cloud model sees them (CHT-011.d).
-            emit(Event("redacting", {"name": name}))
+        def progress(step: str) -> None:
+            # Names are hidden on this computer before an online model sees them (LLM-014).
+            if step == HIDING_NAMES:
+                emit(Event("hiding_names", {}))
+            else:
+                emit(Event("model", {"name": step}))
 
         for request in range(MAX_REQUESTS):
             if self._stopped(found.item_id):
@@ -345,17 +298,13 @@ class ChatService:
                     CHAT_RESPOND.name,
                     data,
                     actor,
-                    only=found.model_id,
-                    scope=scope_id,
                     progress=progress,
-                    redacting=redacting,
                 )
             except GatewayError as exc:
                 reply = f"The assistant could not answer: {exc}"
                 break
             if not isinstance(outcome, Answered):
                 with self._session() as session:
-                    # The plain explanation when there is one (LLM-007.d).
                     session.set_message_state(pending.id, WAITING, outcome.detail or outcome.reason)
                 emit(
                     Event(
@@ -364,14 +313,13 @@ class ChatService:
                             "reason": outcome.reason,
                             "detail": outcome.detail,
                             "message_id": pending.id,
-                            "pinned": found.model_id is not None,
                         },
                     )
                 )
                 emit(Event("end"))
                 return
             call_id = outcome.call_id
-            answered = (outcome.connection, outcome.model_class.value)
+            answered = outcome.model
             reply = str(outcome.output.get("reply", "")).strip()
             sources = checked_sources(outcome.output.get("sources"), seen)
             known = outcome.output.get("known") is not False
@@ -416,9 +364,7 @@ class ChatService:
                     "actions": acted,
                     "sources": sources,
                     "known": known,
-                    "model": None
-                    if answered is None
-                    else {"name": answered[0], "class": answered[1]},
+                    "model": answered,
                 },
             )
         )

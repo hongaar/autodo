@@ -90,6 +90,13 @@ requests" must be on. Without it the workflow pushes the branch but can't open t
 `release/v<version>` branch and opens a pull request. Use it only when the workflow can't run; an explicit
 version is an override for the rare case the rules don't fit.
 
+### Before you merge: the model price list
+
+The image ships `src/autodo/core/llm/model_prices.toml`, the prices per million tokens of the services whose model
+list has none (Anthropic, OpenAI; CON-019). Before merging a release pull request, check each entry against the
+provider's own price page (the source is named at the top of the file), add new models, drop retired ones and set
+`checked` to today. Make that change in a normal pull request first.
+
 ## 2. Merge
 
 Merging the release pull request publishes the release. `.github/workflows/release.yml` runs on the push to

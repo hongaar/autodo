@@ -34,7 +34,6 @@ JOB_PROBLEMS = {
     "search-reindex": "I couldn't bring the search up to date.",
     "search-embed": "I couldn't bring the search up to date.",
     "paper-copy": "I couldn't copy your papers to your own folder.",
-    "llm.evals": "I couldn't test the language model.",
 }
 """A failed job as one plain sentence (guidelines §3); its message stays in the Back office."""
 CHECK_PROBLEMS = {

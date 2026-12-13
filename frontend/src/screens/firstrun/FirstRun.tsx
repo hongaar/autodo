@@ -6,13 +6,33 @@ import { Button, OpenLink } from "../../ui/Button";
 import { FilterRow } from "../../ui/Pill";
 import { Stamp } from "../../ui/Stamp";
 import { Label } from "../../ui/Type";
+import {
+  type NewService,
+  type Endpoints as OfficeEndpoints,
+  endpoints as officeEndpoints,
+  type ServiceModels,
+} from "../office/contract";
 import { type Endpoints as TodayEndpoints, endpoints as todayEndpoints } from "../today/contract";
-import { type Endpoints, endpoints, type MailChoice, type Report, type State } from "./contract";
+import {
+  type Endpoints,
+  endpoints,
+  type MailChoice,
+  type Report,
+  type Runtime,
+  type State,
+} from "./contract";
 import { Field, Frame, Option, type ProgressStep } from "./Frame";
 import styles from "./firstrun.module.css";
 
 const api = client<Endpoints>(endpoints);
 const today = client<TodayEndpoints>(todayEndpoints);
+const office = client<OfficeEndpoints>(officeEndpoints);
+
+/** Where each service with a key makes its keys (CON-018). */
+const KEY_PAGES = {
+  anthropic: "https://platform.claude.com/settings/keys",
+  openai: "https://platform.openai.com/api-keys",
+} as const;
 
 type Question = State["questions"][number];
 type View = "hello" | Question | "report";
@@ -225,31 +245,90 @@ function Mail({ state, number, total, onBack, onDone, reload }: QuestionProps) {
   );
 }
 
+type Way = "runtime" | "openrouter" | "key";
+
+/** Which AI shall I use (CFG-025): connect a service the way Connections does (found here, signing in
+ * with OpenRouter, or a key), then pick one of its models. */
 function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
   const t = useT();
-  const [runtime, setRuntime] = useState<{ url: string | null; label: string | null }>();
-  const [way, setWay] = useState<"runtime" | "key">("runtime");
+  const [runtime, setRuntime] = useState<Runtime>();
+  const [way, setWay] = useState<Way>("runtime");
   const [preset, setPreset] = useState<"anthropic" | "openai">("anthropic");
-  const [model, setModel] = useState("");
   const [key, setKey] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [service, setService] = useState<ServiceModels>();
+  const [model, setModel] = useState("");
   useEffect(() => {
     void api.call("firstrun.runtime").then((found) => {
       setRuntime(found);
-      if (!found.url) setWay("key");
+      if (!found.url) setWay("openrouter");
     });
   }, []);
-  const connect = async () => {
-    setFailed(false);
-    try {
-      await api.call("firstrun.model", {
-        body: { way, preset: way === "key" ? preset : null, model, api_key: key },
+  const connected = useCallback(async (id: string) => {
+    setWaiting(false);
+    const found = await office.call("office.service", {
+      params: { service: id },
+    });
+    setService(found);
+    setModel(found.work[0]?.id ?? "");
+  }, []);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => {
+      void office.call("office.connections").then((c) => {
+        const made = c.services.find((s) => s.how === "sign_in");
+        if (made) void connected(made.id);
       });
-      await reload();
-    } catch {
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [waiting, connected]);
+  const attempt = async (work: () => Promise<void>) => {
+    setFailed(false);
+    setBusy(true);
+    try {
+      await work();
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
       setFailed(true);
+    } finally {
+      setBusy(false);
     }
   };
+  const connect = () =>
+    attempt(async () => {
+      if (way === "openrouter") {
+        const page = window.open("", "_blank");
+        const { url } = await office.call("office.sign_in");
+        if (page) page.location.href = url;
+        else window.open(url, "_blank", "noopener");
+        setWaiting(true);
+        return;
+      }
+      const body: NewService =
+        way === "runtime" && runtime?.service
+          ? { service: runtime.service }
+          : { service: preset, api_key: key };
+      const added = await office.call("office.add_service", { body });
+      await connected(added.id);
+    });
+  const paste = () =>
+    attempt(async () => {
+      const added = await office.call("office.sign_in_code", {
+        body: { code },
+      });
+      await connected(added.id);
+    });
+  const use = () =>
+    attempt(async () => {
+      if (!service) return;
+      await api.call("firstrun.model", {
+        body: { service: service.service, model },
+      });
+      await reload();
+    });
   const skip = async () => {
     await api.call("firstrun.skip", { params: { question: "ai" } });
     onDone();
@@ -266,6 +345,47 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
           </p>
           <Nav onBack={onBack} onNext={onDone} />
         </>
+      ) : service ? (
+        <>
+          <p>{t("firstrun.ai.pick", { name: service.name })}</p>
+          <div
+            role="radiogroup"
+            className={styles.options}
+            aria-label={t("firstrun.ai.pick", { name: service.name })}
+          >
+            {service.work.map((m) => (
+              <Option
+                key={m.id}
+                name={m.id}
+                title={m.name}
+                line={t(service.here ? "firstrun.ai.model_here" : "firstrun.ai.model_online")}
+                chosen={model === m.id}
+                onPick={() => setModel(m.id)}
+              />
+            ))}
+          </div>
+          {service.work.length === 0 && <p className={styles.small}>{t("firstrun.ai.no_models")}</p>}
+          {failed && <p role="alert">{t("firstrun.ai.failed")}</p>}
+          <div className={styles.row}>
+            <Button kind="act" disabled={busy || !model} onClick={() => void use()}>
+              {t("firstrun.ai.use")}
+            </Button>
+          </div>
+          <Nav onBack={() => setService(undefined)} onSkip={() => void skip()} />
+        </>
+      ) : waiting ? (
+        <>
+          <p role="status">{t("firstrun.ai.waiting")}</p>
+          <p className={styles.small}>{t("firstrun.ai.waiting_line")}</p>
+          <Field name="code" label={t("firstrun.ai.code")} value={code} onChange={setCode} />
+          {failed && <p role="alert">{t("firstrun.ai.failed")}</p>}
+          <div className={styles.row}>
+            <Button kind="plain" disabled={busy || !code.trim()} onClick={() => void paste()}>
+              {t("firstrun.ai.use_code")}
+            </Button>
+          </div>
+          <Nav onBack={() => setWaiting(false)} onSkip={() => void skip()} />
+        </>
       ) : (
         <>
           <div role="radiogroup" className={styles.options} aria-label={t("firstrun.ai.title")}>
@@ -280,6 +400,13 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
             ) : (
               runtime && <p className={styles.small}>{t("firstrun.ai.none_here")}</p>
             )}
+            <Option
+              name="openrouter"
+              title={t("firstrun.ai.openrouter")}
+              line={t("firstrun.ai.openrouter_line")}
+              chosen={way === "openrouter"}
+              onPick={() => setWay("openrouter")}
+            />
             <Option
               name="key"
               title={t("firstrun.ai.key")}
@@ -299,25 +426,28 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
                 value={preset}
                 onChange={setPreset}
               />
+              <a className={styles.small} href={KEY_PAGES[preset]} target="_blank" rel="noreferrer noopener">
+                {t(`firstrun.ai.key_page.${preset}`)}
+              </a>
+              <p className={styles.small}>{t("firstrun.ai.key_limit")}</p>
               <Field
                 name="api-key"
                 label={t("firstrun.ai.api_key")}
                 value={key}
                 onChange={setKey}
                 type="password"
+                error={failed ? t("firstrun.ai.failed") : undefined}
               />
             </>
           )}
-          <Field
-            name="model"
-            label={t("firstrun.ai.model")}
-            value={model}
-            onChange={setModel}
-            error={failed ? t("firstrun.ai.failed") : undefined}
-          />
+          {failed && way !== "key" && <p role="alert">{t("firstrun.ai.failed")}</p>}
           <div className={styles.row}>
-            <Button kind="act" onClick={() => void connect()}>
-              {t("firstrun.ai.connect")}
+            <Button
+              kind="act"
+              disabled={busy || (way === "key" && !key.trim())}
+              onClick={() => void connect()}
+            >
+              {t(way === "openrouter" ? "firstrun.ai.sign_in" : "firstrun.ai.connect")}
             </Button>
           </div>
           <Nav onBack={onBack} onSkip={() => void skip()} />

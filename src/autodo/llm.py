@@ -1,170 +1,88 @@
-"""The LLM gateway on an instance: connections, policies, egress log, scores and evals.
+"""AI on an instance: its services and their models, the chosen models, costs and the egress log.
 
-The composition root for ``core/llm`` (design D1): it binds the gateway to the instance's store,
-clock and provider factory, validates what users submit, and records it in the audit log.
+The composition root for ``core/llm`` (ADR 0020): it binds the gateway to the instance's store,
+clock, provider factory and name finder, validates what users submit, and records it in the audit
+log.
 """
 
 from __future__ import annotations
 
+import base64
 import dataclasses
-from collections.abc import Callable, Generator
+import hashlib
+import secrets as random
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
+from urllib.parse import urlencode
 
-from autodo.adapters.locks import job_lock
 from autodo.core import redaction as secrets
-from autodo.core.jobs import JobFailed, JobOutcome, JobRunner
-from autodo.core.llm.builtin import default_registry
-from autodo.core.llm.connections import ConnectionRejected, check_connection
-from autodo.core.llm.costs import (
-    CURRENCY_SETTING,
-    DEFAULT_CURRENCY,
-    check_currency,
-    money_text,
+from autodo.core.llm.connections import ConnectionRejected, check_price, check_service
+from autodo.core.llm.costs import CURRENCY_SETTING, DEFAULT_CURRENCY, money_text
+from autodo.core.llm.gateway import (
+    EMBEDDING_SETTING,
+    HIDE_NAMES_SETTING,
+    MODEL_SETTING,
+    AiSettings,
+    Gateway,
+    model_key,
+    month_start,
+    split_key,
 )
-from autodo.core.llm.evals import (
-    EvalCase,
-    EvalSets,
-    packaged_eval_set,
-    run_case,
-    run_evals,
-    score,
-)
-from autodo.core.llm.router import PROBE_WORKLOAD, Gateway, month_start, stored_to_settings
-from autodo.core.llm.scoreboard import ScoreRow, score_rows
-from autodo.core.llm.workloads import (
-    ALL_TASKS,
-    ALLOWED_CLASSES,
-    PER_MILLE,
-    Mode,
-    Policy,
-    PolicyRejected,
-    Profile,
-    Settings,
-    Workload,
-    check_defaults,
-    check_mode,
-    defaults_of,
-    ratio_text,
-    resolve,
-)
-from autodo.ports.assistant import ASSISTANT, AssistantSession, Graduation, PersonalCase
+from autodo.core.llm.prices import priced
+from autodo.core.llm.workloads import Registry
 from autodo.ports.llm import (
     Attempt,
-    Connection,
-    EvalResult,
     LlmSession,
+    ModelInfo,
+    PriceSource,
     ProviderFactory,
-    StoredPolicy,
+    ProviderFailure,
+    ProviderKind,
+    Service,
+    Target,
     WaitSummary,
 )
+from autodo.ports.names import NameFinder
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
 
-EVAL_JOB = "llm.evals"
-GRADUATION_WINDOW, GRADUATION_RATE_PM = 50, 900
-PERSONAL_CASES = 200
 WAIT_WINDOW = timedelta(days=7)
-SCORE_WINDOW = timedelta(days=30)
+LIST_MAX_AGE = timedelta(days=1)
+"""A model list older than this is fetched again when the picker opens (CON-021)."""
+LIST_TIMEOUT = 20.0
 NOT_HERE = "not reachable here"
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_SIGN_IN = "https://openrouter.ai/auth"
+SIGN_IN_MAX_AGE = timedelta(minutes=30)
+START_AGAIN = "this sign-in was not started here or has expired; start it again"
 
 
 class ActionRefused(Exception):
     """A user action that may not be done. The message is user-facing."""
 
 
+class KeyRefused(ActionRefused):
+    """The service refused the key; the form says so next to the key field (CON-021.d)."""
+
+
 @dataclass(frozen=True, slots=True)
-class WorkloadRow:
-    workload: Workload
-    policy: Policy
-    is_default: bool
-    """Nothing is set for this workload itself (LLM-016)."""
-    waiting: WaitSummary | None
-    cost_month: str
-    budget: str
-    threshold: str
-    judge_rate: str
-    graduation: Graduation | None = None
-    """The escalation pause of a ``local_first`` workload (LLM-012); ``None`` otherwise."""
-    own: Settings | None = None
-    """What a user set for this workload itself; the rest is *Same as all tasks* (LLM-016)."""
-    inherited: Policy | None = None
-    """The policy this workload has where it sets nothing itself (LLM-016)."""
+class SignIn:
+    """A sign-in with OpenRouter that autodo started and has not finished (CON-017)."""
 
-    @property
-    def entities(self) -> bool:
-        """Names are hidden first for this workload (RED-004)."""
-        return (self.policy.profile or self.workload.profile) is Profile.IDENTIFIERS_AND_ENTITIES
+    state: str
+    verifier: str
+    started_by: str
+    at: datetime
 
 
-def profile_word(profile: Profile | None) -> str:
-    if profile is None:
-        return ""
-    return "on" if profile is Profile.IDENTIFIERS_AND_ENTITIES else "off"
-
-
-def policy_fields(policy: Policy, workload: Workload | None = None) -> dict[str, str]:
-    """A policy in effect, as a form shows it."""
-    profile = policy.profile or (None if workload is None else workload.profile)
-    return {
-        "mode": policy.mode.value,
-        "cloud_start": "" if policy.cloud_start is None else policy.cloud_start.value,
-        "threshold": ratio_text(policy.threshold_pm),
-        "without_local_redaction": policy.without_local_redaction.value,
-        "budget": "" if policy.budget_micro is None else money_text(policy.budget_micro),
-        "judge_rate": ratio_text(policy.judge_rate_pm),
-        "profile": profile_word(profile),
-    }
-
-
-def settings_fields(settings: Settings | None) -> dict[str, str]:
-    """What a user set, as a form shows it; empty is *Same as all tasks* or not set (LLM-016)."""
-    s = settings or Settings()
-    return {
-        "mode": "" if s.mode is None else s.mode.value,
-        "cloud_start": "" if s.cloud_start is None else s.cloud_start.value,
-        "threshold": "" if s.threshold_pm is None else ratio_text(s.threshold_pm),
-        "without_local_redaction": ""
-        if s.without_local_redaction is None
-        else s.without_local_redaction.value,
-        "budget": "" if s.budget_micro is None else money_text(s.budget_micro),
-        "judge_rate": "" if s.judge_rate_pm is None else ratio_text(s.judge_rate_pm),
-        "profile": profile_word(s.profile),
-        "thinking": "" if s.thinking is None else s.thinking.value,
-    }
-
-
-def describe_policy(policy: Policy) -> str:
-    f = policy_fields(policy)
-    parts = [f["mode"]]
-    if f["cloud_start"]:
-        parts.append(f"from {f['cloud_start']}")
-    parts.append(f"threshold {f['threshold']}")
-    parts.append(f"without local redaction: {f['without_local_redaction']}")
-    parts.append(f"budget {f['budget'] or 'none'}")
-    parts.append(f"judge rate {f['judge_rate']}")
-    if f["profile"]:
-        parts.append(f"hide names first: {f['profile']}")
-    return ", ".join(parts)
-
-
-def describe_settings(settings: Settings | None, unset: str) -> str:
-    """What a user set, for the audit log; fields not set read as ``unset``."""
-    f = settings_fields(settings)
-    labels = {
-        "mode": "mode",
-        "cloud_start": "cloud start",
-        "threshold": "threshold",
-        "without_local_redaction": "without local redaction",
-        "budget": "budget",
-        "judge_rate": "judge rate",
-        "profile": "hide names first",
-        "thinking": "thinking",
-    }
-    return ", ".join(f"{label} {f[key] or unset}" for key, label in labels.items())
+def challenge(verifier: str) -> str:
+    """The PKCE S256 challenge of a verifier (RFC 7636)."""
+    digest = hashlib.sha256(verifier.encode()).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
 
 
 class _InstanceStore:
@@ -180,15 +98,10 @@ class _InstanceStore:
 
 
 class LlmService:
-    def __init__(
-        self,
-        instance: Instance,
-        factory: ProviderFactory,
-        eval_sets: EvalSets = packaged_eval_set,
-        rng: Callable[[], float] | None = None,
-    ) -> None:
+    def __init__(self, instance: Instance, factory: ProviderFactory, names: NameFinder) -> None:
         self.instance = instance
-        self.registry = default_registry()
+        self.factory = factory
+        self.registry = Registry()
         from autodo.scopes import WORKLOADS
         from autodo.search import INDEX_EMBED
 
@@ -200,24 +113,21 @@ class LlmService:
 
             for workload in (*MAIL_WORKLOADS, *ARCHIVE_WORKLOADS):
                 self.registry.register(workload)
-        self.eval_sets = eval_sets
-        kwargs = {} if rng is None else {"rng": rng}
         self.gateway = Gateway(
             self.registry,
             _InstanceStore(instance),
             factory,
+            names,
             lambda: instance.instance_id,
             instance.clock,
-            scope_profile=lambda workload, scope: instance.scopes.scope_profile(workload, scope),
             known_values=lambda: instance.subjects.known_values(),
-            graduation=self.escalation_paused,
             language=instance.language,
-            **kwargs,  # pyright: ignore[reportArgumentType]
         )
+        self.openrouter_url = instance.options.openrouter_url or OPENROUTER_URL
+        self._sign_ins: dict[str, SignIn] = {}
 
-    @property
-    def clock(self) -> Callable[[], datetime]:
-        return self.instance.clock
+    def clock(self) -> datetime:
+        return self.instance.clock()
 
     def _session(self):
         return self.instance.store.session()
@@ -225,533 +135,413 @@ class LlmService:
     def register_keys(self) -> None:
         """Keep every stored API key out of logs and job messages (CON-003)."""
         with self._session() as session:
-            for connection in session.list_connections(include_removed=True):
-                if connection.api_key:
-                    secrets.register(connection.api_key)
+            for service in session.list_services(include_removed=True):
+                if service.api_key:
+                    secrets.register(service.api_key)
 
-    # ── connections (CON) ───────────────────────────────────────────────────
-    def connections(self) -> list[Connection]:
+    # ── services (CON-001, CON-004, CON-021, CON-020) ───────────────────────
+    def services(self) -> list[Service]:
         with self._session() as session:
-            return session.list_connections(include_removed=False)
+            return session.list_services(include_removed=False)
 
-    def all_connections(self) -> list[Connection]:
+    def all_services(self) -> list[Service]:
         with self._session() as session:
-            return session.list_connections(include_removed=True)
+            return session.list_services(include_removed=True)
 
-    def connection(self, connection_id: int) -> Connection:
+    def service(self, service_id: int) -> Service:
         with self._session() as session:
-            found = session.get_connection(connection_id)
+            found = session.get_service(service_id)
         if found is None or found.removed_at is not None:
-            raise ActionRefused("there is no such connection")
+            raise ActionRefused("there is no such AI service")
         return found
 
-    def here(self, connection: Connection) -> bool:
-        return connection.usable_on(self.instance.instance_id)
+    def here(self, service: Service) -> bool:
+        return service.usable_on(self.instance.instance_id)
 
-    def _editable(self, connection_id: int) -> Connection:
-        found = self.connection(connection_id)
+    def _editable(self, service_id: int) -> Service:
+        found = self.service(service_id)
         if not self.here(found):
             raise ActionRefused(f"{found.name} is tied to another instance and is {NOT_HERE}")
         return found
 
     def _name_free(self, name: str, except_id: int | None = None) -> None:
-        for other in self.connections():
+        for other in self.services():
             if other.name == name and other.id != except_id:
-                raise ActionRefused(f"a connection named {name} already exists")
+                raise ActionRefused(f"an AI service named {name} already exists")
 
-    def add_connection(
-        self,
-        by: str,
-        name: str,
-        kind: str,
-        base_url: str,
-        model: str,
-        model_class: str,
-        api_key: str,
-        price_in: str,
-        price_out: str,
-        embedding: bool = False,
-    ) -> Connection:
+    def _list(self, service: Service, kept: tuple[ModelInfo, ...] = ()) -> list[ModelInfo]:
+        """The service's models, priced (CON-021, CON-019); refusals become user messages."""
         try:
-            fields = check_connection(
-                name, kind, base_url, model, model_class, price_in, price_out, embedding
-            )
+            listed = self.factory.list_models(service, LIST_TIMEOUT)
+        except ProviderFailure as exc:
+            message = secrets.redact(str(exc))
+            if "refused the key" in message or exc.status in (401, 403):
+                raise KeyRefused("the service refused this key") from None
+            raise ActionRefused(f"could not list the models of {service.name}: {message}") from None
+        return priced(service.kind, service.local, listed, kept)
+
+    def add_service(
+        self, by: str, name: str, kind: str, base_url: str, api_key: str = ""
+    ) -> Service:
+        """Add a service once its model list answers with at least one model (CON-018.b)."""
+        try:
+            fields = check_service(name, kind, base_url)
         except ConnectionRejected as exc:
             raise ActionRefused(str(exc)) from None
         self._name_free(fields.name)
         key = api_key.strip() or None
         if key:
             secrets.register(key)
-        tied = self.instance.instance_id if fields.model_class.value == "local" else None
+        now = self.clock()
+        draft = Service(
+            0,
+            fields.name,
+            fields.kind,
+            fields.base_url,
+            fields.host,
+            key,
+            fields.local,
+            None,
+            now,
+            f"user:{by}",
+        )
+        models = self._list(draft)
+        if not models:
+            raise KeyRefused(f"{fields.name} lists no models for this key")
+        tied = self.instance.instance_id if fields.local else None
         actor = f"user:{by}"
+        at = self.instance.attribution(actor)
         with self._session() as session:
-            new_id = session.add_connection(fields, key, tied, self.instance.attribution(actor))
+            new_id = session.add_service(fields, key, tied, at)
+            session.set_models(new_id, models, now)
             binding = "tied to this instance" if tied else "portable"
             session.add_event(
-                self.instance.attribution(actor),
-                "llm-connection-added",
-                f"{by} added the model connection {fields.name} ({fields.model_class.value}, "
-                f"{fields.host}, {binding}{', embedding model' if fields.embedding else ''})",
+                at,
+                "llm-service-added",
+                f"{by} added the AI service {fields.name} ({fields.kind}, {fields.host}, "
+                f"{binding}, {len(models)} models)",
                 fields.name,
             )
-        return self.connection(new_id)
+        return self.service(new_id)
 
-    def update_connection(
-        self,
-        by: str,
-        connection_id: int,
-        name: str,
-        kind: str,
-        base_url: str,
-        model: str,
-        model_class: str,
-        api_key: str,
-        price_in: str,
-        price_out: str,
-        embedding: bool | None = None,
-    ) -> None:
-        old = self._editable(connection_id)
-        keep = old.embedding if embedding is None else embedding
+    def update_service(
+        self, by: str, service_id: int, name: str, base_url: str, api_key: str = ""
+    ) -> Service:
+        """Change a service's name, address or key; a new key or address lists again (CON-020)."""
+        old = self._editable(service_id)
         try:
-            fields = check_connection(
-                name, kind, base_url, model, model_class, price_in, price_out, keep
-            )
+            fields = check_service(name, old.kind, base_url)
         except ConnectionRejected as exc:
             raise ActionRefused(str(exc)) from None
-        if (old.tied_instance_id is None) != (fields.model_class.value != "local"):
+        if fields.local != old.local:
             raise ActionRefused(
-                "a connection cannot move between local and cloud; add a new one instead"
+                "a service cannot move onto or off this computer; add a new one instead"
             )
-        self._name_free(fields.name, connection_id)
+        self._name_free(fields.name, service_id)
         key = api_key.strip() or None
         if key:
             secrets.register(key)
+        models: list[ModelInfo] | None = None
+        if key or fields.base_url != old.base_url:
+            draft = dataclasses.replace(
+                old, base_url=fields.base_url, host=fields.host, api_key=key or old.api_key
+            )
+            models = self._list(draft, old.models)
+            if not models:
+                raise KeyRefused(f"{fields.name} lists no models for this key")
         changes = [
             f"{label} {getattr(old, attr)} → {getattr(fields, attr)}"
-            for label, attr in (
-                ("name", "name"),
-                ("kind", "kind"),
-                ("URL", "base_url"),
-                ("model", "model"),
-                ("class", "model_class"),
-                ("input price", "price_in_micro"),
-                ("output price", "price_out_micro"),
-                ("embedding model", "embedding"),
-            )
+            for label, attr in (("name", "name"), ("URL", "base_url"))
             if getattr(old, attr) != getattr(fields, attr)
         ]
         if key:
             changes.append("a new API key")
-        actor = f"user:{by}"
+        at = self.instance.attribution(f"user:{by}")
         with self._session() as session:
-            session.update_connection(connection_id, fields, key, self.instance.attribution(actor))
+            session.update_service(service_id, fields, key, at)
+            if models is not None:
+                session.set_models(service_id, models, at.at)
+                session.record_test(service_id, at.at, True, f"lists {len(models)} models")
             session.add_event(
-                self.instance.attribution(actor),
-                "llm-connection-changed",
-                f"{by} changed the model connection {old.name}: "
-                + ("; ".join(changes) or "no changes"),
+                at,
+                "llm-service-changed",
+                f"{by} changed the AI service {old.name}: " + ("; ".join(changes) or "no changes"),
                 fields.name,
             )
+        return self.service(service_id)
 
-    def remove_connection(self, by: str, connection_id: int) -> None:
-        old = self.connection(connection_id)
-        actor = f"user:{by}"
+    def refresh_models(self, by: str, service_id: int, *, if_older: bool = False) -> Service:
+        """Fetch the model list again, keeping typed prices (CON-021, CON-019.c)."""
+        old = self._editable(service_id)
+        now = self.clock()
+        if if_older and old.models_at is not None and now - old.models_at < LIST_MAX_AGE:
+            return old
+        try:
+            models = self._list(old, old.models)
+        except ActionRefused as exc:
+            with self._session() as session:
+                session.record_test(service_id, now, False, str(exc))
+            raise
         with self._session() as session:
-            session.remove_connection(connection_id, self.clock())
+            session.set_models(service_id, models, now)
+            session.record_test(service_id, now, True, f"lists {len(models)} models")
+        del by
+        return self.service(service_id)
+
+    def check_service(self, by: str, service_id: int) -> tuple[bool, str]:
+        """List the models again and try the chosen model when it is this service's (CON-005)."""
+        try:
+            service = self.refresh_models(by, service_id)
+        except ActionRefused as exc:
+            return False, str(exc)
+        if self.needs_model(service):
+            message = "the chosen model is no longer in its list; choose another model"
+            with self._session() as session:
+                session.record_test(service_id, self.clock(), False, message)
+            return False, message
+        settings = self.settings()
+        said = service.last_test_message
+        for key in (settings.model, settings.embedding_model):
+            parts = split_key(key)
+            if parts is not None and parts[0] == service_id:
+                ok, said = self.gateway.probe(service, parts[1], f"user:{by}")
+                said = secrets.redact(said)
+                with self._session() as session:
+                    session.record_test(service_id, self.clock(), ok, said)
+                if not ok:
+                    return False, said
+        return True, said
+
+    def needs_model(self, service: Service) -> bool:
+        """A chosen model of this service is missing from its list (CON-021.c)."""
+        settings = self.settings()
+        for key in (settings.model, settings.embedding_model):
+            parts = split_key(key)
+            if parts is not None and parts[0] == service.id and service.model(parts[1]) is None:
+                return True
+        return False
+
+    def set_price(
+        self, by: str, service_id: int, model_id: str, price_in: str, price_out: str
+    ) -> None:
+        """Type a model's prices; both empty go back to the next source (CON-019.c)."""
+        service = self._editable(service_id)
+        model = service.model(model_id)
+        if model is None:
+            raise ActionRefused(f"{service.name} has no model {model_id}")
+        try:
+            price_in_micro = check_price(price_in, "input")
+            price_out_micro = check_price(price_out, "output")
+        except ConnectionRejected as exc:
+            raise ActionRefused(str(exc)) from None
+        if (price_in_micro is None) != (price_out_micro is None):
+            raise ActionRefused("give both prices, or neither")
+        if price_in_micro is None or price_out_micro is None:
+            reset = dataclasses.replace(model, price_source=PriceSource.UNKNOWN)
+            kept = tuple(m for m in service.models if m.id != model_id)
+            new_model = priced(service.kind, service.local, [reset], kept)[0]
+            shown = "the price from " + new_model.price_source.value
+        else:
+            new_model = dataclasses.replace(
+                model,
+                price_in_micro=price_in_micro,
+                price_out_micro=price_out_micro,
+                price_source=PriceSource.TYPED,
+                price_checked="",
+            )
+            shown = f"{money_text(price_in_micro)} and {money_text(price_out_micro)}"
+        models = [new_model if m.id == model_id else m for m in service.models]
+        at = self.instance.attribution(f"user:{by}")
+        with self._session() as session:
+            session.set_models(service_id, models, service.models_at or at.at)
             session.add_event(
-                self.instance.attribution(actor),
-                "llm-connection-removed",
-                f"{by} removed the model connection {old.name}",
-                old.name,
+                at,
+                "llm-service-changed",
+                f"{by} set the price of {model.name} of {service.name} to {shown} "
+                "per million tokens",
+                service.name,
             )
 
-    def set_connection_enabled(self, by: str, connection_id: int, enabled: bool) -> None:
-        """Switch a model on or off; it keeps its settings and history (CON-007)."""
-        old = self._editable(connection_id)
-        if old.enabled == enabled:
+    def mark_embedding(self, by: str, service_id: int, model_id: str) -> None:
+        """Mark a model as an embedding model, for searching by meaning only (CON-015)."""
+        service = self._editable(service_id)
+        if service.kind != ProviderKind.OPENAI_COMPATIBLE.value:
+            raise ActionRefused(f"a model of {service.name} cannot be an embedding model")
+        model = service.model(model_id)
+        if model is None:
+            raise ActionRefused(f"{service.name} has no model {model_id}")
+        if model.embedding:
             return
-        actor = f"user:{by}"
+        chosen = split_key(self.settings().model)
+        if chosen == (service_id, model_id):
+            raise ActionRefused(f"{model.name} is the model for all work; choose another first")
+        marked = dataclasses.replace(model, embedding=True, marked=True)
+        models = [marked if m.id == model_id else m for m in service.models]
+        at = self.instance.attribution(f"user:{by}")
         with self._session() as session:
-            session.set_connection_enabled(connection_id, enabled, self.instance.attribution(actor))
+            session.set_models(service_id, models, service.models_at or at.at)
             session.add_event(
-                self.instance.attribution(actor),
-                "llm-connection-switched",
-                f"{by} switched the model connection {old.name} {'on' if enabled else 'off'}",
-                old.name,
+                at,
+                "llm-service-changed",
+                f"{by} marked {model.name} of {service.name} as an embedding model",
+                service.name,
             )
 
-    def test_connection(self, by: str, connection_id: int) -> tuple[bool, str]:
-        connection = self._editable(connection_id)
-        ok, message = self.gateway.probe(connection, f"user:{by}")
-        message = secrets.redact(message)
+    def remove_service(self, by: str, service_id: int) -> None:
+        """Remove a service; a chosen model of it is no longer chosen (CON-020.b)."""
+        old = self.service(service_id)
+        at = self.instance.attribution(f"user:{by}")
+        settings = self.settings()
         with self._session() as session:
-            session.record_test(connection_id, self.clock(), ok, message)
-        return ok, message
+            session.remove_service(service_id, at.at)
+            for setting, key in (
+                (MODEL_SETTING, settings.model),
+                (EMBEDDING_SETTING, settings.embedding_model),
+            ):
+                parts = split_key(key)
+                if parts is not None and parts[0] == service_id:
+                    session.delete_setting(setting)
+            session.add_event(
+                at, "llm-service-removed", f"{by} removed the AI service {old.name}", old.name
+            )
 
-    # ── workloads and policies (LLM-001, LLM-002, LLM-006 to LLM-008) ───────
+    # ── signing in with OpenRouter (CON-017) ────────────────────────────────
+    def start_sign_in(self, by: str, callback_url: str) -> str:
+        """The sign-in page to open: PKCE S256 and a callback to autodo's own address."""
+        now = self.clock()
+        self._sign_ins = {s: v for s, v in self._sign_ins.items() if now - v.at < SIGN_IN_MAX_AGE}
+        state = random.token_urlsafe(24)
+        verifier = random.token_urlsafe(48)
+        self._sign_ins[state] = SignIn(state, verifier, by, now)
+        query = urlencode(
+            {
+                "callback_url": f"{callback_url}?state={state}",
+                "code_challenge": challenge(verifier),
+                "code_challenge_method": "S256",
+            }
+        )
+        root = self.openrouter_url.removesuffix("/api/v1")
+        page = OPENROUTER_SIGN_IN if root == "https://openrouter.ai" else f"{root}/auth"
+        return f"{page}?{query}"
+
+    def finish_sign_in(self, by: str, code: str, state: str | None = None) -> Service:
+        """Exchange the code for a key, once, with its own sign-in's verifier (CON-017)."""
+        now = self.clock()
+        if state is None:
+            mine = [s for s in self._sign_ins.values() if s.started_by == by]
+            found = max(mine, key=lambda s: s.at) if mine else None
+        else:
+            found = self._sign_ins.get(state)
+        if found is None or now - found.at >= SIGN_IN_MAX_AGE:
+            raise ActionRefused(START_AGAIN)
+        del self._sign_ins[found.state]
+        code = code.strip()
+        if not code:
+            raise ActionRefused("paste the code OpenRouter shows")
+        try:
+            key = self.factory.exchange_code(
+                self.openrouter_url, code, found.verifier, LIST_TIMEOUT
+            )
+        except ProviderFailure as exc:
+            raise ActionRefused(
+                f"OpenRouter did not give a key: {secrets.redact(str(exc))}"
+            ) from None
+        secrets.register(key)
+        name = "OpenRouter"
+        taken = {s.name for s in self.services()}
+        number = 2
+        while name in taken:
+            name, number = f"OpenRouter {number}", number + 1
+        return self.add_service(by, name, ProviderKind.OPENROUTER.value, self.openrouter_url, key)
+
+    # ── the chosen models (LLM-020, LLM-021, RED-011) ───────────────────────
+    def settings(self) -> AiSettings:
+        return self.gateway.settings()
+
+    def chosen(self) -> Target | None:
+        return self.gateway.target(self.settings().model)
+
+    def chosen_embedding(self) -> Target | None:
+        return self.gateway.target(self.settings().embedding_model, embedding=True)
+
+    def _set(self, by: str, key: str, value: object) -> None:
+        from autodo.settings import Kept
+
+        try:
+            self.instance.setting_store.set(by, key, value)
+        except Kept:
+            raise ActionRefused("that model cannot be chosen for this") from None
+
+    def choose_model(self, by: str, service_id: int, model_id: str) -> None:
+        """Choose the model for all work; audited by the settings store (LLM-020.c)."""
+        self._set(by, MODEL_SETTING, model_key(service_id, model_id))
+
+    def choose_embedding(self, by: str, service_id: int | None, model_id: str = "") -> None:
+        """Choose the model for searching by meaning, or none to turn it off (LLM-021)."""
+        value = None if service_id is None else model_key(service_id, model_id)
+        self._set(by, EMBEDDING_SETTING, value)
+
+    def hide_names(self) -> bool:
+        return self.settings().hide_names
+
+    def set_hide_names(self, by: str, on: bool) -> None:
+        """Turn *Hide names first* on or off; audited by the settings store (RED-011)."""
+        self._set(by, HIDE_NAMES_SETTING, on)
+
+    # ── costs, waits and the egress log (LLM-006, LLM-008, LLM-009) ─────────
     def currency(self) -> str:
         with self._session() as session:
             return session.get_setting(CURRENCY_SETTING) or DEFAULT_CURRENCY
 
-    def set_currency(self, by: str, text: str) -> None:
-        try:
-            code = check_currency(text)
-        except ValueError as exc:
-            raise ActionRefused(str(exc)) from None
-        old = self.currency()
-        if code == old:
-            return
-        actor = f"user:{by}"
+    def spent_micro(self) -> int:
+        """This calendar month's cost (UTC) of every call (LLM-008)."""
         with self._session() as session:
-            session.set_setting(CURRENCY_SETTING, code, self.instance.attribution(actor))
-            session.add_event(
-                self.instance.attribution(actor),
-                "setting",
-                f"{by} set the LLM currency from {old} to {code}",
-            )
+            return session.cost_since(month_start(self.clock()))
 
-    def workload_rows(self) -> list[WorkloadRow]:
-        now = self.clock()
+    def limit_micro(self) -> int | None:
+        return self.settings().limit_micro
+
+    def waits(self) -> dict[str, WaitSummary]:
         with self._session() as session:
-            saved = stored_to_settings(session.get_policy(ALL_TASKS))
-            waits = session.waits_since(now - WAIT_WINDOW)
-            rows: list[WorkloadRow] = []
-            for workload in self.registry.all():
-                stored = None if workload.locked else session.get_policy(workload.name)
-                own = stored_to_settings(stored)
-                if own is None or own.mode is None:
-                    own = None
-                policy = self.gateway.policy(workload)
-                spent = session.cost_since(workload.name, month_start(now))
-                f = policy_fields(policy, workload)
-                rows.append(
-                    WorkloadRow(
-                        workload,
-                        policy,
-                        stored is None,
-                        waits.get(workload.name),
-                        money_text(spent),
-                        f["budget"],
-                        f["threshold"],
-                        f["judge_rate"],
-                        self._graduation(session, workload.name)
-                        if policy.mode is Mode.LOCAL_FIRST
-                        else None,
-                        own,
-                        resolve(workload, None, saved),
-                    )
-                )
-        return rows
-
-    def all_tasks(self) -> Settings:
-        """The defaults in effect: saved, else recommended (LLM-016)."""
-        with self._session() as session:
-            return defaults_of(stored_to_settings(session.get_policy(ALL_TASKS)))
-
-    def shared_spent(self) -> str:
-        """This month's cost of all workloads together, against the budget (LLM-008)."""
-        return money_text(self.shared_spent_micro())
-
-    def shared_spent_micro(self) -> int:
-        since = month_start(self.clock())
-        names = self.gateway.sharing_budget()
-        with self._session() as session:
-            return sum(session.cost_since(name, since) for name in names)
+            return session.waits_since(self.clock() - WAIT_WINDOW)
 
     def uses_this_month(self) -> dict[int, int]:
-        """Requests per connection this calendar month (UTC), for the Back office (CFG-011)."""
+        """Requests per service this calendar month (UTC), for Connections (CFG-011)."""
         with self._session() as session:
             found = session.list_attempts(since=month_start(self.clock()))
         uses: dict[int, int] = {}
         for attempt in found:
-            uses[attempt.connection_id] = uses.get(attempt.connection_id, 0) + 1
+            uses[attempt.service_id] = uses.get(attempt.service_id, 0) + 1
         return uses
 
-    def hide_names(self) -> bool:
-        """*Hide names first* in the defaults (RED-004)."""
-        return self.all_tasks().profile is not Profile.IDENTIFIERS
-
-    def set_hide_names(self, by: str, on: bool) -> None:
-        """Turn *Hide names first* on or off, keeping the other defaults; audited (RED-004)."""
-        fields = settings_fields(self.all_tasks())
-        fields["profile"] = "on" if on else "off"
-        self.set_policy(by, ALL_TASKS, **fields)
-
-    # ── the escalation pause (LLM-012, design D9) ───────────────────────────
-    @staticmethod
-    def _graduation(session: AssistantSession, workload: str) -> Graduation:
-        return session.get_graduation(workload) or Graduation(
-            workload, True, GRADUATION_WINDOW, GRADUATION_RATE_PM, False, 0
-        )
-
-    def local_outcomes(self, session: AssistantSession, workload: str, window: int) -> list[bool]:
-        """The newest ``window`` user outcomes on accepted local answers, newest first."""
-        feedback = session.feedback()
-        accepted = session.accepted_attempts(sorted({f.call_id for f in feedback}))
-        found = [
-            (f.at, f.outcome == "agree")
-            for f in feedback
-            if (a := accepted.get(f.call_id)) is not None and a[3] == workload and a[2] == "local"
-        ]
-        found.sort(key=lambda pair: pair[0], reverse=True)
-        return [agree for _at, agree in found[:window]]
-
-    def escalation_paused(self, workload: str) -> bool:
-        """Whether local answers of ``workload`` skip the threshold now; audits each change."""
-        try:
-            store = self.instance.store
-        except Exception:
-            return False
-        with store.session() as session:
-            current = self._graduation(session, workload)
-            outcomes = self.local_outcomes(session, workload, current.window)
-            full = len(outcomes) >= current.window and current.window > 0
-            share = round(PER_MILLE * sum(outcomes) / len(outcomes)) if outcomes else 0
-            paused = current.enabled and full and share >= current.rate_pm
-            if (paused, share) != (current.paused, current.share_pm):
-                session.set_graduation(
-                    dataclasses.replace(current, paused=paused, share_pm=share), self.clock()
-                )
-            if paused != current.paused:
-                at = self.instance.attribution(ASSISTANT)
-                text = (
-                    f"escalation of {workload} paused: local answers agree with users "
-                    f"{share // 10}% of the time"
-                    if paused
-                    else f"escalation of {workload} resumed: agreement fell to {share // 10}%"
-                )
-                session.add_event(at, "graduation", text, workload)
-        return paused
-
-    def set_graduation(
-        self, by: str, workload: str, enabled: bool, window_text: str, rate_text: str
-    ) -> None:
-        declared = self.registry.get(workload)
-        if declared is None:
-            raise ActionRefused(f"there is no workload {workload}")
-        try:
-            window = int(window_text.strip())
-        except ValueError:
-            raise ActionRefused("the window is a whole number of outcomes") from None
-        if not 1 <= window <= 1000:
-            raise ActionRefused("the window is between 1 and 1000 outcomes")
-        try:
-            rate_pm = round(float(rate_text.strip()) * PER_MILLE)
-        except ValueError:
-            raise ActionRefused("the rate is a number between 0 and 1") from None
-        if not 0 <= rate_pm <= PER_MILLE:
-            raise ActionRefused("the rate is a number between 0 and 1")
-        at = self.instance.attribution(f"user:{by}")
-        with self._session() as session:
-            old = self._graduation(session, workload)
-            new = dataclasses.replace(old, enabled=enabled, window=window, rate_pm=rate_pm)
-            if new == old:
-                return
-            session.set_graduation(new, at.at)
-            state = "on" if enabled else "off"
-            session.add_event(
-                at,
-                "graduation",
-                f"{by} set the escalation pause of {workload} {state}, window {window}, "
-                f"rate {ratio_text(rate_pm)}",
-                workload,
-            )
-
-    def set_policy(
-        self,
-        by: str,
-        name: str,
-        mode: str,
-        cloud_start: str = "",
-        threshold: str = "",
-        without_local_redaction: str = "",
-        budget: str = "",
-        judge_rate: str = "",
-        profile: str = "",
-        thinking: str = "",
-    ) -> None:
-        """Save the defaults (``name`` ``*``), or a workload's own mode, empty for the defaults
-        (LLM-002, LLM-016). A workload takes nothing else of its own."""
-        everyone = name == ALL_TASKS
-        workload = None if everyone else self.registry.get(name)
-        try:
-            if workload is not None:
-                new = check_mode(workload, mode)
-            elif everyone:
-                new = check_defaults(
-                    mode,
-                    cloud_start,
-                    threshold,
-                    without_local_redaction,
-                    budget,
-                    judge_rate,
-                    profile,
-                    thinking,
-                )
-            else:
-                raise ActionRefused(f"there is no workload {name}")
-        except PolicyRejected as exc:
-            raise ActionRefused(str(exc)) from None
-        actor = f"user:{by}"
-        at = self.instance.attribution(actor)
-        with self._session() as session:
-            stored = stored_to_settings(session.get_policy(name))
-            if everyone:
-                old_text = describe_settings(defaults_of(stored), "none")
-                new_text = describe_settings(new, "none")
-                what = "the defaults"
-                unchanged = stored == new
-            else:
-                old_mode = None if stored is None else stored.mode
-                old_text = "use defaults" if old_mode is None else old_mode.value
-                new_text = "use defaults" if new.mode is None else new.mode.value
-                what = f"where {name} may run"
-                unchanged = old_mode == new.mode
-            if unchanged:
-                return
-            session.set_policy(
-                StoredPolicy(
-                    workload=name,
-                    mode=None if new.mode is None else new.mode.value,
-                    cloud_start=None if new.cloud_start is None else new.cloud_start.value,
-                    threshold_pm=new.threshold_pm,
-                    without_local_redaction=None
-                    if new.without_local_redaction is None
-                    else new.without_local_redaction.value,
-                    budget_micro=new.budget_micro,
-                    judge_rate_pm=new.judge_rate_pm,
-                    updated_at=at.at,
-                    updated_by=actor,
-                    profile=None if new.profile is None else new.profile.value,
-                    thinking=None if new.thinking is None else new.thinking.value,
-                ),
-                self.instance.instance_id,
-            )
-            session.add_event(
-                at, "llm-policy", f"{by} changed {what} from {old_text} to {new_text}", name
-            )
-
-    # ── egress log (LLM-009) ────────────────────────────────────────────────
     def egress(
-        self, workload: str | None, connection_id: int | None, offset: int, limit: int
+        self, workload: str | None, service_id: int | None, offset: int, limit: int
     ) -> tuple[list[Attempt], int]:
         with self._session() as session:
             rows = session.list_attempts(
                 egress_only=True,
                 workload=workload or None,
-                connection_id=connection_id,
+                service_id=service_id,
                 offset=offset,
                 limit=limit,
             )
-            total = session.count_egress(workload or None, connection_id)
+            total = session.count_egress(workload or None, service_id)
         return rows, total
 
-    # ── scoreboard and evals (MSC) ──────────────────────────────────────────
-    def score_rows(self) -> list[ScoreRow]:
-        now = self.clock()
-        since = now - SCORE_WINDOW
-        with self._session() as session:
-            attempts = [
-                a for a in session.list_attempts(since=since) if a.workload != PROBE_WORKLOAD
-            ]
-            evals = session.latest_eval_results()
-            judgements = session.list_judgements(since)
-            connections = session.list_connections(include_removed=True)
-            feedback = session.feedback(since)
-            accepted = session.accepted_attempts(sorted({f.call_id for f in feedback}))
-            personal = session.personal_results()
-        votes: dict[tuple[str, int], tuple[int, int]] = {}
+    # ── user feedback (MSC-006) ─────────────────────────────────────────────
+    def agreement(self) -> dict[tuple[str, str], tuple[int, int]]:
+        """Per model (``<service>/<model>``) and workload: agreements and all outcomes."""
+        with self.instance.store.session() as session:
+            feedback = session.feedback()
+            calls = {
+                a.call_id: a for a in session.attempts_for(sorted({f.call_id for f in feedback}))
+            }
+        votes: dict[tuple[str, str], tuple[int, int]] = {}
         for f in feedback:
-            found = accepted.get(f.call_id)
-            if found is None:
+            call = calls.get(f.call_id)
+            if call is None:
                 continue
-            key = (found[3], found[0])
+            key = (model_key(call.service_id, call.model), call.workload)
             agreed, total = votes.get(key, (0, 0))
             votes[key] = (agreed + (f.outcome == "agree"), total + 1)
-        return score_rows(
-            attempts, evals, judgements, connections, month_start(now), votes, personal
-        )
-
-    def run_evals(self, by: str, connection_id: int) -> JobOutcome:
-        """Run every eval set the connection's class may serve, as a recorded job (MSC-002)."""
-        connection = self._editable(connection_id)
-        actor = f"job:{EVAL_JOB}"
-
-        def work() -> str:
-            results = run_evals(self.gateway, connection, self.eval_sets, actor)
-            personal = self._personal_evals(connection, actor)
-            if not results and not personal:
-                raise JobFailed(f"no eval set applies to {connection.name}")
-            with self._session() as session:
-                for result in results:
-                    session.add_eval_result(result, None)
-                for result in personal:
-                    session.add_personal_result(
-                        connection.id, result.workload, result.cases, result.accuracy_pm, result.at
-                    )
-            parts = [
-                f"{r.workload} {ratio_text(r.accuracy_pm)} over {r.cases} cases" for r in results
-            ]
-            parts += [
-                f"{r.workload} personal {ratio_text(r.accuracy_pm)} over {r.cases} cases"
-                for r in personal
-            ]
-            return f"{connection.name}: " + ", ".join(parts)
-
-        runner = JobRunner(
-            self.instance.store,
-            self.instance.instance_id,
-            lambda name: job_lock(self.instance.paths.locks, name),
-            self.clock,
-        )
-        return runner.run(EVAL_JOB, work, started_by=f"user:{by}")
-
-    def _personal_evals(self, connection: Connection, actor: str) -> list[EvalResult]:
-        """Run the personal cases of each workload whose policy allows the class (MSC-007)."""
-        with self._session() as session:
-            cases = session.personal_cases()
-        by_workload: dict[str, list[EvalCase]] = {}
-        for case in cases:
-            by_workload.setdefault(case.workload, []).append(EvalCase(case.input, case.expect))
-        results: list[EvalResult] = []
-        for name, found in sorted(by_workload.items()):
-            workload = self.registry.get(name)
-            if workload is None:
-                continue
-            if connection.model_class not in ALLOWED_CLASSES[self.gateway.policy(workload).mode]:
-                continue
-            scores = [run_case(self.gateway, workload, c, connection.id, actor) for c in found]
-            results.append(score(connection.id, name, scores, self.clock()))
-        return results
-
-    def personal_cases(self) -> list[PersonalCase]:
-        with self._session() as session:
-            return session.personal_cases()
-
-    def delete_personal_case(self, by: str, case_id: int) -> None:
-        at = self.instance.attribution(f"user:{by}")
-        with self._session() as session:
-            session.delete_personal_case(case_id)
-            session.add_event(at, "eval", f"{by} deleted personal eval case {case_id}")
-
-    def keep_case(
-        self, session: AssistantSession, call_id: str, corrected: dict[str, Any], at: datetime
-    ) -> None:
-        """Store a user's correction as a personal eval case (MSC-007, design D9)."""
-        kept = session.kept_input(call_id)
-        if kept is None:
-            return
-        workload = self.registry.get(kept[0])
-        if workload is None:
-            return
-        expect = {f: corrected[f] for f in workload.correction_fields if f in corrected}
-        if expect:
-            session.add_personal_case(workload.name, kept[1], expect, at, PERSONAL_CASES)
-
-    def eval_runs(self) -> list[str]:
-        with self._session() as session:
-            runs = [r for r in session.list_job_runs() if r.job == EVAL_JOB]
-        return [
-            f"{r.started_at:%Y-%m-%d %H:%M} UTC {r.status.value}: {r.message}"
-            for r in reversed(runs[-5:])
-        ]
+        return votes

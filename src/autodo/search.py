@@ -14,8 +14,8 @@ from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.tools import Call, Kind, Tool
-from autodo.core.llm.router import Embedded, GatewayError, Waiting
-from autodo.core.llm.workloads import EMBED_INPUT_SCHEMA, Mode, Policy, Profile, Workload
+from autodo.core.llm.gateway import Embedded, GatewayError, Waiting
+from autodo.core.llm.workloads import EMBED_INPUT_SCHEMA, Workload
 from autodo.core.search.entries import (
     conversation_entry,
     document_entry,
@@ -67,10 +67,7 @@ INDEX_EMBED = Workload(
     instructions="",
     input_schema=EMBED_INPUT_SCHEMA,
     output_schema={},
-    profile=Profile.IDENTIFIERS,
-    default_policy=Policy(Mode.LOCAL_ONLY, threshold_pm=0, judge_rate_pm=0),
     context_tokens=2000,
-    min_quality_pm=0,
     embedding=True,
 )
 
@@ -274,7 +271,7 @@ class SearchService:
     def _by_meaning(self, text: str, filters: Filters, actor: str) -> tuple[list[int], str]:
         """Items closest in meaning, or why there are none (SRH-008)."""
         gateway = self.instance.llm.gateway
-        if not any(c.embedding for c in gateway.usable()):
+        if not self.embeds():
             return [], NO_EMBEDDING_MODEL
         try:
             got = gateway.embed(EMBED_WORKLOAD, [text], actor, timeout_s=QUERY_TIMEOUT_S)
@@ -327,8 +324,8 @@ class SearchService:
 
     # ── vectors (SRH-009) ───────────────────────────────────────────────────
     def embeds(self) -> bool:
-        """Whether there is an embedding model to keep vectors with (SRH-009)."""
-        return any(c.embedding for c in self.instance.llm.gateway.usable())
+        """Whether there is an embedding model to keep vectors with (SRH-009, LLM-021)."""
+        return self.instance.llm.chosen_embedding() is not None
 
     def embed(self, interrupted: Callable[[], bool] = lambda: False) -> str:
         """The job ``search-embed``: vectors for entries without a current one (SRH-009)."""
@@ -337,7 +334,8 @@ class SearchService:
         if not self.embeds():
             return "no model for searching by meaning"
         done = 0
-        model_key = self._guess_model()
+        chosen = self.instance.llm.chosen_embedding()
+        model_key = "" if chosen is None else chosen.key
         while not interrupted():
             with self._session() as session:
                 pending = session.search_to_embed(model_key, EMBED_BATCH)
@@ -355,22 +353,7 @@ class SearchService:
                 for item_id, vector in zip(pending, got.vectors, strict=True):
                     session.search_put_vector(item_id, got.model_key, sources[item_id][0], vector)
             done += len(pending)
-            # another model answered (the first was unreachable): continue with its vectors
-            model_key = got.model_key
         return f"embedded {done} items"
-
-    def _guess_model(self) -> str:
-        """The model ``index.embed`` would use first: the first candidate of its policy."""
-        gateway = self.instance.llm.gateway
-        workload = gateway.registry.get(EMBED_WORKLOAD)
-        if workload is None:
-            return ""
-        policy = gateway.policy(workload)
-        by_class = gateway.candidates(EMBED_WORKLOAD, policy.classes, embedding=True)
-        for model_class in policy.classes:
-            for connection in by_class[model_class]:
-                return f"{connection.id}:{connection.model}"
-        return ""
 
     # ── the read tool (SRH-006, SRH-019) ────────────────────────────────────
     def core_tools(self) -> list[Tool]:

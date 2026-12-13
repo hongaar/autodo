@@ -1,4 +1,4 @@
-"""Assistant core: actions, autonomy, links, subjects, chat, questions, feedback and evals.
+"""Assistant core: actions, autonomy, links, subjects, chat, questions, and feedback.
 
 (assistant-core, design D2 to D11). Pending memory proposals become proposed actions of the
 ``memory.change`` tool, so none is lost (design D10).
@@ -30,10 +30,6 @@ TABLES = (
     "question",
     "briefing_visit",
     "model_feedback",
-    "call_input",
-    "personal_eval_case",
-    "personal_eval_result",
-    "workload_graduation",
 )
 COLUMNS = (
     ("item", "call_id", sa.Text()),
@@ -175,44 +171,6 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("call_id", "user_name"),
         sqlite_strict=True,
     )
-    op.create_table(
-        "call_input",
-        sa.Column("call_id", sa.Text(), primary_key=True),
-        sa.Column("workload", sa.Text(), nullable=False),
-        sa.Column("input", sa.Text(), nullable=False),
-        sa.Column("at", sa.Text(), nullable=False),
-        sqlite_strict=True,
-    )
-    op.create_table(
-        "personal_eval_case",
-        sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("workload", sa.Text(), nullable=False),
-        sa.Column("input", sa.Text(), nullable=False),
-        sa.Column("expect", sa.Text(), nullable=False),
-        sa.Column("at", sa.Text(), nullable=False),
-        sqlite_strict=True,
-    )
-    op.create_table(
-        "personal_eval_result",
-        sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("connection_id", sa.Integer(), nullable=False),
-        sa.Column("workload", sa.Text(), nullable=False),
-        sa.Column("cases", sa.Integer(), nullable=False),
-        sa.Column("accuracy_pm", sa.Integer(), nullable=False),
-        sa.Column("at", sa.Text(), nullable=False),
-        sqlite_strict=True,
-    )
-    op.create_table(
-        "workload_graduation",
-        sa.Column("workload", sa.Text(), primary_key=True),
-        sa.Column("enabled", sa.Integer(), nullable=False),
-        sa.Column("window", sa.Integer(), nullable=False),
-        sa.Column("rate_pm", sa.Integer(), nullable=False),
-        sa.Column("paused", sa.Integer(), nullable=False),
-        sa.Column("share_pm", sa.Integer(), nullable=False),
-        sa.Column("changed_at", sa.Text(), nullable=False),
-        sqlite_strict=True,
-    )
     op.create_index("ix_action_state", "action", ["state"])
     op.create_index("ix_action_scope_tool", "action", ["scope_id", "tool", "id"])
     op.create_index("ix_link_to", "link", ["to_item"])
@@ -220,7 +178,6 @@ def upgrade() -> None:
     op.create_index("ux_subject_kind_name", "subject_kind", ["name_key"], unique=True)
     op.create_index("ix_subject_alias_subject", "subject_alias", ["subject_id"])
     op.create_index("ix_chat_message_conversation", "chat_message", ["conversation_id", "id"])
-    op.create_index("ix_personal_eval_case_workload", "personal_eval_case", ["workload", "id"])
     op.execute(
         """
         INSERT INTO action (scope_id, tool, effect, level, actor, instance_id, inputs, reason,

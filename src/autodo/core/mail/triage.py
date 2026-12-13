@@ -13,10 +13,6 @@ from datetime import datetime
 from typing import Any
 
 from autodo.core.llm.workloads import (
-    Mode,
-    Policy,
-    Profile,
-    WithoutLocalRedaction,
     Workload,
     confidence_schema,
 )
@@ -97,14 +93,8 @@ MAIL_TRIAGE = Workload(
         },
         ["category", "reason"],
     ),
-    profile=Profile.IDENTIFIERS_AND_ENTITIES,
-    default_policy=Policy(
-        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.SEND
-    ),
     context_tokens=3000,
-    min_quality_pm=800,
     eval_fields=("category",),
-    correction_fields=("category",),
     writes_for_people=True,
     tuning=Tunable(
         field="category",
@@ -199,14 +189,8 @@ MAIL_EXTRACT_ACTIONS = Workload(
         },
         ["todos", "reason"],
     ),
-    profile=Profile.IDENTIFIERS_AND_ENTITIES,
-    default_policy=Policy(
-        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.SEND
-    ),
     context_tokens=3000,
-    min_quality_pm=700,
     eval_fields=("todos",),
-    correction_fields=("todos",),
     writes_for_people=True,
     tuning=Tunable(
         field="todos",

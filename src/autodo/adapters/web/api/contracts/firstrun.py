@@ -183,15 +183,15 @@ class Runtime(Model):
 
     url: str | None
     label: str | None
+    """The service to connect it as, with ``office.add_service``."""
+    service: Literal["lm_studio", "ollama"] | None = None
 
 
 class ModelChoice(Model):
-    """The runtime found here (``runtime``), or a model with a key (``key``)."""
+    """A model of an AI service connected from Connections' endpoints (CFG-025)."""
 
-    way: Literal["runtime", "key"]
-    preset: Literal["anthropic", "openai"] | None = None
+    service: str
     model: str = ""
-    api_key: str = ""
 
 
 class BackupChoice(Model):
