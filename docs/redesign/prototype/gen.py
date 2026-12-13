@@ -1210,7 +1210,7 @@ board("FindWide", "Find or ask, wide", "Find or ask", fwide, 1280, 860, fjsw, RP
 
 # ---------------------------------------------------------------- back office (the plain look)
 officejs=open("office.js").read()
-OPROPS=RPROPS+',"connections":{"editor":"enum","options":["Set up","Just started","Copy failed"],"default":"Set up"}'
+OPROPS=RPROPS+',"connections":{"editor":"enum","options":["Set up","Just started","Copy failed"],"default":"Set up"},"sharing":{"editor":"enum","options":["Alone","Reader","Asked to hand over","Holder gone","Two versions"],"default":"Alone"}'
 LOCK='<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.4c2.7-.2 5.3-.2 8 0 .2 2 .2 3.900 0 5.800-2.700.2-5.300.2-8 0-.2-1.900-.2-3.800 0-5.800z"/><path d="M4.600 6.200c-.3-2.600.4-4.200 2.400-4.200s2.700 1.600 2.400 4.200"/></svg>'
 SEG="border: 2px solid {{ink}}; border-radius: 999px; padding: 5px 12px; min-height: 36px; font-size: 14px; transition: background-color .2s, color .2s"
 def may(px):
@@ -1453,6 +1453,10 @@ CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a ma
         ("Change a mailbox", {"sheet": "ch:c1"}), ("Keep a copy in the cloud", {"sheet": "cloud"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
     CONN += [("Add an AI service", {"sheet": "add"}), ("Choose the model", {"sheet": "model"})]
+if "open('storage')" in officejs:  # cloud storage after setup (#251)
+    CONN += [("The cloud storage", {"sheet": "storage"}), ("Disconnect", {"sheet": "disconnect"}),
+             ("Where your papers are kept", {"sheet": "papers"}), ("Two versions", {"sheet": "fork"}),
+             ("Use other data", {"sheet": "replace"})]
 board("BackOffice", "Back office", "Back office", ophone, 390, 844, ojs, OPROPS,
       [("The list", {})] + [(name, {"sec": sec}) for sec, name in SECTIONS] + [(f"Connections: {v}", {"sec": "conn", **s}) for v, s in CONN[1:]])
 board("BackOfficeWide", "Back office: What I may do", "Back office", owide, 1280, 860, ojsw, OPROPS)
