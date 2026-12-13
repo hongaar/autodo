@@ -30,6 +30,7 @@ from autodo.ports.llm import Attempt, ModelInfo, ProviderError
 from tests.fixtures.instance import Clock, claim
 from tests.fixtures.llm import stored_service
 from tests.fixtures.releases import Network, feed, releases_json
+from tests.fixtures.sharing import connect_google
 from tests.fixtures.site import ORIGIN, Site, make_site
 from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
 from tests.fixtures.synthetic.camt import Statement, camt053, fake_iban
@@ -324,7 +325,13 @@ def test_papers_and_backups(site: Site, app: TestClient) -> None:
     storage = app.get("/api/office/connections").json()["storage"]
     assert storage["where"] == "cloud" and storage["cloud"] == site.instance.cloud.label()
     assert storage["services"] == [
-        {"id": "google_drive", "label": "Google Drive", "account": "alex@example.com"}
+        {
+            "id": "google_drive",
+            "label": "Google Drive",
+            "account": "alex@example.com",
+            "papers_folder": "autodo papers",
+            "inbox": False,
+        }
     ]
     assert storage["backup"] == "google_drive"
     assert storage["backup_at"].startswith("2026-12-09T03:00")
@@ -338,7 +345,36 @@ def test_kept_on_this_computer_only(app: TestClient) -> None:
     assert storage == {
         "where": "this_computer", "cloud": None, "backup_at": None, "state": "needs_you",
         "action": "connect", "services": [], "backup": None,
+        "papers": {
+            "place": "nowhere", "folder": None, "inbox": None, "here": False, "choices": [],
+        },
     }  # fmt: skip
+
+
+@pytest.mark.spec("ARC-016.a", "STO-017.c")
+def test_where_papers_are_kept(site: Site, app: TestClient) -> None:
+    connect_google(site.instance)
+    papers = app.get("/api/office/connections").json()["storage"]["papers"]
+    assert (papers["place"], papers["choices"]) == ("nowhere", ["google_drive"])
+    unconfirmed = put(app, "/api/office/connections/storage/papers", {"place": "google_drive"})
+    assert unconfirmed.status_code == 422
+    assert unconfirmed.json()["error"]["code"] == "confirm_unencrypted"
+    unknown = put(app, "/api/office/connections/storage/papers", {"place": "proton_drive"})
+    assert unknown.status_code == 422 and unknown.json()["error"]["code"] == "unknown"
+    body = {"place": "google_drive", "confirm": True}
+    assert put(app, "/api/office/connections/storage/papers", body).is_success
+    papers = app.get("/api/office/connections").json()["storage"]["papers"]
+    found = (papers["place"], papers["folder"], papers["inbox"])
+    assert found == ("google_drive", "autodo papers", None)
+    renamed = put(app, "/api/office/connections/storage/google_drive/folder", {"name": "Papers"})
+    assert renamed.is_success
+    storage = app.get("/api/office/connections").json()["storage"]
+    assert storage["papers"]["folder"] == "Papers"
+    assert storage["services"][0]["papers_folder"] == "Papers"
+    bad = put(app, "/api/office/connections/storage/google_drive/folder", {"name": "a/b"})
+    assert bad.status_code == 422
+    gone = put(app, "/api/office/connections/storage/proton_drive/folder", {"name": "Papers"})
+    assert gone.status_code == 404
 
 
 @pytest.mark.spec("STO-018.c")

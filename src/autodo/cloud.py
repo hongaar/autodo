@@ -22,7 +22,7 @@ import secrets
 import shutil
 import threading
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -51,7 +51,13 @@ from autodo.ports.cloud import (
     SignInFailed,
     SignInPrompt,
 )
-from autodo.ports.storage import ObjectMissing, StorageBackend, StorageError
+from autodo.ports.storage import (
+    InvalidFolderName,
+    ObjectMissing,
+    StorageBackend,
+    StorageError,
+    check_folder_name,
+)
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
@@ -185,6 +191,8 @@ class CloudService:
         self._pending: PendingSignIn | None = None
         self._lock = threading.RLock()
         self._backend: StorageBackend | None = None
+        self._others: dict[str, StorageBackend] = {}
+        """The other connected services, opened when their papers folder is used (STO-019)."""
         self._digests: dict[str, str] = {}
         """Object name → sha256 of its content. Objects are content-addressed, so this never
         goes stale; it saves decrypting every object on every sync."""
@@ -213,6 +221,9 @@ class CloudService:
         return [
             d for d in self.instance.settings.drives if self.credentials_path(d.driver).is_file()
         ]
+
+    def service(self, driver: str) -> CloudSettings | None:
+        return next((d for d in self.services() if d.driver == driver), None)
 
     def label_of(self, driver: str) -> str:
         found = self.drivers.get(driver)
@@ -252,9 +263,10 @@ class CloudService:
         """The sealed sign-in, to list or open another vault folder of the account (SHR-011)."""
         return self._unseal()
 
-    def _unseal(self) -> bytes:
+    def _unseal(self, driver: str | None = None) -> bytes:
         try:
-            blob = self.credentials_file.read_bytes()
+            path = self.credentials_file if driver is None else self.credentials_path(driver)
+            blob = path.read_bytes()
         except FileNotFoundError:
             raise JobFailed(NOT_CONNECTED) from None
         try:
@@ -280,7 +292,72 @@ class CloudService:
                 raise JobFailed(f"{exc} (Connections in the Back office)") from None
             except StorageError as exc:
                 raise JobFailed(str(exc)) from None
+            self._name_papers(self._backend, found.driver)
             return self._backend
+
+    def _name_papers(self, backend: object, driver: str) -> None:
+        found = self.service(driver)
+        if found is not None and hasattr(backend, "papers_name"):
+            backend.papers_name = found.papers  # type: ignore[attr-defined]
+
+    def backend_of(self, name: str) -> StorageBackend:
+        """Any connected service's folder, opened with its own sealed sign-in (STO-019): the
+        papers may be kept on a service the backup does not go to (ARC-014.d)."""
+        found = self.settings()
+        if found is not None and found.driver == name:
+            return self.backend()
+        with self._lock:
+            opened = self._others.get(name)
+            if opened is not None:
+                return opened
+            driver = self.drivers.get(name)
+            if driver is None or self.service(name) is None:
+                raise JobFailed(f"{self.label_of(name)} is not connected")
+            try:
+                opened = driver.open(
+                    self._unseal(name), self.instance.keys.vault_id, self._sealer(name)
+                )
+            except SignInExpired as exc:
+                raise JobFailed(f"{exc} (Connections in the Back office)") from None
+            except StorageError as exc:
+                raise JobFailed(str(exc)) from None
+            self._name_papers(opened, name)
+            self._others[name] = opened
+            return opened
+
+    def set_papers_folder(self, name: str, folder: str, by: str) -> None:
+        """Name a service's papers folder (STO-017.c). Google Drive renames its folder; on
+        another service a new folder is made, and nothing in the old one is deleted."""
+        found = self.service(name)
+        if found is None:
+            raise CloudRefused(f"{self.label_of(name)} is not connected")
+        try:
+            cleaned = check_folder_name(folder)
+        except InvalidFolderName:
+            raise CloudRefused("that folder name can't be used") from None
+        if cleaned == found.papers:
+            return
+        with self._lock:
+            drives = tuple(
+                replace(d, papers=cleaned) if d.driver == name else d
+                for d in self.instance.settings.drives
+            )
+            backup = self.settings()
+            self.instance.set_cloud(
+                replace(backup, papers=cleaned) if backup and backup.driver == name else backup,
+                drives,
+            )
+            for opened in (
+                self._backend if backup and backup.driver == name else None,
+                self._others.get(name),
+            ):
+                if opened is not None:
+                    self._name_papers(opened, name)
+        self.instance.record(
+            f"user:{by}",
+            "setting",
+            f"{by} named the papers folder in {self.label_of(name)} {cleaned!r}",
+        )
 
     # ── connecting (STO-005, STO-006) ───────────────────────────────────────
     def start(self, driver_name: str, by: str) -> SignInPrompt:
@@ -377,6 +454,9 @@ class CloudService:
             if becomes_backup:
                 self._backend = backend
                 self._digests = {}
+            else:
+                self._others[driver_name] = backend
+            self._name_papers(backend, driver_name)
         self.instance.record(
             f"user:{by}",
             "setting",
@@ -411,6 +491,7 @@ class CloudService:
         was_backup = found is not None and found.driver == name
         with self._lock:
             self.credentials_path(name).unlink(missing_ok=True)
+            self._others.pop(name, None)
             rest = tuple(d for d in self.instance.settings.drives if d.driver != name)
             if was_backup:
                 self._backend = None
@@ -423,6 +504,8 @@ class CloudService:
             "setting",
             f"{by} disconnected {label}; nothing in its folder was deleted",
         )
+        if self.instance.unlocked:
+            self.instance.paper_copy.forget(name, by, label)
 
     def set_backup(self, driver: str | None, by: str) -> None:
         """Send the backup to another connected service, or nowhere (STO-018.d). The old

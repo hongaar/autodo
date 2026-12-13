@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import cast
 
 from autodo.core.auth import locked_until, recent_failures
+from autodo.ports.storage import PAPERS
 
 INSTANCE_FILE = "instance.json"
 LOCKOUT_FILE = "lockout.json"
@@ -79,12 +80,18 @@ class StorageSettings:
     path: Path
 
 
+PAPERS_FOLDER = PAPERS
+"""The papers folder's name until a user picks another (STO-017)."""
+
+
 @dataclass(frozen=True)
 class CloudSettings:
     """The connected cloud storage driver and the account to show (STO-004). Not secret."""
 
     driver: str
     account: str
+    papers: str = PAPERS_FOLDER
+    """The name of its papers folder (STO-017)."""
 
 
 @dataclass(frozen=True)
@@ -114,7 +121,9 @@ class InstanceSettings:
         if self.cloud is not None:
             body["cloud"] = {"driver": self.cloud.driver, "account": self.cloud.account}
         if self.drives:
-            body["drives"] = [{"driver": d.driver, "account": d.account} for d in self.drives]
+            body["drives"] = [
+                {"driver": d.driver, "account": d.account, "papers": d.papers} for d in self.drives
+            ]
         if self.written_by_version is not None:
             body["written_by_version"] = self.written_by_version
         return (json.dumps(body, indent=2, sort_keys=True) + "\n").encode()
@@ -136,7 +145,12 @@ class InstanceSettings:
                 else None
             ),
             drives=tuple(
-                CloudSettings(str(d["driver"]), str(d.get("account", ""))) for d in drives
+                CloudSettings(
+                    str(d["driver"]),
+                    str(d.get("account", "")),
+                    str(d.get("papers") or PAPERS_FOLDER),
+                )
+                for d in drives
             ),
             language=str(body.get("language") or "en"),
             written_by_version=(

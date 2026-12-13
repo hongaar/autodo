@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import re
 import secrets
+import time
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, Route, expect
@@ -13,6 +15,7 @@ from playwright.sync_api import Page, Route, expect
 from autodo.ports.llm import ModelInfo, PriceSource
 from tests.e2e.test_app import log_in, new_context
 from tests.e2e.whole.conftest import PHONE, WIDE, World
+from tests.fixtures.cloud import FakeProton
 from tests.fixtures.llm import stored_service
 from tests.fixtures.sharing import connect_google
 
@@ -273,6 +276,41 @@ def test_disconnecting_from_its_sheet(world: World) -> None:
     expect(page.locator("[data-row=storage]")).to_contain_text("No backup")
     expect(page.locator("[data-row='drive:google_drive']")).to_have_count(0)
     assert not world.instance.cloud.services()
+
+
+@pytest.mark.spec("STO-021.a")
+def test_choosing_where_papers_are_kept(world: World, tmp_path: Path) -> None:
+    cloud = world.instance.cloud
+    cloud.drivers["proton_drive"] = FakeProton(tmp_path / "proton").driver()
+    cloud.start("proton_drive", "alex")
+    for _ in range(400):
+        if cloud.poll():
+            break
+        time.sleep(0.025)
+    page = world.open("/office/connections")
+    papers = page.locator("[data-row=papers]")
+    expect(papers).to_contain_text("Papers are not available outside the autodo app")
+    papers.get_by_role("button", name="Change").click()
+    sheet = page.get_by_role("region", name="Where your papers are kept")
+    expect(sheet).to_contain_text("Those files are not locked")
+    sheet.locator("[data-row='papers:proton_drive']").get_by_role("button", name="Use this").click()
+    expect(papers).to_contain_text("Papers are also kept in your Proton Drive")
+    expect(papers).to_contain_text("“autodo papers”")
+    expect(papers).to_contain_text("Put a file in its Inbox folder and I take it in.")
+    assert world.instance.paper_copy.place() == "proton_drive"
+
+
+@pytest.mark.spec("STO-021.b")
+def test_a_folder_on_this_computer_needs_the_launcher(world: World) -> None:
+    page = world.open("/office/connections")
+    page.locator("[data-row=papers]").get_by_role("button", name="Change").click()
+    sheet = page.get_by_role("region", name="Where your papers are kept")
+    sheet.locator("[data-row='papers:this_computer']").get_by_role(
+        "button", name="Use this"
+    ).click()
+    here = page.get_by_role("region", name="A folder on your computer")
+    expect(here).to_contain_text("autodo papers ~/autodo-papers")
+    assert world.instance.paper_copy.place() == "nowhere"
 
 
 @pytest.mark.spec("CFG-012.a", "CFG-012.b", "RED-011.c")

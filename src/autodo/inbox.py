@@ -1,14 +1,15 @@
 """The file inbox on an instance (spec ingestion/file-inbox).
 
-Files come in two ways: uploaded on the ``File inbox`` page (INB-002), or dropped in the ``inbox``
-folder of the vault's cloud storage, which the ``inbox-sweep`` job reads (INB-003) through the
-driver's ``inbox`` ability (STO-016). Both go through one intake: the bytes are kept as a raw object
+Files come in two ways: uploaded on the ``File inbox`` page (INB-002), or dropped in the ``Inbox``
+folder where the papers are kept, which the ``inbox-sweep`` job reads (INB-003): the papers folder
+of a service with the ``inbox`` ability (STO-016), or the folder on this computer. Papers kept only
+in autodo have no such folder. Both go through one intake: the bytes are kept as a raw object
 (ING-009) and the file is recorded as an item of kind ``inbox_file``; content the inbox already took
 is a duplicate and goes no further (INB-001). Then the file gets its scope, chosen by the user or by
-``scope.assign`` against every scope's effective context (INB-004), and is routed: a bank
-statement to ``ledger.import_statement``, anything else to ``archive.file`` (INB-005). A file from
-the folder is then moved to ``inbox/archive`` by the tool ``inbox.archive``, which can be undone;
-nothing in the folder is ever deleted (INB-007, constitution P3).
+``scope.assign`` against every scope's effective context (INB-004), and is routed: a bank statement
+to ``ledger.import_statement``, anything else to ``archive.file`` (INB-005). A file from the folder
+is then moved to ``Inbox/archive`` by the tool ``inbox.archive``, which can be undone; nothing in
+the folder is ever deleted (INB-007, constitution P3).
 
 Nothing here knows a storage provider or a file format (P6): the folder is the storage port's
 inbox ability, statements are the ledger's sources, text is the archive's extractor and OCR.
@@ -29,6 +30,7 @@ from autodo.core.ledger.entries import LedgerRejected
 from autodo.core.objects import ObjectStore
 from autodo.core.scheduler import INBOX_JOB
 from autodo.core.scopes.modules import Module
+from autodo.paper_copy import NOWHERE, THIS_COMPUTER
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.cloud import inbox_folder
 from autodo.ports.inbox import CLOUD_FOLDER, UPLOAD, InboxFile, InboxState
@@ -52,8 +54,10 @@ MAX_SIZE = 50 * 1024 * 1024
 TEXT_LIMIT = 2000
 """How much of a file's text ``scope.assign`` sees (INB-004)."""
 NO_DEFAULT = "choose a default area on the File inbox page first"
-NO_FOLDER = "the connected cloud storage has no inbox folder"
-NOT_CONNECTED = "no cloud storage with an inbox folder is connected"
+NO_FOLDER = "the cloud storage that keeps the papers has no inbox folder"
+NOT_CONNECTED = "the cloud storage that keeps the papers is not connected"
+ONLY_IN_AUTODO = "papers are kept only in autodo, so files are uploaded in the app"
+NOT_MOUNTED = "no folder on this computer is there for the papers"
 GOOGLE_HINT = (
     "Google Drive shows autodo only the files it created, so add files with the upload form"
 )
@@ -129,31 +133,48 @@ class InboxService:
         )
 
     def location(self) -> str | None:
-        """The inbox folder as the user sees it, while a driver with the ability is connected."""
-        cloud = self.instance.cloud
-        driver = cloud.driver()
-        if driver is None or not cloud.connected() or not self.instance.unlocked:
+        """The inbox folder as the user sees it, while the papers are kept where there is one."""
+        if not self.instance.unlocked:
             return None
-        return inbox_folder(driver, self.instance.keys.vault_id)
+        copy = self.instance.paper_copy
+        place = copy.place()
+        if place == THIS_COMPUTER:
+            return copy.folder.inbox_location() if copy.folder.mounted() else None
+        cloud = self.instance.cloud
+        service = cloud.service(place)
+        driver = cloud.drivers.get(place)
+        if service is None or driver is None:
+            return None
+        return inbox_folder(driver, service.papers)
 
     def archive_location(self) -> str | None:
         found = self.location()
         return None if found is None else f"{found}/{ARCHIVE}"
 
     def why_no_folder(self) -> str | None:
-        """Why there is no inbox folder, or ``None`` when there is one (INB-003.c)."""
-        cloud = self.instance.cloud
-        driver = cloud.driver()
-        if driver is None or not cloud.connected():
+        """Why there is no inbox folder, or ``None`` when there is one (INB-003.c, .f)."""
+        copy = self.instance.paper_copy
+        place = copy.place()
+        if place == NOWHERE:
+            return ONLY_IN_AUTODO
+        if place == THIS_COMPUTER:
+            return None if copy.folder.mounted() else NOT_MOUNTED
+        if self.instance.cloud.service(place) is None:
             return NOT_CONNECTED
         if self.location() is None:
-            return f"{NO_FOLDER}: {GOOGLE_HINT}" if driver.name == "google_drive" else NO_FOLDER
+            return f"{NO_FOLDER}: {GOOGLE_HINT}" if place == "google_drive" else NO_FOLDER
         return None
 
     def folder(self) -> InboxFolder | None:
         if self.why_no_folder() is not None:
             return None
-        return inbox_of(self.instance.cloud.backend())
+        copy = self.instance.paper_copy
+        if copy.place() == THIS_COMPUTER:
+            return copy.folder
+        try:
+            return inbox_of(self.instance.cloud.backend_of(copy.place()))
+        except JobFailed:
+            return None
 
     def sweeps(self) -> bool:
         """Whether ``inbox-sweep`` has anything to do: a folder to read, or files to retry."""

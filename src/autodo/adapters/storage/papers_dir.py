@@ -2,6 +2,8 @@
 mounted by the launcher from the folder a user named (ARC-014, LCH-022).
 
 Writes plain files under the root only, replacing them atomically; never reads one (ARC-015).
+Its ``Inbox`` folder is the inbox folder while the papers are kept here (INB-003): files there are
+listed, read and moved within it, never deleted.
 """
 
 from __future__ import annotations
@@ -9,9 +11,17 @@ from __future__ import annotations
 import contextlib
 import os
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
-from autodo.ports.storage import Capabilities, check_papers_path
+from autodo.ports.storage import (
+    INBOX_FOLDER,
+    Capabilities,
+    InboxEntry,
+    ObjectMissing,
+    check_inbox_path,
+    check_papers_path,
+)
 
 MOUNT = Path("/papers")
 HOST_PATH_ENV = "AUTODO_PAPERS_HOST_PATH"
@@ -19,11 +29,12 @@ HOST_PATH_ENV = "AUTODO_PAPERS_HOST_PATH"
 
 
 class PapersDir:
-    capabilities = Capabilities(papers=True)
+    capabilities = Capabilities(papers=True, inbox=True)
 
     def __init__(self, root: Path = MOUNT, shown: str | None = None) -> None:
         self.root = root
         self.shown = shown
+        self.papers_name = ""
 
     def mounted(self) -> bool:
         return self.root.is_dir()
@@ -66,3 +77,41 @@ class PapersDir:
         except FileNotFoundError:
             return None
         return f"{found.st_size}:{found.st_mtime_ns}"
+
+    # ── the inbox folder (INB-003) ──────────────────────────────────────────
+    @property
+    def inbox(self) -> Path:
+        return self.root / INBOX_FOLDER
+
+    def inbox_location(self) -> str:
+        return f"{self.papers_location().rstrip('/')}/{INBOX_FOLDER}"
+
+    def inbox_list(self) -> list[InboxEntry]:
+        self.inbox.mkdir(exist_ok=True)
+        found: list[InboxEntry] = []
+        for path in self.inbox.rglob("*"):
+            if not path.is_file() or path.name.startswith(".autodo-"):
+                continue
+            stat = path.stat()
+            modified = datetime.fromtimestamp(stat.st_mtime, UTC)
+            found.append(
+                InboxEntry(path.relative_to(self.inbox).as_posix(), stat.st_size, modified)
+            )
+        return sorted(found, key=lambda e: e.path)
+
+    def _inboxed(self, path: str) -> Path:
+        return self.inbox.joinpath(*check_inbox_path(path).split("/"))
+
+    def inbox_get(self, path: str) -> bytes:
+        try:
+            return self._inboxed(path).read_bytes()
+        except (FileNotFoundError, IsADirectoryError):
+            raise ObjectMissing(f"{INBOX_FOLDER}/{path}") from None
+
+    def inbox_move(self, source: str, target: str) -> None:
+        old, new = self._inboxed(source), self._inboxed(target)
+        new.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            old.rename(new)
+        except FileNotFoundError:
+            raise ObjectMissing(f"{INBOX_FOLDER}/{source}") from None

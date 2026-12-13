@@ -49,7 +49,7 @@ def test_drivers_with_the_inbox_ability_pass(driver: str, tmp_path: Path) -> Non
     backend = proton_folder(proton)
 
     def drop(path: str, data: bytes) -> None:
-        target = proton.folder() / "inbox" / path
+        target = proton.state / "drive" / "my-files" / "autodo" / "autodo papers" / "Inbox" / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
 

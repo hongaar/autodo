@@ -266,7 +266,20 @@ export function releaseCheckOff(): void {
 }
 
 /** The cloud storage service of the examples (STO-019). */
-const DRIVE = { id: "google_drive", label: "Google Drive", account: "alex@example.com" };
+const DRIVE = {
+  id: "google_drive",
+  label: "Google Drive",
+  account: "alex@example.com",
+  papers_folder: "autodo papers",
+  inbox: false,
+};
+
+/** Where papers are kept: in the drive when there is one, else only in the app (STO-021). */
+function papersRow() {
+  return state.cloud
+    ? { place: DRIVE.id, folder: DRIVE.papers_folder, inbox: null, here: false, choices: [DRIVE.id] }
+    : { place: "nowhere", folder: null, inbox: null, here: false, choices: [] };
+}
 
 /** No ledger account yet, and no cloud storage: the empty Bank group and `Keep a copy in the cloud`. */
 export function nothingConnected(): void {
@@ -486,6 +499,7 @@ export const mock: Mocks<Endpoints> = {
           action: "make_backup",
           services: [DRIVE],
           backup: DRIVE.id,
+          papers: papersRow(),
         }
       : {
           where: "this_computer",
@@ -495,6 +509,7 @@ export const mock: Mocks<Endpoints> = {
           action: "connect",
           services: [],
           backup: null,
+          papers: papersRow(),
         },
   }),
   "office.presets": () => ({
@@ -573,6 +588,8 @@ export const mock: Mocks<Endpoints> = {
   }),
   "office.connect_storage": () => ok,
   "office.backup_target": () => ok,
+  "office.papers_place": () => ok,
+  "office.papers_folder": () => ok,
   "office.disconnect_storage": () => {
     state.cloud = false;
     return ok;

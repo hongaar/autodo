@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 NAME_MAX = 120
+INBOX = "Inbox"
+"""The inbox folder at the top of the place (INB-003), which the copy never writes into."""
 _UNSAFE = re.compile(r'[/\\:*?"<>|\x00-\x1f\x7f]')
 
 
@@ -59,7 +61,10 @@ def wanted(
     for source in sorted(sources, key=lambda s: s.item_id):
         ext = extension(source.filename, source.mime)
         stem = safe(source.title.removesuffix(ext) if ext else source.title)
-        folder = "/".join(safe(p) for p in (source.area, *source.folders))
+        top = safe(source.area)
+        if top.casefold() == INBOX.casefold():
+            top = f"{top} (area)"  # ARC-015.b
+        folder = "/".join((top, *(safe(p) for p in source.folders)))
         path = f"{folder}/{stem}{ext}"
         n = 2
         while path.casefold() in taken or foreign(path):

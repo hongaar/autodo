@@ -784,6 +784,8 @@ class Instance:
             intervals[INBOX_JOB] = INBOX_INTERVAL
         if self.unlocked and self.paper_copy.place() == "this_computer":
             intervals[PAPER_COPY_JOB] = PAPER_COPY_INTERVAL
+        elif self.unlocked and self.paper_copy.on_service() is not None:
+            intervals[PAPER_COPY_JOB] = CLOUD_INTERVALS["sync"]  # ARC-014.d
         if self.unlocked and self.fx_rates.enabled():
             intervals[FX_JOB] = FX_INTERVAL
         if self.unlocked and self.search.embeds():
@@ -829,13 +831,7 @@ class Instance:
         elif job == PAPER_COPY_JOB:
             work = self.paper_copy.update
         elif job == "sync":
-            synced = self.cloud.work(job, interrupted)
-
-            def work() -> str:
-                done = synced()
-                if self.holds_lease() and self.paper_copy.place() == "drive":
-                    return f"{done}; {self.paper_copy.update()}"
-                return done
+            work = self.cloud.work(job, interrupted)
 
         else:
             work = self.cloud.work(job, interrupted)

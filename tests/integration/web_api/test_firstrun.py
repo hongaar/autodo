@@ -3,6 +3,7 @@ the test IMAP server, fake drives, a fake model runtime and a recording release 
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -385,20 +386,21 @@ def test_backup_not_now(started: tuple[Site, TestClient]) -> None:
 def test_papers_in_the_drive(started: tuple[Site, TestClient]) -> None:
     site, client = started
     call(client, "POST", "/firstrun/backup", {"driver": "google_drive"})
-    for _ in range(10):
+    for _ in range(400):
         if state(client)["backup"] is not None:
             break
+        time.sleep(0.025)
     unconfirmed = call(client, "PUT", "/firstrun/papers", {"copy_to": "drive"})
     assert unconfirmed.status_code == 422 and state(client)["papers"] == "nowhere"
     done = call(client, "PUT", "/firstrun/papers", {"copy_to": "drive", "confirm": True})
     assert done.is_success
     found = state(client)
     assert found["papers"] == "drive" and "papers" in found["answered"]
-    assert site.instance.paper_copy.place() == "drive"
+    assert site.instance.paper_copy.place() == "google_drive"
     assert found["next"] != "papers"
     with site.instance.store.session() as session:
         summaries = [e.summary for e in session.list_events(0, 20)]
-    assert any("readable, unencrypted copy of the papers in drive" in s for s in summaries)
+    assert any("readable, unencrypted copy of the papers in Google Drive" in s for s in summaries)
 
 
 @pytest.mark.spec("CFG-030.b")

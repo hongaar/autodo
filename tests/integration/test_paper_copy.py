@@ -5,10 +5,12 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
+from autodo.cloud import CloudRefused
 from autodo.core.jobs import JobStatus
 from autodo.paper_copy import CONFIRM_UNENCRYPTED, JOB, CopyRefused
 from tests.fixtures.areas import area
@@ -141,14 +143,15 @@ def test_a_name_someone_else_uses_is_not_replaced(c: C) -> None:
 @pytest.mark.spec("ARC-016.a")
 def test_picking_a_place_asks_for_confirmation(c: C) -> None:
     service = c.i.instance.paper_copy
+    c.i.connect_google()
     with pytest.raises(CopyRefused) as refused:
-        service.set_place("alex", "drive")
+        service.set_place("alex", "google_drive")
     assert refused.value.code == CONFIRM_UNENCRYPTED
     assert service.place() == "nowhere"
-    service.set_place("alex", "drive", confirm=True)
-    assert service.place() == "drive"
-    (event,) = [e for e in events(c.i.instance, "setting") if "papers" in e.summary]
-    assert "unencrypted copy of the papers" in event.summary
+    service.set_place("alex", "google_drive", confirm=True)
+    assert service.place() == "google_drive"
+    (event,) = [e for e in events(c.i.instance, "setting") if "copy of the papers" in e.summary]
+    assert "unencrypted copy of the papers in Google Drive" in event.summary
 
 
 @pytest.mark.spec("ARC-016.b")
@@ -170,10 +173,10 @@ def test_only_the_papers_folder_is_plain(c: C) -> None:
     data = pdf("Eneco", "Bill November")
     file_eneco(c, data)
     c.i.connect_google()
-    c.i.instance.paper_copy.set_place("alex", "drive", confirm=True)
+    c.i.instance.paper_copy.set_place("alex", "google_drive", confirm=True)
     outcome = c.i.instance.run_job("sync")
     assert outcome.status is JobStatus.SUCCEEDED, outcome.message
-    assert "1 written" in outcome.message
+    assert "1 written" in c.run()
     google = c.i.google
     papers = next(f for f in google.files.values() if f.name == "autodo papers")
     vault = google.folder(c.i.instance.keys.vault_id)
@@ -193,3 +196,86 @@ def test_only_the_papers_folder_is_plain(c: C) -> None:
     for f in google.files.values():
         if under(f, vault.id) and f.name != "vault.json":
             assert b"Bill November" not in f.content, f.name
+
+
+@pytest.mark.spec("ARC-014.d")
+def test_papers_on_a_service_that_is_not_the_backup(c: C) -> None:
+    data = pdf("Eneco", "Bill November")
+    file_eneco(c, data)
+    c.i.connect_proton(default=False, papers=False)
+    c.i.connect_google()
+    instance = c.i.instance
+    assert instance.cloud.settings().driver == "proton_drive"  # type: ignore[union-attr]
+    instance.paper_copy.set_place("alex", "google_drive", confirm=True)
+    assert instance.job_intervals()["paper-copy"] == timedelta(minutes=15)
+    assert "1 written" in c.run()
+    google = c.i.google
+    papers = next(f for f in google.files.values() if f.name == "autodo papers")
+    assert google.names_in(papers.id) == ["Household"]
+    assert not (c.i.proton.state / "drive" / "my-files" / "autodo" / "autodo papers").exists()
+
+
+@pytest.mark.spec("ARC-015.b")
+def test_an_area_named_inbox(c: C) -> None:
+    inbox = area(c.i.instance, "Inbox").id
+    c.i.fields[NAME] = {"type": "letter", "title": "Eneco November"}
+    c.i.upload((NAME, PDF, pdf("Eneco", "Bill November")), scope=inbox)
+    c.on()
+    c.run()
+    assert "Inbox (area)/Eneco November.pdf" in c.files()
+    assert not any(f.startswith("Inbox/") for f in c.files())
+
+
+@pytest.mark.spec("ARC-016.c")
+def test_disconnecting_the_place(c: C) -> None:
+    file_eneco(c, pdf("Eneco", "Bill November"))
+    instance = c.i.instance
+    c.i.connect_google()
+    with pytest.raises(CopyRefused) as refused:
+        instance.paper_copy.set_place("alex", "proton_drive", confirm=True)
+    assert refused.value.code == "unknown"
+    instance.paper_copy.set_place("alex", "google_drive", confirm=True)
+    c.run()
+    before = dict(c.i.google.files)
+    instance.cloud.disconnect("alex", "google_drive")
+    assert instance.paper_copy.place() == "nowhere"
+    assert c.i.google.files.keys() == before.keys()
+    assert any(
+        "copy of the papers stopped because alex disconnected Google Drive" in e.summary
+        for e in events(instance, "setting")
+    )
+
+
+@pytest.mark.spec("STO-017.c")
+def test_another_folder_name(c: C) -> None:
+    file_eneco(c, pdf("Eneco", "Bill November"))
+    instance = c.i.instance
+    c.i.connect_google()
+    instance.paper_copy.set_place("alex", "google_drive", confirm=True)
+    c.run()
+    instance.cloud.set_papers_folder("google_drive", "  Family papers ", "alex")
+    c.run()
+    google = c.i.google
+    names = [f.name for f in google.files.values() if not f.parents and f.mime.endswith("folder")]
+    assert "Family papers" in names and "autodo papers" not in names
+    assert not any(m == "DELETE" for m, _ in google.requests)
+    assert any("'Family papers'" in e.summary for e in events(instance, "setting"))
+    with pytest.raises(CloudRefused):
+        instance.cloud.set_papers_folder("google_drive", "../vault", "alex")
+
+
+@pytest.mark.spec("INB-003.e")
+def test_the_inbox_folder_on_this_computer(c: C) -> None:
+    instance = c.i.instance
+    instance.inbox.set_default_scope("alex", c.i.household)
+    c.on()
+    assert instance.inbox.location() == f"{c.papers}/Inbox"
+    scan = c.papers / "Inbox" / "Scan.pdf"
+    scan.parent.mkdir()
+    scan.write_bytes(pdf("Example Municipality", "Parking permit"))
+    status, message = c.i.sweep()
+    assert status is JobStatus.SUCCEEDED, message
+    (taken,) = instance.inbox.files()
+    assert (taken.origin, taken.path) == ("cloud folder", "Scan.pdf")
+    assert (c.papers / "Inbox" / "archive" / "Scan.pdf").is_file()
+    assert not scan.exists()
