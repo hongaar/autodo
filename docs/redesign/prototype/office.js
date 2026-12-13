@@ -268,6 +268,16 @@ class Component extends DCLogic {
           R({ id: 'm2', title: 'https://autodo-home.local', line: 'Open me at this address. It works at home, not from outside.', status: 'Home only' }),
           R({ id: 'm3', title: 'The lock on the address', line: 'The certificate is valid until 14 March 2027. I renew it myself.', status: 'Fine' })
         ] },
+        { name: 'Who can log in', rows: [
+          R({ id: 'u1', title: 'alex', line: ((n) => 'You. A password and ' + n + (n === 1 ? ' passkey.' : ' passkeys.'))(['pk1', 'pk2', 'pk3'].filter((k) => !F('x:' + k)).length + (F('pkadd') === 'done' ? 1 : 0)) }),
+          R({ id: 'u2', title: 'sam', line: 'A password and 1 passkey.' })
+        ] },
+        { name: 'Your passkeys', rows: [
+          R({ id: 'pk1', title: 'MacBook · iCloud Keychain', line: 'For autodo-home.local. Added 2 December, last used today.', ...gone('pk1', 'Remove', 'Removed') }),
+          R({ id: 'pk2', title: 'Pixel 9 · Google Password Manager', line: 'For autodo-home.local. Added 5 December, last used yesterday.', ...gone('pk2', 'Remove', 'Removed') }),
+          R({ id: 'pk3', title: 'Old laptop · Windows Hello', line: 'For autodo.local, an address I am no longer opened at. Added 1 November, last used 20 November.', status: 'Not in use', ...gone('pk3', 'Remove', 'Removed') }),
+          R({ id: 'pkadd', line: 'Log in on this device with your fingerprint, face or screen lock. Your password stays as the backup.', ...acting('pkadd', 'Add a passkey on this device', 'Added') })
+        ] },
         { name: 'Version', rows: [R({ id: 'm4', title: 'autodo 0.9.2', line: upd === 'done' ? 'Checked just now. There is nothing newer.' : 'Checked this morning. There is nothing newer.', ...(upd === 'busy' ? { status: 'Looking…', busy: true } : upd === 'done' ? { stampText: 'Up to date' } : { actLabel: 'Check now', act: work('update') }) })] },
         { name: 'How I am doing', rows: [
           R({ id: 'm5', title: 'Reading mail', meta: 'Last run 4 minutes ago', status: 'Fine' }),
