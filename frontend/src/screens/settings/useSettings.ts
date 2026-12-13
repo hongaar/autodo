@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "../../app/i18n";
+import { useShell } from "../../app/shell-state";
 import type { Setting } from "./contract";
 import { api, refusalLine, type Value } from "./model";
 
@@ -16,6 +17,7 @@ export interface Store {
 /** The settings of the store, as every view shows them: one change shows everywhere (CFG-017.c). */
 export function useSettings(): Store {
   const t = useT();
+  const { relook } = useShell();
   const [settings, setSettings] = useState<Setting[]>();
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
@@ -26,14 +28,19 @@ export function useSettings(): Store {
       .then((found) => {
         if (!live) return;
         setSettings(found.settings);
+        // A text saved in Edit as text can change several at once (UIX-030).
+        if (round > 0) for (const s of found.settings) relook(s.key, s.value);
         setFailed(false);
       })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [round]);
-  const replace = (next: Setting) => setSettings((all) => all?.map((s) => (s.key === next.key ? next : s)));
+  }, [round, relook]);
+  const replace = (next: Setting) => {
+    setSettings((all) => all?.map((s) => (s.key === next.key ? next : s)));
+    relook(next.key, next.value);
+  };
   const byKey = useCallback((key: string) => settings?.find((s) => s.key === key), [settings]);
   const set = async (key: string, value: Value) => {
     try {

@@ -132,9 +132,18 @@
   margin-bottom: 12px;
   border-radius: 12px;
   background: var(--ink);
-  color: var(--paper);
+  color: var(--sheet);
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
+  transition: background-color var(--quick) var(--ease);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    opacity: 1;
+    background: var(--ink-deep);
+  }
 }
 
 .body p {

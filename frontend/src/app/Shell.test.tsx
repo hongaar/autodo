@@ -101,3 +101,15 @@ test("the rail on a wide screen marks the place and scopes the find field", asyn
   expect(screen.getByRole("link", { name: "autodo" })).toHaveAttribute("href", "/");
   expect(screen.getByRole("searchbox", { name: "Find in money, or ask" })).toBeInTheDocument();
 });
+
+test("typing in the find field goes on to Find and keeps typing there", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money" />);
+  await user.type(await screen.findByRole("searchbox", { name: "Find in money, or ask" }), "e");
+  const field = await screen.findByRole("searchbox", { name: /Find or ask/ });
+  expect(field).toHaveValue("e");
+  expect(field).toHaveFocus();
+  await user.keyboard("neco");
+  expect(field).toHaveValue("eneco");
+});

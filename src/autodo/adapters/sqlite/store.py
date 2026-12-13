@@ -126,11 +126,17 @@ class SqliteStore:
         self.path = path
 
     @classmethod
-    def open(cls, path: Path, key: bytes) -> SqliteStore:
+    def open(cls, path: Path, key: bytes, *, reconcile: bool = False) -> SqliteStore:
+        """Open and migrate. With ``reconcile`` (the dev loop only, DEV-007), tables whose shape was
+        edited in place are brought in line with today's schema, keeping their rows."""
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         engine = create_cipher_engine(path, key)
         try:
             migrate(engine)
+            if reconcile:
+                from autodo.adapters.sqlite.dev_schema import reconcile as bring_in_line
+
+                bring_in_line(engine)
         except NewerDatabase:
             engine.dispose()
             raise

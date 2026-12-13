@@ -259,3 +259,12 @@
   font-size: 12px;
   text-transform: uppercase;
 }
+
+.failed {
+  margin: 0 0 16px;
+  color: var(--stamp);
+}
+
+.failed button {
+  color: var(--ink);
+}

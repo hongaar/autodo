@@ -92,6 +92,8 @@ VS Code and other devcontainer clients can use `.devcontainer/devcontainer.json`
 scripts/dev up                             # build, start, wait until healthy, print the URL and the setup token
 scripts/dev logs                           # follow the log
 scripts/dev down                           # stop (keeps the dev volume); --wipe also removes it
+scripts/dev web                            # the frontend with live reload on the URL it prints, API on 8444
+scripts/dev web --watch                    # or: rebuild on every change, served on 8444 after a refresh
 ```
 Every reload restarts the server, which locks the vault again: log in again after a code change.
 

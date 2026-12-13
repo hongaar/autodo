@@ -175,3 +175,21 @@ instant.
 - **GIVEN** a browser that emulates `prefers-reduced-motion: reduce`
 - **WHEN** the user opens and closes an item and picks an area
 - **THEN** no element SHALL have a running animation or transition
+
+### Requirement: UIX-030 The look applies at once
+A change to `look.night_shift`, `look.text_size`, `look.motion` or `you.language`, from any settings view, SHALL
+show on the page at once, without a reload. The entry page SHALL carry the user's text size and motion on its
+`<html>` element, next to the theme (UIX-023). Large text SHALL make everything a step bigger; motion off SHALL
+keep the page still, as the device's reduced-motion preference does (UIX-029).
+
+#### Scenario: UIX-030.a A pressed pill changes the page
+- **GIVEN** a user on the short list of Settings with night shift `never`, text `normal` and motion `on`
+- **WHEN** the user presses "Always", then "large", then motion "off", then "Nederlands"
+- **THEN** after each press, without a reload, the `<html>` element SHALL have `data-theme="dark"`, then
+  `data-text="large"`, then `data-motion="off"`, then `lang="nl"`, and the page's texts SHALL be in Dutch
+
+#### Scenario: UIX-030.b The entry page carries the look
+- **GIVEN** `alex` with text size `large` and motion `off`, and `sam` with both at their defaults
+- **WHEN** each opens the app
+- **THEN** `alex`'s entry page SHALL start with `<html lang="en" data-text="large" data-motion="off">` and
+  `sam`'s with `<html lang="en">`

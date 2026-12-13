@@ -11,7 +11,7 @@ import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
-import { Button } from "../../ui/Button";
+import { Arrow, Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
 import { FilterRow, Tag } from "../../ui/Pill";
@@ -153,7 +153,7 @@ function OpenedMail({
       {data.card && (
         <Link to="/" className={styles.card}>
           {t("mail.card", { title: data.card })}
-          <span aria-hidden="true"> →</span>
+          <Arrow />
         </Link>
       )}
       <div className={styles.body} data-mail-body>

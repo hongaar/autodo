@@ -1,46 +1,81 @@
+/* Buttons as the prototype draws them (gen.py `btn`): 15px semibold, 12px corners, 44px high. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.25em;
+  gap: 8px;
   min-height: var(--control);
-  padding: 0 18px;
+  padding: 0 16px;
   border-radius: var(--radius-control);
-  border: 2px solid var(--ink);
+  border: 2px solid transparent;
   font-family: var(--display);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
   transition:
-    transform var(--quick) var(--ease),
-    background-color var(--quick) var(--ease);
+    transform var(--press) var(--ease),
+    background-color var(--quick) var(--ease),
+    color var(--quick) var(--ease),
+    opacity var(--quick) var(--ease);
 }
 
 .button:active {
-  transform: translateY(2px);
+  transform: scale(0.96);
+}
+
+.arrow {
+  flex: none;
+  transition: transform var(--quick) var(--ease);
 }
 
 .act {
+  padding: 0 20px;
   background: var(--highlighter);
   color: var(--highlighter-ink);
-  border-color: var(--highlighter-ink);
 }
 
 .open {
   background: var(--ink);
-  color: var(--paper);
-}
-
-.open:hover {
-  background: var(--ink-deep);
+  color: var(--sheet);
 }
 
 .plain {
   background: none;
-  border-color: transparent;
-  padding: 0 4px;
-  font-weight: 500;
+  color: var(--ink);
+  padding: 0 2px;
+  font-weight: 400;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.5;
+  border-style: dashed;
+  border-color: currentColor;
+}
+
+/* Hover: fills darken to ink-deep (guidelines §4), the arrow leans forward, plain text fades like a link. */
+@media (hover: hover) {
+  a.button:hover {
+    opacity: 1;
+  }
+
+  .open:hover {
+    background: var(--ink-deep);
+  }
+
+  .open:hover .arrow {
+    transform: translateX(3px);
+  }
+
+  .act:hover:not(:disabled) {
+    background: var(--highlighter-hover);
+  }
+
+  .plain:hover:not(:disabled) {
+    opacity: 0.75;
+  }
 }

@@ -57,11 +57,21 @@ def browser_language(accept: str | None) -> str:
     return "en"
 
 
-def entry_page(index: Path, language: str, theme: str | None) -> str:
+def entry_page(
+    index: Path,
+    language: str,
+    theme: str | None,
+    text: str | None = None,
+    motion: str | None = None,
+) -> str:
     page = index.read_text(encoding="utf-8")
     attrs = f'lang="{html.escape(language)}"'
     if theme in ("light", "dark"):
         attrs += f' data-theme="{theme}"'
+    if text == "large":
+        attrs += ' data-text="large"'
+    if motion == "off":
+        attrs += ' data-motion="off"'
     return ROOT_TAG.sub(f"<html {attrs}>", page, count=1)
 
 
@@ -83,6 +93,8 @@ def routes(app: FastAPI, web: Web, built: Path) -> None:
             raise StarletteHTTPException(404)
         screen = path.strip("/")
         theme: str | None = None
+        text: str | None = None
+        motion: str | None = None
         if not instance.claimed():
             language = browser_language(request.headers.get("accept-language"))
         elif screen == "setup":
@@ -95,6 +107,7 @@ def routes(app: FastAPI, web: Web, built: Path) -> None:
                     here = "/" + path + (f"?{request.url.query}" if request.url.query else "")
                     return RedirectResponse(f"/login?next={quote(here, safe='/')}", status_code=303)
                 theme = instance.theme(user)
+                text, motion = instance.look(user)
         if not index.is_file():
             return PlainTextResponse(NOT_BUILT, status_code=503)
-        return HTMLResponse(entry_page(index, language, theme))
+        return HTMLResponse(entry_page(index, language, theme, text, motion))

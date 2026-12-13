@@ -6,10 +6,15 @@
   letter-spacing: -0.02em;
 }
 
+/* The highlighter: a full block with rounded ends, set back by its padding so the text lines up (gen.py headline). */
 .mark {
-  background: linear-gradient(var(--highlighter), var(--highlighter)) no-repeat 0 60% / 100% 70%;
+  background: linear-gradient(var(--highlighter), var(--highlighter)) no-repeat 0 0 / 100% 100%;
   color: var(--highlighter-ink);
-  padding: 0 4px;
+  padding: 0 6px;
+  margin-left: -6px;
+  border-radius: 6px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 [data-theme="dark"] .mark {
@@ -28,7 +33,7 @@
 
 @keyframes sweep {
   from {
-    background-size: 0% 70%;
+    background-size: 0% 100%;
   }
 }
 
@@ -43,6 +48,13 @@
 @media (min-width: 900px) {
   .headline {
     font-size: 64px;
+    line-height: 1;
+  }
+
+  .headline .mark {
+    padding: 0 8px;
+    margin-left: -8px;
+    border-radius: 8px;
   }
 
   .title {
