@@ -150,6 +150,8 @@ const state = {
   hideNames: true,
   checked: null as string | null,
   check: true,
+  banks: true,
+  cloud: true,
 };
 
 export function resetOfficeMock(): void {
@@ -158,6 +160,8 @@ export function resetOfficeMock(): void {
   state.hideNames = true;
   state.checked = null;
   state.check = true;
+  state.banks = true;
+  state.cloud = true;
   remembered.length = 0;
   forgotten.clear();
 }
@@ -165,6 +169,12 @@ export function resetOfficeMock(): void {
 /** The release check is off, for CFG-013.b. */
 export function releaseCheckOff(): void {
   state.check = false;
+}
+
+/** No ledger account yet, and no cloud storage: the empty Bank group and `Keep a copy in the cloud`. */
+export function nothingConnected(): void {
+  state.banks = false;
+  state.cloud = false;
 }
 
 function follows(kind: Kind): "ask" | "do" {
@@ -351,7 +361,7 @@ export const mock: Mocks<Endpoints> = {
         last_read: at("2026-12-07", "18:00"),
       },
     ],
-    banks: [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }],
+    banks: state.banks ? [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }] : [],
     models: [
       {
         id: "model:1",
@@ -370,13 +380,15 @@ export const mock: Mocks<Endpoints> = {
         used_this_month: 1902,
       },
     ],
-    storage: {
-      where: "cloud",
-      cloud: "Google Drive",
-      backup_at: at(today, "03:00"),
-      state: "fine",
-      action: "make_backup",
-    },
+    storage: state.cloud
+      ? {
+          where: "cloud",
+          cloud: "Google Drive",
+          backup_at: at(today, "03:00"),
+          state: "fine",
+          action: "make_backup",
+        }
+      : { where: "this_computer", cloud: null, backup_at: null, state: "needs_you", action: "connect" },
   }),
   "office.presets": () => ({
     mailboxes: [
@@ -398,6 +410,36 @@ export const mock: Mocks<Endpoints> = {
   }),
   "office.add_mailbox": () => ({ id: "mail:3", state: "fine" }),
   "office.add_model": () => ({ id: "model:3", state: "fine" }),
+  "office.connection": ({ params }) =>
+    String(params.connection).startsWith("mail:")
+      ? {
+          id: String(params.connection),
+          kind: "mailbox",
+          name: "studio@example.com",
+          host: "imap.example.com",
+          port: 993,
+          username: "studio@example.com",
+          model: null,
+          here: true,
+        }
+      : {
+          id: String(params.connection),
+          kind: "model",
+          name: "A large model, online",
+          host: "https://api.example.com/v1",
+          port: null,
+          username: null,
+          model: "large-1",
+          here: false,
+        },
+  "office.change": () => ({ state: "fine" }),
+  "office.storage": () => ({
+    connected: false,
+    drivers: [{ id: "google_drive", label: "Google Drive" }],
+    pending: { url: "https://www.example.com/device", code: "ABCD-EFGH" },
+    failed: false,
+  }),
+  "office.connect_storage": () => ok,
   "office.check": () => ({ state: "fine" }),
   "office.enable": () => ok,
   "office.remove": () => ok,

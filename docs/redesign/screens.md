@@ -153,7 +153,12 @@ sections are a plain menu on the left.
 
 **Connections** ![](screens/backoffice-connections-wide.png)
 - Mailboxes, bank, AI models, papers and backups. Each row has a state word (Fine, Needs you) and at most one
-  yellow action ("Sign in again", "Make one now"). Passwords and keys are never shown.
+  yellow action ("Sign in again", "Make one now", "Try again", "Keep a copy in the cloud"). Passwords and keys
+  are never shown.
+- A mailbox or AI model row has "Change", which opens the add sheet filled in; an empty password or key field
+  keeps the stored one. "Keep a copy in the cloud" opens a sheet with the drives and the sign-in code.
+- A group with nothing in it says so in one line. An empty Bank says a statement file put in Papers is read, and
+  that connecting a bank directly comes later.
 
 **Privacy** ![](screens/backoffice-privacy-wide.png)
 - The AI cost this month against the limit, as a sentence.
