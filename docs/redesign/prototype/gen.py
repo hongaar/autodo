@@ -556,23 +556,33 @@ def maillist(px, receipt):
         </sc-if>
       </div>
     </div>"""
+OUTS=OUT.replace('width="16" height="16"','width="13" height="13"')
 def mailbody(panel, today):
     return f"""<div style="display: flex; flex-direction: column; gap: 6px">
         <div style="{M}">{{{{openFrom}}}} · {{{{openDate}}}} · {{{{openArea}}}}</div>
         <h2 style="margin: 0; font-weight: 600; font-size: 28px; line-height: 1.08; letter-spacing: -0.015em">{{{{openSubject}}}}</h2>
       </div>
+      <sc-if value="{{{{openHasPanel}}}}" hint-placeholder-val="{{{{true}}}}">
       <div style="background: {panel}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; transition: background-color .4s">
-        <div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">In short</span></div>
-        <div style="font-size: 17px; line-height: 1.4; font-weight: 500">{{{{openShort}}}}</div>
+        <sc-if value="{{{{openHasShort}}}}" hint-placeholder-val="{{{{true}}}}">
+          <div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">In short</span></div>
+          <div style="font-size: 17px; line-height: 1.4; font-weight: 500">{{{{openShort}}}}</div>
+        </sc-if>
         <sc-if value="{{{{openHasCard}}}}" hint-placeholder-val="{{{{false}}}}">
           <a href="{today}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; min-height: 22px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>On Today: {{{{openCard}}}}</span>{ARROW}</a>
         </sc-if>
       </div>
+      </sc-if>
       <div style="display: flex; flex-direction: column; gap: 8px">
         <div style="{M}">The mail</div>
-        <sc-for list="{{{{openBody}}}}" as="para" hint-placeholder-count="3">
-          <p style="margin: 0; font-size: 16px; line-height: 1.5">{{{{para.text}}}}</p>
+        <div style="display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere">
+        <sc-for list="{{{{openBody}}}}" as="b" hint-placeholder-count="3">
+          <sc-if value="{{{{b.isH}}}}" hint-placeholder-val="{{{{false}}}}"><h3 style="margin: 6px 0 0; font-weight: 600; font-size: 18px; line-height: 1.3">{{{{b.head}}}}</h3></sc-if>
+          <sc-if value="{{{{b.isP}}}}" hint-placeholder-val="{{{{true}}}}"><p style="margin: 0; font-size: 16px; line-height: 1.5"><sc-for list="{{{{b.segs}}}}" as="g" hint-placeholder-count="1"><sc-if value="{{{{g.isText}}}}" hint-placeholder-val="{{{{true}}}}">{{{{g.text}}}}</sc-if><sc-if value="{{{{g.isLink}}}}" hint-placeholder-val="{{{{false}}}}"><a href="#" title="{{{{g.title}}}}" style="color: inherit; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap">{{{{g.text}}}}<span aria-hidden="true" style="display: inline-flex; vertical-align: -2px; margin-left: 2px">{OUTS}</span></a></sc-if></sc-for></p></sc-if>
+          <sc-if value="{{{{b.isLi}}}}" hint-placeholder-val="{{{{false}}}}"><div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.5; margin-top: -4px"><span aria-hidden="true">•</span><span><sc-for list="{{{{b.segs}}}}" as="g" hint-placeholder-count="1"><sc-if value="{{{{g.isText}}}}" hint-placeholder-val="{{{{true}}}}">{{{{g.text}}}}</sc-if><sc-if value="{{{{g.isLink}}}}" hint-placeholder-val="{{{{false}}}}"><a href="#" title="{{{{g.title}}}}" style="color: inherit; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap">{{{{g.text}}}}<span aria-hidden="true" style="display: inline-flex; vertical-align: -2px; margin-left: 2px">{OUTS}</span></a></sc-if></sc-for></span></div></sc-if>
+          <sc-if value="{{{{b.isKv}}}}" hint-placeholder-val="{{{{false}}}}"><div style="display: flex; flex-wrap: wrap; column-gap: 14px; font-size: 16px; line-height: 1.45; margin-top: -4px"><span style="{M}; flex: 0 0 120px; padding-top: 3px">{{{{b.key}}}}</span><span style="flex: 1 1 160px">{{{{b.value}}}}</span></div></sc-if>
         </sc-for>
+        </div>
       </div>
       <sc-if value="{{{{openHasAttach}}}}" hint-placeholder-val="{{{{true}}}}">
         <div style="display: flex; flex-direction: column; gap: 4px">
@@ -586,8 +596,9 @@ def mailbody(panel, today):
         <div style="{M}">Where I put it, and why</div>
         <div style="font-size: 16px; line-height: 1.42">{{{{openFiled}}}}</div>
         <div style="display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px">
-          <a href="#" style="padding: 10px 0">Put it somewhere else</a>
+          <sc-if value="{{{{hasWebmail}}}}" hint-placeholder-val="{{{{true}}}}"><a href="#" style="padding: 10px 0; display: inline-flex; gap: 4px; align-items: center">{{{{openWebmail}}}}{OUT}</a></sc-if>
           <a href="#" style="padding: 10px 0">Answer in your mail app</a>
+          <a href="#" style="padding: 10px 0">Put it somewhere else</a>
         </div>
       </div>"""
 def mailbar():
@@ -646,7 +657,7 @@ mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </div>
   </main>
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-    <aside aria-label="{{{{openSubject}}}}" class="{{{{openCls}}}}" style="position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 10; width: 456px; max-width: calc(100% - 24px); box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column">
+    <aside aria-label="{{{{openSubject}}}}" class="{{{{openCls}}}}" style="position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 10; width: clamp(456px, 40vw, 720px); max-width: calc(100% - 24px); box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column">
       <div style="display: flex; justify-content: flex-end; padding: 10px 12px 0">
         <button onClick="{{{{closeMail}}}}" aria-label="Close" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{X}</button>
       </div>
@@ -659,8 +670,9 @@ mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-open(out+"/Mail.dc.html","w").write(page("Mail",mphone,390,844,mailjs,RPROPS))
-open(out+"/MailWide.dc.html","w").write(page("Mail, wide",mwide,1280,860,mailjs,RPROPS))
+MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","None"],"default":"Proton Mail"}'
+open(out+"/Mail.dc.html","w").write(page("Mail",mphone,390,844,mailjs,MPROPS))
+open(out+"/MailWide.dc.html","w").write(page("Mail, wide",mwide,1280,860,mailjs,MPROPS))
 
 # ---------------------------------------------------------------- papers
 papersjs=open("papers.js").read()
