@@ -2,9 +2,8 @@
 
 How autodo gets from "one container per person on a laptop" to "one always-on instance on a NAS, used from
 phones and desktops anywhere, with a native Android app on Google Play". The architecture decision is
-[ADR 0019](../adr/0019-household-server-and-clients.md) (proposed). This plan holds the findings behind it, the
-stages, and the questions only the owner can answer. Nothing here is built yet, and no issues are filed until the
-owner approves the plan.
+[ADR 0019](../adr/0019-household-server-and-clients.md). This plan holds the findings behind it, the
+stages and the owner's decisions. The owner approved it on 2026-12-13.
 
 ## What changes, in one picture
 
@@ -36,6 +35,16 @@ owner approves the plan.
 - **Remote access is Tailscale**, with `tailscale serve` on the NAS (owner, 2026-12-11).
 - **P1 may change** from "LAN" to "LAN or a private network the household controls"; the public internet stays
   excluded (owner, 2026-12-11).
+- On 2026-12-13 the owner took the recommendations for the rest:
+  - **Bridge image:** autodo builds and signs its own `autodo-bridge` image from Proton's unmodified source.
+  - **Desktop:** the installed web app is the desktop client. A local replica through cloud storage stays
+    available for offline use.
+  - **After a restart** the instance waits for an unlock by a user or a paired device. No auto-unlock key.
+  - **Notifications:** periodic checks first, UnifiedPush and Web Push later, never a relay run by autodo.
+  - **Google Play:** an organisation developer account (needs a D-U-N-S number; no 12-tester closed test).
+  - **Android code** lives in this repository, in `android/`, on the same release train.
+  - **Both setups are first-class:** one instance per household on an always-on machine (recommended), or one
+    per person on a laptop.
 
 ## Findings
 
@@ -101,13 +110,13 @@ What the recommended option changes in autodo:
 | **Session ends** (Proton password change, security event, forced re-login) | Mail checks fail with `login failed`; autodo already shows this on Home and System status | Repeat the CLI login. autodo could notify the phone when mail is behind (stage 5) |
 | **Keychain at rest** | The GPG key protecting Bridge's secrets has no passphrase, so anyone with root on the NAS can read Bridge's session and the mail cache | Put the Bridge volume on an encrypted DSM shared folder or volume; restrict SSH and admin accounts |
 | **Updates** | Proton refuses clients below a minimum version; a pinned Bridge that falls behind stops working | A pinned image tag that is bumped on every Bridge release, and a health check that shows the Bridge version |
-| **ARM** | Only community builds from source; no Proton support | Prefer an x86_64 NAS (question Q1) |
+| **ARM** | Only community builds from source; no Proton support | Not an issue: the DS224+ is x86_64 |
 | **Resources** | Up to 2 GB RAM; the first sync of a large mailbox is slow | Size the NAS for it (section 1) |
 | **Plan** | Bridge needs a paid Proton plan | Already true on the laptop |
 
-Whose image: a community image works today, but autodo then depends on a third party for the program that holds
-the household's mail session. The recommendation is that autodo's release pipeline builds and signs its own
-`autodo-bridge` image from Proton's unmodified tag, multi-arch, and the runbook pins it by digest (question Q4).
+Whose image: a community image works, but autodo would then depend on a third party for the program that holds
+the household's mail session. So autodo's release pipeline builds and signs its own `autodo-bridge` image from
+Proton's unmodified tag, and the runbook pins it by digest. Stage 0 tests with a community image.
 
 ### 4. Desktop clients
 "Load the website on the NAS" works as soon as remote access works: the desktop browser opens the NAS's address
@@ -122,8 +131,7 @@ and logs in. On top of that:
   - *A local replica.* A laptop instance joined to the same vault through cloud storage, read-only while the NAS
     holds the lease (ADR 0007, ADR 0017). It works offline and survives the NAS being down, but it is up to
     one sync interval behind, and tied connections such as Bridge stay on the NAS. This exists today.
-  - The recommendation is the installed web app as the desktop client, and the replica only for someone who
-    wants offline access (question Q5).
+  - The installed web app is the desktop client; the replica is for someone who wants offline access.
 
 ### 5. What "server" changes in the current architecture
 The code mostly works on a NAS already; the assumptions that break are about people sitting at the machine.
@@ -179,9 +187,8 @@ Requirement: client only, full parity with the web frontend, published on Google
     content-free). Its push hosts are new outbound hosts, declared by a push connection.
 - **Google Play.**
   - Target API level 36 (Android 16) for new apps and updates, the requirement since 31 August 2026.
-  - A new *personal* developer account must run a closed test with at least 12 opted-in testers for 14 days
-    before production; an *organization* account (needs a D-U-N-S number) skips that. Android developer
-    verification applies either way.
+  - An organisation developer account, which needs a D-U-N-S number and Android developer verification. (A
+    new personal account would first need a 14-day closed test with 12 testers.)
   - Play App Signing, an AAB built and signed in CI, a privacy policy on autodo.now, and a Data safety form that
     says the app sends data only to the user's own server.
   - **Review access.** Play's reviewers must be able to use the app, and they have no NAS. The app needs a demo
@@ -197,32 +204,13 @@ documentation, not a live check.
 
 | Stage | What | Lane | Delivers |
 |---|---|---|---|
-| **0. Spikes** | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S3 `tailscale serve` on DSM in front of autodo: client address, certificate, `Origin`. S4 Android WebView with a `ts.net` certificate and with the instance CA | spikes | Findings in this file and `docs/integrations.md` |
+| **0. Spikes** (the owner runs them on the NAS from a step-by-step guide) | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S3 `tailscale serve` on DSM in front of autodo: client address, certificate, `Origin`. S4 Android WebView with a `ts.net` certificate and with the instance CA | spikes | Findings in this file and `docs/integrations.md` |
 | **1. autodo on the NAS, on the LAN** | A runbook `docs/runbooks/nas.md`; a Container Manager project file with autodo and Bridge; the signed `autodo-bridge` image; the Bridge preset finds the Bridge container | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs) | The household uses autodo from the LAN |
 | **2. From anywhere** | `constitution: private networks` (P1); private networks as an opt-in next to LAN (WEB-002); certificate host names and `Origin` for the tailnet name; the `tailscale serve` recipe in the runbook | full spec | The phone's browser and any desktop browser use autodo from anywhere |
 | **3. Devices** | Device key slots, pairing by QR code, unlock by device, Back office → Devices, an unlock prompt after a restart | full spec (vault, secrets); new capability `platform/devices` | Ready for a native client; a restarted NAS is unlocked from the phone |
 | **4. Desktop app** | Web app manifest, service worker, install prompt | quick spec | autodo installed on desktops as its own window |
-| **5. Android app** | `android/` in this repository: Kotlin shell, pairing, biometric unlock, WebView with the bridge, periodic notification check, share target, downloads, camera scan, demo mode; CI build of a signed AAB; Play listing, closed test, production | full spec; new capability `clients/android`; an ADR amending ADR 0004 (Kotlin) | autodo on Google Play |
+| **5. Android app** | `android/` in this repository: Kotlin shell, pairing, biometric unlock, WebView with the bridge, periodic notification check, share target, downloads, camera scan, demo mode; CI build of a signed AAB; Play listing (organisation account), internal test, production | full spec; new capability `clients/android`; an ADR amending ADR 0004 (Kotlin) | autodo on Google Play |
 | **6. Faster and live** | UnifiedPush and Web Push; a live "something changed" stream | full spec (new outbound hosts) | Instant notifications; screens that update themselves |
 
 Order: 0 → 1 → 2 → 3 → (4 and 5 in parallel) → 6. Stage 1 alone is already useful, and stage 2 makes the phone's
 browser a working client long before the app is on Play.
-
-## Open questions for the owner
-Q1 to Q3 are answered under "Decided".
-- **Q2b.** Tailscale's own coordination server, or a self-hosted Headscale? (Recommended: Tailscale's; it sees
-  device names, not traffic.)
-- **Q4.** Bridge image: autodo builds and signs its own from Proton's source (recommended), or the runbook points
-  at a community image?
-- **Q5.** "A locally installed instance connected to the NAS": is that a desktop window onto the NAS (the
-  installed web app, recommended), or a local copy of the data that works offline (the replica that exists today)?
-- **Q6.** After a NAS restart, wait for an unlock from a paired device (recommended), or allow an auto-unlock
-  key on the NAS?
-- **Q7.** Notifications: periodic checks first (recommended), with UnifiedPush later? Is a Google relay ever
-  acceptable?
-- **Q8.** Play account: personal (12 testers for 14 days before production) or organization (D-U-N-S number)?
-  Whose name is the developer?
-- **Q9.** Do the Android app's code and CI live in this repository (recommended, one release train), or a
-  separate one?
-- **Q10.** Is the roadmap's "one container per person per laptop" replaced by "one instance per household", or
-  do both stay first-class?

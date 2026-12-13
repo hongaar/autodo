@@ -1,6 +1,6 @@
 # ADR 0019: A household server with remote clients
 
-- Status: proposed (waiting for the owner's approval of [docs/server/plan.md](../server/plan.md))
+- Status: accepted (owner approval 2026-12-13, [docs/server/plan.md](../server/plan.md))
 - Date: 2026-12-10
 - Amends: [ADR 0005](0005-container-runtime.md) (network), [ADR 0006](0006-vault-encryption.md) (key slots),
   [ADR 0013](0013-releases-and-distribution.md) (images)
@@ -28,6 +28,8 @@ Option 2.
 - **Network.** Clients reach the instance over the LAN or a private network that the household controls
   (Tailscale, with `tailscale serve` for a publicly trusted certificate). Never over the public
   internet. This needs a `constitution:` change of P1.
+- **Setups.** Both are first-class: one instance per household on an always-on machine (recommended), or one per
+  person on a laptop.
 - **Devices.** A phone pairs by QR code and gets a vault key slot wrapped by a secret held in its hardware
   keystore, so it unlocks the vault and signs in the way a password does. A restarted instance stays locked until
   a user or a paired device unlocks it.
