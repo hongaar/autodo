@@ -15,6 +15,8 @@ from tests.e2e.test_app import app as app
 @pytest.mark.spec("ACT-013.a")
 def test_put_back_from_the_receipt(app: App, browser: Browser) -> None:
     page = log_in(new_context(browser, viewport=WIDE), app.url, "/receipt")
+    counts = page.locator("[data-receipt-counts]")
+    expect(counts).to_contain_text("1 paper")
     papers = page.get_by_role("radio", name="Papers")
     papers.click()
     expect(papers).to_contain_text("1")
@@ -23,6 +25,7 @@ def test_put_back_from_the_receipt(app: App, browser: Browser) -> None:
     expect(line).to_have_attribute("data-put-back", "true")
     expect(line.get_by_text("Put back", exact=True)).to_be_visible()
     expect(papers).to_contain_text("0")
+    expect(counts).to_contain_text("0 papers")
     line.get_by_role("button", name="Undo").click()
     expect(line).not_to_have_attribute("data-put-back", "true")
     expect(papers).to_contain_text("1")

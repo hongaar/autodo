@@ -4,6 +4,7 @@ import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { OpenLink } from "../../ui/Button";
 import { FilterRow } from "../../ui/Pill";
+import { sentence } from "../receipt/route";
 import type { DidLine, DidQuery } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
@@ -77,7 +78,7 @@ export function Did() {
               <Row
                 key={line.id}
                 testId={line.id}
-                title={line.text}
+                title={sentence(t, { code: line.code, titles: line.titles, count: 1 })}
                 meta={t("did.meta", {
                   time: f.time(line.at),
                   place: line.place ? t(`place.${line.place}`) : "",

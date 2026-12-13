@@ -46,7 +46,11 @@ function stateLines(
     });
     const backup = c.backup_at ? t("office.state.connections.backup", { time: f.time(c.backup_at) }) : "";
     lines.connections = [
-      t("office.state.connections", { mailboxes: c.mailboxes, models: c.models, backup }),
+      t("office.state.connections", {
+        mailboxes: t("office.state.connections.mailboxes", { count: c.mailboxes }),
+        models: t("office.state.connections.models", { count: c.models }),
+        backup,
+      }),
       c.needs_you ? t("office.state.connections.needs_you", { count: c.needs_you }) : "",
     ]
       .filter(Boolean)

@@ -212,6 +212,64 @@
   -webkit-touch-callout: none;
 }
 
+/* "Tomorrow" in an opened card's bar: an outlined button (prototype donebar). */
+.laterInBar {
+  margin-left: 0;
+}
+
+.outlined {
+  min-height: var(--control);
+  padding: 0 14px;
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform var(--press) var(--ease);
+}
+
+.outlined:active {
+  transform: scale(0.96);
+}
+
+.laterInBar /* On a phone "This isn't for me" sits under the details, on a wide screen at the right of the bar. */
+.dropLink.dropTail {
+  margin-left: 0;
+  padding: 0;
+}
+
+/* The panel is a sheet on the phone's paper. */
+:global([data-opened="full"]) .where {
+  background: var(--sheet);
+}
+
+.nextWeek {
+  right: auto;
+  left: 0;
+}
+
+/* "This isn't for me" at the right of the bar. */
+.dropLink {
+  margin-left: auto;
+  min-height: var(--control);
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .nextWeek {
   position: absolute;
   right: 0;
@@ -251,21 +309,48 @@
   line-height: 1.45;
 }
 
+/* Where to do it: a panel of the paper, as the prototype's detail(). */
 .where {
-  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sheet);
+  background: var(--paper);
+}
+
+.where > :first-child {
+  margin: 0;
 }
 
 .mark {
   background: var(--highlighter);
   color: var(--highlighter-ink);
-  padding: 0 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
 }
 
 .stepList {
-  margin: 0 0 12px;
-  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 16px;
   line-height: 1.4;
+}
+
+.stepList li {
+  display: flex;
+  gap: 10px;
+}
+
+.stepNumber {
+  padding-top: 2px;
+  font-family: var(--mono);
+  font-size: 14px;
 }
 
 /* "Open the portal": an ink button that leaves the app (prototype GO). */
@@ -275,7 +360,7 @@
   align-items: center;
   gap: 8px;
   min-height: var(--control);
-  margin: 4px 0 8px;
+  margin: 0;
   padding: 0 16px;
   border-radius: var(--radius-control);
   background: var(--ink);
@@ -300,57 +385,111 @@
 }
 
 .copyRow {
-  display: grid;
-  grid-template-columns: 96px 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  border-bottom: 1px dashed var(--ink);
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ink);
+}
+
+.copyText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-grow: 1;
+  min-width: 0;
 }
 
 .copyKey {
   font-family: var(--mono);
   font-size: 12px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
 
 .copyValue {
   font-family: var(--mono);
   font-size: 14px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.copy {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--press) var(--ease);
+}
+
+.copy:active {
+  transform: scale(0.96);
+}
+
+/* "Copied" pops in (prototype .pop-in). */
+.copied {
+  animation: pop 0.32s var(--ease) both;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .draft {
-  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .small {
+  margin: 0;
   font-size: 14px;
 }
 
 .sources {
-  margin: 0;
-  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.sources a {
+  padding: 4px 0;
+  font-size: 16px;
+  line-height: 1.4;
 }
 
 .facts {
-  margin: 0;
+  margin: 0 0 18px;
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-.facts div {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 8px;
-}
-
+.facts dt,
 .facts dd {
+  display: inline;
   margin: 0;
 }
 
 .secondary {
+  font-size: 15px;
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
