@@ -6,6 +6,8 @@ export interface Choice<T extends string> {
   label: string;
   /** A count shown after the label, as on folder tabs ("Needs you 3"). */
   count?: number;
+  /** A paper stock: chosen, the pill takes that colour with ink text (the area paper in Settings). */
+  tint?: "pink" | "mint" | "sky" | "butter" | "lilac";
 }
 
 interface Props<T extends string> {
@@ -65,6 +67,7 @@ export function FilterRow<T extends string>({
             className={`${look === "tabs" ? styles.tab : styles.pill} ${look === "small" ? styles.small : ""} ${chosen ? styles.chosen : ""}`}
             onClick={() => (chosen && clearable ? onClear?.() : onChange(choice.value))}
             onKeyDown={(event) => move(event, index)}
+            data-tint={choice.tint}
           >
             {choice.label}
             {choice.count !== undefined && <span className={styles.count}>{choice.count}</span>}
