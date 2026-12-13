@@ -59,7 +59,7 @@ Facts about the platform that shape the design:
    for review, CI that stays red after the worker gave up.
 3. **Clean up**: tick checklist items on issues as CLAUDE.md "Close the loop" describes, if the worker didn't.
    Nudge each worker whose open PR is behind `main`, also as soon as a worker reports `merged:`, since a worker
-   isn't told when `main` moves.
+   isn't told when `main` moves. The worker decides whether to merge it in now or just before it merges.
 4. **Schedule**: if the limits allow, pick the next item and have a worker started.
 5. **Report**: if the owner is present, or something now needs them, write the digest in the Coordinator thread.
 
