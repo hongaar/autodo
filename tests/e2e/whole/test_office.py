@@ -8,9 +8,10 @@ import secrets
 from datetime import timedelta
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 from autodo.ports.llm import ModelInfo, PriceSource
+from tests.e2e.test_app import log_in, new_context
 from tests.e2e.whole.conftest import PHONE, WIDE, World
 from tests.fixtures.llm import stored_service
 from tests.fixtures.sharing import connect_google
@@ -298,6 +299,27 @@ def test_no_check_while_it_is_off(world: World) -> None:
     page = world.open("/office/computer")
     expect(page.get_by_role("button", name="Check now")).to_have_count(0)
     expect(page.get_by_role("button", name="Look for new versions")).to_be_visible()
+
+
+@pytest.mark.spec("HLT-014.a")
+def test_this_computer_shows_before_its_checks(world: World) -> None:
+    context = new_context(world.browser, viewport=WIDE)
+    world.contexts.append(context)
+    held: list[Route] = []
+    context.route("**/api/office/computer/health", lambda route: held.append(route))
+    asked: list[str] = []
+    context.on(
+        "request", lambda r: asked.append(r.url) if r.url.endswith("/api/office/computer") else None
+    )
+    page = log_in(context, world.url, "/office/computer")
+    expect(page.locator("[data-row=name]")).to_be_visible()
+    expect(page.locator("[data-row=version]")).to_be_visible()
+    checking = page.locator("[data-row=health-checking]")
+    expect(checking).to_contain_text("I'm checking everything")
+    assert len(held) == 1
+    held[0].continue_()
+    expect(checking).to_have_count(0)
+    assert len(asked) == 1  # one visit, one ask
 
 
 # ── Settings ─────────────────────────────────────────────────────────────────────

@@ -10,6 +10,8 @@ export function Computer({ onChange }: { onChange: () => void }) {
   const t = useT();
   const f = useFormat();
   const answer = useAnswer(() => api.call("office.computer"), []);
+  // The checks run afresh and can take a while; the rest of the page shows at once (HLT-012).
+  const checks = useAnswer(() => api.call("office.health"), []);
   const [looking, setLooking] = useState(false);
   const [checked, setChecked] = useState<Version | null>(null);
   const [changes, setChanges] = useState(false);
@@ -86,16 +88,29 @@ export function Computer({ onChange }: { onChange: () => void }) {
             />
           </Group>
           <Group name={t("computer.health")}>
-            {c.health.map((h) => (
+            {checks.data ? (
+              checks.data.health.map((h) => (
+                <Row
+                  key={h.check}
+                  testId={`health-${h.check}`}
+                  title={h.summary}
+                  line={h.hint || undefined}
+                  state={h.state}
+                  stateText={t(`connections.${h.state}`)}
+                />
+              ))
+            ) : checks.error ? (
               <Row
-                key={h.check}
-                testId={`health-${h.check}`}
-                title={h.summary}
-                line={h.hint || undefined}
-                state={h.state}
-                stateText={t(`connections.${h.state}`)}
+                testId="health-failed"
+                title={t("error.load")}
+                links={<TextButton onClick={checks.reload}>{t("action.try_again")}</TextButton>}
               />
-            ))}
+            ) : (
+              <Row
+                testId="health-checking"
+                title={<span role="status">{t("computer.health.checking")}</span>}
+              />
+            )}
           </Group>
           <Group name={t("computer.logins")}>
             {c.logins.map((l) => (

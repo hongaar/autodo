@@ -13,7 +13,7 @@ import { after, FRESH_MS, LEAVE_MS, UNDO_MS } from "../../ui/motion";
 import type { StampWord } from "../../ui/Stamp";
 import { Headline, Label } from "../../ui/Type";
 import { api } from "./api";
-import { CardView, type Presses } from "./CardView";
+import { CardView, type Presses, useTitle } from "./CardView";
 import type { Card, OutlookItem, Pressed, PutAway, Today as TodayData } from "./contract";
 import type { Until } from "./Later";
 import { OpenedCard } from "./OpenedCard";
@@ -159,6 +159,7 @@ export function Today() {
   const navigate = useNavigate();
   const { card: openId } = useParams();
   const sub = useSub();
+  const titleOf = useTitle();
   const loaded = useAnswer(() => api.call("today.get", { query: { area } }), [area]);
   const [data, setData] = useState<TodayData>();
   const [lines, setLines] = useState<Line[]>([]);
@@ -168,6 +169,7 @@ export function Today() {
   const [sweep, setSweep] = useState(false);
   const [leaving, setLeaving] = useState<Leaving>();
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
+  const [pressing, setPressing] = useState<string>();
 
   useEffect(() => {
     if (loaded.data) setData(loaded.data);
@@ -192,7 +194,9 @@ export function Today() {
   };
 
   const press = async (card: Card, call: () => Promise<Pressed>, line: Omit<Line, "card"> | null) => {
+    if (pressing) return;
     setError(undefined);
+    setPressing(card.id);
     try {
       const pressed = await call();
       if (!pressed.done) {
@@ -219,6 +223,8 @@ export function Today() {
         loaded.reload();
         setError(t("error.not_found"));
       } else setError(t("error.failed"));
+    } finally {
+      setPressing(undefined);
     }
   };
 
@@ -229,7 +235,7 @@ export function Today() {
       void press(card, () => api.call("today.done", { params: { card: card.id }, query }), {
         stamp: card.problem ? "fixed" : card.stamp,
         text: card.problem
-          ? t("today.line.fixed", { title: card.title })
+          ? t("today.line.fixed", { title: titleOf(card).replace(/\.$/, "") })
           : t("today.line.done", { title: card.title }),
         undo: !card.problem,
       }),
@@ -310,6 +316,7 @@ export function Today() {
                     current={card.id === openId}
                     leaving={leaving?.id === card.id ? leaving.stamp : undefined}
                     stillFails={failing === card.id}
+                    busy={pressing === card.id}
                     presses={presses}
                   />
                 </Fold>

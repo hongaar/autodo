@@ -3,10 +3,11 @@ mailboxes, a FAKE bank account made at runtime, synthetic tools, a fake autodo.n
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import secrets
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,7 @@ from fastapi.testclient import TestClient
 from autodo.adapters.llm.fake import FakeFactory
 from autodo.adapters.state import CloudSettings
 from autodo.adapters.web.api.contracts.office import ENDPOINTS
+from autodo.adapters.web.app import create_web_app
 from autodo.core.assistant.tools import Effect, Kind, Level, Place, Tool
 from autodo.core.health import CheckResult, HealthReport, Status
 from autodo.core.memory import update as mu
@@ -538,7 +540,7 @@ def test_health_in_sentences(site: Site, tmp_path: Path) -> None:
         CheckResult("jobs", Status.OK, "all jobs ran"),
     )
     site.health = lambda: HealthReport(results, site.clock())
-    health = client(site, tmp_path).get("/api/office/computer").json()["health"]
+    health = client(site, tmp_path).get("/api/office/computer/health").json()["health"]
     assert health[0] == {
         "check": "sync", "state": "needs_you", "summary": "the last sync is old",
         "hint": "start the sync",
@@ -569,7 +571,7 @@ def test_every_check_in_this_computer(site: Site, tmp_path: Path) -> None:
         CheckResult("disk-space", Status.FAIL, "/state: 1.0 GiB free (1%)", "free space"),
     )
     site.health = lambda: HealthReport(results, site.clock())
-    health = client(site, tmp_path).get("/api/office/computer").json()["health"]
+    health = client(site, tmp_path).get("/api/office/computer/health").json()["health"]
     assert [(h["check"], h["state"], h["summary"], h["hint"]) for h in health] == [
         ("disk-space", "needs_you", "/state: 1.0 GiB free (1%)", "free space"),
         ("jobs", "needs_you", "latest run failed: inbox-sweep", "see the changes"),
@@ -600,11 +602,57 @@ def test_a_failing_check_on_today(site: Site, tmp_path: Path) -> None:
 def test_no_health_before_login(site: Site, tmp_path: Path) -> None:
     site.health = lambda: HealthReport((CheckResult("disk", Status.FAIL, "full"),), site.clock())
     anonymous = app_client(site, fake_build(tmp_path / "built"))
-    for path in ("/api/office/computer", "/api/today"):
+    for path in ("/api/office/computer", "/api/office/computer/health", "/api/today"):
         answer = anonymous.get(path)
         assert (
             answer.status_code == 401 and "full" not in answer.text and "health" not in answer.text
         )
+
+
+@pytest.mark.spec("HLT-014.a")
+def test_this_computer_answers_without_the_checks(site: Site, tmp_path: Path) -> None:
+    ran: list[datetime] = []
+
+    def report() -> HealthReport:
+        ran.append(site.clock())
+        return HealthReport((CheckResult("storage", Status.OK, "stored in /state"),), site.clock())
+
+    site.health = report
+    app = client(site, tmp_path)
+    computer = app.get("/api/office/computer").json()
+    assert computer["name"] and computer["logins"] and "health" not in computer
+    assert ran == []
+    assert [h["check"] for h in app.get("/api/office/computer/health").json()["health"]] == [
+        "storage"
+    ]
+    assert len(ran) == 1
+
+
+@pytest.mark.spec("HLT-014.b")
+def test_today_answers_from_the_latest_report(site: Site, tmp_path: Path) -> None:
+    disk = [Status.OK]
+    ran: list[datetime] = []
+    later: list[Callable[[], object]] = []
+
+    def report() -> HealthReport:
+        ran.append(site.clock())
+        return HealthReport((CheckResult("disk-space", disk[0], "/state"),), site.clock())
+
+    site.health = report
+    context = dataclasses.replace(site.context(), start_job=later.append)
+    app = log_in(
+        site, TestClient(create_web_app(context), base_url=ORIGIN, client=("127.0.0.1", 1))
+    )
+    assert problems(app) == {}
+    assert len(ran) == 1  # the first report, before there is one
+    site.clock.advance(minutes=10)
+    disk[0] = Status.FAIL
+    assert problems(app) == {}  # the report of 10 minutes ago answers
+    assert len(ran) == 1 and len(later) == 1  # the checks wait for the background
+    assert problems(app) == {}  # and run there once, not once per ask
+    assert len(later) == 1
+    later.pop()()
+    assert problems(app) == {"problem:check:disk-space": "computer"}
 
 
 def record(site: Site, job: str, status: JobStatus, message: str = "") -> None:

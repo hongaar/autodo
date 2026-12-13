@@ -615,15 +615,17 @@ export const mock: Mocks<Endpoints> = {
       newer: null,
       failed: false,
     },
+    logins: [
+      { name: "alex", you: true },
+      { name: "sam", you: false },
+    ],
+  }),
+  "office.health": () => ({
     health: [
       { check: "mail", state: "fine", summary: "Read 4 minutes ago", hint: "" },
       { check: "papers", state: "fine", summary: "Last run today 08:12", hint: "" },
       { check: "briefing", state: "fine", summary: "Made today at 06:30", hint: "" },
       { check: "disk", state: "fine", summary: "41 GB free of 120 GB", hint: "" },
-    ],
-    logins: [
-      { name: "alex", you: true },
-      { name: "sam", you: false },
     ],
   }),
   "office.check_release": () => {

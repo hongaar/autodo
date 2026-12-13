@@ -196,6 +196,7 @@
   "computer.check_now": "Check now",
   "computer.looking": "Looking…",
   "computer.health": "How I am doing",
+  "computer.health.checking": "I'm checking everything. This can take a moment.",
   "computer.logins": "Who can log in",
   "computer.logins.you": "You",
   "computer.changes": "Changes made here",

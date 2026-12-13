@@ -101,6 +101,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
                   m.action === "sign_in" && (
                     <Button
                       kind="act"
+                      busy={busy.has(m.id)}
                       onClick={() =>
                         run(m.id, () => api.call("office.check", { params: { connection: m.id } }))
                       }
@@ -115,6 +116,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
                       {t("connections.change")}
                     </TextButton>
                     <TextButton
+                      disabled={busy.has(m.id)}
                       onClick={() =>
                         run(m.id, () => api.call("office.remove", { params: { connection: m.id } }))
                       }
@@ -217,6 +219,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
                   !made && (
                     <Button
                       kind="act"
+                      busy={busy.has("storage")}
                       onClick={() =>
                         run("storage", async () => {
                           await api.call("office.backup");

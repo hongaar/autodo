@@ -37,6 +37,7 @@ function card(c: WorldCard): Card {
     can_drop: !problem,
     goes_to: null,
     fix: problem ? "connections" : null,
+    cause: null,
   };
 }
 

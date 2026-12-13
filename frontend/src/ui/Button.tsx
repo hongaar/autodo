@@ -11,6 +11,8 @@ export type ButtonKind = "act" | "open" | "plain";
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   kind?: ButtonKind;
   children: ReactNode;
+  /** The press is being done: it takes no second press, and its words say what is happening ("Checking…"). */
+  busy?: boolean;
 }
 
 /** The pen-drawn arrow on an ink button (prototype `ARROW`). */
@@ -53,9 +55,23 @@ export function Out() {
   );
 }
 
-export function Button({ kind = "act", children, className, type = "button", ...rest }: Props) {
+export function Button({
+  kind = "act",
+  children,
+  className,
+  type = "button",
+  busy,
+  disabled,
+  ...rest
+}: Props) {
   return (
-    <button type={type} className={`${styles.button} ${styles[kind]} ${className ?? ""}`} {...rest}>
+    <button
+      type={type}
+      className={`${styles.button} ${styles[kind]} ${className ?? ""}`}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      {...rest}
+    >
       {children}
       {kind === "open" && <Arrow />}
     </button>

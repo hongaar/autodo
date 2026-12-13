@@ -502,9 +502,14 @@ class Computer(Model):
     hostnames: list[str]
     certificate: Certificate
     version: Version
+    logins: list[Login]
+
+
+class ComputerHealth(Model):
+    """This computer's checks, run afresh (HLT-012): asked apart, so the rest shows at once."""
+
     health: list[Health]
     """Checks that need you first."""
-    logins: list[Login]
 
 
 class Change(Model):
@@ -610,6 +615,7 @@ ENDPOINTS = [
     Endpoint("office.backup", "POST", "/office/connections/backup", Done),
     Endpoint("office.privacy", "GET", "/office/privacy", Privacy),
     Endpoint("office.computer", "GET", "/office/computer", Computer),
+    Endpoint("office.health", "GET", "/office/computer/health", ComputerHealth),
     Endpoint("office.check_release", "POST", "/office/computer/check", Version),
     Endpoint("office.release_check", "PUT", "/office/computer/check", Done, body=Switch),
     Endpoint("office.rename", "PUT", "/office/computer/name", Done, body=Name),
