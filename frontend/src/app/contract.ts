@@ -29,10 +29,6 @@ export interface Shell {
   area: number | null;
 }
 
-export interface StockChoice {
-  stock: "mint" | "sky" | "butter" | "lilac";
-}
-
 export interface Endpoints {
   "shell.get": {
     params: undefined;
@@ -46,12 +42,6 @@ export interface Endpoints {
     body: AreaChoice;
     answer: Done;
   };
-  "shell.stock": {
-    params: { area: string | number };
-    query: undefined;
-    body: StockChoice;
-    answer: Done;
-  };
   "shell.logout": {
     params: undefined;
     query: undefined;
@@ -63,6 +53,5 @@ export interface Endpoints {
 export const endpoints = {
   "shell.get": { method: "GET", path: "/shell" },
   "shell.area": { method: "PUT", path: "/shell/area" },
-  "shell.stock": { method: "PUT", path: "/shell/areas/{area}" },
   "shell.logout": { method: "POST", path: "/shell/logout" },
 } as const;
