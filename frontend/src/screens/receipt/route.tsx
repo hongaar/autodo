@@ -97,7 +97,7 @@ function ReceiptLine({ line, onChange }: { line: Line; onChange: () => void }) {
       <div className={styles.actions}>
         {line.undo === "never" && <span className={styles.nothing}>{t("undo.nothing")}</span>}
         {line.undo === "can" && (
-          <Button kind="act" disabled={busy} onClick={() => press("receipt.put_back")}>
+          <Button kind="plain" disabled={busy} onClick={() => press("receipt.put_back")}>
             {t("receipt.put_back", { count: line.count })}
           </Button>
         )}
@@ -144,42 +144,68 @@ function Receipt() {
   const language = shell.shell?.language ?? "en";
   return (
     <section className={styles.receipt} data-screen="receipt">
-      <Link to="/" className={styles.back}>
-        <span aria-hidden="true">‹ </span>
-        {t("receipt.back")}
-      </Link>
-      <Title>{t("receipt.title")}</Title>
+      <div className={styles.lead}>
+        <Link to="/" className={styles.back}>
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M11 3L5 9l6 6" />
+          </svg>
+          {t("receipt.back")}
+        </Link>
+        <Title>{t("receipt.title")}</Title>
+        {counts && (
+          <Prose>
+            {t("receipt.summary", {
+              mail: t("receipt.summary.mail", { count: counts.mail }),
+              papers: t("receipt.summary.papers", { count: counts.papers }),
+              money: t("receipt.summary.money", { count: counts.money }),
+            })}
+          </Prose>
+        )}
+        <FilterRow<Tab>
+          label={t("receipt.tabs")}
+          look="tabs"
+          value={tab}
+          onChange={setTab}
+          choices={[
+            { value: "all", label: t("receipt.tab.all") },
+            { value: "mail", label: t("place.mail"), count: counts?.mail },
+            { value: "papers", label: t("place.papers"), count: counts?.papers },
+            { value: "money", label: t("place.money"), count: counts?.money },
+          ]}
+        />
+        {answer.error && <p role="alert">{t(`error.${answer.error.code}`)}</p>}
+        {answer.data && days.length === 0 && <Prose>{t("receipt.empty")}</Prose>}
+        {days.map((day) => (
+          <div key={day.day} className={styles.day}>
+            <Label>{dayLabel(day.day, language)}</Label>
+            {day.lines.map((line) => (
+              <ReceiptLine key={line.id} line={line} onChange={answer.reload} />
+            ))}
+          </div>
+        ))}
+      </div>
       {counts && (
-        <Prose>
-          {t("receipt.summary", {
-            mail: t("receipt.summary.mail", { count: counts.mail }),
-            papers: t("receipt.summary.papers", { count: counts.papers }),
-            money: t("receipt.summary.money", { count: counts.money }),
-          })}
-        </Prose>
-      )}
-      <FilterRow<Tab>
-        label={t("receipt.tabs")}
-        look="tabs"
-        value={tab}
-        onChange={setTab}
-        choices={[
-          { value: "all", label: t("receipt.tab.all") },
-          { value: "mail", label: t("place.mail"), count: counts?.mail },
-          { value: "papers", label: t("place.papers"), count: counts?.papers },
-          { value: "money", label: t("place.money"), count: counts?.money },
-        ]}
-      />
-      {answer.error && <p role="alert">{t(`error.${answer.error.code}`)}</p>}
-      {answer.data && days.length === 0 && <Prose>{t("receipt.empty")}</Prose>}
-      {days.map((day) => (
-        <div key={day.day} className={styles.day}>
-          <Label>{dayLabel(day.day, language)}</Label>
-          {day.lines.map((line) => (
-            <ReceiptLine key={line.id} line={line} onChange={answer.reload} />
+        <aside className={styles.side} data-receipt-counts>
+          <Label>{t("receipt.since")}</Label>
+          {(["mail", "papers", "money"] as const).map((place) => (
+            <p key={place} className={styles.count}>
+              <span className={styles.big}>{counts[place]}</span>{" "}
+              {t(`receipt.count.${place}`, { count: counts[place] })}
+            </p>
           ))}
-        </div>
-      ))}
+          <p className={styles.closing}>{t("receipt.closing")}</p>
+        </aside>
+      )}
     </section>
   );
 }
