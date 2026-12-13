@@ -558,7 +558,7 @@ class AssistantService:
             level.value,
             actor,
             dict(inputs),
-            reason or f"{actor.removeprefix('user:')} did it",
+            reason or "",
             tuple(call_ids),
             tuple(context_items),
             state,

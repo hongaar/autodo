@@ -183,6 +183,8 @@ class Shelved:
     card: str | None
     """The title of its card on Today."""
     at: datetime
+    card_id: str | None = None
+    """The id of its todo's card, which ``Go to todo`` opens (MTR-024)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -838,6 +840,10 @@ class MailService:
             raise ActionRefused("there is no such mail")
         return found
 
+    def summary_of(self, item_id: int) -> dict[str, Any]:
+        """What a model is told about one mail (MTR-002)."""
+        return self._summary(self._record(item_id))
+
     def raw(self, item_id: int) -> bytes:
         return self._objects().get(self._record(item_id).sha256)
 
@@ -920,7 +926,8 @@ class MailService:
         card = todos[0].title if todos else (sh.REVIEW_CARD if review and not category else None)
         gist = triage.gist if triage else None
         at = mail.internal_date or mail.sent_at or mail.imported_at
-        return Shelved(mail, found, gist or mail.subject or "(no subject)", card, at)
+        card_id = f"todo:{todos[0].item_id}" if todos else None
+        return Shelved(mail, found, gist or mail.subject or "(no subject)", card, at, card_id)
 
     def noise_count(self, rows: list[Shelved]) -> int:
         """How many of ``rows`` are noise from the last 7 days (MTR-021, D4)."""

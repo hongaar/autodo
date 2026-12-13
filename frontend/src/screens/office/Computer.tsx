@@ -4,6 +4,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { changeText } from "./changes";
 import type { Version } from "./contract";
+import { healthLines } from "./health";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
 /** This computer (CFG-013): where autodo lives, its version with Check now, health and who can log in. */
@@ -90,16 +91,19 @@ export function Computer({ onChange }: { onChange: () => void }) {
           </Group>
           <Group name={t("computer.health")}>
             {checks.data ? (
-              checks.data.health.map((h) => (
-                <Row
-                  key={h.check}
-                  testId={`health-${h.check}`}
-                  title={h.summary}
-                  line={h.hint || undefined}
-                  state={h.state}
-                  stateText={t(`connections.${h.state}`)}
-                />
-              ))
+              checks.data.health.map((h) => {
+                const { title, line } = healthLines(t, f, h);
+                return (
+                  <Row
+                    key={h.check}
+                    testId={`health-${h.check}`}
+                    title={title}
+                    line={line || undefined}
+                    state={h.state}
+                    stateText={t(`connections.${h.state}`)}
+                  />
+                );
+              })
             ) : checks.error ? (
               <Row
                 testId="health-failed"

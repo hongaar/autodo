@@ -183,6 +183,7 @@ CHANGE_CODES = frozenset(
         "todo.next",
         "todo.next_undone",
         "todo.open",
+        "todo.steps",
         "tuning.default",
         "tuning.example_forgotten",
         "tuning.set",

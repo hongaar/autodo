@@ -3,7 +3,7 @@ import { ApiError } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { Button, OpenLink } from "../../ui/Button";
 import type { Checked, Problem } from "./contract";
-import { api, problemLine } from "./model";
+import { api, commentsIn, problemLine } from "./model";
 import styles from "./settings.module.css";
 import type { Store } from "./useSettings";
 
@@ -20,8 +20,9 @@ export function AsText({ store }: { store: Store }) {
 
   const load = () => {
     void api.call("settings.text").then((found) => {
-      setBase(found);
-      setText(found.text);
+      const shown = { ...found, text: commentsIn(t, found.text) };
+      setBase(shown);
+      setText(shown.text);
       setChecked({ problems: [], changes: 0 });
       setStale(false);
     });

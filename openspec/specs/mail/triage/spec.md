@@ -225,7 +225,7 @@ are made from mail`. Its choices (TUN-018):
 - **THEN** the mail in `Household` SHALL get only the first todo, no `mail.extract_actions` call SHALL be made for the mail in `Garden`, and it SHALL keep `todos from mail are off` as the reason it has no todo
 
 ### Requirement: MTR-019 Card details from the extraction
-For each todo it returns, `mail.extract_actions` SHALL also be able to return the card details of TDO-011, and `mail-sweep` SHALL pass them to `todo.create` with the todo (MTR-010). Details that do not match the schema SHALL be left out, and the todo SHALL still be requested. The eval set SHALL hold at least 3 cases with details.
+For each todo it returns, `mail.extract_actions` SHALL return 1 to 5 steps that say how to get it done, drawn from the mail and the area's facts and rules, and SHALL also be able to return the other card details of TDO-011; `mail-sweep` SHALL pass them to `todo.create` with the todo (MTR-010). Details that do not match the schema SHALL be left out, and the todo SHALL still be requested. The eval set SHALL hold at least 3 cases with details.
 
 #### Scenario: MTR-019.a Card details come with the todo
 - **GIVEN** a fake model that triages a mail as `action` and extracts the todo `Sign the daycare renewal` with the why line `Due Friday. Sign it in the parent portal.`, two steps and the done words `I've signed it`
@@ -236,6 +236,10 @@ For each todo it returns, `mail.extract_actions` SHALL also be able to return th
 - **GIVEN** a fake model that extracts a todo with the link `javascript:alert(1)`
 - **WHEN** `mail-sweep` runs
 - **THEN** the todo SHALL be requested without the link
+
+#### Scenario: MTR-019.c Steps are asked for every todo
+- **WHEN** the output schema of `mail.extract_actions` is read
+- **THEN** each todo SHALL require its details, and the details SHALL require 1 to 5 steps
 
 ### Requirement: MTR-020 A mail in one line
 A `mail.triage` answer SHALL also hold a gist: one sentence of at most 160 characters, in the instance language (LNG-003), that says what the mail is about for the person. The gist SHALL be kept with the mail and SHALL NOT be sent to any model again. A mail whose triage gave no gist SHALL use its subject in its place.
@@ -264,7 +268,7 @@ The Mail API SHALL put every placed mail that is not `noise` in one folder: `nee
 - **THEN** it SHALL list only the second, and the counts SHALL count only `Business`
 
 ### Requirement: MTR-022 A mail, opened
-The Mail API SHALL return for one mail: sender, date, subject, area, the gist when there is one, the card on Today if any, its text for reading (MIN-014, never as HTML), its attachments each with the paper it was filed as (MTR-011) if any, and where it was put and why: its scope, the labels and folder the mailbox tools applied, and the triage reason. It SHALL give a reply address and subject that start a reply in the user's own mail app.
+The Mail API SHALL return for one mail: sender, date, subject, area, the gist when there is one, the card on Today if any with its id and title, its text for reading (MIN-014, never as HTML), its attachments each with the paper it was filed as (MTR-011) if any, and where it was put and why: its scope, the labels and folder the mailbox tools applied, and the triage reason. It SHALL give a reply address and subject that start a reply in the user's own mail app.
 
 #### Scenario: MTR-022.a Opened with a card and a paper
 - **GIVEN** the `action` mail `Renewal 2027` from `info@example.com` with an open todo and the attachment `Renewal-2027.pdf` filed as a paper
@@ -290,12 +294,17 @@ A user SHALL be able to put away a mail in `for_reading`, which SHALL move it to
 - **THEN** it SHALL be refused as `has_card`, and the mail SHALL stay in `needs_you`
 
 ### Requirement: MTR-024 The Mail screen
-The app SHALL have a Mail place: one sentence with the counts, the three folders as tabs, rows with sender, date, gist and `On Today` when the mail has a card, and a sentence with the noise count that links to the receipt filtered on Mail. An opened mail SHALL offer `Read it, put it away` only in `for_reading`, and `Answer in your mail app`. Its find field SHALL search in mail (SRH-014).
+The app SHALL have a Mail place: one sentence with the counts, the three folders as tabs, rows with sender, date, gist and `On Today` when the mail has a card, and a sentence with the noise count that links to the receipt filtered on Mail. An opened mail SHALL offer `Read it, put it away` only in `for_reading`, and `Answer in your mail app`. An opened mail with a todo SHALL link to that todo's card, opened on Today, with `Go to todo`. Its find field SHALL search in mail (SRH-014).
 
 #### Scenario: MTR-024.a Reading and putting away
 - **GIVEN** the synthetic world
 - **WHEN** a user opens Mail, picks `For reading`, opens `Weekly letter, group 5` and presses `Read it, put it away`
 - **THEN** the mail SHALL leave the list with a stamped line and Undo, the count in the sentence SHALL drop by one, and the mail SHALL be listed under `Put away`
+
+#### Scenario: MTR-024.b From a mail to its todo
+- **GIVEN** the synthetic world
+- **WHEN** a user opens a mail under `Needs you` that has a todo, and presses `Go to todo`
+- **THEN** Today SHALL be shown with that todo's card opened
 
 ### Requirement: MTR-025 Todo corrections become examples
 An example of `mail.extract_actions` SHALL carry the mail's sender (its `from` address), its subject and the

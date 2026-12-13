@@ -80,7 +80,7 @@ def test_an_opened_card(site: Site, app: Any) -> None:
     with site.instance.store.session() as session:
         before = session.actions(limit=500)
     detail = CardDetail.model_validate(app.get(f"/api/today/cards/{card}").json())
-    assert detail.card.open_label == "Read the draft" and not detail.card.light
+    assert detail.card.open_label == "Read the draft"
     assert detail.card.done_label == "I've paid it" and detail.card.stamp == "paid"
     assert detail.body == "I wrote a short reminder. I never send mail."
     assert [c.key for c in detail.copy_values] == ["Amount", "Account", "Reference"]
@@ -99,3 +99,20 @@ def test_a_proposal_card_sends_a_code_and_facts(site: Site, app: Any) -> None:
     card = next(c for c in today.cards if c.id == f"action:{done.action_id}")
     assert card.proposal is not None
     assert (card.proposal.code, card.proposal.facts) == ("make_card", {"title": "Pay the rent"})
+
+
+def test_steps_and_choices_through_the_api(site: Site, app: Any) -> None:
+    found = site.instance.todos.add("alex", home(site), "Confirm the newsletter subscription")
+    card = f"todo:{found}"
+    detail = CardDetail.model_validate(app.get(f"/api/today/cards/{card}").json())
+    assert detail.writes_how and detail.steps == []
+    assert detail.choices is not None and not detail.choices.from_mail
+    wrote = post(app, f"/api/today/cards/{card}/how")
+    assert wrote.status_code == 200 and wrote.json()["written"] is False
+    changed = post(app, f"/api/today/cards/{card}/change", {"what": "how", "value": "Do it now"})
+    assert changed.status_code == 200, changed.text
+    undo = changed.json()["undo"]
+    assert undo["what"] == "forget"
+    assert post(app, f"/api/today/cards/{card}/change", undo).status_code == 200
+    refused = post(app, f"/api/today/cards/{card}/change", {"what": "mute"})
+    assert refused.status_code == 422

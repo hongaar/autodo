@@ -69,12 +69,9 @@ def cards(title_px, why_px, hover=False):
             </sc-if>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
-            <sc-if value="{{{{card.isSimple}}}}" hint-placeholder-val="{{{{false}}}}">
-              {btn("hl","card.finish","{{card.doneLabel}}")}
-              {quiet("card.open","How")}
-            </sc-if>
-            <sc-if value="{{{{card.isDetailed}}}}" hint-placeholder-val="{{{{true}}}}">
-              {btn("ink","card.open","{{card.detailLabel}}"+ARROW)}
+            <sc-if value="{{{{card.isTask}}}}" hint-placeholder-val="{{{{true}}}}">
+              {btn("ink","card.open","{{card.openLabel}}"+ARROW)}
+              {quiet("card.finish","{{card.doneLabel}}")}
             </sc-if>
             <sc-for list="{{{{card.answers}}}}" as="ans" hint-placeholder-count="0">
               {btn("hl","ans.pick","{{ans.label}}")}
@@ -121,15 +118,48 @@ def prose(px, receipt='#'):
       <div style="{M}">Put away</div>
       <p style="margin: 0; font-size: {px}px; line-height: 1.42">Since yesterday I filed <a href="{receipt}">23 mails</a> and <a href="{receipt}">4 papers</a>, and matched <a href="{receipt}">6 payments</a>. Nothing looked odd.</p>
     </div>'''
-WHERE=f'''<div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">Where to do it</span></div>
+WHERE=f'''<div style="{M}"><span style="background: #FFF04D; color: {{{{hlText}}}}; padding: 2px 6px; border-radius: 4px">How to do it</span></div>
           <sc-for list="{{{{openSteps}}}}" as="step" hint-placeholder-count="3">
             <div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.4"><span style="font-family: 'DM Mono', monospace; font-size: 14px; padding-top: 2px">{{{{step.n}}}}</span><span>{{{{step.text}}}}</span></div>
           </sc-for>'''
 GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
             <a class="h-ink" href="#" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; text-decoration: none; border-radius: 12px; padding: 12px 16px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px">{{{{openGo}}}}{OUT}</a>
           </sc-if>'''
+CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div class="a-in" data-change style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+          <sc-if value="{{{{fromMail}}}}" hint-placeholder-val="{{{{true}}}}">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="{M}">Todos from mail in {{{{openArea}}}}</div>
+            <div role="radiogroup" aria-label="Todos from mail" style="display: flex; gap: 6px; flex-wrap: wrap">
+              <sc-for list="{{{{modes}}}}" as="m" hint-placeholder-count="3">
+                <button role="radio" aria-checked="{{{{m.on}}}}" onClick="{{{{m.pick}}}}" style="background: {{{{m.bg}}}}; color: {{{{m.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 7px 12px; min-height: 40px; font-weight: 600; font-size: 14px">{{{{m.label}}}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="{M}">Mail from {{{{openSender}}}}</div>
+            {btn("line","muteSender","<span>No more todos from {{openSender}}</span>","align-self: flex-start")}
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="{M}">How I do this from now on</div>
+            <div style="display: flex; align-items: center; gap: 8px; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 4px 4px 4px 12px; min-height: 48px; box-sizing: border-box">
+              <input type="text" aria-label="How I do this from now on" value="{{{{rule}}}}" onChange="{{{{typeRule}}}}" placeholder="Sign in the portal, never by mail" style="border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
+              <button onClick="{{{{saveRule}}}}" style="flex: none; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px; opacity: {{{{ruleOp}}}}">Remember</button>
+            </div>
+          </div>
+          </sc-if>
+          <sc-for list="{{{{changeLines}}}}" as="cl" hint-placeholder-count="0">
+            <div class="a-in" style="display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.35">
+              <span style="rotate: -5deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2px solid {{{{stamp}}}}; border-radius: 6px; padding: 3px 6px; flex-shrink: 0">Noted</span>
+              <span style="flex-grow: 1">{{{{cl.text}}}}</span>
+              {quiet("cl.undo","Undo")}
+            </div>
+          </sc-for>
+          <a href="#" style="font-size: 15px; padding: 6px 0">All settings behind this</a>
+        </div>
+      </sc-if>'''
 def detail(panel_bg, drop=True):
-    tail = ('<div style="display: flex; gap: 18px; font-size: 15px; flex-wrap: wrap">' + (quiet("dropOpen","This isn\'t for me") if drop else "") + '<a href="#" style="padding: 12px 0">Change how this works</a></div>')
+    tail = ('<div style="display: flex; gap: 18px; font-size: 15px; flex-wrap: wrap">' + (quiet("dropOpen","This isn\'t for me") if drop else "") + quiet("toggleChange","Change how this works").replace('<button ', '<button aria-expanded="{{changeOpen}}" ', 1) + '</div>' + CHANGE)
     return f'''<div style="display: flex; flex-direction: column; gap: 8px">
           <h2 style="margin: 0; font-weight: 600; font-size: 30px; line-height: 1.08; letter-spacing: -0.02em">{{{{openTitle}}}}</h2>
           <p style="margin: 0; font-size: 16px; line-height: 1.45">{{{{openBody}}}}</p>
@@ -366,7 +396,7 @@ qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
       </div>
 """+qwide[k:]
 qwide=qwide.replace(card,strip)
-TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}),
+TODAY = [("The report", {}), ("A card opened", {"open": "daycare"}), ("Change how this works", {"open": "daycare", "change": True}),
          ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]})]
 board("Today", "Today", "Today", qphone, 390, 844, views=TODAY)
 board("TodayWide", "Today, wide", "Today", qwide, 1280, 860, views=TODAY)
@@ -566,7 +596,7 @@ def mailbody(panel, today):
           <div style="font-size: 17px; line-height: 1.4; font-weight: 500">{{{{openShort}}}}</div>
         </sc-if>
         <sc-if value="{{{{openHasCard}}}}" hint-placeholder-val="{{{{false}}}}">
-          <a href="{today}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; min-height: 22px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>On Today: {{{{openCard}}}}</span>{ARROW}</a>
+          <a href="{today}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; min-height: 22px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>Go to todo</span>{ARROW}</a>
         </sc-if>
       </div>
       </sc-if>
@@ -812,7 +842,7 @@ def paperbody(panel, today):
       <div style="display: flex; flex-direction: column; gap: 4px">
         <div style="{M}">Linked to</div>
         <sc-if value="{{{{openHasCard}}}}" hint-placeholder-val="{{{{false}}}}">
-          <a href="{today}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; margin: 4px 0; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>On Today: {{{{openCard}}}}</span>{ARROW}</a>
+          <a href="{today}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; margin: 4px 0; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>Go to todo</span>{ARROW}</a>
         </sc-if>
         <sc-for list="{{{{openLinks}}}}" as="link" hint-placeholder-count="2">
           <a href="{mail}" style="font-size: 16px; padding: 6px 0">{{{{link.label}}}}</a>
@@ -957,7 +987,7 @@ def movebody(panel, today):
           <a href="{papers}" style="align-self: flex-start; font-size: 16px; padding: 6px 0">{{{{openPaper}}}}</a>
         </sc-if>
         <sc-if value="{{{{openHasCard}}}}" hint-placeholder-val="{{{{false}}}}">
-          <a href="{today}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>On Today: {{{{openCard}}}}</span>{ARROW}</a>
+          <a href="{today}" style="align-self: flex-start; text-decoration: none; background: {{{{ink}}}}; color: {{{{paper}}}}; border-radius: 12px; padding: 11px 16px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center"><span>Go to todo</span>{ARROW}</a>
         </sc-if>
       </div>
       <div style="display: flex; flex-direction: column; gap: 8px">

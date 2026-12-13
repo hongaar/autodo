@@ -96,7 +96,7 @@ class HealthService:
         """Put, read back and delete a probe object, and compare the vault header (HLT-008)."""
         instance = self.instance
         backend = instance.backend
-        obs = StorageObservation(backend.driver, backend.describe(), instance.lease.describe())
+        obs = StorageObservation(backend.driver, backend.describe(), instance.lease.standing())
         problem: str | None = None
         name = PROBE + secrets.token_hex(6)
         data = secrets.token_bytes(16)
@@ -115,10 +115,10 @@ class HealthService:
             except VaultError as exc:
                 problem = str(exc)
         expired = False
-        location = obs.location
+        mirror: tuple[str, str] | None = None
         cloud = instance.cloud
         if problem is None and cloud.connected():
-            location = f"{location}, mirrored to {cloud.label()} ({cloud.settings().driver})"  # type: ignore[union-attr]
+            mirror = (cloud.label() or "", cloud.settings().driver)  # type: ignore[union-attr]
             try:
                 remote = cloud.backend()
                 names = remote.list(generations.VAULT_HEADER)
@@ -136,7 +136,13 @@ class HealthService:
         problem = problem and redact(problem)
         return health.storage(
             StorageObservation(
-                obs.driver, location, obs.lease, problem, expired, self._same_as_sync(problem)
+                obs.driver,
+                obs.location,
+                obs.lease,
+                problem,
+                expired,
+                self._same_as_sync(problem),
+                mirror,
             )
         )
 

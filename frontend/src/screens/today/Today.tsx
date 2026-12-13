@@ -91,11 +91,24 @@ function Outlook({ items, more }: { items: OutlookItem[]; more: number }) {
     new Intl.NumberFormat(language, { style: "currency", currency: "EUR" }).format(minor / 100);
   const date = (iso: string) =>
     new Date(`${iso}T12:00:00`).toLocaleDateString(language, { day: "numeric", month: "long" });
+  /** A VAT period from its key: `2026-Q4`, `2026-11` or `2026`. */
+  const period = (key: string) => {
+    const [year = key, part] = key.split("-");
+    if (!part) return t("today.outlook.period.year", { year });
+    if (part.startsWith("Q")) return t("today.outlook.period.quarter", { quarter: part.slice(1), year });
+    return new Date(`${key}-15T12:00:00`).toLocaleDateString(language, { month: "long", year: "numeric" });
+  };
+  /** A deadline's words: its well-known key's own, else its label. */
+  const known = (item: OutlookItem) => {
+    const own = `today.outlook.key.${item.key}`;
+    const found = item.key ? t(own) : own;
+    return found === own ? (item.what ?? "") : found;
+  };
   const parts: ReactNode[] = items.map((item, i) => {
     const linked = item.kind === "vat" ? "vat" : "title";
     const text = t(`today.outlook.${item.kind}`, {
       title: item.title,
-      what: item.what ?? "",
+      what: item.kind === "vat" ? period(item.what ?? "") : known(item),
       date: date(item.day),
       amount: item.vat ? money(item.vat.minor) : money(0),
       vat: t("today.outlook.vat_words"),

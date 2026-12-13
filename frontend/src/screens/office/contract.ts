@@ -209,8 +209,9 @@ export interface Editable {
 export interface Health {
   check: string;
   state: "fine" | "needs_you";
-  summary: string;
-  hint: string;
+  says: Said[];
+  /** What to do, as codes; the frontend says each in words (``health.fix.<code>``). */
+  fixes: string[];
 }
 
 /** The state lines worked out by the instance. What I may do takes its line from ``office.may`` and Settings from ``settings.list``, the answers those sections already give. */
@@ -410,6 +411,15 @@ export interface Remember {
   text: string;
   /** Needed when there is more than one area. */
   area?: number | null;
+}
+
+/** One finding of a check. The frontend writes its sentence from ``health.said.<code>``. */
+export interface Said {
+  code: string;
+  /** The names, paths, counts and sizes (in bytes) the sentence needs. */
+  facts: Record<string, string | number>;
+  /** The time the finding names, for the frontend to write in the page's language. */
+  at: string | null;
 }
 
 export interface SearchPick {

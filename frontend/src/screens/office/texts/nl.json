@@ -4,7 +4,6 @@
   "office.back_home": "Backoffice",
   "office.sections": "Onderdelen",
   "office.loading": "Even geduld.",
-
   "office.section.did": "Wat ik deed",
   "office.section.may": "Wat ik mag doen",
   "office.section.know": "Wat ik weet",
@@ -12,7 +11,6 @@
   "office.section.privacy": "Privacy",
   "office.section.computer": "Deze computer",
   "office.section.settings": "Instellingen",
-
   "office.state.did.one": "{count} ding sinds gisteren. {back}",
   "office.state.did.other": "{count} dingen sinds gisteren. {back}",
   "office.state.did.nothing_back": "Er is niets teruggezet.",
@@ -38,7 +36,6 @@
   "office.state.settings.one": "{count} instelling wijkt af van hoe hij kwam.",
   "office.state.settings.other": "{count} instellingen wijken af van hoe ze kwamen.",
   "office.state.settings.none": "Elke instelling is zoals hij kwam.",
-
   "did.intro": "Alles wat ik deed, nieuwste eerst, met de reden. De bon is hiervan de korte versie.",
   "did.where": "Waar",
   "did.how": "Hoe",
@@ -57,7 +54,6 @@
   "did.receipt": "Alleen wat is opgeborgen? Open de bon",
   "did.today": "Vandaag",
   "did.yesterday": "Gisteren",
-
   "may.intro": "Wat ik zelf doe, en wat ik je eerst vraag. Wat je ook kiest, wat niet ongedaan kan worden, doe ik nooit zonder te vragen.",
   "may.reason.cannot_undo": "Het kan niet ongedaan worden, dus ik vraag het altijd.",
   "may.reason.no_money": "Ik kan alleen naar je rekeningen kijken. Dat is ingebouwd en kan niet veranderen.",
@@ -89,7 +85,6 @@
   "may.locked": "Vast",
   "may.level": "Niveau van {kind}",
   "may.unavailable": "Dit kan ik nog niet laten zien. Het komt met het volgende deel van de backoffice.",
-
   "know.none.subjects": "Ik ken nog geen mensen of dingen.",
   "know.none.rules": "Ik heb nog geen regels geleerd.",
   "know.none.facts": "Ik weet nog geen feiten. Vertel me er hierboven een.",
@@ -108,7 +103,6 @@
   "know.source.just_now": "Je vertelde het me net.",
   "know.forget": "Vergeet dit",
   "know.what_i_know": "Wat ik weet",
-
   "connections.intro": "Alles waarmee ik verbonden ben, en of het werkt. Wachtwoorden en sleutels liggen achter slot, en ik laat ze nooit zien.",
   "connections.mailboxes": "Mailboxen",
   "connections.bank": "Bank",
@@ -135,7 +129,6 @@
   "connections.storage.no_backup": "Nog geen kopie gemaakt",
   "connections.add_mailbox": "Mailbox toevoegen",
   "connections.foot": "Hoe vaak ik kijk, en hoe lang ik dingen bewaar, staat in Instellingen.",
-
   "add.preset": "Wat voor soort",
   "add.preset.proton-bridge": "Proton Mail, via Proton Bridge",
   "add.preset.gmail": "Gmail",
@@ -158,7 +151,6 @@
   "cloud.open": "Open deze link en vul de code hieronder in:",
   "cloud.open_link": "Open deze link om in te loggen:",
   "cloud.refused": "Het inloggen is niet gelukt. Probeer het opnieuw.",
-
   "privacy.intro": "Wat deze computer verlaat, en wat het kost. De rest blijft hier.",
   "privacy.month": "Deze maand",
   "privacy.cost": "{spent} van {limit} uitgegeven aan AI",
@@ -184,7 +176,6 @@
   "workload.mail.extract_actions": "Vinden wat een mail van je vraagt",
   "workload.archive.read": "De gegevens uit een papier lezen",
   "workload.scope.assign": "Bepalen voor welk gebied iets is",
-
   "computer.intro": "De computer waarop ik draai, en hoe het met me gaat.",
   "computer.where": "Waar ik woon",
   "computer.name.line": "De naam van deze computer op je netwerk.",
@@ -212,7 +203,6 @@
   "computer.changes": "Wijzigingen die hier zijn gemaakt",
   "computer.changes.show": "Laat de wijzigingen zien",
   "computer.remove": "autodo remove verwijdert autodo en zijn gegevens van deze computer.",
-
   "office.state.connections.services.one": "{count} AI-dienst",
   "office.state.connections.services.other": "{count} AI-diensten",
   "connections.ai": "AI",
@@ -333,7 +323,6 @@
   "privacy.model.here.line": "Niets wat het leest gaat de deur uit.",
   "privacy.model.none.line": "Er wordt niets verstuurd tot je er een kiest.",
   "privacy.hide.change": "Wijzig in Verbindingen",
-
   "change.action.again": "{tool} opnieuw gedaan door {who}",
   "change.action.applied": "{tool} in {area} gedaan door {who}",
   "change.action.approved": "Ja gezegd tegen {tool} door {who}",
@@ -463,6 +452,7 @@
   "change.todo.next": "De volgende “{title}” moet uiterlijk {due}",
   "change.todo.next_undone": "De volgende “{title}” is teruggenomen",
   "change.todo.open": "Kaart “{title}” weer geopend door {who}",
+  "change.todo.steps": "Stappen voor de kaart “{title}” geschreven door {who}",
   "change.tuning.default": "{key} van {workload} in {area} teruggezet naar de standaard door {who}",
   "change.tuning.example_forgotten": "Voorbeeld “{example}” van {workload} in {area} verwijderd door {who}",
   "change.tuning.set": "{key} van {workload} in {area} gewijzigd van {old} naar {new} door {who}",
@@ -474,5 +464,41 @@
   "change.vat.period": "Btw-periode van {area} ingesteld op {period} door {who}",
   "change.who.autodo": "autodo",
   "change.who.recovery": "de herstelsleutel",
-  "change.other": "Wijziging door {who}"
+  "change.other": "Wijziging door {who}",
+  "health.said.cloud.none": "Er is geen cloudopslag verbonden, dus je gegevens staan alleen op deze computer.",
+  "health.said.cloud.never": "Er is nog niets naar de cloudopslag gekopieerd.",
+  "health.said.cloud.stale": "De laatste kopie naar de cloudopslag is gemaakt op {day} om {time}, {hours} uur geleden.",
+  "health.said.cloud.fine": "De laatste kopie naar de cloudopslag is gemaakt op {day} om {time}.",
+  "health.said.sync.failed": "De laatste kopie naar de cloudopslag is mislukt.",
+  "health.said.mail.fine.one": "{count} mailbox is bijgewerkt.",
+  "health.said.mail.fine.other": "{count} mailboxen zijn bijgewerkt.",
+  "health.said.mail.state": "{name}: {state}.",
+  "health.said.mail.behind": "{name} loopt achter. Ik las hem het laatst op {day} om {time}.",
+  "health.mail.state.not_reachable": "ik kan hem niet bereiken",
+  "health.mail.state.login_failed": "het inloggen is mislukt",
+  "health.mail.state.certificate_changed": "het beveiligingscertificaat is veranderd",
+  "health.said.jobs.fine": "Alles wat ik zelf doe, ging de laatste keer goed.",
+  "health.said.jobs.failed": "Dit ging de laatste keer mis: {names}.",
+  "health.said.jobs.see": "Bij de wijzigingen op deze pagina staat wat er gebeurde.",
+  "health.said.space.free": "{path}: {free} vrij ({percent}%).",
+  "health.said.space.unmeasured": "Ik kon de vrije ruimte niet meten.",
+  "health.said.storage.where": "Je gegevens staan in {where}.",
+  "health.said.storage.mirrored": "Je gegevens staan in {where}, met een kopie in {mirror}.",
+  "health.said.storage.problem": "Ik kan de plek waar je gegevens staan niet gebruiken, {where}: {problem}",
+  "health.said.lease.single": "Alleen deze computer maakt wijzigingen.",
+  "health.said.lease.holder": "Deze computer maakt de wijzigingen. De andere lezen alleen.",
+  "health.said.lease.claiming": "Deze computer neemt de wijzigingen over. Tot dan leest hij alleen.",
+  "health.said.lease.forked": "Twee computers maakten los van elkaar wijzigingen. Tot je er een kiest, leest deze computer alleen.",
+  "health.said.lease.reader": "Deze computer leest alleen. Geen computer maakt nu wijzigingen.",
+  "health.said.lease.reader_of": "Deze computer leest alleen terwijl {user} wijzigingen maakt op {machine}.",
+  "health.said.crashed": "De controle zelf is mislukt: {error}",
+  "health.fix.cloud.connect": "Verbind cloudopslag bij Verbindingen.",
+  "health.fix.sync.start": "Maak nu een back-up bij Verbindingen.",
+  "health.fix.sign_in": "Log opnieuw in bij Verbindingen.",
+  "health.fix.jobs.fix": "Los de oorzaak op. Het draait daarna vanzelf opnieuw.",
+  "health.fix.space.free": "Maak ruimte vrij op die schijf.",
+  "health.fix.space.runs_out": "Als die vol is, stoppen opslaan en back-ups.",
+  "health.fix.mail.see": "Kijk naar de mailbox bij Verbindingen.",
+  "health.fix.storage.check": "Controleer de schijf, of de verbinding met de cloudopslag.",
+  "health.fix.bug": "Meld dit als fout."
 }
