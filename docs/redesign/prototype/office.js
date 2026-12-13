@@ -162,18 +162,12 @@ class Component extends DCLogic {
           const olderRow = R({ id: 'b-' + id, title: 'Older mail',
             ...(older === 'done' ? { line: 'Bringing in 312 mails from the last 30 days. They show up in Mail within the hour.', stampText: 'Started' }
               : { line: 'I read mail from 3 December on, the day you added this mailbox.', links: [B('Bring in older mail', open('back:' + id))] }) });
-          // The mailbox's own web mail, from its preset: a link to it, on or off (CON-016). A mailbox without one has no row.
-          const wmOn = F('wm:' + id) ?? true;
-          const wmRows = b.webmail ? [R({ id: 'w-' + id, title: 'Links to ' + b.webmail,
-            ...(wmOn ? { line: 'Each mail has a link that opens it in ' + b.webmail + ' on the web.', status: 'On', links: [B('Turn off', () => setF('wm:' + id, false))] }
-              : { line: 'Off. A mail has no link to ' + b.webmail + '.', status: 'Off', links: [B('Turn on', () => setF('wm:' + id, true))] }) })] : [];
           return { title: b.title, lines: [b.line + '. Each change here is saved straight away.'],
             groups: [
               { name: 'Signing in', rows: [
                 R({ id: 'l-' + id, title: b.title + ' on ' + b.server, line: 'Port ' + b.port + '. The password is kept locked, and I never show it.', ...(F('login:' + id) ? { stampText: 'Saved' } : {}), links: [B('Change the sign-in', open('login:' + id))] }),
                 ...(b.self ? [R({ id: 'f-' + id, title: 'The certificate', line: trusted ? 'Trusted by you just now. If it changes, I stop and ask you again before I sign in.' : 'Not trusted yet. I sign in only once you trust it.', mono: fp + '…', shown: true, ...(trusted ? { status: 'Trusted' } : { status: 'Needs you', warn: true, actLabel: 'Check the certificate', act: open('cert:' + id) }) })] : [])
               ] },
-              { name: 'On the web', rows: wmRows },
               { name: 'In your mailbox', rows: [tidyRow, olderRow] }
             ], buttons: [] };
         }

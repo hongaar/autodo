@@ -62,7 +62,7 @@ Connections SHALL list mailboxes, bank accounts, the AI part, AI services, and p
 ## ADDED Requirements
 
 ### Requirement: CFG-033 A mailbox's details
-`Change` on a mailbox SHALL open its details sheet: its sign-in, its server's certificate when no public authority signed it (CON-009), the links to its own web mail, on or off (CON-016), `Tidy this mailbox` with its settings (CON-012) and `Bring in older mail` (MIN-006), each saved on its own. A mailbox whose certificate is not trusted yet, or changed, SHALL say "Needs you" with the one action `Check the certificate`.
+`Change` on a mailbox SHALL open its details sheet: its sign-in, its server's certificate when no public authority signed it (CON-009), `Tidy this mailbox` with its settings (CON-012) and `Bring in older mail` (MIN-006), each saved on its own. A mailbox whose certificate is not trusted yet, or changed, SHALL say "Needs you" with the one action `Check the certificate`.
 
 #### Scenario: CFG-033.a A certificate to trust
 - **GIVEN** a test IMAP server with a self-signed certificate, added as the mailbox `home@example.com`
@@ -71,21 +71,14 @@ Connections SHALL list mailboxes, bank accounts, the AI part, AI services, and p
 - **AND WHEN** the user presses `Trust it`
 - **THEN** the mailbox SHALL be checked again and say "Fine", and the audit log SHALL record who trusted which fingerprint
 
-#### Scenario: CFG-033.b Links to the web mail
-- **GIVEN** a mailbox added with the `Proton Bridge` preset, and one added with `Other IMAP server`
-- **WHEN** a user opens each one's sheet
-- **THEN** the first SHALL show `Links to Proton Mail`, On, with `Turn off`, and offer no other web mail; the second SHALL show no web mail at all
-- **AND WHEN** the user presses `Turn off` on the first
-- **THEN** it SHALL say Off with `Turn on`
-
-#### Scenario: CFG-033.c Tidying a mailbox
+#### Scenario: CFG-033.b Tidying a mailbox
 - **GIVEN** a mailbox whose server has no mailbox with the attribute `\Archive`, with the completed folder `\Archive`
 - **WHEN** a user presses `Turn on` on `Tidy this mailbox` in its sheet
 - **THEN** it SHALL stay Off and say that the folder for done mail was not found on the server
 - **AND WHEN** the user sets the completed folder to `Done`, which exists on the server, and turns it on
 - **THEN** it SHALL say On, and the audit log SHALL record it
 
-#### Scenario: CFG-033.d Bringing in older mail
+#### Scenario: CFG-033.c Bringing in older mail
 - **GIVEN** a mailbox whose `INBOX` holds 12 messages from the last 30 days and 8 older ones, none imported
 - **WHEN** a user presses `Bring in older mail` in its sheet, enters 30 days and presses `Count them`
 - **THEN** the sheet SHALL say 12 mails and their total size, and nothing SHALL be imported yet

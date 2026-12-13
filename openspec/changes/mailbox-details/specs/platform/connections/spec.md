@@ -1,15 +1,19 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: CON-016 A mailbox's web mail
-A mail connection SHALL hold its web mail (`Proton Mail`, `Gmail` or none), filled in by its preset, and whether its mail links there, on by default. A user SHALL be able to turn the links off and on, audited. With the links off, or no web mail, a mail SHALL name no web mail (MTR-026). autodo SHALL make no request to the web mail.
+**Reason**: A mailbox's web mail is no longer a setting a user changes; it follows from the mailbox's preset.
+**Migration**: CON-022 holds the web mail a preset gives.
 
-#### Scenario: CON-016.a The presets fill it in
-- **WHEN** the presets `Proton Bridge`, `Gmail` and `Other IMAP server` are read
+## ADDED Requirements
+
+### Requirement: CON-022 A mailbox's web mail comes from its preset
+A mail connection SHALL hold the web mail its preset gives it: `Proton Mail` for `Proton Bridge`, `Gmail` for `Gmail` and none for `Other IMAP server`. It SHALL NOT be a setting: changing a connection SHALL keep it. It SHALL only make the app show a link the user can follow (MTR-026); autodo SHALL make no request to the web mail.
+
+#### Scenario: CON-022.a The presets fill it in
+- **WHEN** mailboxes are added with the presets `Proton Bridge`, `Gmail` and `Other IMAP server`
 - **THEN** their web mail SHALL be `Proton Mail`, `Gmail` and none
 
-#### Scenario: CON-016.b Changing it
-- **GIVEN** a mail connection added with the `Proton Bridge` preset, and a mail of it with a Proton id
-- **WHEN** a user turns its links to `Proton Mail` off
-- **THEN** the mail SHALL name no web mail, the connection SHALL keep `Proton Mail` as its web mail, and the audit log SHALL record the change
-- **AND WHEN** the user turns them on again
-- **THEN** the mail SHALL name `Proton Mail` with the address that opens it there
+#### Scenario: CON-022.b Changing a mailbox keeps it
+- **GIVEN** a mailbox added with the `Proton Bridge` preset
+- **WHEN** a user changes its sign-in
+- **THEN** its web mail SHALL still be `Proton Mail`, and neither its sheet nor the API SHALL offer a way to change it

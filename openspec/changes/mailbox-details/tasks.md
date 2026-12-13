@@ -1,16 +1,16 @@
 ## 1. API
 
-- [ ] 1.1 Tests tagged CFG-011.e, CON-016.b, CFG-033.a, CFG-033.b, CFG-033.c, CFG-033.d against the JSON API (fake IMAP server)
-- [ ] 1.2 Web mail links on/off stored with the connection (CON-016), audited; the Mail API names no web mail when off
-- [ ] 1.3 Details answer: sign-in, certificate (state and fingerprint), web mail, tidy settings, older-mail start
-- [ ] 1.4 Endpoints: trust the certificate, web mail links on/off, tidy settings and on/off, count and confirm older mail
+- [ ] 1.1 Tests tagged CFG-011.e, CON-022.a, CON-022.b, CFG-033.a, CFG-033.b, CFG-033.c against the JSON API (fake IMAP server)
+- [ ] 1.2 Web mail only from the preset (CON-022): drop the web mail from the add and change paths; retag the CON-016 tests
+- [ ] 1.3 Details answer: sign-in, certificate (state and fingerprint), tidy settings, older-mail start
+- [ ] 1.4 Endpoints: trust the certificate, tidy settings and on/off, count and confirm older mail
 - [ ] 1.5 Connections row: `Check the certificate` for a certificate not trusted or changed
 
 ## 2. Screen
 
 - [ ] 2.1 Details sheet, sign-in form, certificate, tidy settings and older-mail sheets, texts en and nl
 - [ ] 2.2 Adding a mailbox with an untrusted certificate goes on to the certificate sheet
-- [ ] 2.3 UI tests (pytest-playwright) for CFG-033.a and CFG-033.c; vitest for the sheets
+- [ ] 2.3 UI tests (pytest-playwright) for CFG-033.a and CFG-033.b; vitest for the sheets
 - [ ] 2.4 Gallery page and `docs/ui.md`; main prototype updated
 
 ## 3. Finish
