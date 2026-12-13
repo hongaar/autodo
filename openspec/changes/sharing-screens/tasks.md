@@ -1,0 +1,5 @@
+- [ ] API: the sharing state in the Connections answer; ask, withdraw, hand over, take over, choose, delete the set-aside copy
+- [ ] API: other data in a service (list, replace with acknowledgement); reader paths
+- [ ] Connections: the sharing row and the take-over and two-versions sheets
+- [ ] Service sheet: use other data, unlock, replace
+- [ ] Tests for every scenario; docs, gallery check, prototype canvas republished; changelog
