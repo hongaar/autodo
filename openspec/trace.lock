@@ -950,7 +950,7 @@
     },
     "BRF-016.a": {
       "tests": {
-        "tests/e2e/whole/test_dutch.py::test_a_failed_job_in_dutch": "8b637a7ac3195c9d",
+        "tests/e2e/whole/test_dutch.py::test_a_failed_job_in_dutch": "7255a83e3919f2ba",
         "tests/unit/test_problem_words.py::test_every_job_and_check_has_its_own_words": "79a2d82179e06785"
       },
       "text": "21c0c3dae93edfaa"
@@ -1038,7 +1038,7 @@
     },
     "CFG-007.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "cb6f08513d7e159f",
+        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "cb9d5fab789f3e61",
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1"
       },
       "text": "a54f835f7a62aa7b"
@@ -1076,7 +1076,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "4cc0d55402b8a6bb",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "90b6303f1ea840f4",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1219,24 +1219,31 @@
     },
     "CFG-013.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Check now stamps the version up to date": "69b7c04ccdec5fe7",
-        "tests/integration/web_api/test_office.py::test_check_now": "d9d687def964962c"
+        "frontend/src/screens/office/Office.test.tsx::Check now stamps the version up to date": "26d6aa41d1583e40",
+        "tests/integration/web_api/test_office.py::test_check_now": "549d5be7eac67d47"
       },
       "text": "6fed6fb83e550bb7"
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "a4bc7c6280fed2b8",
-        "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "fb52bc858234edfb",
-        "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "c7b6a06cac17c389"
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "8dc521c380aaae5d",
+        "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
+        "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
-      "text": "9dee7a331651964a"
+      "text": "5b71baa2fd3dd4fe"
     },
     "CFG-013.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "3a7a829f2a9905f1"
+        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "f58d8de65accbf47"
       },
-      "text": "bd7f62d3f53ce82a"
+      "text": "1fbce590b677841c"
+    },
+    "CFG-013.d": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::who can log in, with picture or initial and passkeys": "17110dc557c270d3",
+        "tests/integration/web_api/test_passkeys.py::test_without_a_picture": "d403638c01a470ea"
+      },
+      "text": "ffb394ce9f0d1fd9"
     },
     "CFG-015.a": {
       "tests": {
@@ -1343,6 +1350,27 @@
         "tests/integration/web_api/test_firstrun.py::test_back_where_you_were": "d7ab80577bea4b72"
       },
       "text": "ca830b4c3f59f17a"
+    },
+    "CFG-021.b": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey first: no name, no password, and no offer after it": "12cc8b5531e832fd",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::name and password stay one link away, and a closed sheet says nothing": "44a5df40f0cc0a08",
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276"
+      },
+      "text": "cd7c6d402618dc88"
+    },
+    "CFG-021.c": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::opened by an IP address: name and password, and why": "1347a94ed0c74dde"
+      },
+      "text": "43fef0c9dc6ef9b4"
+    },
+    "CFG-021.d": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::opened at another address: the password, then the offer": "9842fd5cf4e18aa6",
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_for_an_address_no_longer_used": "95d183b41723ff67"
+      },
+      "text": "b5ffaebbbca28c27"
     },
     "CFG-022.a": {
       "tests": {
@@ -1484,6 +1512,41 @@
         "tests/integration/web_api/test_firstrun.py::test_papers_not_now": "f2f019155829e4e2"
       },
       "text": "186cc341b458674c"
+    },
+    "CFG-031.a": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::adding a passkey from the offer": "faaf4c16491d9c0b",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::the offer comes once per browser": "5302a7ab055ae2c7",
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276"
+      },
+      "text": "1bc6e39947ff70a1"
+    },
+    "CFG-031.b": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey first: no name, no password, and no offer after it": "12cc8b5531e832fd",
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276"
+      },
+      "text": "b59846f43295f37a"
+    },
+    "CFG-031.c": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::Not now at the end of setting up also lands on First run": "274195c01b14c700",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey at the end of setting up, then First run": "06993f00e8d1b1c9"
+      },
+      "text": "42299f7271fed7fe"
+    },
+    "CFG-032.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::your passkeys in Your profile": "db40bf50ee33ec2d"
+      },
+      "text": "e92fdc3331cd2b19"
+    },
+    "CFG-032.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::changing your name and password in Your profile": "4084ef09e4e872e7",
+        "tests/integration/web_api/test_passkeys.py::test_changing_name_and_password_in_my_profile": "75d752d853ce2771"
+      },
+      "text": "cfe491c1c974dc42"
     },
     "CHT-001.a": {
       "tests": {
@@ -2543,7 +2606,7 @@
     },
     "HLT-004.c": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "c36c227b979924e0"
+        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "43676f17ee5045e2"
       },
       "text": "286e4fcf278ed08a"
     },
@@ -2604,21 +2667,21 @@
     },
     "HLT-012.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "a6a5dd2b3715a190"
+        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "85839321ea5449de"
       },
-      "text": "44897e5b35ddb011"
+      "text": "58d6714759bf2aee"
     },
     "HLT-012.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_a_failing_check_on_today": "50191a231fff4e32"
+        "tests/integration/web_api/test_office.py::test_a_failing_check_on_today": "fb7cec4d3e64f7e1"
       },
-      "text": "2cfc149e54d773c6"
+      "text": "7ff306c8d4a859f7"
     },
     "HLT-012.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_no_health_before_login": "72c6cd78039d7d64"
+        "tests/integration/web_api/test_office.py::test_no_health_before_login": "9fc173c56534b570"
       },
-      "text": "39382a3e3319ec33"
+      "text": "db19d64ae73aaab5"
     },
     "HLT-013.a": {
       "tests": {
@@ -2635,14 +2698,14 @@
     },
     "HLT-014.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_this_computer_shows_before_its_checks": "358ceabc279d0d62",
-        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "71c9eb443f70c4b1"
+        "tests/e2e/whole/test_office.py::test_this_installation_shows_before_its_checks": "3ddac6a107c5a904",
+        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "21d0593bed8f210b"
       },
-      "text": "ebf0d65cf4a891bb"
+      "text": "0ae7635e05729721"
     },
     "HLT-014.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "52b09bbbe92d1a5c"
+        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "51dd204be26612e4"
       },
       "text": "30b31e2d4dfe0de8"
     },
@@ -3667,8 +3730,8 @@
     "LNG-002.e": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::the outlook names a VAT period and a known deadline in the page's words": "477340aa51993044",
-        "tests/e2e/whole/test_dutch.py::test_what_autodo_reports_about_itself_in_dutch": "09ace8524f7b477b",
-        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "3a7a829f2a9905f1",
+        "tests/e2e/whole/test_dutch.py::test_what_autodo_reports_about_itself_in_dutch": "f2b13f8f4331b049",
+        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "f58d8de65accbf47",
         "tests/unit/test_health_words.py::test_every_finding_and_fix_has_words": "4fc5f1c7361d5c08"
       },
       "text": "9b06e6f09e277a28"
@@ -4962,9 +5025,9 @@
     },
     "REL-001.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_this_computer_shows_the_version": "cc401c50f2577637"
+        "tests/integration/web_api/test_office.py::test_this_computer_shows_the_version": "83974492901aeb49"
       },
-      "text": "5799eabd834679d5"
+      "text": "e968ec9fdd492db4"
     },
     "REL-001.b": {
       "tests": {
@@ -5314,14 +5377,14 @@
         "tests/integration/test_release_check.py::test_a_newer_release_is_kept": "90d3c6b1b0523a75",
         "tests/unit/test_release_check_core.py::test_a_newer_stable_release_is_found": "04423aaac05f302e"
       },
-      "text": "21538770f60719f9"
+      "text": "5c8b18d2f729ee7a"
     },
     "REL-019.b": {
       "tests": {
         "tests/integration/test_release_check.py::test_up_to_date": "cfd81358817233cf",
         "tests/unit/test_release_check_core.py::test_up_to_date": "50da2e832b6851e1"
       },
-      "text": "b72a5c407ab0dcdd"
+      "text": "87193a4cf701aace"
     },
     "REL-019.c": {
       "tests": {
@@ -5330,13 +5393,13 @@
         "tests/integration/test_release_check.py::test_a_failed_check_keeps_the_earlier_result": "fde9bd0a2005d632",
         "tests/unit/test_release_check_core.py::test_a_listed_version_that_does_not_fit_is_refused": "3a924337bbd0d55f"
       },
-      "text": "fe9ac9ea6d7dc56d"
+      "text": "41067cdc2c73f434"
     },
     "REL-019.d": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_check_now": "d9d687def964962c"
+        "tests/integration/web_api/test_office.py::test_check_now": "549d5be7eac67d47"
       },
-      "text": "07d9693b0cb27cd5"
+      "text": "2c343c3f540523fc"
     },
     "REL-021.a": {
       "tests": {
@@ -5353,15 +5416,15 @@
     },
     "REL-022.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "e37861b399921fe8"
+        "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "872d99fa7c852a1b"
       },
-      "text": "214e88d91c7230fb"
+      "text": "1a84ac4fa0e87254"
     },
     "REL-022.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "e37861b399921fe8"
+        "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "872d99fa7c852a1b"
       },
-      "text": "aa27917dc502710d"
+      "text": "303566a5cc6ac8b6"
     },
     "SBJ-001.a": {
       "tests": {
@@ -5768,9 +5831,9 @@
     },
     "SET-011.a": {
       "tests": {
-        "tests/integration/web_api/test_settings.py::test_a_setting_takes_effect_at_once": "6d59e34d95a142f2"
+        "tests/integration/web_api/test_settings.py::test_a_setting_takes_effect_at_once": "6106ebf318b64af2"
       },
-      "text": "7789ed28d6b4b45d"
+      "text": "0a0e441e3dcb4b35"
     },
     "SET-012.a": {
       "tests": {
@@ -7115,7 +7178,7 @@
       "tests": {
         "tests/integration/web_api/test_access.py::test_adding_a_user": "fc0fa592b08f762e"
       },
-      "text": "c186c7f126e0a0df"
+      "text": "8bea79d9d3cbaf48"
     },
     "USR-001.b": {
       "tests": {
@@ -7137,6 +7200,7 @@
     },
     "USR-003.a": {
       "tests": {
+        "frontend/src/screens/office/Office.test.tsx::removing someone else's login asks once more": "e6c9ca4d41047512",
         "tests/integration/web_api/test_access.py::test_removing_a_user": "ae9a00a8a260ffed"
       },
       "text": "b83139dc4f6eb5eb"
@@ -7161,13 +7225,27 @@
     },
     "USR-004.c": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_lockout_after_repeated_failures": "aaeaea4fcec72c7d"
+        "tests/integration/web_api/test_access.py::test_lockout_after_repeated_failures": "aaeaea4fcec72c7d",
+        "tests/integration/web_api/test_passkeys.py::test_failed_passkey_logins_count_for_the_lockout": "056e913520d3370a"
       },
       "text": "0cc2d9b4f52c515b"
     },
+    "USR-004.d": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d"
+      },
+      "text": "e808d34d5a73eef9"
+    },
+    "USR-004.e": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_challenge_counts_once": "6df13d673fa489fd",
+        "tests/integration/web_api/test_passkeys.py::test_a_failed_passkey_login": "90190465916482db"
+      },
+      "text": "0d7a1c54616abb14"
+    },
     "USR-005.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_screens_and_the_api_require_a_session": "ad86af5e869ea419"
+        "tests/integration/web_api/test_access.py::test_screens_and_the_api_require_a_session": "2bbd235847763a9f"
       },
       "text": "060c562c0c58c2e3"
     },
@@ -7204,9 +7282,74 @@
     },
     "USR-009.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_listing_events": "0ccf42acb2925243"
+        "tests/integration/web_api/test_access.py::test_listing_events": "c4e360f4029f74e4"
       },
-      "text": "979dd81cf0898c9f"
+      "text": "5b7b8985b606a299"
+    },
+    "USR-010.a": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_adding_a_passkey": "b2330e14fe5e4350"
+      },
+      "text": "ee5c27f097559bed"
+    },
+    "USR-010.b": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_without_prf_is_refused": "6cca247e53c6af64"
+      },
+      "text": "9fa5eeb28392037b"
+    },
+    "USR-010.c": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_no_passkey_on_an_ip_address": "04f370f7b7680564",
+        "tests/unit/test_vault_passkeys.py::test_only_a_host_name_on_the_certificate": "3d8946ca9267116f"
+      },
+      "text": "a755bd51b5e31fda"
+    },
+    "USR-010.d": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_removing_a_passkey": "45de145393948dd4"
+      },
+      "text": "30b8ecf6562bc755"
+    },
+    "USR-010.e": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_removing_a_user_removes_their_passkeys": "62b7cb62902583fd",
+        "tests/unit/test_vault_passkeys.py::test_removing_a_user_drops_their_slots": "61c7d0323196773e"
+      },
+      "text": "36c9a4fd885f389c"
+    },
+    "USR-010.f": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_new_password_keeps_the_passkeys": "f05e2ae50964bd95"
+      },
+      "text": "f353cb910490e555"
+    },
+    "USR-010.g": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::your passkeys in Your profile": "db40bf50ee33ec2d",
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_for_an_address_no_longer_used": "95d183b41723ff67"
+      },
+      "text": "b470f536d659bb23"
+    },
+    "USR-011.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a picture in Your profile": "f815af453b5c7c89",
+        "tests/integration/web_api/test_passkeys.py::test_adding_a_picture": "2bdb36d0a51c27fb"
+      },
+      "text": "2503069f1f682768"
+    },
+    "USR-011.b": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_picture_that_is_refused": "0c0b82c0ce9472c7"
+      },
+      "text": "0cafdccc39125234"
+    },
+    "USR-011.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::who can log in, with picture or initial and passkeys": "17110dc557c270d3",
+        "tests/integration/web_api/test_passkeys.py::test_without_a_picture": "d403638c01a470ea"
+      },
+      "text": "bdb2713e33dda356"
     },
     "VAT-002.a": {
       "tests": {
@@ -7388,6 +7531,12 @@
       },
       "text": "98338bed7b1674ed"
     },
+    "VLT-001.d": {
+      "tests": {
+        "tests/unit/test_vault_passkeys.py::test_a_passkey_slot_holds_no_secret": "681856cbd093577f"
+      },
+      "text": "067c601c0dfc6b98"
+    },
     "VLT-002.a": {
       "tests": {
         "tests/integration/test_instance.py::test_correct_password_unlocks": "45479ce70f415863"
@@ -7405,6 +7554,14 @@
         "tests/integration/test_instance.py::test_locked_after_a_restart_and_no_key_on_disk": "7ebe9b6df52c5437"
       },
       "text": "859e6cb8a09b7e94"
+    },
+    "VLT-002.d": {
+      "tests": {
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276",
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d",
+        "tests/unit/test_vault_passkeys.py::test_a_passkey_unlocks": "1f79deee2fd6d70d"
+      },
+      "text": "17d25460caa396dd"
     },
     "VLT-003.a": {
       "tests": {
@@ -7518,7 +7675,7 @@
     },
     "WEB-003.b": {
       "tests": {
-        "tests/e2e/whole/test_firstrun.py::test_nothing_is_loaded_from_elsewhere": "62daf738dd34c144"
+        "tests/e2e/whole/test_firstrun.py::test_nothing_is_loaded_from_elsewhere": "2242e66ccc2d8315"
       },
       "text": "19973e7cf52eb75c"
     },
@@ -7531,7 +7688,7 @@
     },
     "WEB-004.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_cross_site_requests_are_refused": "fbcf47df1c6b10ca"
+        "tests/integration/web_api/test_access.py::test_cross_site_requests_are_refused": "3c7698789a4ed5f6"
       },
       "text": "4b502528abcdc4b7"
     },
