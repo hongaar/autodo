@@ -13,6 +13,15 @@ How to work:
   whenever the coordinator says `main` moved), `git fetch origin main`, `git merge origin/main`, resolve any
   conflicts, run the fast gate, and push. Never rebase or force-push. Then keep CI green as usual.
 - Read "Running as a worker" in the `/spec` skill.
+- New work follows the plan in CLAUDE.md ("New work follows one plan"): plan, ask your questions in your thread,
+  update the prototype in a temporary fork, get the owner's approval of the prototype and the plan, update the
+  main prototype (merge `main` in first, since other workers touch it), update the app code with its tests and
+  the gallery page, then open the PR. Bug fixes and tweaks that don't change a screen's design skip the
+  prototype steps.
+- You merge your own PR (`gh api -X PUT repos/hongaar/autodo/pulls/<n>/merge -f merge_method=squash`) once every
+  check has passed and the branch has no conflicts with `main`. Do the issue bookkeeping CLAUDE.md asks for right
+  after, then send `merged:`. A full-lane proposal still waits for the owner's approval; the merge of the PR
+  that applies it follows the same rule.
 - Before `v1.0.0` write no migration path for existing data: no upgrade step, data migration or compatibility
   code. Assume all data in release candidates is wiped before install, and edit the stored schema in place.
 
@@ -46,8 +55,8 @@ is. Never reorder the queue, and never create sub-issues. If your issue has deli
 merges, add it at the bottom of the queue too.
 
 Tell the coordinator thread with `message_thread`, one line each:
-- `done: <PR or issue link> — <one-line summary>` when your PR is ready for review, or the task turns out to be
-  unnecessary
+- `done: <PR or issue link> — <one-line summary>` when the task turns out to be unnecessary, or your PR needs
+  the owner and can't merge on its own
 - `stuck: <link> — <why>` when you can't go on
 - `merged: <PR link> — <one-line summary>` when your PR is merged, after the issue bookkeeping CLAUDE.md asks
   for. Then resolve your thread.
