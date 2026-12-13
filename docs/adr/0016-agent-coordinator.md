@@ -43,10 +43,10 @@ Facts about the platform that shape the design:
 4. **Workers are threads**, one per issue (or OpenSpec change, tweak or spike), each on its own `claude/<topic>`
    branch and PR. The Coordinator asks the project chat to start one; its first instruction names the issue, the
    Coordinator thread and the worker brief. A worker runs the normal flow (`/spec`, the gate, archive),
-   **subscribes to its own PR**, fixes its own CI and review comments, and **keeps its branch up to date with
-   `main`** (the `main` ruleset requires up-to-date branches): it watches `main` as closely as its CI, merges
+   **subscribes to its own PR**, fixes its own CI and review comments, and **keeps an eye on `main`**: it
+   watches `main` as closely as its CI, merges
    `main` in at once when a move matters for its PR (a conflict, shared files, behaviour it depends on) and
-   otherwise only just before it merges, never rebases or force-pushes, and keeps CI green after. It tells the Coordinator `done:`, `stuck:`,
+   otherwise leaves its branch alone, never rebases or force-pushes, and keeps CI green after. It tells the Coordinator `done:`, `stuck:`,
    `needs-owner:` and `merged:`, so the Coordinator can act without waiting for the hourly wake.
 5. **The rules live in a committed skill**, `.claude/skills/coordinate/SKILL.md`, with a worker brief that
    worker threads read from the repo, and the intake rules (`intake-brief.md`). Changing the way of working means changing the skill.
@@ -59,7 +59,7 @@ Facts about the platform that shape the design:
    for review, CI that stays red after the worker gave up.
 3. **Clean up**: tick checklist items on issues as CLAUDE.md "Close the loop" describes, if the worker didn't.
    Nudge each worker whose open PR is behind `main`, also as soon as a worker reports `merged:`, since a worker
-   isn't told when `main` moves. The worker decides whether to merge it in now or just before it merges.
+   isn't told when `main` moves. The worker decides whether it needs it.
 4. **Schedule**: if the limits allow, pick the next item and have a worker started.
 5. **Report**: if the owner is present, or something now needs them, write the digest in the Coordinator thread.
 

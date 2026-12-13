@@ -14,9 +14,7 @@ How to work:
   commits touch). Judge whether the move matters for your PR: a conflict, files you also change, or behaviour
   your change depends on. If it does, `git fetch origin main`, `git merge origin/main`, resolve any conflicts,
   run the fast gate and push at once, without waiting for the running CI. If it doesn't, leave the branch alone.
-- The `main` ruleset only merges a branch that is up to date with `main`. So when your checks are green and the
-  branch is behind, merge `main` in once more just before you merge, and merge when the checks pass again.
-  Never rebase or force-push.
+- Never rebase or force-push.
 - Read "Running as a worker" in the `/spec` skill.
 - New work follows the plan in CLAUDE.md ("New work follows one plan"): plan, ask your questions in your thread,
   update the prototype in a temporary fork, get the owner's approval of the prototype and the plan, update the

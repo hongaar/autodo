@@ -214,6 +214,6 @@ Work on branches. Use Conventional Commits. A commit that completes a spec chang
 - If a push is rejected, fetch and merge the remote branch, then push again. Don't rewrite history.
 - While a PR is open, watch `main` as well as CI. When `main` moves, judge whether it matters for your PR: a
   conflict, files you also change, or behaviour your change depends on. If it does, merge it in and push at once,
-  without waiting for the running CI. If it doesn't, leave the branch as it is until you are ready to merge.
+  without waiting for the running CI. If it doesn't, leave the branch as it is.
 - A PR body links the issues it touches (`Closes #n` for an issue it finishes, `Part of #n` for an issue it
   delivers only part of).
