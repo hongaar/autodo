@@ -9,7 +9,8 @@ ambiguous, and the household server (a Synology DS224+ without AVX or a GPU) can
 fast enough to hide names: about 0.5 to 2 minutes per mail.
 
 The owner decided (project thread, 2026-12-13):
-- names are always hidden by a name finder (NER) that runs inside autodo's container, never by a language model
+- names are hidden by a name finder (NER) that runs inside autodo's container, never by a language model;
+  hiding names is one switch, on by default, that a user may turn off (owner, later the same day)
 - every AI task runs on one AI model that the user picks, which may be online or on their own computer
 - the per-task policies, the router between models and "Where AI tasks run" go away
 
@@ -27,24 +28,26 @@ models a service offers, and know their prices. What each service allows today (
 
 - **Constitution P5 is rewritten** (version 1.11): one model of the user's choice does every AI task; a name
   finder inside the container hides names, addresses, email addresses and amounts before anything goes online,
-  always, next to the pattern rules for hard identifiers. Per-workload policies and the `local_only`,
+  unless the user switches that off; hard identifiers are always replaced by pattern rules. Per-workload policies and the `local_only`,
   `local_first` and `cloud_only` modes are gone. P14 names the name finder as part of the image.
-- **One model.** Connections shows the AI services you connected, and one sentence: "I use [model] for
-  everything." The model list comes from the service. Searching by meaning uses a separate embedding model when
+- **One model.** Connections shows the chosen model in a row of its own, with "Choose another model", next to
+  the AI services you connected; each service lists its own models. Choosing, adding and changing open in a side
+  sheet. The model list comes from the service. Searching by meaning uses a separate embedding model when
   one is chosen. Model classes (`local`, `cloud_small`, `cloud_large`), switching a model off, escalation, the
   cascade, the judge and in-app eval runs are removed. A model counts as on this computer when its host is
   loopback, the host gateway or the LAN, as before.
-- **Hiding names is not a setting.** *Hide names first*, "When I cannot hide names here", the area overrides of
-  the redaction profile and the `redact.entities` workload are removed. When the name finder fails, nothing goes
-  online and the call waits.
+- **Hiding names is one switch.** *Hide names first* stays, on by default, and is shown in Connections next to the
+  model and in Privacy. Turning it off asks first. Hard identifiers are hidden whatever it says. "When I cannot
+  hide names here", the area overrides of the redaction profile and the `redact.entities` workload are removed.
+  While it is on and the name finder fails, nothing goes online and the call waits.
 - **Connecting a service.** OpenRouter connects by signing in. Anthropic and OpenAI connect with a key, through a
   guided step that opens the provider's key page and checks the key by listing its models. LM Studio and Ollama
   are found on this computer, and the models they have are listed, with embedding models told apart.
 - **Prices.** Each model shows its price per million tokens: from OpenRouter's list, from the price list shipped
   with the release for Anthropic and OpenAI, or free for a model on this computer. A user may still type a price.
-- **Settings and Privacy.** "Where AI tasks run", "Share of answers I check", "Hide names first" and "When I
-  cannot hide names here" leave Settings. "How sure an answer must be" stays, and now means: below this I leave
-  it for you to check. Privacy says what the name finder hides and that it is always on.
+- **Settings and Privacy.** "Where AI tasks run", "Share of answers I check" and "When I cannot hide names here"
+  leave Settings. "How sure an answer must be" stays, and now means: below this I leave
+  it for you to check. Privacy says what the name finder hides and whether it is on.
 
 Not in this change: signing in with ChatGPT (a spike first), and the Connections screen fixes of #275.
 
@@ -55,7 +58,7 @@ None.
 
 ### Modified Capabilities
 - `llm/gateway`: one chosen model, no policy, candidates or cascade
-- `llm/redaction`: the name finder replaces the local entity workload, always on
+- `llm/redaction`: the name finder replaces the local entity workload, behind one switch that is on by default
 - `llm/scoring`: per-call measurement and the developer harness stay; in-app eval runs, the judge and personal eval
   sets go
 - `platform/connections`: AI services, model lists, OpenRouter sign-in, guided keys, prices
@@ -105,9 +108,10 @@ This is a `constitution:` change and needs the owner's explicit approval.
   > - Every AI task runs on one model that the user picks. A user can see and change it in the UI at any time.
   >   A model on this computer gets the text as it is; nothing is sent elsewhere.
   > - Before a payload goes to a model that is not on this computer, hard identifiers (IBAN, BSN, card numbers,
-  >   passport and ID-card numbers) are ALWAYS replaced by pattern rules, and names, addresses, email addresses
-  >   and amounts are ALWAYS replaced by a name finder that runs inside autodo's container. If the name finder
-  >   cannot run, the payload is not sent.
+  >   passport and ID-card numbers) are ALWAYS replaced by pattern rules. Names, addresses, email addresses and
+  >   amounts are replaced by a name finder that runs inside autodo's container. This is on by default; a user
+  >   may switch it off after being told what that means. While it is on and the name finder cannot run, the
+  >   payload is not sent.
   > - Every call that leaves the machine is logged: provider, model, task, field names, payload hash, tokens,
   >   cost and time. Payloads are not logged in plain text.
   > - Development agents (Claude Code) work on code and synthetic fixtures only, never on real data.
@@ -123,8 +127,9 @@ This is a `constitution:` change and needs the owner's explicit approval.
 ## Outbound hosts and LLM egress
 
 - New host, only when a user connects OpenRouter: `openrouter.ai` (key exchange, model list and calls).
-- LLM egress narrows: entity redaction no longer depends on a local model being reachable, so names never leave
-  unmasked. Without a reachable name finder nothing leaves.
+- LLM egress narrows by default: entity redaction no longer depends on a local model being reachable. While
+  *Hide names first* is on and the name finder cannot run, nothing leaves. A user may turn it off after a
+  warning; hard identifiers are still replaced, and the egress log says `names not hidden`.
 
 ## Impact
 

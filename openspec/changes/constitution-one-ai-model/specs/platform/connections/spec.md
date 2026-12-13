@@ -11,7 +11,7 @@ A user SHALL pick a model from the list its AI service reports, not type its id.
 #### Scenario: CON-016.b LM Studio tells chat and embedding models apart
 - **GIVEN** a fake LM Studio on this computer whose `/api/v1/models` lists `chat-7b` of type `llm` and `embed-small` of type `embedding`
 - **WHEN** a user adds it from the `LM Studio on this computer` preset
-- **THEN** `chat-7b` SHALL be offered for everything and `embed-small` only for searching by meaning, both marked as on this computer
+- **THEN** `chat-7b` SHALL be offered as the model for all work and `embed-small` only for searching by meaning, both marked as on this computer
 
 #### Scenario: CON-016.c A chosen model that went away
 - **GIVEN** `ai.model` set to `model-b` of a service whose list no longer holds it

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: CFG-011 Connections
-Connections SHALL list mailboxes, bank accounts, AI services, and papers and backups. Each row SHALL have a state word (Fine or Needs you) and at most one action of its own. Under the AI services, one sentence SHALL say which model does everything (LLM-020) and one which model searches by meaning (LLM-021), each with a picker. Adding a mailbox or an AI service SHALL open from a button.
+Connections SHALL list mailboxes, bank accounts, the AI part, AI services, and papers and backups. Each row SHALL have a state word and at most one action of its own. The AI part SHALL show the chosen model (LLM-020), searching by meaning (LLM-021) and *Hide names first* (RED-011), each On or Off where it can be off. Adding, changing and choosing SHALL open in a side sheet, never in the rows. A stored password or key SHALL never be shown or sent to the browser. An empty group SHALL say so.
 
 #### Scenario: CFG-011.a A mailbox that needs you
 - **GIVEN** the mail connection `studio@example.com` whose last sign-in was refused
@@ -22,13 +22,45 @@ Connections SHALL list mailboxes, bank accounts, AI services, and papers and bac
 - **WHEN** a user opens Connections
 - **THEN** the bank row SHALL name it, say that statements come in as files and that autodo can only look, and give the date of the last statement
 
-#### Scenario: CFG-011.e Which model I use
+#### Scenario: CFG-011.e Changing a mailbox
+- **GIVEN** the mail connection `studio@example.com` on `imap.example.com`
+- **WHEN** a user presses `Change` on its row
+- **THEN** a sheet SHALL open with its address, server and port filled in and an empty password field, and the stored password SHALL NOT be in the answer
+- **AND WHEN** the user changes the server and saves with the password field empty
+- **THEN** the mailbox SHALL keep its password, use the new server, be tested again, and the audit log SHALL record the change
+
+#### Scenario: CFG-011.f Changing an AI model
+- **GIVEN** an `anthropic` service with a key
+- **WHEN** a user presses `Change the key` on its row and pastes a new key that the fake provider accepts
+- **THEN** the service SHALL use the new key, the old key SHALL keep working until the new one checks out, no key SHALL be in any answer, and the audit log SHALL record the change
+
+#### Scenario: CFG-011.g No bank yet
+- **GIVEN** no ledger account
+- **WHEN** a user opens Connections
+- **THEN** the Bank group SHALL say that a bank statement put in Papers is read, and that connecting a bank directly comes later
+
+#### Scenario: CFG-011.h A copy that failed
+- **GIVEN** cloud storage whose last sync failed
+- **WHEN** a user opens Connections
+- **THEN** papers and backups SHALL say "Needs you" with the one action `Try again`, which starts the sync
+
+#### Scenario: CFG-011.i Choosing the model
 - **GIVEN** the services `Anthropic` with `model-a` and `model-b` priced from the price list, and `LM Studio` on this computer with `chat-7b` and `embed-small`
-- **WHEN** a user opens Connections and picks `chat-7b` in the sentence "I use … for everything."
-- **THEN** the picker SHALL have offered the three chat models grouped by service, `chat-7b` marked as on this computer and free and the others with their price, the sentence SHALL then name `chat-7b`, and the picker of searching by meaning SHALL offer only `embed-small` and "nothing"
+- **WHEN** a user presses `Choose another model` and picks `chat-7b`
+- **THEN** the sheet SHALL have offered the three chat models grouped by service, `chat-7b` marked as on this computer and free and the others with their price; the model row SHALL then name `chat-7b`; and the sheet for searching by meaning SHALL offer only `embed-small`
+
+#### Scenario: CFG-011.j A service's own models
+- **GIVEN** `LM Studio` on this computer with `chat-7b` and `embed-small`
+- **WHEN** a user presses `Its models` on the LM Studio row
+- **THEN** a sheet SHALL list `chat-7b` under "For my work" and `embed-small` under "For searching by meaning", each with `Use this` or "In use"
+
+#### Scenario: CFG-011.k Searching by meaning off
+- **GIVEN** a chosen embedding model
+- **WHEN** a user presses `Turn off` on the searching-by-meaning row
+- **THEN** the row SHALL say Off and that Find looks for words only, `ai.embedding_model` SHALL be empty, and `Turn on` SHALL open the sheet to choose one
 
 ### Requirement: CFG-012 Privacy
-Privacy SHALL say this month's AI cost against the monthly limit (LLM-008), say that before anything goes online autodo hides names, addresses, email addresses, amounts and identifiers such as IBANs on this computer, always (RED-001, RED-009), list what was sent last, and list what never leaves this computer. It SHALL name the chosen model and whether it is on this computer.
+Privacy SHALL say this month's AI cost against the monthly limit (LLM-008), show *Hide names first* (RED-011) with its state and a way to change it in Connections, say that identifiers such as IBANs are always hidden (RED-001), list what was sent last, and list what never leaves this computer. It SHALL name the chosen model and whether it is on this computer.
 
 #### Scenario: CFG-012.a Cost against the limit
 - **GIVEN** a monthly limit of `10.00` and `3.12` spent this calendar month
@@ -38,7 +70,7 @@ Privacy SHALL say this month's AI cost against the monthly limit (LLM-008), say 
 #### Scenario: CFG-012.b The masking switch
 - **GIVEN** a chosen online model `model-a`
 - **WHEN** a user opens Privacy
-- **THEN** it SHALL say that `model-a` runs online and that names, addresses, email addresses, amounts and identifiers are always hidden on this computer first, and SHALL show no switch to turn hiding off
+- **THEN** it SHALL say that `model-a` runs online, show *Hide names first* as on, and say that identifiers are always hidden, whatever the switch says
 
 #### Scenario: CFG-012.c What was sent, without the text
 - **GIVEN** a cloud call of the workload `mail.summarise` that sent the fields `subject` and `body`, with 6 entities masked

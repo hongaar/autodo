@@ -38,7 +38,7 @@
 ## 6. Screens
 
 - [ ] 6.1 Tests for CFG-011.a to .e, CFG-012.a to .c, CFG-025.a to .c (tagged, pytest-playwright).
-- [ ] 6.2 Connections: AI services, "I use … for everything.", "Searching by meaning uses …", the add sheet with sign-in, guided key and the services found on this computer.
+- [ ] 6.2 Connections: the model row, searching by meaning and hiding names (On/Off), AI services with their models, and the side sheets for choosing, adding (sign-in, guided key, found on this computer) and changing a key.
 - [ ] 6.3 Privacy without the switch; Settings without the removed AI settings; first run's AI question.
 - [ ] 6.4 Keep the four copies in sync: code, `/gallery`, `docs/redesign/` and `docs/ui.md`, and the prototype canvas (after the owner approved the prototype fork).
 

@@ -212,7 +212,7 @@ An embedding call to a model not on this computer SHALL be redacted like any inp
 **Migration**: None.
 
 ### Requirement: LLM-007 Without local redaction: send or wait
-**Reason**: Names are always hidden by the name finder; without it nothing is sent (RED-010).
+**Reason**: The name finder runs in the container, so it cannot be out of reach the way a local model was; while *Hide names first* is on and it fails, nothing is sent (RED-010).
 **Migration**: `ai.without_local_masking` is dropped.
 
 ### Requirement: LLM-012 Escalation pauses while the local model agrees with the user

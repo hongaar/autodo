@@ -23,10 +23,10 @@ Before a request goes to a model not on this computer, a name finder running ins
 - **THEN** it SHALL find at least 95 percent of the expected email addresses and amounts, and at least 90 percent of the expected names and addresses
 
 ### Requirement: RED-010 Nothing goes online without the name finder
-When the name finder cannot run (it fails to load, raises an error or takes longer than 30 seconds for one call), a request for a model that is not on this computer SHALL NOT be sent, and the call SHALL wait with the reason `names could not be hidden` (LLM-006). A request for a model on this computer SHALL be sent as usual.
+While *Hide names first* is on (RED-011) and the name finder cannot run (it fails to load, raises an error or takes longer than 30 seconds for one call), a request for a model that is not on this computer SHALL NOT be sent, and the call SHALL wait with the reason `names could not be hidden` (LLM-006). A request for a model on this computer SHALL be sent as usual.
 
 #### Scenario: RED-010.a The name finder fails
-- **GIVEN** a name finder that raises an error, and a chosen online model
+- **GIVEN** *Hide names first* on, a name finder that raises an error, and a chosen online model
 - **WHEN** a workload is called
 - **THEN** the model SHALL receive nothing, and the call SHALL wait with the reason `names could not be hidden`
 
@@ -34,6 +34,23 @@ When the name finder cannot run (it fails to load, raises an error or takes long
 - **GIVEN** a name finder that raises an error, and a chosen model on this computer
 - **WHEN** a workload is called
 - **THEN** the model SHALL receive the input unchanged and the call SHALL be answered
+
+### Requirement: RED-011 Hiding names can be switched off
+*Hide names first* (`ai.hide_names`, on when autodo is installed) SHALL decide whether the name finder runs before a request goes to a model that is not on this computer. Turning it off SHALL ask the user first, saying that names, addresses, email addresses and amounts then go to the service as they are. Hard identifiers (RED-001) SHALL be replaced whatever the switch says, and the egress log entry SHALL say `names not hidden` while it is off.
+
+#### Scenario: RED-011.a Off sends names, never identifiers
+- **GIVEN** *Hide names first* off and a chosen online model
+- **WHEN** a workload is called with `Dear Alex Jansen, pay to NL91ABNA0417164300`
+- **THEN** the provider SHALL receive `Alex Jansen`, SHALL NOT receive the IBAN, and the egress log entry SHALL say `names not hidden`
+
+#### Scenario: RED-011.b Off does not need the name finder
+- **GIVEN** *Hide names first* off, a name finder that raises an error, and a chosen online model
+- **WHEN** a workload is called
+- **THEN** the call SHALL be answered
+
+#### Scenario: RED-011.c Turning it off asks first
+- **WHEN** a user turns *Hide names first* off in Connections
+- **THEN** autodo SHALL ask first, naming the chosen model's service, and SHALL change `ai.hide_names` only after the user confirms
 
 ## MODIFIED Requirements
 
@@ -64,9 +81,9 @@ Before any request is sent to a model that is not on this computer, every string
 **Migration**: None.
 
 ### Requirement: RED-004 Redaction profile per workload
-**Reason**: Every request for an online model is redacted fully; there is no profile and no *Hide names first* switch.
-**Migration**: `ai.hide_names` and the workloads' declared profiles are dropped.
+**Reason**: Workloads no longer declare a profile; one switch for the whole instance, *Hide names first* (RED-011), decides whether names are hidden.
+**Migration**: The workloads' declared profiles are dropped; `ai.hide_names` stays.
 
 ### Requirement: RED-008 An area can tighten or loosen a workload's profile
-**Reason**: With redaction always full, there is nothing for an area to tighten or loosen.
+**Reason**: Hiding names is one switch for the whole instance (RED-011); areas no longer tighten or loosen it.
 **Migration**: The per-area profile settings are dropped from the schema.

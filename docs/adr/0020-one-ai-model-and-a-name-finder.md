@@ -25,7 +25,9 @@ Option 3, owner's decision of 2026-12-13.
   optional embedding model for searching by meaning. No classes, modes, cascade, judge or in-app eval runs.
 - A model is on this computer when its service's host is loopback, the host gateway or the LAN. It gets the text as
   it is. Every other request gets the pattern rules (hard identifiers), then the name finder (names, addresses,
-  email addresses, amounts), then the known values, always. Without the name finder nothing goes online.
+  email addresses, amounts), then the known values. The name finder is one switch, *Hide names first*, on by
+  default; turning it off asks first, and identifiers are replaced whatever it says. While it is on and the name
+  finder cannot run, nothing goes online.
 - **Name finder:** spaCy with `nl_core_news_sm` and `en_core_web_sm`, CPU only, no torch, pinned and baked into the
   image, behind a port of its own. Emails and Dutch addresses come from patterns next to the model's spans.
   A recall floor on a synthetic Dutch and English set is part of the gate. GLiNER is the fallback if real recall is
@@ -41,8 +43,7 @@ Option 3, owner's decision of 2026-12-13.
 - **Prices:** a price list ships with each release for providers whose API has none; a price the user types wins.
 
 ## Consequences
-- One sentence in Connections decides where AI work runs, and Privacy can say plainly that names are always
-  hidden.
+- One row in Connections says which model does the work, and Privacy can say plainly whether names are hidden.
 - No automatic fallback: when the chosen model is down, AI work waits and Today shows it.
 - Quality now depends on the chosen model alone; the developer harness still measures models on the synthetic
   eval sets.

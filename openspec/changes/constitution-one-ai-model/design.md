@@ -11,7 +11,7 @@ the user picks, and a name finder in the container. This design also covers how 
 
 Goals:
 - one sentence decides which model does the work, readable by someone who is not technical (docs/ui.md)
-- names never leave unmasked, on any hardware autodo supports, including a NAS without AVX or a GPU
+- names can be hidden on any hardware autodo supports, including a NAS without AVX or a GPU, and that is the default
 - connecting a service takes as little copying as each provider allows, and the model list and prices come from
   the provider where it publishes them
 
@@ -89,11 +89,13 @@ Non-goals:
 - Cost arithmetic stays integer micro-units (LLM-008).
 
 ### 6. Screens
-- **Connections, AI models:** one row per service with its state word and one action; under them the sentence
-  "I use [model] for everything." with a picker grouped by service, each model with "on this computer" or its
-  price; and "Searching by meaning uses [model | nothing]."
-- **Privacy:** "Before anything goes online, I hide names, addresses, email addresses, amounts and numbers like
-  IBANs on this computer. This is always on." Then cost, the limit and what was sent, as now.
+- **Connections, AI:** three rows. The chosen model, by name, saying where it runs, with "Choose another model".
+  "Searching by meaning", On or Off. "Hiding names and numbers", On or Off; turning it off asks first. Under them,
+  one row per AI service with "Its models", "Change the key" for a key service, and "Remove", then "Add an AI
+  service". Choosing a model, a service's models, adding and changing a key all open in the side sheet of
+  CFG-011, so the rows never shift.
+- **Privacy:** the chosen model and where it runs, and *Hide names first* with its state; identifiers are always
+  hidden. Then cost, the limit and what was sent, as now.
 - **Settings:** the AI group keeps the monthly limit, the currency, "How sure an answer must be" and thinking.
 - **First run:** "Which AI shall I use" offers the services, finishes with a model picked, and "Not now".
 
