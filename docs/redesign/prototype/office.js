@@ -290,7 +290,7 @@ class Component extends DCLogic {
             ...(a.id === def ? { status: 'Default' } : {}), ...(F('saved:' + a.id) ? { stampText: 'Saved' } : a.fresh ? { stampText: 'Added' } : {}), links: [B('Open', open('area:' + a.id))] }))
             .concat([R({ id: 'aadd', line: 'Another part of your life to keep apart.', actLabel: 'Add an area', act: open('add') })]) }
         ],
-        none: '', foot: [{ pre: 'The paper of each area is also a setting:', label: 'see All settings', href: '__SET__' }]
+        none: '', foot: []
       };
     }
     if (sec === 'priv') {

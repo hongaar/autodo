@@ -1646,7 +1646,7 @@ sphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     {setbody(16,30)}
   </div>
 </div>"""
-SECS=["What I did","What I may do","What I know","Connections","Areas","Privacy","This installation"]
+SECS=["What I did","What I may do","What I know","Connections","Areas","Privacy","This installation","Your profile"]
 swide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
   <div style="padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
     <span style="{M}">autodo · Back office</span>
