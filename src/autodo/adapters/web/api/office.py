@@ -215,6 +215,12 @@ def did(
         and (query.before is None or a.created_at < query.before)
     ]
     shown, rest = kept[:PAGE], kept[PAGE:]
+    with instance.store.session() as session:
+        titles = {
+            a.item_id: item.title
+            for a in shown
+            if a.item_id is not None and (item := session.get_item(a.item_id)) is not None
+        }
     days: dict[date, list[DidLine]] = {}
     for a in shown:
         tool = assistant.tools.get(a.tool)
@@ -225,7 +231,8 @@ def did(
                 area=areas.area_of(a.scope_id),
                 place=place_of(instance, a.tool),
                 at=a.created_at,
-                text=assistant.describe(a),
+                code=tool.name_code if tool is not None else "other",
+                titles=[t for t in [titles.get(a.item_id or 0, "")] if t],
                 how=how_of(a),
                 why=a.reason,
                 undo="done" if a.state is ActionState.UNDONE else "can" if undoable else "never",

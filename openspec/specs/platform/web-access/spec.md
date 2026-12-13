@@ -35,12 +35,12 @@ link-local. Any other client SHALL get `403 Forbidden` before any other handling
 
 ### Requirement: WEB-003 Browser security and no external resources
 Every response SHALL carry a content security policy that allows resources only from the instance itself and no
-inline scripts or styles, SHALL forbid framing, SHALL send no referrer to other sites, and SHALL disable content
-sniffing. The app's entry page and every API answer SHALL not be cached. Nothing the app loads SHALL come from
-another host.
+inline scripts or styles, SHALL forbid framing except a paper's own file by the instance itself, SHALL send no
+referrer to other sites, and SHALL disable content sniffing. The entry page and every API answer SHALL not be
+cached. Nothing the app loads SHALL come from another host.
 
 #### Scenario: WEB-003.a Security headers
-- **WHEN** the entry page, a built file of the app or an API answer is requested
+- **WHEN** the entry page, a built file of the app or an API answer other than a paper's own file is requested
 - **THEN** the response SHALL include `Content-Security-Policy` with `default-src 'self'` and
   `frame-ancestors 'none'`, `Referrer-Policy: same-origin` and `X-Content-Type-Options: nosniff`, and the
   entry page and every API answer SHALL include `Cache-Control: no-store`
@@ -49,6 +49,13 @@ another host.
 - **WHEN** a browser sets up a fresh instance and then opens Today, Mail, Papers, Money, Find and every
   section of the Back office
 - **THEN** every resource the browser requests SHALL be served by the instance itself
+
+#### Scenario: WEB-003.c A paper is framed by autodo only
+- **GIVEN** a filed PDF paper
+- **WHEN** its own file is requested
+- **THEN** the response SHALL include `Content-Security-Policy` with `default-src 'self'` and
+  `frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff` and no caching,
+  and the opened paper in Papers SHALL show the file in its frame
 
 ### Requirement: WEB-004 Cross-site requests are refused
 Every request that changes state (every method other than `GET`, `HEAD` and `OPTIONS`, including logging in and

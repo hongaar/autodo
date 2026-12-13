@@ -133,8 +133,10 @@ export interface DidLine {
   area: number | null;
   place: "mail" | "papers" | "money" | null;
   at: string;
-  /** autodo's sentence for the action. */
-  text: string;
+  /** The tool's name code; the frontend writes the sentence, as on the receipt (ADR 0018). */
+  code: string;
+  /** The title of the item it was about, when there is one. */
+  titles: string[];
   how: "on_my_own" | "after_asking";
   why: string;
   undo: "can" | "done" | "never";

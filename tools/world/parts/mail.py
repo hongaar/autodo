@@ -16,6 +16,7 @@ from autodo.core.mail.rules import ConnectionFields
 from autodo.core.objects import ObjectStore
 from autodo.ports.mail import NewMail, Security, Triage
 from tests.fixtures.synthetic.mail import message
+from tests.fixtures.synthetic.pdf import pdf
 from tools.world.parts import made
 
 if TYPE_CHECKING:
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
 ELSEWHERE = "world-elsewhere"
 """The computer the world's mailbox is tied to: not this one, so it is never swept."""
 CATEGORY = {"needs_you": tr.ACTION, "for_reading": tr.FYI, "put_away": tr.FYI}
-PDF = b"%PDF-1.4 synthetic world attachment"
+PDF = pdf("Synthetic world attachment")
 
 
 def seed(instance: Instance, world: dict[str, Any]) -> None:

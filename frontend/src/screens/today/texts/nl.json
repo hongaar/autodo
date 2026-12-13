@@ -33,12 +33,16 @@
   "today.line.dropped": "Laten vallen. Hier begin ik niet meer over.",
   "today.line.fixed": "Opgelost: {title}.",
 
+  "today.meta.do": "Te doen",
+  "today.meta.question": "Vraag",
+  "today.meta.problem": "Probleem",
   "today.outlook.none": "De komende twee weken moet er verder niets af.",
   "today.outlook.todo": "{title} op {date}",
-  "today.outlook.deadline": "{title}: {what} op {date}",
-  "today.outlook.vat": "De btw-aangifte van {title} over {what}, op {date}, met tot nu toe {amount}",
-  "today.outlook.more.one": "en nog één ding later",
-  "today.outlook.more.other": "en nog {count} dingen later",
+  "today.outlook.deadline": "{what} voor {title} op {date}",
+  "today.outlook.vat": "de {vat} van {title} over {what} op {date}, met tot nu toe {amount}",
+  "today.outlook.vat_words": "btw-aangifte",
+  "today.outlook.more.one": "nog één ding later",
+  "today.outlook.more.other": "nog {count} dingen later",
 
   "today.put_away.none": "Niets sinds gisteren.",
   "today.put_away.lead": "Sinds gisteren opgeborgen:",
@@ -52,6 +56,7 @@
   "today.put_away.noise.other": "{count} mails hadden jou niet nodig.",
 
   "today.opened.change": "Verander hoe dit werkt",
+  "today.opened.go": "Open {site}",
   "today.opened.draft": "Het concept",
   "today.opened.write": "Schrijf het in je mail-app",
   "today.opened.never": "Ik verstuur, betaal en onderteken nooit iets. Dat deel doe je zelf.",

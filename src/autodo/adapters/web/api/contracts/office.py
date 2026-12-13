@@ -77,8 +77,10 @@ class DidLine(Model):
     area: int | None
     place: Place | None
     at: datetime
-    text: str
-    """autodo's sentence for the action."""
+    code: str
+    """The tool's name code; the frontend writes the sentence, as on the receipt (ADR 0018)."""
+    titles: list[str]
+    """The title of the item it was about, when there is one."""
     how: How
     why: str
     undo: Literal["can", "done", "never"]
