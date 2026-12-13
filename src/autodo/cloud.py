@@ -255,9 +255,10 @@ class CloudService:
         """Where a driver stores a refreshed sign-in: its own sealed file."""
         return lambda raw: self._seal(raw, driver)
 
-    def credentials(self) -> bytes:
-        """The sealed sign-in, to list or open another vault folder of the account (SHR-011)."""
-        return self._unseal()
+    def credentials(self, driver: str | None = None) -> bytes:
+        """The sealed sign-in, by default the backup's, to list or open another vault folder of
+        the account (SHR-011, SHR-014)."""
+        return self._unseal(driver)
 
     def _unseal(self, driver: str | None = None) -> bytes:
         try:

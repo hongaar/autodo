@@ -68,6 +68,8 @@ from autodo.adapters.web.api.contracts.office import (
     NewPasskey,
     NewService,
     OfferAnswer,
+    OtherData,
+    OtherDataList,
     Papers,
     PapersChoice,
     PasskeyOptions,
@@ -82,12 +84,15 @@ from autodo.adapters.web.api.contracts.office import (
     Profile,
     ProfileState,
     Remember,
+    Replacement,
     Said,
     SearchPick,
     Sent,
     ServiceHow,
     ServiceKey,
     ServiceModels,
+    Sharing,
+    SharingVersion,
     SignInCode,
     SignInStart,
     Source,
@@ -95,8 +100,10 @@ from autodo.adapters.web.api.contracts.office import (
     Storage,
     Subject,
     Switch,
+    TakeOver,
     TrustChoice,
     Version,
+    VersionPick,
 )
 from autodo.adapters.web.api.contracts.office import (
     CloudService as CloudServiceRow,
@@ -121,7 +128,10 @@ from autodo.ports.cloud import inbox_folder
 from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
 from autodo.ports.scopes import Source as MemorySource
 from autodo.profile import PICTURE_TYPE, ProfileRefused
+from autodo.restore import RestoreFailed, unsaved
+from autodo.restore import Source as CloudSource
 from autodo.scopes import ActionRefused as Refused
+from autodo.sharing import LeaseRefused, Mode
 
 if TYPE_CHECKING:
     from autodo.adapters.web.app import Web
@@ -633,6 +643,7 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             services=cloud_services(instance),
             backup=None if not cloud else getattr(instance.cloud.settings(), "driver", None),
             papers=papers_row(instance),
+            sharing=sharing_row(instance),
         ),
     )
 
@@ -1011,6 +1022,156 @@ def papers_folder(driver: str, body: FolderName, user: _deps.User, instance: Ins
         cloud.set_papers_folder(driver, body.name, user)
     except CloudRefused:
         raise ApiError(422, "invalid") from None
+    return Done()
+
+
+def _version(
+    stem: str, machine: str, user: str, at: datetime, rows: dict[str, int]
+) -> SharingVersion:
+    return SharingVersion(
+        stem=stem,
+        machine=machine,
+        user=user,
+        at=at,
+        papers=rows.get("document", 0),
+        mails=rows.get("mail_message", 0),
+        payments=rows.get("bank_transaction", 0),
+    )
+
+
+def sharing_row(instance: Instance) -> Sharing | None:
+    """Who makes the changes (SHR-012, SHR-013): only once another computer uses the data."""
+    if not instance.unlocked or not instance.cloud.connected():
+        return None
+    sharing = instance.sharing
+    if sharing.mode is Mode.FORKED:
+        versions = [
+            _version(b.stem, b.machine, b.user, b.created_at, b.row_counts)
+            for b in sharing.branches()
+        ]
+        return Sharing(
+            state="two_versions", who=None, machine=None, since=None, seen=None,
+            versions=versions, set_aside=[],
+        )  # fmt: skip
+    machines = {p.instance_id: p.machine for p in sharing.peers()}
+    aside = [
+        _version(a.stem, machines.get(a.instance_id, a.instance_id), "", a.created_at, a.row_counts)
+        for a in sharing.set_asides
+    ]
+    if not any(not p.this for p in sharing.peers()) and not aside:
+        return None
+
+    def row(state: str, who: str | None = None, machine: str | None = None,
+            since: datetime | None = None, seen: datetime | None = None) -> Sharing:  # fmt: skip
+        return Sharing(
+            state=state,  # type: ignore[arg-type]
+            who=who, machine=machine, since=since, seen=seen, versions=[], set_aside=aside,
+        )  # fmt: skip
+
+    if sharing.mode is Mode.HOLDER:
+        asking = sharing.handover_request()
+        if asking is None:
+            return row("here")
+        return row("asked", asking.handover_by or asking.user, asking.machine)
+    if sharing.mode is Mode.CLAIMING:
+        return row("claiming")
+    gone = sharing.stale_holder()
+    if gone is not None:
+        return row("holder_gone", gone.user, gone.machine, gone.claimed_at, gone.heartbeat)
+    holder = sharing.holder()
+    who, machine = (holder.user, holder.machine) if holder else (None, None)
+    since = (holder.claimed_at or holder.heartbeat) if holder else None
+    seen = holder.heartbeat if holder else None
+    if sharing.requested():
+        return row("asking", who, machine, since, seen)
+    if sharing.request_lapsed():
+        return row("lapsed", who, machine, since, seen)
+    return row("reader", who, machine, since, seen)
+
+
+def _lease(action: Callable[[], object]) -> Done:
+    try:
+        action()
+    except LeaseRefused:
+        raise ApiError(409, "conflict") from None
+    return Done()
+
+
+@router.post("/sharing/ask", response_model=Done)
+def ask_lease(user: _deps.User, instance: Inst) -> Done:
+    """Ask the computer that makes the changes to hand over (SHR-005, SHR-012)."""
+    return _lease(lambda: instance.sharing.request_handover(user))
+
+
+@router.delete("/sharing/ask", response_model=Done)
+def withdraw_ask(_user: _deps.User, instance: Inst) -> Done:
+    return _lease(instance.sharing.withdraw_request)
+
+
+@router.post("/sharing/hand_over", response_model=Done)
+def hand_over(user: _deps.User, instance: Inst) -> Done:
+    """Hand the changes over to the computer that asks (SHR-005.a)."""
+    return _lease(lambda: instance.sharing.hand_over(user))
+
+
+@router.post("/sharing/take_over", response_model=Done)
+def take_over(body: TakeOver, user: _deps.User, instance: Inst) -> Done:
+    """Take over from a computer not seen for the time to live, once confirmed (SHR-006)."""
+    if not body.confirm:
+        raise ApiError(422, "confirm")
+    return _lease(lambda: instance.sharing.take_over(user))
+
+
+@router.post("/sharing/choose", response_model=Done)
+def choose_version(body: VersionPick, user: _deps.User, instance: Inst) -> Done:
+    """Go on with one version; the other is set aside (SHR-008.b, SHR-013.a)."""
+    return _lease(lambda: instance.sharing.resolve(user, body.stem))
+
+
+@router.post("/sharing/set_aside/delete", response_model=Done)
+def delete_set_aside(body: VersionPick, user: _deps.User, instance: Inst) -> Done:
+    """Delete a set-aside version, on request (SHR-008.c, SHR-013.b)."""
+    return _lease(lambda: instance.sharing.delete_set_aside(user, body.stem))
+
+
+def _source(instance: Instance, driver: str) -> CloudSource:
+    cloud = instance.cloud
+    service = cloud.service(driver)
+    if service is None or driver not in cloud.drivers:
+        raise ApiError(404, "not_found")
+    return CloudSource(instance, cloud.drivers[driver], cloud.credentials(driver), service.account)
+
+
+@router.get("/sharing/other/{driver}", response_model=OtherDataList)
+def other_data(driver: str, _user: _deps.User, instance: Inst) -> OtherDataList:
+    """The account's other autodo data (SHR-011.d, SHR-014), and whether changes here are in no
+    cloud copy yet (SHR-011.b)."""
+    source = _source(instance, driver)
+    try:
+        found = source.vaults(exclude=instance.keys.vault_id)
+    except RestoreFailed:
+        raise ApiError(409, "unreachable") from None
+    run = instance.histories().get("sync")
+    last = None if run is None else run.last_success
+    return OtherDataList(
+        vaults=[OtherData(id=v, users=source.users(v)) for v in found],
+        unsaved=unsaved(instance) is not None,
+        synced_at=None if last is None else (last.finished_at or last.started_at),
+    )
+
+
+@router.post("/sharing/other/{driver}", response_model=Done)
+def replace_data(driver: str, body: Replacement, _user: _deps.User, instance: Inst) -> Done:
+    """Replace this computer's data with the chosen vault (SHR-011, SHR-014). The person logs in
+    to the new data afterwards."""
+    source = _source(instance, driver)
+    if unsaved(instance) is not None and not body.acknowledge:
+        raise ApiError(422, "unsaved")
+    try:
+        unlocked = source.unlock(body.vault, body.user, body.password)
+        source.commit_replace(unlocked, source.stage(unlocked))
+    except RestoreFailed:
+        raise ApiError(422, "refused") from None
     return Done()
 
 

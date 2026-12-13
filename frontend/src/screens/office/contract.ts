@@ -393,6 +393,20 @@ export interface OfferAnswer {
   accept: boolean;
 }
 
+/** Another autodo's data in a cloud account (SHR-014), by its login names. */
+export interface OtherData {
+  id: string;
+  users: string[];
+}
+
+export interface OtherDataList {
+  vaults: OtherData[];
+  /** Changes made here are in no cloud copy yet (SHR-011.b). */
+  unsaved: boolean;
+  /** The last copy that holds them; ``None`` when there never was one. */
+  synced_at: string | null;
+}
+
 /** An area with its own level for a kind (AUT-013, design D2). */
 export interface Override {
   area: number;
@@ -502,6 +516,14 @@ export interface Remember {
   area?: number | null;
 }
 
+/** Replace this computer's data with ``vault`` (SHR-011, SHR-014). */
+export interface Replacement {
+  vault: string;
+  user: string;
+  password: string;
+  acknowledge?: boolean;
+}
+
 /** One finding of a check. The frontend writes its sentence from ``health.said.<code>``. */
 export interface Said {
   code: string;
@@ -543,6 +565,31 @@ export interface ServiceModels {
   search: ModelChoice[];
 }
 
+/** Who makes the changes (SHR-012, SHR-013); absent while no other computer uses the data. */
+export interface Sharing {
+  /** ``here``: this computer makes the changes; ``asked``: and another asks for them; ``reader``, ``asking`` (this reader asked), ``lapsed`` (the request ran out), ``holder_gone`` (not seen for the time to live), ``claiming`` (taking over), ``two_versions`` (SHR-008). */
+  state: "here" | "asked" | "reader" | "asking" | "lapsed" | "holder_gone" | "claiming" | "two_versions";
+  /** The user who makes the changes elsewhere, or who asks for them. */
+  who: string | null;
+  machine: string | null;
+  since: string | null;
+  seen: string | null;
+  versions: SharingVersion[];
+  set_aside: SharingVersion[];
+}
+
+/** One version of the data while there are two (SHR-008, SHR-013), or one set aside. */
+export interface SharingVersion {
+  stem: string;
+  machine: string;
+  user: string;
+  /** When its newest copy was made. */
+  at: string;
+  papers: number;
+  mails: number;
+  payments: number;
+}
+
 export interface SignInCode {
   code: string;
 }
@@ -574,6 +621,7 @@ export interface Storage {
   /** The id of the service the backup goes to. */
   backup: string | null;
   papers: Papers;
+  sharing: Sharing | null;
 }
 
 export interface Subject {
@@ -588,6 +636,11 @@ export interface Switch {
   on: boolean;
 }
 
+/** Taking over from a computer not seen for the time to live, after being told (SHR-006). */
+export interface TakeOver {
+  confirm?: boolean;
+}
+
 export interface TrustChoice {
   trust: "ask_first" | "when_sure" | "whenever_can";
 }
@@ -599,6 +652,10 @@ export interface Version {
   checked_at: string | null;
   newer: string | null;
   failed: boolean;
+}
+
+export interface VersionPick {
+  stem: string;
 }
 
 export interface Endpoints {
@@ -818,6 +875,54 @@ export interface Endpoints {
     body: undefined;
     answer: Done;
   };
+  "office.ask_lease": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.withdraw_ask": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.hand_over": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.take_over": {
+    params: undefined;
+    query: undefined;
+    body: TakeOver;
+    answer: Done;
+  };
+  "office.choose_version": {
+    params: undefined;
+    query: undefined;
+    body: VersionPick;
+    answer: Done;
+  };
+  "office.delete_set_aside": {
+    params: undefined;
+    query: undefined;
+    body: VersionPick;
+    answer: Done;
+  };
+  "office.other_data": {
+    params: { driver: string | number };
+    query: undefined;
+    body: undefined;
+    answer: OtherDataList;
+  };
+  "office.replace_data": {
+    params: { driver: string | number };
+    query: undefined;
+    body: Replacement;
+    answer: Done;
+  };
   "office.connection": {
     params: { connection: string | number };
     query: undefined;
@@ -1007,6 +1112,14 @@ export const endpoints = {
   "office.papers_place": { method: "PUT", path: "/office/connections/storage/papers" },
   "office.papers_folder": { method: "PUT", path: "/office/connections/storage/{driver}/folder" },
   "office.disconnect_storage": { method: "DELETE", path: "/office/connections/storage/{driver}" },
+  "office.ask_lease": { method: "POST", path: "/office/sharing/ask" },
+  "office.withdraw_ask": { method: "DELETE", path: "/office/sharing/ask" },
+  "office.hand_over": { method: "POST", path: "/office/sharing/hand_over" },
+  "office.take_over": { method: "POST", path: "/office/sharing/take_over" },
+  "office.choose_version": { method: "POST", path: "/office/sharing/choose" },
+  "office.delete_set_aside": { method: "POST", path: "/office/sharing/set_aside/delete" },
+  "office.other_data": { method: "GET", path: "/office/sharing/other/{driver}" },
+  "office.replace_data": { method: "POST", path: "/office/sharing/other/{driver}" },
   "office.connection": { method: "GET", path: "/office/connections/{connection}" },
   "office.change": { method: "PUT", path: "/office/connections/{connection}" },
   "office.check": { method: "POST", path: "/office/connections/{connection}/check" },

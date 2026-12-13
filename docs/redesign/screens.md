@@ -180,6 +180,12 @@ sections are a plain menu on the left.
   the folder on your computer while none is there shows the launcher command `autodo papers ~/autodo-papers`, and
   stopping asks whether to leave the files. The Inbox folder is mentioned only where it exists: in the papers
   folder on Proton Drive, or in the folder on your computer.
+- Once another computer uses the same data, a row below the backup says who makes the changes, with one action:
+  "Changes are made here" (or "Hand over" when someone asks), "Read-only here" with "Ask to take over" and then
+  "Withdraw", "Take over" for a computer not seen for a while (asking first), or "Two versions of your data" with
+  "Choose one" (a sheet with each version's machine and numbers) and afterwards "Delete the other version".
+  Alone, there is no such row. A service's "Change" sheet also holds "Use other data from …": the other autodo
+  data in that account, then its login name and password, naming first the changes here that no copy holds.
 - AI has three rows: the model I use ("Choose another model"), searching by meaning (On with its model, or Off
   with "Turn on") and hiding names and numbers (On or Off; turning it off asks first, naming where the text
   would go). AI services lists each service with "Its models", "Change the key" for a key, and "Remove", then

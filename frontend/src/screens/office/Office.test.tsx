@@ -7,7 +7,7 @@ import { withoutPasskeys, withPasskeys } from "../../test/passkeys";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { type Endpoints, endpoints } from "./contract";
-import { nothingConnected, releaseCheckOff, resetOfficeMock } from "./mock";
+import { nothingConnected, releaseCheckOff, resetOfficeMock, shared } from "./mock";
 
 const api = client<Endpoints>(endpoints);
 const shell = client<ShellEndpoints>(shellEndpoints);
@@ -405,6 +405,85 @@ spec(["STO-017.c"], "a cloud service's sheet names its papers folder", async () 
   expect(within(sheet).getByLabelText("The folder for papers")).toHaveValue("autodo papers");
   expect(sheet).toHaveTextContent("leave the old one as it is");
 });
+
+// ── who makes the changes (SHR-012 to SHR-014) ─────────────────────────────────
+spec(["SHR-012.a"], "a reader asks to take over, and withdraws", async () => {
+  shared("reader");
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const sharing = await findRow("sharing");
+  expect(sharing).toHaveTextContent("Read-only here");
+  expect(sharing).toHaveTextContent("alex is making changes on alex-laptop");
+  await user.click(within(sharing).getByRole("button", { name: "Ask to take over" }));
+  await waitFor(() => expect(row("sharing")).toHaveTextContent("Asked alex"));
+  await user.click(within(row("sharing")).getByRole("button", { name: "Withdraw" }));
+  await waitFor(() =>
+    expect(within(row("sharing")).getByRole("button", { name: "Ask to take over" })).toBeVisible(),
+  );
+});
+
+spec(["SHR-012.a"], "the holder hands over to who asks", async () => {
+  shared("asked");
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const sharing = await findRow("sharing");
+  expect(sharing).toHaveTextContent("sam asks to make changes on sam-laptop");
+  await user.click(within(sharing).getByRole("button", { name: "Hand over" }));
+  await waitFor(() => expect(row("sharing")).toHaveTextContent("Read-only here"));
+});
+
+spec(["SHR-012.b"], "taking over asks first", async () => {
+  shared("holder_gone");
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(within(await findRow("sharing")).getByRole("button", { name: "Take over" }));
+  const sheet = await screen.findByRole("region", { name: "Take over from alex-laptop?" });
+  expect(sheet).toHaveTextContent("a second version");
+  await user.click(within(sheet).getByRole("button", { name: "Take over" }));
+  await waitFor(() => expect(row("sharing")).toHaveTextContent("Taking over"));
+});
+
+spec(["SHR-012.c"], "no sharing row while no other computer uses the data", async () => {
+  render(<TestApp at="/office/connections" />);
+  await findRow("papers");
+  expect(document.querySelector('[data-row="sharing"]')).toBeNull();
+});
+
+spec(["SHR-013.a", "SHR-013.b"], "choosing one of two versions, then deleting the other", async () => {
+  shared("two_versions");
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(within(await findRow("sharing")).getByRole("button", { name: "Choose one" }));
+  const sheet = await screen.findByRole("region", { name: "Two versions of your data" });
+  expect(row("version:alex-laptop")).toHaveTextContent("41 papers · 210 mails · 96 payments");
+  await user.click(within(row("version:sam-laptop")).getByRole("button", { name: "Go on with this one" }));
+  await waitFor(() => expect(sheet).not.toBeInTheDocument());
+  const sharing = row("sharing");
+  expect(sharing).toHaveTextContent("The other version, from alex-laptop, is kept aside in Google Drive");
+  await user.click(within(sharing).getByRole("button", { name: "Delete the other version" }));
+  const ask = await screen.findByRole("region", { name: "Delete the other version?" });
+  await user.click(within(ask).getByRole("button", { name: "Delete it" }));
+  await waitFor(() => expect(row("sharing")).not.toHaveTextContent("kept aside"));
+});
+
+spec(
+  ["SHR-014.a", "SHR-014.b"],
+  "using other data from a service, after naming unsaved changes",
+  async () => {
+    const user = userEvent.setup();
+    render(<TestApp at="/office/connections" />);
+    await user.click(within(await findRow("drive:google_drive")).getByRole("button", { name: "Change" }));
+    const drive = await screen.findByRole("region", { name: "Google Drive" });
+    await user.click(within(drive).getByRole("button", { name: "Use other data from Google Drive" }));
+    await user.click(within(await findRow("other:vault-kim")).getByRole("button", { name: "Use this" }));
+    const unlock = await screen.findByRole("region", { name: "Unlock autodo of kim" });
+    expect(unlock).toHaveTextContent("are in no copy yet");
+    expect(within(unlock).getByLabelText("Login name")).toHaveValue("kim");
+    await user.type(within(unlock).getByLabelText("Password"), "wrong");
+    await user.click(within(unlock).getByRole("button", { name: "Replace, and lose those changes" }));
+    expect(await within(unlock).findByRole("alert")).toHaveTextContent("That did not unlock it");
+  },
+);
 
 // ── who can log in, Your profile (CFG-013.d, CFG-032, USR-010, USR-011) ────────────
 afterEach(() => withoutPasskeys());
