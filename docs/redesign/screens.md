@@ -158,17 +158,24 @@ sections are a plain menu on the left.
 - A field on top, "Tell me something to remember", adds a fact.
 
 **Connections** ![](screens/backoffice-connections-wide.png)
-- Mailboxes, bank, AI models, papers and backups. Each row has a state word (Fine, Needs you) and at most one
-  yellow action ("Sign in again", "Make one now", "Try again", "Keep a copy in the cloud"). Passwords and keys
-  are never shown.
-- A mailbox or AI model row has "Change", which opens the add sheet filled in; an empty password or key field
-  keeps the stored one. "Keep a copy in the cloud" opens a sheet with the drives and the sign-in code.
+- Mailboxes, bank, AI, AI services, papers and backups. Each row has a state word (Fine, Needs you, On, Off) and
+  at most one yellow action ("Sign in again", "Make one now", "Try again", "Keep a copy in the cloud"). Passwords
+  and keys are never shown.
+- AI has three rows: the model I use ("Choose another model"), searching by meaning (On with its model, or Off
+  with "Turn on") and hiding names and numbers (On or Off; turning it off asks first, naming where the text
+  would go). AI services lists each service with "Its models", "Change the key" for a key, and "Remove", then
+  "Add an AI service".
+- Every form opens in the side sheet, never inside a row, so rows never shift: choosing a model (grouped by
+  service, with prices), a service's own models, adding a service (OpenRouter sign-in, a guided key with the
+  provider's key page and a spend-limit tip, LM Studio or Ollama found here), a new key, a typed price, a
+  mailbox's "Change" (an empty password keeps the stored one) and "Keep a copy in the cloud".
 - A group with nothing in it says so in one line. An empty Bank says a statement file put in Papers is read, and
   that connecting a bank directly comes later.
 
 **Privacy** ![](screens/backoffice-privacy-wide.png)
 - The AI cost this month against the limit, as a sentence.
-- Whether names and numbers are masked first, with a switch.
+- The model in use and whether it runs here or online, and whether names and numbers are hidden first; both
+  change in Connections. IBANs and other ID numbers are always hidden.
 - "What was sent last": each item unfolds to show exactly what left the computer, masked.
 - "What never leaves", then a copy of everything and "Delete everything" (asks twice).
 

@@ -1,6 +1,6 @@
 # ADR 0008: Hybrid LLM routing and scoring
 
-- Status: accepted (owner approval 2026-12-02, change `constitution-assistant-platform`). Supersedes ADR 0002.
+- Status: superseded by [ADR 0020](0020-one-ai-model-and-a-name-finder.md) (2026-12-13). Was accepted 2026-12-02, change `constitution-assistant-platform`; supersedes ADR 0002.
 - Date: 2026-12-02
 
 ## Context

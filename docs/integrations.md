@@ -154,23 +154,23 @@ registers with PDFs. Import formats (UBL version, CAMT or MT940, how ICP data is
 administrator, so they are settings, not constants. Twinfield is kept as a possible future
 adapter ([Twinfield bank link][tw-bank], [Twinfield UBL][tw-ubl]).
 
-## Local LLM runtime (laptops without a discrete GPU)
-Local models are optional connections, tied to their machine and routed per workload (ADR 0008). The baseline is
-a laptop without a discrete GPU, for example an Intel Core Ultra with an integrated Arc GPU that shares system
-RAM.
-- **Plan:** run Ollama or LM Studio on the host, reached from the container through the host gateway. Use the
-  Vulkan GPU path, or CPU if that is unstable. Start with small models (3–8B, Q4). The spike in issue #8 measures
-  quality and speed for mail triage.
-- **Alternatives:** llama.cpp with Vulkan, SYCL or OpenVINO. There is a Panther Lake comparison of those backends
-  in [llama.cpp #23313][lcpp-ptl].
-- **Known risk:** garbage output from 3B+ models on an Arrow Lake iGPU has been reported ([llama.cpp
-  #19327][lcpp-bug]). The eval harness must catch this before any model is enabled.
-- **Throughput:** batch jobs (hourly mail triage, categorisation on import) don't need interactive speed.
+## AI services (ADR 0020)
+One model of the user's choice does every AI task. A service is added in Connections and lists its own models.
+- **LM Studio and Ollama**, on this computer: found through the host gateway or on the LAN, tied to that machine.
+  LM Studio's own list (`GET /api/v1/models`) says which models embed; its API tokens are optional.
+- **OpenRouter**: sign-in with OAuth PKCE (S256), no app registration, a callback to autodo's own address on any
+  port; it returns a user key. Its model list has prices.
+- **Anthropic**: a key only. Anthropic does not let third-party apps offer sign-in with a Claude subscription, and
+  its linked billing needs the developer's own back end, which P1 rules out. The model list
+  (`GET /v1/models`) has no prices, so a shipped price list fills them in.
+- **OpenAI**: a key; "Sign in with ChatGPT" for local apps is a spike (#279).
+- **Laptops without a discrete GPU** can run small models (3 to 8B, Q4) through Vulkan or the CPU. Garbage output
+  from 3B+ models on an Arrow Lake iGPU has been reported ([llama.cpp #19327][lcpp-bug]); the developer eval
+  harness catches it. Batch jobs such as hourly mail triage don't need interactive speed.
 
 [wise-stmt]: https://docs.wise.com/api-reference/balance-statement/balancestatementget
 [peaks-bv]: https://www.peaks.com/nl/en/blog/zakelijk-beleggen-bv/
 [peaks-zak]: https://www.bank.nl/beleggingsrekening/brokers/peaks/peaks-zakelijke-beleggingsrekening/
-[lcpp-ptl]: https://github.com/ggml-org/llama.cpp/discussions/23313
 [lcpp-bug]: https://github.com/ggml-org/llama.cpp/issues/19327
 
 [eb-nl]: https://enablebanking.com/docs/markets/nl/

@@ -289,7 +289,7 @@ can tell you have left the daily app.
 | What I did | The receipt, with filters |
 | What I may do | The trust setting, then every kind of action |
 | What I know | Facts, rules and preferences per area; people and things |
-| Connections | Mailboxes, AI models, storage and backups |
+| Connections | Mailboxes, the AI model and AI services, storage and backups |
 | Privacy | What is sent to AI services, and how much it costs |
 | This computer | Name, network, certificate, system status, version |
 | Settings | Section 7 |

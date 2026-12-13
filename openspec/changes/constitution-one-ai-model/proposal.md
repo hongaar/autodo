@@ -136,6 +136,6 @@ This is a `constitution:` change and needs the owner's explicit approval.
 - ADR 0008 (hybrid routing) is superseded by [ADR 0020](../../../docs/adr/0020-one-ai-model-and-a-name-finder.md), proposed in this PR; ADR 0002 stays superseded.
 - Code: the router, policy store, scoreboard and eval runner in `core/llm` shrink to one call path; a name-finder
   port and a spaCy adapter are added; Connections, Privacy, Settings and first run in `frontend/` change.
-- Stack: spaCy with its small Dutch and English pipelines joins the image (ADR 0020 amends ADR 0004). No torch.
+- Stack: spaCy with its medium Dutch and English pipelines joins the image (ADR 0020 amends ADR 0004). No torch.
 - Data: no migration (rc data is wiped before install); the schema is edited in place.
 - Issues: #257 ("AI task privacy per workload") and #63 ("hide the AI-task layer") are settled by this change.

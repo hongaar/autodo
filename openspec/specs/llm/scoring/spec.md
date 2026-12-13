@@ -2,8 +2,8 @@
 
 ## Purpose
 
-Measures how well each model does each workload, from every call, from synthetic eval sets and from a sampled
-judge, so the router and the users can see which model is good enough for which job (ADR 0008).
+Measures every call of the chosen model, and lets developers measure models on the synthetic eval sets with the
+harness in the repository, so a model's quality on autodo's work can be seen (ADR 0020).
 
 ## Requirements
 

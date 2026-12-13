@@ -73,7 +73,11 @@ Technical details.
 | moving money | I never do this |
 | memory, facts, rules, subjects | What I know; People and things |
 | egress, workloads, cost | Privacy |
-| connections, LLM connection | Connections; AI model |
+| connections | Connections |
+| LLM provider connection | AI service |
+| `ai.model` | The model I use (one row in Connections, Choose another model) |
+| embedding model, semantic search | Searching by meaning |
+| entity redaction, `ai.hide_names` | Hiding names and numbers |
 | health problem | A Foggy card on Today with one fix |
 | instance, TLS, system status | This computer; Security certificate; How it is running |
 | documents, archive | Papers |

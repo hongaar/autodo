@@ -12,8 +12,9 @@ context: |
   - Never move money. Every external effect is declared by its adapter with an effect class; irreversible
     effects need approval per action.
   - Ingestion is idempotent and auditable: source, batch, adapter version and raw payload are kept for every record.
-  - Hybrid LLM use: workloads declared by adapters, a policy per workload (local_only | local_first | cloud_only).
-    Hard identifiers are always redacted before leaving the machine. Every outbound call is logged.
+  - AI on your terms: one model of the user's choice does every AI task. Before text goes to a model not on this
+    computer, hard identifiers are always replaced and a name finder in the container hides names, addresses,
+    email addresses and amounts (on by default). Every outbound call is logged.
   - Ports & adapters: core never imports institution-, mail-, LLM-provider-, storage- or accounting-specific code.
   - Money is integer minor units + ISO 4217 currency. No floats.
   - Scopes (areas) are user-defined data: a flat list with descriptive text and one default area. No behaviour is tied to a scope's name.

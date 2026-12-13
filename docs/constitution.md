@@ -1,6 +1,6 @@
 # autodo constitution
 
-**Version 1.10 (2026-12-09, change `flat-areas`).** These principles override any spec, design, task
+**Version 1.11 (2026-12-13, change `constitution-one-ai-model`).** These principles override any spec, design, task
 list or instruction. To change them, open an OpenSpec change titled `constitution: …`. It needs explicit
 approval from the owner.
 
@@ -48,17 +48,17 @@ payload. Re-importing any input MUST NOT create duplicates: use source-native ID
 deterministic fingerprint. Every item and every number in the UI MUST be traceable back to its source record.
 Corrections are new records or overrides. Raw data is never mutated.
 
-## P5 Hybrid LLM use
-- LLM providers are configurable connections: hosted providers and local runtimes are both first-class. Local
+## P5 AI on your terms
+- AI models are configurable connections: hosted services and local runtimes are both first-class. Local
   runtimes are tied to the machine that serves them.
-- Each adapter declares its LLM workloads. The user sets a policy per workload: `local_only`, `local_first` or
-  `cloud_only`. The router chooses a model within that policy, using measured performance.
-- Hard identifiers (IBAN, BSN, card numbers, passport and ID-card numbers) are ALWAYS redacted before a payload
-  leaves the machine. Other personal data (names, addresses, email addresses, amounts) is redacted by a local
-  model when one is reachable, unless the user turns that off. Whether it is redacted, and whether a call may
-  still be sent when it can't be, are settings for all workloads, visible in the UI. A scope may set stricter
-  or looser redaction for its own calls.
-- Every call that leaves the machine is logged: provider, model, workload, field names, payload hash, tokens,
+- Every AI task runs on one model that the user picks. A user can see and change it in the UI at any time.
+  A model on this computer gets the text as it is; nothing is sent elsewhere.
+- Before a payload goes to a model that is not on this computer, hard identifiers (IBAN, BSN, card numbers,
+  passport and ID-card numbers) are ALWAYS replaced by pattern rules. Names, addresses, email addresses and
+  amounts are replaced by a name finder that runs inside autodo's container. This is on by default; a user
+  may switch it off after being told what that means. While it is on and the name finder cannot run, the
+  payload is not sent.
+- Every call that leaves the machine is logged: provider, model, task, field names, payload hash, tokens,
   cost and time. Payloads are not logged in plain text.
 - Development agents (Claude Code) work on code and synthetic fixtures only, never on real data.
 
@@ -133,6 +133,7 @@ live data does. There is no separate 7-year point-in-time history.
 - Everything autodo runs lives in its container image. The host provides only the container runtime, plus
   optional services the app reaches over declared local endpoints: a local LLM runtime
   (Ollama, LM Studio), mail bridges. Connections that depend on a host service are tied to that machine.
+- The name finder and its language models are part of the image.
 - The one host-side helper is the `autodo` launcher: a POSIX shell script and its PowerShell twin for Windows.
   It only drives the container runtime to install, start, stop, upgrade, roll back and remove the app. It keeps its own settings file and
   nothing else on the host, apart from mounting the one folder a user names for the readable copy of the papers, and never reads or changes the state of an instance it did not create.

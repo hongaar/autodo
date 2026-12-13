@@ -41,8 +41,8 @@ Non-goals:
 - A port in core (`ports/names`) with one operation: find spans of kind `NAME`, `ADDRESS`, `EMAIL`, `AMOUNT` in a
   text, with a language hint. Core redaction uses it after the pattern rules and before the known values, then
   numbers placeholders as RED-002 does.
-- The adapter uses spaCy's small Dutch and English pipelines (`nl_core_news_sm`, `en_core_web_sm`, about 15 MB
-  each), CPU only, no torch:
+- The adapter uses spaCy's medium Dutch and English pipelines (`nl_core_news_md`, `en_core_web_md`, about 55 MB
+  each; the small ones found too few names, ADR 0020), CPU only, no torch:
   - `PERSON` (English) and `PER` / `PERSON` (Dutch) become `NAME`
   - `MONEY` and a currency pattern become `AMOUNT`
   - email addresses come from a pattern, not the model
@@ -114,7 +114,7 @@ key exchange sends the code and verifier to `openrouter.ai`, nothing about the u
 
 ## Risks
 
-- spaCy small models miss names in short, informal mail. Mitigation: the recall floor in the gate, known values
+- spaCy models can miss names in short, informal mail. Mitigation: the recall floor in the gate, known values
   (RED-005) for names autodo already knows, and GLiNER as the next step.
 - thinc and blis run slower without AVX on the J4125. A benchmark on a non-AVX machine is the first task.
 - One model means no automatic fallback; a provider outage pauses AI work until it is back or the user picks

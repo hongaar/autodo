@@ -1,6 +1,6 @@
 # ADR 0020: One AI model of your choice, and a name finder
 
-- Status: proposed (change `constitution-one-ai-model`, waiting for the owner's approval)
+- Status: accepted (owner approval 2026-12-13, change `constitution-one-ai-model`)
 - Date: 2026-12-13
 - Supersedes: [ADR 0008](0008-hybrid-llm-routing.md). Amends: [ADR 0004](0004-stack.md) (spaCy joins the stack)
 
@@ -28,7 +28,7 @@ Option 3, owner's decision of 2026-12-13.
   email addresses, amounts), then the known values. The name finder is one switch, *Hide names first*, on by
   default; turning it off asks first, and identifiers are replaced whatever it says. While it is on and the name
   finder cannot run, nothing goes online.
-- **Name finder:** spaCy with `nl_core_news_sm` and `en_core_web_sm`, CPU only, no torch, pinned and baked into the
+- **Name finder:** spaCy with `nl_core_news_md` and `en_core_web_md`, CPU only, no torch, pinned and baked into the
   image, behind a port of its own. Emails and Dutch addresses come from patterns next to the model's spans.
   A recall floor on a synthetic Dutch and English set is part of the gate. GLiNER is the fallback if real recall is
   too low, at about 0.7 GB more for torch.
@@ -47,8 +47,18 @@ Option 3, owner's decision of 2026-12-13.
 - No automatic fallback: when the chosen model is down, AI work waits and Today shows it.
 - Quality now depends on the chosen model alone; the developer harness still measures models on the synthetic
   eval sets.
-- The image grows by spaCy and two small pipelines (about 50 MB together).
+- The image grows by spaCy and two medium pipelines (about 130 MB together).
 
 ## Measurements
-To be filled in by the first task of the change: load time, memory and texts per second of the name finder on a
-CPU without AVX, and its recall per kind and language on the synthetic redaction set.
+Measured on the synthetic redaction set (120 Dutch and English texts, `tests/fixtures/synthetic/redaction_set.py`):
+
+| Pipelines | Load (both) | Memory (both) | Speed | Name recall |
+|---|---|---|---|---|
+| `_sm` | about 1 s | about 300 MB | faster | 66 to 75 percent: too low |
+| `_md` (chosen) | 3.2 s | 590 MB | about 116 texts a second | Dutch 100 percent, English 97 percent |
+| `_lg` | slower | 1.5 GB | slower | no better than `_md` |
+
+- On an x86_64 cloud host. Under QEMU with a Nehalem CPU (no AVX, as on the J4125) the `_md` pipelines run:
+  load 21 s and 0.46 s a text, emulated, so slower than real hardware would be.
+- Email addresses and amounts come from patterns and are found every time. The gate keeps a floor: 90 percent for
+  names and addresses, 95 percent for email addresses and amounts (`tests/contract/test_name_finder.py`).

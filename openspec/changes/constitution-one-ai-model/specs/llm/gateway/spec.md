@@ -224,5 +224,5 @@ An embedding call to a model not on this computer SHALL be redacted like any inp
 **Migration**: None.
 
 ### Requirement: LLM-016 Defaults
-**Reason**: The policy defaults go with the policies. The settings that stay (`ai.threshold`, `ai.thinking`, `ai.monthly_limit`, `ai.currency`) are plain settings (SET-011), and `ai.model` and `ai.embedding_model` choose the models (LLM-020, LLM-021).
-**Migration**: `ai.mode`, `ai.judge_rate`, `ai.hide_names` and `ai.without_local_masking` are dropped.
+**Reason**: The policy defaults go with the policies. The settings that stay (`ai.threshold`, `ai.thinking`, `ai.monthly_limit`, `ai.currency`, and `ai.hide_names` for RED-011) are plain settings (SET-011), and `ai.model` and `ai.embedding_model` choose the models (LLM-020, LLM-021).
+**Migration**: `ai.mode`, `ai.judge_rate` and `ai.without_local_masking` are dropped; no data migration before v1.0.0.

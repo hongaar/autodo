@@ -2,9 +2,9 @@
 
 ## Purpose
 
-The single way autodo calls a language model: workloads declared by modules, a policy per workload set by the
-users, and a router that picks a model per call within that policy, waits when it must, and logs everything
-that leaves the machine (constitution P5, ADR 0008).
+The single way autodo calls a language model: workloads declared by modules, all sent to the one model the user
+chose, with names and identifiers hidden before anything goes to a model not on this computer, a wait with its
+reason when it must, and a log of everything that leaves the machine (constitution P5, ADR 0020).
 
 ## Requirements
 
