@@ -218,22 +218,25 @@ screen.
 ![Home](screens/site-home-wide.png) ![Home on a phone](screens/site-home-phone.png)
 ![Install](screens/site-install-wide.png)
 
-Replaces the look and the wording of the public site (`site/`). What the site says about releases and how
-it is built stay as they are.
+The look and the wording of the public site (`site/`). What the site says about releases and how it is built
+follow the site's spec (WWW).
 
 - The same look as the app: ink on pink paper, Fraunces and DM Mono bundled, yellow for the one thing to do
-  now. Night theme follows the visitor's system.
+  now. Night theme follows the visitor's system. No scripts: the Linux/Windows switch is two radio buttons,
+  and one click on a command selects all of it.
 - The same voice: autodo speaks as "I" ("I read your mail", "Install me").
 - **Home**, top to bottom: the headline with a small Today report beside it (synthetic, with area edges); the
-  install command with a Linux/Windows switch and Copy; the five weather words; how it works in three steps;
-  what it does today as cards; "Coming next" in dashed outlines; an ink band "What I will never do" with a
-  Never stamp per line; the install command once more; the footer.
-- Shipped and coming features still come from `site/features.toml` and the newest stable release, reworded
-  to the new voice and the names Mail, Papers, Money, Find or ask.
-- **Install**: a short introduction on the left, then one sheet each for Linux, Windows, "Upgrade, roll
-  back, remove" and "Check the download", with the commands the site has today.
-- Not drawn: the home page before the first stable release, the changelog and the 404 page. They follow the
-  Install page: one column of sheets under the same header.
+  install command with the Linux/Windows switch; how it works in three steps; "Features" as cards with one ink
+  edge; "Planned" in dashed outlines, the same width; the newest release's notes from the changelog; an ink band
+  "What I will never do" with a Never stamp per line; the install command once more; the footer.
+- Features and Planned come from `site/features.toml`: a feature is under Features once the newest release on
+  either channel, a preview included, has it.
+- **Before the first stable release** (the `stable` tweak off): a dashed Preview note with "Try the preview"
+  takes the install command's place, in the hero and at the end.
+- **Install**: a short introduction on the left, then one sheet each for Linux, Windows (with WSL2 inside),
+  "Upgrade, roll back, remove" and "Check the download", with the commands the site has today.
+- **Changelog** and **Not found** follow the Install layout: an introduction on the left, one column of sheets.
+- `scripts/site preview` shows the site locally and builds it again on every page load.
 
 ## What the prototype does not decide
 - The Dutch wording, including the weather words. Check them with the owner in the voice slice.

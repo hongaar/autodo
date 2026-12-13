@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -65,6 +66,9 @@ def test_every_page_and_file_is_written(tmp_path: Path) -> None:
         "changelog/index.html",
         "404.html",
         "site.css",
+        "fonts/fraunces.woff2",
+        "fonts/dm-mono-400.woff2",
+        "fonts/dm-mono-500.woff2",
     ):
         assert (out / name).is_file(), name
     for name in ("releases.json", "SHA256SUMS", ".nojekyll"):
@@ -126,6 +130,11 @@ def _features_sources(tmp: Path) -> Path:
     return sources
 
 
+def _listed(home: str, which: str) -> list[str]:
+    box = maybe(home, f"[data-features={which}]")
+    return [] if box is None else [attr(f, "data-feature") for f in select(box, "[data-feature]")]
+
+
 @pytest.mark.spec("WWW-002.a")
 def test_features_follow_the_stable_release(tmp_path: Path) -> None:
     inputs = _inputs(
@@ -135,11 +144,10 @@ def test_features_follow_the_stable_release(tmp_path: Path) -> None:
         sources=_features_sources(tmp_path),
     )
     home = _page(render(inputs), "index.html")
-    shipped = one(home, "[data-features=shipped]")
-    coming = one(home, "[data-features=coming]")
-    assert [f["data-feature"] for f in select(shipped, "[data-feature]")] == ["Alpha"]
-    assert [f["data-feature"] for f in select(coming, "[data-feature]")] == ["Beta", "Gamma"]
-    assert "1.0.0" in text(one(home, "h2#features"))
+    assert _listed(home, "features") == ["Alpha"]
+    assert _listed(home, "planned") == ["Beta", "Gamma"]
+    assert text(one(home, "#features")) == "I do the filing. You get the two things that need you."
+    assert text(one(home, "#planned")) == "Planned"
 
 
 @pytest.mark.spec("WWW-002.b")
@@ -147,29 +155,63 @@ def test_features_follow_the_stable_release(tmp_path: Path) -> None:
 def test_before_the_first_stable_release(tmp_path: Path, records: list[dict[str, object]]) -> None:
     inputs = _inputs(tmp_path, *records, sources=_features_sources(tmp_path))
     home = _page(render(inputs), "index.html")
-    assert maybe(home, "[data-features=shipped]") is None
-    coming = one(home, "[data-features=coming]")
-    assert [f["data-feature"] for f in select(coming, "[data-feature]")] == [
-        "Alpha",
-        "Beta",
-        "Gamma",
-    ]
-    assert "no stable release yet" in text(one(home, "[data-prerelease]"))
+    assert _listed(home, "features") == []
+    assert _listed(home, "planned") == ["Alpha", "Beta", "Gamma"]
+    notes = select(home, "[data-prerelease]")
+    assert notes and all("no stable release yet" in text(n) for n in notes)
+    assert all("/install/" in {attr(a, "href") for a in select(n, "a")} for n in notes)
     assert maybe(home, "[data-install]") is None
+    assert "| sh" not in text(home) and "| iex" not in text(home)
     if records:
-        assert "1.0.0-rc.1" in text(one(home, "[data-prerelease]"))
+        assert all("1.0.0-rc.1" in text(n) for n in notes)
 
 
 @pytest.mark.spec("WWW-002.c")
 def test_install_snippet_and_how_it_works(tmp_path: Path) -> None:
     home = _page(render(_standard(tmp_path)), "index.html")
-    assert "curl -fsSL https://autodo.now/install.sh | sh" in texts(
-        home, "[data-install] [data-command]"
+    install = select(home, "[data-install]")[0]
+    assert text(one(install, "[data-os=linux] [data-command]")) == (
+        "curl -fsSL https://autodo.now/install.sh | sh"
     )
+    assert text(one(install, "[data-os=windows] [data-command]")) == (
+        "irm https://autodo.now/install.ps1 | iex"
+    )
+    radios = select(install, "input[type=radio]")
+    assert len(radios) == 2 and len({attr(r, "name") for r in radios}) == 1
+    for radio in radios:
+        assert text(one(install, f"label[for={attr(radio, 'id')}]")) in {"Linux", "Windows"}
+    assert not parse(home).find_all("script")
     steps = select(home, "[data-steps] [data-step]")
     assert len(steps) == 3 and all(text(s) for s in steps)
-    links = {attr(a, "href") for a in select(home, "[data-install] a")}
-    assert {"/install/", "/changelog/"} <= links
+    links = {attr(a, "href") for a in select(install, "a")}
+    assert "/install/" in links and "/changelog/" in links
+
+
+@pytest.mark.spec("WWW-002.d")
+def test_features_in_a_preview(tmp_path: Path) -> None:
+    sources = tmp_path / "site"
+    shutil.copytree(SOURCES, sources)
+    (sources / "features.toml").write_text(
+        '[[feature]]\ntitle = "Early"\ntext = "In a preview."\nsince = "1.0.0-rc.2"\n'
+        '[[feature]]\ntitle = "Later"\ntext = "Someday."\nsince = "planned"\n'
+    )
+    home = _page(
+        render(_inputs(tmp_path, record("1.0.0-rc.3", "next"), sources=sources)), "index.html"
+    )
+    assert _listed(home, "features") == ["Early"]
+    assert _listed(home, "planned") == ["Later"]
+
+
+@pytest.mark.spec("WWW-002.e")
+def test_the_newest_releases_notes(tmp_path: Path) -> None:
+    home = _page(render(_standard(tmp_path)), "index.html")
+    latest = one(home, "[data-latest]")
+    assert attr(latest, "data-latest") == "1.1.0-rc.2"
+    words = text(latest)
+    assert "1.1.0-rc.2" in words and "Preview" in words
+    assert "You can now pin a todo to the top of Home." in words
+    assert "Mail from a long thread" not in words and "sorts your mailbox" not in words
+    assert "/changelog/#v1.1.0-rc.2" in {attr(a, "href") for a in select(latest, "a")}
 
 
 # ── WWW-003 install page ──────────────────────────────────────────────────────
@@ -396,6 +438,9 @@ def test_the_built_site_is_clean(tmp_path: Path) -> None:
         assert not soup.find_all("script") and not select(html, "[style]")
         for el in soup.find_all(["link", "img"]):
             assert str(el.get("href") or el.get("src")).startswith("/"), name
+    assert "font-src 'self'" in CSP
+    fonts = re.findall(r"url\(\s*['\"]?([^'\")]+)", files["site.css"].decode())
+    assert fonts and all(u.startswith("/fonts/") and u.lstrip("/") in files for u in fonts)
 
 
 @pytest.mark.spec("WWW-007.b")
