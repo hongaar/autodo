@@ -28,7 +28,8 @@ Facts about the platform that shape the design:
 - A cloud container is reclaimed when idle. A thread is long-running because it is woken repeatedly, not because
   it stays awake. Scheduled tasks fire at most hourly.
 - A PR's GitHub events go to one subscribed session at a time.
-- A worker merges its own PR once its checks pass and it has no conflicts. Approval of full-lane proposals
+- A worker merges its own PR once its checks pass and it has no conflicts, then deletes its temporary prototype
+  fork. Approval of full-lane proposals
   (CLAUDE.md) and the constitution's approval rules stay with the owner.
 
 ## Decision
