@@ -8,10 +8,13 @@ How to work:
   `main`, one branch and one PR for this task, and never build on another unmerged PR.
 - Once your PR exists, call `subscribe_pr_activity` for it, and keep its CI green and its review comments
   answered.
-- Keep your branch up to date with `main` (the ruleset only merges up-to-date branches). Whenever it falls
-  behind (check `behind_by` in `gh api repos/hongaar/autodo/compare/main...<your branch>`, after each wake-up and
-  whenever the coordinator says `main` moved), `git fetch origin main`, `git merge origin/main`, resolve any
-  conflicts, run the fast gate, and push. Never rebase or force-push. Then keep CI green as usual.
+- Watch `main` as closely as CI. A move of `main` sends your PR no event, so while your PR is open, set yourself
+  a check every 10 to 15 minutes (`send_later`), and look after each wake-up and whenever the coordinator says
+  `main` moved (`behind_by` in `gh api repos/hongaar/autodo/compare/main...<your branch>`, and the files the new
+  commits touch). Judge whether the move matters for your PR: a conflict, files you also change, or behaviour
+  your change depends on. If it does, `git fetch origin main`, `git merge origin/main`, resolve any conflicts,
+  run the fast gate and push at once, without waiting for the running CI. If it doesn't, leave the branch alone.
+- Never rebase or force-push.
 - Read "Running as a worker" in the `/spec` skill.
 - New work follows the plan in CLAUDE.md ("New work follows one plan"): plan, ask your questions in your thread,
   update the prototype in a temporary fork, get the owner's approval of the prototype and the plan, update the

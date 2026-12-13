@@ -108,8 +108,29 @@ def test_the_gallery_passes_the_accessibility_check(app: App, browser: Browser) 
         page = log_in(context, app.url, "/gallery")
         expect(page.get_by_role("heading", name="The kit")).to_be_visible()
         problems += [f"{scheme}: {p}" for p in serious(page)]
+        for state in ("Hover", "Focus", "Pressed", "Large text"):
+            page.get_by_role("radio", name=state, exact=True).click()
+            page.mouse.move(0, 0)
+            page.wait_for_function(
+                "() => document.getAnimations().every(a => a.playState !== 'running')"
+            )
+            problems += [f"{scheme}, {state}: {p}" for p in serious(page)]
         context.close()
     assert problems == []
+
+
+def test_the_gallery_forces_a_state_without_a_pointer(app: App, browser: Browser) -> None:
+    context = new_context(browser, viewport=WIDE)
+    page = log_in(context, app.url, "/gallery")
+    pill = page.get_by_role("radio", name="For reading 4").first
+    plain = pill.evaluate("e => getComputedStyle(e).backgroundColor")
+    page.get_by_role("radio", name="Hover", exact=True).click()
+    expect(pill).not_to_have_css("background-color", plain)
+    page.get_by_role("radio", name="Large text", exact=True).click()
+    expect(page.locator("html")).to_have_attribute("data-text", "large")
+    page.goto(f"{app.url}/")
+    expect(page.locator("html")).not_to_have_attribute("data-text", "large")
+    context.close()
 
 
 @pytest.mark.spec("UIX-025.a")
@@ -200,6 +221,25 @@ def test_opened_things(app: App, browser: Browser) -> None:
         page.go_back()
         expect(opened).to_have_count(0)
         expect(row).to_be_focused()
+        context.close()
+
+
+@pytest.mark.spec("UIX-031.a")
+def test_a_sheet_for_reading_grows_with_the_window(app: App, browser: Browser) -> None:
+    for viewport, row, width in (
+        (WIDE, "letter", 512),
+        ({"width": 2400, "height": 1300}, "letter", 720),
+        ({"width": 2400, "height": 1300}, "vos", 456),
+    ):
+        context = new_context(browser, viewport=viewport)
+        page = log_in(context, app.url, f"/gallery/{row}")
+        opened = page.locator("[data-opened=side]")
+        expect(opened).to_be_visible()
+        page.wait_for_function(
+            "() => document.getAnimations().every(a => a.playState !== 'running')"
+        )
+        box = opened.bounding_box()
+        assert box is not None and round(box["width"]) == width, (row, viewport, box)
         context.close()
 
 

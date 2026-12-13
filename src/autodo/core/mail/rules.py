@@ -24,6 +24,10 @@ _HOST = re.compile(
 )
 
 
+WEBMAILS = ("", "proton", "gmail")
+"""The web mail a mailbox can name: none, Proton Mail or Gmail (CON-016)."""
+
+
 class Rejected(Exception):
     """A setting a user entered can't be used. The message is user-facing."""
 
@@ -37,6 +41,8 @@ class ConnectionFields:
     user: str
     scope_id: int
     sweep_sent: bool
+    webmail: str = ""
+    """Where its mail can be opened on the web (CON-016): one of :data:`WEBMAILS`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,6 +159,7 @@ def check_connection(
     user: str,
     scope_id: str,
     sweep_sent: bool,
+    webmail: str = "",
 ) -> ConnectionFields:
     name = " ".join(name.split())
     if not name:
@@ -172,7 +179,9 @@ def check_connection(
         scope = int(scope_id)
     except ValueError:
         raise Rejected("choose the area new mail goes to") from None
-    return ConnectionFields(name, checked_host, checked_port, sec, user, scope, sweep_sent)
+    if webmail not in WEBMAILS:
+        raise Rejected("choose Proton Mail, Gmail or no web mail")
+    return ConnectionFields(name, checked_host, checked_port, sec, user, scope, sweep_sent, webmail)
 
 
 def check_interval(text: str) -> int:

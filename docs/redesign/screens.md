@@ -19,7 +19,8 @@ These came out of the owner's feedback and apply everywhere.
   what happened ("Filed", "Put back", "Connected"), and one press undoes it.
 - **Opened things.** On a phone an opened item takes the whole screen, slides in from the right and has a
   "‹ Back" on top. On a wide screen it is a floating sheet on the right (12px from the edges, 456px wide, 2px
-  ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline.
+  ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline. Something to read
+  (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.
 - **Places.** Today, Mail, Papers, Money. On a phone: a bottom bar with four tabs (a drawn house for Today)
   and the find field under it. On a wide screen: the blue rail on the left, the find field on top of the page.
 - **Areas are a small switch.** One control that shows the current area with a colour dot; it opens a list of
@@ -78,8 +79,13 @@ Replaces the Mail page and the mail parts of each area.
 
 - One sentence on top says the state. Three folders: Needs you, For reading, Put away.
 - A row is the sender, the date, autodo's one-line summary, and "On Today" when it has a card.
-- An opened mail shows: "In short", the link to its card if any, the mail itself, attachments (they link to
-  Papers), "Where I put it, and why", and "Answer in your mail app".
+- An opened mail shows: a panel with "In short" (only when autodo wrote a summary) and the link to its card if
+  any, "The mail", attachments (they link to Papers), "Where I put it, and why", "Open in Proton Mail" (or
+  Gmail, when the mailbox names its web mail) and "Answer in your mail app", both with the outbound arrow.
+- The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
+  labels with their values, in a thin ink frame and the device's own sans, so the sender's words read apart
+  from autodo's. A link shows its own words with a small outbound arrow and names its site on hover;
+  long words wrap, so nothing scrolls sideways.
 - "Read it, put it away" is the one yellow action for reading mail. A mail with a card cannot be put away from
   Mail; that happens on the card.
 - Newsletters and other noise are not listed. One sentence gives the count and links to the receipt.
@@ -212,22 +218,25 @@ screen.
 ![Home](screens/site-home-wide.png) ![Home on a phone](screens/site-home-phone.png)
 ![Install](screens/site-install-wide.png)
 
-Replaces the look and the wording of the public site (`site/`). What the site says about releases and how
-it is built stay as they are.
+The look and the wording of the public site (`site/`). What the site says about releases and how it is built
+follow the site's spec (WWW).
 
 - The same look as the app: ink on pink paper, Fraunces and DM Mono bundled, yellow for the one thing to do
-  now. Night theme follows the visitor's system.
+  now. Night theme follows the visitor's system. No scripts: the Linux/Windows switch is two radio buttons,
+  and one click on a command selects all of it.
 - The same voice: autodo speaks as "I" ("I read your mail", "Install me").
 - **Home**, top to bottom: the headline with a small Today report beside it (synthetic, with area edges); the
-  install command with a Linux/Windows switch and Copy; the five weather words; how it works in three steps;
-  what it does today as cards; "Coming next" in dashed outlines; an ink band "What I will never do" with a
-  Never stamp per line; the install command once more; the footer.
-- Shipped and coming features still come from `site/features.toml` and the newest stable release, reworded
-  to the new voice and the names Mail, Papers, Money, Find or ask.
-- **Install**: a short introduction on the left, then one sheet each for Linux, Windows, "Upgrade, roll
-  back, remove" and "Check the download", with the commands the site has today.
-- Not drawn: the home page before the first stable release, the changelog and the 404 page. They follow the
-  Install page: one column of sheets under the same header.
+  install command with the Linux/Windows switch; how it works in three steps; "Features" as cards with one ink
+  edge; "Planned" in dashed outlines, the same width; the newest release's notes from the changelog; an ink band
+  "What I will never do" with a Never stamp per line; the install command once more; the footer.
+- Features and Planned come from `site/features.toml`: a feature is under Features once the newest release on
+  either channel, a preview included, has it.
+- **Before the first stable release** (the `stable` tweak off): a dashed Preview note with "Try the preview"
+  takes the install command's place, in the hero and at the end.
+- **Install**: a short introduction on the left, then one sheet each for Linux, Windows (with WSL2 inside),
+  "Upgrade, roll back, remove" and "Check the download", with the commands the site has today.
+- **Changelog** and **Not found** follow the Install layout: an introduction on the left, one column of sheets.
+- `scripts/site preview` shows the site locally and builds it again on every page load.
 
 ## What the prototype does not decide
 - The Dutch wording, including the weather words. Check them with the owner in the voice slice.

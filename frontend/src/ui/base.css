@@ -45,7 +45,7 @@ a {
 /* Hover (guidelines §4): a link or quiet button fades a little; buttons with a fill darken (Button). */
 @media (hover: hover) {
   a:hover {
-    opacity: 0.75;
+    opacity: 0.8;
   }
 }
 

@@ -6,6 +6,14 @@ export interface Attachment {
   paper: string | null;
 }
 
+/** One block of a mail for reading (MIN-014): shown as text, never as HTML. */
+export interface Block {
+  kind: "heading" | "paragraph" | "item" | "quote" | "pair";
+  runs: Run[];
+  /** The label of a ``pair``; its runs are the value. */
+  label: string;
+}
+
 export interface Counts {
   needs_you: number;
   for_reading: number;
@@ -24,11 +32,14 @@ export interface MailDetail {
   address: string;
   /** The reply's subject, ``Re: <subject>``. */
   subject: string;
-  in_short: string;
+  /** The gist; ``None`` when triage gave none (MTR-022.b). */
+  in_short: string | null;
   /** The title of its card on Today. */
   card: string | null;
-  /** The mail's text as on its page, never HTML (MIN-008). */
-  body: string;
+  /** The mail for reading, never HTML (MIN-014). */
+  body: Block[];
+  /** Where the mail opens on the web, when its mailbox names a web mail (MTR-026). */
+  webmail: Webmail | null;
   attachments: Attachment[];
   where: WhereAndWhy | null;
   /** ``False`` while the mail has a card: that happens on the card. */
@@ -54,6 +65,18 @@ export interface MailRow {
   at: string;
   summary: string;
   on_today: boolean;
+}
+
+/** Words, or a link's own words with its address. */
+export interface Run {
+  text: string;
+  href: string | null;
+}
+
+/** Where the mail opens on the web (MTR-026). */
+export interface Webmail {
+  name: "Proton Mail" | "Gmail";
+  url: string;
 }
 
 /** Where autodo put a thing, and why, in its own words. */

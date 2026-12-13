@@ -1,79 +1,91 @@
 {% extends "base.html" %}
-{% block title %}autodo: your admin, handled on your own computer{% endblock %}
+{% import "_macros.html" as m with context %}
+{% block title %}autodo: your admin, handled, on your own computer{% endblock %}
 {% block main %}
-    <section class="hero">
-      <div class="wrap">
-        <h1>Your admin, handled. On your own computer.</h1>
-        <p class="lede">autodo is an assistant for family and business admin. It reads your mail, files and bank
-          exports, keeps your todos, deadlines and documents in order, and learns from what you approve. It runs
-          in one container on your machine. Your data never leaves it unless you say so.</p>
-{% if stable and launcher %}
-        <div class="install" data-install>
-          <p class="label">Install on Linux or Windows</p>
-          <pre data-command><code>{{ install_cmd }}</code></pre>
-          <p class="small">Needs Docker or Podman. <a href="/install/">Other ways, upgrades and verifying the download</a> · <a href="/changelog/">What's new in {{ stable.version }}</a></p>
+    <div class="wrap">
+      <section class="hero">
+        <div class="pitch">
+          <p class="kicker">Your admin, on your own computer</p>
+          <h1>Your admin, <mark>handled.</mark></h1>
+          <p class="lede">I'm autodo. I read your mail, file your papers and keep an eye on your money. Every morning I tell you in one sentence how things stand, and what needs you.</p>
+          <p class="lede">I run on your own computer. Your data stays there unless you say otherwise.</p>
+{{ m.start("top") }}
         </div>
-{% else %}
-        <div class="notice" data-prerelease>
-          <p><strong>autodo has no stable release yet.</strong>
-{% if next %}
-            A preview, {{ next.version }}, is out on the <code>next</code> channel for people who want to try it
-            early. Don't put real data in a preview.
-{% else %}
-            It is being built in the open and heading for 1.0.
-{% endif %}
-          </p>
-          <p class="small"><a href="/install/">How to try it</a> · <a href="/changelog/">Changelog</a> · <a href="https://github.com/{{ repo }}">Follow along on GitHub</a></p>
-        </div>
-{% endif %}
-      </div>
-    </section>
+        <figure class="report" data-report>
+          <figcaption class="mono">Today, Wed 9 Dec <span class="sr">(an example, with made-up names)</span></figcaption>
+          <p class="weather">Mostly clear, Alex.</p>
+          <p>Two things need you today. The rest is put away.</p>
+          <div class="mini edge-mint">
+            <span class="mono">Bill · Household</span>
+            <strong>Tandartspraktijk Linde</strong>
+            <span>€ 86,40, due today.</span>
+            <span class="chip">I paid it</span>
+          </div>
+          <div class="mini edge-sky">
+            <span class="mono">Question · Business</span>
+            <strong>Studio Vos</strong>
+            <span>Can the hours for November be split over two projects?</span>
+            <span class="chip">Answer</span>
+          </div>
+          <p class="small">Since yesterday I filed 23 mails and 4 papers, and matched 6 payments. <u>See what I did</u></p>
+        </figure>
+      </section>
 
-    <section class="band" aria-labelledby="how">
-      <div class="wrap">
-        <h2 id="how">How it works</h2>
-        <ol class="steps" data-steps>
-          <li data-step><strong>Install it on your computer.</strong> One command starts autodo in a container. There is no
-            account to make and no cloud service behind it.</li>
-          <li data-step><strong>Connect what you already use.</strong> Your mailbox, a folder of documents, a language model
-            of your choice, local or hosted. Everything is set up in the browser.</li>
-          <li data-step><strong>Let it work, and stay in charge.</strong> autodo sorts, files and suggests. Anything it does
-            is logged and can be undone, and nothing irreversible happens without your yes.</li>
+      <section class="block" aria-labelledby="how">
+        <h2 id="how" class="kicker">How it works</h2>
+        <ol class="grid3 steps" data-steps>
+          <li class="sheet" data-step><span class="n" aria-hidden="true">1</span><strong>Install me on your computer.</strong> One command starts me in a container. There is no account to make and no cloud service behind me.</li>
+          <li class="sheet" data-step><span class="n" aria-hidden="true">2</span><strong>Connect what you already use.</strong> Your mailbox, a folder of papers, an AI model of your choice. Everything is set up in the browser.</li>
+          <li class="sheet" data-step><span class="n" aria-hidden="true">3</span><strong>Let me work, and stay in charge.</strong> I sort, file and suggest. What I do is on a receipt and can be put back. Nothing that can't be undone happens without your yes.</li>
         </ol>
-      </div>
-    </section>
+      </section>
 
-{% if shipped %}
-    <section class="wrap" aria-labelledby="features">
-      <h2 id="features">What autodo {{ stable.version }} does</h2>
-      <ul class="cards" data-features="shipped">
-{% for f in shipped %}
-        <li data-feature="{{ f.title }}"><h3>{{ f.title }}</h3><p>{{ f.text }}</p></li>
+      <section class="block" aria-labelledby="features">
+{% if features %}
+        <p class="kicker">Features</p>
+        <h2 id="features">I do the filing. You get the two things that need you.</h2>
+        <ul class="grid3 cards" data-features="features">
+{% for f in features %}
+          <li class="sheet edged" data-feature="{{ f.title }}"><h3>{{ f.title }}</h3><p>{{ f.text }}</p></li>
 {% endfor %}
-      </ul>
-    </section>
+        </ul>
+{% else %}
+        <h2 id="features">What I'll do</h2>
 {% endif %}
-
-{% if coming %}
-    <section class="wrap" aria-labelledby="coming">
-      <h2 id="coming">Coming next</h2>
-      <ul class="cards quiet" data-features="coming">
-{% for f in coming %}
-        <li data-feature="{{ f.title }}"><h3>{{ f.title }}</h3><p>{{ f.text }}</p></li>
+{% if planned %}
+        <h3 class="kicker" id="planned">Planned</h3>
+        <ul class="grid3 cards" data-features="planned">
+{% for f in planned %}
+          <li class="dashed" data-feature="{{ f.title }}"><h4>{{ f.title }}</h4><p>{{ f.text }}</p></li>
 {% endfor %}
-      </ul>
-    </section>
+        </ul>
 {% endif %}
+{% if sections %}
+{% set latest, notes = sections[0] %}
+        <h3 class="kicker" id="latest">Latest release</h3>
+        <article class="sheet release" data-latest="{{ latest.version }}">
+          <p class="release-head"><span class="version">{{ latest.version }}</span>{% if latest.date %} <time class="mono" datetime="{{ latest.date }}">{{ latest.date }}</time>{% endif %}{% if latest.version.prerelease %} {{ m.stamp("Preview") }}{% endif %}</p>
+          <div class="notes">{{ notes | safe }}</div>
+          <p><a href="/changelog/#{{ latest.anchor }}">Every release in the changelog&nbsp;→</a></p>
+        </article>
+{% endif %}
+      </section>
+    </div>
 
-    <section class="band" aria-labelledby="promises">
+    <section class="band" aria-labelledby="never">
       <div class="wrap">
-        <h2 id="promises">What autodo will never do</h2>
-        <ul class="promises">
-          <li>Move money. It reads bank exports; it can't pay, transfer or trade.</li>
-          <li>Phone home. The app makes no update checks and sends no telemetry.</li>
-          <li>Send your identifiers to a cloud model. IBANs, ID and card numbers are removed first, always.</li>
-          <li>Keep your data unencrypted outside your computer. Backups and sync are encrypted by autodo itself.</li>
+        <h2 id="never">What I will never do</h2>
+        <ul class="nevers">
+          <li><span class="stamp">Never</span> <span>I never move money. I read bank exports. I can't pay, transfer or trade.</span></li>
+          <li><span class="stamp">Never</span> <span>I never tell anyone about you. No telemetry. My one call home asks which release is newest, and you can switch it off.</span></li>
+          <li><span class="stamp">Never</span> <span>I never send your account or ID numbers to a cloud model. They are removed first, always.</span></li>
+          <li><span class="stamp">Never</span> <span>I never put your data outside your computer unencrypted, unless you ask me for a readable copy of your papers.</span></li>
         </ul>
       </div>
+    </section>
+
+    <section class="wrap closing" aria-labelledby="start">
+      <h2 id="start">All clear starts here.</h2>
+{{ m.start("end") }}
     </section>
 {% endblock %}

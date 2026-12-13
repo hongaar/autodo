@@ -99,57 +99,9 @@
   flex-direction: column;
 }
 
-/* Fold open and shut at the real height (prototype .fold, `fold` and `unfold`). */
-.fold {
-  display: grid;
-  grid-template-rows: 1fr;
-}
-
-.fold > div {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.deck .fold > div {
+/* Each card keeps its 8px below inside its fold, so a folded card leaves nothing. */
+.deck > * > div {
   padding-bottom: 8px;
-}
-
-.shut {
-  animation: fold var(--slow) 0.5s var(--fold) both;
-}
-
-.shutNow {
-  animation: fold 0.4s var(--fold) both;
-}
-
-.open {
-  animation: unfold var(--slow) var(--fold) both;
-}
-
-.openLate {
-  animation: unfold var(--slow) 0.5s var(--fold) both;
-}
-
-@keyframes fold {
-  from {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-  to {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-}
-
-@keyframes unfold {
-  from {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-  to {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
 }
 
 /* The card as the prototype draws it: 12px 14px inside, 20px from a coloured edge (the 2px ring included). */

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# The autodo.now site from site/ (capability site/website).
+#
+#   scripts/site preview [--port N] [--as stable|preview|none]
+#                       serves the site on http://127.0.0.1:8800/ and builds it again on every page
+#                       load: edit site/templates/, site/static/ or site/features.toml and refresh.
+#                       --as shows it with a stable release, only a preview, or no release yet.
+#   scripts/site build --out DIR
+#                       the static site, as the deploy workflow builds it
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+exec uv run python -m tools.site "$@"

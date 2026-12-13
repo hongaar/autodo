@@ -25,7 +25,7 @@ from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Surene
 from autodo.core.jobs import JobFailed
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
-from autodo.core.mail import parse
+from autodo.core.mail import parse, reading
 from autodo.core.mail import shelf as sh
 from autodo.core.mail import triage as tr
 from autodo.core.mail.rules import (
@@ -156,6 +156,12 @@ class MailView:
     documents: tuple[Document, ...] = ()
     """The documents filed from it (MTR-011)."""
     scope_id: int | None = None
+    reading: tuple[reading.Block, ...] = ()
+    """The mail for reading (MIN-014)."""
+    webmail: str = ""
+    """Its connection's web mail (CON-016)."""
+    account: str = ""
+    """Its connection's user name."""
 
     @property
     def pending(self) -> list[Action]:
@@ -291,9 +297,12 @@ class MailService:
         scope_id: str,
         sweep_sent: bool,
         except_id: int | None = None,
+        webmail: str = "",
     ) -> ConnectionFields:
         try:
-            fields = check_connection(name, host, port, security, user, scope_id, sweep_sent)
+            fields = check_connection(
+                name, host, port, security, user, scope_id, sweep_sent, webmail
+            )
         except Rejected as exc:
             raise ActionRefused(str(exc)) from None
         scopes = {s.id for s in self.instance.scopes.scopes()}
@@ -316,9 +325,13 @@ class MailService:
         scope_id: str,
         sweep_sent: bool,
         tidy: TidyFields | None = None,
+        webmail: str = "",
     ) -> MailConnectionRecord:
-        """Add a connection; a preset may fill in its mailbox action settings (CON-011.d)."""
-        fields = self._check(name, host, port, security, user, scope_id, sweep_sent)
+        """Add a connection; a preset may fill in its mailbox action settings (CON-011.d)
+        and its web mail (CON-016)."""
+        fields = self._check(
+            name, host, port, security, user, scope_id, sweep_sent, webmail=webmail
+        )
         if not password:
             raise ActionRefused("enter the password for this mailbox")
         if tidy is not None:
@@ -359,9 +372,21 @@ class MailService:
         password: str,
         scope_id: str,
         sweep_sent: bool,
+        webmail: str | None = None,
     ) -> None:
+        """Change a connection; ``webmail`` ``None`` keeps the one it has (CON-016)."""
         old = self._editable(connection_id)
-        fields = self._check(name, host, port, security, user, scope_id, sweep_sent, connection_id)
+        fields = self._check(
+            name,
+            host,
+            port,
+            security,
+            user,
+            scope_id,
+            sweep_sent,
+            connection_id,
+            old.webmail if webmail is None else webmail,
+        )
         if password:
             secrets.register(password)
         moved = (fields.host, fields.port) != (old.host, old.port)
@@ -373,6 +398,7 @@ class MailService:
                 ("security", old.security.value, fields.security.value),
                 ("user", old.user, fields.user),
                 ("Sent", old.sweep_sent, fields.sweep_sent),
+                ("web mail", old.webmail or "none", fields.webmail or "none"),
             )
             if before != after
         ]
@@ -851,6 +877,9 @@ class MailService:
             tuple(self.instance.todos.following(item_id)),
             tuple(self.instance.archive.documents_from(item_id)),
             scope.id if scope else None,
+            tuple(parse.for_reading(raw)),
+            c.webmail if c else "",
+            c.user if c else "",
         )
 
     # ── the Mail shelf (MTR-021 to MTR-023) ────────────────────────────────

@@ -69,7 +69,7 @@ scratch each time.
 3. **Clean up**: tick the issue's checklist item and link the PR if the worker didn't (CLAUDE.md, "Close the
    loop"). Add Backlog issues missing from the ranking. Check each worker's open PR for being behind `main`
    (`mergeable_state` is `behind`, or `behind_by` > 0 in `…/compare/main...<head>`) and `message_thread` that
-   worker: `main moved: merge it into <PR link> and keep CI green.` Do this also as soon as a `merged:` message
+   worker: `main moved: <PR link> is behind; merge it in if the move matters for your PR.` Do this also as soon as a `merged:` message
    arrives. Workers update their own branches; you never push to them.
 4. **Schedule**: if the mode is active and the limits allow, pick the next item and start a worker (see "Picking
    work").

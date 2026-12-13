@@ -44,6 +44,29 @@ class Attachment(Model):
     """The paper it became in Papers."""
 
 
+class Run(Model):
+    """Words, or a link's own words with its address."""
+
+    text: str
+    href: str | None = None
+
+
+class Block(Model):
+    """One block of a mail for reading (MIN-014): shown as text, never as HTML."""
+
+    kind: Literal["heading", "paragraph", "item", "quote", "pair"]
+    runs: list[Run]
+    label: str = ""
+    """The label of a ``pair``; its runs are the value."""
+
+
+class Webmail(Model):
+    """Where the mail opens on the web (MTR-026)."""
+
+    name: Literal["Proton Mail", "Gmail"]
+    url: str
+
+
 class MailDetail(Model):
     row: MailRow
     folder: Folder
@@ -51,11 +74,14 @@ class MailDetail(Model):
     """The reply address: a reply starts in the person's own mail app (``mailto:``, D5)."""
     subject: str
     """The reply's subject, ``Re: <subject>``."""
-    in_short: str
+    in_short: str | None
+    """The gist; ``None`` when triage gave none (MTR-022.b)."""
     card: str | None
     """The title of its card on Today."""
-    body: str
-    """The mail's text as on its page, never HTML (MIN-008)."""
+    body: list[Block]
+    """The mail for reading, never HTML (MIN-014)."""
+    webmail: Webmail | None
+    """Where the mail opens on the web, when its mailbox names a web mail (MTR-026)."""
     attachments: list[Attachment]
     where: WhereAndWhy | None
     can_put_away: bool

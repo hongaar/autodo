@@ -1,6 +1,7 @@
 """The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
 
-MTR-020.a/b, MTR-021.a/b, MTR-022.a, MTR-023.a/b. Synthetic only: example.com senders.
+MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c.
+Synthetic only: example.com senders.
 """
 
 from __future__ import annotations
@@ -144,8 +145,9 @@ def test_opened_with_a_card_and_a_paper(m: Mail) -> None:
     assert found["in_short"] == "The daycare contract for 2027 is ready to sign."
     assert found["card"] == "Sign the daycare renewal"
     assert found["folder"] == "needs_you" and found["can_put_away"] is False
-    assert "sign the contract before 11 December" in found["body"]
-    assert "<b>" not in found["body"]
+    assert found["body"] == [
+        {"kind": "paragraph", "runs": [{"text": "Please sign", "href": None}], "label": ""}
+    ]
     (attachment,) = found["attachments"]
     (paper,) = t.instance.archive.documents_from(t.mail(RENEWAL).item_id)
     assert attachment == {"name": "Renewal-2027.pdf", "paper": str(paper.item_id)}
@@ -153,6 +155,61 @@ def test_opened_with_a_card_and_a_paper(m: Mail) -> None:
     assert found["where"]["why"] == "asks to sign the renewal"
     assert (found["address"], found["subject"]) == ("info@example.com", "Re: Renewal 2027")
     assert found["row"]["sender"] == "De Kleine Beer"
+
+
+@pytest.mark.spec("MTR-022.b")
+def test_no_gist_no_gist_line(m: Mail) -> None:
+    m.t.deliver("Your bill for November")
+    m.t.sweep()
+    found = m.client.get(f"/api/mail/{m.id('Your bill for November')}").json()
+    assert found["in_short"] is None
+
+
+# ── MTR-026 opening a mail at its web mail ─────────────────────────────────
+def _webmail(m: Mail, webmail: str) -> None:
+    (c,) = m.t.instance.mail.connections()
+    m.t.instance.mail.update_connection(
+        "alex", c.id, c.name, c.host, str(c.port), c.security.value, c.user, "",
+        str(c.scope_id), c.sweep_sent, webmail,
+    )  # fmt: skip
+
+
+@pytest.mark.spec("MTR-026.a")
+def test_opened_in_proton_mail(m: Mail) -> None:
+    _webmail(m, "proton")
+    m.t.deliver("Proton", headers={"X-Pm-Internal-Id": "m1-proton=="})
+    m.t.sweep()
+    found = m.client.get(f"/api/mail/{m.id('Proton')}").json()
+    assert found["webmail"] == {
+        "name": "Proton Mail",
+        "url": "https://mail.proton.me/u/0/all-mail/m1-proton%3D%3D",
+    }
+
+
+@pytest.mark.spec("MTR-026.b")
+def test_opened_in_gmail(m: Mail) -> None:
+    _webmail(m, "gmail")
+    m.t.deliver("Gmail", message_id="<m1@example.com>")
+    m.t.sweep()
+    found = m.client.get(f"/api/mail/{m.id('Gmail')}").json()
+    (c,) = m.t.instance.mail.connections()
+    user = c.user.replace("@", "%40")
+    assert found["webmail"] == {
+        "name": "Gmail",
+        "url": f"https://mail.google.com/mail/?authuser={user}"
+        "#search/rfc822msgid%3Am1%40example.com",
+    }
+
+
+@pytest.mark.spec("MTR-026.c")
+def test_no_web_mail_no_address(m: Mail) -> None:
+    m.t.deliver("Plain")
+    m.t.sweep()
+    assert m.client.get(f"/api/mail/{m.id('Plain')}").json()["webmail"] is None
+    _webmail(m, "proton")
+    m.t.deliver("No Proton id")
+    m.t.sweep()
+    assert m.client.get(f"/api/mail/{m.id('No Proton id')}").json()["webmail"] is None
 
 
 def test_labels_and_folder_are_in_where(m: Mail) -> None:
@@ -229,11 +286,12 @@ def test_html_is_given_as_text(m: Mail) -> None:
     )
     t.deliver("Parcel", text=None, html=html)
     t.sweep()
-    answer = m.client.get(f"/api/mail/{m.id('Parcel')}")
-    assert answer.status_code == 200, answer.text
-    body = answer.json()["body"]
+    body = t.instance.mail.view(t.mail("Parcel").item_id).body
     assert "Your parcel is on its way." in body
     assert "Track it (https://example.com/track)" in body
+    for left_out in ("tracker.example.com", "alert(", "<script", "<img", "color:red"):
+        assert left_out not in body, left_out
+    answer = m.client.get(f"/api/mail/{m.id('Parcel')}")
     for left_out in ("tracker.example.com", "alert(", "<script", "<img", "color:red"):
         assert left_out not in answer.text, left_out
 

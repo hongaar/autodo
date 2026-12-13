@@ -80,6 +80,7 @@ def _connection(row: Row[Any]) -> MailConnectionRecord:
         str(m["folder_prefix"]),
         str(m["noise_folder"]),
         None if m["keywords_ok"] is None else bool(m["keywords_ok"]),
+        str(m["webmail"]),
     )
 
 
@@ -221,6 +222,7 @@ class MailStoreMixin:
                 password=password,
                 scope_id=fields.scope_id,
                 sweep_sent=int(fields.sweep_sent),
+                webmail=fields.webmail,
                 tied_instance_id=tied,
                 last_test_message="",
                 created_at=_ts(by.at),
@@ -250,6 +252,7 @@ class MailStoreMixin:
             "user_name": fields.user,
             "scope_id": fields.scope_id,
             "sweep_sent": int(fields.sweep_sent),
+            "webmail": fields.webmail,
             "updated_at": _ts(by.at),
             "updated_by": by.actor,
         }

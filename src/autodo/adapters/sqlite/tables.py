@@ -556,6 +556,7 @@ mail_connection = Table(
     Column("folder_prefix", Text, nullable=False, server_default=text("''")),
     Column("noise_folder", Text, nullable=False, server_default=text("'Noise'")),
     Column("keywords_ok", Integer),
+    Column("webmail", Text, nullable=False, server_default=text("''")),
     sqlite_strict=True,
 )
 Index(

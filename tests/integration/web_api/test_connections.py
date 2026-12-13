@@ -807,6 +807,13 @@ def test_the_proton_bridge_preset(mail_site: MailSite) -> None:
     assert (bridge["host"], bridge["port"], bridge["security"]) == ("127.0.0.1", 1143, "starttls")
 
 
+def test_each_preset_is_offered_once(mail_site: MailSite) -> None:
+    found = mail_site.app.get("/api/office/connections/presets").json()
+    for kind in ("mailboxes",):
+        ids = [p["id"] for p in found[kind]]
+        assert len(ids) == len(set(ids)), (kind, ids)
+
+
 @pytest.mark.spec("CON-011.e")
 def test_bridge_not_answering(mail_site: MailSite) -> None:
     assert presets(mail_site.app)["proton-bridge"]["host"] == ""
@@ -834,6 +841,30 @@ def test_presets_fill_in_the_tidy_settings(
     (c,) = mail_site.site.instance.mail.connections()
     assert (c.label_mode, c.label_prefix, c.completed_folder, c.folder_prefix) == expected
     assert not c.tidy
+
+
+@pytest.mark.spec("CON-016.a")
+@pytest.mark.parametrize(
+    ("preset", "webmail"), [("proton-bridge", "proton"), ("gmail", "gmail"), ("other", "")]
+)
+def test_presets_fill_in_the_web_mail(mail_site: MailSite, preset: str, webmail: str) -> None:
+    assert mail_site.add("preset-mail", preset=preset).status_code == 200
+    (c,) = mail_site.site.instance.mail.connections()
+    assert c.webmail == webmail
+
+
+@pytest.mark.spec("CON-016.b")
+def test_changing_the_web_mail(mail_site: MailSite) -> None:
+    assert mail_site.add("other-mail", preset="other").status_code == 200
+    instance = mail_site.site.instance
+    (c,) = instance.mail.connections()
+    instance.mail.update_connection(
+        "alex", c.id, c.name, c.host, str(c.port), c.security.value, c.user, "",
+        str(c.scope_id), c.sweep_sent, "proton",
+    )  # fmt: skip
+    assert instance.mail.connection(c.id).webmail == "proton"
+    (event,) = [e for e in events(mail_site.site) if "changed the mailbox" in e]
+    assert "web mail none → proton" in event
 
 
 @pytest.mark.spec("CON-013.a")

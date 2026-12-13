@@ -175,8 +175,8 @@ class Feature:
     text: str
     since: Version | None  # None: planned
 
-    def shipped_in(self, stable: Version | None) -> bool:
-        return stable is not None and self.since is not None and self.since <= stable
+    def shipped_in(self, release: Version | None) -> bool:
+        return release is not None and self.since is not None and self.since <= release
 
 
 def load_features(path: Path) -> list[Feature]:

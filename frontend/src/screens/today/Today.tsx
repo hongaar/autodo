@@ -8,6 +8,7 @@ import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
+import { Fold } from "../../ui/Fold";
 import { after, FRESH_MS, LEAVE_MS, UNDO_MS } from "../../ui/motion";
 import type { StampWord } from "../../ui/Stamp";
 import { Headline, Label } from "../../ui/Type";
@@ -147,24 +148,6 @@ function PutAwayText({ counts }: { counts: PutAway }) {
         <Link to="/receipt?place=mail">{t("today.put_away.noise", { count: counts.noise })}</Link>
       )}
     </p>
-  );
-}
-
-/**
- * Something that folds open or shut at its real height (guidelines §4 Motion), as the prototype's `.fold`:
- * `shut` after the stamp has landed, `shutNow` at once, `open` at once and `openLate` once the stamp is down.
- */
-function Fold({
-  state,
-  children,
-}: {
-  state?: "shut" | "shutNow" | "open" | "openLate";
-  children: ReactNode;
-}) {
-  return (
-    <div className={`${styles.fold} ${state ? styles[state] : ""}`} data-fold={state}>
-      <div>{children}</div>
-    </div>
   );
 }
 
