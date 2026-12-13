@@ -124,8 +124,10 @@ supports docker and podman on Linux and WSL2. Native Windows (`wslc`) and macOS 
   `releases.json`, `SHA256SUMS`.
 - No trackers, cookies, third-party fonts or scripts. Same strict CSP spirit as the app. The feature list names
   only what the current stable release ships; planned work goes under a short "coming next" heading.
-- Hosted on GitHub Pages with the `autodo.now` apex domain, deployed by the release workflow and by a manual
-  dispatch for copy-only edits. Copy edits after launch are tweak-lane work.
+- Hosted on GitHub Pages with the `autodo.now` apex domain. The site deploys after every release, on every push
+  to `main` that changes the site, and on a manual dispatch. Each deploy takes the launcher files from the
+  newest published release, so a site edit never publishes an unreleased launcher. Copy edits after launch are
+  tweak-lane work.
 
 ## Options considered
 - **release-please / semantic-release changelogs from commits.** Rejected: Conventional Commit subjects are

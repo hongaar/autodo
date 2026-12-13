@@ -507,7 +507,6 @@ def test_workflow_contract() -> None:
 @pytest.mark.parametrize(
     ("old", "new", "named"),
     [
-        ("  workflow_call:\n", "  workflow_call:\n  push:\n", "trigger push"),
         ("  workflow_call:\n", "  workflow_call:\n  pull_request:\n", "trigger pull_request"),
         (
             "  workflow_call:\n",
@@ -516,8 +515,23 @@ def test_workflow_contract() -> None:
         ),
         ("  contents: read\n", "  contents: write\n", "permission contents: write"),
         ("if: github.ref == 'refs/heads/main'", "if: true", "refs/heads/main"),
+        ("    branches: [main]\n", "    branches: [main, next]\n", "push filter branches"),
+        ("    branches: [main]\n", "", "push filter branches"),
+        ('      - "site/**"\n', '      - "site/**"\n      - "src/**"\n', "push filter path src/**"),
+        ("    paths:\n", "    tags: [v*]\n    paths:\n", "push filter tags"),
+        ("          rm -rf launcher\n", "", "launcher step"),
     ],
-    ids=["push", "pull_request", "pull_request_target", "contents-write", "any-ref"],
+    ids=[
+        "pull_request",
+        "pull_request_target",
+        "contents-write",
+        "any-ref",
+        "push-other-branch",
+        "push-any-branch",
+        "push-other-path",
+        "push-tags",
+        "launcher-from-commit",
+    ],
 )
 def test_other_triggers_fail_the_contract(tmp_path: Path, old: str, new: str, named: str) -> None:
     from tools.site.workflow import check_workflow

@@ -7575,13 +7575,13 @@
       "tests": {
         "tests/devtools/test_site.py::test_workflow_contract": "e590b48c11675011"
       },
-      "text": "2ea3077dbb1e0156"
+      "text": "172113ed7c880491"
     },
     "WWW-009.b": {
       "tests": {
         "tests/devtools/test_site.py::test_other_triggers_fail_the_contract": "69ad0f8b1a469fed"
       },
-      "text": "42656e4eabdf7219"
+      "text": "e3fcae91f87375f8"
     }
   },
   "version": 1
