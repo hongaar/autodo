@@ -1,7 +1,7 @@
 """Model prices: the first of typed, the service's own, the shipped list, free (CON-019).
 
-The shipped list ``autodo/data/model_prices.toml`` holds prices per million tokens by service kind
-and model id, with the date they were checked; the release checklist refreshes it.
+The shipped list ``model_prices.toml`` beside this module holds prices per million tokens by service
+kind and model id, with the date they were checked; the release checklist refreshes it.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def parse_price_list(text: str) -> dict[tuple[str, str], ListedPrice]:
 
 @cache
 def shipped_prices() -> dict[tuple[str, str], ListedPrice]:
-    text = resources.files("autodo.data").joinpath(PRICE_FILE).read_text(encoding="utf-8")
+    text = resources.files("autodo.core.llm").joinpath(PRICE_FILE).read_text(encoding="utf-8")
     return parse_price_list(text)
 
 
