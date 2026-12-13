@@ -23,33 +23,17 @@ OUTLOOK_DAYS = 14
 """How far the outlook looks ahead (BRF-013); a setting of #203 later."""
 OUTLOOK_MAX = 5
 
-JOB_PROBLEMS = {
-    "sync": "I couldn't copy your data to cloud storage.",
-    "memory-update": "I couldn't update what I remember about your areas.",
-    "mail-sweep": "I couldn't read your new mail.",
-    "inbox-sweep": "I couldn't read the papers you dropped in.",
-    "deadlines": "I couldn't work out what is due.",
-    "fx-rates-fetch": "I couldn't fetch the exchange rates.",
-    "release-check": "I couldn't check for a new version of autodo.",
-    "search-reindex": "I couldn't bring the search up to date.",
-    "search-embed": "I couldn't bring the search up to date.",
-    "paper-copy": "I couldn't copy your papers to your own folder.",
-}
-"""A failed job as one plain sentence (guidelines §3); its message stays in the Back office."""
-CHECK_PROBLEMS = {
-    "cloud-storage": "Your data hasn't reached cloud storage lately.",
-    "storage": "I can't reach the place your data is stored.",
-    "disk-space": "This computer is almost out of space.",
-    "mail": "I can't reach one of your mailboxes.",
-}
-"""A failing health check as one plain sentence; its summary stays in the Back office."""
-SOMETHING_FAILED = "Something I do on my own stopped working."
+CauseKind = Literal["mailbox", "model", "job", "check", "newest"]
 
 
-def problem_words(kind: Literal["job", "check"], name: str) -> str:
-    """The title of a problem card: one plain sentence, never the raw error (guidelines §3)."""
-    table = JOB_PROBLEMS if kind == "job" else CHECK_PROBLEMS
-    return table.get(name, SOMETHING_FAILED)
+@dataclass(frozen=True, slots=True)
+class Cause:
+    """What a problem card is about (BRF-015): the frontend writes its sentence and next step in
+    the person's language from these, never from the raw error."""
+
+    kind: CauseKind
+    name: str
+    """The job or check, the mailbox's address, the AI service's or the other computer's name."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +71,8 @@ class Card:
     """For a problem: the Back office section where it is fixed."""
     since: datetime | None = None
     """For a problem: since when."""
+    cause: Cause | None = None
+    """For a problem: what it is about."""
     details: dict[str, object] = field(default_factory=dict[str, object])
     """What the opened card shows (BRF-012), as the service found it."""
 

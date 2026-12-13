@@ -169,7 +169,7 @@ spec(["BRF-012.c"], "steps are written for a todo without them", async () => {
   expect(how.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
-spec(["BRF-016.a"], "change how this works: never for this area, and back", async () => {
+spec(["BRF-017.a"], "change how this works: never for this area, and back", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/card/daycare" />);
   const user = userEvent.setup();

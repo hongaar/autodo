@@ -42,10 +42,11 @@ function card(c: WorldCard): Card {
     can_drop: !problem,
     goes_to: null,
     fix: problem ? "connections" : null,
+    cause: null,
   };
 }
 
-/** The address of the mail a card was made from, for "No more todos from" (BRF-016). */
+/** The address of the mail a card was made from, for "No more todos from" (BRF-017). */
 function senderOf(c: WorldCard): string | null {
   return world.mail.find((m) => m.card === c.id)?.address ?? null;
 }

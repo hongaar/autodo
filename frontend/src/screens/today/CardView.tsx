@@ -23,7 +23,24 @@ export function day(iso: string, language: string): string {
   });
 }
 
-/** The line under a card's title: autodo's own, or one from its date (BRF-008). */
+type T = (key: string, vars?: Record<string, string | number>) => string;
+
+/** A problem's own words for its job or check, else the words of its kind that name it (BRF-015). */
+function problemText(t: T, prefix: string, card: Card): string | undefined {
+  if (!card.cause) return undefined;
+  const { kind, name } = card.cause;
+  const own = `${prefix}.${kind}.${name}`;
+  const found = t(own);
+  return found === own ? t(`${prefix}.${kind}`, { name }) : found;
+}
+
+/** A card's title; a problem's in the page's language, from what it is about (BRF-015). */
+export function useTitle(): (card: Card) => string {
+  const t = useT();
+  return (card) => problemText(t, "today.problem", card) ?? card.title;
+}
+
+/** The line under a card's title: autodo's own, since when and what to do for a problem, or one from its date (BRF-008, BRF-015). */
 export function useWhy(): (card: Card, today: string) => string {
   const t = useT();
   const language = useContext(LanguageContext);
@@ -31,7 +48,8 @@ export function useWhy(): (card: Card, today: string) => string {
     if (card.why) return card.why;
     if (card.since) {
       const time = new Date(card.since).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" });
-      return t("today.why.since", { time });
+      const next = problemText(t, "today.problem.next", card);
+      return next ? `${t("today.why.since", { time })} ${next}` : t("today.why.since", { time });
     }
     if (!card.due) return "";
     if (card.due === today) return t("today.why.due_today");
@@ -48,6 +66,7 @@ export function CardView({
   current,
   leaving,
   stillFails,
+  busy = false,
   presses,
 }: {
   card: Card;
@@ -55,15 +74,18 @@ export function CardView({
   current: boolean;
   leaving: StampWord | undefined;
   stillFails: boolean;
+  /** A press of this card is on its way: its buttons take no second press. */
+  busy?: boolean;
   presses: Presses;
 }) {
   const t = useT();
   const why = useWhy()(card, today);
+  const title = useTitle()(card);
   const late = !card.problem && card.due !== null && card.due <= today;
   let step: React.ReactNode;
   if (card.kind === "question" && card.answers.length > 0) {
     step = card.answers.map((a) => (
-      <Button key={a.id} kind="act" onClick={() => presses.answer(card, a.id)}>
+      <Button key={a.id} kind="act" disabled={busy} onClick={() => presses.answer(card, a.id)}>
         {a.label ?? t(`answer.${a.id}`)}
       </Button>
     ));
@@ -75,8 +97,8 @@ export function CardView({
         <OpenLink to={`/office/${card.fix ?? "connections"}`}>
           {t(`today.fix.${card.fix ?? "connections"}`)}
         </OpenLink>
-        <Button kind="plain" onClick={() => presses.done(card)}>
-          {t("today.check_again")}
+        <Button kind="plain" busy={busy} onClick={() => presses.done(card)}>
+          {t(busy ? "today.checking" : "today.check_again")}
         </Button>
       </>
     );
@@ -109,7 +131,7 @@ export function CardView({
       data-kind={card.problem ? "problem" : card.kind}
     >
       <div className={styles.head}>
-        <h2 className={styles.cardTitle}>{card.title}</h2>
+        <h2 className={styles.cardTitle}>{title}</h2>
         {why && <p className={`${styles.why} ${late ? styles.late : ""}`}>{why}</p>}
       </div>
       {stillFails && (
@@ -119,7 +141,7 @@ export function CardView({
       )}
       <div className={styles.steps}>
         {step}
-        {card.can_later && <Later title={card.title} onLater={(until) => presses.later(card, until)} />}
+        {card.can_later && <Later title={title} onLater={(until) => presses.later(card, until)} />}
       </div>
       {leaving && (
         <span className={styles.stamp}>

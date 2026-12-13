@@ -59,6 +59,7 @@ def _card(c: Found) -> Card:
             "can_drop": c.can_drop,
             "goes_to": None if c.goes_to is None else {"place": c.goes_to[0], "id": c.goes_to[1]},
             "fix": c.fix,
+            "cause": None if c.cause is None else {"kind": c.cause.kind, "name": c.cause.name},
         }
     )
 

@@ -401,14 +401,15 @@ def test_a_tied_connection_waits_for_its_own_instance_to_hold_the_lease(p: Pair)
 # ── a reader's view of the holder (STO-012.c) and its tied connections (SHR-010) ──
 @pytest.mark.spec("STO-012.c")
 def test_a_reader_warns_when_the_holder_stopped_publishing(p: Pair) -> None:
+    from autodo.core.assistant.today import Cause
     from autodo.today import Everywhere
 
     p.clock.advance(hours=49)
     p.tick(p.sam)
     assert p.sam.run_job("sync").status is JobStatus.SUCCEEDED
     cards = [c for c in p.sam.today.report(Everywhere()).cards if c.problem]
-    assert [(c.title, c.fix) for c in cards if c.id == "problem:newest"] == [
-        ("The newest data from alex-laptop is more than 48 hours old.", "connections")
+    assert [(c.cause, c.fix) for c in cards if c.id == "problem:newest"] == [
+        (Cause("newest", "alex-laptop"), "connections")
     ]
     assert not [c for c in p.alex.today.report(Everywhere()).cards if c.id == "problem:newest"]
 

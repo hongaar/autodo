@@ -128,7 +128,7 @@ class Opened:
 
 @dataclass(frozen=True, slots=True)
 class Choices:
-    """What ``Change how this works`` offers on a todo's card (BRF-016)."""
+    """What ``Change how this works`` offers on a todo's card (BRF-017)."""
 
     from_mail: bool
     sender: str | None
@@ -139,7 +139,7 @@ class Choices:
 
 MODE, MUTE, HOW, FORGET = "mode", "mute", "how", "forget"
 CHANGES = (MODE, MUTE, HOW, FORGET)
-"""The choices of BRF-016, and ``forget`` to take back a line it added."""
+"""The choices of BRF-017, and ``forget`` to take back a line it added."""
 
 
 Health = Callable[[bool], HealthReport | None]
@@ -374,12 +374,12 @@ class TodayService:
         now = instance.clock()
         found: list[Card] = []
 
-        def problem(key: str, title: str, since: datetime | None) -> Card:
+        def problem(key: str, cause: rules.Cause, since: datetime | None) -> Card:
             return Card(
                 f"problem:{key}",
                 "do",
                 None,
-                title,
+                cause.name,
                 None,
                 None,
                 since or now,
@@ -389,6 +389,7 @@ class TodayService:
                 can_drop=False,
                 fix="connections" if key.startswith(FIXED_IN_CONNECTIONS) else "computer",
                 since=since,
+                cause=cause,
             )
 
         mailboxes = instance.mail.unreachable()
@@ -396,17 +397,13 @@ class TodayService:
             found.append(
                 problem(
                     f"mail:{c.id}",
-                    f"I can't reach your mailbox {c.user}.",
+                    rules.Cause("mailbox", c.user),
                     c.last_success_at or c.last_attempt_at,
                 )
             )
         for m in instance.llm.services():
             if instance.llm.here(m) and m.last_test_ok is False:
-                found.append(
-                    problem(
-                        f"model:{m.id}", f"I can't reach the AI service {m.name}.", m.last_test_at
-                    )
-                )
+                found.append(problem(f"model:{m.id}", rules.Cause("model", m.name), m.last_test_at))
         histories = instance.histories()
         warnings = [
             w
@@ -416,22 +413,18 @@ class TodayService:
         for w in warnings:
             latest = histories[w.job].latest
             since = None if latest is None else latest.finished_at or latest.started_at
-            found.append(problem(f"job:{w.job}", rules.problem_words("job", w.job), since))
+            found.append(problem(f"job:{w.job}", rules.Cause("job", w.job), since))
         newest = self._newest_too_old(now)
         if newest is not None:
             at, machine = newest
-            found.append(
-                problem("newest", f"The newest data from {machine} is more than 48 hours old.", at)
-            )
+            found.append(problem("newest", rules.Cause("newest", machine), at))
         if report is not None:
             # No cloud storage at all is a choice made in First run, not fog.
             skip = {"jobs"} if instance.cloud.connected() else {"jobs", "cloud-storage"}
             for r in health_rules.unlisted(report.results, warnings):
                 if r.status is Status.FAIL and r.name not in skip:
                     found.append(
-                        problem(
-                            f"check:{r.name}", rules.problem_words("check", r.name), report.ran_at
-                        )
+                        problem(f"check:{r.name}", rules.Cause("check", r.name), report.ran_at)
                     )
         return found
 
@@ -637,7 +630,7 @@ class TodayService:
         return True
 
     def choices(self, card: Card) -> Choices | None:
-        """What ``Change how this works`` offers on a todo's card (BRF-016)."""
+        """What ``Change how this works`` offers on a todo's card (BRF-017)."""
         todo_id = card.details.get("todo")
         if not isinstance(todo_id, int):
             return None
@@ -650,7 +643,7 @@ class TodayService:
         )
 
     def change(self, user: str, card_id: str, what: str, value: str) -> tuple[str, str]:
-        """One choice of ``Change how this works`` (BRF-016); answers the change that undoes it."""
+        """One choice of ``Change how this works`` (BRF-017); answers the change that undoes it."""
         if what not in CHANGES:
             raise PressRefused("there is no such choice")
         card = self.card(card_id)

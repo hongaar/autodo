@@ -27,6 +27,15 @@ class GoesTo(Model):
     id: str
 
 
+class Cause(Model):
+    """What a problem card is about (BRF-015); the frontend writes the sentence and the next step
+    in the page's language."""
+
+    kind: Literal["mailbox", "model", "job", "check", "newest"]
+    name: str
+    """The job or check, the mailbox's address, the AI service's or the other computer's name."""
+
+
 class Card(Model):
     id: str
     """``<kind>:<item id>``, e.g. ``todo:12`` (design D3)."""
@@ -35,6 +44,7 @@ class Card(Model):
     problem: bool
     """A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again."""
     title: str
+    """For a problem: the name in ``cause``; the frontend writes the sentence."""
     why: str | None
     """One line of why or when, as autodo wrote it; ``None``: the frontend writes one from
     ``due`` or ``since``."""
@@ -54,6 +64,7 @@ class Card(Model):
     goes_to: GoesTo | None
     fix: Literal["connections", "computer"] | None
     """For a problem: the Back office section where it is fixed."""
+    cause: Cause | None
 
 
 class Copyable(Model):
@@ -79,7 +90,7 @@ ChangeWhat = Literal["mode", "mute", "how", "forget"]
 
 
 class Choices(Model):
-    """``Change how this works`` on a todo's card (BRF-016)."""
+    """``Change how this works`` on a todo's card (BRF-017)."""
 
     from_mail: bool
     sender: str | None
@@ -118,7 +129,7 @@ class CardDetail(Model):
     writes_how: bool
     """``True``: a todo without steps, which ``today.how`` writes (TDO-012)."""
     choices: Choices | None
-    """What ``Change how this works`` offers on the card (BRF-016); ``None`` for other cards."""
+    """What ``Change how this works`` offers on the card (BRF-017); ``None`` for other cards."""
 
 
 class Wrote(Model):

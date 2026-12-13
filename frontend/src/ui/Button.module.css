@@ -57,6 +57,14 @@
   border-color: currentColor;
 }
 
+/* Busy: the press is being done. It takes no second press, and it says so in its words, not with a spinner. */
+.button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
+  border-color: transparent;
+  text-decoration: none;
+}
+
 /* Hover: fills darken to ink-deep (guidelines §4), the arrow leans forward, plain text fades like a link. */
 @media (hover: hover) {
   a.button:hover {

@@ -25,7 +25,7 @@ function settingsPath(choices: Choices): string {
 }
 
 /**
- * "Change how this works" on a todo's card (BRF-016): the choices right on the card, each made
+ * "Change how this works" on a todo's card (BRF-017): the choices right on the card, each made
  * through the Today API and noted on a line with Undo.
  */
 export function ChangeHow({ card, area, start }: { card: string; area: string | undefined; start: Choices }) {

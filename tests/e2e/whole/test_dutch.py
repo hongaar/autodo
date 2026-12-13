@@ -194,3 +194,20 @@ def test_design_rules_in_dutch(dutch: World) -> None:
                 problems.append(f"{view} {name}: scrolls sideways")
             problems += [f"{view} {name}: {c!r} overflows" for c in found["controls"]]
     assert problems == []
+
+
+@pytest.mark.spec("BRF-016.a")
+def test_a_failed_job_in_dutch(dutch: World) -> None:
+    from autodo.ports.jobs import JobStatus
+
+    dutch.job("paper-copy", JobStatus.FAILED, "internal error: OperationalError: no such table")
+    page = open_nl(dutch)
+    problem = page.locator("[data-screen=today] [data-card]").first
+    expect(problem).to_have_attribute("data-kind", "problem")
+    expect(problem.get_by_role("heading")).to_have_text(
+        "Ik kon je papieren niet naar je eigen map kopiëren."
+    )
+    expect(problem).to_contain_text("Op Deze computer staat wat er misging")
+    expect(problem.get_by_role("link", name="Open Deze computer")).to_be_visible()
+    expect(problem).not_to_contain_text("OperationalError")
+    expect(problem).not_to_contain_text("paper-copy")

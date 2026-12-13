@@ -86,6 +86,15 @@ function Pieces({ theme }: { theme: string }) {
           {t("action.tomorrow")}
         </Button>
       </div>
+      <Label as="h3">Busy</Label>
+      <div className={styles.line}>
+        <Button kind="act" busy>
+          Connecting…
+        </Button>
+        <Button kind="plain" busy>
+          {t("today.checking")}
+        </Button>
+      </div>
       <Label as="h3">Tomorrow, with Next week</Label>
       <div className={styles.line}>
         <Later title={`Tomorrow (${theme})`} onLater={() => {}} />

@@ -197,20 +197,35 @@ A connection autodo cannot reach, a job whose latest run failed, and a health ch
 - **WHEN** a user presses its done button while the mailbox still refuses, and again after it accepts
 - **THEN** the card SHALL first stay and say it still fails, and then leave Today with a stamped line
 
-### Requirement: BRF-016 Change how this works, on the card
+### Requirement: BRF-016 A problem in the user's words
+A problem card (BRF-015) SHALL name the job, check, connection or computer it is about and say in one line what
+to do next, both in the user's language and never as the raw error. The server SHALL send what the problem is
+about, not the sentence. While its check runs again, the done button SHALL say so and take no second press.
+
+#### Scenario: BRF-016.a A failed job in the user's language
+- **GIVEN** the language `nl` and the latest `paper-copy` run failed with an internal error
+- **WHEN** a user opens Today
+- **THEN** the problem card SHALL say in Dutch that the papers could not be copied to the user's own folder and what to do next, and SHALL NOT show the error
+
+#### Scenario: BRF-016.b Checking again shows it is busy
+- **GIVEN** a problem card whose check takes a while
+- **WHEN** a user presses its done button
+- **THEN** until the answer is in, the button SHALL say it is checking and SHALL NOT take a second press
+
+### Requirement: BRF-017 Change how this works, on the card
 `Change how this works` on an opened todo card SHALL show its choices on the card. For a todo from mail: its area's `Todos from mail` (MTR-016); `No more todos from <sender>`, a guidance line for `mail.extract_actions` (TUN-010); and `How I do this from now on`, the user's own line as a rule of the area (MEM-002). Each SHALL go through the Today API, be audited, and leave a line with Undo that restores what was there.
 
-#### Scenario: BRF-016.a Never for this area, and back
+#### Scenario: BRF-017.a Never for this area, and back
 - **GIVEN** the open todo `Confirm the newsletter subscription` made from a mail from `news@example.com` in `Household`, with `Todos from mail` at its default
 - **WHEN** `alex` opens its card, opens `Change how this works`, picks `Never`, and then presses Undo on its line
 - **THEN** `Household` SHALL first have `Todos from mail` at `Never` set here, with a line on the card, and then at its default again
 
-#### Scenario: BRF-016.b No more todos from a sender
+#### Scenario: BRF-017.b No more todos from a sender
 - **GIVEN** the same todo
 - **WHEN** `alex` presses `No more todos from news@example.com`
 - **THEN** `Household` SHALL have a guidance line for `mail.extract_actions` that names `news@example.com`, the next `mail.extract_actions` request in `Household` SHALL carry it, and Undo SHALL remove it
 
-#### Scenario: BRF-016.c The user's own how-to
+#### Scenario: BRF-017.c The user's own how-to
 - **GIVEN** the same todo
 - **WHEN** `alex` writes `Confirm newsletters only for shops I use` under `How I do this from now on` and saves it
 - **THEN** `Household` SHALL have that line as a rule with source `user`, and the next `todo.how` request in `Household` SHALL carry it

@@ -105,9 +105,13 @@ export interface Computer {
   hostnames: string[];
   certificate: Certificate;
   version: Version;
+  logins: Login[];
+}
+
+/** This computer's checks, run afresh (HLT-012): asked apart, so the rest shows at once. */
+export interface ComputerHealth {
   /** Checks that need you first. */
   health: Health[];
-  logins: Login[];
 }
 
 export interface ComputerState {
@@ -724,6 +728,12 @@ export interface Endpoints {
     body: undefined;
     answer: Computer;
   };
+  "office.health": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: ComputerHealth;
+  };
   "office.check_release": {
     params: undefined;
     query: undefined;
@@ -814,6 +824,7 @@ export const endpoints = {
   "office.backup": { method: "POST", path: "/office/connections/backup" },
   "office.privacy": { method: "GET", path: "/office/privacy" },
   "office.computer": { method: "GET", path: "/office/computer" },
+  "office.health": { method: "GET", path: "/office/computer/health" },
   "office.check_release": { method: "POST", path: "/office/computer/check" },
   "office.release_check": { method: "PUT", path: "/office/computer/check" },
   "office.rename": { method: "PUT", path: "/office/computer/name" },

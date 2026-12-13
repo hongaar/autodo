@@ -950,23 +950,36 @@
     },
     "BRF-016.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::change how this works: never for this area, and back": "072e6c12a153ad50",
-        "tests/integration/test_todo_how.py::test_never_for_this_area_and_back": "a72000b21989ef37"
+        "tests/e2e/whole/test_dutch.py::test_a_failed_job_in_dutch": "8b637a7ac3195c9d",
+        "tests/unit/test_problem_words.py::test_every_job_and_check_has_its_own_words": "79a2d82179e06785"
       },
-      "text": "2fddbfaa67b0fec8"
+      "text": "21c0c3dae93edfaa"
     },
     "BRF-016.b": {
+      "tests": {
+        "tests/e2e/whole/test_today.py::test_checking_again_shows_it_is_busy": "c0ef9c2f7726f6fe"
+      },
+      "text": "d819308c61205ae2"
+    },
+    "BRF-017.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::change how this works: never for this area, and back": "1dc5d5d67284c3fd",
+        "tests/integration/test_todo_how.py::test_never_for_this_area_and_back": "a72000b21989ef37"
+      },
+      "text": "0d65fb6f925a7b9a"
+    },
+    "BRF-017.b": {
       "tests": {
         "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "5a600ebd3aede25a",
         "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "0cf4b25f857e6a4a"
       },
-      "text": "45fc6e519cb88090"
+      "text": "65382e76dd4e3be0"
     },
-    "BRF-016.c": {
+    "BRF-017.c": {
       "tests": {
         "tests/integration/test_todo_how.py::test_the_users_own_how_to": "3ba2f405595060ec"
       },
-      "text": "118af94187c6fb1a"
+      "text": "6df8dcb8fdd0d362"
     },
     "CAL-001.a": {
       "tests": {
@@ -1221,7 +1234,7 @@
     },
     "CFG-013.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_health_in_sentences": "79456ff14049235e"
+        "tests/integration/web_api/test_office.py::test_health_in_sentences": "a6947627bbdca3d8"
       },
       "text": "bd7f62d3f53ce82a"
     },
@@ -2591,7 +2604,7 @@
     },
     "HLT-012.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "5ecda5796bd7262c"
+        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "8d9af684183b4916"
       },
       "text": "44897e5b35ddb011"
     },
@@ -2603,7 +2616,7 @@
     },
     "HLT-012.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_no_health_before_login": "63820bbf5fe0ab84"
+        "tests/integration/web_api/test_office.py::test_no_health_before_login": "fc139b56b7a196e6"
       },
       "text": "39382a3e3319ec33"
     },
@@ -2619,6 +2632,19 @@
         "tests/unit/test_health_rules.py::test_failing_checks_that_a_warning_already_shows": "16aafb55eb3139c7"
       },
       "text": "3d981dc2fd622222"
+    },
+    "HLT-014.a": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_this_computer_shows_before_its_checks": "358ceabc279d0d62",
+        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "684ba6087356702e"
+      },
+      "text": "ebf0d65cf4a891bb"
+    },
+    "HLT-014.b": {
+      "tests": {
+        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "a9ec77986a9da921"
+      },
+      "text": "30b31e2d4dfe0de8"
     },
     "INB-001.a": {
       "tests": {
@@ -6518,7 +6544,7 @@
     },
     "STO-012.c": {
       "tests": {
-        "tests/integration/test_sharing.py::test_a_reader_warns_when_the_holder_stopped_publishing": "3f813b2ffc190df4"
+        "tests/integration/test_sharing.py::test_a_reader_warns_when_the_holder_stopped_publishing": "c5dd7bd53e5a45f4"
       },
       "text": "2f524ea8f4fd2914"
     },

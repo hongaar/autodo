@@ -23,6 +23,7 @@ export interface Card {
   kind: "do" | "question";
   /** A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again. */
   problem: boolean;
+  /** For a problem: the name in ``cause``; the frontend writes the sentence. */
   title: string;
   /** One line of why or when, as autodo wrote it; ``None``: the frontend writes one from ``due`` or ``since``. */
   why: string | null;
@@ -40,6 +41,7 @@ export interface Card {
   goes_to: GoesTo | null;
   /** For a problem: the Back office section where it is fixed. */
   fix: "connections" | "computer" | null;
+  cause: Cause | null;
 }
 
 export interface CardDetail {
@@ -55,8 +57,15 @@ export interface CardDetail {
   sources: Link[];
   /** ``True``: a todo without steps, which ``today.how`` writes (TDO-012). */
   writes_how: boolean;
-  /** What ``Change how this works`` offers on the card (BRF-016); ``None`` for other cards. */
+  /** What ``Change how this works`` offers on the card (BRF-017); ``None`` for other cards. */
   choices: Choices | null;
+}
+
+/** What a problem card is about (BRF-015); the frontend writes the sentence and the next step in the page's language. */
+export interface Cause {
+  kind: "mailbox" | "model" | "job" | "check" | "newest";
+  /** The job or check, the mailbox's address, the AI service's or the other computer's name. */
+  name: string;
 }
 
 /** One choice: ``mode`` with ``clear``, ``every``, ``never`` or empty for the default; ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a choice added. */
@@ -77,7 +86,7 @@ export interface Changed {
   choices: Choices;
 }
 
-/** ``Change how this works`` on a todo's card (BRF-016). */
+/** ``Change how this works`` on a todo's card (BRF-017). */
 export interface Choices {
   from_mail: boolean;
   /** The address of the mail it was made from, for ``No more todos from``. */

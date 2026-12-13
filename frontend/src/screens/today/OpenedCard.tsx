@@ -80,7 +80,7 @@ function useHow(id: string, found: CardDetail | undefined): [CardDetail | undefi
 }
 
 /** A card, opened (BRF-012): how to do it first, then where it came from, what was read in it,
- * the actions, and the choices of "Change how this works" (BRF-016). */
+ * the actions, and the choices of "Change how this works" (BRF-017). */
 export function OpenedCard({
   id,
   onClose,

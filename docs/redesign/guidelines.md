@@ -71,6 +71,9 @@ Colour says what a button does, so you can tell before you press:
 "Next week". Holding is the owner's choice for the pointer and touch; the app must still make "Next week"
 reachable by keyboard (focus on "Tomorrow" shows it) and to a screen reader.
 
+A press that takes a while makes its button busy: its words say what is happening ("Checking…"), and it takes
+no second press. No spinner.
+
 Yellow always acts, ink always opens, and an arrow always means a page. The same holds inside a sheet or a
 full screen: the done button there is yellow. A todo card opens first and offers its done words second, as
 plain text.
@@ -112,7 +115,9 @@ These go beyond a restyle and each needs its own OpenSpec change (section 8).
 - **Trust is quiet.** autodo still steps down on its own after undos. Offers to do more on its own are not
   on Today; they wait in the Back office.
 - **Problems are fog.** A disconnected mailbox, a failed backup or an unreachable model is one "Foggy" card
-  on Today with one fix button, not a warning list plus a status button plus a "behind" section.
+  on Today with one fix button, not a warning list plus a status button plus a "behind" section. Its title
+  names what stopped ("I couldn't read your new mail."), and its line says since when and what to do next,
+  never the raw error.
 - **One field** for search and chat. Short input finds; a question gets an answer, with the things it used
   as links.
 - **Tomorrow is a first-class answer.** Every card can be pushed to tomorrow or next week without guilt.
