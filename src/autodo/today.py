@@ -22,11 +22,16 @@ from autodo.core.assistant.today import Answer, Card, Place, Until, Weather
 from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
-from autodo.core.todos.rules import NOT_WANTED, comes_up
+from autodo.core.llm.gateway import Answered, GatewayError
+from autodo.core.mail.triage import MAIL_EXTRACT_ACTIONS, TODO_MODE
+from autodo.core.todos.how import TODO_HOW, how_input
+from autodo.core.todos.rules import NOT_WANTED, TodoRejected, check_details, comes_up
+from autodo.core.tuning import address
 from autodo.find import sender_name
 from autodo.mail import SWEEP_JOB
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.todos import TodoState
+from autodo.tuning import HERE
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -121,6 +126,22 @@ class Opened:
     sources: tuple[tuple[Place, int, str], ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class Choices:
+    """What ``Change how this works`` offers on a todo's card (BRF-017)."""
+
+    from_mail: bool
+    sender: str | None
+    """The address of the mail it was made from."""
+    mode: str
+    """``Todos from mail`` in its area (MTR-016)."""
+
+
+MODE, MUTE, HOW, FORGET = "mode", "mute", "how", "forget"
+CHANGES = (MODE, MUTE, HOW, FORGET)
+"""The choices of BRF-017, and ``forget`` to take back a line it added."""
+
+
 Health = Callable[[bool], HealthReport | None]
 """The health report: a cached one, or a fresh one with ``True`` (HLT-012)."""
 
@@ -209,7 +230,6 @@ class TodayService:
             if up is not None and up > today:
                 continue
             d = todo.details
-            detailed = bool(d.open_words or d.copy or d.draft)
             found.append(
                 (
                     todo.scope_id,
@@ -221,7 +241,6 @@ class TodayService:
                         d.why,
                         todo.due,
                         todo.created_at,
-                        light=not detailed,
                         open_words=d.open_words,
                         done_words=d.done_words,
                         stamp=rules.stamp_for(d.done_words),
@@ -342,7 +361,6 @@ class TodayService:
                             None,
                             None,
                             triage.triaged_at or mail.sent_at or self.instance.clock(),
-                            light=False,
                             can_drop=False,
                             goes_to=("mail", str(mail.item_id)),
                         ),
@@ -366,7 +384,6 @@ class TodayService:
                 None,
                 since or now,
                 problem=True,
-                light=True,
                 stamp="fixed",
                 can_later=False,
                 can_drop=False,
@@ -573,6 +590,90 @@ class TodayService:
             view.todo.title,
             tuple(sources),
         )
+
+    def writes_how(self, card: Card) -> bool:
+        """Whether an opened card's todo has no steps yet, so they are written (TDO-012)."""
+        todo_id = card.details.get("todo")
+        return isinstance(todo_id, int) and not self.instance.todos.todo(todo_id).details.steps
+
+    def write_how(self, card_id: str) -> bool:
+        """Steps for a todo without them, from one ``todo.how`` call, kept on the todo
+        (TDO-012). ``False`` when they could not be written."""
+        card = self.card(card_id)
+        todo_id = card.details.get("todo")
+        if not isinstance(todo_id, int):
+            raise PressRefused("only a thing to do has steps")
+        instance = self.instance
+        view = instance.todos.view(todo_id)
+        todo = view.todo
+        if todo.details.steps:
+            return True
+        mail = next((f.item.id for f in view.followed if f.item.kind == "mail"), None)
+        summary = instance.mail.summary_of(mail) if mail is not None else None
+        context = instance.scopes.context(
+            todo.scope_id, TODO_HOW.context_tokens, TODO_HOW.name
+        ).text
+        data = how_input(todo.title, todo.due, todo.details.explanation, summary, context)
+        try:
+            outcome = instance.llm.gateway.call(TODO_HOW.name, data, ASSISTANT)
+        except GatewayError:
+            return False
+        if not isinstance(outcome, Answered):
+            return False
+        try:
+            steps = check_details({"steps": outcome.output.get("steps")}).steps
+        except TodoRejected:
+            return False
+        if not steps:
+            return False
+        instance.todos.set_steps(todo_id, steps, ASSISTANT)
+        return True
+
+    def choices(self, card: Card) -> Choices | None:
+        """What ``Change how this works`` offers on a todo's card (BRF-017)."""
+        todo_id = card.details.get("todo")
+        if not isinstance(todo_id, int):
+            return None
+        view = self.instance.todos.view(todo_id)
+        sender = next((f.sender for f in view.followed if f.item.kind == "mail" and f.sender), None)
+        from_mail = view.todo.source == MAIL_EXTRACT_ACTIONS.name and sender is not None
+        mode = self.instance.tuning.options(view.todo.scope_id, MAIL_EXTRACT_ACTIONS.name)
+        return Choices(
+            from_mail, address(sender) if from_mail and sender else None, mode[TODO_MODE]
+        )
+
+    def change(self, user: str, card_id: str, what: str, value: str) -> tuple[str, str]:
+        """One choice of ``Change how this works`` (BRF-017); answers the change that undoes it."""
+        if what not in CHANGES:
+            raise PressRefused("there is no such choice")
+        card = self.card(card_id)
+        found = self.choices(card)
+        if found is None:
+            raise PressRefused("this card has no choices")
+        instance = self.instance
+        todo = instance.todos.todo(int(card.details["todo"]))  # pyright: ignore[reportArgumentType]
+        scope = todo.scope_id
+        workload = MAIL_EXTRACT_ACTIONS.name
+        if what == FORGET:
+            line_id = int(value) if value.isdigit() else -1
+            item = instance.scopes.item(line_id)
+            if item.kind != "rule" or item.scope_id != scope:
+                raise PressRefused("that line is not of this area")
+            instance.scopes.delete(user, line_id)
+            return FORGET, ""
+        if what == HOW:
+            line = f"How I do things like “{todo.title}”: {value.strip()}"
+            return FORGET, str(instance.scopes.add_rule(user, scope, line))
+        if not found.from_mail:
+            raise PressRefused("this todo was not made from mail")
+        if what == MUTE:
+            line = f"Mail from {found.sender} needs no todo: return no todos for it."
+            return FORGET, str(instance.tuning.add_line(user, scope, workload, line))
+        before = next(
+            c for c in instance.tuning.choice_settings(scope, workload) if c.key == TODO_MODE
+        )
+        instance.tuning.set_option(user, scope, workload, TODO_MODE, value)
+        return MODE, before.option if before.origin == HERE else ""
 
     # ── presses (BRF-011, design D4) ──────────────────────────────────────
     def _record(
