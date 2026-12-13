@@ -32,7 +32,6 @@ def _inputs(
         changelog=tmp / "CHANGELOG.md",
         releases=write_records(tmp / "records", *records),
         launcher=write_launcher(tmp / "launcher") if launcher else tmp / "no-launcher",
-        favicon=ROOT / "src/autodo/adapters/web/static/favicon.svg",
     )
 
 
@@ -69,6 +68,7 @@ def test_every_page_and_file_is_written(tmp_path: Path) -> None:
         "fonts/fraunces.woff2",
         "fonts/dm-mono-400.woff2",
         "fonts/dm-mono-500.woff2",
+        "favicon.svg",
     ):
         assert (out / name).is_file(), name
     for name in ("releases.json", "SHA256SUMS", ".nojekyll"):
@@ -528,3 +528,9 @@ def test_other_triggers_fail_the_contract(tmp_path: Path, old: str, new: str, na
     changed.write_text(source.replace(old, new, 1))
     problems = check_workflow(changed)
     assert any(named in p for p in problems), problems
+
+
+def test_the_site_and_the_app_share_one_icon() -> None:
+    site = (SOURCES / "static" / "favicon.svg").read_bytes()
+    assert site == (ROOT / "frontend" / "src" / "ui" / "favicon.svg").read_bytes()
+    assert b"<script" not in site and b"href" not in site

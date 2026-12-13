@@ -193,7 +193,6 @@ class Host:
                 changelog=None,
                 releases=src / "records",
                 launcher=src / "launcher",
-                favicon=ROOT / "nonexistent",
             )
         )
         write(self.site, files)

@@ -44,7 +44,6 @@ REPO = "hongaar/autodo"
 IMAGE = f"ghcr.io/{REPO}"
 SIGNER = f"https://github.com/{REPO}/.github/workflows/release.yml@refs/heads/main"
 ISSUER = "https://token.actions.githubusercontent.com"
-FAVICON = Path("src/autodo/adapters/web/static/favicon.svg")
 PAGES = {
     "index.html": "index.html",
     "install/index.html": "install.html",
@@ -64,7 +63,6 @@ class Inputs:
     changelog: Path | None = Path("CHANGELOG.md")
     releases: Path | None = None
     launcher: Path = Path("launcher")
-    favicon: Path = FAVICON
     extra: dict[str, object] = field(default_factory=dict[str, object])
 
 
@@ -145,8 +143,6 @@ def render(inputs: Inputs) -> dict[str, bytes]:
     for path in sorted(p for p in static.rglob("*") if p.is_file()):
         files[path.relative_to(static).as_posix()] = path.read_bytes()
     css = files["site.css"].decode()
-    if inputs.favicon.is_file():
-        files["favicon.svg"] = inputs.favicon.read_bytes()
     files |= downloads
     manifest = {"channels": {"stable": _channel(stable), "next": _channel(nxt)}}
     files["releases.json"] = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
@@ -229,9 +225,7 @@ def preview(port: int, inputs: Inputs, state: str | None = None) -> None:
             except InputError as exc:
                 raise BuildError(str(exc)) from exc
             records = sample_releases(sections, state, Path(tmp) / "records")
-            inputs = Inputs(
-                inputs.sources, inputs.changelog, records, inputs.launcher, inputs.favicon
-            )
+            inputs = Inputs(inputs.sources, inputs.changelog, records, inputs.launcher)
         build(out, inputs)
 
         class Handler(http.server.SimpleHTTPRequestHandler):
