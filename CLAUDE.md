@@ -30,7 +30,8 @@ always ask for more.
   5. Update the main app prototype (`docs/redesign/prototype/`), mindful of conflicts with other open work.
   6. Update the app code, with its tests and the gallery page where the change needs them.
   7. Open the PR. Once the tests pass and there are no conflicts, merge it yourself, with its
-     change archived as `/spec` says. Then close the issue.
+     change archived as `/spec` says. Then close the issue and delete the temporary prototype fork, so
+     drafts don't pile up.
   - Fixes and tweaks that leave a screen's design alone (a typo, a glitch) skip steps 2 to 5 and go straight to a PR.
   - Backend-only work has no prototype: steps 3 and 5 drop out, and step 4 is the owner's approval of the plan.
   - A full-lane proposal (OpenSpec change, constitution) is approved at step 4, together with the plan.
