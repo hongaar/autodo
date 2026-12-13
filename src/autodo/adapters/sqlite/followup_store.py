@@ -253,6 +253,13 @@ class FollowupStoreMixin:
         )
         self.c.execute(update(t.item).where(t.item.c.id == item_id).values(title=title))
 
+    def set_todo_details(self, item_id: int, details: CardDetails, by: Attribution) -> None:
+        self.c.execute(
+            update(t.todo)
+            .where(t.todo.c.item_id == item_id)
+            .values(details=_details_json(details), updated_at=_ts(by.at), updated_by=by.actor)
+        )
+
     def set_todo_state(
         self, item_id: int, state: TodoState, by: Attribution, reason: str | None = None
     ) -> None:

@@ -55,13 +55,29 @@ spec(["BRF-010.a"], "a question is answered on the card", async () => {
   expect(within(card).queryByText(/Open it/)).toBeNull();
 });
 
-spec(["BRF-010.b"], "a thing to do opens, without a done button next to it", async () => {
+spec(["BRF-010.b"], "a thing to do opens, with its done words second", async () => {
   resetTodayMock(only("vos"));
   render(<TestApp at="/" />);
   await screen.findByRole("heading", { name: /Studio Vos/ });
   const card = cardOf("Studio Vos has not paid invoice 2026-031");
-  expect(within(card).getByRole("button", { name: /Read the draft/ })).toBeInTheDocument();
-  expect(within(card).queryByRole("button", { name: "I've sent it" })).toBeNull();
+  const buttons = within(card)
+    .getAllByRole("button")
+    .map((b) => b.textContent);
+  expect(buttons.slice(0, 2)).toEqual(["Read the draft", "I've sent it"]);
+});
+
+spec(["BRF-010.d"], "a plain todo opens first, and is done from the card", async () => {
+  resetTodayMock(only("car"));
+  render(<TestApp at="/" />);
+  const user = userEvent.setup();
+  await screen.findByRole("heading", { name: "Book the car inspection" });
+  const card = cardOf("Book the car inspection");
+  const buttons = within(card)
+    .getAllByRole("button")
+    .map((b) => b.textContent);
+  expect(buttons.slice(0, 2)).toEqual(["Open it", "I've booked it"]);
+  await user.click(within(card).getByRole("button", { name: "I've booked it" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("Done");
 });
 
 spec(["BRF-010.c"], "next week is reachable from the keyboard and named", async () => {
@@ -125,9 +141,61 @@ spec(
     expect(within(opened).getByRole("link", { name: /Tandartspraktijk Linde/ })).toBeInTheDocument();
     expect(within(opened).getByRole("button", { name: "I've paid it" })).toBeInTheDocument();
     expect(within(opened).getByRole("button", { name: "This isn't for me" })).toBeInTheDocument();
-    expect(within(opened).getByRole("link", { name: "Change how this works" })).toBeInTheDocument();
+    expect(within(opened).getByRole("button", { name: "Change how this works" })).toBeInTheDocument();
+    const how = within(opened).getByRole("heading", { name: "How to do it" });
+    const from = within(opened).getByRole("heading", { name: "Where this came from" });
+    expect(how.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   },
 );
+
+spec(["BRF-012.c"], "steps are written for a todo without them", async () => {
+  const plain: WorldCard = {
+    ...fog,
+    id: "news",
+    area: "household",
+    kind: "task",
+    title: "Confirm the newsletter subscription",
+    why: "",
+    doneLabel: "It's done",
+    stamp: "done",
+    sources: [{ place: "mail", id: "news", title: "Please confirm your subscription" }],
+  };
+  resetTodayMock([plain]);
+  render(<TestApp at="/card/news" />);
+  const opened = await screen.findByRole("region", { name: "Confirm the newsletter subscription" });
+  expect(await within(opened).findByText("Press Confirm in it.")).toBeInTheDocument();
+  const how = within(opened).getByRole("heading", { name: "How to do it" });
+  const from = within(opened).getByRole("heading", { name: "Where this came from" });
+  expect(how.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+spec(["BRF-016.a"], "change how this works: never for this area, and back", async () => {
+  resetTodayMock(only("daycare"));
+  render(<TestApp at="/card/daycare" />);
+  const user = userEvent.setup();
+  const opened = await screen.findByRole("region", { name: "Sign the daycare renewal" });
+  await user.click(within(opened).getByRole("button", { name: "Change how this works" }));
+  const never = within(opened).getByRole("radio", { name: "Never" });
+  await user.click(never);
+  await waitFor(() => expect(never).toHaveAttribute("aria-checked", "true"));
+  const line = within(opened).getByText(/Todos from mail in Household: never/);
+  expect(
+    within(opened).getByRole("button", { name: /No more todos from info@dekleinebeer/ }),
+  ).toBeInTheDocument();
+  await user.click(
+    within(line.closest("[role=status]") as HTMLElement).getByRole("button", { name: "Undo" }),
+  );
+  await waitFor(() =>
+    expect(within(opened).getByRole("radio", { name: "Only clear requests" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    ),
+  );
+  expect(within(opened).getByRole("link", { name: "All settings behind this" })).toHaveAttribute(
+    "href",
+    "/settings/all?only=trust.level,mail.check_minutes",
+  );
+});
 
 spec(["BRF-012.b"], "a draft opens as a new message to its recipient", async () => {
   resetTodayMock(only("vos"));

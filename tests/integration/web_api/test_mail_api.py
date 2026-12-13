@@ -144,6 +144,8 @@ def test_opened_with_a_card_and_a_paper(m: Mail) -> None:
     found = answer.json()
     assert found["in_short"] == "The daycare contract for 2027 is ready to sign."
     assert found["card"] == "Sign the daycare renewal"
+    (todo,) = t.instance.todos.following(t.mail(RENEWAL).item_id)
+    assert found["card_id"] == f"todo:{todo.item_id}"
     assert found["folder"] == "needs_you" and found["can_put_away"] is False
     assert found["body"] == [
         {"kind": "paragraph", "runs": [{"text": "Please sign", "href": None}], "label": ""}

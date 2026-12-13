@@ -75,8 +75,6 @@ class Card:
     """When it came in: the newest undated card comes first."""
     problem: bool = False
     """A fog card (BRF-015)."""
-    light: bool = True
-    """Nothing to copy or read first: the done button sits on the card, with "How"."""
     open_words: str | None = None
     done_words: str | None = None
     answers: tuple[Answer, ...] = ()

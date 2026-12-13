@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { factKey, factValue } from "../../app/facts";
 import { LanguageContext, useT } from "../../app/i18n";
@@ -11,7 +11,8 @@ import { Label, Prose } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
 import { api } from "./api";
 import type { Presses } from "./CardView";
-import type { Card, Copyable, Draft } from "./contract";
+import { ChangeHow } from "./ChangeHow";
+import type { Card, CardDetail, Copyable, Draft } from "./contract";
 import { Later } from "./Later";
 import styles from "./Today.module.css";
 
@@ -48,7 +49,38 @@ function CopyRow({ item, wrote = false }: { item: Copyable; wrote?: boolean }) {
   );
 }
 
-/** A card, opened (BRF-012): the read, the facts, where to do it, and the actions. */
+type Writing = "writing" | "failed" | null;
+
+/** Steps for a todo without them, written once when it opens (TDO-012). */
+function useHow(id: string, found: CardDetail | undefined): [CardDetail | undefined, Writing] {
+  const [written, setWritten] = useState<CardDetail>();
+  const [writing, setWriting] = useState<Writing>(null);
+  const asks = found?.writes_how === true;
+  useEffect(() => {
+    setWritten(undefined);
+    if (!asks) {
+      setWriting(null);
+      return;
+    }
+    let live = true;
+    setWriting("writing");
+    api
+      .call("today.how", { params: { card: id } })
+      .then((wrote) => {
+        if (!live) return;
+        setWritten(wrote.detail);
+        setWriting(wrote.written ? null : "failed");
+      })
+      .catch(() => live && setWriting("failed"));
+    return () => {
+      live = false;
+    };
+  }, [id, asks]);
+  return [written ?? found, writing];
+}
+
+/** A card, opened (BRF-012): how to do it first, then where it came from, what was read in it,
+ * the actions, and the choices of "Change how this works" (BRF-016). */
 export function OpenedCard({
   id,
   onClose,
@@ -65,7 +97,8 @@ export function OpenedCard({
   const { areaById } = useShell();
   const wide = useWide();
   const found = useAnswer(() => api.call("today.card", { params: { card: id } }), [id]);
-  const detail = found.data;
+  const [detail, writing] = useHow(id, found.data);
+  const [changing, setChanging] = useState(false);
   if (!detail) {
     return (
       <Opened title={found.error ? t("today.opened.gone") : t("loading")} onClose={onClose}>
@@ -95,11 +128,25 @@ export function OpenedCard({
     <Opened title={card.title} meta={meta} onClose={onClose} actions={actions}>
       <div data-opened-card={card.id}>
         {detail.body && <Prose>{detail.body}</Prose>}
-        {(detail.steps.length > 0 || detail.go || detail.copy_values.length > 0 || detail.draft) && (
-          <section className={styles.where}>
+        {(card.kind === "do" ||
+          detail.steps.length > 0 ||
+          detail.go ||
+          detail.copy_values.length > 0 ||
+          detail.draft) && (
+          <section className={styles.where} data-how>
             <Label>
-              <mark className={styles.mark}>{t("section.where_to_do_it")}</mark>
+              <mark className={styles.mark}>{t("today.how.title")}</mark>
             </Label>
+            {writing === "writing" && (
+              <p className={styles.small} role="status">
+                {t("today.how.writing")}
+              </p>
+            )}
+            {writing === "failed" && detail.steps.length === 0 && (
+              <p className={styles.small} role="status">
+                {t("today.how.failed")}
+              </p>
+            )}
             {detail.steps.length > 0 && (
               <ol className={styles.stepList}>
                 {detail.steps.map((step, i) => (
@@ -168,8 +215,20 @@ export function OpenedCard({
               {t("reply.not_for_me")}
             </button>
           )}
-          <Link to="/office">{t("today.opened.change")}</Link>
+          {detail.choices ? (
+            <button
+              type="button"
+              className={styles.changeLink}
+              aria-expanded={changing}
+              onClick={() => setChanging(!changing)}
+            >
+              {t("today.opened.change")}
+            </button>
+          ) : (
+            <Link to="/office">{t("today.opened.change")}</Link>
+          )}
         </div>
+        {changing && detail.choices && <ChangeHow card={card.id} area={area} start={detail.choices} />}
       </div>
     </Opened>
   );

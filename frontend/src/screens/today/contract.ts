@@ -29,11 +29,9 @@ export interface Card {
   due: string | null;
   /** For a problem: since when. */
   since: string | null;
-  /** ``True``: the done button sits on the card with "How"; ``False``: one ink button opens the card. */
-  light: boolean;
-  /** The ink button's words ("How to sign"); ``None``: plain words from the frontend. */
+  /** The words of the button that opens it ("How to sign"); ``None``: plain words from the frontend (BRF-010). */
   open_label: string | null;
-  /** The yellow button's words in the card's own words ("I've paid it"). */
+  /** The done words, in the card's own words ("I've paid it"): second on the card, first on the opened card. */
   done_label: string | null;
   answers: Answer[];
   stamp: "done" | "paid" | "filed" | "put_away" | "put_back" | "later" | "noted" | "fixed" | "connected" | "saved";
@@ -55,6 +53,37 @@ export interface CardDetail {
   copy_values: Copyable[];
   draft: Draft | null;
   sources: Link[];
+  /** ``True``: a todo without steps, which ``today.how`` writes (TDO-012). */
+  writes_how: boolean;
+  /** What ``Change how this works`` offers on the card (BRF-016); ``None`` for other cards. */
+  choices: Choices | null;
+}
+
+/** One choice: ``mode`` with ``clear``, ``every``, ``never`` or empty for the default; ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a choice added. */
+export interface ChangeInput {
+  what: "mode" | "mute" | "how" | "forget";
+  value?: string;
+}
+
+/** One choice: ``mode`` with ``clear``, ``every``, ``never`` or empty for the default; ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a choice added. */
+export interface Change {
+  what: "mode" | "mute" | "how" | "forget";
+  value: string;
+}
+
+/** A choice made: the change that undoes it, and the choices as they are now. */
+export interface Changed {
+  undo: Change;
+  choices: Choices;
+}
+
+/** ``Change how this works`` on a todo's card (BRF-016). */
+export interface Choices {
+  from_mail: boolean;
+  /** The address of the mail it was made from, for ``No more todos from``. */
+  sender: string | null;
+  /** ``Todos from mail`` in its area (MTR-016). */
+  mode: "clear" | "every" | "never";
 }
 
 export interface Copyable {
@@ -147,6 +176,12 @@ export interface Today {
   put_away: PutAway;
 }
 
+/** The answer of ``today.how``: the card as it is now, and whether steps were written. */
+export interface Wrote {
+  detail: CardDetail;
+  written: boolean;
+}
+
 export interface Endpoints {
   "today.get": {
     params: undefined;
@@ -190,6 +225,18 @@ export interface Endpoints {
     body: undefined;
     answer: Pressed;
   };
+  "today.how": {
+    params: { card: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Wrote;
+  };
+  "today.change": {
+    params: { card: string | number };
+    query: undefined;
+    body: ChangeInput;
+    answer: Changed;
+  };
 }
 
 export const endpoints = {
@@ -200,4 +247,6 @@ export const endpoints = {
   "today.later": { method: "POST", path: "/today/cards/{card}/later" },
   "today.not_for_me": { method: "POST", path: "/today/cards/{card}/not-for-me" },
   "today.undo": { method: "POST", path: "/today/cards/{card}/undo" },
+  "today.how": { method: "POST", path: "/today/cards/{card}/how" },
+  "today.change": { method: "POST", path: "/today/cards/{card}/change" },
 } as const;

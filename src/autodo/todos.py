@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import replace, dataclass
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -339,6 +339,16 @@ class TodoService:
                 self._corrected(session, found, by, at, Outcome.CORRECTED, (clean, when))
         if changed:
             self._teach(found, at)
+
+    def set_steps(self, item_id: int, steps: tuple[str, ...], actor: str) -> None:
+        """Keep steps written for a todo, by ``actor`` (TDO-012)."""
+        found = self.todo(item_id)
+        at = self._at(actor)
+        with self._session() as session:
+            session.set_todo_details(item_id, replace(found.details, steps=steps), at)
+            session.add_event(
+                at, "todo", f"wrote {len(steps)} steps for the todo “{found.title}”", str(item_id)
+            )
 
     def set_state(self, by: str, item_id: int, state: TodoState, reason: str | None = None) -> None:
         """Mark done, reopen, or dismiss with an optional reason (TDO-002, TDO-009)."""
