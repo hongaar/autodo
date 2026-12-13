@@ -1,7 +1,12 @@
 # Prototype source
 
-The clickable prototype lives on the Claude canvas "autodo redesign". These files generate its Today boards,
-so the phone and wide versions share one logic class and one set of markup pieces.
+The clickable prototype lives on the Claude canvas "autodo redesign", page Prototype. These files generate
+its boards, so the phone and wide versions of a screen share one logic class and one set of markup pieces.
+
+One board per screen. Its states (an opened card, an empty screen, a sheet) share that board: each board has a
+**View** tweak that picks the state it opens in, and the board stays clickable from there. The Back office has a
+board per section (wide), and Log in, Setup, Recovery and the certificate page have boards of their own. The
+kit (the component page at `/gallery`) is a board too.
 
 - `logic.js`: the sample data and behaviour (states, cards, done, later, undo, animations' timing).
 - `receipt.js`: the same for the receipt (lines, put back, kind tabs).
@@ -14,8 +19,12 @@ so the phone and wide versions share one logic class and one set of markup piece
 - `office.js`: the same for the Back office (the sections, the trust setting, the level per kind of action).
 - `settings.js`: the same for Settings (one list of settings behind the short list, the table and the text).
 - `firstrun.js`: the same for the first run (hello, four questions, the first report).
-- `gen.py`: the markup for both boards. `python3 gen.py <folder>` writes `Today.dc.html` and
-  `TodayWide.dc.html` into `<folder>`; publish those two files to the canvas under `project/`.
+- `entry.js`: the same for the screens before the app (Log in, Setup, Recovery, the certificate page).
+- `gen.py`: the markup. Each `board(name, title, group, …, views)` call registers one board with its View
+  states. `python3 gen.py <folder>` writes every `<name>.dc.html` and `proto-layout.json` into `<folder>`:
+  the boards' places on the canvas, one row per group with a title above it. Publish the boards under
+  `project/`, and merge `proto-layout.json` into `project/canvas.json` with page `proto`, keeping the other
+  pages' boards and notes.
 
 Before regenerating, read the boards from the canvas and compare: the owner edits them by hand there (for
 example the default of the `situation` tweak). Carry such edits into these files first.
