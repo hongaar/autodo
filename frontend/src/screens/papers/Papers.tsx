@@ -323,6 +323,19 @@ function Folder({ id }: { id: string }) {
   );
 }
 
+const KINDS = ["invoice", "receipt", "contract", "statement", "policy", "letter", "other"];
+
+/** A paper's kind in the page's words; an unknown code as it is. */
+function kindWord(t: ReturnType<typeof useT>, code: string): string {
+  return KINDS.includes(code) ? t(`papers.kind.${code}`) : code;
+}
+
+/** The kind's code for words typed in the page's language, or the words as typed. */
+function kindCode(t: ReturnType<typeof useT>, words: string): string {
+  const typed = words.trim().toLowerCase();
+  return KINDS.find((code) => t(`papers.kind.${code}`).toLowerCase() === typed) ?? typed;
+}
+
 function ReadLine({
   paper,
   fact,
@@ -333,8 +346,11 @@ function ReadLine({
   onSaved: (d: PaperDetail) => void;
 }) {
   const t = useT();
+  // A paper's kind is a code; it is shown, and corrected, in the page's words (LNG-002.e).
+  const kind = fact.key === "type";
+  const shown = kind ? kindWord(t, fact.value) : fact.value;
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(fact.value);
+  const [value, setValue] = useState(shown);
   const what = t(`papers.read.${fact.key}`);
   const corrected = paper.corrected.includes(fact.key as PaperDetail["corrected"][number]);
   return (
@@ -348,7 +364,7 @@ function ReadLine({
               event.preventDefault();
               const saved = await api.call("papers.correct", {
                 params: { paper: paper.row.id, key: fact.key },
-                body: { value },
+                body: { value: kind ? kindCode(t, value) : value },
               });
               setEditing(false);
               onSaved(saved);
@@ -367,7 +383,7 @@ function ReadLine({
           </form>
         ) : (
           <>
-            <span>{fact.value}</span>
+            <span>{shown}</span>
             {corrected && <span className={styles.meta}> · {t("papers.corrected")}</span>}{" "}
             <Button
               kind="plain"

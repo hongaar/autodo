@@ -128,9 +128,7 @@ class InboxService:
         actor = f"user:{by}"
         with self._session() as session:
             session.set_setting(DEFAULT_SCOPE, str(scope.id), self.instance.attribution(actor))
-        self.instance.record(
-            actor, "setting", f"{by} set the file inbox's default scope to {scope.name}"
-        )
+        self.instance.record(actor, "setting", "inbox.area", {"area": scope.name})
 
     def location(self) -> str | None:
         """The inbox folder as the user sees it, while the papers are kept where there is one."""
@@ -335,9 +333,8 @@ class InboxService:
                 state,
                 None if original is None else original.item_id,
             )
-            who = uploaded_by or "the inbox folder"
-            what = " (a duplicate)" if original is not None else ""
-            session.add_event(at, "inbox", f"{who} added {name} to the file inbox{what}", name)
+            code = "inbox.added_double" if original is not None else "inbox.added"
+            session.add_event(at, "inbox", code, {"name": name, "by": uploaded_by}, name)
             row = session.inbox_file(item_id)
         if row is None:
             raise InboxRefused(f"{name} could not be recorded")
@@ -466,8 +463,8 @@ class InboxService:
         self._folder_or_refuse().inbox_move(str(result["to"]), str(result["from"]))
 
     @staticmethod
-    def _describe_archive(call: Call) -> str:
-        return f"Move {call.inputs.get('path', '')} to the inbox folder's archive"
+    def _describe_archive(call: Call) -> dict[str, str]:
+        return {"path": str(call.inputs.get("path", ""))}
 
     def module(self) -> Module:
         return Module(MODULE, DESCRIPTION, tools=(self._archive_tool(),))

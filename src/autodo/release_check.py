@@ -94,9 +94,8 @@ class ReleaseCheckService:
             if not on:  # REL-020.c: forget what was found
                 for key in RESULT_KEYS:
                     session.set_setting(key, "", at)
-        state = "on" if on else "off"
-        where = " during setup" if during_setup else ""
-        self.instance.record(actor, "connection", f"{by} switched the release check {state}{where}")
+        code = "release_check.on" if on else "release_check.off"
+        self.instance.record(actor, "connection", code, {"setup": "yes" if during_setup else None})
         if not on:
             self.checked_since_start = False
 
@@ -125,7 +124,7 @@ class ReleaseCheckService:
             session.set_setting(CHANNEL, channel, at)
             for key in (AVAILABLE, CHANGELOG):  # REL-021: not on the new channel
                 session.set_setting(key, "", at)
-        self.instance.record(actor, "setting", f"{by} set the release check channel to {channel}")
+        self.instance.record(actor, "setting", "release_check.channel", {"channel": channel})
 
     # ── checking (REL-018, REL-019) ─────────────────────────────────────────
     def check(self) -> str:

@@ -43,7 +43,6 @@ from autodo.core.mail.rules import (
     check_tidy,
     completed_mailbox,
     sent_mailbox,
-    size_text,
     stable_id,
     swept,
 )
@@ -81,6 +80,7 @@ from autodo.ports.mail import (
     WriteAllowed,
 )
 from autodo.ports.scopes import Outcome, ScopeMissing
+from autodo.ports.store import Facts
 from autodo.ports.todos import Todo, TodoState
 from autodo.tuning import Entry, Sorted
 
@@ -131,11 +131,6 @@ class Estimate:
     count: int
     size: int
     mailboxes: list[tuple[str, int]]
-
-    @property
-    def text(self) -> str:
-        plural = "" if self.count == 1 else "s"
-        return f"{self.count} message{plural}, {size_text(self.size)}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,6 +183,8 @@ class Shelved:
     card: str | None
     """The title of its card on Today."""
     at: datetime
+    card_id: str | None = None
+    """The id of its todo's card, which ``Go to todo`` opens (MTR-024)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -253,8 +250,10 @@ class MailService:
     def _now(self) -> datetime:
         return self.instance.clock()
 
-    def _audit(self, by: str, kind: str, summary: str, subject: str | None = None) -> None:
-        self.instance.record(f"user:{by}", kind, summary, subject)
+    def _audit(
+        self, by: str, kind: str, code: str, facts: Facts, subject: str | None = None
+    ) -> None:
+        self.instance.record(f"user:{by}", kind, code, facts, subject)
 
     def register_secrets(self) -> None:
         """Keep every stored mail password out of logs, pages and job messages (CON-003)."""
@@ -354,8 +353,13 @@ class MailService:
             session.add_event(
                 at,
                 "mail-connection-added",
-                f"{by} added the mailbox {fields.name} ({fields.user} at {fields.host}:"
-                f"{fields.port}, {fields.security.value}, tied to this computer)",
+                "mailbox.added",
+                {
+                    "name": fields.name,
+                    "user": fields.user,
+                    "server": f"{fields.host}:{fields.port}",
+                    "security": fields.security.value,
+                },
                 fields.name,
             )
         return self.connection(new_id)
@@ -390,31 +394,29 @@ class MailService:
         if password:
             secrets.register(password)
         moved = (fields.host, fields.port) != (old.host, old.port)
-        changes = [
-            f"{label} {before} → {after}"
+        changes: dict[str, str | None] = {
+            label: f"{before} → {after}"
             for label, before, after in (
-                ("name", old.name, fields.name),
+                ("new_name", old.name, fields.name),
                 ("server", f"{old.host}:{old.port}", f"{fields.host}:{fields.port}"),
                 ("security", old.security.value, fields.security.value),
                 ("user", old.user, fields.user),
-                ("Sent", old.sweep_sent, fields.sweep_sent),
-                ("web mail", old.webmail or "none", fields.webmail or "none"),
+                ("sent", old.sweep_sent, fields.sweep_sent),
+                ("webmail", old.webmail or "-", fields.webmail or "-"),
+                ("area", old.scope_id, fields.scope_id),
             )
             if before != after
-        ]
-        if fields.scope_id != old.scope_id:
-            changes.append("default scope changed")
-        if password:
-            changes.append("a new password")
-        if moved and old.pinned:
-            changes.append("the trusted certificate was forgotten")
+        }
+        changes["password"] = "new" if password else None
+        changes["certificate"] = "forgotten" if moved and old.pinned else None
         at = self.instance.attribution(f"user:{by}")
         with self._session() as session:
             session.update_mail_connection(connection_id, fields, password or None, moved, at)
             session.add_event(
                 at,
                 "mail-connection-changed",
-                f"{by} changed the mailbox {old.name}: " + ("; ".join(changes) or "no changes"),
+                "mailbox.changed",
+                {"name": old.name, **changes},
                 fields.name,
             )
 
@@ -425,7 +427,8 @@ class MailService:
             session.add_event(
                 self.instance.attribution(f"user:{by}"),
                 "mail-connection-removed",
-                f"{by} removed the mailbox {old.name}; its imported mail stays",
+                "mailbox.removed",
+                {"name": old.name},
                 old.name,
             )
 
@@ -497,7 +500,8 @@ class MailService:
             session.add_event(
                 self.instance.attribution(f"user:{by}"),
                 "mail-certificate-trusted",
-                f"{by} trusted the certificate {fingerprint} ({pending.subject}) for {c.name}",
+                "mailbox.certificate",
+                {"name": c.name, "fingerprint": fingerprint, "certificate": pending.subject},
                 c.name,
             )
 
@@ -518,9 +522,7 @@ class MailService:
         at = self.instance.attribution(f"user:{by}")
         with self._session() as session:
             session.set_setting(SWEEP_SETTING, str(minutes), at)
-            session.add_event(
-                at, "setting", f"{by} set the mail check interval from {old} to {minutes} minutes"
-            )
+            session.add_event(at, "setting", "mail.interval", {"old": old, "minutes": minutes})
         return minutes
 
     def sweeps(self) -> bool:
@@ -582,12 +584,17 @@ class MailService:
                             backfill_tidy=tidy,
                         )
                     )
-        per = ", ".join(f"{n}: {k}" for n, k in estimate.mailboxes)
         self._audit(
             by,
             "mail-backfill",
-            f"{by} asked to import mail of the last {estimate.days} days into {c.name} "
-            f"({estimate.text}; {per})" + (", and to tidy them" if tidy else ""),
+            "mail.backfill_tidy" if tidy else "mail.backfill",
+            {
+                "name": c.name,
+                "days": estimate.days,
+                "mails": estimate.count,
+                "size": estimate.size,
+                "mailboxes": ", ".join(f"{n}: {k}" for n, k in estimate.mailboxes),
+            },
             c.name,
         )
         return estimate
@@ -833,6 +840,10 @@ class MailService:
             raise ActionRefused("there is no such mail")
         return found
 
+    def summary_of(self, item_id: int) -> dict[str, Any]:
+        """What a model is told about one mail (MTR-002)."""
+        return self._summary(self._record(item_id))
+
     def raw(self, item_id: int) -> bytes:
         return self._objects().get(self._record(item_id).sha256)
 
@@ -915,7 +926,8 @@ class MailService:
         card = todos[0].title if todos else (sh.REVIEW_CARD if review and not category else None)
         gist = triage.gist if triage else None
         at = mail.internal_date or mail.sent_at or mail.imported_at
-        return Shelved(mail, found, gist or mail.subject or "(no subject)", card, at)
+        card_id = f"todo:{todos[0].item_id}" if todos else None
+        return Shelved(mail, found, gist or mail.subject or "(no subject)", card, at, card_id)
 
     def noise_count(self, rows: list[Shelved]) -> int:
         """How many of ``rows`` are noise from the last 7 days (MTR-021, D4)."""
@@ -932,7 +944,7 @@ class MailService:
         with self._session() as session:
             session.put_mail_away(item_id, self._now(), by)
         self._audit(
-            by, "mail-put-away", f"{by} put away the mail “{found.mail.subject}”", str(item_id)
+            by, "mail-put-away", "mail.put_away", {"title": found.mail.subject}, str(item_id)
         )
 
     def take_back(self, by: str, item_id: int) -> None:
@@ -942,7 +954,7 @@ class MailService:
             was = session.take_mail_back(item_id)
         if was:
             self._audit(
-                by, "mail-taken-back", f"{by} took back the mail “{mail.subject}”", str(item_id)
+                by, "mail-taken-back", "mail.taken_back", {"title": mail.subject}, str(item_id)
             )
 
     def attachment(self, item_id: int, index: int) -> tuple[parse.Attachment, bytes]:
@@ -1039,15 +1051,19 @@ class MailService:
             if fields.label_mode == tr.KEYWORDS:
                 self._probe_keywords(changed)
         at = self.instance.attribution(f"user:{by}")
-        state = "on" if on else "off"
         with self._session() as session:
             session.set_mail_tidy(c.id, on, fields, at)
             session.add_event(
                 at,
                 "mail-tidy",
-                f"{by} turned tidying {state} for {c.name} (labels: {fields.label_mode}"
-                f"{' under ' + fields.label_prefix if fields.label_prefix else ''}, completed "
-                f"folder {fields.completed_folder}, noise folder {changed.noise_path})",
+                "mailbox.tidy_on" if on else "mailbox.tidy_off",
+                {
+                    "name": c.name,
+                    "labels": fields.label_mode,
+                    "prefix": fields.label_prefix or None,
+                    "completed": fields.completed_folder,
+                    "noise": changed.noise_path,
+                },
                 c.name,
             )
 
@@ -1563,7 +1579,8 @@ class MailService:
             session.add_event(
                 at,
                 "mail-category",
-                f"{by} set the category of mail {item_id} from {old} to {category}",
+                "mail.category",
+                {"title": mail.subject, "old": old, "category": category},
                 str(item_id),
             )
             action_ids = session.mail_action_ids(item_id)
@@ -1849,19 +1866,19 @@ class MailService:
             int(call.inputs["connection"]), str(call.inputs["mailbox"])
         )
 
-    def _describe(self, call: Call) -> str:
+    def _describe(self, call: Call) -> dict[str, str | None]:
         with self._session() as session:
             mail = session.get_mail(int(call.inputs.get("mail", 0) or 0))
             c = session.get_mail_connection(int(call.inputs.get("connection", 0) or 0))
-        subject = f"“{mail.subject or '(no subject)'}”" if mail else "a mail"
+        title = (mail.subject or None) if mail else None
         if call.tool == tr.MARK_READ:
-            return f"mark {subject} as read"
+            return {"title": title}
         if call.tool == tr.LABEL:
-            return f"label {subject} {call.inputs.get('label')}"
+            return {"title": title, "label": str(call.inputs.get("label"))}
         if call.tool == tr.MOVE:
-            where = "the noise folder" if call.inputs.get("to") == tr.NOISE_FOLDER else "done"
-            return f"move {subject} to {where}"
-        return f"create the mailbox {call.inputs.get('mailbox')}" + (f" in {c.name}" if c else "")
+            noise = call.inputs.get("to") == tr.NOISE_FOLDER
+            return {"case": "noise" if noise else "done", "title": title}
+        return {"mailbox": str(call.inputs.get("mailbox")), "name": c.name if c else None}
 
     def _tools(self) -> list[Tool]:
         def schema(extra: dict[str, Any], required: list[str]) -> dict[str, Any]:

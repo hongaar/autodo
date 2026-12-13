@@ -150,8 +150,8 @@ def test_picking_a_place_asks_for_confirmation(c: C) -> None:
     assert service.place() == "nowhere"
     service.set_place("alex", "google_drive", confirm=True)
     assert service.place() == "google_drive"
-    (event,) = [e for e in events(c.i.instance, "setting") if "copy of the papers" in e.summary]
-    assert "unencrypted copy of the papers in Google Drive" in event.summary
+    (event,) = [e for e in events(c.i.instance, "setting") if e.code.startswith("paper_copy.")]
+    assert (event.code, event.facts) == ("paper_copy.service", {"service": "Google Drive"})
 
 
 @pytest.mark.spec("ARC-016.b")
@@ -163,7 +163,8 @@ def test_turning_it_off_removes_what_autodo_wrote(c: C) -> None:
     notes.write_text("my own notes", encoding="utf-8")
     c.i.instance.paper_copy.set_place("alex", "nowhere", remove=True)
     assert c.files() == ["Household/notes.txt"]
-    assert any("removed the copies it wrote" in e.summary for e in events(c.i.instance, "setting"))
+    codes = [e.code for e in events(c.i.instance, "setting")]
+    assert "paper_copy.stopped_removed" in codes
     c.i.rig.claimed.clock.advance(minutes=5)
     assert "paper-copy" not in c.i.instance.job_intervals()
 
@@ -241,7 +242,7 @@ def test_disconnecting_the_place(c: C) -> None:
     assert instance.paper_copy.place() == "nowhere"
     assert c.i.google.files.keys() == before.keys()
     assert any(
-        "copy of the papers stopped because alex disconnected Google Drive" in e.summary
+        (e.code, e.facts) == ("paper_copy.disconnected", {"service": "Google Drive"})
         for e in events(instance, "setting")
     )
 
@@ -259,7 +260,8 @@ def test_another_folder_name(c: C) -> None:
     names = [f.name for f in google.files.values() if not f.parents and f.mime.endswith("folder")]
     assert "Family papers" in names and "autodo papers" not in names
     assert not any(m == "DELETE" for m, _ in google.requests)
-    assert any("'Family papers'" in e.summary for e in events(instance, "setting"))
+    found = [(e.code, e.facts) for e in events(instance, "setting")]
+    assert ("cloud.papers_folder", {"service": "Google Drive", "folder": "Family papers"}) in found
     with pytest.raises(CloudRefused):
         instance.cloud.set_papers_folder("google_drive", "../vault", "alex")
 

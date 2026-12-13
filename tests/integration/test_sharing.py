@@ -20,6 +20,7 @@ from autodo.instance import ActionRefused
 from autodo.ports.jobs import JobStatus
 from autodo.sharing import LeaseRefused, Mode
 from tests.fixtures.instance import reopen
+from tests.fixtures.scopes import line
 from tests.fixtures.sharing import Pair, add_todo, newest, pair, titles
 
 
@@ -32,7 +33,7 @@ def p(tmp_path: Path) -> Iterator[Pair]:
 
 def events(instance: object) -> list[str]:
     with instance.store.session() as session:  # type: ignore[attr-defined]
-        return [e.summary for e in session.list_events(0, 500)]
+        return [f"{e.actor} {line(e)}" for e in session.list_events(0, 500)]
 
 
 def settle(p: Pair, *instances: object) -> None:
@@ -56,9 +57,9 @@ def test_joining_with_your_own_login(p: Pair) -> None:
     assert p.sam.instance_name() == "sam-laptop"
     assert p.sam.instance_id != p.alex.instance_id
     assert p.cloud()[generations.VAULT_HEADER] == header
-    assert any("sam-laptop joined the shared data, used by sam" in e for e in events(p.alex))
+    assert any("computer.joined machine=sam-laptop user=sam" in e for e in events(p.alex))
     p.sam.run_job("sync")
-    assert any("sam-laptop joined" in e for e in events(p.sam))
+    assert any("computer.joined machine=sam-laptop" in e for e in events(p.sam))
 
 
 # ── taking the lease (SHR-002) ──────────────────────────────────────────────
@@ -128,7 +129,7 @@ def test_releasing_publishes_first(p: Pair) -> None:
     assert after.seq > before.seq
     assert p.record(p.alex).state is State.READING
     assert p.alex.sharing.mode is Mode.READER
-    assert any("alex released the write lease" in e for e in events(p.alex))
+    assert any(e == "user:alex lease.released" for e in events(p.alex))
     p.sam.run_job("sync")
     assert "synthetic change before release" in titles(p.sam)
 
@@ -195,8 +196,8 @@ def test_handing_over(p: Pair) -> None:
     p.tick(p.alex)
     assert "sam makes changes on sam-laptop" in p.alex.sharing.describe()
     log = events(p.sam)
-    assert any("sam on sam-laptop asked for the write lease" in e for e in log)
-    assert any("alex handed the write lease to sam on sam-laptop" in e for e in log)
+    assert any(e == "user:sam lease.requested machine=sam-laptop" for e in log)
+    assert any(e == "user:alex lease.handed_over machine=sam-laptop name=sam" for e in log)
 
 
 @pytest.mark.spec("SHR-005.b")
@@ -220,7 +221,10 @@ def test_taking_over_after_the_holder_vanished(p: Pair) -> None:
     p.sam.sharing.take_over("sam")
     settle(p, p.sam)
     assert p.sam.sharing.mode is Mode.HOLDER
-    assert any("sam took over the write lease from alex on alex-laptop" in e for e in events(p.sam))
+    assert any(
+        e.startswith("user:sam lease.taken_over machine=alex-laptop name=alex")
+        for e in events(p.sam)
+    )
 
 
 @pytest.mark.spec("SHR-006.b")
@@ -287,7 +291,7 @@ def test_picking_a_branch(p: Pair) -> None:
     assert [a.instance_id for a in p.sam.sharing.set_asides] == [p.alex.instance_id]
     assert "synthetic todo on sam's branch" in titles(p.alex)
     assert "synthetic todo on alex's branch" not in titles(p.alex)
-    assert any("sam picked the branch of sam-laptop" in e for e in events(p.sam))
+    assert any(e.startswith("user:sam fork.resolved machine=sam-laptop") for e in events(p.sam))
 
 
 @pytest.mark.spec("SHR-008.c")
@@ -314,7 +318,7 @@ def test_a_set_aside_branch_is_deleted_only_on_request(p: Pair) -> None:
     cloud = p.cloud()
     assert not set(aside.names) & set(cloud)
     assert only not in cloud
-    assert any("sam deleted the set-aside branch" in e for e in events(p.sam))
+    assert any(e.startswith("user:sam set_aside.deleted") for e in events(p.sam))
 
 
 # ── each instance writes only its own files (SHR-009) ───────────────────────
@@ -436,4 +440,4 @@ def test_removing_another_computers_mailbox(p: Pair) -> None:
     gone = sam.delete(f"/api/office/connections/mail:{found.id}", headers={"Origin": ORIGIN})
     assert gone.status_code == 200, gone.text
     assert p.sam.mail.connections() == []
-    assert any("sam removed the mailbox home-mail" in e for e in events(p.sam))
+    assert any(e == "user:sam mailbox.removed name=home-mail" for e in events(p.sam))

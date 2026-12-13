@@ -12,7 +12,8 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import RedirectResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import RedirectResponse, Response
 
 from autodo.adapters.tls import load_cert
 from autodo.adapters.web.api import _deps
@@ -34,9 +35,6 @@ from autodo.adapters.web.api.contracts.office import (
     CloudDriver,
     CloudPrompt,
     CloudSignIn,
-    Computer,
-    ComputerHealth,
-    ComputerState,
     ConnectionChange,
     Connections,
     ConnectionsState,
@@ -50,6 +48,9 @@ from autodo.adapters.web.api.contracts.office import (
     Health,
     Home,
     How,
+    Installation,
+    InstallationHealth,
+    InstallationState,
     Know,
     KnownItem,
     KnowState,
@@ -64,10 +65,13 @@ from autodo.adapters.web.api.contracts.office import (
     Network,
     NewLogin,
     NewMailbox,
+    NewPasskey,
     NewService,
     OfferAnswer,
     Papers,
     PapersChoice,
+    PasskeyOptions,
+    PasskeyView,
     Password,
     Pick,
     Preset,
@@ -75,7 +79,10 @@ from autodo.adapters.web.api.contracts.office import (
     PriceChange,
     Privacy,
     PrivacyState,
+    Profile,
+    ProfileState,
     Remember,
+    Said,
     SearchPick,
     Sent,
     ServiceHow,
@@ -107,11 +114,13 @@ from autodo.llm import ActionRefused as ModelRefused
 from autodo.llm import KeyRefused
 from autodo.mail import ActionRefused as MailRefused
 from autodo.paper_copy import CopyRefused
+from autodo.passkeys import Passkey, PasskeyRefused
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
 from autodo.ports.cloud import inbox_folder
 from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
 from autodo.ports.scopes import Source as MemorySource
+from autodo.profile import PICTURE_TYPE, ProfileRefused
 from autodo.scopes import ActionRefused as Refused
 
 if TYPE_CHECKING:
@@ -178,7 +187,7 @@ def sync_state(instance: Instance) -> tuple[datetime | None, bool]:
 
 # ── the home (CFG-007) ───────────────────────────────────────────────────────────
 @router.get("", response_model=Home)
-def home(_user: _deps.User, instance: Inst, web: WebApp) -> Home:
+def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
     since = start_of_yesterday(instance.clock())
     recent = [a for a in done_actions(instance) if a.created_at >= since]
     view = [instance.scopes.memory(a.id) for a in instance.scopes.areas()]
@@ -214,13 +223,16 @@ def home(_user: _deps.User, instance: Inst, web: WebApp) -> Home:
             spent=minor(instance.llm.spent_micro(), instance.llm.currency()),
             hide_names=instance.llm.hide_names(),
         ),
-        computer=ComputerState(
+        installation=InstallationState(
             name=instance.instance_name(),
             version=running(instance),
             newer=release.available,
             needs_you=0
             if report is None
             else sum(r.status is not Status.OK for r in report.results),
+        ),
+        profile=ProfileState(
+            called=instance.profile.name(user), passkeys=instance.passkeys.count(user)
         ),
     )
 
@@ -1098,7 +1110,7 @@ def privacy(_user: _deps.User, instance: Inst) -> Privacy:
     )
 
 
-# ── This computer (CFG-013) ──────────────────────────────────────────────────────
+# ── This installation (CFG-013) ──────────────────────────────────────────────────────
 def running(instance: Instance) -> str:
     found = instance.release_check.running()
     return "" if found is None else str(found)
@@ -1124,41 +1136,68 @@ def certificate(web: Web) -> Certificate:
     return Certificate(until=cert.not_valid_after_utc, fingerprint=runtime.fingerprint)
 
 
-@router.get("/computer", response_model=Computer)
-def computer(request: Request, user: _deps.User, instance: Inst, web: WebApp) -> Computer:
+def logins(instance: Instance, user: str) -> list[Login]:
+    """Who can log in, with what autodo calls them, a picture or not, and their passkeys."""
+    profile = instance.profile
+    pictures = profile.pictures()
+    return [
+        Login(
+            name=u.name,
+            you=u.name == user,
+            called=profile.name(u.name),
+            picture=u.name in pictures,
+            passkeys=instance.passkeys.count(u.name),
+        )
+        for u in instance.users()
+    ]
+
+
+@router.get("/installation", response_model=Installation)
+def installation(request: Request, user: _deps.User, instance: Inst, web: WebApp) -> Installation:
     settings = instance.settings
     hostnames = list(settings.hostnames)
     address = f"https://{hostnames[0]}" if hostnames else str(request.base_url).rstrip("/")
-    return Computer(
+    return Installation(
         name=instance.instance_name(),
         address=address,
         lan=settings.lan,
         hostnames=hostnames,
         certificate=certificate(web),
         version=version(instance),
-        logins=[Login(name=u.name, you=u.name == user) for u in instance.users()],
+        logins=logins(instance, user),
     )
 
 
-@router.get("/computer/health", response_model=ComputerHealth)
-def computer_health(_user: _deps.User, web: WebApp) -> ComputerHealth:
+@router.get("/installation/health", response_model=InstallationHealth)
+def installation_health(_user: _deps.User, web: WebApp) -> InstallationHealth:
     """Every check, run afresh, the ones that need you first (HLT-012)."""
-    report = health(web, fresh=True)
+    return health_answer(health(web, fresh=True))
+
+
+def health_answer(report: HealthReport | None) -> InstallationHealth:
+    """The checks as codes and facts, for the app to say in the page's language (LNG-002.e)."""
     checks = [] if report is None else sorted(report.results, key=lambda r: -r.status.rank)
-    return ComputerHealth(
+    return InstallationHealth(
         health=[
             Health(
                 check=r.name,
                 state="fine" if r.status is Status.OK else "needs_you",
-                summary=r.summary,
-                hint=r.hint,
+                says=[
+                    Said(
+                        code=said.code,
+                        facts={k: v for k, v in said.facts.items() if not isinstance(v, datetime)},
+                        at=next((v for v in said.facts.values() if isinstance(v, datetime)), None),
+                    )
+                    for said in r.says
+                ],
+                fixes=list(r.fixes),
             )
             for r in checks
         ]
     )
 
 
-@router.post("/computer/check", response_model=Version)
+@router.post("/installation/check", response_model=Version)
 def check_release(user: _deps.User, instance: Inst) -> Version:
     """Check now (REL-019): one check, run and recorded as a job, only while the check is on."""
     if not instance.release_check.enabled():
@@ -1167,13 +1206,13 @@ def check_release(user: _deps.User, instance: Inst) -> Version:
     return version(instance)
 
 
-@router.put("/computer/check", response_model=Done)
+@router.put("/installation/check", response_model=Done)
 def set_release_check(body: Switch, user: _deps.User, instance: Inst) -> Done:
     instance.release_check.set_enabled(user, body.on)
     return Done()
 
 
-@router.put("/computer/name", response_model=Done)
+@router.put("/installation/name", response_model=Done)
 def rename(body: Name, user: _deps.User, instance: Inst) -> Done:
     try:
         instance.rename(user, body.name)
@@ -1182,7 +1221,7 @@ def rename(body: Name, user: _deps.User, instance: Inst) -> Done:
     return Done()
 
 
-@router.put("/computer/network", response_model=Done)
+@router.put("/installation/network", response_model=Done)
 def network(body: Network, user: _deps.User, instance: Inst) -> Done:
     try:
         instance.set_web(user, body.lan, "\n".join(body.hostnames))
@@ -1191,17 +1230,17 @@ def network(body: Network, user: _deps.User, instance: Inst) -> Done:
     return Done()
 
 
-@router.get("/computer/changes", response_model=Changes)
+@router.get("/installation/changes", response_model=Changes)
 def changes(_user: _deps.User, instance: Inst) -> Changes:
     """Changes made here: the audit log, newest first (USR-006)."""
     with instance.store.session() as session:
         events = session.list_events(0, PAGE)
     return Changes(
-        changes=[Change(at=e.at, actor=e.actor, kind=e.kind, summary=e.summary) for e in events]
+        changes=[Change(at=e.at, actor=e.actor, code=e.code, facts=e.facts) for e in events]
     )
 
 
-@router.post("/computer/logins", response_model=Done)
+@router.post("/installation/logins", response_model=Done)
 def add_login(body: NewLogin, user: _deps.User, instance: Inst) -> Done:
     try:
         instance.add_user(user, body.name, body.password, body.password2)
@@ -1210,7 +1249,7 @@ def add_login(body: NewLogin, user: _deps.User, instance: Inst) -> Done:
     return Done()
 
 
-@router.put("/computer/logins/{name}", response_model=Done)
+@router.put("/installation/logins/{name}", response_model=Done)
 def password(name: str, body: Password, request: Request, user: _deps.User, instance: Inst) -> Done:
     from autodo.adapters.web.app import COOKIE
 
@@ -1223,7 +1262,7 @@ def password(name: str, body: Password, request: Request, user: _deps.User, inst
     return Done()
 
 
-@router.delete("/computer/logins/{name}", response_model=Done)
+@router.delete("/installation/logins/{name}", response_model=Done)
 def remove_login(name: str, request: Request, user: _deps.User, instance: Inst) -> Done:
     from autodo.adapters.web.app import COOKIE
 
@@ -1231,4 +1270,109 @@ def remove_login(name: str, request: Request, user: _deps.User, instance: Inst) 
         instance.remove_user(user, name, keep=request.cookies.get(COOKIE))
     except ActionRefused:
         raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.get("/installation/logins/{name}/picture")
+def picture_of(name: str, _user: _deps.User, instance: Inst) -> Response:
+    """A user's picture, to a logged-in user only; ``404`` without one (USR-011.c)."""
+    found = instance.profile.picture(name)
+    if found is None:
+        raise ApiError(404, "not_found")
+    return Response(found, media_type=PICTURE_TYPE, headers={"Cache-Control": "private, no-cache"})
+
+
+# ── Your profile (CFG-032, USR-010, USR-011) ────────────────────────────────────────
+def passkey_view(found: Passkey) -> PasskeyView:
+    return PasskeyView(
+        id=found.id,
+        label=found.label,
+        host=found.host,
+        added=datetime.fromisoformat(found.added),
+        last_used=None if found.last_used is None else datetime.fromisoformat(found.last_used),
+        in_use=found.in_use,
+    )
+
+
+@router.get("/profile", response_model=Profile)
+def profile(request: Request, user: _deps.User, instance: Inst) -> Profile:
+    mine = instance.profile
+    return Profile(
+        user=user,
+        called=mine.name(user),
+        picture=mine.has_picture(user),
+        passkeys=[passkey_view(p) for p in instance.passkeys.of(user)],
+        passkey_here=instance.passkeys.rp_id(_deps.page(request)[0]) is not None,
+    )
+
+
+@router.put("/profile/name", response_model=Done)
+def call_me(body: Name, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.profile.set_name(user, body.name)
+    except ProfileRefused:
+        raise ApiError(422, "invalid", {"name": "invalid"}) from None
+    return Done()
+
+
+@router.put("/profile/password", response_model=Done)
+def own_password(body: Password, request: Request, user: _deps.User, instance: Inst) -> Done:
+    """A new password for yourself (USR-002); other sessions end, this one stays."""
+    from autodo.adapters.web.app import COOKIE
+
+    try:
+        instance.set_password(
+            user, user, body.password, body.password2, keep=request.cookies.get(COOKIE)
+        )
+    except ActionRefused:
+        raise ApiError(422, "invalid", {"password": "invalid"}) from None
+    return Done()
+
+
+@router.put("/profile/picture", response_model=Done)
+async def set_picture(request: Request, user: _deps.User, instance: Inst) -> Done:
+    """The body is the picture: JPEG, PNG or WebP up to 5 MB (USR-011.a, .b)."""
+    data = await request.body()
+    try:
+        await run_in_threadpool(instance.profile.set_picture, user, data)
+    except ProfileRefused:
+        raise ApiError(422, "bad_picture") from None
+    return Done()
+
+
+@router.delete("/profile/picture", response_model=Done)
+def remove_picture(user: _deps.User, instance: Inst) -> Done:
+    instance.profile.remove_picture(user)
+    return Done()
+
+
+@router.post("/profile/passkeys/options", response_model=PasskeyOptions)
+def passkey_options(request: Request, user: _deps.User, instance: Inst) -> PasskeyOptions:
+    """Options to add a passkey on this page's host name (USR-010.a, .c)."""
+    try:
+        options = instance.passkeys.creation_options(user, _deps.page(request)[0])
+    except PasskeyRefused as exc:
+        raise ApiError(422, str(exc)) from None
+    return PasskeyOptions(options=options)
+
+
+@router.post("/profile/passkeys", response_model=PasskeyView)
+def add_passkey(
+    body: NewPasskey, request: Request, user: _deps.User, instance: Inst
+) -> PasskeyView:
+    try:
+        added = instance.passkeys.add(
+            user, _deps.page(request)[1], body.credential, body.prf, body.label
+        )
+    except PasskeyRefused as exc:
+        raise ApiError(422, str(exc)) from None
+    return passkey_view(added)
+
+
+@router.delete("/profile/passkeys/{passkey}", response_model=Done)
+def remove_passkey(passkey: str, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.passkeys.remove(user, passkey)
+    except PasskeyRefused:
+        raise ApiError(404, "not_found") from None
     return Done()

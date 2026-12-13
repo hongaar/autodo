@@ -5,19 +5,29 @@ import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { useWide } from "../../ui/useWide";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
-import { Computer } from "./Computer";
 import { Connections } from "./Connections";
 import type { Home } from "./contract";
 import { Did } from "./Did";
+import { Installation } from "./Installation";
 import { Know } from "./Know";
 import { May, mayState } from "./May";
 import styles from "./Office.module.css";
 import { Privacy } from "./Privacy";
+import { Profile } from "./Profile";
 import { api, useFormat } from "./parts";
 
 const settingsApi = client<SettingsEndpoints>(settingsEndpoints);
 
-export const SECTIONS = ["did", "may", "know", "connections", "privacy", "computer", "settings"] as const;
+export const SECTIONS = [
+  "did",
+  "may",
+  "know",
+  "connections",
+  "privacy",
+  "installation",
+  "profile",
+  "settings",
+] as const;
 export type Section = (typeof SECTIONS)[number];
 
 type T = ReturnType<typeof useT>;
@@ -32,7 +42,7 @@ function stateLines(
 ) {
   const lines: Partial<Record<Section, string>> = {};
   if (home) {
-    const { did, know, connections: c, privacy, computer } = home;
+    const { did, know, connections: c, privacy, installation } = home;
     lines.did = t("office.state.did", {
       count: did.since_yesterday,
       back: did.put_back
@@ -58,12 +68,14 @@ function stateLines(
     lines.privacy = t(privacy.hide_names ? "office.state.privacy.on" : "office.state.privacy.off", {
       spent: f.money(privacy.spent),
     });
-    const update = computer.newer
-      ? t("office.state.computer.newer", { newer: computer.newer })
-      : t("office.state.computer.up_to_date");
-    lines.computer = [
-      t("office.state.computer", { name: computer.name, version: computer.version, update }),
-      computer.needs_you ? t("office.state.computer.needs_you", { count: computer.needs_you }) : "",
+    const update = installation.newer
+      ? t("office.state.installation.newer", { newer: installation.newer })
+      : t("office.state.installation.up_to_date");
+    lines.installation = [
+      t("office.state.installation", { name: installation.name, version: installation.version, update }),
+      installation.needs_you
+        ? t("office.state.installation.needs_you", { count: installation.needs_you })
+        : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -122,8 +134,10 @@ function Body({ section, changed }: { section: Section; changed: () => void }): 
       return <Connections onChange={changed} />;
     case "privacy":
       return <Privacy />;
-    case "computer":
-      return <Computer onChange={changed} />;
+    case "installation":
+      return <Installation onChange={changed} />;
+    case "profile":
+      return <Profile />;
     default:
       return null;
   }

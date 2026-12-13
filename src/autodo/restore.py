@@ -15,6 +15,7 @@ anything else is written; then the staged storage folder and database are moved 
 from __future__ import annotations
 
 import contextlib
+import json
 import secrets
 import shutil
 from dataclasses import dataclass, replace
@@ -380,11 +381,8 @@ class Source:
         sharing.save_local(Local(State.READING, None, machine, unlocked.user, base))
         try:
             if unlocked.recovery:
-                summary = (
-                    f"{machine} was restored from cloud storage with the recovery key, which set "
-                    f"a new password for {unlocked.user}"
-                )
-                sharing.claim(["recovery", "restore", summary, unlocked.user])
+                facts = json.dumps({"machine": machine, "name": unlocked.user})
+                sharing.claim(["recovery", "restore", "computer.restored", facts, unlocked.user])
             else:
                 sharing.tick()
         except (JobFailed, StorageError, CloudRefused):

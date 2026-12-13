@@ -38,5 +38,12 @@
   "papers.not_read": "Er is nog niets in gelezen.",
   "papers.no_papers": "Nog geen papieren.",
   "papers.nothing_filed": "Er is nog niets opgeborgen.",
-  "papers.nothing_filed.how": "Voeg hierboven een papier toe, of wacht: papieren die met je mail meekomen, komen hier vanzelf terecht. Ik maak de mappen als de papieren komen, dus je hoeft niets in te stellen."
+  "papers.nothing_filed.how": "Voeg hierboven een papier toe, of wacht: papieren die met je mail meekomen, komen hier vanzelf terecht. Ik maak de mappen als de papieren komen, dus je hoeft niets in te stellen.",
+  "papers.kind.invoice": "Factuur",
+  "papers.kind.receipt": "Bon",
+  "papers.kind.contract": "Contract",
+  "papers.kind.statement": "Afschrift",
+  "papers.kind.policy": "Polis",
+  "papers.kind.letter": "Brief",
+  "papers.kind.other": "Anders"
 }

@@ -51,7 +51,7 @@ test("a mail with a card cannot be put away from Mail", async () => {
   const opened = await screen.findByRole("region", { name: "Renewal 2027" });
   expect(within(opened).queryByRole("button", { name: "Read it, put it away" })).not.toBeInTheDocument();
   expect(within(opened).getByText(/It goes away when the card on Today is done/)).toBeInTheDocument();
-  expect(within(opened).getByRole("link", { name: /On Today:/ })).toHaveAttribute("href", "/");
+  expect(within(opened).getByRole("link", { name: "Go to todo" })).toHaveAttribute("href", "/card/daycare");
   expect(within(opened).getByRole("link", { name: "Renewal-2027.pdf, in Papers" })).toHaveAttribute(
     "href",
     "/papers?paper=beer",

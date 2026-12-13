@@ -70,7 +70,7 @@ def test_changing_the_period(v: Vat) -> None:
     assert v.instance.vat.prepare(v.bv, "2027-02").period.key == "2027-02"
     with pytest.raises(ActionRefused):
         v.instance.vat.prepare(v.bv, Q1)
-    assert any("alex set the VAT period of Example BV to month" in e for e in v.events())
+    assert any(e == "vat.period area=Example BV period=month" for e in v.events())
 
 
 # ── lines and the tool (VAT-003, VAT-004, VAT-007) ──────────────────────────
@@ -180,7 +180,7 @@ def test_entering_private_use(v: Vat) -> None:
     assert (result["1d"].net_whole, result["1d"].vat_whole, result["5a"].vat_whole) == (300, 63, 63)
     (part,) = result["1d"].contributions
     assert part.note is not None and "alex" in part.note
-    assert any("alex entered private use (1d)" in e for e in v.events())
+    assert any(e.startswith("vat.entered area=Example BV box=1d") for e in v.events())
 
 
 @pytest.mark.spec("VAT-018.a")
@@ -192,7 +192,7 @@ def test_a_reduction_is_capped_at_5c(v: Vat) -> None:
     assert _figures(v, "5d", "5g") == {"5d": (None, 207), "5g": (None, 0)}
     note = v.instance.vat.prepare(v.bv, Q1).result["5d"].note
     assert note is not None and "capped at 5c" in note
-    assert any("small business scheme" in e for e in v.events())
+    assert any(e.startswith("vat.entered area=Example BV box=5d") for e in v.events())
 
 
 # ── what needs attention (VAT-011, VAT-012) ─────────────────────────────────

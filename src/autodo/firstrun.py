@@ -83,13 +83,9 @@ class FirstRun:
         with self.instance.store.session() as session:
             return session.get_setting(key)
 
-    def _set(self, by: str, key: str, value: str, summary: str | None = None) -> None:
-        actor = f"user:{by}"
+    def _set(self, by: str, key: str, value: str) -> None:
         with self.instance.store.session() as session:
-            at = self.instance.attribution(actor)
-            session.set_setting(key, value, at)
-            if summary is not None:
-                session.add_event(at, "setting", summary)
+            session.set_setting(key, value, self.instance.attribution(f"user:{by}"))
 
     def progress(self) -> Progress | None:
         raw = self._get(PROGRESS)
@@ -212,8 +208,7 @@ class FirstRun:
         if level not in {t.value for t in Trust}:
             raise FirstRunRefused("unknown")
         self.instance.assistant.set_trust(user, level)
-        summary = f"{user} answered how much autodo does on its own: {level}"
-        self.instance.record(f"user:{user}", "setting", summary)
+        self.instance.record(f"user:{user}", "setting", "first_run.trust", {"trust": level})
         self._mark(user, "trust", ANSWERED)
 
     def answer_updates(self, user: str, on: bool) -> None:

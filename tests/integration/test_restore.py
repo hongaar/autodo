@@ -15,6 +15,7 @@ from autodo.core.objects import ObjectStore
 from autodo.restore import GENERIC, RestoreFailed, unsaved
 from autodo.sharing import Mode
 from tests.fixtures.instance import PASSWORD, claim, new_instance
+from tests.fixtures.scopes import line
 from tests.fixtures.sharing import (
     Pair,
     add_todo,
@@ -47,7 +48,7 @@ def fresh(p: Pair, tmp_path: Path, name: str = "fresh") -> object:
 
 def events(instance: object) -> list[tuple[str, str]]:
     with instance.store.session() as session:  # type: ignore[attr-defined]
-        return [(e.actor, e.summary) for e in session.list_events(0, 500)]
+        return [(e.actor, line(e)) for e in session.list_events(0, 500)]
 
 
 # ── restoring a lost instance (SHR-001.a) ───────────────────────────────────
@@ -83,8 +84,7 @@ def test_restoring_a_lost_instance_with_the_recovery_key(p: Pair, tmp_path: Path
     assert ObjectStore(restored.backend, restored.keys).get(sha) == DOCUMENT  # type: ignore[attr-defined]
     assert (
         "recovery",
-        "alex-new-laptop was restored from cloud storage with the recovery key, which set a new "
-        "password for alex",
+        "computer.restored machine=alex-new-laptop name=alex",
     ) in events(restored)
     restored.run_job("sync")  # type: ignore[attr-defined]
     gen = generations.newest(p.cloud(), restored.instance_id)  # type: ignore[attr-defined]
@@ -209,7 +209,7 @@ def test_switching_to_another_vault(two_vaults: tuple[Pair, object]) -> None:
     assert p.google.content(old_vault) == old_cloud
     other.sharing.tick()  # type: ignore[attr-defined]
     assert any(
-        "alex-laptop joined the shared data" in s
+        s.startswith("computer.joined machine=alex-laptop")
         for _, s in events(other)  # pyright: ignore[reportArgumentType]
     )
 

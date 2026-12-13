@@ -19,6 +19,7 @@ from autodo.ports.jobs import JobStatus
 from autodo.release_check import JOB
 from tests.fixtures.instance import Claimed, claim
 from tests.fixtures.releases import Network, feed, releases_json
+from tests.fixtures.scopes import line
 
 
 @dataclass
@@ -36,7 +37,7 @@ class Rc:
 
     def events(self) -> list[str]:
         with self.instance.store.session() as session:
-            return [e.summary for e in session.list_events(0, 200)]
+            return [line(e) for e in session.list_events(0, 200)]
 
 
 @pytest.fixture
@@ -91,7 +92,7 @@ def test_a_newer_release_is_kept(rc: Rc) -> None:
     assert (found.available, found.changelog) == ("1.2.0", "https://autodo.now/changelog/#v1.2.0")
     assert found.checked_at == rc.claimed.clock.now and found.ok
     assert len(rc.network.requests) == 1
-    assert "alex switched the release check on" in rc.events()
+    assert "release_check.on" in rc.events()
 
 
 @pytest.mark.spec("REL-019.b")
@@ -150,7 +151,7 @@ def test_turning_the_check_off_clears_it(rc: Rc) -> None:
     check.set_enabled("sam", False)
     assert check.notice("alex") is None and check.notice("sam") is None
     assert check.result().available is None and check.result().checked_at is None
-    assert "sam switched the release check off" in rc.events()
+    assert "release_check.off" in rc.events()
 
 
 # ── the channel (REL-021) ───────────────────────────────────────────────────
@@ -177,6 +178,6 @@ def test_picking_a_channel(rc: Rc) -> None:
     check.set_channel("alex", "next")
     rc.run()
     assert check.result().available == "1.2.0-rc.1"
-    assert "alex set the release check channel to next" in rc.events()
+    assert "release_check.channel channel=next" in rc.events()
     check.set_channel("alex", "stable")
     assert check.result().available is None

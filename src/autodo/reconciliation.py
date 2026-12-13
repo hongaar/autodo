@@ -222,14 +222,14 @@ class ReconciliationService:
         )
 
     @staticmethod
-    def _describe_match(call: Call) -> str:
+    def _describe_match(call: Call) -> dict[str, str | int]:
         txs = _ints(call.inputs.get("transactions")) or []
         docs = _ints(call.inputs.get("documents")) or []
         if txs and not docs:
-            return f"Match {len(txs)} transactions to invoices"
+            return {"case": "payments", "count": len(txs)}
         if docs and not txs:
-            return "Match a document to bank transactions"
-        return "Match invoices and receipts to bank transactions"
+            return {"case": "paper"}
+        return {"case": "both"}
 
     def _run_match(self, call: Call) -> dict[str, Any]:
         session: SqliteSession = call.session
@@ -284,8 +284,16 @@ class ReconciliationService:
             code="dismiss_match",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo_dismiss,
-            describe=lambda call: f"Dismiss the proposed match {call.inputs.get('link_id')}",
+            describe=self._describe_dismiss,
         )
+
+    def _describe_dismiss(self, call: Call) -> dict[str, str | None]:
+        with self._session() as session:
+            link = session.get_link(int(call.inputs.get("link_id", 0) or 0))
+        if link is None:
+            return {}
+        scopes = self.instance.scopes
+        return {"payment": scopes.title(link.from_item), "title": scopes.title(link.to_item)}
 
     @staticmethod
     def _run_dismiss(call: Call) -> dict[str, Any]:
@@ -295,12 +303,15 @@ class ReconciliationService:
             raise ActionRefused("there is no such proposed match")
         session.remove_link(link.id)
         session.add_dismissed(link.from_item, link.to_item, call.at)
-        who = call.actor.removeprefix("user:")
+        payment, paper = session.get_item(link.from_item), session.get_item(link.to_item)
         session.add_event(
             call.at,
             "reconciliation",
-            f"{who} dismissed the match of transaction {link.from_item}"
-            f" and document {link.to_item}",
+            "match.dismissed",
+            {
+                "payment": payment.title if payment else link.from_item,
+                "title": paper.title if paper else link.to_item,
+            },
             str(link.to_item),
         )
         return {"item_id": link.from_item, "link": _link_json(link)}

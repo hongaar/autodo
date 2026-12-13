@@ -93,7 +93,7 @@ def test_put_off_until_tomorrow(rig: Rig) -> None:
     assert rig.instance.todos.todo(daycare).due == date(2026, 12, 11)
     with rig.instance.store.session() as session:
         events = session.list_events(0, 50)
-    assert any(e.actor == "user:alex" and "put off" in e.summary for e in events)
+    assert any(e.actor == "user:alex" and e.code.endswith(".later") for e in events)
 
 
 @pytest.mark.spec("TDO-010.b")

@@ -183,7 +183,7 @@ class ScopeService:
             session.set_scope_stock(new_id, stocks.next_stock(s.stock for s in scopes))
             if not scopes:
                 session.set_default_scope(new_id)
-            session.add_event(at, "scope", f"{by} created the area {name}", name)
+            session.add_event(at, "scope", "area.created", {"area": name}, name)
         return self.scope(new_id)
 
     def set_default(self, by: str, scope_id: int) -> None:
@@ -194,7 +194,7 @@ class ScopeService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.set_default_scope(scope_id)
-            session.add_event(at, "scope", f"{by} made {area.name} the default area", area.name)
+            session.add_event(at, "scope", "area.default", {"area": area.name}, area.name)
 
     def set_stock(self, by: str, scope_id: int, stock: str) -> None:
         """Give an area another paper stock (SCP-010.b)."""
@@ -208,7 +208,9 @@ class ScopeService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.set_scope_stock(scope_id, stock)
-            session.add_event(at, "scope", f"{by} gave {area.name} the {stock} paper", area.name)
+            session.add_event(
+                at, "scope", "area.paper", {"area": area.name, "paper": stock}, area.name
+            )
 
     def rename_scope(self, by: str, scope_id: int, name: str) -> None:
         old = self.scope(scope_id)
@@ -221,7 +223,7 @@ class ScopeService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.rename_scope(scope_id, name)
-            session.add_event(at, "scope", f"{by} renamed the area {old.name} to {name}", name)
+            session.add_event(at, "scope", "area.renamed", {"old": old.name, "area": name}, name)
 
     def remove_scope(self, by: str, scope_id: int) -> None:
         """Remove an empty area that is not the default (SCP-002)."""
@@ -239,7 +241,7 @@ class ScopeService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.remove_scope(scope_id)
-            session.add_event(at, "scope", f"{by} removed the area {old.name}", old.name)
+            session.add_event(at, "scope", "area.removed", {"area": old.name}, old.name)
 
     # ── charter (SCP-003, SCP-008) ──────────────────────────────────────────
     def charter_versions(self, scope_id: int) -> list[CharterVersion]:
@@ -259,13 +261,17 @@ class ScopeService:
         if text == self.charter(scope_id):
             return
         at = self._at(f"user:{by}")
-        how = " from the onboarding interview" if onboarding else ""
         with self._session() as session:
             version = session.add_charter(scope_id, text, at)
             session.add_event(
                 at,
                 "charter",
-                f"{by} saved version {version} of the charter of {found.name}{how}",
+                "charter.saved",
+                {
+                    "area": found.name,
+                    "version": version,
+                    "interview": "yes" if onboarding else None,
+                },
                 found.name,
             )
 
@@ -296,10 +302,15 @@ class ScopeService:
             raise ActionRefused(f"there is no module {unknown[0]}")
         chosen = sorted(set(chosen_names))
         at = self._at(f"user:{by}")
-        what = "enable " + (", ".join(chosen) or "no modules")
         with self._session() as session:
             session.set_modules(scope_id, chosen)
-            session.add_event(at, "scope", f"{by} set {found.name} to {what}", found.name)
+            session.add_event(
+                at,
+                "scope",
+                "area.modules",
+                {"area": found.name, "modules": ", ".join(chosen) or None},
+                found.name,
+            )
 
     # ── effective context (SCP-015, MEM-004) ────────────────────────────────
     def context_scopes(
@@ -367,6 +378,13 @@ class ScopeService:
         return self.context(scope_id, declared.context_tokens, workload)
 
     # ── items (SCP-006, SCP-007) ────────────────────────────────────────────
+    def title(self, item_id: object) -> str | None:
+        """An item's title for a proposal's facts, ``None`` when there is no such item."""
+        try:
+            return self.item(int(str(item_id))).title
+        except (ActionRefused, ValueError):
+            return None
+
     def item(self, item_id: int) -> Item:
         with self._session() as session:
             found = session.get_item(item_id)
@@ -397,7 +415,8 @@ class ScopeService:
             session.add_event(
                 at,
                 "item",
-                f"{by} moved {found.kind} {item_id} from {old} to {target.name}",
+                "item.moved",
+                {"title": found.title, "kind": found.kind, "old": old, "area": target.name},
                 target.name,
             )
             if corrected:
@@ -478,8 +497,12 @@ class ScopeService:
         with self._session() as session:
             item_id = session.add_item(scope_id, FACT, title_of(text), source.value, actor, at)
             session.add_fact(item_id, text, PER_MILLE, flag, None, at)
-            shown = "a sensitive fact" if flag else f"the fact “{text}”"
-            session.add_event(at, "memory", f"{by} added {shown} to {found.name}", found.name)
+            if flag:
+                facts = {"area": found.name}
+                session.add_event(at, "memory", "fact.added_sensitive_area", facts, found.name)
+            else:
+                facts = {"fact": text, "area": found.name}
+                session.add_event(at, "memory", "fact.added", facts, found.name)
         return item_id
 
     def add_rule(self, by: str, scope_id: int, text: str, workload: str | None = None) -> int:
@@ -493,11 +516,16 @@ class ScopeService:
             raise ActionRefused(f"there is no workload {workload}")
         actor = f"user:{by}"
         at = self._at(actor)
-        what = f"the rule “{text}”" + (f" for {workload}" if workload else "")
         with self._session() as session:
             item_id = session.add_item(scope_id, RULE, title_of(text), Source.USER, actor, at)
             session.add_rule(item_id, text, None, at, workload)
-            session.add_event(at, "memory", f"{by} added {what} to {found.name}", found.name)
+            session.add_event(
+                at,
+                "memory",
+                "rule.added",
+                {"rule": text, "area": found.name, "workload": workload},
+                found.name,
+            )
         return item_id
 
     def _memory_item(self, item_id: int) -> tuple[Item, Fact | Rule]:
@@ -539,12 +567,11 @@ class ScopeService:
             else:
                 session.update_rule(item_id, at, text=text)
                 hidden = False
-            summary = (
-                f"{by} changed a sensitive fact"
-                if hidden
-                else f"{by} changed the {found.kind} “{detail.text}” to “{text}”"
-            )
-            session.add_event(at, "memory", summary, str(item_id))
+            if hidden:
+                session.add_event(at, "memory", "fact.changed_sensitive", subject=str(item_id))
+            else:
+                facts = {"old": detail.text, "text": text}
+                session.add_event(at, "memory", f"{found.kind}.changed", facts, str(item_id))
             self._correction(session, found, f"changed {found.kind} {item_id}", by, at)
 
     def set_pinned(self, by: str, item_id: int, pinned: bool) -> None:
@@ -558,7 +585,9 @@ class ScopeService:
             else:
                 session.update_rule(item_id, at, pinned=pinned)
             how = "pinned" if pinned else "unpinned"
-            session.add_event(at, "memory", f"{by} {how} {found.kind} {item_id}", str(item_id))
+            session.add_event(
+                at, "memory", f"{found.kind}.{how}", {"text": detail.text}, str(item_id)
+            )
 
     def set_sensitive(self, by: str, item_id: int, sensitive: bool) -> None:
         found, detail = self._memory_item(item_id)
@@ -575,7 +604,7 @@ class ScopeService:
         with self._session() as session:
             session.update_fact(item_id, at, sensitive=sensitive)
             how = "marked" if sensitive else "unmarked"
-            session.add_event(at, "memory", f"{by} {how} fact {item_id} as sensitive", str(item_id))
+            session.add_event(at, "memory", f"fact.{how}_sensitive", subject=str(item_id))
             self._correction(session, found, f"{how} fact {item_id} as sensitive", by, at)
 
     def delete(self, by: str, item_id: int) -> None:
@@ -583,7 +612,9 @@ class ScopeService:
         at = self._at(f"user:{by}")
         with self._session() as session:
             session.delete_item(item_id, at.at)
-            session.add_event(at, "memory", f"{by} deleted {found.kind} {item_id}", str(item_id))
+            session.add_event(
+                at, "memory", f"{found.kind}.deleted", {"title": found.title}, str(item_id)
+            )
             self._correction(session, found, f"deleted {found.kind} {item_id}", by, at)
 
     def restore(self, by: str, item_id: int) -> None:
@@ -596,7 +627,9 @@ class ScopeService:
                 return
             at = self._at(f"user:{by}")
             session.restore_item(item_id)
-            session.add_event(at, "memory", f"{by} restored {found.kind} {item_id}", str(item_id))
+            session.add_event(
+                at, "memory", f"{found.kind}.restored", {"title": found.title}, str(item_id)
+            )
 
     def learned_from(self, proposal_ids: list[int]) -> dict[int, int | None]:
         """The ``memory.change`` action each accepted proposal became (MEM-007)."""
@@ -736,8 +769,9 @@ class ScopeService:
             before = {"text": versions[0].text if versions else ""}
             session.add_charter(p.scope_id, p.text, at)
         session.decide_proposal(p.id, "accepted", at)
-        who = "the assistant" if actor == ASSISTANT else actor.removeprefix("user:")
-        session.add_event(at, "proposal", f"{who} accepted proposal {p.id}", str(p.id))
+        session.add_event(
+            at, "proposal", "proposal.accepted", {"op": p.op, "text": p.text}, str(p.id)
+        )
         return {"item_id": target, "op": p.op, "proposal_id": p.id, "before": before}
 
     @staticmethod
@@ -785,13 +819,13 @@ class ScopeService:
         session: SqliteSession = call.session
         session.decide_proposal(int(call.inputs["proposal_id"]), "rejected", call.at)
 
-    def _describe_proposal(self, call: Call) -> str:
+    def _describe_proposal(self, call: Call) -> dict[str, str]:
         proposal_id = int(call.inputs["proposal_id"])
         with self._session() as session:
             p = session.get_proposal(proposal_id)
         if p is None:
-            return f"proposal {proposal_id}"
-        return f"proposal {proposal_id}: {p.op} {p.text}".strip()
+            return {}
+        return {"case": p.op, "text": p.text}
 
     @staticmethod
     def _run_set_charter(call: Call) -> dict[str, Any]:
@@ -806,12 +840,15 @@ class ScopeService:
         versions = session.charters(call.scope_id)
         before = versions[0].text if versions else ""
         version = session.add_charter(call.scope_id, text, call.at)
-        how = " from the onboarding interview" if call.inputs.get("onboarding") else ""
-        who = "the assistant" if call.actor == ASSISTANT else call.actor.removeprefix("user:")
         session.add_event(
             call.at,
             "charter",
-            f"{who} saved version {version} of the charter of {found.name}{how}",
+            "charter.saved",
+            {
+                "area": found.name,
+                "version": version,
+                "interview": "yes" if call.inputs.get("onboarding") else None,
+            },
             found.name,
         )
         return {"version": version, "before": before}
@@ -859,7 +896,7 @@ class ScopeService:
                 effect=Effect.INTERNAL,
                 default_level=Level.SUGGEST,
                 inverse=self._undo_set_charter,
-                describe=lambda c: f"set the charter to “{title_of(str(c.inputs['text']))}”",
+                describe=lambda c: {"charter": title_of(str(c.inputs["text"]))},
             ),
         ]
 

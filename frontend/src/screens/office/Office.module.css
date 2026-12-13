@@ -164,6 +164,19 @@
   opacity: 0.6;
 }
 
+.withFace {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.faceBody {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
 .rowHead {
   display: flex;
   align-items: baseline;

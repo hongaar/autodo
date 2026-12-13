@@ -67,10 +67,6 @@ log = logging.getLogger(__name__)
 CREDENTIALS = "credentials-{driver}.enc"
 CREDENTIALS_AAD = b"autodo/cloud-credentials/v1"
 NOT_CONNECTED = "no cloud storage is connected; connect it under Connections in the Back office"
-SKIP_NOTE = (
-    "chose to go without cloud storage, acknowledging that the data is lost if this computer "
-    "or its autodo volume is lost"
-)
 
 
 def _register(raw: bytes) -> None:
@@ -353,11 +349,8 @@ class CloudService:
             ):
                 if opened is not None:
                     self._name_papers(opened, name)
-        self.instance.record(
-            f"user:{by}",
-            "setting",
-            f"{by} named the papers folder in {self.label_of(name)} {cleaned!r}",
-        )
+        facts = {"service": self.label_of(name), "folder": cleaned}
+        self.instance.record(f"user:{by}", "setting", "cloud.papers_folder", facts)
 
     # ── connecting (STO-005, STO-006) ───────────────────────────────────────
     def start(self, driver_name: str, by: str) -> SignInPrompt:
@@ -460,7 +453,8 @@ class CloudService:
         self.instance.record(
             f"user:{by}",
             "setting",
-            f"{by} connected {driver.label} ({signed.account}) as cloud storage",
+            "cloud.connected",
+            {"service": driver.label, "account": signed.account},
         )
         if becomes_backup:
             self._start_lease()
@@ -502,7 +496,8 @@ class CloudService:
         self.instance.record(
             f"user:{by}",
             "setting",
-            f"{by} disconnected {label}; nothing in its folder was deleted",
+            "cloud.disconnected",
+            {"service": label},
         )
         if self.instance.unlocked:
             self.instance.paper_copy.forget(name, by, label)
@@ -523,13 +518,16 @@ class CloudService:
             self._digests = {}
             self.instance.set_cloud(target)
         self.instance.sharing.forget()
-        where = "nowhere" if target is None else f"to {self.label_of(target.driver)}"
-        self.instance.record(f"user:{by}", "setting", f"{by} set the backup to go {where}")
+        if target is None:
+            self.instance.record(f"user:{by}", "setting", "cloud.no_backup")
+        else:
+            facts = {"service": self.label_of(target.driver)}
+            self.instance.record(f"user:{by}", "setting", "cloud.backup_to", facts)
         if target is not None:
             self._start_lease()
 
     def skip(self, by: str) -> None:
-        self.instance.record(f"user:{by}", "setting", f"{by} {SKIP_NOTE}")
+        self.instance.record(f"user:{by}", "setting", "cloud.skipped")
 
     def header_changed(self, header: bytes) -> None:
         """Keep the cloud ``vault.json`` equal to the live header (STO-007.c)."""

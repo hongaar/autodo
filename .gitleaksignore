@@ -3,3 +3,4 @@
 1ead0f5a938cd1eb389895b1bef43700024a2481:tests/integration/web_api/test_office.py:generic-api-key:52
 e28353edfacb30b22162ea08accf6ac679a17386:tests/integration/web_api/test_connections.py:generic-api-key:542
 7292f3b3e78995e4e1d839928372eb5293cd6c2d:tests/integration/web_api/test_connections.py:generic-api-key:542
+e913d04c52be1a96fa15fda2e9e57ddf60364555:src/autodo/adapters/web/api/contracts/office.py:generic-api-key:641

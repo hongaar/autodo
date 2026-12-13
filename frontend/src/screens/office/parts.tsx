@@ -1,13 +1,20 @@
 import { type ReactNode, useContext } from "react";
-import { client } from "../../app/api";
+import { client, fillPath, mocked } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
 import type { Answer } from "../../app/useAnswer";
+import { DRAWN_PICTURE } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Stamp, type StampWord } from "../../ui/Stamp";
 import { type Endpoints, endpoints, type Money } from "./contract";
 import styles from "./Office.module.css";
 
 export const api = client<Endpoints>(endpoints);
+
+/** The address of a user's picture (USR-011); ``version`` changes when the picture does, so the browser fetches it again. */
+export function pictureOf(name: string, version = 0): string {
+  if (mocked()) return DRAWN_PICTURE;
+  return `/api${fillPath(endpoints["office.picture_of"].path, { name })}?v=${version}`;
+}
 
 /** A row of a Back office list: a title, a line, a state word, at most one act button, and links. */
 export function Row({
@@ -22,7 +29,9 @@ export function Row({
   links,
   children,
   testId,
+  face,
 }: {
+  face?: ReactNode;
   title: ReactNode;
   line?: ReactNode;
   meta?: ReactNode;
@@ -35,8 +44,8 @@ export function Row({
   children?: ReactNode;
   testId?: string;
 }) {
-  return (
-    <li className={styles.row} data-struck={struck || undefined} data-row={testId}>
+  const body = (
+    <>
       <div className={styles.rowHead}>
         <span className={styles.rowTitle}>{title}</span>
         {stateText && (
@@ -55,6 +64,18 @@ export function Row({
         </div>
       )}
       {children}
+    </>
+  );
+  return (
+    <li className={styles.row} data-struck={struck || undefined} data-row={testId}>
+      {face ? (
+        <div className={styles.withFace}>
+          {face}
+          <div className={styles.faceBody}>{body}</div>
+        </div>
+      ) : (
+        body
+      )}
     </li>
   );
 }
@@ -108,6 +129,7 @@ export function useFormat() {
   const language = useContext(LanguageContext);
   const locale = language === "nl" ? "nl-NL" : "en-GB";
   return {
+    locale,
     time: (iso: string) =>
       new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }),
     day: (iso: string) =>

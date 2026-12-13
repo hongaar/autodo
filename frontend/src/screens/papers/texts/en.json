@@ -38,5 +38,12 @@
   "papers.not_read": "Nothing was read in it yet.",
   "papers.no_papers": "No papers yet.",
   "papers.nothing_filed": "Nothing is filed yet.",
-  "papers.nothing_filed.how": "Add a paper above, or wait: papers that come with your mail land here by themselves. I make the folders as the papers come, so you never set them up."
+  "papers.nothing_filed.how": "Add a paper above, or wait: papers that come with your mail land here by themselves. I make the folders as the papers come, so you never set them up.",
+  "papers.kind.invoice": "Invoice",
+  "papers.kind.receipt": "Receipt",
+  "papers.kind.contract": "Contract",
+  "papers.kind.statement": "Statement",
+  "papers.kind.policy": "Policy",
+  "papers.kind.letter": "Letter",
+  "papers.kind.other": "Other"
 }

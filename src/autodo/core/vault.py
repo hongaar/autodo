@@ -2,14 +2,16 @@
 
 One random data key encrypts everything at rest through purpose keys derived with HKDF. The
 vault header holds the data key wrapped once per user (under their password) and once under the
-recovery key, each with AES-256-GCM under an argon2id-derived key. The header never holds a
-plaintext key, password or password hash. Header reads and writes go through the storage port.
+recovery key, each with AES-256-GCM under an argon2id-derived key, and once per passkey under a key
+derived with HKDF from that passkey's PRF output (USR-010). The header never holds a plaintext key,
+password, password hash or PRF output. Header reads and writes go through the storage port.
 """
 
 from __future__ import annotations
 
 import base64
 import contextlib
+import hashlib
 import hmac
 import json
 import secrets
@@ -130,16 +132,72 @@ class Slot:
 
 
 @dataclass(frozen=True, slots=True)
+class PasskeySlot:
+    """A passkey of a user (USR-010): its public part, and the data key wrapped by its PRF."""
+
+    id: str
+    user: str
+    credential_id: bytes
+    public_key: bytes
+    """The credential's COSE public key; not secret."""
+    sign_count: int
+    host: str
+    """The relying party id: the host name the passkey was made for."""
+    label: str
+    added: str
+    last_used: str | None
+    prf_salt: bytes
+    nonce: bytes
+    wrapped: bytes
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "id": self.id,
+            "user": self.user,
+            "credential_id": _b64(self.credential_id),
+            "public_key": _b64(self.public_key),
+            "sign_count": self.sign_count,
+            "host": self.host,
+            "label": self.label,
+            "added": self.added,
+            "last_used": self.last_used,
+            "prf_salt": _b64(self.prf_salt),
+            "nonce": _b64(self.nonce),
+            "wrapped": _b64(self.wrapped),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, object]) -> PasskeySlot:
+        last = data.get("last_used")
+        return cls(
+            id=str(data["id"]),
+            user=str(data["user"]),
+            credential_id=_unb64(str(data["credential_id"])),
+            public_key=_unb64(str(data["public_key"])),
+            sign_count=int(cast(int, data["sign_count"])),
+            host=str(data["host"]),
+            label=str(data["label"]),
+            added=str(data["added"]),
+            last_used=None if last is None else str(last),
+            prf_salt=_unb64(str(data["prf_salt"])),
+            nonce=_unb64(str(data["nonce"])),
+            wrapped=_unb64(str(data["wrapped"])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Header:
     vault_id: str
     slots: tuple[Slot, ...]
     version: int = HEADER_VERSION
+    passkeys: tuple[PasskeySlot, ...] = ()
 
     def to_bytes(self) -> bytes:
         body = {
             "version": self.version,
             "vault_id": self.vault_id,
             "slots": [s.to_dict() for s in self.slots],
+            "passkeys": [p.to_dict() for p in self.passkeys],
         }
         return (json.dumps(body, indent=2, sort_keys=True) + "\n").encode()
 
@@ -151,9 +209,25 @@ class Header:
                 Slot.from_dict(cast(dict[str, object], s))
                 for s in cast(list[object], body["slots"])
             )
-            return cls(str(body["vault_id"]), slots, int(cast(int, body["version"])))
+            passkeys = tuple(
+                PasskeySlot.from_dict(cast(dict[str, object], p))
+                for p in cast(list[object], body.get("passkeys", []))
+            )
+            return cls(str(body["vault_id"]), slots, int(cast(int, body["version"])), passkeys)
         except (ValueError, KeyError, TypeError) as exc:
             raise VaultError(f"the vault header is damaged: {type(exc).__name__}") from None
+
+    def passkey(self, credential_id: bytes) -> PasskeySlot | None:
+        return next((p for p in self.passkeys if p.credential_id == credential_id), None)
+
+    def passkeys_of(self, user: str) -> tuple[PasskeySlot, ...]:
+        return tuple(p for p in self.passkeys if p.user == user)
+
+    def with_passkey(self, slot: PasskeySlot) -> Header:
+        return replace(self, passkeys=(*(p for p in self.passkeys if p.id != slot.id), slot))
+
+    def without_passkey(self, slot_id: str) -> Header:
+        return replace(self, passkeys=tuple(p for p in self.passkeys if p.id != slot_id))
 
     def user_slot(self, name: str) -> Slot | None:
         return next((s for s in self.slots if s.user == name), None)
@@ -194,6 +268,49 @@ def unwrap(vault_id: str, slot: Slot, secret: bytes) -> bytes:
         return AESGCM(kek).decrypt(slot.nonce, slot.wrapped, _aad(vault_id, slot.id))
     except InvalidTag:
         raise WrongSecret from None
+
+
+def passkey_salt(vault_id: str) -> bytes:
+    """The PRF salt every passkey of this vault is asked with. A login lets the browser pick the
+    passkey, and PRF takes one salt then (``evalByCredential`` needs an allow list); each passkey's
+    own secret still makes its output its own."""
+    return hashlib.sha256(b"autodo passkey prf salt " + vault_id.encode()).digest()
+
+
+def passkey_kek(vault_id: str, slot_id: str, prf_output: bytes) -> bytes:
+    """The key that wraps a passkey slot, from that passkey's PRF output (VLT-001)."""
+    if len(prf_output) != KEY_BYTES:
+        raise WrongSecret
+    return HKDF(
+        algorithm=hashes.SHA256(),
+        length=KEY_BYTES,
+        salt=vault_id.encode(),
+        info=f"autodo passkey slot {slot_id}".encode(),
+    ).derive(prf_output)
+
+
+def wrap_passkey(
+    vault_id: str, slot: PasskeySlot, prf_output: bytes, data_key: bytes
+) -> PasskeySlot:
+    """``slot`` with ``data_key`` wrapped under its PRF output, bound to vault and slot."""
+    nonce = secrets.token_bytes(NONCE_BYTES)
+    kek = passkey_kek(vault_id, slot.id, prf_output)
+    wrapped = AESGCM(kek).encrypt(nonce, data_key, _aad(vault_id, slot.id))
+    return replace(slot, nonce=nonce, wrapped=wrapped)
+
+
+def unwrap_passkey(vault_id: str, slot: PasskeySlot, prf_output: bytes) -> bytes:
+    """The data key from a passkey slot, or :class:`WrongSecret` (VLT-002.d)."""
+    kek = passkey_kek(vault_id, slot.id, prf_output)
+    try:
+        return AESGCM(kek).decrypt(slot.nonce, slot.wrapped, _aad(vault_id, slot.id))
+    except InvalidTag:
+        raise WrongSecret from None
+
+
+def user_handle(vault_id: str, user: str) -> bytes:
+    """The WebAuthn user handle of ``user``: stable per vault, and not the name itself."""
+    return hmac.new(vault_id.encode(), f"autodo user {user}".encode(), "sha256").digest()[:16]
 
 
 # ── recovery key ────────────────────────────────────────────────────────────
@@ -372,12 +489,48 @@ class Vault:
             self.save(header.with_slot(slot))
 
     def remove_user(self, name: str) -> None:
+        """Remove ``name``'s slot and their passkeys (USR-003, USR-010.e)."""
         with self._lock:
             header = self.header()
             slot = header.user_slot(name)
             if slot is None:
                 raise VaultError(f"there is no user {name!r}")
-            self.save(header.without(slot.id))
+            header = header.without(slot.id)
+            self.save(replace(header, passkeys=tuple(p for p in header.passkeys if p.user != name)))
+
+    # ── passkeys (USR-010) ──────────────────────────────────────────────────
+    def unlock_passkey(self, slot: PasskeySlot, prf_output: bytes) -> Keys:
+        header = self.header()
+        return Keys(header.vault_id, unwrap_passkey(header.vault_id, slot, prf_output))
+
+    def add_passkey(self, keys: Keys, slot: PasskeySlot, prf_output: bytes) -> PasskeySlot:
+        with self._lock:
+            header = self.header()
+            self._check(header, keys)
+            if slot.user not in header.users:
+                raise VaultError(f"there is no user {slot.user!r}")
+            made = wrap_passkey(header.vault_id, slot, prf_output, keys.data_key)
+            self.save(header.with_passkey(made))
+            return made
+
+    def update_passkey(self, slot_id: str, sign_count: int, last_used: str) -> None:
+        """Note a passkey's use: its sign count and when (CFG-032)."""
+        with self._lock:
+            header = self.header()
+            found = next((p for p in header.passkeys if p.id == slot_id), None)
+            if found is not None:
+                self.save(
+                    header.with_passkey(replace(found, sign_count=sign_count, last_used=last_used))
+                )
+
+    def remove_passkey(self, user: str, slot_id: str) -> bool:
+        with self._lock:
+            header = self.header()
+            found = next((p for p in header.passkeys if p.id == slot_id and p.user == user), None)
+            if found is None:
+                return False
+            self.save(header.without_passkey(slot_id))
+            return True
 
     def replace_recovery_key(self, keys: Keys) -> tuple[Header, str]:
         """A new recovery slot and its key; the header is not saved (the sheet confirms it)."""

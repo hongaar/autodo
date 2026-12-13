@@ -65,11 +65,15 @@ export interface Certificate {
   fingerprint: string | null;
 }
 
+/** One audit entry (USR-009): the frontend writes the sentence from ``code`` and ``facts``. */
 export interface Change {
   at: string;
+  /** ``user:<name>``, ``assistant``, ``job:<name>``, ``setup``, ``recovery`` or ``system``. */
   actor: string;
-  kind: string;
-  summary: string;
+  /** What happened, e.g. ``todo.added``. */
+  code: string;
+  /** Who, what and which, as the sentence names them. */
+  facts: Record<string, string>;
 }
 
 export interface Changes {
@@ -117,30 +121,6 @@ export interface CloudSignIn {
   connecting: boolean;
   /** The last sign-in was refused or ran out; start again. */
   failed: boolean;
-}
-
-export interface Computer {
-  name: string;
-  address: string;
-  lan: boolean;
-  hostnames: string[];
-  certificate: Certificate;
-  version: Version;
-  logins: Login[];
-}
-
-/** This computer's checks, run afresh (HLT-012): asked apart, so the rest shows at once. */
-export interface ComputerHealth {
-  /** Checks that need you first. */
-  health: Health[];
-}
-
-export interface ComputerState {
-  name: string;
-  version: string;
-  newer: string | null;
-  /** Health checks that warn or fail. */
-  needs_you: number;
 }
 
 /** A mailbox changed from its sheet. An empty password keeps the stored one. */
@@ -231,8 +211,9 @@ export interface FolderName {
 export interface Health {
   check: string;
   state: "fine" | "needs_you";
-  summary: string;
-  hint: string;
+  says: Said[];
+  /** What to do, as codes; the frontend says each in words (``health.fix.<code>``). */
+  fixes: string[];
 }
 
 /** The state lines worked out by the instance. What I may do takes its line from ``office.may`` and Settings from ``settings.list``, the answers those sections already give. */
@@ -241,7 +222,32 @@ export interface Home {
   know: KnowState;
   connections: ConnectionsState;
   privacy: PrivacyState;
-  computer: ComputerState;
+  installation: InstallationState;
+  profile: ProfileState;
+}
+
+export interface Installation {
+  name: string;
+  address: string;
+  lan: boolean;
+  hostnames: string[];
+  certificate: Certificate;
+  version: Version;
+  logins: Login[];
+}
+
+/** This installation's checks, run afresh (HLT-012): asked apart, so the rest shows at once. */
+export interface InstallationHealth {
+  /** Checks that need you first. */
+  health: Health[];
+}
+
+export interface InstallationState {
+  name: string;
+  version: string;
+  newer: string | null;
+  /** Health checks that warn or fail. */
+  needs_you: number;
 }
 
 export interface Kind {
@@ -290,6 +296,10 @@ export interface LevelChoice {
 export interface Login {
   name: string;
   you: boolean;
+  /** What autodo calls them (``you.name``); its first letter stands in for a missing picture. */
+  called: string;
+  picture: boolean;
+  passkeys: number;
 }
 
 export interface Mailbox {
@@ -365,6 +375,14 @@ export interface NewMailbox {
   webmail?: "proton" | "gmail" | "" | null;
 }
 
+export interface NewPasskey {
+  /** The browser's answer in its JSON form. */
+  credential: Record<string, unknown>;
+  /** The PRF output, base64url; the passkey is refused without one (USR-010.b). */
+  prf: string;
+  label: string;
+}
+
 export interface NewService {
   /** The service to connect; OpenRouter connects by signing in instead (CON-017). */
   service: "anthropic" | "openai" | "lm_studio" | "ollama";
@@ -400,6 +418,21 @@ export interface PapersChoice {
   place: string;
   confirm?: boolean;
   remove?: boolean;
+}
+
+/** WebAuthn options in their JSON form, with the PRF extension (design ``passkey-login``). */
+export interface PasskeyOptions {
+  options: Record<string, unknown>;
+}
+
+export interface PasskeyView {
+  id: string;
+  label: string;
+  host: string;
+  added: string;
+  last_used: string | null;
+  /** Its host name is one autodo is opened at; if not, it shows with Remove (USR-010.g). */
+  in_use: boolean;
 }
 
 export interface Password {
@@ -449,10 +482,33 @@ export interface PrivacyState {
   hide_names: boolean;
 }
 
+export interface Profile {
+  user: string;
+  called: string;
+  picture: boolean;
+  passkeys: PasskeyView[];
+  /** A passkey can be added on the address this page was opened at (USR-010.c). */
+  passkey_here: boolean;
+}
+
+export interface ProfileState {
+  called: string;
+  passkeys: number;
+}
+
 export interface Remember {
   text: string;
   /** Needed when there is more than one area. */
   area?: number | null;
+}
+
+/** One finding of a check. The frontend writes its sentence from ``health.said.<code>``. */
+export interface Said {
+  code: string;
+  /** The names, paths, counts and sizes (in bytes) the sentence needs. */
+  facts: Record<string, string | number>;
+  /** The time the finding names, for the frontend to write in the page's language. */
+  at: string | null;
 }
 
 export interface SearchPick {
@@ -798,17 +854,17 @@ export interface Endpoints {
     body: undefined;
     answer: Privacy;
   };
-  "office.computer": {
+  "office.installation": {
     params: undefined;
     query: undefined;
     body: undefined;
-    answer: Computer;
+    answer: Installation;
   };
   "office.health": {
     params: undefined;
     query: undefined;
     body: undefined;
-    answer: ComputerHealth;
+    answer: InstallationHealth;
   };
   "office.check_release": {
     params: undefined;
@@ -858,6 +914,60 @@ export interface Endpoints {
     body: undefined;
     answer: Done;
   };
+  "office.picture_of": {
+    params: { name: string | number };
+    query: undefined;
+    body: undefined;
+    answer: undefined;
+  };
+  "office.profile": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Profile;
+  };
+  "office.call_me": {
+    params: undefined;
+    query: undefined;
+    body: Name;
+    answer: Done;
+  };
+  "office.own_password": {
+    params: undefined;
+    query: undefined;
+    body: Password;
+    answer: Done;
+  };
+  "office.set_picture": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.remove_picture": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.passkey_options": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: PasskeyOptions;
+  };
+  "office.add_passkey": {
+    params: undefined;
+    query: undefined;
+    body: NewPasskey;
+    answer: PasskeyView;
+  };
+  "office.remove_passkey": {
+    params: { passkey: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
 }
 
 export const endpoints = {
@@ -903,14 +1013,23 @@ export const endpoints = {
   "office.remove": { method: "DELETE", path: "/office/connections/{connection}" },
   "office.backup": { method: "POST", path: "/office/connections/backup" },
   "office.privacy": { method: "GET", path: "/office/privacy" },
-  "office.computer": { method: "GET", path: "/office/computer" },
-  "office.health": { method: "GET", path: "/office/computer/health" },
-  "office.check_release": { method: "POST", path: "/office/computer/check" },
-  "office.release_check": { method: "PUT", path: "/office/computer/check" },
-  "office.rename": { method: "PUT", path: "/office/computer/name" },
-  "office.network": { method: "PUT", path: "/office/computer/network" },
-  "office.changes": { method: "GET", path: "/office/computer/changes" },
-  "office.add_login": { method: "POST", path: "/office/computer/logins" },
-  "office.password": { method: "PUT", path: "/office/computer/logins/{name}" },
-  "office.remove_login": { method: "DELETE", path: "/office/computer/logins/{name}" },
+  "office.installation": { method: "GET", path: "/office/installation" },
+  "office.health": { method: "GET", path: "/office/installation/health" },
+  "office.check_release": { method: "POST", path: "/office/installation/check" },
+  "office.release_check": { method: "PUT", path: "/office/installation/check" },
+  "office.rename": { method: "PUT", path: "/office/installation/name" },
+  "office.network": { method: "PUT", path: "/office/installation/network" },
+  "office.changes": { method: "GET", path: "/office/installation/changes" },
+  "office.add_login": { method: "POST", path: "/office/installation/logins" },
+  "office.password": { method: "PUT", path: "/office/installation/logins/{name}" },
+  "office.remove_login": { method: "DELETE", path: "/office/installation/logins/{name}" },
+  "office.picture_of": { method: "GET", path: "/office/installation/logins/{name}/picture" },
+  "office.profile": { method: "GET", path: "/office/profile" },
+  "office.call_me": { method: "PUT", path: "/office/profile/name" },
+  "office.own_password": { method: "PUT", path: "/office/profile/password" },
+  "office.set_picture": { method: "PUT", path: "/office/profile/picture" },
+  "office.remove_picture": { method: "DELETE", path: "/office/profile/picture" },
+  "office.passkey_options": { method: "POST", path: "/office/profile/passkeys/options" },
+  "office.add_passkey": { method: "POST", path: "/office/profile/passkeys" },
+  "office.remove_passkey": { method: "DELETE", path: "/office/profile/passkeys/{passkey}" },
 } as const;

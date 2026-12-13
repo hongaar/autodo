@@ -64,7 +64,12 @@ class WhereAndWhy(Model):
     """Where autodo put a thing, and why, in its own words."""
 
     where: str
+    """The area, and for a paper its folder."""
     why: str
+    labels: list[str]
+    """For a mail: the labels its mailbox got, for the frontend to name in the page's language."""
+    moved_to: str | None
+    """For a mail: the mailbox folder it was moved to."""
 
 
 class Line(Model):

@@ -19,6 +19,7 @@ from autodo.fx_rates import JOB, FxRejected
 from autodo.ports.jobs import JobStatus
 from tests.fixtures.fx import MARCH, Network, csv, ecb
 from tests.fixtures.net_worth import Worth, worth
+from tests.fixtures.scopes import line
 
 
 @dataclass
@@ -39,7 +40,7 @@ class Fx:
 
     def events(self) -> list[str]:
         with self.instance.store.session() as session:
-            return [e.summary for e in session.list_events(0, 200)]
+            return [line(e) for e in session.list_events(0, 200)]
 
 
 @pytest.fixture
@@ -66,7 +67,7 @@ def test_switching_it_on(fx: Fx) -> None:
     fx.on()
     assert fx.instance.fx_rates.enabled()
     assert fx.instance.job_intervals()[JOB] == timedelta(hours=24)
-    assert "alex switched the exchange rates connection on" in fx.events()
+    assert "fx.on" in fx.events()
     fx.run()
     fx.instance.fx_rates.set_enabled("alex", False)
     assert JOB not in fx.instance.job_intervals()
@@ -188,7 +189,7 @@ def test_setting_the_reporting_currency(fx: Fx) -> None:
     fx.run()
     assert fx.instance.fx_rates.set_reporting_currency("alex", "usd") == "USD"
     assert fx.instance.fx_rates.reporting_currency() == "USD"
-    assert "alex set the reporting currency to USD" in fx.events()
+    assert "fx.currency currency=USD" in fx.events()
     for wrong in ("XYZ", "JPY"):
         with pytest.raises(FxRejected):
             fx.instance.fx_rates.set_reporting_currency("alex", wrong)

@@ -196,7 +196,8 @@ class VatService:
             session.add_event(
                 at,
                 MODULE,
-                f"{by} set the VAT period of {filer.scope.name} to {chosen.value}",
+                "vat.period",
+                {"area": filer.scope.name, "period": chosen.value},
                 filer.scope.name,
             )
 
@@ -233,7 +234,9 @@ class VatService:
             code="set_vat",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo_set_lines,
-            describe=lambda call: f"Set the VAT lines of document {call.inputs.get('document_id')}",
+            describe=lambda call: {
+                "title": self.instance.scopes.title(call.inputs.get("document_id"))
+            },
         )
 
     def _run_set_lines(self, call: Call) -> dict[str, Any]:
@@ -336,14 +339,19 @@ class VatService:
             raise ActionRefused("only private use (1d) and the reduction (5d) are entered")
         period = self.period(filer, key)
         at = self.instance.attribution(f"user:{by}")
-        amount = f"{money(net)} net and {money(vat)} VAT" if box == "1d" else money(vat)
         with self._session() as session:
             session.add_vat_entry(scope_id, period.key, box, net, vat, at)
             session.add_event(
                 at,
                 MODULE,
-                f"{by} entered {ENTRY_BOXES[box]} ({box}) of {amount} {CURRENCY}"
-                f" for {period.label} of {filer.scope.name}",
+                "vat.entered",
+                {
+                    "box": box,
+                    "net": f"{money(net)} {CURRENCY}",
+                    "vat": f"{money(vat)} {CURRENCY}",
+                    "period": period.key,
+                    "area": filer.scope.name,
+                },
                 filer.scope.name,
             )
 

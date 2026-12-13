@@ -13,7 +13,7 @@ import pytest
 from autodo.ports.scopes import Outcome, Source
 from autodo.scopes import ActionRefused
 from tests.fixtures.llm import Rig
-from tests.fixtures.scopes import episode, events, svc
+from tests.fixtures.scopes import episode, events, line, svc
 from tests.unit.test_llm_redaction import make_iban
 
 RULE = "Invoices from example.com belong to Example BV"
@@ -36,7 +36,7 @@ def test_a_user_adds_a_fact(rig: Rig) -> None:
     assert not fact.sensitive and not fact.pinned
     latest = events(rig)[0]
     assert latest.actor == "user:alex"
-    assert latest.summary == "alex added the fact “Accountant is Example Accountants” to Example BV"
+    assert line(latest) == "fact.added area=Example BV fact=Accountant is Example Accountants"
 
 
 @pytest.mark.spec("MEM-002.a")
@@ -62,7 +62,7 @@ def test_identifiers_make_a_fact_sensitive(rig: Rig) -> None:
         s.set_sensitive("alex", item_id, False)
     assert s.memory(household.id).facts[0].sensitive
     assert "savings account" not in s.context(household.id).text
-    assert "alex added a sensitive fact to Household" in events(rig)[0].summary
+    assert line(events(rig)[0]) == "fact.added_sensitive_area area=Household"
 
 
 def _with_proposal(rig: Rig) -> tuple[int, Any]:
@@ -133,7 +133,10 @@ def test_accepting_applies_the_proposal(rig: Rig) -> None:
     assert view.proposals == []
     assert view.episodes[0].outcome is Outcome.APPROVED
     latest = events(rig)[0]
-    assert (latest.actor, latest.summary) == ("user:alex", f"alex accepted proposal {proposal.id}")
+    assert (latest.actor, line(latest)) == (
+        "user:alex",
+        f"proposal.accepted op=add_rule text={RULE}",
+    )
 
 
 @pytest.mark.spec("MEM-007.b")
@@ -199,9 +202,9 @@ def test_correcting_the_assistants_memory(rig: Rig) -> None:
     s.edit_text("alex", fact.item_id, "The accountant is Other Accountants")
     assert s.memory(bv).facts[0].text == "The accountant is Other Accountants"
     assert (
-        "alex changed the fact “The accountant is Example Accountants” to "
-        "“The accountant is Other Accountants”"
-    ) in [e.summary for e in events(rig)]
+        "fact.changed old=The accountant is Example Accountants "
+        "text=The accountant is Other Accountants"
+    ) in [line(e) for e in events(rig)]
     assert s.memory(bv).episodes[0].outcome is Outcome.CORRECTED
 
 

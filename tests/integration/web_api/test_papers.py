@@ -270,6 +270,8 @@ def test_a_paper_opened_and_corrected(p: P) -> None:
     assert opened["where"] == {
         "where": "Household, Bills, Energy",
         "why": "the bill came with the mail from Eneco",
+        "labels": [],
+        "moved_to": None,
     }
     assert opened["kind"] == "pdf"
     shown = p.client.get(opened["file"])

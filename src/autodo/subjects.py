@@ -22,7 +22,7 @@ from autodo.core.assistant.subjects import (
     check_name,
     label_for,
 )
-from autodo.core.assistant.tools import Call, Effect, Kind, Level, ScopeOf, Tool
+from autodo.core.assistant.tools import Call, Describe, Effect, Kind, Level, ScopeOf, Tool
 from autodo.core.llm.redaction import KnownValue
 from autodo.core.llm.workloads import PER_MILLE
 from autodo.core.memory.items import MemoryRejected, check_text, sensitivity
@@ -204,8 +204,11 @@ class SubjectService:
                 raise ActionRefused("the fact was not stored")
             subject = session.get_item(fact.anchor_id)
             name = subject.title if subject else "?"
-            shown = "a sensitive fact" if fact.sensitive else f"the fact “{fact.text}”"
-            session.add_event(at, "memory", f"{by} added {shown} about {name}", name)
+            if fact.sensitive:
+                session.add_event(at, "memory", "fact.added_sensitive", {"name": name}, name)
+            else:
+                facts = {"fact": fact.text, "name": name}
+                session.add_event(at, "memory", "fact.added_about", facts, name)
         if key:
             self.instance.deadlines.check()
         return item_id
@@ -523,7 +526,7 @@ class SubjectService:
                 return
             session.confirm_link(link_id, None)
             session.add_event(
-                at, "link", f"{by} confirmed {link.type} link {link_id}", str(link_id)
+                at, "link", "link.confirmed", {"link": link_id, "type": link.type}, str(link_id)
             )
 
     def unlink(self, by: str, link_id: int) -> None:
@@ -843,7 +846,20 @@ class SubjectService:
     def _undo_fact_remove(call: Call, result: Mapping[str, Any]) -> None:
         call.session.restore_item(int(result["item_id"]))
 
+    def _area_name(self, scope_id: object) -> str | None:
+        names = {str(s.id): s.name for s in self.instance.scopes.scopes()}
+        return names.get(str(scope_id))
+
+    def _link_facts(self, link_id: object) -> dict[str, str | None]:
+        with self._session() as session:
+            link = session.get_link(int(str(link_id)))
+        if link is None:
+            return {}
+        scopes = self.instance.scopes
+        return {"title": scopes.title(link.from_item), "other": scopes.title(link.to_item)}
+
     def core_tools(self) -> list[Tool]:
+        scopes = self.instance.scopes
         obj = "object"
         item_id = {"type": "integer", "minimum": 1}
         ratio = {"type": "number", "minimum": 0, "maximum": 1}
@@ -864,7 +880,7 @@ class SubjectService:
             schema: dict[str, Any],
             run: Callable[[Call], dict[str, Any]],
             inverse: Callable[[Call, Mapping[str, Any]], None],
-            describe: Callable[[Call], str],
+            describe: Describe,
             after: Callable[[Call, Mapping[str, Any]], None] | None = None,
             default_level: Level = Level.ACT,
             scope_of: ScopeOf | None = None,
@@ -932,7 +948,7 @@ class SubjectService:
                 },
                 run=self._run_create,
                 inverse=self._undo_create,
-                describe=lambda c: f"create {c.inputs['kind']} {c.inputs['name']}",
+                describe=lambda c: {"name": str(c.inputs["name"])},
                 after=self._after_facts,
             ),
             act(
@@ -944,9 +960,10 @@ class SubjectService:
                 },
                 run=self._run_merge,
                 inverse=self._undo_merge,
-                describe=lambda c: (
-                    f"merge subject {c.inputs['subject_id']} into {c.inputs['into']}"
-                ),
+                describe=lambda c: {
+                    "name": scopes.title(c.inputs["subject_id"]),
+                    "into": scopes.title(c.inputs["into"]),
+                },
             ),
             act(
                 "subject.move_scope",
@@ -957,9 +974,10 @@ class SubjectService:
                 },
                 run=self._run_move,
                 inverse=self._undo_move,
-                describe=lambda c: (
-                    f"move subject {c.inputs['subject_id']} to scope {c.inputs['scope_id']}"
-                ),
+                describe=lambda c: {
+                    "name": scopes.title(c.inputs["subject_id"]),
+                    "area": self._area_name(c.inputs["scope_id"]),
+                },
             ),
             act(
                 "fact.add",
@@ -975,7 +993,7 @@ class SubjectService:
                 },
                 run=self._run_fact_add,
                 inverse=self._undo_fact_add,
-                describe=lambda c: f"add the fact “{c.inputs.get('text', '')}”",
+                describe=lambda c: {"fact": str(c.inputs.get("text", ""))},
                 after=self._after_facts,
                 scope_of=self._fact_add_scope,
             ),
@@ -985,7 +1003,7 @@ class SubjectService:
                 {"properties": {"fact_id": item_id}, "required": ["fact_id"]},
                 run=self._run_fact_remove,
                 inverse=self._undo_fact_remove,
-                describe=lambda c: f"remove fact {c.inputs['fact_id']}",
+                describe=lambda c: {"fact": scopes.title(c.inputs["fact_id"])},
                 default_level=Level.ACT_WITH_UNDO,
                 scope_of=self._fact_remove_scope,
             ),
@@ -1004,9 +1022,10 @@ class SubjectService:
                 },
                 run=self._run_link,
                 inverse=self._undo_link,
-                describe=lambda c: (
-                    f"link {c.inputs['from_item']} {c.inputs['type']} {c.inputs['to_item']}"
-                ),
+                describe=lambda c: {
+                    "title": scopes.title(c.inputs["from_item"]),
+                    "other": scopes.title(c.inputs["to_item"]),
+                },
             ),
             act(
                 "link.remove",
@@ -1014,6 +1033,6 @@ class SubjectService:
                 {"properties": {"link_id": item_id}, "required": ["link_id"]},
                 run=self._run_unlink,
                 inverse=self._undo_unlink,
-                describe=lambda c: f"remove link {c.inputs['link_id']}",
+                describe=lambda c: self._link_facts(c.inputs["link_id"]),
             ),
         ]

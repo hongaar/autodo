@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
@@ -41,8 +42,170 @@ class AuditEvent:
     instance_id: str
     instance_name: str
     kind: str
-    summary: str
+    code: str
+    """What happened, e.g. ``todo.added``; the frontend writes the sentence (USR-009)."""
+    facts: dict[str, str]
+    """Who, what and which, as the sentence names them; never a secret."""
     subject: str | None
+
+
+Facts = Mapping[str, str | int | None]
+"""An audit entry's facts; ``None`` values are left out."""
+
+CHANGE_CODES = frozenset(
+    {
+        "action.again",
+        "action.applied",
+        "action.approved",
+        "action.approved_edited",
+        "action.proposed",
+        "action.rejected",
+        "action.undone",
+        "ai.added",
+        "ai.changed",
+        "ai.embedding",
+        "ai.price",
+        "ai.price_reset",
+        "ai.removed",
+        "area.created",
+        "area.default",
+        "area.modules",
+        "area.paper",
+        "area.removed",
+        "area.renamed",
+        "autonomy.area",
+        "autonomy.kind",
+        "autonomy.kind_follows",
+        "autonomy.lowered",
+        "autonomy.offer_accepted",
+        "autonomy.offer_declined",
+        "autonomy.raised",
+        "autonomy.stepped_down",
+        "autonomy.stepped_down_area",
+        "autonomy.trust",
+        "calendar.all_areas",
+        "calendar.areas",
+        "calendar.fetched",
+        "calendar.new_url",
+        "calendar.off",
+        "calendar.on",
+        "card.later",
+        "card.undone",
+        "charter.saved",
+        "cloud.backup_to",
+        "cloud.connected",
+        "cloud.disconnected",
+        "cloud.no_backup",
+        "cloud.papers_folder",
+        "cloud.skipped",
+        "computer.joined",
+        "computer.renamed",
+        "computer.restored",
+        "computer.set_up",
+        "document.fields",
+        "document.moved",
+        "fact.added",
+        "fact.added_about",
+        "fact.added_sensitive",
+        "fact.added_sensitive_area",
+        "fact.changed",
+        "fact.changed_sensitive",
+        "fact.deleted",
+        "fact.marked_sensitive",
+        "fact.pinned",
+        "fact.restored",
+        "fact.unmarked_sensitive",
+        "fact.unpinned",
+        "first_run.trust",
+        "folder.created",
+        "folder.moved",
+        "folder.removed",
+        "folder.renamed",
+        "fork.resolved",
+        "fx.currency",
+        "fx.off",
+        "fx.on",
+        "hostnames.cleared",
+        "hostnames.set",
+        "inbox.added",
+        "inbox.added_double",
+        "inbox.area",
+        "item.moved",
+        "lan.off",
+        "lan.on",
+        "language.set",
+        "lease.handed_over",
+        "lease.released",
+        "lease.requested",
+        "lease.taken_over",
+        "link.confirmed",
+        "link.rejected",
+        "login",
+        "login.passkey",
+        "logout",
+        "mail.backfill",
+        "mail.backfill_tidy",
+        "mail.category",
+        "mail.interval",
+        "mail.put_away",
+        "mail.taken_back",
+        "mailbox.added",
+        "mailbox.certificate",
+        "mailbox.changed",
+        "mailbox.removed",
+        "mailbox.tidy_off",
+        "mailbox.tidy_on",
+        "match.dismissed",
+        "paper_copy.disconnected",
+        "paper_copy.service",
+        "paper_copy.stopped_kept",
+        "paper_copy.stopped_removed",
+        "paper_copy.this_computer",
+        "passkey.added",
+        "passkey.removed",
+        "picture.removed",
+        "picture.set",
+        "proposal.accepted",
+        "question.answered",
+        "question.dismissed",
+        "question.reopened",
+        "recovery_key.replaced",
+        "release_check.channel",
+        "release_check.off",
+        "release_check.on",
+        "rule.added",
+        "rule.changed",
+        "rule.deleted",
+        "rule.pinned",
+        "rule.restored",
+        "rule.unpinned",
+        "set_aside.deleted",
+        "setting.changed",
+        "setting.set",
+        "statement.imported",
+        "todo.added",
+        "todo.changed",
+        "todo.dismissed",
+        "todo.done",
+        "todo.later",
+        "todo.later_undone",
+        "todo.next",
+        "todo.next_undone",
+        "todo.open",
+        "todo.steps",
+        "tuning.default",
+        "tuning.example_forgotten",
+        "tuning.set",
+        "user.added",
+        "user.password",
+        "user.recovered",
+        "user.removed",
+        "vat.entered",
+        "vat.period",
+    }
+)
+"""Every code an audit entry may have (USR-009); both languages of the frontend hold its words
+(``change.<code>`` in the office texts), and a test keeps it that way."""
 
 
 class NewerDatabase(Exception):
@@ -74,7 +237,12 @@ class Session(JobSession, Protocol):
 
     # audit log (USR-007)
     def add_event(
-        self, by: Attribution, kind: str, summary: str, subject: str | None = None
+        self,
+        by: Attribution,
+        kind: str,
+        code: str,
+        facts: Facts | None = None,
+        subject: str | None = None,
     ) -> None: ...
     def list_events(self, offset: int, limit: int, kind: str | None = None) -> list[AuditEvent]: ...
     def count_events(self) -> int: ...

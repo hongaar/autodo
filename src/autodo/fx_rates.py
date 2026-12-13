@@ -57,10 +57,7 @@ class FxRateService:
         actor = f"user:{by}"
         with self._session() as session:
             session.set_setting(ENABLED, "on" if on else "off", self.instance.attribution(actor))
-        state = "on" if on else "off"
-        self.instance.record(
-            actor, "connection", f"{by} switched the exchange rates connection {state}"
-        )
+        self.instance.record(actor, "connection", "fx.on" if on else "fx.off")
 
     def reporting_currency(self) -> str:
         with self._session() as session:
@@ -81,7 +78,7 @@ class FxRateService:
         actor = f"user:{by}"
         with self._session() as session:
             session.set_setting(REPORTING, code, self.instance.attribution(actor))
-        self.instance.record(actor, "setting", f"{by} set the reporting currency to {code}")
+        self.instance.record(actor, "setting", "fx.currency", {"currency": code})
         return code
 
     # ── fetching (FX-003, FX-004) ───────────────────────────────────────────

@@ -4,6 +4,7 @@ synthetic world. Needs the built frontend: `npm run build` in frontend/ (the gat
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import urlparse
@@ -207,7 +208,69 @@ def test_a_failed_job_in_dutch(dutch: World) -> None:
     expect(problem.get_by_role("heading")).to_have_text(
         "Ik kon je papieren niet naar je eigen map kopiëren."
     )
-    expect(problem).to_contain_text("Op Deze computer staat wat er misging")
-    expect(problem.get_by_role("link", name="Open Deze computer")).to_be_visible()
+    expect(problem).to_contain_text("Op Deze installatie staat wat er misging")
+    expect(problem.get_by_role("link", name="Open Deze installatie")).to_be_visible()
     expect(problem).not_to_contain_text("OperationalError")
     expect(problem).not_to_contain_text("paper-copy")
+
+
+@pytest.mark.spec("USR-009.b")
+def test_the_changes_in_dutch(dutch: World) -> None:
+    dutch.instance.todos.add("alex", dutch.area("Household"), "Pay the rent")
+    page = open_nl(dutch, "/office/installation")
+    page.get_by_role("button", name="Laat de wijzigingen zien").click()
+    expect(page.get_by_text("Kaart “Pay the rent” toegevoegd door alex")).to_be_visible()
+    with dutch.instance.store.session() as session:
+        assert all(e.code for e in session.list_events(0, 100))
+    expect(page.get_by_text("added the card")).to_have_count(0)
+
+
+@pytest.mark.spec("BRF-018.a")
+def test_a_proposal_in_dutch(dutch: World) -> None:
+    done = dutch.instance.assistant.request(
+        "todo.create", dutch.area("Household"), {"title": "Pay the rent"}, "a letter", propose=True
+    )
+    page = open_nl(dutch)
+    expect(page.locator("[data-card]").first).to_be_visible()
+    more = page.get_by_role("button", name=re.compile(r"^en nog \d+$"))
+    if more.count():
+        more.click()
+    card = page.locator(f'[data-card="action:{done.action_id}"]')
+    expect(card.get_by_role("heading")).to_have_text("Een kaart maken voor “Pay the rent”?")
+
+
+@pytest.mark.spec("LNG-002.e")
+def test_what_autodo_reports_about_itself_in_dutch(dutch: World) -> None:
+    from autodo.adapters.web.api.office import health_answer
+    from autodo.core import health as health_rules
+    from autodo.core.health import HealthReport
+
+    now = dutch.now()
+    report = HealthReport(
+        (health_rules.cloud_storage(False, {}, now), health_rules.mail([], now)), now
+    )
+    answer = health_answer(report).model_dump_json()
+    with dutch.instance.store.session() as session:
+        one, other = session.subjects()[:2]
+        session.set_possible_duplicate(one.item_id, other.item_id)
+
+    page = open_nl(dutch)
+    page.context.route(
+        "**/api/office/installation/health",
+        lambda route: route.fulfill(content_type="application/json", body=answer),
+    )
+    page.goto(f"{dutch.url}/card/subject:{one.item_id}")
+    question = page.get_by_role("heading", name=f"Zijn “{one.name}” en “{other.name}” hetzelfde?")
+    expect(question).to_be_visible()
+
+    page.goto(f"{dutch.url}/office/installation")
+    cloud = page.locator("[data-row=health-cloud-storage]")
+    expect(cloud).to_contain_text("Er is geen cloudopslag verbonden")
+    expect(cloud).to_contain_text("Verbind cloudopslag bij Verbindingen.")
+    expect(page.locator("[data-row=health-mail]")).to_contain_text("0 mailboxen zijn bijgewerkt.")
+    expect(page.locator("main")).not_to_contain_text("cloud storage")
+
+    page.goto(f"{dutch.url}/papers")
+    page.locator("[data-paper]").filter(has_text="Invoice 2026-031").first.click()
+    expect(page.locator("[data-read=type]")).to_contain_text("Factuur")
+    expect(page.locator("[data-read=type]")).not_to_contain_text("invoice")

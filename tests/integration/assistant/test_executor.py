@@ -23,7 +23,7 @@ from autodo.ports.scopes import Outcome
 from autodo.scopes import ActionRefused
 from tests.fixtures.assistant import action, item, level, scope, setting, svc, tag
 from tests.fixtures.llm import Rig
-from tests.fixtures.scopes import assigned, events
+from tests.fixtures.scopes import assigned, events, line
 from tests.fixtures.synthetic.assistant import REMOVED, runs, tag_of
 
 
@@ -111,9 +111,9 @@ def test_an_areas_own_level_and_clearing_it(rig: Rig) -> None:
     assert row(garden.id) == ("act_with_undo", "default")
     level(rig, household.id, "example.tag", "")
     assert row(household.id) == ("act_with_undo", "default")
-    said = [e.summary for e in events(rig)]
-    assert "alex set example.tag in Household from the default to suggest" in said
-    assert "alex set example.tag in Household from suggest to the default" in said
+    said = [line(e) for e in events(rig)]
+    assert "autonomy.area area=Household level=suggest old_level=default tool=example_tag" in said
+    assert "autonomy.area area=Household level=default old_level=suggest tool=example_tag" in said
 
 
 @pytest.mark.spec("AUT-013.b")
@@ -264,8 +264,8 @@ def test_three_undos_lower_the_level(rig: Rig) -> None:
     assert (row.level, row.origin) == (Level.ACT_WITH_UNDO, "set here")
     latest = next(e for e in events(rig) if e.kind == "autonomy")
     assert latest.actor == ASSISTANT
-    assert latest.summary == (
-        "the assistant lowered example.tag in Household from act to act_with_undo after 3 undos"
+    assert line(latest) == (
+        "autonomy.lowered area=Household level=act_with_undo old_level=act tool=example_tag undos=3"
     )
 
 

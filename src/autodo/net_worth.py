@@ -190,7 +190,7 @@ class NetWorthService:
             effect=Effect.INTERNAL,
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._unadd,
-            describe=lambda call: f"Add the holding {call.inputs.get('name', '')}",
+            describe=lambda call: {"name": str(call.inputs.get("name", ""))},
         )
 
     def _record_tool(self) -> Tool:
@@ -218,7 +218,7 @@ class NetWorthService:
             effect=Effect.INTERNAL,
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._unrecord,
-            describe=lambda call: f"Record a value on {call.inputs.get('on', '')}",
+            describe=lambda call: {"date": str(call.inputs.get("on", ""))},
         )
 
     @staticmethod

@@ -302,7 +302,7 @@
     },
     "ARC-006.a": {
       "tests": {
-        "tests/integration/test_archive_folders.py::test_users_manage_folders": "6e3882600931d023"
+        "tests/integration/test_archive_folders.py::test_users_manage_folders": "48ed5384e05f18d5"
       },
       "text": "5f4376adb50bcee3"
     },
@@ -464,20 +464,20 @@
     },
     "ARC-016.a": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_picking_a_place_asks_for_confirmation": "43ceecc901e32e72",
+        "tests/integration/test_paper_copy.py::test_picking_a_place_asks_for_confirmation": "b21d144a5180d63e",
         "tests/integration/web_api/test_office.py::test_where_papers_are_kept": "2993d7459c5ead5b"
       },
       "text": "5926c2cfdc57564a"
     },
     "ARC-016.b": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_turning_it_off_removes_what_autodo_wrote": "6f039c6da8cc2238"
+        "tests/integration/test_paper_copy.py::test_turning_it_off_removes_what_autodo_wrote": "f4e42ef0930b6e0c"
       },
       "text": "aea71c4d15a8575a"
     },
     "ARC-016.c": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_disconnecting_the_place": "df65c2e1763713af"
+        "tests/integration/test_paper_copy.py::test_disconnecting_the_place": "22aba8b21a4d673d"
       },
       "text": "09c279a1c7ebd07c"
     },
@@ -524,7 +524,7 @@
     "ARC-021.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "783eae1efd515793",
-        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "6ca3f58ea8578a5b"
+        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "f53c51350121a662"
       },
       "text": "0401ddc62c4c4394"
     },
@@ -618,7 +618,7 @@
     },
     "AUT-007.a": {
       "tests": {
-        "tests/integration/assistant/test_briefing.py::test_the_briefing_says_when_a_level_was_lowered": "6b6535cbb3fda287",
+        "tests/integration/assistant/test_briefing.py::test_the_briefing_says_when_a_level_was_lowered": "2f38a4f2a1549ece",
         "tests/integration/assistant/test_office_may_kinds.py::test_three_put_backs_lower_the_kind": "3fa685a759229777"
       },
       "text": "e1a566b3cfb90b62"
@@ -655,14 +655,14 @@
     },
     "AUT-009.a": {
       "tests": {
-        "tests/integration/assistant/test_office_may_kinds.py::test_the_setting": "a070347d33a512d5"
+        "tests/integration/assistant/test_office_may_kinds.py::test_the_setting": "50bd1aa44c39c4f5"
       },
       "text": "307eea87b8451ccb"
     },
     "AUT-009.b": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_trust_setting_is_the_same_in_settings": "6f75d98a32b4a55f",
-        "tests/integration/assistant/test_office_may_kinds.py::test_the_setting": "a070347d33a512d5"
+        "tests/e2e/whole/test_office.py::test_the_trust_setting_is_the_same_in_settings": "c20e8124483687ed",
+        "tests/integration/assistant/test_office_may_kinds.py::test_the_setting": "50bd1aa44c39c4f5"
       },
       "text": "eb10269c8968dbe7"
     },
@@ -698,7 +698,7 @@
     },
     "AUT-011.a": {
       "tests": {
-        "tests/integration/assistant/test_office_may_kinds.py::test_a_whole_place_at_once": "9cf3723372c0ba2b"
+        "tests/integration/assistant/test_office_may_kinds.py::test_a_whole_place_at_once": "24efeb330185ee0f"
       },
       "text": "8f1d8e8dd5681297"
     },
@@ -722,7 +722,7 @@
     },
     "AUT-013.a": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_an_areas_own_level_and_clearing_it": "518abe69283b66c9"
+        "tests/integration/assistant/test_executor.py::test_an_areas_own_level_and_clearing_it": "d65b46a54b7ba005"
       },
       "text": "b569732f700fd758"
     },
@@ -847,10 +847,10 @@
     },
     "BRF-010.b": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a thing to do opens, without a done button next to it": "fcec66a1598dc45a",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "4a0830a6a277270c"
+        "frontend/src/screens/today/today.test.tsx::a thing to do opens, with its done words second": "a930a34ed252b2d4",
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "47151903e752f9e5"
       },
-      "text": "b26d3e6d67f6ec44"
+      "text": "c9a4b759ebab82ff"
     },
     "BRF-010.c": {
       "tests": {
@@ -858,6 +858,12 @@
         "tests/e2e/whole/test_today.py::test_next_week_without_a_mouse": "40ac460ca1d4ff09"
       },
       "text": "d9b8938b58c776b8"
+    },
+    "BRF-010.d": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::a plain todo opens first, and is done from the card": "1353391adeb7fe4a"
+      },
+      "text": "67584a60c254159c"
     },
     "BRF-011.a": {
       "tests": {
@@ -877,34 +883,40 @@
     "BRF-011.c": {
       "tests": {
         "tests/e2e/whole/test_today.py::test_put_off_until_tomorrow": "2b4f66caf6484aea",
-        "tests/integration/test_today.py::test_put_off_until_tomorrow": "45ffabdea31fa99d"
+        "tests/integration/test_today.py::test_put_off_until_tomorrow": "e0adf186016c3bc9"
       },
       "text": "41c41b4db9bba9f5"
     },
     "BRF-011.d": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "42420330c546349e",
+        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "4a45cbf7e30048a7",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
       "text": "11f510b1b474d30f"
     },
     "BRF-012.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "0b4480d8c6cbb4d2",
+        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "3ae1c70ae9b25d81",
         "tests/e2e/whole/test_today.py::test_a_bill_card_opened_paid_and_undone": "1e1065ee08675d25",
         "tests/e2e/whole/test_today.py::test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar": "0d1315cb06eb82f9",
-        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "83dc75a70231deb2"
+        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "f87463cd6e0aa9ae"
       },
       "text": "327fa918a9b3d9ad"
     },
     "BRF-012.b": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a draft opens as a new message to its recipient": "a5cd251e406a9a73",
-        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "0b4480d8c6cbb4d2",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "4a0830a6a277270c",
-        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "83dc75a70231deb2"
+        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "3ae1c70ae9b25d81",
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "47151903e752f9e5",
+        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "f87463cd6e0aa9ae"
       },
       "text": "27b7fd5d9e752ab7"
+    },
+    "BRF-012.c": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::steps are written for a todo without them": "ac860db2418de25c"
+      },
+      "text": "6b696d18cc95312e"
     },
     "BRF-013.a": {
       "tests": {
@@ -957,7 +969,7 @@
     },
     "BRF-016.a": {
       "tests": {
-        "tests/e2e/whole/test_dutch.py::test_a_failed_job_in_dutch": "8b637a7ac3195c9d",
+        "tests/e2e/whole/test_dutch.py::test_a_failed_job_in_dutch": "7255a83e3919f2ba",
         "tests/unit/test_problem_words.py::test_every_job_and_check_has_its_own_words": "79a2d82179e06785"
       },
       "text": "21c0c3dae93edfaa"
@@ -968,9 +980,37 @@
       },
       "text": "d819308c61205ae2"
     },
+    "BRF-017.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::change how this works: never for this area, and back": "1dc5d5d67284c3fd",
+        "tests/integration/test_todo_how.py::test_never_for_this_area_and_back": "a72000b21989ef37"
+      },
+      "text": "0d65fb6f925a7b9a"
+    },
+    "BRF-017.b": {
+      "tests": {
+        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "5a600ebd3aede25a",
+        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "0cf4b25f857e6a4a"
+      },
+      "text": "65382e76dd4e3be0"
+    },
+    "BRF-017.c": {
+      "tests": {
+        "tests/integration/test_todo_how.py::test_the_users_own_how_to": "3ba2f405595060ec"
+      },
+      "text": "6df8dcb8fdd0d362"
+    },
+    "BRF-018.a": {
+      "tests": {
+        "tests/e2e/whole/test_dutch.py::test_a_proposal_in_dutch": "79c5e463f4221618",
+        "tests/integration/test_words.py::test_every_kind_of_action_has_a_proposal": "c30d9bcb6488c613",
+        "tests/integration/web_api/test_today_api.py::test_a_proposal_card_sends_a_code_and_facts": "fc5fa9ed4caf20db"
+      },
+      "text": "ee2a1f6f1a5bcbd7"
+    },
     "CAL-001.a": {
       "tests": {
-        "tests/integration/test_deadlines_calendar.py::test_turning_the_feed_on": "842817f512607f2c"
+        "tests/integration/test_deadlines_calendar.py::test_turning_the_feed_on": "4894e0b00facd7fc"
       },
       "text": "56990d91433ba50e"
     },
@@ -988,7 +1028,7 @@
     },
     "CAL-002.a": {
       "tests": {
-        "tests/integration/test_deadlines_calendar.py::test_fetched_without_a_login": "d02b61fa536038c8"
+        "tests/integration/test_deadlines_calendar.py::test_fetched_without_a_login": "857cb67b760f9b64"
       },
       "text": "ab9f0506c5945f63"
     },
@@ -1025,7 +1065,7 @@
     },
     "CFG-007.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "cb6f08513d7e159f",
+        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "cb9d5fab789f3e61",
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1"
       },
       "text": "a54f835f7a62aa7b"
@@ -1063,7 +1103,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "f2062f989af50a13",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "4444899e99745681",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1071,7 +1111,7 @@
     "CFG-009.c": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::changing the trust setting here stores it and the line follows": "26cedcd1ec2877f1",
-        "tests/e2e/whole/test_office.py::test_the_trust_setting_is_the_same_in_settings": "6f75d98a32b4a55f"
+        "tests/e2e/whole/test_office.py::test_the_trust_setting_is_the_same_in_settings": "c20e8124483687ed"
       },
       "text": "5daae173ad28e023"
     },
@@ -1086,7 +1126,7 @@
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::Forget this and Undo": "ac5a8786700af204",
         "tests/e2e/whole/test_office.py::test_telling_and_forgetting": "b4150d4713fd8d0e",
-        "tests/integration/web_api/test_office.py::test_forget_and_undo": "ec5fe53d4a3fd9a0"
+        "tests/integration/web_api/test_office.py::test_forget_and_undo": "abaffc05189cecba"
       },
       "text": "350a03c6ec52331b"
     },
@@ -1137,7 +1177,7 @@
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "ac8d788dc3a7db9c",
         "tests/e2e/whole/test_office.py::test_changing_a_mailbox": "354da2a6c604aff4",
-        "tests/integration/web_api/test_office.py::test_changing_a_mailbox": "7f2f09d8d71b5a5d"
+        "tests/integration/web_api/test_office.py::test_changing_a_mailbox": "b382cd97f9b5eebf"
       },
       "text": "fab817983455ba5f"
     },
@@ -1145,7 +1185,7 @@
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "ac8d788dc3a7db9c",
         "tests/integration/web_api/test_office.py::test_a_refused_key_keeps_the_old_one": "cd05c69a59eb1bd8",
-        "tests/integration/web_api/test_office.py::test_changing_an_ai_key": "d65853044e0a264d"
+        "tests/integration/web_api/test_office.py::test_changing_an_ai_key": "f55fd2157efab710"
       },
       "text": "fccf12f3cbd079a8"
     },
@@ -1193,7 +1233,7 @@
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::the chosen model, and that IDs stay hidden": "95e141734a479a1e",
         "tests/e2e/whole/test_office.py::test_privacy": "613b58152952dfca",
-        "tests/integration/web_api/test_office.py::test_the_masking_switch": "e8c0a7ea95de06a1"
+        "tests/integration/web_api/test_office.py::test_the_masking_switch": "85e0fdb3144eeeb7"
       },
       "text": "ac2d8743befbd3ed"
     },
@@ -1206,24 +1246,31 @@
     },
     "CFG-013.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Check now stamps the version up to date": "69b7c04ccdec5fe7",
-        "tests/integration/web_api/test_office.py::test_check_now": "d9d687def964962c"
+        "frontend/src/screens/office/Office.test.tsx::Check now stamps the version up to date": "26d6aa41d1583e40",
+        "tests/integration/web_api/test_office.py::test_check_now": "549d5be7eac67d47"
       },
       "text": "6fed6fb83e550bb7"
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "b22f27e7af22603a",
-        "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "fb52bc858234edfb",
-        "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "c7b6a06cac17c389"
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "81e980bd7d2cd780",
+        "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
+        "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
-      "text": "9dee7a331651964a"
+      "text": "5b71baa2fd3dd4fe"
     },
     "CFG-013.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_health_in_sentences": "a6947627bbdca3d8"
+        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "f58d8de65accbf47"
       },
-      "text": "bd7f62d3f53ce82a"
+      "text": "1fbce590b677841c"
+    },
+    "CFG-013.d": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::who can log in, with picture or initial and passkeys": "17110dc557c270d3",
+        "tests/integration/web_api/test_passkeys.py::test_without_a_picture": "d403638c01a470ea"
+      },
+      "text": "ffb394ce9f0d1fd9"
     },
     "CFG-015.a": {
       "tests": {
@@ -1308,7 +1355,7 @@
     },
     "CFG-020.c": {
       "tests": {
-        "tests/integration/web_api/test_firstrun.py::test_existing_data": "34b910ea38a7887e"
+        "tests/integration/web_api/test_firstrun.py::test_existing_data": "d389434b2e15608a"
       },
       "text": "004dfd1c09b9c8c7"
     },
@@ -1330,6 +1377,27 @@
         "tests/integration/web_api/test_firstrun.py::test_back_where_you_were": "d7ab80577bea4b72"
       },
       "text": "ca830b4c3f59f17a"
+    },
+    "CFG-021.b": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey first: no name, no password, and no offer after it": "12cc8b5531e832fd",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::name and password stay one link away, and a closed sheet says nothing": "44a5df40f0cc0a08",
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276"
+      },
+      "text": "cd7c6d402618dc88"
+    },
+    "CFG-021.c": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::opened by an IP address: name and password, and why": "1347a94ed0c74dde"
+      },
+      "text": "43fef0c9dc6ef9b4"
+    },
+    "CFG-021.d": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::opened at another address: the password, then the offer": "9842fd5cf4e18aa6",
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_for_an_address_no_longer_used": "95d183b41723ff67"
+      },
+      "text": "b5ffaebbbca28c27"
     },
     "CFG-022.a": {
       "tests": {
@@ -1401,14 +1469,14 @@
     "CFG-026.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the backup waits for the sign-in and shows the drive, or is skipped": "1163f6f1fe0c4105",
-        "tests/integration/web_api/test_firstrun.py::test_google_drive": "fa87dfb3a8dcdd4a"
+        "tests/integration/web_api/test_firstrun.py::test_google_drive": "f141d4ea8fb6b801"
       },
       "text": "3fafca740f8fd972"
     },
     "CFG-026.b": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the backup waits for the sign-in and shows the drive, or is skipped": "1163f6f1fe0c4105",
-        "tests/integration/web_api/test_firstrun.py::test_backup_not_now": "31f003f2d2ba5b00"
+        "tests/integration/web_api/test_firstrun.py::test_backup_not_now": "4446873ee1b4ca61"
       },
       "text": "c3807800c0af96a2"
     },
@@ -1416,14 +1484,14 @@
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::I act when I am sure is picked and marked as a good start": "2237417d5e0b9160",
         "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "46bf622ef6a8eb09",
-        "tests/integration/web_api/test_firstrun.py::test_the_trust_default": "3eae1195e89eb303"
+        "tests/integration/web_api/test_firstrun.py::test_the_trust_default": "17cd6ba201c7a235"
       },
       "text": "a71b11c21bf1f551"
     },
     "CFG-028.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the release check is explained with Keep on picked": "e6f6b48635185c02",
-        "tests/integration/web_api/test_firstrun.py::test_keep_on": "f630321bef05071f"
+        "tests/integration/web_api/test_firstrun.py::test_keep_on": "d91da28a542750c9"
       },
       "text": "a236e9f8fe616204"
     },
@@ -1431,7 +1499,7 @@
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the release check is explained with Keep on picked": "e6f6b48635185c02",
         "tests/e2e/whole/test_firstrun.py::test_first_run_from_hello_to_today": "46bf622ef6a8eb09",
-        "tests/integration/web_api/test_firstrun.py::test_turn_off": "0b2069ff48d6c64a"
+        "tests/integration/web_api/test_firstrun.py::test_turn_off": "6545994daa5b039a"
       },
       "text": "14b1736056124828"
     },
@@ -1454,7 +1522,7 @@
     "CFG-030.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the papers go to the drive after saying the copy is not locked": "bf62b6342c76a9e5",
-        "tests/integration/web_api/test_firstrun.py::test_papers_in_the_drive": "606a9214d5d2c4f3"
+        "tests/integration/web_api/test_firstrun.py::test_papers_in_the_drive": "f648558d85b022b6"
       },
       "text": "c5669e8784025f78"
     },
@@ -1471,6 +1539,41 @@
         "tests/integration/web_api/test_firstrun.py::test_papers_not_now": "f2f019155829e4e2"
       },
       "text": "186cc341b458674c"
+    },
+    "CFG-031.a": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::adding a passkey from the offer": "faaf4c16491d9c0b",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::the offer comes once per browser": "5302a7ab055ae2c7",
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276"
+      },
+      "text": "1bc6e39947ff70a1"
+    },
+    "CFG-031.b": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey first: no name, no password, and no offer after it": "12cc8b5531e832fd",
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276"
+      },
+      "text": "b59846f43295f37a"
+    },
+    "CFG-031.c": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::Not now at the end of setting up also lands on First run": "274195c01b14c700",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey at the end of setting up, then First run": "06993f00e8d1b1c9"
+      },
+      "text": "42299f7271fed7fe"
+    },
+    "CFG-032.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::your passkeys in Your profile": "db40bf50ee33ec2d"
+      },
+      "text": "e92fdc3331cd2b19"
+    },
+    "CFG-032.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::changing your name and password in Your profile": "4084ef09e4e872e7",
+        "tests/integration/web_api/test_passkeys.py::test_changing_name_and_password_in_my_profile": "75d752d853ce2771"
+      },
+      "text": "cfe491c1c974dc42"
     },
     "CHT-001.a": {
       "tests": {
@@ -1576,7 +1679,7 @@
     },
     "CON-001.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_adding_a_cloud_service": "22404a446f650cb5"
+        "tests/integration/web_api/test_connections.py::test_adding_a_cloud_service": "56f40f8ef1434752"
       },
       "text": "f2548d862e1d7272"
     },
@@ -1667,7 +1770,7 @@
     },
     "CON-008.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_adding_a_mail_connection": "38c0d522f599e613"
+        "tests/integration/web_api/test_connections.py::test_adding_a_mail_connection": "ce6ec8af50ba736c"
       },
       "text": "c5120b9ae2bdc8de"
     },
@@ -1766,7 +1869,7 @@
     },
     "CON-012.b": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_turning_tidying_on_checks_the_server": "563e419575e3bdbf"
+        "tests/integration/web_api/test_connections.py::test_turning_tidying_on_checks_the_server": "d12468040c16f313"
       },
       "text": "dd58440dd7c75371"
     },
@@ -1802,7 +1905,7 @@
     },
     "CON-015.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_adding_a_local_embedding_model": "481a874299b5bafb"
+        "tests/integration/web_api/test_connections.py::test_adding_a_local_embedding_model": "7b27b41931bea434"
       },
       "text": "087107fbfbf68689"
     },
@@ -1827,7 +1930,7 @@
     },
     "CON-016.b": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_changing_the_web_mail": "f041bdd271223fc0"
+        "tests/integration/web_api/test_connections.py::test_changing_the_web_mail": "7712c7a517ff692d"
       },
       "text": "9909930e7c524ac9"
     },
@@ -1887,7 +1990,7 @@
     },
     "CON-019.c": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_a_typed_price_wins": "951f493abf6405bf"
+        "tests/integration/web_api/test_connections.py::test_a_typed_price_wins": "17b652c1e119523b"
       },
       "text": "f38617fd49a35f00"
     },
@@ -1899,13 +2002,13 @@
     },
     "CON-020.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_changing_the_key": "a7e5d0979d963257"
+        "tests/integration/web_api/test_connections.py::test_changing_the_key": "9d2de23387b7b2f4"
       },
       "text": "652ec37a0705228b"
     },
     "CON-020.b": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_removing_keeps_the_history": "c006ee6b579e4cf2"
+        "tests/integration/web_api/test_connections.py::test_removing_keeps_the_history": "b81bfa159c4e64d1"
       },
       "text": "b7d4b13baf491afe"
     },
@@ -2041,7 +2144,7 @@
     },
     "CTR-006.f": {
       "tests": {
-        "tests/integration/test_mail_sweep.py::test_the_sweep_runs_every_interval": "8d5509b305f7bbda"
+        "tests/integration/test_mail_sweep.py::test_the_sweep_runs_every_interval": "909738be5cba7a6f"
       },
       "text": "a884c3554e0c4a1c"
     },
@@ -2218,7 +2321,7 @@
     },
     "FX-001.b": {
       "tests": {
-        "tests/integration/test_fx_rates.py::test_switching_it_on": "ee16082b191141fb"
+        "tests/integration/test_fx_rates.py::test_switching_it_on": "3e8c2981283c23b9"
       },
       "text": "d1371a111ecd6c43"
     },
@@ -2295,7 +2398,7 @@
     },
     "FX-008.a": {
       "tests": {
-        "tests/integration/test_fx_rates.py::test_setting_the_reporting_currency": "af4a08f25e5d631e"
+        "tests/integration/test_fx_rates.py::test_setting_the_reporting_currency": "7247ddc449a5e7d5"
       },
       "text": "f4a43895ae83c47a"
     },
@@ -2530,7 +2633,7 @@
     },
     "HLT-004.c": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "c36c227b979924e0"
+        "tests/unit/test_health_rules.py::test_failed_job_warns_naming_only_that_job": "43676f17ee5045e2"
       },
       "text": "286e4fcf278ed08a"
     },
@@ -2564,7 +2667,7 @@
       "tests": {
         "tests/integration/test_health_service.py::test_healthy_backend": "f5ab7a2a7501ab5c",
         "tests/integration/test_health_service.py::test_healthy_backend_with_cloud_storage": "c1c4e3c462591b57",
-        "tests/unit/test_health_rules.py::test_healthy_storage_names_driver_folder_and_lease": "0f2fee6871d23f2a"
+        "tests/unit/test_health_rules.py::test_healthy_storage_names_driver_folder_and_lease": "44ba1de20a7f9bd8"
       },
       "text": "ee60d17f51d4dece"
     },
@@ -2573,7 +2676,7 @@
         "tests/integration/test_health_service.py::test_expired_cloud_sign_in_fails_with_a_link": "fdaca1af5dc09417",
         "tests/integration/test_health_service.py::test_missing_or_foreign_header_fails": "88e1c39f5cb25ef0",
         "tests/integration/test_health_service.py::test_read_only_backend_fails": "7ba3134a01f43faf",
-        "tests/unit/test_health_rules.py::test_broken_storage_fails_naming_the_cause": "91350669c9802da4"
+        "tests/unit/test_health_rules.py::test_broken_storage_fails_naming_the_cause": "11a3456045096515"
       },
       "text": "8d59bd81b47979e9"
     },
@@ -2591,45 +2694,45 @@
     },
     "HLT-012.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "8d9af684183b4916"
+        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "85839321ea5449de"
       },
-      "text": "44897e5b35ddb011"
+      "text": "58d6714759bf2aee"
     },
     "HLT-012.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_a_failing_check_on_today": "89e95abf4a29370b"
+        "tests/integration/web_api/test_office.py::test_a_failing_check_on_today": "fb7cec4d3e64f7e1"
       },
-      "text": "2cfc149e54d773c6"
+      "text": "7ff306c8d4a859f7"
     },
     "HLT-012.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_no_health_before_login": "fc139b56b7a196e6"
+        "tests/integration/web_api/test_office.py::test_no_health_before_login": "9fc173c56534b570"
       },
-      "text": "39382a3e3319ec33"
+      "text": "db19d64ae73aaab5"
     },
     "HLT-013.a": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_checks_point_to_the_failed_sync": "8de9e9ad19b2379c"
+        "tests/unit/test_health_rules.py::test_checks_point_to_the_failed_sync": "25ad377516f1f585"
       },
       "text": "b12fdbc5d5ed7d20"
     },
     "HLT-013.b": {
       "tests": {
         "tests/integration/web_api/test_office.py::test_no_second_card_for_a_failure_already_shown": "0624ebb75e320bfc",
-        "tests/unit/test_health_rules.py::test_failing_checks_that_a_warning_already_shows": "16aafb55eb3139c7"
+        "tests/unit/test_health_rules.py::test_failing_checks_that_a_warning_already_shows": "07224e003357ab07"
       },
       "text": "3d981dc2fd622222"
     },
     "HLT-014.a": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_this_computer_shows_before_its_checks": "358ceabc279d0d62",
-        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "684ba6087356702e"
+        "tests/e2e/whole/test_office.py::test_this_installation_shows_before_its_checks": "3ddac6a107c5a904",
+        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "21d0593bed8f210b"
       },
-      "text": "ebf0d65cf4a891bb"
+      "text": "0ae7635e05729721"
     },
     "HLT-014.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "a9ec77986a9da921"
+        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "51dd204be26612e4"
       },
       "text": "30b31e2d4dfe0de8"
     },
@@ -3663,6 +3766,15 @@
       },
       "text": "1e5364ee663bb6d5"
     },
+    "LNG-002.e": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::the outlook names a VAT period and a known deadline in the page's words": "477340aa51993044",
+        "tests/e2e/whole/test_dutch.py::test_what_autodo_reports_about_itself_in_dutch": "f2b13f8f4331b049",
+        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "f58d8de65accbf47",
+        "tests/unit/test_health_words.py::test_every_finding_and_fix_has_words": "4fc5f1c7361d5c08"
+      },
+      "text": "fddb29a173f79182"
+    },
     "LNG-003.a": {
       "tests": {
         "tests/integration/llm/test_language.py::test_the_language_sentence_goes_through_the_egress_log": "99d8c94dc57255f4",
@@ -3672,7 +3784,7 @@
     },
     "LNG-003.b": {
       "tests": {
-        "tests/integration/llm/test_language.py::test_a_language_change_keeps_stored_texts": "7dd41ca5104315ab"
+        "tests/integration/llm/test_language.py::test_a_language_change_keeps_stored_texts": "bc1e1ef52622506c"
       },
       "text": "569b2f663703bdfb"
     },
@@ -3787,7 +3899,7 @@
     },
     "LNK-003.a": {
       "tests": {
-        "tests/integration/assistant/test_subjects.py::test_a_user_confirms_a_proposed_link": "1f4f2d004ce52ba0"
+        "tests/integration/assistant/test_subjects.py::test_a_user_confirms_a_proposed_link": "b5508a34afc54774"
       },
       "text": "54af231488f15959"
     },
@@ -3926,7 +4038,7 @@
     },
     "MEM-004.b": {
       "tests": {
-        "tests/integration/scopes/test_memory.py::test_identifiers_make_a_fact_sensitive": "de1af308a9b99a0c"
+        "tests/integration/scopes/test_memory.py::test_identifiers_make_a_fact_sensitive": "c1b9718ac06af19f"
       },
       "text": "25396cca37364c69"
     },
@@ -3945,7 +4057,7 @@
     },
     "MEM-007.a": {
       "tests": {
-        "tests/integration/scopes/test_memory.py::test_accepting_applies_the_proposal": "b0d54d0de3dab2d5"
+        "tests/integration/scopes/test_memory.py::test_accepting_applies_the_proposal": "d5684bb1d6219e43"
       },
       "text": "ddcddff5b4c4b19f"
     },
@@ -3969,7 +4081,7 @@
     },
     "MEM-008.a": {
       "tests": {
-        "tests/integration/scopes/test_memory.py::test_a_user_adds_a_fact": "b5fb7bec5acd9031"
+        "tests/integration/scopes/test_memory.py::test_a_user_adds_a_fact": "14728674d19097d1"
       },
       "text": "ef36a94cf8cac93e"
     },
@@ -4035,7 +4147,7 @@
     },
     "MEM-013.b": {
       "tests": {
-        "tests/integration/scopes/test_memory.py::test_correcting_the_assistants_memory": "a12883d803d92e60"
+        "tests/integration/scopes/test_memory.py::test_correcting_the_assistants_memory": "1df8197c799361fb"
       },
       "text": "f67b563a1e14af82"
     },
@@ -4084,7 +4196,7 @@
     },
     "MIN-002.b": {
       "tests": {
-        "tests/integration/test_mail_sweep.py::test_the_sweep_runs_every_interval": "8d5509b305f7bbda"
+        "tests/integration/test_mail_sweep.py::test_the_sweep_runs_every_interval": "909738be5cba7a6f"
       },
       "text": "1d08308220976c21"
     },
@@ -4145,25 +4257,25 @@
     "MIN-006.a": {
       "tests": {
         "tests/integration/test_mail_sweep.py::test_backfill_days_are_checked": "348b4f60a100df45",
-        "tests/integration/test_mail_sweep.py::test_the_estimate_imports_nothing": "738e4abe50ca1e72"
+        "tests/integration/test_mail_sweep.py::test_the_estimate_imports_nothing": "ecef10b12b6d67b6"
       },
       "text": "d5a619118598e925"
     },
     "MIN-006.b": {
       "tests": {
-        "tests/integration/test_mail_sweep.py::test_confirming_the_backfill_imports_them": "5fba9a501a92ab05"
+        "tests/integration/test_mail_sweep.py::test_confirming_the_backfill_imports_them": "6229944437f3a76c"
       },
       "text": "77c11f7b8d724cbf"
     },
     "MIN-006.c": {
       "tests": {
-        "tests/integration/test_mail_sweep.py::test_the_estimate_imports_nothing": "738e4abe50ca1e72"
+        "tests/integration/test_mail_sweep.py::test_the_estimate_imports_nothing": "ecef10b12b6d67b6"
       },
       "text": "dc66fd7dbf3fb451"
     },
     "MIN-008.a": {
       "tests": {
-        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "bac25faec9d4ba0e"
+        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "f3749458e2c241bb"
       },
       "text": "31cba212140723f3"
     },
@@ -4511,6 +4623,12 @@
       },
       "text": "d598fb0a67345cb8"
     },
+    "MTR-019.c": {
+      "tests": {
+        "tests/unit/test_todo_steps_schema.py::test_steps_are_asked_for_every_todo": "b02abf4cc10a16c3"
+      },
+      "text": "fb7310f1093442fe"
+    },
     "MTR-020.a": {
       "tests": {
         "tests/integration/web_api/test_mail_api.py::test_the_gist_is_kept": "eb2b8434aec8d025"
@@ -4540,8 +4658,8 @@
     },
     "MTR-022.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "c0bde7e3a980268b",
-        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "bac25faec9d4ba0e"
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "5b1c1c794aec3083",
+        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "f3749458e2c241bb"
       },
       "text": "52d2892571e8ea38"
     },
@@ -4560,7 +4678,7 @@
     },
     "MTR-023.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "c0bde7e3a980268b",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "5b1c1c794aec3083",
         "tests/integration/web_api/test_mail_api.py::test_a_mail_with_a_card_stays": "abc57044f35761db"
       },
       "text": "ef8f66877b365b34"
@@ -4571,6 +4689,12 @@
         "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "9fca0c4b82719634"
       },
       "text": "fced201ed831a3bc"
+    },
+    "MTR-024.b": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "11ab5ff5a5f88fee"
+      },
+      "text": "99eab9a20a295e44"
     },
     "MTR-025.a": {
       "tests": {
@@ -4940,9 +5064,9 @@
     },
     "REL-001.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_this_computer_shows_the_version": "cc401c50f2577637"
+        "tests/integration/web_api/test_office.py::test_this_computer_shows_the_version": "83974492901aeb49"
       },
-      "text": "5799eabd834679d5"
+      "text": "e968ec9fdd492db4"
     },
     "REL-001.b": {
       "tests": {
@@ -5239,19 +5363,19 @@
     },
     "REL-017.a": {
       "tests": {
-        "tests/integration/web_api/test_firstrun.py::test_keep_on": "f630321bef05071f"
+        "tests/integration/web_api/test_firstrun.py::test_keep_on": "d91da28a542750c9"
       },
       "text": "47e553833fd203c4"
     },
     "REL-017.b": {
       "tests": {
-        "tests/integration/web_api/test_firstrun.py::test_keep_on": "f630321bef05071f"
+        "tests/integration/web_api/test_firstrun.py::test_keep_on": "d91da28a542750c9"
       },
       "text": "6963c2b87605fc35"
     },
     "REL-017.c": {
       "tests": {
-        "tests/integration/web_api/test_firstrun.py::test_turn_off": "0b2069ff48d6c64a"
+        "tests/integration/web_api/test_firstrun.py::test_turn_off": "6545994daa5b039a"
       },
       "text": "41ed1d24be84b9bd"
     },
@@ -5289,17 +5413,17 @@
     },
     "REL-019.a": {
       "tests": {
-        "tests/integration/test_release_check.py::test_a_newer_release_is_kept": "90d3c6b1b0523a75",
+        "tests/integration/test_release_check.py::test_a_newer_release_is_kept": "6734a3396c5d9b8a",
         "tests/unit/test_release_check_core.py::test_a_newer_stable_release_is_found": "04423aaac05f302e"
       },
-      "text": "21538770f60719f9"
+      "text": "5c8b18d2f729ee7a"
     },
     "REL-019.b": {
       "tests": {
         "tests/integration/test_release_check.py::test_up_to_date": "cfd81358817233cf",
         "tests/unit/test_release_check_core.py::test_up_to_date": "50da2e832b6851e1"
       },
-      "text": "b72a5c407ab0dcdd"
+      "text": "87193a4cf701aace"
     },
     "REL-019.c": {
       "tests": {
@@ -5308,13 +5432,13 @@
         "tests/integration/test_release_check.py::test_a_failed_check_keeps_the_earlier_result": "fde9bd0a2005d632",
         "tests/unit/test_release_check_core.py::test_a_listed_version_that_does_not_fit_is_refused": "3a924337bbd0d55f"
       },
-      "text": "fe9ac9ea6d7dc56d"
+      "text": "41067cdc2c73f434"
     },
     "REL-019.d": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_check_now": "d9d687def964962c"
+        "tests/integration/web_api/test_office.py::test_check_now": "549d5be7eac67d47"
       },
-      "text": "07d9693b0cb27cd5"
+      "text": "2c343c3f540523fc"
     },
     "REL-021.a": {
       "tests": {
@@ -5325,21 +5449,21 @@
     },
     "REL-021.b": {
       "tests": {
-        "tests/integration/test_release_check.py::test_picking_a_channel": "32df245032e93e17"
+        "tests/integration/test_release_check.py::test_picking_a_channel": "5589aa3dbf498f67"
       },
       "text": "d0b6fd39463f3f03"
     },
     "REL-022.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "e37861b399921fe8"
+        "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "872d99fa7c852a1b"
       },
-      "text": "214e88d91c7230fb"
+      "text": "1a84ac4fa0e87254"
     },
     "REL-022.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "e37861b399921fe8"
+        "tests/integration/web_api/test_office.py::test_the_newer_version_is_named": "872d99fa7c852a1b"
       },
-      "text": "aa27917dc502710d"
+      "text": "303566a5cc6ac8b6"
     },
     "SBJ-001.a": {
       "tests": {
@@ -5499,7 +5623,7 @@
     },
     "SCP-002.b": {
       "tests": {
-        "tests/integration/scopes/test_areas.py::test_an_empty_scope_is_removed": "22f9372740e491ac"
+        "tests/integration/scopes/test_areas.py::test_an_empty_scope_is_removed": "dee5c524b8552145"
       },
       "text": "bdaf8b45cd6d15e7"
     },
@@ -5511,7 +5635,7 @@
     },
     "SCP-003.a": {
       "tests": {
-        "tests/integration/scopes/test_areas.py::test_editing_the_charter": "9a8c8540ffa9c3aa"
+        "tests/integration/scopes/test_areas.py::test_editing_the_charter": "6f2def68e29bd7c7"
       },
       "text": "f44f7fbb4f2d2bc1"
     },
@@ -5529,7 +5653,7 @@
     },
     "SCP-006.b": {
       "tests": {
-        "tests/integration/scopes/test_scope_assign.py::test_correcting_an_assistants_placement": "2c4059d65bc11e12"
+        "tests/integration/scopes/test_scope_assign.py::test_correcting_an_assistants_placement": "fdf5f0175da57e20"
       },
       "text": "1883665f9f061b55"
     },
@@ -5578,7 +5702,7 @@
     },
     "SCP-011.a": {
       "tests": {
-        "tests/integration/scopes/test_areas.py::test_a_fresh_instance_has_household": "138c80e9aa7621e8"
+        "tests/integration/scopes/test_areas.py::test_a_fresh_instance_has_household": "1b1a0308a02b0771"
       },
       "text": "a39feb2a347cf1ac"
     },
@@ -5596,13 +5720,13 @@
     },
     "SCP-011.d": {
       "tests": {
-        "tests/integration/scopes/test_areas.py::test_another_default": "9e21b617ee239551"
+        "tests/integration/scopes/test_areas.py::test_another_default": "cd53d84f061b1591"
       },
       "text": "1d98d5b72bbbbfd4"
     },
     "SCP-013.a": {
       "tests": {
-        "tests/integration/scopes/test_areas.py::test_creating_areas": "fbda06484cc1fb14"
+        "tests/integration/scopes/test_areas.py::test_creating_areas": "385f86b9b9c86c63"
       },
       "text": "ab371a0e081ba421"
     },
@@ -5620,7 +5744,7 @@
     },
     "SCP-014.a": {
       "tests": {
-        "tests/integration/scopes/test_areas.py::test_each_area_keeps_its_own_list": "55674a3f51561ce7"
+        "tests/integration/scopes/test_areas.py::test_each_area_keeps_its_own_list": "764ef70856431863"
       },
       "text": "d467c2fc19a5054f"
     },
@@ -5662,7 +5786,7 @@
     },
     "SET-002.a": {
       "tests": {
-        "tests/integration/web_api/test_settings.py::test_reset": "8ed1c16292f78064"
+        "tests/integration/web_api/test_settings.py::test_reset": "1e6aacfb55f79724"
       },
       "text": "f3af6169b903636c"
     },
@@ -5674,7 +5798,7 @@
     },
     "SET-004.a": {
       "tests": {
-        "tests/integration/web_api/test_settings.py::test_one_entry_per_setting": "5c0c19783dd044fe"
+        "tests/integration/web_api/test_settings.py::test_one_entry_per_setting": "ae0d7cea710050b2"
       },
       "text": "f61fbee1d0294fa8"
     },
@@ -5728,7 +5852,7 @@
     },
     "SET-009.b": {
       "tests": {
-        "tests/integration/web_api/test_settings.py::test_one_entry_per_setting": "5c0c19783dd044fe"
+        "tests/integration/web_api/test_settings.py::test_one_entry_per_setting": "ae0d7cea710050b2"
       },
       "text": "37b4ff6f65eb69cb"
     },
@@ -5746,9 +5870,9 @@
     },
     "SET-011.a": {
       "tests": {
-        "tests/integration/web_api/test_settings.py::test_a_setting_takes_effect_at_once": "6d59e34d95a142f2"
+        "tests/integration/web_api/test_settings.py::test_a_setting_takes_effect_at_once": "6106ebf318b64af2"
       },
-      "text": "7789ed28d6b4b45d"
+      "text": "0a0e441e3dcb4b35"
     },
     "SET-012.a": {
       "tests": {
@@ -5764,13 +5888,13 @@
     },
     "SHR-001.a": {
       "tests": {
-        "tests/integration/test_restore.py::test_restoring_a_lost_instance_with_the_recovery_key": "2a40d839558ca8b7"
+        "tests/integration/test_restore.py::test_restoring_a_lost_instance_with_the_recovery_key": "b202cb0074efa075"
       },
       "text": "5631f0872715b5f8"
     },
     "SHR-001.b": {
       "tests": {
-        "tests/integration/test_sharing.py::test_joining_with_your_own_login": "e20dd052871b1fb3"
+        "tests/integration/test_sharing.py::test_joining_with_your_own_login": "c6a141327ea59252"
       },
       "text": "903f2d2786f41126"
     },
@@ -5829,7 +5953,7 @@
     },
     "SHR-003.b": {
       "tests": {
-        "tests/integration/test_sharing.py::test_releasing_publishes_first": "e92c648a4aa42405"
+        "tests/integration/test_sharing.py::test_releasing_publishes_first": "462a8d8a853625fa"
       },
       "text": "25d2ced5fa0f653b"
     },
@@ -5847,7 +5971,7 @@
     },
     "SHR-005.a": {
       "tests": {
-        "tests/integration/test_sharing.py::test_handing_over": "7efca8ffd674358d"
+        "tests/integration/test_sharing.py::test_handing_over": "c7b21eefe686eec2"
       },
       "text": "2a48f1b208be05e3"
     },
@@ -5860,7 +5984,7 @@
     },
     "SHR-006.a": {
       "tests": {
-        "tests/integration/test_sharing.py::test_taking_over_after_the_holder_vanished": "50b2348e473bddf0",
+        "tests/integration/test_sharing.py::test_taking_over_after_the_holder_vanished": "55dcae8af046a400",
         "tests/unit/test_lease_core.py::test_a_live_holder_blocks_a_claim_and_a_stale_one_does_not": "c23339d80b5ec76b"
       },
       "text": "5253dacfe61041ab"
@@ -5892,13 +6016,13 @@
     },
     "SHR-008.b": {
       "tests": {
-        "tests/integration/test_sharing.py::test_picking_a_branch": "66fde0db240479d7"
+        "tests/integration/test_sharing.py::test_picking_a_branch": "989a56c1080cde2b"
       },
       "text": "80074961d79bdedf"
     },
     "SHR-008.c": {
       "tests": {
-        "tests/integration/test_sharing.py::test_a_set_aside_branch_is_deleted_only_on_request": "8fca1fc9739eee88"
+        "tests/integration/test_sharing.py::test_a_set_aside_branch_is_deleted_only_on_request": "05614dd144f6650f"
       },
       "text": "405751b0627205c4"
     },
@@ -5910,7 +6034,7 @@
     },
     "SHR-010.a": {
       "tests": {
-        "tests/integration/test_sharing.py::test_removing_another_computers_mailbox": "6eb5bd8efafe0192"
+        "tests/integration/test_sharing.py::test_removing_another_computers_mailbox": "78df8863cf2833b0"
       },
       "text": "d56b6e5a1a34ea76"
     },
@@ -5922,7 +6046,7 @@
     },
     "SHR-011.a": {
       "tests": {
-        "tests/integration/test_restore.py::test_switching_to_another_vault": "86d3c52765b7bb04"
+        "tests/integration/test_restore.py::test_switching_to_another_vault": "1c26f6071b89cc9d"
       },
       "text": "1aaef85ca56b6b04"
     },
@@ -6416,7 +6540,7 @@
     },
     "STO-004.a": {
       "tests": {
-        "tests/integration/test_cloud_sync.py::test_connecting_creates_the_folder_and_stores_settings": "d318a0427afe5679",
+        "tests/integration/test_cloud_sync.py::test_connecting_creates_the_folder_and_stores_settings": "b16874a6b1898935",
         "tests/integration/test_instance.py::test_locked_instance_finds_its_vault_in_the_volume": "5ff60af7453db072"
       },
       "text": "ee248d355653a160"
@@ -6431,7 +6555,7 @@
     "STO-006.a": {
       "tests": {
         "tests/contract/test_cloud_drivers.py::test_google_device_sign_in_asks_for_drive_file_only": "3b3bdfa67bf6bb0d",
-        "tests/integration/test_cloud_sync.py::test_connecting_creates_the_folder_and_stores_settings": "d318a0427afe5679"
+        "tests/integration/test_cloud_sync.py::test_connecting_creates_the_folder_and_stores_settings": "b16874a6b1898935"
       },
       "text": "0af1bcf4ea2624ee"
     },
@@ -6619,7 +6743,7 @@
     "STO-017.c": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::a cloud service's sheet names its papers folder": "364cf4f315794922",
-        "tests/integration/test_paper_copy.py::test_another_folder_name": "37e7d38936b1380e",
+        "tests/integration/test_paper_copy.py::test_another_folder_name": "11ea0e8aa05b60d4",
         "tests/integration/web_api/test_office.py::test_where_papers_are_kept": "2993d7459c5ead5b"
       },
       "text": "9857e8138a21b097"
@@ -6635,7 +6759,7 @@
     "STO-018.b": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_disconnecting_from_its_sheet": "79023957dc31835d",
-        "tests/integration/test_cloud_sync.py::test_disconnecting_keeps_the_cloud_copy": "8c60f87888ef51d9"
+        "tests/integration/test_cloud_sync.py::test_disconnecting_keeps_the_cloud_copy": "a6a506dbbc8ee6a7"
       },
       "text": "f204d894d92544a0"
     },
@@ -6648,7 +6772,7 @@
     },
     "STO-018.d": {
       "tests": {
-        "tests/integration/test_cloud_sync.py::test_choosing_where_the_backup_goes": "3b3ee4e906e43998"
+        "tests/integration/test_cloud_sync.py::test_choosing_where_the_backup_goes": "5aa8464fdabc6d11"
       },
       "text": "cc0a7bfbf1ab164a"
     },
@@ -6685,7 +6809,7 @@
     },
     "TDO-001.a": {
       "tests": {
-        "tests/integration/test_todos.py::test_a_user_adds_a_todo": "db34f3eac0cd8b1b"
+        "tests/integration/test_todos.py::test_a_user_adds_a_todo": "0749da789c800ef7"
       },
       "text": "d19d4614da6614ea"
     },
@@ -6703,7 +6827,7 @@
     },
     "TDO-002.b": {
       "tests": {
-        "tests/integration/test_todos.py::test_marking_done_and_reopening": "6a7effb30e46fd09"
+        "tests/integration/test_todos.py::test_marking_done_and_reopening": "9bd5d30afa980cfa"
       },
       "text": "4c4fefeadb221184"
     },
@@ -6757,7 +6881,7 @@
     },
     "TDO-007.a": {
       "tests": {
-        "tests/integration/test_todos.py::test_marking_done_creates_the_next_one": "c4c1ffb2e217d9b4"
+        "tests/integration/test_todos.py::test_marking_done_creates_the_next_one": "b9ae04f9ad126192"
       },
       "text": "a5468a214c07e43d"
     },
@@ -6788,7 +6912,7 @@
     "TDO-010.a": {
       "tests": {
         "tests/e2e/whole/test_today.py::test_put_off_until_tomorrow": "2b4f66caf6484aea",
-        "tests/integration/test_today.py::test_put_off_until_tomorrow": "45ffabdea31fa99d"
+        "tests/integration/test_today.py::test_put_off_until_tomorrow": "e0adf186016c3bc9"
       },
       "text": "2332c4ebd016d92e"
     },
@@ -6816,6 +6940,18 @@
         "tests/integration/test_today.py::test_a_link_that_is_not_a_web_address_is_refused": "5a72ddd2cf88304f"
       },
       "text": "415c48ef0bcd3633"
+    },
+    "TDO-012.a": {
+      "tests": {
+        "tests/integration/test_todo_how.py::test_steps_are_written_once": "0928e9dbac1b3381"
+      },
+      "text": "75f0d79426e4962f"
+    },
+    "TDO-012.b": {
+      "tests": {
+        "tests/integration/test_todo_how.py::test_no_model_no_steps": "c824ca7fcdc604ba"
+      },
+      "text": "f0508723ae98edda"
     },
     "TSK-001.a": {
       "tests": {
@@ -6903,7 +7039,7 @@
     },
     "TUN-006.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_forgetting_an_example": "dd8116e6e21dd1e6"
+        "tests/integration/test_tuning.py::test_forgetting_an_example": "9561ff25aa9f5f06"
       },
       "text": "dd886ec922e8d849"
     },
@@ -6921,7 +7057,7 @@
     },
     "TUN-009.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_saving_applies_to_new_items": "7a9ecfa7666d4e5b"
+        "tests/integration/test_tuning.py::test_saving_applies_to_new_items": "13196dedabc21c6b"
       },
       "text": "3b03f43e2e2e56d0"
     },
@@ -6951,13 +7087,13 @@
     },
     "TUN-017.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_an_area_sets_and_clears_its_own_tuning": "9e5807660947c5fe"
+        "tests/integration/test_tuning.py::test_an_area_sets_and_clears_its_own_tuning": "97a62f5ba218f231"
       },
       "text": "d0651eedc3a7560f"
     },
     "TUN-018.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_a_choice_reaches_its_workload": "68b5cdda2aa546c8"
+        "tests/integration/test_tuning.py::test_a_choice_reaches_its_workload": "05a4b00c6c027d8f"
       },
       "text": "7328b6a78b69980a"
     },
@@ -7128,7 +7264,7 @@
       "tests": {
         "tests/integration/web_api/test_access.py::test_adding_a_user": "fc0fa592b08f762e"
       },
-      "text": "c186c7f126e0a0df"
+      "text": "8bea79d9d3cbaf48"
     },
     "USR-001.b": {
       "tests": {
@@ -7138,7 +7274,7 @@
     },
     "USR-002.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_changing_a_password_ends_that_users_sessions": "cd3c8cc280e4b0ce"
+        "tests/integration/web_api/test_access.py::test_changing_a_password_ends_that_users_sessions": "eb71eeca007c9be2"
       },
       "text": "d4cc8aa853d9f164"
     },
@@ -7150,6 +7286,7 @@
     },
     "USR-003.a": {
       "tests": {
+        "frontend/src/screens/office/Office.test.tsx::removing someone else's login asks once more": "e6c9ca4d41047512",
         "tests/integration/web_api/test_access.py::test_removing_a_user": "ae9a00a8a260ffed"
       },
       "text": "b83139dc4f6eb5eb"
@@ -7174,13 +7311,27 @@
     },
     "USR-004.c": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_lockout_after_repeated_failures": "aaeaea4fcec72c7d"
+        "tests/integration/web_api/test_access.py::test_lockout_after_repeated_failures": "aaeaea4fcec72c7d",
+        "tests/integration/web_api/test_passkeys.py::test_failed_passkey_logins_count_for_the_lockout": "056e913520d3370a"
       },
       "text": "0cc2d9b4f52c515b"
     },
+    "USR-004.d": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d"
+      },
+      "text": "e808d34d5a73eef9"
+    },
+    "USR-004.e": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_challenge_counts_once": "6df13d673fa489fd",
+        "tests/integration/web_api/test_passkeys.py::test_a_failed_passkey_login": "90190465916482db"
+      },
+      "text": "0d7a1c54616abb14"
+    },
     "USR-005.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_screens_and_the_api_require_a_session": "ad86af5e869ea419"
+        "tests/integration/web_api/test_access.py::test_screens_and_the_api_require_a_session": "2bbd235847763a9f"
       },
       "text": "060c562c0c58c2e3"
     },
@@ -7211,19 +7362,91 @@
     },
     "USR-008.a": {
       "tests": {
-        "tests/integration/test_instance.py::test_instance_identity_is_kept": "5d42bbc29fefb083"
+        "tests/integration/test_instance.py::test_instance_identity_is_kept": "6d2d831cf597d8f4"
       },
       "text": "51e03d477bbdd963"
     },
     "USR-009.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_listing_events": "0ccf42acb2925243"
+        "tests/integration/web_api/test_access.py::test_listing_events": "c17cf97c95503d7a"
       },
-      "text": "979dd81cf0898c9f"
+      "text": "4e77a0b0d8e38f18"
+    },
+    "USR-009.b": {
+      "tests": {
+        "tests/e2e/whole/test_dutch.py::test_the_changes_in_dutch": "bb9d1661d7294be3",
+        "tests/integration/test_words.py::test_every_change_has_words": "9250df0deee7e4f4"
+      },
+      "text": "8b94a4e9484934c3"
+    },
+    "USR-010.a": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_adding_a_passkey": "b2330e14fe5e4350"
+      },
+      "text": "ee5c27f097559bed"
+    },
+    "USR-010.b": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_without_prf_is_refused": "6cca247e53c6af64"
+      },
+      "text": "9fa5eeb28392037b"
+    },
+    "USR-010.c": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_no_passkey_on_an_ip_address": "04f370f7b7680564",
+        "tests/unit/test_vault_passkeys.py::test_only_a_host_name_on_the_certificate": "3d8946ca9267116f"
+      },
+      "text": "a755bd51b5e31fda"
+    },
+    "USR-010.d": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_removing_a_passkey": "45de145393948dd4"
+      },
+      "text": "30b8ecf6562bc755"
+    },
+    "USR-010.e": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_removing_a_user_removes_their_passkeys": "62b7cb62902583fd",
+        "tests/unit/test_vault_passkeys.py::test_removing_a_user_drops_their_slots": "61c7d0323196773e"
+      },
+      "text": "36c9a4fd885f389c"
+    },
+    "USR-010.f": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_new_password_keeps_the_passkeys": "f05e2ae50964bd95"
+      },
+      "text": "f353cb910490e555"
+    },
+    "USR-010.g": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::your passkeys in Your profile": "db40bf50ee33ec2d",
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_for_an_address_no_longer_used": "95d183b41723ff67"
+      },
+      "text": "b470f536d659bb23"
+    },
+    "USR-011.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a picture in Your profile": "f815af453b5c7c89",
+        "tests/integration/web_api/test_passkeys.py::test_adding_a_picture": "2bdb36d0a51c27fb"
+      },
+      "text": "2503069f1f682768"
+    },
+    "USR-011.b": {
+      "tests": {
+        "tests/integration/web_api/test_passkeys.py::test_a_picture_that_is_refused": "0c0b82c0ce9472c7"
+      },
+      "text": "0cafdccc39125234"
+    },
+    "USR-011.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::who can log in, with picture or initial and passkeys": "17110dc557c270d3",
+        "tests/integration/web_api/test_passkeys.py::test_without_a_picture": "d403638c01a470ea"
+      },
+      "text": "bdb2713e33dda356"
     },
     "VAT-002.a": {
       "tests": {
-        "tests/integration/test_vat.py::test_changing_the_period": "a6c58a897e2f5ae8"
+        "tests/integration/test_vat.py::test_changing_the_period": "5fad9d2636e1002e"
       },
       "text": "2e3a6aad9571cc3f"
     },
@@ -7366,13 +7589,13 @@
     },
     "VAT-017.a": {
       "tests": {
-        "tests/integration/test_vat.py::test_entering_private_use": "d1d536548a57afaa"
+        "tests/integration/test_vat.py::test_entering_private_use": "b7ebef1090d7694a"
       },
       "text": "e48c81844b43fcb4"
     },
     "VAT-018.a": {
       "tests": {
-        "tests/integration/test_vat.py::test_a_reduction_is_capped_at_5c": "6b4cc2a8306c0089",
+        "tests/integration/test_vat.py::test_a_reduction_is_capped_at_5c": "86e8375976efaff7",
         "tests/unit/test_vat_rules.py::test_a_reduction_is_capped_at_5c": "1a9afdca7e6d28cf"
       },
       "text": "5017f91a066f4a2d"
@@ -7401,6 +7624,12 @@
       },
       "text": "98338bed7b1674ed"
     },
+    "VLT-001.d": {
+      "tests": {
+        "tests/unit/test_vault_passkeys.py::test_a_passkey_slot_holds_no_secret": "681856cbd093577f"
+      },
+      "text": "067c601c0dfc6b98"
+    },
     "VLT-002.a": {
       "tests": {
         "tests/integration/test_instance.py::test_correct_password_unlocks": "45479ce70f415863"
@@ -7419,9 +7648,17 @@
       },
       "text": "859e6cb8a09b7e94"
     },
+    "VLT-002.d": {
+      "tests": {
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276",
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d",
+        "tests/unit/test_vault_passkeys.py::test_a_passkey_unlocks": "1f79deee2fd6d70d"
+      },
+      "text": "17d25460caa396dd"
+    },
     "VLT-003.a": {
       "tests": {
-        "tests/integration/test_instance.py::test_database_file_is_encrypted": "861b7770f7688526"
+        "tests/integration/test_instance.py::test_database_file_is_encrypted": "91ee86667ac5bad9"
       },
       "text": "4773fbfcfb4abb0b"
     },
@@ -7531,7 +7768,7 @@
     },
     "WEB-003.b": {
       "tests": {
-        "tests/e2e/whole/test_firstrun.py::test_nothing_is_loaded_from_elsewhere": "62daf738dd34c144"
+        "tests/e2e/whole/test_firstrun.py::test_nothing_is_loaded_from_elsewhere": "2242e66ccc2d8315"
       },
       "text": "19973e7cf52eb75c"
     },
@@ -7544,7 +7781,7 @@
     },
     "WEB-004.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_cross_site_requests_are_refused": "fbcf47df1c6b10ca"
+        "tests/integration/web_api/test_access.py::test_cross_site_requests_are_refused": "3c7698789a4ed5f6"
       },
       "text": "4b502528abcdc4b7"
     },
