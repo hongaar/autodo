@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import re
 import secrets
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -844,7 +845,7 @@ def test_presets_fill_in_the_tidy_settings(
     assert not c.tidy
 
 
-@pytest.mark.spec("CON-016.a")
+@pytest.mark.spec("CON-022.a")
 @pytest.mark.parametrize(
     ("preset", "webmail"), [("proton-bridge", "proton"), ("gmail", "gmail"), ("other", "")]
 )
@@ -854,18 +855,22 @@ def test_presets_fill_in_the_web_mail(mail_site: MailSite, preset: str, webmail:
     assert c.webmail == webmail
 
 
-@pytest.mark.spec("CON-016.b")
-def test_changing_the_web_mail(mail_site: MailSite) -> None:
-    assert mail_site.add("other-mail", preset="other").status_code == 200
-    instance = mail_site.site.instance
-    (c,) = instance.mail.connections()
-    instance.mail.update_connection(
-        "alex", c.id, c.name, c.host, str(c.port), c.security.value, c.user, "",
-        str(c.scope_id), c.sweep_sent, "proton",
+@pytest.mark.spec("CON-022.b")
+def test_changing_a_mailbox_keeps_its_web_mail(mail_site: MailSite) -> None:
+    assert mail_site.add("bridge-mail", preset="proton-bridge", webmail="gmail").status_code == 422
+    assert mail_site.add("bridge-mail", preset="proton-bridge").status_code == 200
+    cid = mail_site.connection_id("bridge-mail")
+    changed = mail_site.app.put(
+        f"/api/office/connections/mail:{cid}",
+        json={"name": "bridge-mail", "host": "127.0.0.1", "port": mail_site.server.port,
+              "username": "home@example.com", "password": ""},
+        headers={"Origin": ORIGIN},
     )  # fmt: skip
-    assert instance.mail.connection(c.id).webmail == "proton"
-    (event,) = [e for e in events(mail_site.site) if e.startswith("mailbox.changed")]
-    assert "webmail=- → proton" in event
+    assert changed.status_code == 200, changed.text
+    record_ = mail_site.site.instance.mail.connection(cid)
+    assert (record_.user, record_.webmail) == ("home@example.com", "proton")
+    details = mail_site.app.get(f"/api/office/connections/mail:{cid}").json()
+    assert "webmail" not in details
 
 
 @pytest.mark.spec("CON-013.a")
@@ -923,3 +928,109 @@ def test_the_check_reports_what_the_server_can_do(bare: Triaged) -> None:
     result = bare.instance.mail.test_connection("alex", added.id)
     assert "moves supported" in result.message and "completed folder: Archive" in result.message
     assert "this server can't keep labels as keywords" in result.message
+
+
+# ── a mailbox's details sheet (CFG-033) ──────────────────────────────────────────
+@pytest.fixture
+def self_signed(tmp_path: Path) -> Iterator[MailSite]:
+    """A server whose certificate no CA the instance trusts has signed, like Proton Bridge."""
+    cert = tls()
+    site = _site(tmp_path, FakeFactory())
+    _use(site, ImapSource())
+    try:
+        with running(ImapTestServer(context=cert.context)) as server:
+            yield MailSite(site, site.logged_in(), server, cert)
+    finally:
+        site.instance.close()
+
+
+def details(m: MailSite, cid: int) -> dict[str, Any]:
+    found = m.app.get(f"/api/office/connections/mail:{cid}")
+    assert found.status_code == 200, found.text
+    return found.json()
+
+
+@pytest.mark.spec("CFG-033.a")
+def test_a_certificate_to_trust(self_signed: MailSite) -> None:
+    m = self_signed
+    assert m.add("home@example.com", preset="proton-bridge").json()["state"] == "needs_you"
+    box = shown_mailbox(m.app, "home@example.com")
+    assert (box["state"], box["action"]) == ("needs_you", "check_certificate")
+    cid = m.connection_id("home@example.com")
+    shown = details(m, cid)["certificate"]
+    assert shown["state"] == "not_trusted"
+    assert re.fullmatch(r"[0-9a-f]{64}", shown["fingerprint"])
+    wrong = m.app.post(
+        f"/api/office/connections/mail:{cid}/certificate",
+        json={"fingerprint": "0" * 64},
+        headers={"Origin": ORIGIN},
+    )
+    assert wrong.status_code == 409
+    trusted = m.app.post(
+        f"/api/office/connections/mail:{cid}/certificate",
+        json={"fingerprint": shown["fingerprint"]},
+        headers={"Origin": ORIGIN},
+    )
+    assert trusted.status_code == 200, trusted.text
+    assert trusted.json()["state"] == "fine"
+    assert shown_mailbox(m.app, "home@example.com")["state"] == "fine"
+    assert details(m, cid)["certificate"] == {
+        "state": "trusted",
+        "fingerprint": shown["fingerprint"],
+    }
+    with m.site.instance.store.session() as session:
+        (event,) = [e for e in session.list_events(0, 500) if e.code == "mailbox.certificate"]
+    assert event.actor == "user:alex" and event.facts["fingerprint"] == shown["fingerprint"]
+
+
+@pytest.mark.spec("CFG-033.b")
+def test_tidying_a_mailbox(mail_site: MailSite) -> None:
+    m = mail_site
+    m.add()
+    cid = m.connection_id()
+    assert details(m, cid)["tidy"]["on"] is False
+    turn_on = {"on": True, "label_mode": "keywords", "completed_folder": "\\Archive"}
+    refused = m.app.put(
+        f"/api/office/connections/mail:{cid}/tidy", json=turn_on, headers={"Origin": ORIGIN}
+    )
+    assert refused.status_code == 422
+    assert "not found" in refused.text and "\\\\Archive" in refused.text
+    assert details(m, cid)["tidy"]["on"] is False
+    m.server.add_folder("Done")
+    done = turn_on | {"completed_folder": "Done", "label_mode": "off"}
+    ok = m.app.put(
+        f"/api/office/connections/mail:{cid}/tidy", json=done, headers={"Origin": ORIGIN}
+    )
+    assert ok.status_code == 200, ok.text
+    tidy = details(m, cid)["tidy"]
+    assert (tidy["on"], tidy["completed_folder"]) == (True, "Done")
+    assert any(e.startswith("mailbox.tidy_on") for e in events(m.site))
+
+
+@pytest.mark.spec("CFG-033.c")
+def test_bringing_in_older_mail(mail_site: MailSite) -> None:
+    m = mail_site
+    now = datetime.now(UTC)
+    for i in range(12):
+        m.server.deliver(numbered(12)[i], internal_date=now - timedelta(days=1 + 2 * i))
+    for i in range(8):
+        m.server.deliver(numbered(20)[12 + i], internal_date=now - timedelta(days=60 + i))
+    m.add()
+    cid = m.connection_id()
+    m.site.instance.run_job("mail-sweep")
+    assert details(m, cid)["older"]["bringing_in"] is None
+    counted = m.app.post(
+        f"/api/office/connections/mail:{cid}/older/count", json={"days": 30},
+        headers={"Origin": ORIGIN},
+    )  # fmt: skip
+    assert counted.status_code == 200, counted.text
+    assert (counted.json()["days"], counted.json()["count"]) == (30, 12)
+    assert counted.json()["size"] > 0
+    _rows, total = m.site.instance.mail.mails(None, None, 0)
+    assert total == 0
+    confirmed = m.app.post(
+        f"/api/office/connections/mail:{cid}/older", json={"days": 30}, headers={"Origin": ORIGIN}
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert details(m, cid)["older"]["bringing_in"] == 30
+    assert any(e.startswith("mail.backfill") for e in events(m.site))

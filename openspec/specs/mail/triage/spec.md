@@ -317,7 +317,7 @@ without a reason, or editing its title (TDO-005), SHALL store the example of its
 - **THEN** `Household` SHALL have an example of `mail.extract_actions` with `news@example.org`, `Our terms are changing` and `None`, and the later request SHALL carry it
 
 ### Requirement: MTR-026 Opening a mail at its web mail
-When a mail's connection names its web mail (CON-016), the Mail API SHALL give the name of that web mail and the address that opens the mail there: for `Proton Mail` from the mail's Proton id, for `Gmail` from its Message-ID and the connection's user. Without a web mail, or without the id it needs, it SHALL give none.
+When a mail's connection has a web mail (CON-022), the Mail API SHALL give the name of that web mail and the address that opens the mail there: for `Proton Mail` from the mail's Proton id, for `Gmail` from its Message-ID and the connection's user. Without a web mail, or without the id it needs, it SHALL give none.
 
 #### Scenario: MTR-026.a Opened in Proton Mail
 - **GIVEN** a mail with the header `X-Pm-Internal-Id: m1-proton==` from a connection whose web mail is `Proton Mail`
