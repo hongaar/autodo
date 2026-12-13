@@ -10,7 +10,7 @@ import { Opened } from "../../ui/Opened";
 import { Label, Prose } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
 import { api } from "./api";
-import type { Presses } from "./CardView";
+import { type Presses, useTitle } from "./CardView";
 import type { Card, Copyable, Draft } from "./contract";
 import { Later } from "./Later";
 import styles from "./Today.module.css";
@@ -61,6 +61,7 @@ export function OpenedCard({
   onDrop: (card: Card) => void;
 }) {
   const t = useT();
+  const titleOf = useTitle();
   const language = useContext(LanguageContext);
   const { areaById } = useShell();
   const wide = useWide();
@@ -74,14 +75,13 @@ export function OpenedCard({
     );
   }
   const { card } = detail;
+  const title = titleOf(card);
   const actions = (
     <>
       <Button kind="act" onClick={() => presses.done(card)}>
         {card.done_label ?? t("today.done")}
       </Button>
-      {card.can_later && (
-        <Later title={card.title} outlined onLater={(until) => presses.later(card, until)} />
-      )}
+      {card.can_later && <Later title={title} outlined onLater={(until) => presses.later(card, until)} />}
       {card.can_drop && wide && (
         <button type="button" className={styles.dropLink} onClick={() => onDrop(card)}>
           {t("reply.not_for_me")}
@@ -92,7 +92,7 @@ export function OpenedCard({
   const area = areaById(card.area)?.name;
   const meta = [t(`today.meta.${card.problem ? "problem" : card.kind}`), area].filter(Boolean).join(" · ");
   return (
-    <Opened title={card.title} meta={meta} onClose={onClose} actions={actions}>
+    <Opened title={title} meta={meta} onClose={onClose} actions={actions}>
       <div data-opened-card={card.id}>
         {detail.body && <Prose>{detail.body}</Prose>}
         {(detail.steps.length > 0 || detail.go || detail.copy_values.length > 0 || detail.draft) && (

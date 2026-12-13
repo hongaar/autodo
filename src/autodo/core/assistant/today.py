@@ -37,6 +37,16 @@ class Cause:
 
 
 @dataclass(frozen=True, slots=True)
+class Ask:
+    """What a question card asks about two things (LNG-002.e): the frontend writes the question in
+    the person's language from these."""
+
+    kind: Literal["belongs_with", "same"]
+    one: str
+    other: str
+
+
+@dataclass(frozen=True, slots=True)
 class Answer:
     """A fixed answer on a question card: a stable id, and the person's words when the data has
     them (``None``: the frontend names the id)."""
@@ -75,6 +85,8 @@ class Card:
     """For a problem: since when."""
     cause: Cause | None = None
     """For a problem: what it is about."""
+    asks: Ask | None = None
+    """For a question about two things: what it asks."""
     details: dict[str, object] = field(default_factory=dict[str, object])
     """What the opened card shows (BRF-012), as the service found it."""
 

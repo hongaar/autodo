@@ -7,7 +7,7 @@ import dataclasses
 import re
 import secrets
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -18,13 +18,22 @@ from autodo.adapters.llm.fake import FakeFactory
 from autodo.adapters.state import CloudSettings
 from autodo.adapters.web.api.contracts.office import ENDPOINTS
 from autodo.adapters.web.app import create_web_app
+from autodo.core import health as health_rules
 from autodo.core.assistant.tools import Effect, Kind, Level, Place, Tool
-from autodo.core.health import CheckResult, HealthReport, Status
+from autodo.core.health import (
+    GIB,
+    CheckResult,
+    HealthReport,
+    SpaceReading,
+    Status,
+    StorageObservation,
+)
 from autodo.core.memory import update as mu
 from autodo.core.scopes.modules import Module
 from autodo.instance import Instance
 from autodo.ports.assistant import State
-from autodo.ports.jobs import JobStatus
+from autodo.ports.jobs import JobHistory, JobRun, JobStatus
+from autodo.ports.lease import Standing
 from autodo.ports.llm import Attempt, ModelInfo, ProviderError
 from tests.fixtures.instance import Clock, claim
 from tests.fixtures.llm import stored_service
@@ -516,20 +525,50 @@ def test_no_check_while_it_is_off(site: Site, app: TestClient, network: Network)
     assert network.requests == []
 
 
-@pytest.mark.spec("CFG-013.c")
-def test_health_in_sentences(site: Site, tmp_path: Path) -> None:
+def sync_run(at: datetime) -> JobRun:
+    return JobRun(1, "sync", "job:sync", "1" * 32, None, at, at, JobStatus.SUCCEEDED, "")
+
+
+def failed_run(job: str) -> JobRun:
+    at = datetime(2026, 12, 1, tzinfo=UTC)
+    return JobRun(1, job, f"job:{job}", "1" * 32, None, at, at, JobStatus.FAILED, "synthetic")
+
+
+def storage_ok() -> CheckResult:
+    return health_rules.storage(StorageObservation("local_dir", "/state", Standing("single")))
+
+
+def low_disk(status: Status) -> CheckResult:
+    """A ``disk-space`` result in ``status``."""
+    free = {Status.OK: 500, Status.WARN: 5}.get(status, 1)
+    return health_rules.disk_space([SpaceReading(Path("/state"), free * GIB, 1000 * GIB)])
+
+
+@pytest.mark.spec("CFG-013.c", "LNG-002.e")
+def test_health_as_codes_and_facts(site: Site, tmp_path: Path) -> None:
+    stale = site.clock() - timedelta(hours=50)
     results = (
-        CheckResult("disk", Status.OK, "41 GB free"),
-        CheckResult("sync", Status.WARN, "the last sync is old", "start the sync"),
-        CheckResult("jobs", Status.OK, "all jobs ran"),
+        health_rules.disk_space([SpaceReading(Path("/state"), 41 * GIB, 100 * GIB)]),
+        health_rules.cloud_storage(True, {"sync": JobHistory(None, sync_run(stale))}, site.clock()),
+        health_rules.jobs({}),
     )
     site.health = lambda: HealthReport(results, site.clock())
     health = client(site, tmp_path).get("/api/office/computer/health").json()["health"]
+    at = stale.isoformat().replace("+00:00", "Z")
     assert health[0] == {
-        "check": "sync", "state": "needs_you", "summary": "the last sync is old",
-        "hint": "start the sync",
+        "check": "cloud-storage", "state": "needs_you",
+        "says": [{"code": "cloud.stale", "facts": {"hours": 50}, "at": at}],
+        "fixes": ["sync.start"],
     }  # fmt: skip
+    assert health[1]["says"] == [
+        {
+            "code": "space.free",
+            "facts": {"path": "/state", "free": 41 * GIB, "percent": 41},
+            "at": None,
+        }
+    ]
     assert {h["state"] for h in health[1:]} == {"fine"}
+    assert "GiB" not in str(health) and "sync" not in str(health[0]["says"])
 
 
 @pytest.mark.spec("REL-001.a")
@@ -550,16 +589,16 @@ def test_the_newer_version_is_named(site: Site, app: TestClient, network: Networ
 @pytest.mark.spec("HLT-012.a")
 def test_every_check_in_this_computer(site: Site, tmp_path: Path) -> None:
     results = (
-        CheckResult("storage", Status.OK, "stored in /state"),
-        CheckResult("jobs", Status.WARN, "latest run failed: inbox-sweep", "see the changes"),
-        CheckResult("disk-space", Status.FAIL, "/state: 1.0 GiB free (1%)", "free space"),
+        storage_ok(),
+        health_rules.jobs({"inbox-sweep": JobHistory(failed_run("inbox-sweep"), None)}),
+        low_disk(Status.FAIL),
     )
     site.health = lambda: HealthReport(results, site.clock())
     health = client(site, tmp_path).get("/api/office/computer/health").json()["health"]
-    assert [(h["check"], h["state"], h["summary"], h["hint"]) for h in health] == [
-        ("disk-space", "needs_you", "/state: 1.0 GiB free (1%)", "free space"),
-        ("jobs", "needs_you", "latest run failed: inbox-sweep", "see the changes"),
-        ("storage", "fine", "stored in /state", ""),
+    assert [(h["check"], h["state"], [s["code"] for s in h["says"]]) for h in health] == [
+        ("disk-space", "needs_you", ["space.free"]),
+        ("jobs", "needs_you", ["jobs.failed", "jobs.see"]),
+        ("storage", "fine", ["storage.where", "lease.single"]),
     ]
 
 
@@ -573,8 +612,7 @@ def test_a_failing_check_on_today(site: Site, tmp_path: Path) -> None:
     failing = [Status.FAIL]
 
     def report() -> HealthReport:
-        disk = CheckResult("disk-space", failing[0], "/state: 1.0 GiB free (1%)")
-        return HealthReport((CheckResult("storage", Status.OK, ""), disk), site.clock())
+        return HealthReport((storage_ok(), low_disk(failing[0])), site.clock())
 
     site.health = report
     assert problems(client(site, tmp_path)) == {"problem:check:disk-space": "computer"}
@@ -584,12 +622,12 @@ def test_a_failing_check_on_today(site: Site, tmp_path: Path) -> None:
 
 @pytest.mark.spec("HLT-012.c")
 def test_no_health_before_login(site: Site, tmp_path: Path) -> None:
-    site.health = lambda: HealthReport((CheckResult("disk", Status.FAIL, "full"),), site.clock())
+    site.health = lambda: HealthReport((low_disk(Status.FAIL),), site.clock())
     anonymous = app_client(site, fake_build(tmp_path / "built"))
     for path in ("/api/office/computer", "/api/office/computer/health", "/api/today"):
         answer = anonymous.get(path)
         assert (
-            answer.status_code == 401 and "full" not in answer.text and "health" not in answer.text
+            answer.status_code == 401 and "space" not in answer.text and "health" not in answer.text
         )
 
 
@@ -599,7 +637,7 @@ def test_this_computer_answers_without_the_checks(site: Site, tmp_path: Path) ->
 
     def report() -> HealthReport:
         ran.append(site.clock())
-        return HealthReport((CheckResult("storage", Status.OK, "stored in /state"),), site.clock())
+        return HealthReport((storage_ok(),), site.clock())
 
     site.health = report
     app = client(site, tmp_path)
@@ -620,7 +658,7 @@ def test_today_answers_from_the_latest_report(site: Site, tmp_path: Path) -> Non
 
     def report() -> HealthReport:
         ran.append(site.clock())
-        return HealthReport((CheckResult("disk-space", disk[0], "/state"),), site.clock())
+        return HealthReport((low_disk(disk[0]),), site.clock())
 
     site.health = report
     context = dataclasses.replace(site.context(), start_job=later.append)

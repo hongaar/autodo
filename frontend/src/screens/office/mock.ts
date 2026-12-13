@@ -598,10 +598,29 @@ export const mock: Mocks<Endpoints> = {
   }),
   "office.health": () => ({
     health: [
-      { check: "mail", state: "fine", summary: "Read 4 minutes ago", hint: "" },
-      { check: "papers", state: "fine", summary: "Last run today 08:12", hint: "" },
-      { check: "briefing", state: "fine", summary: "Made today at 06:30", hint: "" },
-      { check: "disk", state: "fine", summary: "41 GB free of 120 GB", hint: "" },
+      {
+        check: "storage",
+        state: "fine",
+        says: [
+          { code: "storage.where", facts: { where: "/state/storage", driver: "local_dir" }, at: null },
+          { code: "lease.single", facts: {} as Record<string, string>, at: null },
+        ],
+        fixes: [],
+      },
+      {
+        check: "mail",
+        state: "fine",
+        says: [{ code: "mail.fine", facts: { count: 2 }, at: null }],
+        fixes: [],
+      },
+      {
+        check: "disk-space",
+        state: "fine",
+        says: [
+          { code: "space.free", facts: { path: "/state", free: 41 * 1024 ** 3, percent: 34 }, at: null },
+        ],
+        fixes: [],
+      },
     ],
   }),
   "office.check_release": () => {

@@ -266,7 +266,15 @@ function OpenedMail({
           <>
             <Label>{t("mail.where")}</Label>
             <p className={styles.where}>
-              {data.where.where}. {data.where.why}
+              {[
+                data.where.where,
+                data.where.labels.length > 0 &&
+                  t("mail.where.labelled", { labels: data.where.labels.join(", ") }),
+                data.where.moved_to && t("mail.where.moved", { folder: data.where.moved_to }),
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              . {data.where.why}
             </p>
           </>
         )}

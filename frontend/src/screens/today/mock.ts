@@ -1,6 +1,6 @@
 import { fact, type Mocks } from "../../app/mocks";
 import { type WorldCard, world } from "../../world";
-import { areaId, inArea } from "../../world/answers";
+import { areaId, eur, inArea } from "../../world/answers";
 import type { Card, Endpoints, Today } from "./contract";
 
 /** What was pressed in the mock: cards that left Today, until they are undone. */
@@ -38,6 +38,7 @@ function card(c: WorldCard): Card {
     goes_to: null,
     fix: problem ? "connections" : null,
     cause: null,
+    asks: null,
   };
 }
 
@@ -75,8 +76,29 @@ function today(area: number | null | undefined): Today {
         kind: "deadline",
         title: "Family car",
         what: "Inspection due",
+        key: null,
         area: areaId("household"),
         vat: null,
+        link: null,
+      },
+      {
+        day: "2027-01-01",
+        kind: "deadline",
+        title: "De Kleine Beer",
+        what: "Renewal",
+        key: "contract.end_date",
+        area: areaId("household"),
+        vat: null,
+        link: null,
+      },
+      {
+        day: "2027-01-31",
+        kind: "vat",
+        title: "Business",
+        what: "2026-Q4",
+        key: null,
+        area: areaId("business"),
+        vat: eur(21000),
         link: null,
       },
     ],

@@ -229,7 +229,9 @@ def test_labels_and_folder_are_in_where(m: Mail) -> None:
     t.deliver("Tidied note")
     t.sweep()
     found = m.client.get(f"/api/mail/{m.id('Tidied note')}").json()
-    assert "labelled" in found["where"]["where"] and "moved to" in found["where"]["where"]
+    where = found["where"]
+    assert where["labels"] and where["moved_to"]
+    assert "labelled" not in where["where"] and "moved to" not in where["where"]
 
 
 def test_noise_and_unknown_mail_are_not_found(m: Mail) -> None:

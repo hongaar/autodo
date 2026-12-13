@@ -86,5 +86,10 @@
   "today.opened.draft": "Het concept",
   "today.opened.write": "Schrijf het in je mail-app",
   "today.opened.never": "Ik verstuur, betaal en onderteken nooit iets. Dat deel doe je zelf.",
-  "today.opened.gone": "Ik kan dat niet meer vinden. Misschien is het al gedaan."
+  "today.opened.gone": "Ik kan dat niet meer vinden. Misschien is het al gedaan.",
+  "today.ask.belongs_with": "Hoort “{one}” bij “{other}”?",
+  "today.ask.same": "Zijn “{one}” en “{other}” hetzelfde?",
+  "today.outlook.period.quarter": "kwartaal {quarter} van {year}",
+  "today.outlook.period.year": "{year}",
+  "today.outlook.key.contract.end_date": "Beslissen over verlengen"
 }

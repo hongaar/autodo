@@ -75,14 +75,11 @@ def _where(view: MailView) -> WhereAndWhy:
     applied = [a for a in view.actions if a.state is State.APPLIED]
     labels = [str(a.inputs["label"]) for a in applied if a.tool == tr.LABEL and "label" in a.inputs]
     moved = [str(a.inputs["to"]) for a in applied if a.tool == tr.MOVE and "to" in a.inputs]
-    parts = [view.scope]
-    if labels:
-        parts.append("labelled " + ", ".join(labels))
-    if moved:
-        parts.append("moved to " + moved[-1])
     triage = view.triage
     why = (triage.reason or triage.review) if triage else None
-    return WhereAndWhy(where=", ".join(parts), why=why or "")
+    return WhereAndWhy(
+        where=view.scope, why=why or "", labels=labels, moved_to=moved[-1] if moved else None
+    )
 
 
 def _webmail(view: MailView, instance: Instance) -> Webmail | None:

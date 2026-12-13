@@ -111,3 +111,25 @@ export function problemLine(t: T, problem: Problem): string {
   if (problem.code === "duplicate") return t("settings.refused.duplicate", { other: problem.other ?? "" });
   return why(t, problem);
 }
+
+const HEADER = [
+  "# autodo settings. One setting on a line: key = value",
+  "# A line you leave out keeps the value it has.",
+  "# The areas.<area> keys follow the area's name, so they change when an area is renamed.",
+];
+
+/** The text with its comments in the page's language (LNG-002.e). Comments are ignored when the text is
+ * read back, and every line keeps its place, so problems still point at the right line. */
+export function commentsIn(t: T, text: string): string {
+  return text
+    .split("\n")
+    .map((line) => {
+      const header = HEADER.indexOf(line);
+      if (header >= 0) return `# ${t(`settings.text.header.${header + 1}`)}`;
+      if (!line.startsWith("# ")) return line;
+      const key = `settings.group.${line.slice(2)}`;
+      const group = t(key);
+      return group === key ? line : `# ${group}`;
+    })
+    .join("\n");
+}

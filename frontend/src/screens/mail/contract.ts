@@ -81,8 +81,13 @@ export interface Webmail {
 
 /** Where autodo put a thing, and why, in its own words. */
 export interface WhereAndWhy {
+  /** The area, and for a paper its folder. */
   where: string;
   why: string;
+  /** For a mail: the labels its mailbox got, for the frontend to name in the page's language. */
+  labels: string[];
+  /** For a mail: the mailbox folder it was moved to. */
+  moved_to: string | null;
 }
 
 export interface Endpoints {

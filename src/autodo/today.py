@@ -76,7 +76,10 @@ class Coming:
     """``todo``, ``deadline`` or ``vat``."""
     area: int | None
     what: str | None = None
-    """For a deadline: what is due ("Inspection due")."""
+    """For a deadline: what is due ("Inspection due"); for the VAT return: the period's key
+    (``2026-Q4``, ``2026-11`` or ``2026``)."""
+    key: str | None = None
+    """For a deadline: its fact's key, by which the frontend names a well-known one."""
     item_id: int | None = None
     vat_minor: int | None = None
     """For the VAT return: the VAT of the period so far, in cents."""
@@ -286,12 +289,13 @@ class TodayService:
                             f"link:{link.id}",
                             "question",
                             view.area_of(start.scope_id),
-                            f"Does “{start.title}” belong with “{end.title}”?",
+                            start.title,
                             None,
                             None,
                             link.created_at,
                             answers=(Answer(YES), Answer(NO)),
                             stamp="noted",
+                            asks=rules.Ask("belongs_with", start.title, end.title),
                         ),
                     )
                 )
@@ -313,12 +317,13 @@ class TodayService:
                         f"subject:{s.item_id}",
                         "question",
                         view.area_of(s.scope_id),
-                        f"Are “{s.name}” and “{other.name}” the same?",
+                        s.name,
                         None,
                         None,
                         s.created_at,
                         answers=(Answer(YES), Answer(NO)),
                         stamp="noted",
+                        asks=rules.Ask("same", s.name, other.name),
                     ),
                 )
             )
@@ -469,6 +474,7 @@ class TodayService:
                     "deadline",
                     view.area_of(d.scope_id),
                     what=d.label,
+                    key=d.key,
                     item_id=d.subject_id,
                     link=self._link_of_item(d.source_item),
                 )
@@ -511,7 +517,7 @@ class TodayService:
                     filer.scope.name,
                     "vat",
                     view.area_of(filer.scope.id),
-                    what=period.label,
+                    what=period.key,
                     vat_minor=None if total is None else total * 100,
                 )
             )

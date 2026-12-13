@@ -56,7 +56,7 @@ function detail(p: Paper): PaperDetail {
     read,
     corrected: [],
     linked: p.links,
-    where: { where: p.where, why: p.why },
+    where: { where: p.where, why: p.why, labels: [], moved_to: null },
   };
 }
 
