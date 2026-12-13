@@ -131,8 +131,8 @@ workload's request. A stop SHALL NOT change the model's sampling temperature.
 - **THEN** the `example.sort` request SHALL carry the `Strict` sentence for `urgent`, and the `scope.assign` request SHALL NOT
 
 ### Requirement: TUN-013 A preview changes nothing
-A preview SHALL NOT change any item, propose or apply any action, or record any feedback, personal eval case,
-episode or example. Its calls SHALL be measured (MSC-001) and logged (LLM-009) as `preview`.
+A preview SHALL NOT change any item, propose or apply any action, or record any feedback,
+episode or example. Its calls SHALL be measured (MSC-010) and logged (LLM-009) as `preview`.
 
 #### Scenario: TUN-013.a A preview changes nothing
 - **GIVEN** that preview has finished

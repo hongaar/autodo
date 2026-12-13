@@ -219,7 +219,7 @@ def test_a_key_that_works(llm_site: Site, fakes: FakeFactory) -> None:
     assert [m["id"] for m in sheet["work"]] == ["model-a"]
 
 
-@pytest.mark.spec("CON-016.d")
+@pytest.mark.spec("CON-021.d")
 def test_a_refused_list(llm_site: Site, fakes: FakeFactory) -> None:
     fakes.lists["Anthropic"] = ProviderError("the service refused the key (HTTP 401)", status=401)
     app = llm_site.logged_in()
@@ -391,8 +391,8 @@ def test_an_embedding_model_is_not_offered_in_chat(tmp_path: Path) -> None:
         rig.instance.close()
 
 
-# ── model lists (CON-016) ────────────────────────────────────────────────────────
-@pytest.mark.spec("CON-016.a")
+# ── model lists (CON-021) ────────────────────────────────────────────────────────
+@pytest.mark.spec("CON-021.a")
 def test_the_list_comes_from_the_service(sdk_site: Site) -> None:
     llm = sdk_site.instance.llm
     with api_server() as server:
@@ -407,7 +407,7 @@ def test_the_list_comes_from_the_service(sdk_site: Site) -> None:
     assert made.model("model-a") is not None
 
 
-@pytest.mark.spec("CON-016.b")
+@pytest.mark.spec("CON-021.b")
 def test_lm_studio_tells_chat_and_embedding_models_apart(sdk_site: Site) -> None:
     llm = sdk_site.instance.llm
     with api_server() as server:
@@ -426,7 +426,7 @@ def test_lm_studio_tells_chat_and_embedding_models_apart(sdk_site: Site) -> None
     assert sheet["here"] is True
 
 
-@pytest.mark.spec("CON-016.c")
+@pytest.mark.spec("CON-021.c")
 def test_a_chosen_model_that_went_away(llm_site: Site, fakes: FakeFactory) -> None:
     made = online(llm_site, fakes, "online", "model-a", "model-b")
     llm_site.instance.llm.choose_model("alex", made.id, "model-b")

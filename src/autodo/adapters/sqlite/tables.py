@@ -129,7 +129,7 @@ ai_service = Table(
     Column("removed_at", Text),
     sqlite_strict=True,
 )
-"""An AI service and the models its list reported, as JSON (CON-016)."""
+"""An AI service and the models its list reported, as JSON (CON-021)."""
 Index(
     "ux_ai_service_name",
     ai_service.c.name,

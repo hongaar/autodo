@@ -29,7 +29,7 @@ export interface AiService {
   how: "key" | "sign_in" | "this_computer";
   models: number;
   state: "fine" | "needs_you";
-  /** ``choose_model`` when a chosen model left its list (CON-016.c). */
+  /** ``choose_model`` when a chosen model left its list (CON-021.c). */
   action: "choose_model" | "change_key" | null;
   checked_at: string | null;
 }

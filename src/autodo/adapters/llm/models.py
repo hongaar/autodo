@@ -1,4 +1,4 @@
-"""Model lists from AI services (CON-016, CON-019.b).
+"""Model lists from AI services (CON-021, CON-019.b).
 
 Each list is one GET to the service's own declared host (CON-002): ``/v1/models`` for Anthropic
 and OpenAI-compatible servers, ``/api/v1/models`` for OpenRouter and LM Studio, which also say
@@ -161,7 +161,7 @@ def _openai(service: Service, timeout_s: float) -> list[ModelInfo]:
 
 
 def list_models(service: Service, timeout_s: float) -> list[ModelInfo]:
-    """The models the service reports, priced only by the service itself (CON-016)."""
+    """The models the service reports, priced only by the service itself (CON-021)."""
     kind = ProviderKind(service.kind)
     if kind is ProviderKind.ANTHROPIC:
         return _anthropic(service, timeout_s)

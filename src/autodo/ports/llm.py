@@ -112,7 +112,7 @@ class LlmProvider(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class ModelInfo:
-    """One model of an AI service, as its list reports it (CON-016)."""
+    """One model of an AI service, as its list reports it (CON-021)."""
 
     id: str
     name: str
@@ -130,7 +130,7 @@ class ModelInfo:
 
 @dataclass(frozen=True, slots=True)
 class Service:
-    """An AI service and its models (CON-001, CON-016)."""
+    """An AI service and its models (CON-001, CON-021)."""
 
     id: int
     name: str
@@ -217,7 +217,7 @@ class Target:
 class ProviderFactory(Protocol):
     def provider(self, target: Target, timeout_s: float) -> LlmProvider: ...
     def list_models(self, service: Service, timeout_s: float) -> list[ModelInfo]:
-        """The models the service reports, without prices from elsewhere (CON-016)."""
+        """The models the service reports, without prices from elsewhere (CON-021)."""
         ...
 
     def exchange_code(self, base_url: str, code: str, verifier: str, timeout_s: float) -> str:

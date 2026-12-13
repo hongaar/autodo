@@ -657,7 +657,7 @@ def mailbox_of(connection: str) -> int:
     return int(number)
 
 
-# ── AI services and models (CFG-011.i to .k, CON-016 to CON-020) ─────────────────
+# ── AI services and models (CFG-011.i to .k, CON-021 to CON-020) ─────────────────
 def service_of(instance: Instance, service: str) -> Service:
     kind, _, number = service.partition(":")
     if kind != "ai" or not number.isdigit():
@@ -692,7 +692,7 @@ def service_models(instance: Instance, service: Service) -> ServiceModels:
 
 
 def fresh(instance: Instance, user: str, service: Service) -> Service:
-    """The service with a model list no older than a day, when it answers (CON-016)."""
+    """The service with a model list no older than a day, when it answers (CON-021)."""
     try:
         return instance.llm.refresh_models(user, service.id, if_older=True)
     except ModelRefused:
@@ -830,7 +830,7 @@ def service_key(service: str, body: ServiceKey, user: _deps.User, instance: Inst
 
 @router.post("/connections/ai/{service}/check", response_model=Checked)
 def check_service(service: str, user: _deps.User, instance: Inst) -> Checked:
-    """List the models again and try the chosen one (CON-005, CON-016.c)."""
+    """List the models again and try the chosen one (CON-005, CON-021.c)."""
     found = service_of(instance, service)
     ok, _message = instance.llm.check_service(user, found.id)
     return Checked(state="fine" if ok else "needs_you")

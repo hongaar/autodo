@@ -242,7 +242,7 @@ class AiService(Model):
     models: int
     state: State
     action: Literal["choose_model", "change_key"] | None
-    """``choose_model`` when a chosen model left its list (CON-016.c)."""
+    """``choose_model`` when a chosen model left its list (CON-021.c)."""
     checked_at: datetime | None
 
 
@@ -327,7 +327,7 @@ class ConnectionChange(Model):
     password: str = ""
 
 
-# ── AI services and models (CFG-011.i to .k, CON-016 to CON-020) ─────────────────
+# ── AI services and models (CFG-011.i to .k, CON-021 to CON-020) ─────────────────
 class ModelChoice(Model):
     id: str
     name: str

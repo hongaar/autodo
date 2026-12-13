@@ -9,7 +9,7 @@ with which inputs and why, which models were used, and what became of it. The pr
 ## Requirements
 
 ### Requirement: ACT-001 Every action is recorded
-Every action applied or proposed through an acting tool SHALL be recorded with: the actor (`user:<name>` or `assistant`), the instance, the scope, the tool and its effect class, the inputs, a reason in plain language, the workload call ids used (MSC-001), the items used as context, the state, the result or error, the time, and whether it can be undone. An action the assistant starts without a reason SHALL be refused.
+Every action applied or proposed through an acting tool SHALL be recorded with: the actor (`user:<name>` or `assistant`), the instance, the scope, the tool and its effect class, the inputs, a reason in plain language, the workload call ids used (MSC-010), the items used as context, the state, the result or error, the time, and whether it can be undone. An action the assistant starts without a reason SHALL be refused.
 
 #### Scenario: ACT-001.a An applied action is recorded in full
 - **GIVEN** `example.tag` at `act` in `Household`, and a workload call that produced the decision

@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 
 WAIT_WINDOW = timedelta(days=7)
 LIST_MAX_AGE = timedelta(days=1)
-"""A model list older than this is fetched again when the picker opens (CON-016)."""
+"""A model list older than this is fetched again when the picker opens (CON-021)."""
 LIST_TIMEOUT = 20.0
 NOT_HERE = "not reachable here"
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
@@ -66,7 +66,7 @@ class ActionRefused(Exception):
 
 
 class KeyRefused(ActionRefused):
-    """The service refused the key; the form says so next to the key field (CON-016.d)."""
+    """The service refused the key; the form says so next to the key field (CON-021.d)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,7 +139,7 @@ class LlmService:
                 if service.api_key:
                     secrets.register(service.api_key)
 
-    # ── services (CON-001, CON-004, CON-016, CON-020) ───────────────────────
+    # ── services (CON-001, CON-004, CON-021, CON-020) ───────────────────────
     def services(self) -> list[Service]:
         with self._session() as session:
             return session.list_services(include_removed=False)
@@ -170,7 +170,7 @@ class LlmService:
                 raise ActionRefused(f"an AI service named {name} already exists")
 
     def _list(self, service: Service, kept: tuple[ModelInfo, ...] = ()) -> list[ModelInfo]:
-        """The service's models, priced (CON-016, CON-019); refusals become user messages."""
+        """The service's models, priced (CON-021, CON-019); refusals become user messages."""
         try:
             listed = self.factory.list_models(service, LIST_TIMEOUT)
         except ProviderFailure as exc:
@@ -271,7 +271,7 @@ class LlmService:
         return self.service(service_id)
 
     def refresh_models(self, by: str, service_id: int, *, if_older: bool = False) -> Service:
-        """Fetch the model list again, keeping typed prices (CON-016, CON-019.c)."""
+        """Fetch the model list again, keeping typed prices (CON-021, CON-019.c)."""
         old = self._editable(service_id)
         now = self.clock()
         if if_older and old.models_at is not None and now - old.models_at < LIST_MAX_AGE:
@@ -313,7 +313,7 @@ class LlmService:
         return True, said
 
     def needs_model(self, service: Service) -> bool:
-        """A chosen model of this service is missing from its list (CON-016.c)."""
+        """A chosen model of this service is missing from its list (CON-021.c)."""
         settings = self.settings()
         for key in (settings.model, settings.embedding_model):
             parts = split_key(key)

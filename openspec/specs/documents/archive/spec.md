@@ -34,7 +34,7 @@ The `archive` module SHALL declare the tool `archive.file` with effect class `in
 - **THEN** the folder `Insurance / Travel` SHALL no longer exist, and `Insurance` SHALL remain
 
 ### Requirement: ARC-003 The document.extract_fields workload
-The `archive` module SHALL declare `document.extract_fields` (profile `identifiers_and_entities`, LLM-016) returning type, title, date, counterparty, amount and currency, end date, folder (ARC-008) and superseded document (ARC-011), with a confidence. Its input SHALL be the source's summary, the file's text up to 4000 characters, and the scope's effective context. Amounts SHALL be parsed as money (LED-009). It SHALL ship a synthetic eval set with at least 2 cases per type.
+The `archive` module SHALL declare `document.extract_fields` (LLM-001) returning type, title, date, counterparty, amount and currency, end date, folder (ARC-008) and superseded document (ARC-011), with a confidence. Its input SHALL be the source's summary, the file's text up to 4000 characters, and the scope's effective context. Amounts SHALL be parsed as money (LED-009). It SHALL ship a synthetic eval set with at least 2 cases per type.
 
 #### Scenario: ARC-003.a Fields from the answer
 - **GIVEN** a fake model that answers type `invoice`, amount `123.45` `EUR` and confidence `0.9`
@@ -47,8 +47,8 @@ The `archive` module SHALL declare `document.extract_fields` (profile `identifie
 - **THEN** it SHALL be filed with type `other`, no extracted fields, and marked `needs review`
 
 #### Scenario: ARC-003.c The eval set covers every type
-- **WHEN** the evals of a model are run
-- **THEN** the `document.extract_fields` eval set SHALL be run, with at least 2 synthetic cases of each type
+- **WHEN** a developer runs the harness for `document.extract_fields`
+- **THEN** its eval set SHALL be run, with at least 2 synthetic cases of each type
 
 #### Scenario: ARC-003.d Folder and supersedes are kept only if valid
 - **GIVEN** a fake model that answers folder `A / B / C / D` and supersedes a document of another scope
@@ -69,7 +69,7 @@ When a contract is filed with an end date, the `archive` module SHALL record the
 - **THEN** `Household` SHALL hold the fact `contract.end_date` `2027-03-01` with the document as source, the deadline SHALL be `upcoming`, and exactly one todo `Decide on renewal: Energy contract` due `2027-03-01` SHALL follow up the fact and the document
 
 ### Requirement: ARC-005 Listing documents and correcting fields
-The archive SHALL list a scope's documents by folder, newest first, filterable by type and by `finance candidate`. A user SHALL be able to correct a document's fields (ARC-021); editing fields extracted by a workload SHALL record an episode `corrected`, feedback `disagree` on the call and a personal eval case (MSC-006, MSC-007).
+The archive SHALL list a scope's documents by folder, newest first, filterable by type and by `finance candidate`. A user SHALL be able to correct a document's fields (ARC-021); editing fields extracted by a workload SHALL record an episode `corrected` and feedback `disagree` on the call (MSC-006).
 
 #### Scenario: ARC-005.a Listing and filtering
 - **GIVEN** an invoice, a contract and a letter in `Household`
@@ -79,7 +79,7 @@ The archive SHALL list a scope's documents by folder, newest first, filterable b
 #### Scenario: ARC-005.b Correcting a field
 - **GIVEN** an invoice whose amount was extracted as `12345` `EUR`
 - **WHEN** `alex` sets the amount to `123.40`
-- **THEN** it SHALL hold `12340` `EUR`, its scope SHALL get an episode `corrected`, the call SHALL record `disagree`, and a personal eval case SHALL hold the corrected fields
+- **THEN** it SHALL hold `12340` `EUR`, its scope SHALL get an episode `corrected`, and the call SHALL record `disagree`
 
 ### Requirement: ARC-006 Folders
 Each scope SHALL have a tree of folders, at most 3 deep, with names of 1 to 80 characters unique among siblings ignoring case. Every document SHALL sit in one folder of its own scope, or in the scope's root, shown as `Unsorted`. The archive SHALL let users create, rename, move and remove folders. A folder that holds documents or folders SHALL NOT be removed.

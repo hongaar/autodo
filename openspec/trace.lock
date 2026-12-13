@@ -68,7 +68,7 @@
     },
     "ACT-007.a": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_an_undo_becomes_an_episode_and_feedback": "677cd2490c23e1ce"
+        "tests/integration/assistant/test_executor.py::test_an_undo_becomes_an_episode_and_feedback": "b5ce77b727738b55"
       },
       "text": "a4eeb5f09bf17d66"
     },
@@ -266,9 +266,9 @@
     },
     "ARC-003.c": {
       "tests": {
-        "tests/integration/test_archive.py::test_the_eval_set_covers_every_type": "edd3adca0bfb4eae"
+        "tests/integration/test_archive.py::test_the_eval_set_covers_every_type": "d5b2f59e19c6c908"
       },
-      "text": "3907bebbdcd96375"
+      "text": "4a1e9e8426052809"
     },
     "ARC-003.d": {
       "tests": {
@@ -296,9 +296,9 @@
     },
     "ARC-005.b": {
       "tests": {
-        "tests/integration/test_archive.py::test_correcting_a_field": "ddb09b5f33b7585d"
+        "tests/integration/test_archive.py::test_correcting_a_field": "b6624241d4ace509"
       },
-      "text": "076abf2961047e6f"
+      "text": "0866c619e9dba84e"
     },
     "ARC-006.a": {
       "tests": {
@@ -338,7 +338,7 @@
     },
     "ARC-008.c": {
       "tests": {
-        "tests/integration/test_archive_folders.py::test_moving_a_document_is_a_correction": "beeb2c07b3e7c435"
+        "tests/integration/test_archive_folders.py::test_moving_a_document_is_a_correction": "3f2a76c06cea7066"
       },
       "text": "a08a511472e02d1e"
     },
@@ -452,7 +452,7 @@
     },
     "ARC-016.a": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_picking_a_place_asks_for_confirmation": "48e51fac682c248b"
+        "tests/integration/test_paper_copy.py::test_picking_a_place_asks_for_confirmation": "d1f93d7ad2398096"
       },
       "text": "ed19e64db878e50c"
     },
@@ -801,7 +801,7 @@
     "BRF-009.a": {
       "tests": {
         "tests/e2e/whole/test_today.py::test_fog_comes_first_with_its_fix": "ebc1ab004fbc728b",
-        "tests/integration/test_today.py::test_the_order": "029369d268943dcc"
+        "tests/integration/test_today.py::test_the_order": "dbe4db3c9cf77220"
       },
       "text": "17ec0905cd180516"
     },
@@ -1031,7 +1031,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "83183701d64520b8",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "4cc0d55402b8a6bb",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1075,18 +1075,18 @@
     },
     "CFG-011.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::a mailbox that needs you, and adding from a button": "af082266a3ffe205",
-        "tests/e2e/whole/test_office.py::test_connections": "c733d0544613e8c9",
+        "frontend/src/screens/office/Office.test.tsx::a mailbox that needs you, and adding from a button": "f81a6043525c66e6",
+        "tests/e2e/whole/test_office.py::test_connections": "6335d484d47e81fc",
         "tests/integration/web_api/test_office.py::test_a_mailbox_that_needs_you": "baddff81a6d43020"
       },
       "text": "2eb14ebdc0cae042"
     },
     "CFG-011.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::a mailbox that needs you, and adding from a button": "af082266a3ffe205",
-        "tests/e2e/whole/test_office.py::test_connections": "c733d0544613e8c9"
+        "frontend/src/screens/office/Office.test.tsx::a mailbox that needs you, and adding from a button": "f81a6043525c66e6",
+        "tests/e2e/whole/test_office.py::test_connections": "6335d484d47e81fc"
       },
-      "text": "1020a50ef72187c2"
+      "text": "a6ac6794d7037374"
     },
     "CFG-011.c": {
       "tests": {
@@ -1096,25 +1096,26 @@
     },
     "CFG-011.d": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_connections": "c733d0544613e8c9",
+        "tests/e2e/whole/test_office.py::test_connections": "6335d484d47e81fc",
         "tests/integration/web_api/test_office.py::test_the_bank": "ea74126d5280959d"
       },
       "text": "d3ecf26afdfb880b"
     },
     "CFG-011.e": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::changing a mailbox or a model in its sheet, filled in": "8a7560cf569770cd",
+        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "ac8d788dc3a7db9c",
         "tests/e2e/whole/test_office.py::test_changing_a_mailbox": "354da2a6c604aff4",
-        "tests/integration/web_api/test_office.py::test_changing_a_mailbox": "b4288a71693b5218"
+        "tests/integration/web_api/test_office.py::test_changing_a_mailbox": "7f2f09d8d71b5a5d"
       },
       "text": "fab817983455ba5f"
     },
     "CFG-011.f": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::changing a mailbox or a model in its sheet, filled in": "8a7560cf569770cd",
-        "tests/integration/web_api/test_office.py::test_changing_an_ai_model": "c149ca04c3ec1c05"
+        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "ac8d788dc3a7db9c",
+        "tests/integration/web_api/test_office.py::test_a_refused_key_keeps_the_old_one": "cd05c69a59eb1bd8",
+        "tests/integration/web_api/test_office.py::test_changing_an_ai_key": "d65853044e0a264d"
       },
-      "text": "5a4c73caea12521f"
+      "text": "fccf12f3cbd079a8"
     },
     "CFG-011.g": {
       "tests": {
@@ -1128,26 +1129,46 @@
       },
       "text": "a21c503389928814"
     },
+    "CFG-011.i": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::choosing the model, grouped by service": "65f19732937f940e",
+        "tests/e2e/whole/test_office.py::test_choosing_the_model": "d224c0765dc3d787"
+      },
+      "text": "f67afdcb934ef1c0"
+    },
+    "CFG-011.j": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a service's own models": "ebd5463ca990905f",
+        "tests/e2e/whole/test_office.py::test_choosing_the_model": "d224c0765dc3d787"
+      },
+      "text": "b6194b9e9bb9fd96"
+    },
+    "CFG-011.k": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::searching by meaning turned off": "e40d2af4a6569f9c"
+      },
+      "text": "0a6374e29e956386"
+    },
     "CFG-012.a": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::the cost against the limit, and what was sent without its text": "81c3a03480235d30",
-        "tests/e2e/whole/test_office.py::test_privacy": "db170ac0802cbe43",
-        "tests/integration/web_api/test_office.py::test_cost_against_the_limit": "f7cf596277b8b63b"
+        "tests/e2e/whole/test_office.py::test_privacy": "613b58152952dfca",
+        "tests/integration/web_api/test_office.py::test_cost_against_the_limit": "35197bc97d0a67fb"
       },
       "text": "97922cec786dcee4"
     },
     "CFG-012.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::the masking switch says hard identifiers stay masked": "032119fd415cd4eb",
-        "tests/e2e/whole/test_office.py::test_privacy": "db170ac0802cbe43",
-        "tests/integration/web_api/test_office.py::test_the_masking_switch": "41a372593d76d904"
+        "frontend/src/screens/office/Office.test.tsx::the chosen model, and that IDs stay hidden": "95e141734a479a1e",
+        "tests/e2e/whole/test_office.py::test_privacy": "613b58152952dfca",
+        "tests/integration/web_api/test_office.py::test_the_masking_switch": "e8c0a7ea95de06a1"
       },
-      "text": "913b634a279cda8d"
+      "text": "ac2d8743befbd3ed"
     },
     "CFG-012.c": {
       "tests": {
         "frontend/src/screens/office/Office.test.tsx::the cost against the limit, and what was sent without its text": "81c3a03480235d30",
-        "tests/integration/web_api/test_office.py::test_what_was_sent_without_the_text": "b7be6916d2b8966d"
+        "tests/integration/web_api/test_office.py::test_what_was_sent_without_the_text": "7cf8b7061eed7dd3"
       },
       "text": "64b85d9171fbbd9b"
     },
@@ -1174,7 +1195,7 @@
     },
     "CFG-015.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_secrets_never_in_an_answer": "a7267a8f8b4af6d1"
+        "tests/integration/web_api/test_office.py::test_secrets_never_in_an_answer": "e1735aee6d0ae308"
       },
       "text": "b51330592697f90a"
     },
@@ -1326,18 +1347,24 @@
     },
     "CFG-025.a": {
       "tests": {
-        "frontend/src/screens/firstrun/FirstRun.test.tsx::the AI question offers the runtime here, and is left out when a model answers": "6a9ffff3f0a39ec5",
-        "tests/integration/web_api/test_firstrun.py::test_a_runtime_on_this_computer": "a308257e3b09df9d"
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::the AI question offers the runtime here, and is left out when a model answers": "d4d16973ae7a4bcb",
+        "tests/integration/web_api/test_firstrun.py::test_a_runtime_on_this_computer": "0612f1778e5f1422"
       },
-      "text": "c5faa36f028136ec"
+      "text": "bbe1ede1079aa3fb"
     },
     "CFG-025.b": {
       "tests": {
-        "frontend/src/screens/firstrun/FirstRun.test.tsx::the AI question offers the runtime here, and is left out when a model answers": "6a9ffff3f0a39ec5",
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::the AI question offers the runtime here, and is left out when a model answers": "d4d16973ae7a4bcb",
         "frontend/src/screens/firstrun/FirstRun.test.tsx::with a reachable model the progress shows six questions": "75fda8620029cc95",
-        "tests/integration/web_api/test_firstrun.py::test_not_asked_when_there_is_one": "388531a15cac5b3c"
+        "tests/integration/web_api/test_firstrun.py::test_not_asked_when_there_is_one": "0961352da624ea33"
       },
-      "text": "f3c83961a47e5e49"
+      "text": "b459dddadd8d6549"
+    },
+    "CFG-025.c": {
+      "tests": {
+        "frontend/src/screens/firstrun/FirstRun.test.tsx::signing in with OpenRouter from the AI question": "c1afbd2c8de000ce"
+      },
+      "text": "dabe2ed417a2d5c0"
     },
     "CFG-026.a": {
       "tests": {
@@ -1427,9 +1454,9 @@
     },
     "CHT-002.a": {
       "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_chat_respond_is_declared": "e9e79511f30d103c"
+        "tests/integration/llm/test_gateway.py::test_declared_workloads_are_listed": "9244b74e241645c1"
       },
-      "text": "65d71a4e139dc9ff"
+      "text": "0e2bfe0a83125270"
     },
     "CHT-002.b": {
       "tests": {
@@ -1469,7 +1496,7 @@
     },
     "CHT-007.a": {
       "tests": {
-        "tests/integration/assistant/test_chat.py::test_a_thumbs_down": "8df599116279ad12"
+        "tests/integration/assistant/test_chat.py::test_a_thumbs_down": "5c6a943fd066a796"
       },
       "text": "a6ec9178c36040fa"
     },
@@ -1517,21 +1544,22 @@
     },
     "CON-001.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_adding_a_cloud_model": "e5b9da277d2d4748"
+        "tests/integration/web_api/test_connections.py::test_adding_a_cloud_service": "22404a446f650cb5"
       },
-      "text": "e0d939c3a9891b91"
+      "text": "f2548d862e1d7272"
     },
     "CON-001.b": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_adding_a_local_model_on_the_host": "cdb539f60d53a9c0"
+        "tests/integration/web_api/test_connections.py::test_adding_a_local_service_on_the_host": "ece9dd3ea8e9d229"
       },
-      "text": "cae39ad6229a45b5"
+      "text": "e24381cc828aa034"
     },
     "CON-001.c": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_invalid_connections_are_refused": "3da325fad90c0081"
+        "tests/integration/web_api/test_connections.py::test_invalid_prices_are_refused": "59a53002936daff3",
+        "tests/integration/web_api/test_connections.py::test_invalid_services_are_refused": "154a8a889cb0e49e"
       },
-      "text": "c430b43579d0f045"
+      "text": "2c3e96e64882bb5f"
     },
     "CON-002.a": {
       "tests": {
@@ -1547,19 +1575,19 @@
     },
     "CON-002.c": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_declared_hosts_are_listed": "6eff234aea175d5b"
+        "tests/integration/web_api/test_connections.py::test_declared_hosts_are_listed": "d925d4559ed71d9d"
       },
       "text": "7c36886a8b68e3db"
     },
     "CON-003.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_the_key_is_never_shown_again": "6cdaa8baaa506a8a"
+        "tests/integration/web_api/test_connections.py::test_the_key_is_never_shown_again": "582a6ca4052c1623"
       },
       "text": "6326025e8dac9b75"
     },
     "CON-003.b": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_an_empty_key_field_keeps_the_key": "f53fe27d6177dacb"
+        "tests/integration/web_api/test_connections.py::test_an_empty_key_field_keeps_the_key": "761e98ea4b30d08b"
       },
       "text": "e99112a5e4a6bc14"
     },
@@ -1571,73 +1599,43 @@
     },
     "CON-004.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_tied_connection_on_another_instance": "f31329716490a664"
+        "tests/integration/web_api/test_connections.py::test_tied_service_on_another_instance": "8277932740cb11e0"
       },
-      "text": "7895033fbedd0559"
+      "text": "4d236cb845e1bda1"
     },
     "CON-004.b": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_portable_connections_of_another_instance_are_used": "c164cd071abd5e1f"
+        "tests/integration/llm/test_gateway.py::test_a_portable_service_works_on_any_instance": "9820d6c588ab9256"
       },
-      "text": "85ed02339c356d03"
+      "text": "a06958b0d07aa65b"
     },
     "CON-005.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_a_reachable_model": "f80d4343c3236080"
+        "tests/integration/web_api/test_connections.py::test_a_reachable_model": "75b19617a78936cf"
       },
       "text": "ac0e5fd8abbcbb84"
     },
     "CON-005.b": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_an_unreachable_model": "d5c4e14970245a56"
+        "tests/integration/web_api/test_connections.py::test_an_unreachable_model": "a86c4d5eb6fbd55f"
       },
       "text": "481cdd95be998644"
     },
     "CON-005.c": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_a_wrong_address_that_answers": "42cd84b0c764b773"
+        "tests/integration/web_api/test_connections.py::test_a_wrong_address_that_answers": "650303b4a0908bfe"
       },
       "text": "602273380b2495a3"
     },
     "CON-005.d": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_an_answer_that_is_not_usable": "a6aaed3bcce9ba82"
+        "tests/integration/web_api/test_connections.py::test_an_answer_that_is_not_usable": "6e464ba24b7ca63c"
       },
       "text": "19d2a45abc4abaa6"
     },
-    "CON-006.a": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_a_changed_class_is_used_by_the_next_call": "bceaee220354ac5a"
-      },
-      "text": "6a02562c7b6f46e0"
-    },
-    "CON-006.b": {
-      "tests": {
-        "tests/integration/web_api/test_connections.py::test_removing_keeps_the_history": "5c30c1162d78c936"
-      },
-      "text": "87e104eeabc240fe"
-    },
-    "CON-007.a": {
-      "tests": {
-        "tests/integration/web_api/test_connections.py::test_a_model_that_is_off_is_not_used": "59ba5766d536fce1"
-      },
-      "text": "f7ff4b7599bb54ab"
-    },
-    "CON-007.b": {
-      "tests": {
-        "tests/integration/web_api/test_connections.py::test_a_model_that_is_off_is_not_used": "59ba5766d536fce1"
-      },
-      "text": "87a6337dd7e827ea"
-    },
-    "CON-007.c": {
-      "tests": {
-        "tests/integration/assistant/test_chat.py::test_a_model_that_is_off_is_not_offered": "07ac997693cdf2c5"
-      },
-      "text": "541aa3fc6230c7e2"
-    },
     "CON-008.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_adding_a_mail_connection": "0e9a102c8efa8148"
+        "tests/integration/web_api/test_connections.py::test_adding_a_mail_connection": "38c0d522f599e613"
       },
       "text": "c5120b9ae2bdc8de"
     },
@@ -1682,19 +1680,19 @@
     },
     "CON-010.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_a_working_connection": "e550245fa9739882"
+        "tests/integration/web_api/test_connections.py::test_a_working_connection": "84ae27b61b00b9e4"
       },
       "text": "c8da1a5947b4d4dc"
     },
     "CON-010.b": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_nothing_listening": "418ecf8127eda9ff"
+        "tests/integration/web_api/test_connections.py::test_nothing_listening": "954a654a3ce171ee"
       },
       "text": "87faaf5ab234ffca"
     },
     "CON-010.c": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_a_wrong_password": "d251e50ad4352ee3"
+        "tests/integration/web_api/test_connections.py::test_a_wrong_password": "dff2f4032e9e0c9f"
       },
       "text": "d18e42832e2a2597"
     },
@@ -1772,21 +1770,22 @@
     },
     "CON-015.a": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_adding_a_local_embedding_model": "4137ede5ffc7024f"
+        "tests/integration/web_api/test_connections.py::test_adding_a_local_embedding_model": "481a874299b5bafb"
       },
-      "text": "6ccd5e2dec913682"
+      "text": "087107fbfbf68689"
     },
     "CON-015.b": {
       "tests": {
-        "tests/contract/test_llm_providers.py::test_anthropic_cannot_embed": "6b118b3e854556c8"
+        "tests/contract/test_llm_providers.py::test_anthropic_cannot_embed": "6b118b3e854556c8",
+        "tests/integration/web_api/test_connections.py::test_anthropic_cannot_embed": "2f87f3ad53d98fc8"
       },
-      "text": "454b63360013a1d5"
+      "text": "bddbab163d88a80e"
     },
     "CON-015.c": {
       "tests": {
-        "tests/integration/web_api/test_connections.py::test_an_embedding_model_is_not_offered_in_chat": "e93165445f072175"
+        "tests/integration/web_api/test_connections.py::test_an_embedding_model_is_not_offered_in_chat": "dbd14e420b445eb3"
       },
-      "text": "0b948d859b7be997"
+      "text": "e043fe5d527b6962"
     },
     "CON-016.a": {
       "tests": {
@@ -1799,6 +1798,108 @@
         "tests/integration/web_api/test_connections.py::test_changing_the_web_mail": "f041bdd271223fc0"
       },
       "text": "9909930e7c524ac9"
+    },
+    "CON-017.a": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_signing_in": "e5e1a3c2fa9085bd"
+      },
+      "text": "37d038fd11acb42e"
+    },
+    "CON-017.b": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_pasting_the_code": "70c41cef50e14b0d"
+      },
+      "text": "94dbf11943317d69"
+    },
+    "CON-017.c": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_a_callback_autodo_did_not_ask_for": "ddca8a27fb0a8877"
+      },
+      "text": "36b0781eee3eb417"
+    },
+    "CON-017.d": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_the_signed_in_key_stays_hidden": "be323b4275a16308"
+      },
+      "text": "b14f728e51567af4"
+    },
+    "CON-018.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the guide for a key, and no sign-in with a Claude account": "02907963346fd58b"
+      },
+      "text": "ffc41bc18a54ef77"
+    },
+    "CON-018.b": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_a_key_that_works": "6b6ac0f6117a0917"
+      },
+      "text": "93ee0874e741b36d"
+    },
+    "CON-018.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the guide for a key, and no sign-in with a Claude account": "02907963346fd58b"
+      },
+      "text": "a3624cb5d09b9a7a"
+    },
+    "CON-019.a": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_the_shipped_price_list": "5f0876a2acadd1f8"
+      },
+      "text": "f8bc14229a737b6d"
+    },
+    "CON-019.b": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_signing_in": "e5e1a3c2fa9085bd"
+      },
+      "text": "170ca9dd106e9b3e"
+    },
+    "CON-019.c": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_a_typed_price_wins": "951f493abf6405bf"
+      },
+      "text": "f38617fd49a35f00"
+    },
+    "CON-019.d": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_on_this_computer_is_free": "1dd1529353814a01"
+      },
+      "text": "00d39d14c7248474"
+    },
+    "CON-020.a": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_changing_the_key": "a7e5d0979d963257"
+      },
+      "text": "652ec37a0705228b"
+    },
+    "CON-020.b": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_removing_keeps_the_history": "c006ee6b579e4cf2"
+      },
+      "text": "b7d4b13baf491afe"
+    },
+    "CON-021.a": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_the_list_comes_from_the_service": "d2d6abb78590ede5"
+      },
+      "text": "1e538950bcdd3424"
+    },
+    "CON-021.b": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_lm_studio_tells_chat_and_embedding_models_apart": "f6bc495c53436777"
+      },
+      "text": "c99ba2e2a2a6cc3a"
+    },
+    "CON-021.c": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_a_chosen_model_that_went_away": "84ec52deac036094"
+      },
+      "text": "4aeacb30ba4b354a"
+    },
+    "CON-021.d": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_a_refused_list": "3e5445c1e28cfb22"
+      },
+      "text": "0b70cbff5f406265"
     },
     "CTR-002.a": {
       "tests": {
@@ -2579,7 +2680,7 @@
     },
     "INB-005.d": {
       "tests": {
-        "tests/integration/test_file_inbox.py::test_a_waiting_extraction_is_tried_again": "c96c949b987dd211"
+        "tests/integration/test_file_inbox.py::test_a_waiting_extraction_is_tried_again": "134cf5217b9c7a21"
       },
       "text": "de4792ce1b4ca78f"
     },
@@ -2666,7 +2767,7 @@
     },
     "JOB-004.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_each_warning_opens_its_fix": "c2208505a19af1f8"
+        "tests/integration/web_api/test_office.py::test_each_warning_opens_its_fix": "f19d45333012bb57"
       },
       "text": "11c940ff575f91a1"
     },
@@ -3231,124 +3332,33 @@
     },
     "LLM-001.a": {
       "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_declared_workloads_are_listed": "211fc68f37731654"
+        "tests/integration/llm/test_gateway.py::test_declared_workloads_are_listed": "9244b74e241645c1"
       },
-      "text": "68236bb304c04855"
+      "text": "2ff9accc461e676d"
     },
     "LLM-001.b": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_undeclared_workloads_are_refused": "e58b5b83972c227f"
+        "tests/integration/llm/test_gateway.py::test_undeclared_workloads_are_refused": "e58b5b83972c227f"
       },
       "text": "3ce17cefb7cb1a7b"
     },
     "LLM-001.c": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_invalid_input_is_refused": "3a9e06a714a417a2"
+        "tests/integration/llm/test_gateway.py::test_invalid_input_is_refused": "3a9e06a714a417a2"
       },
       "text": "cc08d71313045b4e"
     },
-    "LLM-002.a": {
-      "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_locked_workloads_keep_their_declaration": "0998bcadefcbb832"
-      },
-      "text": "af0e9ff8df423e9e"
-    },
-    "LLM-002.b": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_a_changed_policy_applies_to_the_next_call": "13e46e15a2453d75"
-      },
-      "text": "b28e79a1c6345f9b"
-    },
-    "LLM-002.c": {
-      "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_an_invalid_mode_for_a_workload_is_refused": "355678490de85ece",
-        "tests/integration/llm/test_workload_policies.py::test_invalid_defaults_are_refused": "f23be21c4dd0d5f6"
-      },
-      "text": "3213b38e868498a8"
-    },
-    "LLM-003.a": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_local_only_never_leaves_the_machine": "5e61cc113bc593e1"
-      },
-      "text": "7c1619446e58c75d"
-    },
-    "LLM-003.b": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_cloud_only_skips_local_models_except_for_entity_redaction": "12ad2090aa0f80ff"
-      },
-      "text": "542d811975f00d0c"
-    },
-    "LLM-003.c": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_better_scoring_models_come_first": "e4f2cb5d602b2303"
-      },
-      "text": "ecaa665ea4051983"
-    },
-    "LLM-004.a": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_low_confidence_escalates": "b278bd7a3cac37f3"
-      },
-      "text": "2ec9d1da05d6b719"
-    },
-    "LLM-004.b": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_invalid_output_escalates": "ef435bea096c040b"
-      },
-      "text": "1b1652de3c42c24c"
-    },
-    "LLM-004.c": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_top_of_the_cascade_returns_low_confidence": "7f7e61a6b231e687"
-      },
-      "text": "48701fa920439b6c"
-    },
-    "LLM-004.d": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_no_valid_answer_anywhere": "deffe14c07910d77"
-      },
-      "text": "7edf3b07c780db01"
-    },
-    "LLM-005.a": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_failover_within_a_class": "8fbe6a3b456c8f0b"
-      },
-      "text": "3d679e559bfbcabd"
-    },
     "LLM-006.a": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_nothing_reachable_waits": "c651e138008f3289"
+        "tests/integration/llm/test_gateway.py::test_nothing_reachable": "4f4dbf42dd96b2bf"
       },
-      "text": "aeb410b507384380"
+      "text": "9c81ca39106ddc21"
     },
     "LLM-006.b": {
       "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_waiting_is_visible": "90801f1b0eb0d70b"
+        "tests/integration/llm/test_gateway.py::test_waiting_is_visible_and_names_must_be_hidden": "b5e071867f08eecc"
       },
-      "text": "fe09ef5192ca0a09"
-    },
-    "LLM-007.a": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_send_goes_out_with_pattern_rules_only": "82ce13ef2f62da55"
-      },
-      "text": "295024580cd4fda1"
-    },
-    "LLM-007.b": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_wait_holds_the_call": "823031e2cc246da8"
-      },
-      "text": "83bb24c64c8bcb4e"
-    },
-    "LLM-007.c": {
-      "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_without_hiding_names_the_waiting_rule_decides_nothing": "feecedd6f09e9b7e"
-      },
-      "text": "b9330f3954d5dfcf"
-    },
-    "LLM-007.d": {
-      "tests": {
-        "tests/integration/assistant/test_chat.py::test_the_waiting_reason_explains_itself": "a7db4515a180aa5d"
-      },
-      "text": "bba5ba55a42f8d17"
+      "text": "76877a04c04572cf"
     },
     "LLM-008.a": {
       "tests": {
@@ -3359,33 +3369,33 @@
     },
     "LLM-008.b": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_a_reached_budget_keeps_work_off_the_cloud": "b9992218a9c3ae94"
+        "tests/integration/llm/test_gateway.py::test_a_reached_budget_keeps_work_off_the_cloud": "29b07744f389c824"
       },
-      "text": "3d653fcdf186c2f2"
+      "text": "d645cc804c8cfd2a"
     },
     "LLM-009.a": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_a_cloud_call_is_logged": "ef74f23c805cf909"
+        "tests/integration/llm/test_gateway.py::test_a_cloud_call_is_logged": "b27e05a8252b9b21"
       },
-      "text": "d1db171539f32ff8"
+      "text": "b0e3b03ba73161c1"
     },
     "LLM-009.b": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_no_payloads_are_kept": "62a7c60aa0727228"
+        "tests/integration/llm/test_gateway.py::test_no_payloads_are_kept": "6f095f76b12f7ba7"
       },
       "text": "eda446fddac517ac"
     },
     "LLM-009.c": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_local_calls_are_not_egress": "356e74c74de9cf37"
+        "tests/integration/llm/test_gateway.py::test_local_calls_are_measured_but_not_egress": "81778773e1553fad"
       },
-      "text": "31b59be186d78be7"
+      "text": "775f2b19f1d1c439"
     },
     "LLM-009.d": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_the_count_of_masked_values": "fb6bd70c0fb71ebf"
+        "tests/integration/llm/test_gateway.py::test_the_count_of_masked_values": "d54f4f71626d6ae2"
       },
-      "text": "73aa16610b67fc9a"
+      "text": "d45c1e0f3eaaf427"
     },
     "LLM-010.a": {
       "tests": {
@@ -3426,95 +3436,35 @@
       },
       "text": "f08a0530980eff81"
     },
-    "LLM-012.a": {
-      "tests": {
-        "tests/integration/llm/test_feedback.py::test_escalation_pauses": "f653276378003461"
-      },
-      "text": "d9baa5535c5fb626"
-    },
-    "LLM-012.b": {
-      "tests": {
-        "tests/integration/llm/test_feedback.py::test_the_pause_ends_when_agreement_drops": "8ef3a19445eca4ff"
-      },
-      "text": "5738a52983b05d9e"
-    },
-    "LLM-012.c": {
-      "tests": {
-        "tests/integration/llm/test_feedback.py::test_invalid_output_still_escalates": "8754caa2c5a67a42"
-      },
-      "text": "738377af7a844e62"
-    },
-    "LLM-012.d": {
-      "tests": {
-        "tests/integration/llm/test_feedback.py::test_too_few_outcomes": "d3fa0634c106fc88"
-      },
-      "text": "a90f9f4bb7caed3d"
-    },
-    "LLM-013.a": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_a_named_model_does_not_escalate": "5e94aef306c2439f"
-      },
-      "text": "fbfa8232e2c83f3d"
-    },
-    "LLM-013.b": {
-      "tests": {
-        "tests/integration/llm/test_router.py::test_a_named_model_outside_the_mode_waits": "d0339e62dfe04c3d"
-      },
-      "text": "6f226d91c8a5226b"
-    },
     "LLM-014.a": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_progress_names_each_model_as_it_is_tried": "b9523285c33c44ab"
+        "tests/integration/llm/test_gateway.py::test_local_calls_are_measured_but_not_egress": "81778773e1553fad"
       },
-      "text": "9693f8e56b9f97f6"
+      "text": "4ab152faec899878"
     },
     "LLM-014.b": {
       "tests": {
-        "tests/integration/llm/test_defaults.py::test_told_when_names_are_hidden": "7a2b20804c28cdb7"
+        "tests/integration/llm/test_gateway.py::test_told_when_names_are_hidden": "6ab8eb4d6365af6d"
       },
-      "text": "1e7fd0b4dc19bad4"
+      "text": "998c7bdbf057f282"
     },
     "LLM-015.a": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_an_answer_cut_off_at_the_output_limit": "b4dfb9785f0028fb"
+        "tests/integration/llm/test_gateway.py::test_an_answer_cut_off_at_the_output_limit": "4742b27dffab460b"
       },
-      "text": "66f554d21f1a4354"
+      "text": "7302cf26bdecdb45"
     },
     "LLM-015.b": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_a_wrong_shape_is_named_by_its_path": "e9db8ada4a5002a4"
+        "tests/integration/llm/test_gateway.py::test_a_wrong_shape_is_named_by_its_path": "34748a6f5dbe115e"
       },
       "text": "7a57612f2b880c57"
     },
     "LLM-015.c": {
       "tests": {
-        "tests/integration/llm/test_router.py::test_a_confidence_given_as_a_percentage": "24fc943011002aa9"
+        "tests/integration/llm/test_gateway.py::test_a_confidence_given_as_a_percentage": "22b4ead984a7c7a7"
       },
-      "text": "9685a358c298fd1e"
-    },
-    "LLM-016.a": {
-      "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_the_defaults_apply_to_every_task": "1ea680b395a0fef7"
-      },
-      "text": "9dc75e3d6cbc8449"
-    },
-    "LLM-016.b": {
-      "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_the_defaults_apply_to_every_task": "1ea680b395a0fef7"
-      },
-      "text": "37117dc337e2dc60"
-    },
-    "LLM-016.c": {
-      "tests": {
-        "tests/integration/llm/test_defaults.py::test_recommended_defaults_before_the_first_save": "0986fc55286da41a"
-      },
-      "text": "9cd670ee6640ac46"
-    },
-    "LLM-016.d": {
-      "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_invalid_defaults_are_refused": "f23be21c4dd0d5f6"
-      },
-      "text": "21a299b637467dab"
+      "text": "f831e5f36e3b9093"
     },
     "LLM-017.a": {
       "tests": {
@@ -3542,41 +3492,77 @@
     },
     "LLM-017.e": {
       "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_thinking_in_the_defaults": "03a035d7c95a6101"
+        "tests/integration/llm/test_gateway.py::test_thinking_in_the_settings": "11ff9fd8676dcc81"
       },
       "text": "26ae63b8107564b5"
     },
     "LLM-018.a": {
       "tests": {
-        "tests/integration/llm/test_embeddings.py::test_embeddings_stay_local_by_default": "da8addc2c9b584bb"
+        "tests/integration/llm/test_embeddings.py::test_embeddings_stay_local_by_default": "06725e5f4f73e0b3"
       },
-      "text": "0bd61a21614cefa9"
+      "text": "25c8812ea0da4146"
     },
     "LLM-018.b": {
       "tests": {
-        "tests/integration/llm/test_embeddings.py::test_only_embedding_models_embed": "81dafde1bd320dd7"
+        "tests/integration/llm/test_embeddings.py::test_only_embedding_models_embed": "1fd970ccc100b239"
       },
-      "text": "ab639b74c88400ab"
+      "text": "0227041179162461"
     },
     "LLM-018.c": {
       "tests": {
-        "tests/integration/llm/test_embeddings.py::test_one_model_for_all_texts_of_a_call": "b6bc0b95c8d4f1a3"
+        "tests/integration/llm/test_embeddings.py::test_one_model_for_all_texts_of_a_call": "09daccc07323e826"
       },
-      "text": "372c25db4e4ce215"
+      "text": "2bd3a2f6742a1585"
     },
     "LLM-019.a": {
       "tests": {
         "tests/contract/test_llm_providers.py::test_openai_compatible_embeds_at_the_embeddings_path": "c5c10080c9a3d47e",
-        "tests/integration/llm/test_embeddings.py::test_a_cloud_embedding_call_is_redacted_logged_and_costed": "69bb1053394aa1dd"
+        "tests/integration/llm/test_embeddings.py::test_a_cloud_embedding_call_is_redacted_logged_and_costed": "b33b5ef08d9ad75f"
       },
-      "text": "6d2762e85397871f"
+      "text": "ee445251f2c7c007"
     },
     "LLM-019.b": {
       "tests": {
         "tests/contract/test_llm_providers.py::test_too_few_vectors_is_a_provider_error": "9667008f012f8050",
         "tests/integration/llm/test_embeddings.py::test_a_wrong_number_of_vectors_fails_on_that_model": "6561b403e23078cf"
       },
-      "text": "fbd31f4b143811e8"
+      "text": "d3789209acff74c9"
+    },
+    "LLM-020.a": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_every_task_goes_to_the_chosen_model": "f4f7af86db51fc43"
+      },
+      "text": "0632c5367c2f8b66"
+    },
+    "LLM-020.b": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_a_model_on_this_computer_gets_the_text_as_it_is": "b9f21ec9563f2a63"
+      },
+      "text": "fc244de782e6b162"
+    },
+    "LLM-020.c": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_changing_the_model": "376c45e9d0e56868"
+      },
+      "text": "e0b4a00dd511fcc2"
+    },
+    "LLM-020.d": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_no_model_chosen": "b84aaac6aab92a57"
+      },
+      "text": "37438f725968d65a"
+    },
+    "LLM-021.a": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_the_embedding_model_embeds": "72b6e124be34ed96"
+      },
+      "text": "171e0d1893da8c71"
+    },
+    "LLM-021.b": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_searching_by_meaning_is_off": "ef16d4b26e7b6126"
+      },
+      "text": "e63754858377e399"
     },
     "LNG-001.a": {
       "tests": {
@@ -3622,34 +3608,16 @@
     },
     "LNG-003.a": {
       "tests": {
-        "tests/integration/llm/test_language.py::test_the_language_sentence_goes_through_the_egress_log": "af7ed07724abcfca",
-        "tests/integration/llm/test_language.py::test_the_language_travels_with_the_request": "0898fc10b7f4a97f"
+        "tests/integration/llm/test_language.py::test_the_language_sentence_goes_through_the_egress_log": "99d8c94dc57255f4",
+        "tests/integration/llm/test_language.py::test_the_language_travels_with_the_request": "076a8e3793806adb"
       },
-      "text": "dfeb7f56df7e158b"
+      "text": "d6a445cdf739254b"
     },
     "LNG-003.b": {
       "tests": {
         "tests/integration/llm/test_language.py::test_a_language_change_keeps_stored_texts": "7dd41ca5104315ab"
       },
       "text": "569b2f663703bdfb"
-    },
-    "LNG-004.a": {
-      "tests": {
-        "tests/integration/llm/test_language.py::test_dutch_cases_exist": "c5272aea10ee4d25"
-      },
-      "text": "c1a1c2986983557b"
-    },
-    "LNG-004.b": {
-      "tests": {
-        "tests/integration/llm/test_language.py::test_accuracy_per_language": "64c1583bcbdc0ee1"
-      },
-      "text": "d5efcecb4eb416c3"
-    },
-    "LNG-004.c": {
-      "tests": {
-        "tests/integration/llm/test_language.py::test_eval_runs_respect_the_mode_in_every_language": "b37ac394a20573ab"
-      },
-      "text": "8eb85ac652b91699"
     },
     "LNG-006.a": {
       "tests": {
@@ -3722,6 +3690,19 @@
         "tests/devtools/test_voice.py::test_weather_stays_in_the_headline": "8f0729eaa849a7c9"
       },
       "text": "ff8976f9ccc37643"
+    },
+    "LNG-011.a": {
+      "tests": {
+        "tests/contract/test_name_finder.py::test_the_redaction_set_has_dutch_and_english": "a22289fc65371bd4",
+        "tests/integration/llm/test_language.py::test_dutch_cases_exist": "c53ecfb803d84e5d"
+      },
+      "text": "f5a1483a10e4ab6b"
+    },
+    "LNG-011.b": {
+      "tests": {
+        "tests/devtools/test_llm_eval_harness.py::test_accuracy_per_language": "91c2f420590de133"
+      },
+      "text": "729db47c5850b8c2"
     },
     "LNK-001.a": {
       "tests": {
@@ -3882,9 +3863,9 @@
     },
     "MEM-004.a": {
       "tests": {
-        "tests/integration/scopes/test_scope_context.py::test_sensitive_facts_are_left_out": "c3dfedf8a8e73859"
+        "tests/integration/scopes/test_scope_context.py::test_sensitive_facts_are_left_out": "16089c1f33c668d9"
       },
-      "text": "1f5c160b2e6d496b"
+      "text": "ebf9a5097da633bd"
     },
     "MEM-004.b": {
       "tests": {
@@ -4237,90 +4218,36 @@
       },
       "text": "25097bc14fde7efb"
     },
-    "MSC-001.a": {
-      "tests": {
-        "tests/integration/llm/test_scoring.py::test_a_cascade_is_measured_per_attempt": "d3f480787050eb1b"
-      },
-      "text": "30a3bf7973dc3481"
-    },
-    "MSC-002.a": {
-      "tests": {
-        "tests/integration/llm/test_scoring.py::test_an_eval_run_records_accuracy": "44af716f1a16907b"
-      },
-      "text": "2bca257d787a6477"
-    },
-    "MSC-002.b": {
-      "tests": {
-        "tests/integration/llm/test_scoring.py::test_eval_runs_respect_the_mode": "96908899c743419e"
-      },
-      "text": "6df26bce399e7028"
-    },
-    "MSC-003.a": {
-      "tests": {
-        "tests/integration/llm/test_scoring.py::test_a_sampled_call_is_judged": "2676c237da8d3514"
-      },
-      "text": "5a80c7035a6f56e5"
-    },
-    "MSC-003.b": {
-      "tests": {
-        "tests/integration/llm/test_scoring.py::test_local_only_workloads_are_never_judged": "9ea94785b0a5e626"
-      },
-      "text": "0745488265c6fa97"
-    },
-    "MSC-003.c": {
-      "tests": {
-        "tests/integration/llm/test_scoring.py::test_no_judge_available": "e5156aeda0ce6117"
-      },
-      "text": "e2dc65576b0e1aeb"
-    },
     "MSC-005.a": {
       "tests": {
-        "tests/devtools/test_llm_eval_harness.py::test_harness_against_a_test_server": "ba2500d3fa9e8bcc",
-        "tests/devtools/test_llm_eval_harness.py::test_harness_needs_an_endpoint": "ca4f4580e974df8f"
+        "tests/devtools/test_llm_eval_harness.py::test_harness_against_a_test_server": "d1039a821c6dd21d",
+        "tests/devtools/test_llm_eval_harness.py::test_harness_needs_an_endpoint": "9ae239051325f2f9"
       },
-      "text": "422fb9652b99a0cd"
+      "text": "eb233195a1eeb931"
     },
     "MSC-006.a": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_approvals_and_undos_score_the_model": "82369d3449323692"
+        "tests/integration/assistant/test_executor.py::test_approvals_and_undos_score_the_model": "fa10fc83e810d04b"
       },
-      "text": "10d1261ebaa74824"
-    },
-    "MSC-007.a": {
-      "tests": {
-        "tests/integration/llm/test_feedback.py::test_a_correction_becomes_a_case": "2874ca507bb9e494"
-      },
-      "text": "12a7462178e174f8"
-    },
-    "MSC-007.b": {
-      "tests": {
-        "tests/integration/llm/test_feedback.py::test_eval_runs_report_personal_accuracy": "b57bcfeeee73607a"
-      },
-      "text": "73b5f7af8a168477"
-    },
-    "MSC-007.c": {
-      "tests": {
-        "tests/integration/llm/test_feedback.py::test_at_most_200_cases": "718da40c8485a07a"
-      },
-      "text": "9ef33bdf12f13771"
-    },
-    "MSC-007.d": {
-      "tests": {
-        "tests/integration/llm/test_feedback.py::test_personal_cases_follow_the_policy": "c250f7f1382f2a32"
-      },
-      "text": "58815a57457af1cc"
+      "text": "78ad5823a39210d5"
     },
     "MSC-008.a": {
       "tests": {
-        "tests/integration/assistant/test_chat_subjects.py::test_a_case_with_known_values_runs_with_and_without_them": "452e88a9bfd7f0da"
+        "tests/devtools/test_llm_eval_harness.py::test_a_case_with_known_values_runs_with_and_without_them": "e06e856c68e3e18b"
       },
-      "text": "d69b8287860b6141"
+      "text": "7de8ef1b68c22f52"
     },
     "MSC-009.a": {
       "tests": {
         "tests/devtools/test_llm_eval_harness.py::test_tuning_eval_set_with_and_without_examples": "3b9dca6041a75f0c"
       },
       "text": "2873c59b6046153b"
+    },
+    "MSC-010.a": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_a_call_is_measured": "f332c78731bf0710"
+      },
+      "text": "67e11ce2d65e4e6d"
     },
     "MTR-001.a": {
       "tests": {
@@ -4342,15 +4269,15 @@
     },
     "MTR-003.a": {
       "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_the_triage_workload_is_declared": "cdce1e2e6c034d5d"
+        "tests/integration/llm/test_gateway.py::test_declared_workloads_are_listed": "9244b74e241645c1"
       },
-      "text": "ec82e41d7bdd37ef"
+      "text": "41c354dda7346b36"
     },
     "MTR-003.b": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_the_eval_set_covers_every_category": "09bac6ce4c32de80"
+        "tests/integration/test_mail_triage.py::test_the_eval_set_covers_every_category": "4b3b12bf4f7af9f3"
       },
-      "text": "940619e6026249c3"
+      "text": "c2247d018b807864"
     },
     "MTR-004.a": {
       "tests": {
@@ -4360,7 +4287,7 @@
     },
     "MTR-004.b": {
       "tests": {
-        "tests/integration/test_mail_triage.py::test_waiting_for_a_model_then_triaged": "aac726e6a79653c5"
+        "tests/integration/test_mail_triage.py::test_waiting_for_a_model_then_triaged": "90234ee1d423f623"
       },
       "text": "5941f17f89dc609c"
     },
@@ -4409,9 +4336,9 @@
     "MTR-008.a": {
       "tests": {
         "tests/integration/test_mail_followups.py::test_a_corrected_category_is_an_episode": "690f500c93770d20",
-        "tests/integration/test_mail_triage.py::test_correcting_the_category": "1ed3557ad075c193"
+        "tests/integration/test_mail_triage.py::test_correcting_the_category": "30b5138f83daa865"
       },
-      "text": "f03360936779633c"
+      "text": "a48372a88329ea71"
     },
     "MTR-009.a": {
       "tests": {
@@ -4433,7 +4360,7 @@
     },
     "MTR-010.c": {
       "tests": {
-        "tests/integration/test_mail_followups.py::test_a_waiting_call_is_tried_again": "5d010a3a08156b29"
+        "tests/integration/test_mail_followups.py::test_a_waiting_call_is_tried_again": "a7339b8449f820e5"
       },
       "text": "f1a0589a67f6ce0d"
     },
@@ -4829,31 +4756,31 @@
     },
     "RED-001.a": {
       "tests": {
-        "tests/integration/llm/test_redaction_routing.py::test_identifiers_are_replaced_in_what_is_sent": "f5b39e4d7229459d"
+        "tests/integration/llm/test_gateway.py::test_identifiers_are_replaced_in_what_is_sent": "332ec7719383d24b"
       },
-      "text": "4eba2385ec07d4ba"
+      "text": "94647d3249d55cfb"
     },
     "RED-001.b": {
       "tests": {
         "tests/unit/test_llm_redaction.py::test_numbers_that_fail_their_checks_stay": "600a7b2de3e35df3"
       },
-      "text": "a64067d4bbb67753"
+      "text": "fd99c48ce5e6cc3b"
     },
     "RED-001.c": {
       "tests": {
-        "tests/integration/llm/test_redaction_routing.py::test_local_models_get_the_original_text": "7937d5450417df63"
+        "tests/integration/llm/test_gateway.py::test_a_model_on_this_computer_gets_the_text_as_it_is": "b9f21ec9563f2a63"
       },
-      "text": "35ca38f6ea4c316b"
+      "text": "7d28819742c782d8"
     },
     "RED-001.d": {
       "tests": {
-        "tests/integration/llm/test_redaction_routing.py::test_every_string_field_is_covered": "5a62251b157a2590"
+        "tests/integration/llm/test_gateway.py::test_every_string_field_is_covered": "3d72a337db3c1be2"
       },
-      "text": "229d1b9b31bf18f9"
+      "text": "a22d4d824c35b617"
     },
     "RED-002.a": {
       "tests": {
-        "tests/integration/llm/test_redaction_routing.py::test_same_value_same_placeholder_restored": "4796838550e5c7df"
+        "tests/integration/llm/test_gateway.py::test_same_value_same_placeholder_restored": "d61dea34634324b7"
       },
       "text": "13493a41b351e1d3"
     },
@@ -4863,57 +4790,9 @@
       },
       "text": "35f99e2b9f5ef903"
     },
-    "RED-003.a": {
-      "tests": {
-        "tests/integration/llm/test_redaction_routing.py::test_names_and_addresses_are_replaced": "e7b2d5c82e5659b0"
-      },
-      "text": "4666b29f2eacf8e8"
-    },
-    "RED-003.b": {
-      "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_the_entity_workloads_policy_is_fixed": "9ff14e21f5c55aa0"
-      },
-      "text": "3aeeeda633af0d1d"
-    },
-    "RED-003.c": {
-      "tests": {
-        "tests/integration/llm/test_redaction_routing.py::test_a_failed_entity_pass_counts_as_none": "7bd38bc6eeb691fb"
-      },
-      "text": "fa219d462c0181c0"
-    },
-    "RED-003.d": {
-      "tests": {
-        "tests/integration/llm/test_redaction_routing.py::test_the_entity_pass_asks_for_no_thinking": "942de182d032452b"
-      },
-      "text": "7b142d3076191889"
-    },
-    "RED-004.a": {
-      "tests": {
-        "tests/integration/llm/test_redaction_routing.py::test_identifiers_only_workloads_skip_the_entity_pass": "7eb1e40bd2e5ce6f"
-      },
-      "text": "20e40cbb898e67a1"
-    },
-    "RED-004.b": {
-      "tests": {
-        "tests/integration/llm/test_defaults.py::test_hiding_names_turned_off_in_the_defaults": "ca07a479d97c09a3"
-      },
-      "text": "449f7be06bc00b9d"
-    },
-    "RED-004.c": {
-      "tests": {
-        "tests/integration/llm/test_defaults.py::test_hiding_names_is_on_before_the_defaults_are_saved": "9e56842372496003"
-      },
-      "text": "115901ae5367b2a4"
-    },
-    "RED-004.d": {
-      "tests": {
-        "tests/integration/scopes/test_scope_redaction.py::test_tightening_and_loosening_per_area": "9ddb4c8f9d4ab93c"
-      },
-      "text": "30218df79b5cefcb"
-    },
     "RED-005.a": {
       "tests": {
-        "tests/integration/llm/test_known_values.py::test_known_values_are_replaced_without_a_local_model": "a8746d6447bea5cc"
+        "tests/integration/llm/test_known_values.py::test_known_values_are_replaced_without_a_local_model": "05e2949d930aab2e"
       },
       "text": "0daa38790d55fbe3"
     },
@@ -4931,7 +4810,7 @@
     },
     "RED-005.d": {
       "tests": {
-        "tests/integration/llm/test_known_values.py::test_invalid_known_values_are_refused": "be2cd8805484c467"
+        "tests/integration/llm/test_known_values.py::test_invalid_known_values_are_refused": "6e4a3ecdb40ce3ee"
       },
       "text": "41d9fe7eb51a5d6e"
     },
@@ -4947,17 +4826,60 @@
       },
       "text": "70e41050acb3f23e"
     },
-    "RED-008.a": {
+    "RED-009.a": {
       "tests": {
-        "tests/integration/scopes/test_scope_redaction.py::test_tightening_and_loosening_per_area": "9ddb4c8f9d4ab93c"
+        "tests/integration/llm/test_gateway.py::test_names_and_addresses_are_replaced": "59e9c48634d8308a"
       },
-      "text": "6d2c76c044613bbe"
+      "text": "223b490bf80b67f3"
     },
-    "RED-008.b": {
+    "RED-009.b": {
       "tests": {
-        "tests/integration/scopes/test_scope_redaction.py::test_locked_workloads_cannot_be_overridden": "fb9d15bdb13d883f"
+        "tests/integration/llm/test_gateway.py::test_english_text": "c49f4cc78fcd6884"
       },
-      "text": "735b597572c3632e"
+      "text": "3038a29dc7fa32ed"
+    },
+    "RED-009.c": {
+      "tests": {
+        "tests/contract/test_name_finder.py::test_finds_the_four_kinds_without_a_connection": "014e2873fb7c3750"
+      },
+      "text": "c91763547e8fb937"
+    },
+    "RED-009.d": {
+      "tests": {
+        "tests/contract/test_name_finder.py::test_recall_on_the_synthetic_set": "155f2b449ebf8b38"
+      },
+      "text": "10fd09db75ac0bb7"
+    },
+    "RED-010.a": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_waiting_is_visible_and_names_must_be_hidden": "b5e071867f08eecc"
+      },
+      "text": "c1303328de70f812"
+    },
+    "RED-010.b": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_a_model_on_this_computer_does_not_need_the_name_finder": "b0c528e894e69ef4"
+      },
+      "text": "09f7a09d38b060f0"
+    },
+    "RED-011.a": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_off_sends_names_never_identifiers": "be1f2355106b9652"
+      },
+      "text": "7738132664af8a34"
+    },
+    "RED-011.b": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_off_does_not_need_the_name_finder": "44266d012421d779"
+      },
+      "text": "3ffbfccfe2e5021d"
+    },
+    "RED-011.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::turning hiding names off asks first, naming the service": "beb6622e6c3a2136",
+        "tests/e2e/whole/test_office.py::test_privacy": "613b58152952dfca"
+      },
+      "text": "9dcdc2b0d4445822"
     },
     "REL-001.a": {
       "tests": {
@@ -5556,9 +5478,9 @@
     },
     "SCP-007.a": {
       "tests": {
-        "tests/integration/llm/test_workload_policies.py::test_the_assign_workload_is_declared": "1fb2cace8a1e4469"
+        "tests/integration/llm/test_gateway.py::test_declared_workloads_are_listed": "9244b74e241645c1"
       },
-      "text": "39552c14e692c061"
+      "text": "2efd94e3cec58305"
     },
     "SCP-007.b": {
       "tests": {
@@ -5568,13 +5490,13 @@
     },
     "SCP-007.c": {
       "tests": {
-        "tests/integration/scopes/test_scope_assign.py::test_otherwise_the_item_stays_and_needs_review": "4255bda797b0508a"
+        "tests/integration/scopes/test_scope_assign.py::test_otherwise_the_item_stays_and_needs_review": "36a4e10c3efd856d"
       },
       "text": "34bf42be95c1ce36"
     },
     "SCP-009.a": {
       "tests": {
-        "tests/integration/scopes/test_scope_assign.py::test_only_a_subject_identifies_the_scope": "b35decb25e7a47b5",
+        "tests/integration/scopes/test_scope_assign.py::test_only_a_subject_identifies_the_scope": "2b4fee2eb5b52791",
         "tests/integration/scopes/test_scope_assign.py::test_subjects_before_redaction": "a66cc772ec504f46"
       },
       "text": "74b4c1e998dd0241"
@@ -5695,7 +5617,7 @@
     },
     "SET-004.a": {
       "tests": {
-        "tests/integration/web_api/test_settings.py::test_one_entry_per_setting": "c1d2858da4060017"
+        "tests/integration/web_api/test_settings.py::test_one_entry_per_setting": "5c0c19783dd044fe"
       },
       "text": "f61fbee1d0294fa8"
     },
@@ -5749,7 +5671,7 @@
     },
     "SET-009.b": {
       "tests": {
-        "tests/integration/web_api/test_settings.py::test_one_entry_per_setting": "c1d2858da4060017"
+        "tests/integration/web_api/test_settings.py::test_one_entry_per_setting": "5c0c19783dd044fe"
       },
       "text": "37b4ff6f65eb69cb"
     },
@@ -5761,7 +5683,7 @@
     },
     "SET-010.a": {
       "tests": {
-        "tests/integration/web_api/test_settings.py::test_the_text_holds_no_secret": "8c339e462c5d87b2"
+        "tests/integration/web_api/test_settings.py::test_the_text_holds_no_secret": "726dc384a3615ebd"
       },
       "text": "7e42435cfb71d67d"
     },
@@ -6262,9 +6184,9 @@
     },
     "SRH-009.b": {
       "tests": {
-        "tests/integration/search/test_search_meaning.py::test_a_new_model_embeds_everything_again": "aa67ff7817b432c6"
+        "tests/integration/search/test_search_meaning.py::test_a_new_model_embeds_everything_again": "0d2f267ebe86853c"
       },
-      "text": "4cacdccfdc52a2a4"
+      "text": "b007c44d30a948c0"
     },
     "SRH-009.c": {
       "tests": {
@@ -6713,9 +6635,9 @@
     },
     "TDO-005.b": {
       "tests": {
-        "tests/integration/test_todos.py::test_editing_an_assistants_todo": "8cf93f9b774038c7"
+        "tests/integration/test_todos.py::test_editing_an_assistants_todo": "0a5fb315327a033e"
       },
-      "text": "96ead323a0d266b8"
+      "text": "d25e6e479bd059f4"
     },
     "TDO-006.a": {
       "tests": {
@@ -6853,7 +6775,7 @@
     },
     "TUN-004.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_a_correction_becomes_an_example": "4774361c2443fea4"
+        "tests/integration/test_tuning.py::test_a_correction_becomes_an_example": "d78621abe45695b0"
       },
       "text": "f6d3260976e4493e"
     },
@@ -6871,7 +6793,7 @@
     },
     "TUN-005.b": {
       "tests": {
-        "tests/integration/test_tuning.py::test_examples_are_sent_like_the_item_itself": "0034eed965c00ec5"
+        "tests/integration/test_tuning.py::test_examples_are_sent_like_the_item_itself": "d370d70436352b01"
       },
       "text": "e8accd98cc73f1e4"
     },
@@ -6889,7 +6811,7 @@
     },
     "TUN-008.b": {
       "tests": {
-        "tests/integration/test_tuning.py::test_the_preview_says_what_it_will_send": "229726c2bd356891"
+        "tests/integration/test_tuning.py::test_the_preview_says_what_it_will_send": "2fee508e1ee1d5d5"
       },
       "text": "ccff22b5318957d6"
     },
@@ -6913,7 +6835,7 @@
     },
     "TUN-013.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_a_preview_changes_nothing": "2e00852ab60ce42e"
+        "tests/integration/test_tuning.py::test_a_preview_changes_nothing": "e318aed3614f9cd0"
       },
       "text": "4d2804537be4c1fc"
     },
@@ -7524,7 +7446,7 @@
     },
     "WWW-001.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_every_page_and_file_is_written": "b634a27d944bfafb"
+        "tests/devtools/test_site.py::test_every_page_and_file_is_written": "2c3ed482fb833b07"
       },
       "text": "3ad4acb27a00311d"
     },

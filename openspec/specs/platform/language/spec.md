@@ -55,30 +55,13 @@ A workload that writes text for people (such as `chat.respond`, `mail.triage`, `
 
 #### Scenario: LNG-003.a The language travels with the request
 - **GIVEN** a Dutch instance and a fake model connection
-- **WHEN** a user sends a chat message, and a synthetic mail is triaged
-- **THEN** the instructions of both requests SHALL contain the Dutch-language sentence, the `redact.entities` request SHALL NOT, and the egress log SHALL record the calls as before
+- **WHEN** a user sends a chat message, and a synthetic mail is triaged, and `scope.assign` is called
+- **THEN** the instructions of the first two requests SHALL contain the Dutch-language sentence, the `scope.assign` request SHALL NOT, and the egress log SHALL record the calls as before
 
 #### Scenario: LNG-003.b A language change keeps stored texts
 - **GIVEN** a Dutch instance with a todo `Factuur betalen` created from mail and a chat reply in Dutch
 - **WHEN** a user switches the instance to English and a new mail is triaged
 - **THEN** the old todo and chat reply SHALL be unchanged, and the new request SHALL carry the English-language sentence
-
-### Requirement: LNG-004 Eval sets cover Dutch
-The eval sets of `mail.triage`, `mail.extract_actions`, `chat.respond` and `redact.entities` SHALL each include synthetic Dutch cases, marked with their language. An eval case SHALL be run with the language sentence of its own language (LNG-003). The scoreboard SHALL show the accuracy per language for a workload whose eval set has cases in both.
-
-#### Scenario: LNG-004.a Dutch cases exist
-- **WHEN** the test suite loads the packaged eval sets
-- **THEN** each of `mail.triage`, `mail.extract_actions`, `chat.respond` and `redact.entities` SHALL have at least three cases marked `nl` and three marked `en`, and every value in them SHALL pass the synthetic-fixture lint
-
-#### Scenario: LNG-004.b Accuracy per language
-- **GIVEN** a fake model that answers every English `mail.triage` case correctly and one of three Dutch cases
-- **WHEN** a user runs its evals
-- **THEN** the scoreboard SHALL show `mail.triage` with its overall accuracy and, per language, `English 1.00` and `Nederlands 0.33`
-
-#### Scenario: LNG-004.c Eval runs respect the mode in every language
-- **GIVEN** a cloud model
-- **WHEN** a user runs its evals
-- **THEN** neither the English nor the Dutch `redact.entities` cases SHALL be sent to it
 
 ### Requirement: LNG-006 Design rules and accessibility hold in Dutch
 The accessibility check of the app (UIX-023.c) SHALL hold in both languages, and longer Dutch words SHALL NOT
@@ -150,3 +133,15 @@ The state headline SHALL use one of five weather words, held in the shared catal
 - **GIVEN** the texts `Rain today on your account.` and `Storm warning.` in the Money screen's catalogue
 - **WHEN** the check runs
 - **THEN** it SHALL fail for both
+
+### Requirement: LNG-011 Eval sets and the name finder cover Dutch
+The eval sets of `mail.triage`, `mail.extract_actions` and `chat.respond`, and the synthetic redaction set of the name finder (RED-009), SHALL each include synthetic Dutch cases, marked with their language. An eval case SHALL be run with the language sentence of its own language (LNG-003). The developer harness (MSC-005) SHALL print the accuracy per language for a workload whose eval set has cases in both.
+
+#### Scenario: LNG-011.a Dutch cases exist
+- **WHEN** the test suite loads the packaged eval sets and the redaction set
+- **THEN** each of `mail.triage`, `mail.extract_actions` and `chat.respond` SHALL have at least three cases marked `nl` and three marked `en`, the redaction set SHALL have at least 50 of each, and every value in them SHALL pass the synthetic-fixture lint
+
+#### Scenario: LNG-011.b Accuracy per language
+- **GIVEN** a test server that answers every English `mail.triage` case correctly and one of three Dutch cases
+- **WHEN** a developer runs the harness for `mail.triage` against it
+- **THEN** it SHALL print the overall accuracy and, per language, `English 1.00` and `Nederlands 0.33`

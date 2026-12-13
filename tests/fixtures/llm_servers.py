@@ -96,7 +96,7 @@ class ApiServer:
     received: list[Received] = field(default_factory=list[Received])
     port: int = 0
     gets: dict[str, Reply] = field(default_factory=dict[str, Reply])
-    """Answers to GET requests by path, such as a model list (CON-016)."""
+    """Answers to GET requests by path, such as a model list (CON-021)."""
 
     @property
     def url(self) -> str:
