@@ -312,3 +312,8 @@
     animation: none;
   }
 }
+
+.signin {
+  overflow-wrap: anywhere;
+  color: inherit;
+}

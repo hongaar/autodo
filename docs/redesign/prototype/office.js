@@ -194,7 +194,7 @@ class Component extends DCLogic {
         if (k === 'cloud') {
           const drives = ['Google Drive', 'Proton Drive'].map((d) => ({ label: 'Sign in at ' + d, go: () => setF('cloud', 'code'), primary: true }));
           return cloud === 'code'
-            ? { title: 'Keep a copy in the cloud', lines: ['Waiting for you to sign in…', 'Open google.com/device and enter this code:'], code: 'ABCD-EFGH', buttons: [{ label: 'Done, I signed in', primary: true, go: () => { this.put({ sheet: null, f: { ...this.cur().f, cloud: 'done', backup: 'busy' } }); setTimeout(() => setF('backup', 'done'), 1800); } }] }
+            ? { title: 'Keep a copy in the cloud', lines: ['Waiting for you to sign in…', 'Open this link and enter the code below:', 'google.com/device'], code: 'ABCD-EFGH', buttons: [{ label: 'Done, I signed in', primary: true, go: () => { this.put({ sheet: null, f: { ...this.cur().f, cloud: 'done', backup: 'busy' } }); setTimeout(() => setF('backup', 'done'), 1800); } }] }
             : { title: 'Keep a copy in the cloud', lines: ['Every night I put a copy of everything in online storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.', 'You sign in there yourself. I only use a folder of my own there.'], buttons: drives };
         }
         return null;

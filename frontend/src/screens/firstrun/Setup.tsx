@@ -273,7 +273,14 @@ export function Setup() {
           {state.pending ? (
             <div role="status">
               <p className={styles.big}>{t("setup.cloud.waiting")}</p>
-              <p className={styles.small}>{t("firstrun.backup.open", { url: state.pending.url })}</p>
+              <p className={styles.small}>
+                {t(state.pending.code ? "firstrun.backup.open" : "firstrun.backup.open_link")}
+              </p>
+              <p className={styles.small}>
+                <a className={styles.signin} href={state.pending.url} target="_blank" rel="noreferrer">
+                  {state.pending.url}
+                </a>
+              </p>
               {state.pending.code && <span className={styles.code}>{state.pending.code}</span>}
             </div>
           ) : (

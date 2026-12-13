@@ -155,7 +155,8 @@
   "cloud.line": "Elke nacht zet ik een kopie van alles in jouw online opslag, op slot zodat alleen autodo het kan lezen. Gaat deze computer kapot, dan ben je niets kwijt.",
   "cloud.sign_in": "Inloggen bij {label}",
   "cloud.waiting": "Ik wacht tot je bent ingelogd…",
-  "cloud.open": "Open {url} en vul deze code in:",
+  "cloud.open": "Open deze link en vul de code hieronder in:",
+  "cloud.open_link": "Open deze link om in te loggen:",
   "cloud.refused": "Het inloggen is niet gelukt. Probeer het opnieuw.",
 
   "privacy.intro": "Wat deze computer verlaat, en wat het kost. De rest blijft hier.",
