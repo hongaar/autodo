@@ -186,3 +186,18 @@ A connection autodo cannot reach, a job whose latest run failed, and a health ch
 - **GIVEN** that problem card
 - **WHEN** a user presses its done button while the mailbox still refuses, and again after it accepts
 - **THEN** the card SHALL first stay and say it still fails, and then leave Today with a stamped line
+
+### Requirement: BRF-016 A problem in the user's words
+A problem card (BRF-015) SHALL name the job, check, connection or computer it is about and say in one line what
+to do next, both in the user's language and never as the raw error. The server SHALL send what the problem is
+about, not the sentence. While its check runs again, the done button SHALL say so and take no second press.
+
+#### Scenario: BRF-016.a A failed job in the user's language
+- **GIVEN** the language `nl` and the latest `paper-copy` run failed with an internal error
+- **WHEN** a user opens Today
+- **THEN** the problem card SHALL say in Dutch that the papers could not be copied to the user's own folder and what to do next, and SHALL NOT show the error
+
+#### Scenario: BRF-016.b Checking again shows it is busy
+- **GIVEN** a problem card whose check takes a while
+- **WHEN** a user presses its done button
+- **THEN** until the answer is in, the button SHALL say it is checking and SHALL NOT take a second press

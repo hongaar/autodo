@@ -88,7 +88,8 @@ function Line({ sentence, store }: { sentence: Sentence; store: Store }) {
   });
   return (
     <div className={styles.sentence}>
-      <p className={styles.words}>{parts}</p>
+      {/* A div: the inline controls inside the sentence are blocks (a row of pills). */}
+      <div className={styles.words}>{parts}</div>
       {lines.length > 0 && (
         <p id={id} className={styles.refusal} role="alert" data-refusal>
           {lines.join(" ")}

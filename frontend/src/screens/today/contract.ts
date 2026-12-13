@@ -23,6 +23,7 @@ export interface Card {
   kind: "do" | "question";
   /** A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again. */
   problem: boolean;
+  /** For a problem: the name in ``cause``; the frontend writes the sentence. */
   title: string;
   /** One line of why or when, as autodo wrote it; ``None``: the frontend writes one from ``due`` or ``since``. */
   why: string | null;
@@ -42,6 +43,7 @@ export interface Card {
   goes_to: GoesTo | null;
   /** For a problem: the Back office section where it is fixed. */
   fix: "connections" | "computer" | null;
+  cause: Cause | null;
 }
 
 export interface CardDetail {
@@ -55,6 +57,13 @@ export interface CardDetail {
   copy_values: Copyable[];
   draft: Draft | null;
   sources: Link[];
+}
+
+/** What a problem card is about (BRF-015); the frontend writes the sentence and the next step in the page's language. */
+export interface Cause {
+  kind: "mailbox" | "model" | "job" | "check" | "newest";
+  /** The job or check, the mailbox's address, the AI service's or the other computer's name. */
+  name: string;
 }
 
 export interface Copyable {

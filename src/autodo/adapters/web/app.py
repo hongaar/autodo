@@ -6,6 +6,7 @@ downloads, and the calendar feed. Every other ``GET`` is the app's entry page (a
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -54,8 +55,6 @@ class RuntimeWeb:
 
 
 def _run_in_thread(target: Callable[[], object]) -> None:
-    import threading
-
     threading.Thread(target=target, name="autodo-manual-job", daemon=True).start()
 
 
@@ -66,7 +65,8 @@ class WebContext:
     """Runs the health checks (HLT-012); ``None`` shows no health information."""
     runtime: RuntimeWeb | None = None
     start_job: Callable[[Callable[[], object]], None] = _run_in_thread
-    """Runs a job started from This computer; tests run it inline."""
+    """Runs a job started from This computer, or a refresh of the health checks; tests run it
+    inline."""
     host_probe: HostProbe = field(default_factory=SocketHostProbe)
     """Finds services on this computer for the presets (CON-013); tests use a fake."""
     built: Path = HERE / "built"
@@ -87,20 +87,38 @@ class Web:
 
     context: WebContext
     latest_health: list[HealthReport] = field(default_factory=list[HealthReport])
+    _checking: threading.Lock = field(default_factory=threading.Lock)
+    """Held while the checks run in the background, so only one such run goes at a time."""
 
     @property
     def instance(self) -> Instance:
         return self.context.instance
 
     def health_report(self, fresh: bool) -> HealthReport | None:
-        """The cached report while it is under 5 minutes old, else a new one."""
-        if self.context.health is None:
+        """With ``fresh``, or before the first report, the checks run now. Otherwise the latest
+        report answers at once; when it is 5 minutes old or more, the checks run again in the
+        background for the next ask."""
+        context = self.context
+        health = context.health
+        if health is None:
             return None
         cached = self.latest_health[0] if self.latest_health else None
-        if fresh or cached is None or self.context.clock() - cached.ran_at >= HEALTH_MAX_AGE:
-            cached = self.context.health()
-            self.latest_health[:] = [cached]
+        if fresh or cached is None:
+            return self._check(health)
+        if context.clock() - cached.ran_at >= HEALTH_MAX_AGE and self._checking.acquire(False):
+            context.start_job(lambda: self._check_in_background(health))
         return cached
+
+    def _check(self, health: Callable[[], HealthReport]) -> HealthReport:
+        report = health()
+        self.latest_health[:] = [report]
+        return report
+
+    def _check_in_background(self, health: Callable[[], HealthReport]) -> None:
+        try:
+            self._check(health)
+        finally:
+            self._checking.release()
 
     def user(self, request: Request) -> str | None:
         """The session's user, or ``None`` when nobody is logged in (USR-005)."""
