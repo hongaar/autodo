@@ -238,6 +238,8 @@ class MailConnectionRecord:
     noise_folder: str = "Noise"
     keywords_ok: bool | None = None
     """Whether the server keeps keywords, as last seen; ``None`` before it was checked."""
+    webmail: str = ""
+    """Where its mail can be opened on the web: ``proton``, ``gmail`` or ``""`` (CON-016)."""
 
     @property
     def noise_path(self) -> str:

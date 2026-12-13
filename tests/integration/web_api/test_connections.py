@@ -556,6 +556,30 @@ def test_presets_fill_in_the_tidy_settings(
     assert not c.tidy
 
 
+@pytest.mark.spec("CON-016.a")
+@pytest.mark.parametrize(
+    ("preset", "webmail"), [("proton-bridge", "proton"), ("gmail", "gmail"), ("other", "")]
+)
+def test_presets_fill_in_the_web_mail(mail_site: MailSite, preset: str, webmail: str) -> None:
+    assert mail_site.add("preset-mail", preset=preset).status_code == 200
+    (c,) = mail_site.site.instance.mail.connections()
+    assert c.webmail == webmail
+
+
+@pytest.mark.spec("CON-016.b")
+def test_changing_the_web_mail(mail_site: MailSite) -> None:
+    assert mail_site.add("other-mail", preset="other").status_code == 200
+    instance = mail_site.site.instance
+    (c,) = instance.mail.connections()
+    instance.mail.update_connection(
+        "alex", c.id, c.name, c.host, str(c.port), c.security.value, c.user, "",
+        str(c.scope_id), c.sweep_sent, "proton",
+    )  # fmt: skip
+    assert instance.mail.connection(c.id).webmail == "proton"
+    (event,) = [e for e in events(mail_site.site) if "changed the mailbox" in e]
+    assert "web mail none → proton" in event
+
+
 @pytest.mark.spec("CON-013.a")
 def test_the_address_the_app_is_reached_from(mail_site: MailSite) -> None:
     site = mail_site.site

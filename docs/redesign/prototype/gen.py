@@ -597,7 +597,7 @@ def mailbody(panel, today):
         <div style="font-size: 16px; line-height: 1.42">{{{{openFiled}}}}</div>
         <div style="display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px">
           <sc-if value="{{{{hasWebmail}}}}" hint-placeholder-val="{{{{true}}}}"><a href="#" style="padding: 10px 0; display: inline-flex; gap: 4px; align-items: center">{{{{openWebmail}}}}{OUT}</a></sc-if>
-          <a href="#" style="padding: 10px 0">Answer in your mail app</a>
+          <a href="#" style="padding: 10px 0; display: inline-flex; gap: 4px; align-items: center">Answer in your mail app{OUT}</a>
           <a href="#" style="padding: 10px 0">Put it somewhere else</a>
         </div>
       </div>"""

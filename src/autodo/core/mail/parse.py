@@ -15,6 +15,8 @@ from email.parser import BytesParser
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 
+from autodo.core.mail import reading
+
 _BLOCK = frozenset(
     {
         "p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -92,12 +94,11 @@ def _is_attachment(part: Message) -> bool:
     )
 
 
-def text(raw: bytes) -> str:
-    """The text part, else the HTML part as plain text, else nothing (MIN-008.a/b)."""
-    msg = _message(raw)
+def _parts(raw: bytes) -> tuple[str | None, str | None]:
+    """The first text part and the first HTML part that are not attachments."""
     plain: str | None = None
     html: str | None = None
-    for part in msg.walk():
+    for part in _message(raw).walk():
         if part.is_multipart() or _is_attachment(part):
             continue
         kind = part.get_content_type()
@@ -105,11 +106,28 @@ def text(raw: bytes) -> str:
             plain = _content(part)
         elif kind == "text/html" and html is None:
             html = _content(part)
+    return plain, html
+
+
+def text(raw: bytes) -> str:
+    """The text part, else the HTML part as plain text, else nothing (MIN-008.a/b)."""
+    plain, html = _parts(raw)
     if plain is not None and plain.strip():
         return plain.strip("\n")
     if html is not None:
         return html_to_text(html)
     return ""
+
+
+def for_reading(raw: bytes) -> list[reading.Block]:
+    """The mail for reading (MIN-014, MIN-015)."""
+    plain, html = _parts(raw)
+    return reading.read(html, plain, _header(_message(raw), "Subject"))
+
+
+def header(raw: bytes, name: str) -> str:
+    """One header's value, or ``""``."""
+    return _header(_message(raw), name)
 
 
 def attachments(raw: bytes) -> list[Attachment]:

@@ -237,6 +237,8 @@ export interface NewMailbox {
   area?: number | null;
   /** The preset the form started from: it fills in the mailbox action settings (CON-011.d). */
   preset?: "proton-bridge" | "gmail" | "other";
+  /** Where its mail can be opened on the web (CON-016); the preset's when left out. */
+  webmail?: "proton" | "gmail" | "" | null;
 }
 
 export interface NewModel {

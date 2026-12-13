@@ -233,6 +233,8 @@ class NewMailbox(Model):
     """The area new mail goes to; the default area when left out."""
     preset: Literal["proton-bridge", "gmail", "other"] = "other"
     """The preset the form started from: it fills in the mailbox action settings (CON-011.d)."""
+    webmail: Literal["proton", "gmail", ""] | None = None
+    """Where its mail can be opened on the web (CON-016); the preset's when left out."""
 
 
 class NewModel(Model):

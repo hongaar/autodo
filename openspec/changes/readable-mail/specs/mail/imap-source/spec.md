@@ -19,12 +19,12 @@ A mail SHALL also be given for reading: blocks, each a heading, a paragraph, a l
 - **THEN** it SHALL hold the link `Your orders` to the first address, and the link `help.example.com` to the second, and the addresses SHALL NOT be written out as text
 
 ### Requirement: MIN-015 Clutter is left out of a mail for reading
-Images, scripts, styles, forms, hidden text, spacer characters, empty blocks and a first block that only repeats the subject SHALL be left out of a mail for reading. Only an `http`, `https` or `mailto` address SHALL be kept as a link; other links SHALL keep only their words.
+Images, scripts, styles, forms, hidden text, spacer characters, empty blocks and blocks at the top that only repeat the subject SHALL be left out of a mail for reading. Only an `http`, `https` or `mailto` address SHALL be kept as a link; other links SHALL keep only their words.
 
 #### Scenario: MIN-015.a Clutter is dropped
-- **GIVEN** a mail with the subject `Your parcel is on its way` whose HTML part starts with a hidden preview text, a paragraph `Your parcel is on its way`, zero-width spacers and three empty paragraphs
+- **GIVEN** a mail with the subject `Your parcel is on its way` whose HTML part starts with a hidden preview text, the heading `Your parcel is on its way`, zero-width spacers, three empty paragraphs and a paragraph `Hi Alex, it left today.`
 - **WHEN** it is given for reading
-- **THEN** its first block SHALL be the first one that says something else, and no block SHALL be empty
+- **THEN** its only block SHALL be `Hi Alex, it left today.`
 
 #### Scenario: MIN-015.b Only web and mail links
 - **GIVEN** a mail whose HTML part holds a link `click here` to `javascript:alert(1)`

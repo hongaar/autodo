@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from email.utils import parseaddr
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query
 
@@ -17,12 +18,16 @@ from autodo.adapters.web.api.contracts import Done
 from autodo.adapters.web.api.contracts._common import WhereAndWhy
 from autodo.adapters.web.api.contracts.mail import (
     Attachment,
+    Block,
     Counts,
     Folder,
     MailDetail,
     MailList,
     MailRow,
+    Run,
+    Webmail,
 )
+from autodo.core.mail import parse
 from autodo.core.mail import triage as tr
 from autodo.instance import Instance
 from autodo.mail import ActionRefused, MailView, ShelfRefused, Shelved
@@ -30,6 +35,10 @@ from autodo.ports.assistant import State
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
+PROTON = "https://mail.proton.me/u/0/all-mail/"
+"""A message in Proton Mail on the web, by its Proton id (``X-Pm-Internal-Id``, MTR-026.a)."""
+GMAIL = "https://mail.google.com/mail/"
+"""Gmail on the web; a message is found by its Message-ID (MTR-026.b)."""
 
 
 def _sender(raw: str) -> tuple[str, str]:
@@ -76,6 +85,22 @@ def _where(view: MailView) -> WhereAndWhy:
     return WhereAndWhy(where=", ".join(parts), why=why or "")
 
 
+def _webmail(view: MailView, instance: Instance) -> Webmail | None:
+    """The address that opens the mail in its mailbox's web mail (MTR-026)."""
+    if view.webmail == "proton":
+        found = parse.header(instance.mail.raw(view.mail.item_id), "X-Pm-Internal-Id")
+        if found:
+            return Webmail(name="Proton Mail", url=PROTON + quote(found, safe=""))
+    elif view.webmail == "gmail" and view.mail.message_id:
+        message_id = view.mail.message_id.strip().removeprefix("<").removesuffix(">")
+        return Webmail(
+            name="Gmail",
+            url=f"{GMAIL}?authuser={quote(view.account, safe='')}"
+            f"#search/{quote('rfc822msgid:' + message_id, safe='')}",
+        )
+    return None
+
+
 @router.get("/mail", response_model=MailList)
 def listing(
     _user: _deps.User,
@@ -106,9 +131,13 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         folder=found.folder,
         address=_sender(found.mail.sender)[1],
         subject=subject if subject.lower().startswith("re:") else f"Re: {subject}",
-        in_short=found.line,
+        in_short=view.triage.gist if view.triage and view.triage.gist else None,
         card=found.card,
-        body=view.body,
+        body=[
+            Block(kind=b.kind, runs=[Run(text=r.text, href=r.href) for r in b.runs], label=b.label)
+            for b in view.reading
+        ],
+        webmail=_webmail(view, instance),
         attachments=[
             Attachment(name=a.filename, paper=papers.get(a.filename))
             for a in view.attachments
