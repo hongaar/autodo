@@ -21,7 +21,6 @@ TABLES = (
     "scope",
     "scope_charter",
     "scope_module",
-    "scope_redaction",
     "item",
     "memory_fact",
     "memory_rule",
@@ -60,17 +59,6 @@ def upgrade() -> None:
         sa.Column("scope_id", sa.Integer(), sa.ForeignKey("scope.id"), nullable=False),
         sa.Column("module", sa.Text(), nullable=False),
         sa.PrimaryKeyConstraint("scope_id", "module"),
-        sqlite_strict=True,
-    )
-    op.create_table(
-        "scope_redaction",
-        sa.Column("scope_id", sa.Integer(), sa.ForeignKey("scope.id"), nullable=False),
-        sa.Column("workload", sa.Text(), nullable=False),
-        sa.Column("profile", sa.Text(), nullable=False),
-        sa.Column("updated_at", sa.Text(), nullable=False),
-        sa.Column("updated_by", sa.Text(), nullable=False),
-        sa.Column("instance_id", sa.Text(), nullable=False),
-        sa.PrimaryKeyConstraint("scope_id", "workload"),
         sqlite_strict=True,
     )
     op.create_table(

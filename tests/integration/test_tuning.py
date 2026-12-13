@@ -103,7 +103,6 @@ def test_a_correction_becomes_an_example(s: Sorting) -> None:
     )
     memory = s.instance.scopes.memory(s.household)
     assert [e.outcome for e in memory.episodes] == ["corrected"]
-    assert [(c.workload, c.expect) for c in s.rig.llm.personal_cases()] == [(SORT, {"kind": JUNK})]
     with s.instance.store.session() as session:
         feedback = session.c.exec_driver_sql(
             "SELECT user_name, outcome FROM model_feedback WHERE call_id = ?", (thing.call_id,)
@@ -158,14 +157,14 @@ def test_examples_are_sent_like_the_item_itself(s: Sorting) -> None:
     thing = s.sort_new(f"Refund to {iban}", "billing@shop.example")
     s.instance.tuning.change("alex", SORT, thing.item_id, URGENT)
     s.rig.model("cloud-a", s.answer)
-    s.rig.add("cloud-a", "cloud_small")
-    s.rig.policy(SORT, "cloud_only", threshold="0.7", hide="off")
+    s.rig.choose(s.rig.add("cloud-a", "cloud"))
+    s.rig.llm.set_hide_names("alex", False)
     s.sort_new("Another", "billing@shop.example")
     cloud = s.rig.factory.models["cloud-a"].received
     assert cloud, "the cloud model was asked"
     sent = cloud[-1].input_json
     assert iban not in sent and "Refund to" in sent
-    [attempt] = [a for a in s.rig.attempts() if a.connection_name == "cloud-a"]
+    [attempt] = [a for a in s.rig.attempts() if a.service_name == "cloud-a"]
     assert "examples" in attempt.fields
 
 
@@ -239,7 +238,6 @@ def test_a_preview_changes_nothing(s: Sorting) -> None:
             table: session.c.exec_driver_sql(f"SELECT COUNT(*) FROM {table}").scalar_one()  # noqa: S608 - fixed names
             for table in ("episode", "tuning_example", "model_feedback", "action")
         }
-    cases = s.rig.llm.personal_cases()
     attempts = len(s.rig.attempts())
     preview = s.instance.tuning.start_preview(
         "alex", s.household, SORT, {URGENT: "strict"}, 20, run=_inline
@@ -249,7 +247,6 @@ def test_a_preview_changes_nothing(s: Sorting) -> None:
     with s.instance.store.session() as session:
         for table, count in counts.items():
             assert session.c.exec_driver_sql(f"SELECT COUNT(*) FROM {table}").scalar_one() == count  # noqa: S608 - fixed names
-    assert s.rig.llm.personal_cases() == cases
     marked = [a for a in s.rig.attempts()[attempts:] if a.actor.startswith("preview:")]
     assert len(marked) == 20 and all(a.workload == SORT for a in marked)
 
@@ -335,7 +332,7 @@ def test_only_opted_in_workloads_are_tunable(s: Sorting) -> None:
 @pytest.mark.spec("TUN-008.b")
 def test_the_preview_says_what_it_will_send(s: Sorting) -> None:
     s.rig.model("cloud-a", s.answer)
-    s.rig.add("cloud-a", "cloud_small")
+    s.rig.choose(s.rig.add("cloud-a", "cloud"))
     for index in range(50):
         s.sort_new(f"Item {index}")
     before = len(s.requests)

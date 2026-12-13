@@ -15,7 +15,7 @@ from autodo.core.assistant.tools import Level
 from autodo.core.todos.deadlines import Deadline
 from autodo.core.todos.rules import overdue
 from autodo.ports.assistant import ASSISTANT, Question, State
-from autodo.ports.llm import Connection
+from autodo.ports.llm import Service
 from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.store import AuditEvent
 from autodo.ports.todos import Todo
@@ -64,7 +64,7 @@ class Briefing:
     previous: datetime | None
     since: list[ScopeActions]
     autonomy: list[AuditEvent]
-    unreachable: list[Connection]
+    unreachable: list[Service]
     waiting: list[Waits]
     deadlines: list[DeadlineRow]
     proposals: list[tuple[str, int]]
@@ -131,7 +131,7 @@ class BriefingService:
             )
             proposed = session.actions(states=[State.PROPOSED], limit=1000)
             events = session.list_events(0, EVENTS)
-            connections = session.list_connections()
+            services = session.list_services()
             attempts = session.list_attempts(since=now - WAIT_WINDOW)
             waits = session.waits_since(now - WAIT_WINDOW)
         since: dict[str, ScopeActions] = {}
@@ -152,8 +152,8 @@ class BriefingService:
         ]
         latest: dict[int, str] = {}
         for attempt in sorted(attempts, key=lambda a: a.at):
-            latest[attempt.connection_id] = attempt.outcome
-        here = [c for c in connections if instance.llm.here(c)]
+            latest[attempt.service_id] = attempt.outcome
+        here = [c for c in services if instance.llm.here(c)]
         unreachable = [
             c for c in here if c.last_test_ok is False or latest.get(c.id) == "unreachable"
         ]

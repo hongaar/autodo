@@ -22,6 +22,9 @@ dependencies = [
     "pypdf>=7.2.0",
     "python-multipart>=0.0.34",
     "sqlalchemy>=2",
+    "spacy>=3.8.11,<3.9",
+    "nl-core-news-md==3.8.0",
+    "en-core-web-md==3.8.0",
     "sqlcipher3==0.6.5",
     "uvicorn>=0.55.0",
 ]
@@ -35,6 +38,11 @@ build-backend = "uv_build"
 
 [tool.uv]
 package = true
+
+# The name finder's pipelines (RED-009, ADR 0020) are released as wheels on GitHub, not on PyPI.
+[tool.uv.sources]
+nl-core-news-md = { url = "https://github.com/explosion/spacy-models/releases/download/nl_core_news_md-3.8.0/nl_core_news_md-3.8.0-py3-none-any.whl" }
+en-core-web-md = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl" }
 
 # ── pytest ──────────────────────────────────────────────────────────────
 [tool.pytest.ini_options]

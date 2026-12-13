@@ -16,11 +16,9 @@ from autodo.chat import ChatService, Event
 from autodo.core.assistant.chat import STOPPED
 from autodo.core.scopes.workloads import INTERVIEW
 from autodo.ports.assistant import State
-from autodo.ports.llm import ModelAnswer
 from autodo.ports.scopes import Outcome
-from autodo.scopes import ActionRefused
 from tests.fixtures.assistant import item, level, scope, svc
-from tests.fixtures.llm import Rig, entities
+from tests.fixtures.llm import Rig
 
 
 def chat(rig: Rig) -> ChatService:
@@ -164,22 +162,16 @@ def test_a_waiting_answer(rig: Rig) -> None:
     assert chat(rig).view(conversation).retry is None
 
 
-@pytest.mark.spec("LLM-007.d")
 def test_the_waiting_reason_explains_itself(rig: Rig) -> None:
     household = scope(rig)
-    rig.model("laptop", ModelAnswer('{"entities": [{"kind": "na', 40, 1024, 5, b"", truncated=True))
     cloud = rig.model("small-a", answer("Hi"))
-    rig.add("laptop", "local")
-    rig.add("small-a", "cloud_small")
-    rig.policy("chat.respond", "cloud_only", "cloud_small", without="wait", hide="on")
+    rig.add("small-a", "cloud")
+    rig.names.fail = True
     conversation, events = say(rig, household.id, "Hello?")
     assert [e.kind for e in events][-2:] == ["waiting", "end"]
     assert cloud.received == []
     (waiting,) = [m for m in chat(rig).view(conversation).messages if m.state == "waiting"]
-    reason = waiting.waiting_reason or ""
-    assert "Names couldn't be hidden on this computer" in reason
-    assert "laptop: cut off at the output limit" in reason
-    assert "Nothing was sent to the cloud" in reason and "Send anyway" in reason
+    assert waiting.waiting_reason == "names could not be hidden"
 
 
 def test_onboarding_in_chat(rig: Rig) -> None:
@@ -235,8 +227,8 @@ def test_a_thumbs_down(rig: Rig) -> None:
     reply = next(e for e in events if e.kind == "reply")
     chat(rig).vote("alex", reply.data["message_id"], "up")
     chat(rig).vote("alex", reply.data["message_id"], "down")
-    [row] = [r for r in rig.llm.score_rows() if r.workload == "chat.respond"]
-    assert (row.agreements, row.outcomes) == (0, 1)
+    [votes] = [v for (_, w), v in rig.llm.agreement().items() if w == "chat.respond"]
+    assert votes == (0, 1)
 
 
 # ── chat-side-panel ────────────────────────────────────────────────────────
@@ -260,33 +252,23 @@ def test_stop_ends_the_answer_after_the_current_step(rig: Rig) -> None:
 
 def test_events_name_the_working_model(rig: Rig) -> None:
     household = scope(rig)
-    rig.model("local-test", answer("Maybe", confidence=0.3))
     rig.model("cloud-small", answer("Surely", confidence=0.9))
-    rig.add("local-test", "local")
-    rig.add("cloud-small", "cloud_small")
-    rig.policy("chat.respond", "local_first", threshold="0.6", without="send")
-    _conversation, events = say(rig, household.id, "Hello")
-    models = [e.data for e in events if e.kind == "model"]
-    assert [(m["name"], m["local"], m["escalated"]) for m in models] == [
-        ("local-test", True, False),
-        ("cloud-small", False, True),
-    ]
+    rig.add("cloud-small", "cloud")
+    conversation, events = say(rig, household.id, "Hello")
+    assert [e.data["name"] for e in events if e.kind == "model"] == ["cloud-small"]
     reply = next(e for e in events if e.kind == "reply")
-    assert reply.data["model"] == {"name": "cloud-small", "class": "cloud_small"}
-    last = chat(rig).view(_conversation).messages[-1]
-    assert (last.model_name, last.model_class) == ("cloud-small", "cloud_small")
+    assert reply.data["model"] == "cloud-small"
+    assert chat(rig).view(conversation).messages[-1].model_name == "cloud-small"
 
 
 def test_events_say_names_are_being_hidden(rig: Rig) -> None:
     household = scope(rig)
-    rig.model("local-test", entities(("name", "Jan Jansen")))
     rig.model("cloud-small", answer("Done", confidence=0.9))
-    rig.add("local-test", "local")
-    rig.add("cloud-small", "cloud_small")
-    rig.policy("chat.respond", "cloud_only", "cloud_small", hide="on")
+    rig.add("cloud-small", "cloud")
+    rig.hide("Jan Jansen")
     _conversation, events = say(rig, household.id, "Hello Jan Jansen")
-    kinds = [(e.kind, e.data.get("name")) for e in events if e.kind in ("redacting", "model")]
-    assert kinds == [("redacting", "local-test"), ("model", "cloud-small")]
+    kinds = [(e.kind, e.data.get("name")) for e in events if e.kind in ("hiding_names", "model")]
+    assert kinds == [("hiding_names", None), ("model", "cloud-small")]
 
 
 def test_tool_events_carry_a_summary_not_the_result(rig: Rig) -> None:
@@ -302,61 +284,6 @@ def test_tool_events_carry_a_summary_not_the_result(rig: Rig) -> None:
     assert [s["summary"] for s in steps] == ["2 found", "proposed"]
     assert steps[1]["action_id"]
     assert all("result" not in s for s in steps)
-
-
-@pytest.mark.spec("CON-007.c")
-def test_a_model_that_is_off_is_not_offered(rig: Rig) -> None:
-    rig.add("local-test", "local")
-    small = rig.add("cloud-small", "cloud_small")
-    rig.policy("chat.respond", "local_first")
-    rig.llm.set_connection_enabled("alex", small.id, False)
-    assert [c.name for c in chat(rig).models()] == ["local-test"]
-
-
-def test_only_allowed_models_are_offered(rig: Rig) -> None:
-    rig.add("local-test", "local")
-    rig.add("cloud-small", "cloud_small")
-    rig.policy("chat.respond", "local_only")
-    assert [c.name for c in chat(rig).models()] == ["local-test"]
-    household = scope(rig)
-    conversation = chat(rig).start("alex", household.id, "Hello")
-    cloud = next(c for c in rig.llm.gateway.usable() if c.name == "cloud-small")
-    with pytest.raises(ActionRefused):
-        chat(rig).set_model("alex", conversation, cloud.id)
-
-
-def test_a_chosen_model_answers(rig: Rig) -> None:
-    household = scope(rig)
-    rig.model("local-test", answer("Local answer", confidence=0.3))
-    cloud = rig.model("cloud-small", answer("Cloud answer"))
-    local = rig.add("local-test", "local")
-    rig.add("cloud-small", "cloud_small")
-    rig.policy("chat.respond", "local_first", threshold="0.6", without="send")
-    conversation = chat(rig).start("alex", household.id, "Hello")
-    chat(rig).set_model("alex", conversation, local.id)
-    _conversation, events = say(rig, None, "Hello", conversation)
-    assert next(e for e in events if e.kind == "reply").data["text"] == "Local answer"
-    assert cloud.received == []
-    with rig.instance.store.session() as session:
-        summaries = [e.summary for e in session.list_events(0, 100)]
-    assert any("model local-test" in s for s in summaries)
-
-
-def test_an_unreachable_chosen_model_waits_until_auto(rig: Rig) -> None:
-    household = scope(rig)
-    rig.model("cloud-small", answer("Cloud answer"))
-    down = rig.add("local-test", "local")  # no fake answers: unreachable
-    rig.add("cloud-small", "cloud_small")
-    rig.policy("chat.respond", "local_first", without="send")
-    conversation = chat(rig).start("alex", household.id, "Hello")
-    chat(rig).set_model("alex", conversation, down.id)
-    _conversation, events = say(rig, None, "Hello", conversation)
-    waiting = next(e for e in events if e.kind == "waiting")
-    assert waiting.data["pinned"] is True
-    chat(rig).set_model("alex", conversation, None)
-    chat(rig).retry("alex", conversation)
-    events = list(chat(rig).respond("alex", conversation))
-    assert next(e for e in events if e.kind == "reply").data["text"] == "Cloud answer"
 
 
 def test_another_scope_starts_a_new_conversation(rig: Rig) -> None:

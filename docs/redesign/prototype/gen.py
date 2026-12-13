@@ -1329,6 +1329,26 @@ def sheet(wide):
         </div>
         <sc-for list="{{{{sheetLines}}}}" as="l" hint-placeholder-count="1"><p style="margin: 0; font-size: 16px; line-height: 1.42">{{{{l.text}}}}</p></sc-for>
         <sc-if value="{{{{sheetHasCode}}}}" hint-placeholder-val="{{{{false}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 26px; letter-spacing: .08em">{{{{sheetCode}}}}</div></sc-if>
+        <sc-for list="{{{{sheetLinks}}}}" as="l" hint-placeholder-count="1"><a href="{{{{l.href}}}}" target="_blank" style="align-self: flex-start; font-size: 16px; padding: 4px 0">{{{{l.label}}}} ↗</a></sc-for>
+        <sc-for list="{{{{sheetGroups}}}}" as="g" hint-placeholder-count="1">
+          <div style="display: flex; flex-direction: column; border-top: 2px solid {{{{ink}}}}">
+            <sc-if value="{{{{g.hasName}}}}" hint-placeholder-val="{{{{true}}}}"><div style="{M}; padding: 8px 0 0">{{{{g.name}}}}</div></sc-if>
+            <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="2">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid {{{{ink}}}}">
+                <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 16px; font-weight: 500; line-height: 1.3">{{{{r.title}}}}</div></sc-if>
+                  <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
+                  <sc-if value="{{{{r.hasMeta}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: .65; text-transform: uppercase; letter-spacing: .03em">{{{{r.meta}}}}</div></sc-if>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <sc-if value="{{{{r.hasStatus}}}}" hint-placeholder-val="{{{{true}}}}"><span style="{M}; color: {{{{r.statusColor}}}}">{{{{r.status}}}}</span></sc-if>
+                  <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button class="h-hl" onClick="{{{{r.act}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-for>
+        <sc-if value="{{{{sheetHasFoot}}}}" hint-placeholder-val="{{{{false}}}}"><p style="margin: 0; font-size: 15px; line-height: 1.42; opacity: .8">{{{{sheetFoot}}}}</p></sc-if>
         <sc-for list="{{{{sheetFields}}}}" as="x" hint-placeholder-count="3">
           <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px">{{{{x.label}}}}
             <input type="{{{{x.type}}}}" value="{{{{x.value}}}}" placeholder="{{{{x.hint}}}}" onChange="{{{{x.edit}}}}" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px">

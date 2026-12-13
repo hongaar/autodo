@@ -860,8 +860,6 @@ class AssistantService:
         verdict = AGREE if outcome is Outcome.APPROVED else DISAGREE
         for call_id in action.call_ids:
             session.set_feedback(call_id, by, verdict, at.at)
-            if corrected is not None:
-                self.instance.llm.keep_case(session, call_id, dict(corrected), at.at)
 
     # ── more and less autonomy (AUT-006, AUT-007) ───────────────────────────
     def _last_change(self, tool: str, scope_id: int) -> datetime | None:

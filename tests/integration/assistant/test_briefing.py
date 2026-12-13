@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 import pytest
 
 from autodo.briefing import Briefing
-from autodo.core.llm.router import NO_MODEL
+from autodo.core.llm.gateway import NO_MODEL
 from autodo.ports.assistant import ASSISTANT, NewAction, State
 from tests.fixtures.assistant import item, level, scope, svc, tag
 from tests.fixtures.llm import Rig
@@ -73,7 +73,7 @@ def test_the_briefing_says_when_a_level_was_lowered(rig: Rig) -> None:
 
 def test_waiting_work(rig: Rig) -> None:
     down = rig.add("local-down", "local")
-    rig.llm.test_connection("alex", down.id)
+    rig.llm.check_service("alex", down.id)
     with rig.instance.store.session() as session:
         for i in range(3):
             session.add_wait(

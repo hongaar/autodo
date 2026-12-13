@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse
 
 from autodo.adapters.tls import load_cert
 from autodo.adapters.web.api import _deps
@@ -19,7 +20,10 @@ from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts import Done, Money
 from autodo.adapters.web.api.contracts.office import (
     Added,
-    AiModel,
+    AiChoice,
+    AiModels,
+    AiService,
+    AiState,
     Bank,
     Certificate,
     Change,
@@ -50,19 +54,30 @@ from autodo.adapters.web.api.contracts.office import (
     Login,
     Mailbox,
     May,
+    ModelChoice,
+    ModelMark,
+    ModelPrice,
     Name,
     Network,
     NewLogin,
     NewMailbox,
-    NewModel,
+    NewService,
     OfferAnswer,
     Password,
+    Pick,
     Preset,
     Presets,
+    PriceChange,
     Privacy,
     PrivacyState,
     Remember,
+    SearchPick,
     Sent,
+    ServiceHow,
+    ServiceKey,
+    ServiceModels,
+    SignInCode,
+    SignInStart,
     Source,
     State,
     Storage,
@@ -71,18 +86,21 @@ from autodo.adapters.web.api.contracts.office import (
     TrustChoice,
     Version,
 )
-from autodo.adapters.web.presets import MAIL_PRESET, MAIL_PRESETS, PRESETS
+from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.assistant import LOCKED, NEVER, KindRow
 from autodo.cloud import CloudRefused
 from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
 from autodo.core.hostservices import find_host
-from autodo.core.llm.costs import MICRO, money_text
+from autodo.core.llm.costs import MICRO
+from autodo.core.llm.gateway import split_key
 from autodo.instance import ActionRefused, Instance
 from autodo.llm import ActionRefused as ModelRefused
+from autodo.llm import KeyRefused
 from autodo.mail import ActionRefused as MailRefused
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
+from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
 from autodo.ports.scopes import Source as MemorySource
 from autodo.scopes import ActionRefused as Refused
 
@@ -178,12 +196,12 @@ def home(_user: _deps.User, instance: Inst, web: WebApp) -> Home:
         ),
         connections=ConnectionsState(
             mailboxes=len(mailboxes),
-            models=len(instance.llm.connections()),
+            services=len(instance.llm.services()),
             needs_you=needs + int(sync_failed),
             backup_at=backup_at,
         ),
         privacy=PrivacyState(
-            spent=minor(instance.llm.shared_spent_micro(), instance.llm.currency()),
+            spent=minor(instance.llm.spent_micro(), instance.llm.currency()),
             hide_names=instance.llm.hide_names(),
         ),
         computer=ComputerState(
@@ -487,10 +505,71 @@ def unforget(item: str, user: _deps.User, instance: Inst) -> Done:
 
 
 # ── Connections (CFG-011) ────────────────────────────────────────────────────────
+def service_id(service: Service) -> str:
+    return f"ai:{service.id}"
+
+
+def service_how(service: Service) -> ServiceHow:
+    if service.local:
+        return "this_computer"
+    return "sign_in" if service.kind == ProviderKind.OPENROUTER.value else "key"
+
+
+def model_price(model: ModelInfo, currency: str) -> ModelPrice | None:
+    """A model's price per million tokens (CON-019); ``None`` while unknown."""
+    if model.price_source is PriceSource.UNKNOWN or model.price_in_micro is None:
+        return None
+    return ModelPrice(
+        input=minor(model.price_in_micro, currency),
+        output=minor(model.price_out_micro or 0, currency),
+        source=model.price_source.value,  # pyright: ignore[reportArgumentType]
+        checked=date.fromisoformat(model.price_checked) if model.price_checked else None,
+    )
+
+
+def ai_choice(
+    instance: Instance, key: str | None, embedding: bool, uses: dict[int, int]
+) -> AiChoice | None:
+    target = instance.llm.gateway.target(key, embedding)
+    if target is None:
+        return None
+    return AiChoice(
+        service=service_id(target.service),
+        model=target.model.id,
+        name=target.model.name,
+        service_name=target.service.name,
+        here=target.is_local,
+        price=model_price(target.model, instance.llm.currency()),
+        used_this_month=uses.get(target.service.id, 0),
+    )
+
+
+def ai_service(instance: Instance, service: Service) -> AiService:
+    llm = instance.llm
+    settings = llm.settings()
+    chosen = {split_key(k) for k in (settings.model, settings.embedding_model)}
+    holds_chosen = any(c is not None and c[0] == service.id for c in chosen)
+    # A chosen model missing from the list, or of a service tied to another instance (CON-004.a)
+    needs_model = llm.needs_model(service) or (holds_chosen and not llm.here(service))
+    refused = service.last_test_ok is False
+    return AiService(
+        id=service_id(service),
+        name=service.name,
+        how=service_how(service),
+        models=len(service.models),
+        state="needs_you" if needs_model or refused or not llm.here(service) else "fine",
+        action="choose_model"
+        if needs_model
+        else ("change_key" if refused and service_how(service) == "key" else None),
+        checked_at=service.last_test_at or service.models_at,
+    )
+
+
 @router.get("/connections", response_model=Connections)
 def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Connections:
-    uses = instance.llm.uses_this_month()
-    here = instance.instance_id
+    llm = instance.llm
+    uses = llm.uses_this_month()
+    settings = llm.settings()
     backup_at, sync_failed = sync_state(instance)
     cloud = instance.cloud.label() if instance.cloud.connected() else None
     storage_state: State = "needs_you" if sync_failed or not cloud else "fine"  # STO-018
@@ -515,19 +594,12 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             )
             for a in instance.ledger.accounts()
         ],
-        models=[
-            AiModel(
-                id=f"model:{c.id}",
-                name=c.name,
-                here=c.model_class.value == "local",
-                enabled=c.enabled,
-                state="needs_you"
-                if c.last_test_ok is False or c.tied_instance_id not in (None, here)
-                else "fine",
-                used_this_month=uses.get(c.id, 0),
-            )
-            for c in instance.llm.connections()
-        ],
+        ai=AiState(
+            model=ai_choice(instance, settings.model, False, uses),
+            search=ai_choice(instance, settings.embedding_model, True, uses),
+            hide_names=settings.hide_names,
+        ),
+        services=[ai_service(instance, c) for c in llm.services()],
         storage=Storage(
             where="cloud" if cloud else "this_computer",
             cloud=cloud,
@@ -540,40 +612,16 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
 
 @router.get("/connections/presets", response_model=Presets)
 def presets(request: Request, _user: _deps.User, web: WebApp) -> Presets:
-    """The presets of CON-011 and UIX-009; a service on this computer gets its host (CON-013)."""
+    """The mailbox presets of CON-011; a service on this computer gets its host (CON-013)."""
     address = request.client.host if request.client else None
     probe = web.context.host_probe
-
-    def found(service: Any) -> str | None:
-        return None if service is None else find_host(service, address, probe)
-
     mailboxes: list[Preset] = []
     for p in MAIL_PRESETS:
-        host = found(p.service)
+        host = None if p.service is None else find_host(p.service, address, probe)
         mailboxes.append(
-            Preset(
-                id=p.key,
-                kind="imap",
-                host=host or p.host,
-                port=p.port,
-                security=p.security,
-                model_class=None,
-            )
+            Preset(id=p.key, kind="imap", host=host or p.host, port=p.port, security=p.security)
         )
-    models: list[Preset] = []
-    for m in PRESETS:
-        host = found(m.service)
-        models.append(
-            Preset(
-                id=m.key,
-                kind=m.kind,
-                host=m.url_for(host) if host else m.base_url,
-                port=None,
-                security=None,
-                model_class=m.model_class or None,
-            )
-        )
-    return Presets(mailboxes=mailboxes, models=models)
+    return Presets(mailboxes=mailboxes)
 
 
 @router.post("/connections/mailboxes", response_model=Added)
@@ -602,35 +650,223 @@ def add_mailbox(body: NewMailbox, user: _deps.User, instance: Inst) -> Added:
     return Added(id=f"mail:{made.id}", state="fine" if result.ok else "needs_you")
 
 
-@router.post("/connections/models", response_model=Added)
-def add_model(body: NewModel, user: _deps.User, instance: Inst) -> Added:
-    try:
-        made = instance.llm.add_connection(
-            user,
-            body.name,
-            body.kind,
-            body.base_url,
-            body.model,
-            body.model_class,
-            body.api_key,
-            "",
-            "",
-        )
-    except (ActionRefused, MailRefused, ModelRefused):
-        raise ApiError(422, "refused") from None
-    ok, _message = instance.llm.test_connection(user, made.id)
-    return Added(id=f"model:{made.id}", state="fine" if ok else "needs_you")
-
-
-def connection_of(connection: str) -> tuple[str, int]:
+def mailbox_of(connection: str) -> int:
     kind, _, number = connection.partition(":")
-    if kind not in ("mail", "model") or not number.isdigit():
+    if kind != "mail" or not number.isdigit():
         raise ApiError(404, "not_found")
-    return kind, int(number)
+    return int(number)
 
 
-def price(micro: int | None) -> str:
-    return "" if micro is None else money_text(micro)
+# ── AI services and models (CFG-011.i to .k, CON-021 to CON-020) ─────────────────
+def service_of(instance: Instance, service: str) -> Service:
+    kind, _, number = service.partition(":")
+    if kind != "ai" or not number.isdigit():
+        raise ApiError(404, "not_found")
+    try:
+        return instance.llm.service(int(number))
+    except ModelRefused:
+        raise ApiError(404, "not_found") from None
+
+
+def service_models(instance: Instance, service: Service) -> ServiceModels:
+    settings = instance.llm.settings()
+    currency = instance.llm.currency()
+    chosen = {split_key(settings.model), split_key(settings.embedding_model)}
+
+    def choice(m: ModelInfo) -> ModelChoice:
+        return ModelChoice(
+            id=m.id,
+            name=m.name,
+            price=model_price(m, currency),
+            in_use=(service.id, m.id) in chosen,
+        )
+
+    return ServiceModels(
+        service=service_id(service),
+        name=service.name,
+        how=service_how(service),
+        here=service.local,
+        work=[choice(m) for m in service.models if not m.embedding],
+        search=[choice(m) for m in service.models if m.embedding],
+    )
+
+
+def fresh(instance: Instance, user: str, service: Service) -> Service:
+    """The service with a model list no older than a day, when it answers (CON-021)."""
+    try:
+        return instance.llm.refresh_models(user, service.id, if_older=True)
+    except ModelRefused:
+        return service
+
+
+@router.get("/connections/ai/models", response_model=AiModels)
+def ai_models(user: _deps.User, instance: Inst) -> AiModels:
+    """Every service's models, for choosing the model (CFG-011.i)."""
+    llm = instance.llm
+    found = [fresh(instance, user, s) for s in llm.services() if llm.here(s)]
+    return AiModels(services=[service_models(instance, s) for s in found])
+
+
+def pick(instance: Instance, user: str, service: str, model: str, search: bool) -> None:
+    found = service_of(instance, service)
+    try:
+        if search:
+            instance.llm.choose_embedding(user, found.id, model)
+        else:
+            instance.llm.choose_model(user, found.id, model)
+    except ModelRefused:
+        raise ApiError(422, "refused") from None
+
+
+@router.put("/connections/ai/model", response_model=Done)
+def choose_model(body: Pick, user: _deps.User, instance: Inst) -> Done:
+    """The model I use for all my work (LLM-020); not an embedding model (LLM-018.b)."""
+    pick(instance, user, body.service, body.model, search=False)
+    return Done()
+
+
+@router.put("/connections/ai/search", response_model=Done)
+def choose_search(body: SearchPick, user: _deps.User, instance: Inst) -> Done:
+    """The model for searching by meaning, or none to turn it off (LLM-021, CFG-011.k)."""
+    if body.service is None:
+        try:
+            instance.llm.choose_embedding(user, None)
+        except ModelRefused:
+            raise ApiError(422, "refused") from None
+        return Done()
+    pick(instance, user, body.service, body.model, search=True)
+    return Done()
+
+
+@router.put("/connections/ai/hide-names", response_model=Done)
+def set_hide_names(body: Switch, user: _deps.User, instance: Inst) -> Done:
+    """Hide names and numbers first (RED-011); IDs stay hidden whatever it says (RED-001)."""
+    try:
+        instance.llm.set_hide_names(user, body.on)
+    except ModelRefused:
+        raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.post("/connections/ai", response_model=Added)
+def add_service(
+    body: NewService, request: Request, user: _deps.User, instance: Inst, web: WebApp
+) -> Added:
+    """Connect with a key, checked by listing its models (CON-018), or find a service on this
+    computer (CON-013)."""
+    preset = BY_KEY[body.service]
+    base_url = preset.base_url
+    if preset.service is not None:
+        address = request.client.host if request.client else None
+        host = find_host(preset.service, address, web.context.host_probe)
+        if host is None:
+            raise ApiError(422, "invalid", {"service": "not_found"})
+        base_url = preset.url_for(host)
+    elif not body.api_key.strip():
+        raise ApiError(422, "invalid", {"key": "empty"})
+    try:
+        made = instance.llm.add_service(user, preset.title, preset.kind, base_url, body.api_key)
+    except KeyRefused:
+        raise ApiError(422, "invalid", {"key": "refused"}) from None
+    except ModelRefused:
+        raise ApiError(422, "refused") from None
+    return Added(id=service_id(made), state="fine")
+
+
+def callback_url(request: Request) -> str:
+    return str(request.url_for("sign_in_done"))
+
+
+@router.post("/connections/ai/openrouter", response_model=SignInStart)
+def sign_in(request: Request, user: _deps.User, instance: Inst) -> SignInStart:
+    """Start signing in with OpenRouter: PKCE S256 and a callback here (CON-017)."""
+    return SignInStart(url=instance.llm.start_sign_in(user, callback_url(request)))
+
+
+@router.post("/connections/ai/openrouter/code", response_model=Added)
+def sign_in_code(body: SignInCode, user: _deps.User, instance: Inst) -> Added:
+    """The code OpenRouter shows, pasted when the browser cannot come back (CON-017.b)."""
+    try:
+        made = instance.llm.finish_sign_in(user, body.code)
+    except ModelRefused:
+        raise ApiError(422, "invalid", {"code": "refused"}) from None
+    return Added(id=service_id(made), state="fine")
+
+
+# A page the browser comes back to, not a JSON endpoint: it has no contract (API-004).
+@router.get("/connections/ai/openrouter/done", name="sign_in_done", include_in_schema=False)
+def sign_in_done(
+    user: _deps.User, instance: Inst, code: str = "", state: str = ""
+) -> RedirectResponse:
+    """OpenRouter's callback: exchange the code once, then back to Connections (CON-017.a, .c)."""
+    try:
+        made = instance.llm.finish_sign_in(user, code, state)
+    except ModelRefused:
+        return RedirectResponse("/office/connections?sign_in=again", status_code=303)
+    return RedirectResponse(f"/office/connections?signed_in={service_id(made)}", status_code=303)
+
+
+@router.get("/connections/ai/{service}", response_model=ServiceModels)
+def service(service: str, user: _deps.User, instance: Inst) -> ServiceModels:
+    """One service and its models (CFG-011.j)."""
+    found = fresh(instance, user, service_of(instance, service))
+    return service_models(instance, found)
+
+
+@router.put("/connections/ai/{service}/key", response_model=Checked)
+def service_key(service: str, body: ServiceKey, user: _deps.User, instance: Inst) -> Checked:
+    """A new key, checked by listing the models; the old one stays until it does (CON-020.a)."""
+    found = service_of(instance, service)
+    if not body.api_key.strip():
+        raise ApiError(422, "invalid", {"key": "empty"})
+    try:
+        instance.llm.update_service(user, found.id, found.name, found.base_url, body.api_key)
+    except KeyRefused:
+        raise ApiError(422, "invalid", {"key": "refused"}) from None
+    except ModelRefused:
+        raise ApiError(422, "refused") from None
+    return Checked(state="fine")
+
+
+@router.post("/connections/ai/{service}/check", response_model=Checked)
+def check_service(service: str, user: _deps.User, instance: Inst) -> Checked:
+    """List the models again and try the chosen one (CON-005, CON-021.c)."""
+    found = service_of(instance, service)
+    ok, _message = instance.llm.check_service(user, found.id)
+    return Checked(state="fine" if ok else "needs_you")
+
+
+@router.put("/connections/ai/{service}/price", response_model=Done)
+def price(service: str, body: PriceChange, user: _deps.User, instance: Inst) -> Done:
+    """Typed prices per million tokens (CON-019.c)."""
+    found = service_of(instance, service)
+    try:
+        instance.llm.set_price(user, found.id, body.model, body.input, body.output)
+    except ModelRefused:
+        raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.put("/connections/ai/{service}/embedding", response_model=Done)
+def mark_embedding(service: str, body: ModelMark, user: _deps.User, instance: Inst) -> Done:
+    """Mark a model as an embedding model (CON-015)."""
+    found = service_of(instance, service)
+    try:
+        instance.llm.mark_embedding(user, found.id, body.model)
+    except ModelRefused as exc:
+        raise ApiError(422, "refused", {"model": str(exc)}) from None
+    return Done()
+
+
+@router.delete("/connections/ai/{service}", response_model=Done)
+def remove_service(service: str, user: _deps.User, instance: Inst) -> Done:
+    """Remove a service; its egress log entries stay under its name (CON-020.b)."""
+    found = service_of(instance, service)
+    try:
+        instance.llm.remove_service(user, found.id)
+    except ModelRefused:
+        raise ApiError(404, "not_found") from None
+    return Done()
 
 
 @router.get("/connections/storage", response_model=CloudSignIn)
@@ -672,86 +908,50 @@ def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done
 
 @router.get("/connections/{connection}", response_model=Editable)
 def connection(connection: str, _user: _deps.User, instance: Inst) -> Editable:
-    """A mailbox or AI model as its Change sheet starts (CFG-011.e, CFG-011.f), without its
-    secret."""
-    kind, number = connection_of(connection)
+    """A mailbox as its Change sheet starts (CFG-011.e), without its password."""
+    number = mailbox_of(connection)
     try:
-        if kind == "mail":
-            box = instance.mail.connection(number)
-            return Editable(
-                id=connection, kind="mailbox", name=box.name, host=box.host, port=box.port,
-                username=box.user, model=None, here=True,
-            )  # fmt: skip
-        found = instance.llm.connection(number)
-    except (ActionRefused, MailRefused, ModelRefused):
+        box = instance.mail.connection(number)
+    except MailRefused:
         raise ApiError(404, "not_found") from None
-    return Editable(
-        id=connection, kind="model", name=found.name, host=found.base_url, port=None, username=None,
-        model=found.model, here=found.model_class.value == "local",
-    )  # fmt: skip
+    return Editable(id=connection, name=box.name, host=box.host, port=box.port, username=box.user)
 
 
 @router.put("/connections/{connection}", response_model=Checked)
 def change(connection: str, body: ConnectionChange, user: _deps.User, instance: Inst) -> Checked:
-    """Change a mailbox or AI model, keeping its password or key when left empty, and test it again
-    (CFG-011.e, CFG-011.f). The services write the change to the audit log."""
-    kind, number = connection_of(connection)
+    """Change a mailbox, keeping its password when left empty, and test it again (CFG-011.e).
+    The service writes the change to the audit log."""
+    number = mailbox_of(connection)
+    mail = instance.mail
     try:
-        if kind == "mail":
-            mail = instance.mail
-            old = mail.connection(number)
-            mail.update_connection(
-                user, number, body.name, body.host, str(body.port or old.port), old.security.value,
-                body.username, body.password, str(old.scope_id), old.sweep_sent,
-            )  # fmt: skip
-            return Checked(state="fine" if mail.test_connection(user, number).ok else "needs_you")
-        llm = instance.llm
-        found = llm.connection(number)
-        llm.update_connection(
-            user, number, body.name, found.kind, body.host, body.model, found.model_class.value,
-            body.api_key, price(found.price_in_micro), price(found.price_out_micro),
+        old = mail.connection(number)
+        mail.update_connection(
+            user, number, body.name, body.host, str(body.port or old.port), old.security.value,
+            body.username, body.password, str(old.scope_id), old.sweep_sent,
         )  # fmt: skip
-        ok, _message = llm.test_connection(user, number)
-    except (ActionRefused, MailRefused, ModelRefused):
+        ok = mail.test_connection(user, number).ok
+    except (ActionRefused, MailRefused):
         raise ApiError(422, "refused") from None
     return Checked(state="fine" if ok else "needs_you")
 
 
 @router.post("/connections/{connection}/check", response_model=Checked)
 def check(connection: str, user: _deps.User, instance: Inst) -> Checked:
-    """Sign in again, or check a model: the connection test (CON-005, CON-010)."""
-    kind, number = connection_of(connection)
+    """Sign in again: the mailbox's connection test (CON-010)."""
+    number = mailbox_of(connection)
     try:
-        if kind == "mail":
-            ok = instance.mail.test_connection(user, number).ok
-        else:
-            ok, _message = instance.llm.test_connection(user, number)
-    except (ActionRefused, MailRefused, ModelRefused):
+        ok = instance.mail.test_connection(user, number).ok
+    except MailRefused:
         raise ApiError(404, "not_found") from None
     return Checked(state="fine" if ok else "needs_you")
 
 
-@router.put("/connections/{connection}/enabled", response_model=Done)
-def enable(connection: str, body: Switch, user: _deps.User, instance: Inst) -> Done:
-    kind, number = connection_of(connection)
-    if kind != "model":
-        raise ApiError(404, "not_found")
-    try:
-        instance.llm.set_connection_enabled(user, number, body.on)
-    except (ActionRefused, MailRefused, ModelRefused):
-        raise ApiError(404, "not_found") from None
-    return Done()
-
-
 @router.delete("/connections/{connection}", response_model=Done)
 def remove(connection: str, user: _deps.User, instance: Inst) -> Done:
-    kind, number = connection_of(connection)
+    number = mailbox_of(connection)
     try:
-        if kind == "mail":
-            instance.mail.remove_connection(user, number)
-        else:
-            instance.llm.remove_connection(user, number)
-    except (ActionRefused, MailRefused, ModelRefused):
+        instance.mail.remove_connection(user, number)
+    except MailRefused:
         raise ApiError(404, "not_found") from None
     return Done()
 
@@ -770,15 +970,18 @@ def backup(user: _deps.User, instance: Inst, web: WebApp) -> Done:
 def privacy(_user: _deps.User, instance: Inst) -> Privacy:
     llm = instance.llm
     currency = llm.currency()
-    budget = llm.all_tasks().budget_micro
+    limit = llm.limit_micro()
+    chosen = llm.chosen()
     sent, _total = llm.egress(None, None, 0, 10)
     return Privacy(
-        spent=minor(llm.shared_spent_micro(), currency),
-        limit=None if budget is None else minor(budget, currency),
+        spent=minor(llm.spent_micro(), currency),
+        limit=None if limit is None else minor(limit, currency),
         hide_names=llm.hide_names(),
+        online=chosen is not None and not chosen.is_local,
+        model=None if chosen is None else chosen.model.name,
         sent=[
             Sent(
-                id=f"{a.call_id}:{a.number}",
+                id=a.call_id,
                 at=a.at,
                 workload=a.workload,
                 fields=list(a.fields),
@@ -787,16 +990,6 @@ def privacy(_user: _deps.User, instance: Inst) -> Privacy:
             for a in sent
         ],
     )
-
-
-@router.put("/privacy/hide-names", response_model=Done)
-def set_hide_names(body: Switch, user: _deps.User, instance: Inst) -> Done:
-    """Hide names first (RED-004); hard identifiers stay masked whatever it says (RED-001)."""
-    try:
-        instance.llm.set_hide_names(user, body.on)
-    except ActionRefused:
-        raise ApiError(422, "refused") from None
-    return Done()
 
 
 # ── This computer (CFG-013) ──────────────────────────────────────────────────────

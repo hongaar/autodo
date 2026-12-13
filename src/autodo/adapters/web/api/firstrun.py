@@ -34,11 +34,13 @@ from autodo.adapters.web.api.contracts.firstrun import (
     Where,
     You,
 )
+from autodo.adapters.web.api.office import service_of
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.cloud import CloudRefused
 from autodo.core.hostservices import find_host
 from autodo.firstrun import FirstRun, FirstRunRefused, papers_folder
 from autodo.instance import ActionRefused, Instance, LoginFailed, LoginLocked
+from autodo.llm import ActionRefused as ModelRefused
 from autodo.ports.store import NewerDatabase
 
 router = APIRouter()
@@ -46,7 +48,7 @@ router.include_router(_setup.router)
 Inst = Annotated[Instance, Depends(_deps.instance)]
 HOME = "/"
 FIRST_RUN = "/firstrun"
-RUNTIMES = ("ollama", "lmstudio")
+RUNTIMES = ("ollama", "lm_studio")
 
 
 def first_run(request: Request) -> FirstRun:
@@ -110,7 +112,7 @@ def state(user: _deps.User, run: Run, instance: Inst) -> State:
     mail = instance.mail
     boxes = [c for c in mail.connections() if mail.here(c)]
     llm = instance.llm
-    models = [c for c in llm.connections() if llm.here(c)]
+    chosen = llm.chosen()
     cloud = instance.cloud
     pending = cloud.pending()
     if pending is not None and pending.by == user:
@@ -137,8 +139,10 @@ def state(user: _deps.User, run: Run, instance: Inst) -> State:
         mailbox=Mailbox(address=boxes[0].user, connected=boxes[0].last_test_ok is not False)
         if boxes
         else None,
-        model=ModelAnswer(name=models[0].name, connected=models[0].last_test_ok is True)
-        if models
+        model=ModelAnswer(
+            name=chosen.model.name, connected=chosen.service.last_test_ok is not False
+        )
+        if chosen is not None
         else None,
         model_reachable=run.model_reachable(),
         backup=Backup(
@@ -238,37 +242,25 @@ def _runtime(request: Request) -> tuple[str, str, str] | None:
 @router.get("/firstrun/model", response_model=Runtime)
 def runtime(request: Request, _user: _deps.User) -> Runtime:
     found = _runtime(request)
-    return Runtime(url=found[2] if found else None, label=found[1] if found else None)
+    if found is None:
+        return Runtime(url=None, label=None)
+    key, label, url = found
+    return Runtime(url=url, label=label, service="lm_studio" if key == "lm_studio" else "ollama")
 
 
 @router.post("/firstrun/model", response_model=Done)
-def connect_model(body: ModelChoice, request: Request, user: _deps.User, run: Run) -> Done:
-    """The runtime found here (CON-013) or a model with a key (CON-001), saved and tested."""
+def connect_model(body: ModelChoice, user: _deps.User, run: Run) -> Done:
+    """A model of a service connected the way Connections does it (CON-013, CON-017, CON-018),
+    chosen and tested."""
     llm = run.instance.llm
     if not body.model.strip():
         raise ApiError(422, "invalid", {"model": "missing"})
-    if body.way == "runtime":
-        found = _runtime(request)
-        if found is None:
-            raise ApiError(422, "invalid", {"way": "not_found"})
-        key, label, url = found
-        kind, model_class, api_key = BY_KEY[key].kind, "local", ""
-    else:
-        if body.preset is None or not body.api_key.strip():
-            raise ApiError(422, "invalid", {"api_key": "missing"})
-        preset = BY_KEY[body.preset]
-        label, url, kind, model_class, api_key = (
-            preset.title,
-            preset.base_url,
-            preset.kind,
-            "frontier",
-            body.api_key,
-        )
+    found = service_of(run.instance, body.service)
     try:
-        added = llm.add_connection(user, label, kind, url, body.model, model_class, api_key, "", "")
-    except ActionRefused:
+        llm.choose_model(user, found.id, body.model)
+    except ModelRefused:
         raise ApiError(422, "invalid", {"model": "invalid"}) from None
-    llm.test_connection(user, added.id)
+    llm.check_service(user, found.id)
     try:
         run.model_connected(user)
     except FirstRunRefused as exc:

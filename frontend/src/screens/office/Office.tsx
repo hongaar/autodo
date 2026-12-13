@@ -48,7 +48,7 @@ function stateLines(
     lines.connections = [
       t("office.state.connections", {
         mailboxes: t("office.state.connections.mailboxes", { count: c.mailboxes }),
-        models: t("office.state.connections.models", { count: c.models }),
+        services: t("office.state.connections.services", { count: c.services }),
         backup,
       }),
       c.needs_you ? t("office.state.connections.needs_you", { count: c.needs_you }) : "",
@@ -121,7 +121,7 @@ function Body({ section, changed }: { section: Section; changed: () => void }): 
     case "connections":
       return <Connections onChange={changed} />;
     case "privacy":
-      return <Privacy onChange={changed} />;
+      return <Privacy />;
     case "computer":
       return <Computer onChange={changed} />;
     default:

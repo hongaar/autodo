@@ -1,58 +1,26 @@
-"""AI and privacy: the defaults every task uses (LLM-016), the monthly limit (LLM-008) and
-*Hide names first* (RED-004). Kept where the workloads page keeps them: the ``*`` policy row."""
+"""AI and privacy: the chosen models (LLM-020, LLM-021), hiding names (RED-011), how sure an
+answer must be (LLM-015), thinking (LLM-017), the monthly limit and its currency (LLM-008)."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass, field, replace
-from datetime import datetime
 from decimal import Decimal
 
-from autodo.core.llm.costs import (
-    CURRENCY_SETTING,
-    DEFAULT_CURRENCY,
-    MICRO,
-    check_currency,
-    parse_money,
+from autodo.core.llm.costs import CURRENCY_SETTING, DEFAULT_CURRENCY, check_currency
+from autodo.core.llm.gateway import (
+    EMBEDDING_SETTING,
+    HIDE_NAMES_SETTING,
+    LIMIT_SETTING,
+    MODEL_SETTING,
+    THINKING_SETTING,
+    THRESHOLD_SETTING,
+    model_key,
 )
-from autodo.core.llm.workloads import ALL_TASKS, PER_MILLE, RECOMMENDED, Mode, Profile
-from autodo.core.settings import Definition, Invalid, Kind, Value, show_amount
-from autodo.ports.llm import StoredPolicy
+from autodo.core.llm.workloads import DEFAULT_THRESHOLD_PM, PER_MILLE
+from autodo.core.settings import Definition, Invalid, Kind, show_amount
 from autodo.settings import Ctx, Entry
 from autodo.settings.backings import Stored
 
 GROUP = "AI and privacy"
-HIDE = {True: Profile.IDENTIFIERS_AND_ENTITIES.value, False: Profile.IDENTIFIERS.value}
-
-
-def _ratio(pm: int) -> str:
-    return show_amount(Decimal(pm) / PER_MILLE, 2)
-
-
-def _per_mille(value: Value) -> int:
-    return int((Decimal(str(value)) * PER_MILLE).to_integral_value())
-
-
-@dataclass(frozen=True)
-class Defaults:
-    """One field of the defaults for all tasks; ``None`` in the row is not set (LLM-016)."""
-
-    column: str
-    to_value: Callable[[object], Value] = field(compare=False)
-    to_column: Callable[[Value], object] = field(compare=False)
-
-    def read(self, definition: Definition, ctx: Ctx) -> Value:
-        row = ctx.session.get_policy(ALL_TASKS)
-        raw = None if row is None else getattr(row, self.column)
-        return None if raw is None else self.to_value(raw)
-
-    def write(self, definition: Definition, ctx: Ctx, value: Value) -> None:
-        row = ctx.session.get_policy(ALL_TASKS) or StoredPolicy(
-            ALL_TASKS, None, None, None, None, None, None, datetime.min, ""
-        )
-        column = None if value is None else self.to_column(value)
-        new = replace(row, **{self.column: column}, updated_at=ctx.at.at, updated_by=ctx.at.actor)
-        ctx.session.set_policy(new, ctx.at.instance_id)
 
 
 def _currency(text: str) -> str:
@@ -62,14 +30,88 @@ def _currency(text: str) -> str:
         raise Invalid from None
 
 
-def _limit(value: Value) -> int:
-    return parse_money(str(value))
+def _models(embedding: bool):
+    """The models a setting may name: those of services usable here, of the right sort."""
+
+    def options(ctx: Ctx) -> tuple[str, ...]:
+        here = ctx.instance.instance_id
+        return tuple(
+            model_key(s.id, m.id)
+            for s in ctx.session.list_services()
+            if s.usable_on(here)
+            for m in s.models
+            if m.embedding == embedding
+        )
+
+    return options
 
 
 SETTINGS = [
     Entry(
         Definition(
-            "ai.monthly_limit",
+            MODEL_SETTING,
+            Kind.CHOICE,
+            None,
+            GROUP,
+            "The model I use",
+            "The one AI model that does all my work. Choose it in Connections.",
+            optional=True,
+        ),
+        Stored(),
+        options=_models(embedding=False),
+    ),
+    Entry(
+        Definition(
+            EMBEDDING_SETTING,
+            Kind.CHOICE,
+            None,
+            GROUP,
+            "Searching by meaning",
+            "The model that finds things by what they mean. Empty is off.",
+            optional=True,
+        ),
+        Stored(),
+        options=_models(embedding=True),
+    ),
+    Entry(
+        Definition(
+            HIDE_NAMES_SETTING,
+            Kind.SWITCH,
+            True,
+            GROUP,
+            "Hide names and numbers first",
+            "Before anything goes to an AI service that is not on this computer, I hide names "
+            "as well as numbers. Bank numbers and other IDs are always hidden.",
+        ),
+        Stored(),
+    ),
+    Entry(
+        Definition(
+            THRESHOLD_SETTING,
+            Kind.AMOUNT,
+            show_amount(Decimal(DEFAULT_THRESHOLD_PM) / PER_MILLE, 2),
+            GROUP,
+            "How sure an answer must be",
+            "Below this I leave the decision to you.",
+            low=Decimal(0),
+            high=Decimal(1),
+        ),
+        Stored(),
+    ),
+    Entry(
+        Definition(
+            THINKING_SETTING,
+            Kind.SWITCH,
+            False,
+            GROUP,
+            "The model thinks first",
+            "Slower and dearer, sometimes better.",
+        ),
+        Stored(),
+    ),
+    Entry(
+        Definition(
+            LIMIT_SETTING,
             Kind.AMOUNT,
             None,
             GROUP,
@@ -78,11 +120,7 @@ SETTINGS = [
             low=Decimal(0),
             optional=True,
         ),
-        Defaults(
-            "budget_micro",
-            lambda raw: show_amount(Decimal(int(str(raw))) / MICRO, 2),
-            _limit,
-        ),
+        Stored(),
     ),
     Entry(
         Definition(
@@ -95,81 +133,5 @@ SETTINGS = [
             check=_currency,
         ),
         Stored(CURRENCY_SETTING),
-    ),
-    Entry(
-        Definition(
-            "ai.hide_names",
-            Kind.SWITCH,
-            True,
-            GROUP,
-            "Hide names first",
-            "Before anything goes to an AI service, I hide names as well as numbers.",
-        ),
-        Defaults(
-            "profile",
-            lambda raw: raw == Profile.IDENTIFIERS_AND_ENTITIES.value,
-            lambda value: HIDE[bool(value)],
-        ),
-    ),
-    Entry(
-        Definition(
-            "ai.without_local_masking",
-            Kind.CHOICE,
-            "wait",
-            GROUP,
-            "When I cannot hide names here",
-            "Wait until this computer can, or send with only the numbers hidden.",
-            options=("wait", "send"),
-        ),
-        Defaults("without_local_redaction", str, str),
-    ),
-    Entry(
-        Definition(
-            "ai.mode",
-            Kind.CHOICE,
-            RECOMMENDED.mode.value if RECOMMENDED.mode else Mode.LOCAL_FIRST.value,
-            GROUP,
-            "Where AI tasks run",
-            "Only on this computer, here first, or with an AI service.",
-            options=tuple(m.value for m in Mode),
-        ),
-        Defaults("mode", str, str),
-    ),
-    Entry(
-        Definition(
-            "ai.threshold",
-            Kind.AMOUNT,
-            _ratio(RECOMMENDED.threshold_pm or 0),
-            GROUP,
-            "How sure an answer must be",
-            "Below this I ask a stronger model.",
-            low=Decimal(0),
-            high=Decimal(1),
-        ),
-        Defaults("threshold_pm", lambda raw: _ratio(int(str(raw))), _per_mille),
-    ),
-    Entry(
-        Definition(
-            "ai.judge_rate",
-            Kind.AMOUNT,
-            _ratio(RECOMMENDED.judge_rate_pm or 0),
-            GROUP,
-            "Share of answers I check",
-            "How often a second model checks an answer, from 0 to 1.",
-            low=Decimal(0),
-            high=Decimal(1),
-        ),
-        Defaults("judge_rate_pm", lambda raw: _ratio(int(str(raw))), _per_mille),
-    ),
-    Entry(
-        Definition(
-            "ai.thinking",
-            Kind.SWITCH,
-            False,
-            GROUP,
-            "Models think first",
-            "Slower and dearer, sometimes better.",
-        ),
-        Defaults("thinking", lambda raw: raw == "on", lambda value: "on" if value else "off"),
     ),
 ]

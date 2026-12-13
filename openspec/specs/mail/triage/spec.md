@@ -30,15 +30,15 @@ The `scope.assign` and `mail.triage` requests for a mail SHALL carry only its se
 - **THEN** the request SHALL hold the first 2000 characters of the text and the attachment's name and type, and SHALL NOT hold any HTML markup, the rest of the text or the attachment's bytes
 
 ### Requirement: MTR-003 The mail.triage workload
-The `mail.triage` workload SHALL be declared by the `mail` module (LLM-001) with profile `identifiers_and_entities`, its policy from the defaults (LLM-016) and a default threshold of `0.7`. It SHALL ship a synthetic eval set covering every category (MSC-002).
+The `mail.triage` workload SHALL be declared by the `mail` module (LLM-001) and sent to the chosen model (LLM-020). It SHALL ship a synthetic eval set covering every category, for the developer harness (MSC-005).
 
 #### Scenario: MTR-003.a The workload is declared
 - **WHEN** the workloads are listed
-- **THEN** `mail.triage` SHALL be there with the mode of the defaults and the threshold `0.7`
+- **THEN** `mail.triage` SHALL be there with its input and output schema
 
 #### Scenario: MTR-003.b The eval set covers every category
-- **WHEN** the evals of a model are run
-- **THEN** the `mail.triage` eval set SHALL be run, and it SHALL hold at least 3 synthetic cases of each of `noise`, `fyi`, `action` and `document`
+- **WHEN** a developer runs the harness for `mail.triage`
+- **THEN** its eval set SHALL be run, and it SHALL hold at least 3 synthetic cases of each of `noise`, `fyi`, `action` and `document`
 
 ### Requirement: MTR-004 Unsure or waiting triage changes nothing
 An answer below the threshold, an invalid category or a waiting call SHALL leave the mail without a category, marked `needs review` with the reason, and SHALL NOT lead to any mailbox action. A waiting call SHALL be tried again on a later run. A user MAY set the category by hand.
@@ -97,7 +97,7 @@ When mailbox actions are on (CON-012), a categorised `INBOX` mail SHALL lead to 
 ### Requirement: MTR-008 Correcting the category
 A user SHALL be able to change a mail's category. The change SHALL be recorded:
 - as an episode `corrected` in the mail's scope (MEM-003)
-- as feedback on the call and as a personal eval case (MSC-006, MSC-007)
+- as feedback on the call (MSC-006)
 - as an example of `mail.triage` in the mail's scope (TUN-004)
 
 The mail's pending mailbox proposals SHALL be replaced by those of the new category. Applied actions SHALL
@@ -106,7 +106,7 @@ stay; a user puts them back from the receipt (ACT-011).
 #### Scenario: MTR-008.a A corrected category
 - **GIVEN** a mail from `news@shop.example` triaged `noise` by a local model, with pending proposals to mark it read and move it to the noise folder
 - **WHEN** `alex` sets its category to `action`
-- **THEN** the mail's scope SHALL get an episode `corrected` naming the mail, the call SHALL record `disagree` by `alex`, a personal eval case SHALL hold `action`, the scope SHALL have an example of `mail.triage` with that sender, the mail's subject and `action`, the two proposals SHALL be `rejected`, and the proposals of `action` SHALL be pending
+- **THEN** the mail's scope SHALL get an episode `corrected` naming the mail, the call SHALL record `disagree` by `alex`, the scope SHALL have an example of `mail.triage` with that sender, the mail's subject and `action`, the two proposals SHALL be `rejected`, and the proposals of `action` SHALL be pending
 
 ### Requirement: MTR-009 The run message
 The `mail-sweep` run message SHALL add, per connection, how many mails were triaged, how many wait for triage, and how many mailbox actions were applied, proposed and failed, leaving out counts of zero.

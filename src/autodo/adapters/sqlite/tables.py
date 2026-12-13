@@ -105,19 +105,18 @@ user_setting = Table(
 """A user's own value of a user setting (SET-005); no row means the default."""
 
 # ── LLM gateway (llm-gateway, design D4). Ratios in per-mille, money in micro-units. ──
-llm_connection = Table(
-    "llm_connection",
+ai_service = Table(
+    "ai_service",
     metadata,
     Column("id", Integer, primary_key=True),
     Column("name", Text, nullable=False),
     Column("kind", Text, nullable=False),
     Column("base_url", Text, nullable=False),
     Column("host", Text, nullable=False),
-    Column("model", Text, nullable=False),
-    Column("model_class", Text, nullable=False),
+    Column("local", Integer, nullable=False),
     Column("api_key", Text),
-    Column("price_in_micro", Integer),
-    Column("price_out_micro", Integer),
+    Column("models", Text, nullable=False),
+    Column("models_at", Text),
     Column("tied_instance_id", Text),
     Column("created_at", Text, nullable=False),
     Column("created_by", Text, nullable=False),
@@ -128,33 +127,14 @@ llm_connection = Table(
     Column("last_test_ok", Integer),
     Column("last_test_message", Text, nullable=False),
     Column("removed_at", Text),
-    Column("enabled", Integer, nullable=False, server_default="1"),
-    Column("embedding", Integer, nullable=False, server_default="0"),
     sqlite_strict=True,
 )
+"""An AI service and the models its list reported, as JSON (CON-021)."""
 Index(
-    "ux_llm_connection_name",
-    llm_connection.c.name,
+    "ux_ai_service_name",
+    ai_service.c.name,
     unique=True,
-    sqlite_where=llm_connection.c.removed_at.is_(None),
-)
-
-workload_policy = Table(
-    "workload_policy",
-    metadata,
-    Column("workload", Text, primary_key=True),
-    Column("mode", Text),
-    Column("cloud_start", Text),
-    Column("threshold_pm", Integer),
-    Column("without_local_redaction", Text),
-    Column("budget_micro", Integer),
-    Column("judge_rate_pm", Integer),
-    Column("profile", Text),
-    Column("updated_at", Text, nullable=False),
-    Column("updated_by", Text, nullable=False),
-    Column("instance_id", Text, nullable=False),
-    Column("thinking", Text),
-    sqlite_strict=True,
+    sqlite_where=ai_service.c.removed_at.is_(None),
 )
 
 llm_attempt = Table(
@@ -162,14 +142,11 @@ llm_attempt = Table(
     metadata,
     Column("id", Integer, primary_key=True),
     Column("call_id", Text, nullable=False),
-    Column("number", Integer, nullable=False),
     Column("workload", Text, nullable=False),
-    Column("billed_workload", Text, nullable=False),
-    Column("connection_id", Integer, nullable=False),
-    Column("connection_name", Text, nullable=False),
+    Column("service_id", Integer, nullable=False),
+    Column("service_name", Text, nullable=False),
     Column("host", Text, nullable=False),
     Column("model", Text, nullable=False),
-    Column("model_class", Text, nullable=False),
     Column("outcome", Text, nullable=False),
     Column("schema_valid", Integer, nullable=False),
     Column("confidence_pm", Integer),
@@ -177,19 +154,18 @@ llm_attempt = Table(
     Column("tokens_in", Integer, nullable=False),
     Column("tokens_out", Integer, nullable=False),
     Column("cost_micro", Integer, nullable=False),
-    Column("escalated", Integer, nullable=False),
     Column("egress", Integer, nullable=False),
     Column("fields", Text, nullable=False),
     Column("body_sha256", Text, nullable=False),
-    Column("entities_redacted", Integer),
-    Column("masked", Integer, nullable=False, server_default="0"),
+    Column("names_hidden", Integer),
+    Column("masked", Integer, nullable=False),
     Column("actor", Text, nullable=False),
     Column("instance_id", Text, nullable=False),
     Column("at", Text, nullable=False),
     sqlite_strict=True,
 )
+"""One request to one model per call (MSC-010); with ``egress`` an egress log entry (LLM-009)."""
 Index("ix_llm_attempt_at", llm_attempt.c.at)
-Index("ix_llm_attempt_billed_at", llm_attempt.c.billed_workload, llm_attempt.c.at)
 
 llm_wait = Table(
     "llm_wait",
@@ -204,35 +180,6 @@ llm_wait = Table(
     sqlite_strict=True,
 )
 Index("ix_llm_wait_at", llm_wait.c.at)
-
-llm_eval_result = Table(
-    "llm_eval_result",
-    metadata,
-    Column("id", Integer, primary_key=True),
-    Column("connection_id", Integer, nullable=False),
-    Column("workload", Text, nullable=False),
-    Column("cases", Integer, nullable=False),
-    Column("accuracy_pm", Integer, nullable=False),
-    Column("schema_valid_pm", Integer, nullable=False),
-    Column("median_latency_ms", Integer, nullable=False),
-    Column("job_run_id", Integer),
-    Column("at", Text, nullable=False),
-    Column("accuracy_by_language", Text),
-    sqlite_strict=True,
-)
-
-llm_judgement = Table(
-    "llm_judgement",
-    metadata,
-    Column("id", Integer, primary_key=True),
-    Column("call_id", Text, nullable=False),
-    Column("connection_id", Integer, nullable=False),
-    Column("workload", Text, nullable=False),
-    Column("rating_pm", Integer),
-    Column("skip_reason", Text),
-    Column("at", Text, nullable=False),
-    sqlite_strict=True,
-)
 
 # ── Scopes and memory (scopes-and-memory, design D2). Confidence in per-mille. ──
 scope = Table(
@@ -272,19 +219,6 @@ scope_module = Table(
     Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
     Column("module", Text, nullable=False),
     PrimaryKeyConstraint("scope_id", "module"),
-    sqlite_strict=True,
-)
-
-scope_redaction = Table(
-    "scope_redaction",
-    metadata,
-    Column("scope_id", Integer, ForeignKey("scope.id"), nullable=False),
-    Column("workload", Text, nullable=False),
-    Column("profile", Text, nullable=False),
-    Column("updated_at", Text, nullable=False),
-    Column("updated_by", Text, nullable=False),
-    Column("instance_id", Text, nullable=False),
-    PrimaryKeyConstraint("scope_id", "workload"),
     sqlite_strict=True,
 )
 
@@ -527,7 +461,6 @@ conversation = Table(
     Column("mode", Text, nullable=False),
     Column("step", Integer, nullable=False),
     Column("answers", Text, nullable=False),
-    Column("model_id", Integer),
     sqlite_strict=True,
 )
 
@@ -546,7 +479,6 @@ chat_message = Table(
     Column("at", Text, nullable=False),
     Column("actor", Text, nullable=False),
     Column("model_name", Text),
-    Column("model_class", Text),
     sqlite_strict=True,
 )
 Index("ix_chat_message_conversation", chat_message.c.conversation_id, chat_message.c.id)
@@ -585,53 +517,6 @@ model_feedback = Table(
     Column("outcome", Text, nullable=False),
     Column("at", Text, nullable=False),
     PrimaryKeyConstraint("call_id", "user_name"),
-    sqlite_strict=True,
-)
-
-call_input = Table(
-    "call_input",
-    metadata,
-    Column("call_id", Text, primary_key=True),
-    Column("workload", Text, nullable=False),
-    Column("input", Text, nullable=False),
-    Column("at", Text, nullable=False),
-    sqlite_strict=True,
-)
-
-personal_eval_case = Table(
-    "personal_eval_case",
-    metadata,
-    Column("id", Integer, primary_key=True),
-    Column("workload", Text, nullable=False),
-    Column("input", Text, nullable=False),
-    Column("expect", Text, nullable=False),
-    Column("at", Text, nullable=False),
-    sqlite_strict=True,
-)
-Index("ix_personal_eval_case_workload", personal_eval_case.c.workload, personal_eval_case.c.id)
-
-personal_eval_result = Table(
-    "personal_eval_result",
-    metadata,
-    Column("id", Integer, primary_key=True),
-    Column("connection_id", Integer, nullable=False),
-    Column("workload", Text, nullable=False),
-    Column("cases", Integer, nullable=False),
-    Column("accuracy_pm", Integer, nullable=False),
-    Column("at", Text, nullable=False),
-    sqlite_strict=True,
-)
-
-workload_graduation = Table(
-    "workload_graduation",
-    metadata,
-    Column("workload", Text, primary_key=True),
-    Column("enabled", Integer, nullable=False),
-    Column("window", Integer, nullable=False),
-    Column("rate_pm", Integer, nullable=False),
-    Column("paused", Integer, nullable=False),
-    Column("share_pm", Integer, nullable=False),
-    Column("changed_at", Text, nullable=False),
     sqlite_strict=True,
 )
 

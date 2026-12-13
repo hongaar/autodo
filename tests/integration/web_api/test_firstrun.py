@@ -10,12 +10,15 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from autodo.adapters.llm.fake import FakeFactory
 from autodo.adapters.mail.imap import ImapSource
 from autodo.core.jobs import JobStatus
 from autodo.instance import Instance
+from autodo.ports.llm import ModelInfo
 from tests.fixtures.cloud import fake_google
 from tests.fixtures.imap_server import ImapTestServer, running
 from tests.fixtures.instance import PASSWORD, Clock, new_instance
+from tests.fixtures.llm import stored_service
 from tests.fixtures.mail import PASS, USER, tls
 from tests.fixtures.releases import Network, feed, releases_json
 from tests.fixtures.sharing import Pair, drivers, pair
@@ -312,33 +315,31 @@ def test_a_runtime_on_this_computer(
     site, client = started
     site.host_probe.names["host.docker.internal"] = ["192.168.65.254"]
     site.host_probe.open.add(("192.168.65.254", 11434))
-    tested: list[str] = []
-
-    def probe(connection: Any, actor: str) -> tuple[bool, str]:
-        tested.append(connection.base_url)
-        return True, "answered"
-
-    monkeypatch.setattr(site.instance.llm.gateway, "probe", probe)
+    factory = FakeFactory()
+    factory.lists["Ollama"] = [ModelInfo("small-local", "small-local")]
+    factory.model("small-local", {"ok": True, "confidence": 0.9})
+    monkeypatch.setattr(site.instance.llm, "factory", factory)
+    monkeypatch.setattr(site.instance.llm.gateway, "factory", factory)
     found = state(client)
     assert "ai" in found["questions"] and not found["model_reachable"]
     runtime = call(client, "GET", "/firstrun/model").json()
     assert runtime["url"] == "http://host.docker.internal:11434/v1"
-    chosen = {"way": "runtime", "model": "llama3.2"}
+    added = call(client, "POST", "/office/connections/ai", {"service": runtime["service"]})
+    chosen = {"service": added.json()["id"], "model": "small-local"}
     assert call(client, "POST", "/firstrun/model", chosen).is_success
-    (saved,) = site.instance.llm.connections()
+    (saved,) = site.instance.llm.services()
     assert saved.base_url == "http://host.docker.internal:11434/v1"
-    assert tested == [saved.base_url]
+    assert site.instance.llm.settings().model == f"{saved.id}/small-local"
     after = state(client)
-    assert after["model"] == {"name": saved.name, "connected": True}
+    assert after["model"] == {"name": "small-local", "connected": True}
     assert "ai" in after["answered"] and "ai" in after["questions"]
 
 
 @pytest.mark.spec("CFG-025.b")
 def test_not_asked_when_there_is_one(started: tuple[Site, TestClient]) -> None:
     site, client = started
-    site.instance.llm.add_connection(
-        "alex", "local-a", "openai_compatible", "http://127.0.0.1:9/v1", "m", "local", "", "", ""
-    )
+    service = stored_service(site.instance, "local-a", "http://127.0.0.1:9/v1")
+    site.instance.llm.choose_model("alex", service.id, "m")
     call(client, "PUT", "/firstrun/you", {"name": "Alex", "language": "en"})
     call(client, "POST", "/firstrun/mail/skip")
     found = state(client)

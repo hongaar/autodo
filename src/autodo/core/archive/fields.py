@@ -19,10 +19,6 @@ from autodo.core.assistant.keys import FactKey, ValueType
 from autodo.core.ledger import money
 from autodo.core.ledger.money import MoneyRejected
 from autodo.core.llm.workloads import (
-    Mode,
-    Policy,
-    Profile,
-    WithoutLocalRedaction,
     Workload,
     confidence_schema,
 )
@@ -311,23 +307,8 @@ DOCUMENT_EXTRACT_FIELDS = Workload(
         },
         ["type", "title"],
     ),
-    profile=Profile.IDENTIFIERS_AND_ENTITIES,
-    default_policy=Policy(
-        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.SEND
-    ),
     context_tokens=2000,
-    min_quality_pm=800,
     eval_fields=("type", "amount", "currency", "end_date", "direction", "vat_lines"),
-    correction_fields=(
-        "type",
-        "title",
-        "date",
-        "counterparty",
-        "amount",
-        "currency",
-        "end_date",
-        "folder",
-    ),
 )
 
 TAXONOMY_MIN, TAXONOMY_MAX = 3, 12
@@ -354,11 +335,6 @@ ARCHIVE_TAXONOMY = Workload(
     output_schema=confidence_schema(
         {"folders": {"type": "array", "items": {"type": "string"}}}, ["folders"]
     ),
-    profile=Profile.IDENTIFIERS_AND_ENTITIES,
-    default_policy=Policy(
-        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.SEND
-    ),
     context_tokens=1000,
-    min_quality_pm=800,
     eval_fields=("folders",),
 )

@@ -88,8 +88,8 @@ The job `search-embed` SHALL embed, in batches through `index.embed`, every inde
 - **THEN** the embedding model SHALL receive `Book the chimney sweep` once, and the todo SHALL have one vector, made from the new title
 
 #### Scenario: SRH-009.b A new model embeds everything again
-- **GIVEN** five items with vectors from the embedding model `embed-a`, which a user then switches off (CON-007), and a reachable embedding model `embed-b`
-- **WHEN** a user searches by meaning before and after `search-embed` runs
+- **GIVEN** five items with vectors from the embedding model `embed-a`, and a reachable embedding model `embed-b`
+- **WHEN** a user sets `ai.embedding_model` to `embed-b` (LLM-021), and searches by meaning before and after `search-embed` runs
 - **THEN** before, the query SHALL be embedded by `embed-b` and no item SHALL be found by meaning; after, all five SHALL have a vector from `embed-b` and be found by meaning again
 
 #### Scenario: SRH-009.c Sensitive facts are never embedded

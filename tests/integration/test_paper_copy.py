@@ -147,7 +147,7 @@ def test_picking_a_place_asks_for_confirmation(c: C) -> None:
     assert service.place() == "nowhere"
     service.set_place("alex", "drive", confirm=True)
     assert service.place() == "drive"
-    (event,) = events(c.i.instance, "setting")
+    (event,) = [e for e in events(c.i.instance, "setting") if "papers" in e.summary]
     assert "unencrypted copy of the papers" in event.summary
 
 

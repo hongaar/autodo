@@ -3,10 +3,6 @@
 from __future__ import annotations
 
 from autodo.core.llm.workloads import (
-    Mode,
-    Policy,
-    Profile,
-    WithoutLocalRedaction,
     Workload,
     confidence_schema,
 )
@@ -42,14 +38,8 @@ SCOPE_ASSIGN = Workload(
         "additionalProperties": False,
     },
     output_schema=confidence_schema({"scope_id": {"type": "integer"}}, ["scope_id"]),
-    profile=Profile.IDENTIFIERS_AND_ENTITIES,
-    default_policy=Policy(
-        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.SEND
-    ),
     context_tokens=4000,
-    min_quality_pm=800,
     eval_fields=("scope_id",),
-    correction_fields=("scope_id",),
 )
 
 INTERVIEW = (
@@ -82,11 +72,6 @@ SCOPE_DRAFT_CHARTER = Workload(
         "additionalProperties": False,
     },
     output_schema=confidence_schema({"charter": {"type": "string"}}, ["charter"]),
-    profile=Profile.IDENTIFIERS_AND_ENTITIES,
-    default_policy=Policy(
-        Mode.LOCAL_FIRST, threshold_pm=600, without_local_redaction=WithoutLocalRedaction.WAIT
-    ),
     context_tokens=3000,
-    min_quality_pm=700,
     writes_for_people=True,
 )

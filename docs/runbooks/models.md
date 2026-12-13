@@ -1,73 +1,78 @@
-# Runbook: models
+# Runbook: AI models
 
-autodo reaches language models only through the LLM gateway (spec `llm/gateway`, ADR 0008). Nothing is set up
-by default: until you add a model, every model call waits with the reason `no model reachable`.
+autodo reaches language models only through the LLM gateway (spec `llm/gateway`, ADR 0020). One model of your
+choice does every AI task. Nothing is set up by default: until you choose a model, AI work waits with the reason
+`no model chosen`, and Today says so.
 
-## 1. Add a local model (Ollama, LM Studio)
+Everything below is in the Back office, under **Connections**. Each form opens in a side sheet.
 
-Run the runtime on the host, then on **Connections** add:
-- **Provider kind:** `openai_compatible`
-- **Base URL:** the host as the container sees it, for example `http://host.containers.internal:11434/v1` for
-  Ollama or `http://host.containers.internal:1234/v1` for LM Studio. A LAN machine is entered by its IP address
-  (`http://192.168.1.30:11434/v1`). Host names other than `localhost` and the host-gateway names are refused for a
-  local model, so "local" is something the app can check.
-- **Model id:** as the runtime names it, for example `qwen2.5:7b-instruct`
-- **Class:** `local`. A local model is tied to this instance; other instances show it as `not reachable here`.
+## 1. Add an AI service
 
-Press **Test**. `reachable` with a time means the model answered.
+Press **Add an AI service** and pick one:
 
-## 2. Add a cloud model
+| Service | How it connects | Where the text goes |
+|---|---|---|
+| **LM Studio or Ollama**, on this computer | **Look for it**: autodo finds the runtime through the host gateway (`host.containers.internal`, `host.docker.internal`) or on the LAN. Start the runtime and its server first. | Nowhere. The service is tied to this instance; other instances show it as not usable here. |
+| **OpenRouter** | **Sign in with OpenRouter**: its page opens in a new tab (PKCE, a callback to autodo's own address). Allow autodo there; the tab comes back to Connections. If the browser cannot come back, paste the code OpenRouter shows. | `openrouter.ai`, after names are hidden |
+| **Anthropic** | A key: **Open Anthropic's key page** (`platform.claude.com/settings/keys`), make a key, set a monthly spend limit there, and paste it. Anthropic does not allow other apps to sign in with a Claude account. | `api.anthropic.com`, after names are hidden |
+| **OpenAI** | A key from `platform.openai.com/api-keys`, the same way | `api.openai.com`, after names are hidden |
 
-- **Provider kind:** `anthropic` for the Anthropic API, `openai_compatible` for OpenAI, OpenRouter, Mistral or any
-  other provider with the chat completions API
-- **Base URL:** the provider's `https` endpoint, for example `https://api.openai.com/v1`
-- **Class:** `cloud_small` for a fast, cheap model, `cloud_large` for the strongest one. The large class also acts
-  as the judge.
-- **API key:** stored in the encrypted database and never shown again. Leave the field empty when editing to keep
-  it.
-- **Prices:** per million input and output tokens, in the currency set on **Workloads** (default `USD`). Costs and
-  budgets use them; without prices, calls cost 0.
+A key is checked straight away by asking the service for its model list. It is stored in the encrypted database
+and never shown again. **Change the key** keeps the old key until the new one checks out.
 
-Each connection talks only to the host of its base URL. Its client refuses any other host, redirects included,
-and **Connections** lists every declared host.
+Each service talks only to the host of its base address. Its client refuses any other host, redirects included.
 
-## 3. Set the policy per workload
+## 2. Choose the model
 
-On **Workloads**, each workload shows its redaction profile and its policy:
+**Choose another model** on the model row lists the models of every service, grouped by service, with each one's
+price. **Use this** makes it the model for all AI work (setting `ai.model`, stored as `<service>/<model>`).
+**Its models** on a service's row shows that service's own models, for the work and for searching by meaning.
 
-| Setting | Meaning |
-|---|---|
-| `local_only` | never leaves this machine; waits while no local model is reachable |
-| `local_first` | starts on a local model; moves to `cloud_small`, then `cloud_large`, when the answer's confidence is below the threshold or it does not match the schema |
-| `cloud_only` | starts at the cloud start class (`cloud_small` or `cloud_large`) |
-| Escalation threshold | the confidence (0 to 1) an answer needs to be accepted |
-| Without local redaction | for workloads with the entities profile: `send` goes out with only identifiers redacted when no local model can redact names and addresses; `wait` holds the work |
-| Monthly budget | once reached, cloud models are skipped for the workload until the next month |
-| Judge sample rate | the share of accepted answers a `cloud_large` model rates (never for `local_only`) |
+Model lists come from the services: Anthropic's and OpenAI's model endpoints, OpenRouter's catalogue (with prices)
+and LM Studio's own list (which says which models embed). A list older than a day is fetched again when you open
+a sheet. When the chosen model leaves its service's list, the service row says **Needs you** with
+**Choose a model**.
 
-`redact.entities` is always `local_only`; it is the local pass that finds names, addresses, email addresses and
-amounts before anything goes to a cloud model.
+## 3. Searching by meaning
 
-## 4. What leaves the machine
+**Searching by meaning** is off until you pick an embedding model (setting `ai.embedding_model`). LM Studio and
+Ollama have them; a model on this computer costs nothing. On a service on this computer, **This one is for
+searching** marks a model that the list does not mark as an embedding model.
 
-Before any request to a cloud model, IBANs, BSNs, card numbers, Dutch passport and ID-card numbers and phone
-numbers are replaced by placeholders such as `[IBAN_1]`, and put back in the answer. Values autodo already
-knows, such as the names and licence plates of subjects (ADR 0011, from step 4), are replaced first, as
-`[PERSON_1]` or `[CAR_1]`, ignoring case and matching whole words only. This happens even when no local model is
-reachable. **Egress log** lists every
-request that left: who, which connection and host, the model, the workload, the field names, a SHA-256 of the
-exact body, tokens, cost and duration. It never stores the text.
+## 4. Prices
 
-## 5. Scores and evals
+Each model has a price per million input and output tokens, from the first of:
+1. a price you typed (**Set its price** in the service's sheet),
+2. the service's own list (OpenRouter),
+3. the price list shipped with the release, `src/autodo/core/llm/model_prices.toml`, with the date it was checked,
+4. free, for a model on this computer,
+5. unknown: the model can still be used, and its calls are recorded without a cost.
 
-**Scores** shows, per workload and model over 30 days: eval accuracy, schema-valid rate, median latency,
-escalation rate, judge score and cost this month. **Run evals** sends the synthetic eval sets shipped with the app
-(never your data) to one model and records its accuracy. Within a class, the router tries the most accurate model
-first.
+Costs count against **Most I may spend on AI in a month** (setting `ai.monthly_limit`). Once it is reached, AI
+work waits until the next month.
 
-Developers can run the same sets from the repository against any endpoint, outside the app and CI:
+## 5. What leaves the machine
+
+Before any request to a model that is not on this computer:
+- IBANs, BSNs, card numbers, Dutch passport and ID-card numbers and phone numbers are replaced by placeholders such
+  as `[IBAN_1]`, always.
+- With **Hiding names and numbers** on (setting `ai.hide_names`, the default), the name finder in the container
+  (spaCy, `nl_core_news_md` and `en_core_web_md`) replaces names, addresses, email addresses and amounts. If it
+  cannot run, the call waits with the reason `names could not be hidden`. Turning it off asks first.
+- Values autodo already knows, such as the names and licence plates of subjects, are replaced as well.
+
+The placeholders are put back in the answer. **Privacy** lists every request that left: the task, the fields and
+how many values were hidden. The egress log keeps the service and host, the model, a SHA-256 of the exact body,
+tokens, cost and duration, never the text.
+
+## 6. Measuring models (developers)
+
+The synthetic eval sets ship with the repository, not with the app. Run them against any endpoint, outside the app
+and CI:
 
 ```bash
-uv run python -m tools.llm_eval --workload redact.entities \
-  --base-url http://127.0.0.1:11434/v1 --model qwen2.5:7b-instruct
+uv run python -m tools.llm_eval --workload mail.triage \
+  --base-url http://127.0.0.1:1234/v1 --model qwen2.5-7b-instruct
 ```
+
+It prints the accuracy per language. Never point it at real data.

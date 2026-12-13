@@ -129,11 +129,9 @@ class FirstRun:
 
     # ── the questions and where they stand ──────────────────────────────
     def model_reachable(self) -> bool:
-        """A model connection is usable here and has not failed its last test (LLM-005)."""
-        llm = self.instance.llm
-        return any(
-            c.enabled and llm.here(c) and c.last_test_ok is not False for c in llm.connections()
-        )
+        """A model is chosen, its service is usable here and has not failed its last check."""
+        chosen = self.instance.llm.chosen()
+        return chosen is not None and chosen.service.last_test_ok is not False
 
     def questions(self) -> list[str]:
         found = self.progress()

@@ -364,7 +364,7 @@ def test_merged_and_missing_subjects(rig: Rig) -> None:
 # ── known subjects feed redaction (SBJ-009) ─────────────────────────────────
 def _cloud_only(rig: Rig) -> Any:
     cloud = rig.model("cloud-a", summary())
-    rig.add("cloud-a", "cloud_small", key="sk-synthetic")
+    rig.add("cloud-a", "cloud", key="sk-synthetic")
     return cloud
 
 

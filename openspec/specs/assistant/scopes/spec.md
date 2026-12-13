@@ -52,11 +52,11 @@ Every item SHALL be stored with exactly one scope; an item without a scope, or w
 - **THEN** it SHALL belong to `Example BV` only, the audit log SHALL record the move, and `Example BV` SHALL get an episode with the outcome `corrected` that names both scopes
 
 ### Requirement: SCP-007 The scope.assign workload
-The `scope.assign` workload (profile `identifiers_and_entities`; its policy and threshold come from the defaults, LLM-016) SHALL choose an incoming item's scope. The item SHALL first be stored in the caller's default scope. The request SHALL list every scope by id with its effective context. An answer naming an existing scope at or above the threshold SHALL move the item there. Otherwise, or when the call waits, the item SHALL stay and be marked `needs review` with the reason.
+The `scope.assign` workload (sent to the chosen model, LLM-020; its threshold is `ai.threshold`, LLM-015) SHALL choose an incoming item's scope. The item SHALL first be stored in the caller's default scope. The request SHALL list every scope by id with its effective context. An answer naming an existing scope at or above the threshold SHALL move the item there. Otherwise, or when the call waits, the item SHALL stay and be marked `needs review` with the reason.
 
 #### Scenario: SCP-007.a The workload is declared
 - **WHEN** the workloads are listed
-- **THEN** they SHALL include `scope.assign` with the mode of the defaults
+- **THEN** they SHALL include `scope.assign`
 
 #### Scenario: SCP-007.b A confident answer moves the item
 - **GIVEN** the scopes `Household` and `Example BV`, and a fake model that answers the id of `Example BV` with confidence `0.9`

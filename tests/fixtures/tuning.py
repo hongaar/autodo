@@ -15,15 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from autodo.core.llm.router import Answered
-from autodo.core.llm.workloads import (
-    PER_MILLE,
-    Mode,
-    Policy,
-    Profile,
-    Workload,
-    confidence_schema,
-)
+from autodo.core.llm.gateway import Answered
+from autodo.core.llm.workloads import PER_MILLE, Workload, confidence_schema
 from autodo.core.tuning import (
     EXTRACTION,
     NONE,
@@ -65,12 +58,8 @@ EXAMPLE_SORT = Workload(
     output_schema=confidence_schema(
         {"kind": {"type": "string", "enum": [URGENT, NORMAL, JUNK]}}, ["kind"]
     ),
-    profile=Profile.IDENTIFIERS,
-    default_policy=Policy(Mode.LOCAL_FIRST, threshold_pm=700, judge_rate_pm=0),
     context_tokens=2000,
-    min_quality_pm=700,
     eval_fields=("kind",),
-    correction_fields=("kind",),
     tuning=Tunable(
         field="kind",
         names={URGENT: "Urgent", NORMAL: "Normal", JUNK: "Junk"},
@@ -93,12 +82,8 @@ EXAMPLE_EXTRACT = Workload(
     output_schema=confidence_schema(
         {"entries": {"type": "array", "items": {"type": "string"}}}, ["entries"]
     ),
-    profile=Profile.IDENTIFIERS,
-    default_policy=Policy(Mode.LOCAL_FIRST, threshold_pm=700, judge_rate_pm=0),
     context_tokens=2000,
-    min_quality_pm=700,
     eval_fields=("entries",),
-    correction_fields=("entries",),
     tuning=Tunable(
         field=ENTRIES,
         names={ENTRIES: "Entries"},
@@ -194,14 +179,12 @@ class Sorting:
         scope_id = self.instance.scopes.item(item_id).scope_id
         payload = tuning.request(SORT, scope_id, self.data(item_id))
         gateway = self.instance.llm.gateway
-        outcome = gateway.call(SORT, payload, "job:test-sort", scope=scope_id)
+        outcome = gateway.call(SORT, payload, "job:test-sort")
         assert isinstance(outcome, Answered)
         thing = self.things[item_id]
         value = str(outcome.output["kind"])
         confidence = round(float(outcome.output["confidence"]) * PER_MILLE)
-        threshold = gateway.policy(EXAMPLE_SORT).threshold_pm
-        with self.instance.store.session() as session:
-            session.keep_input(outcome.call_id, SORT, payload, self.instance.clock())
+        threshold = gateway.threshold_pm()
         thing.call_id = outcome.call_id
         if confidence < threshold:
             thing.value, thing.review, thing.reason = None, "needs review", "low confidence"
@@ -252,7 +235,6 @@ class Sorting:
             )
             if thing.call_id is not None:
                 session.set_feedback(thing.call_id, by, "disagree", at.at)
-                instance.llm.keep_case(session, thing.call_id, {"kind": value}, at.at)
         thing.value, thing.reason = value, f"set by {by}"
         instance.tuning.remember(at.actor, scope_id, SORT, item_id, self.data(item_id), value)
 
@@ -282,9 +264,7 @@ class Extracting:
         found = self.request(item_id)
         assert found is not None
         payload = self.s.instance.tuning.request(EXTRACT, scope_id, found[1])
-        outcome = self.s.instance.llm.gateway.call(
-            EXTRACT, payload, "job:test-extract", scope=scope_id
-        )
+        outcome = self.s.instance.llm.gateway.call(EXTRACT, payload, "job:test-extract")
         assert isinstance(outcome, Answered)
         return payload
 
@@ -333,8 +313,7 @@ def sorting(tmp_path: Path) -> Iterator[Sorting]:
     rig = make_rig(tmp_path / "state")
     rig.llm.registry.register(EXAMPLE_SORT)
     rig.llm.registry.register(EXAMPLE_EXTRACT)
-    rig.policy(SORT, "local_first", threshold="0.7")
-    rig.policy(EXTRACT, "local_first", threshold="0.7")
+    rig.set("ai.threshold", "0.7")
     scopes = rig.instance.scopes
     household = scopes.default_area().id
     garden = scopes.add_scope("alex", "Garden").id

@@ -1,12 +1,11 @@
-"""Search across everything: the search index, its vectors, and embedding model connections
-(search-everything, SRH-001, SRH-009, CON-015).
+"""Search across everything: the search index and its vectors (search-everything, SRH-001, SRH-009).
 
 Triggers mark every item whose searchable text may have changed in ``search_dirty``; the search
 service refreshes those entries before the next search (design D3). Every existing item starts
 marked, so the first search builds the index.
 
 Revision ID: 0023
-Revises: 0022
+Revises: 0021
 Create Date: 2026-12-08
 """
 
@@ -16,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0023"
-down_revision = "0022"
+down_revision = "0021"
 branch_labels = None
 depends_on = None
 
@@ -51,8 +50,6 @@ def _trigger_names() -> list[str]:
 
 
 def upgrade() -> None:
-    with op.batch_alter_table("llm_connection") as batch:
-        batch.add_column(sa.Column("embedding", sa.Integer(), nullable=False, server_default="0"))
     op.create_table(
         "search_entry",
         sa.Column("item_id", sa.Integer(), primary_key=True),
@@ -98,5 +95,3 @@ def downgrade() -> None:
     op.drop_index("ix_search_entry_subject", "search_entry")
     op.drop_index("ix_search_entry_scope", "search_entry")
     op.drop_table("search_entry")
-    with op.batch_alter_table("llm_connection") as batch:
-        batch.drop_column("embedding")

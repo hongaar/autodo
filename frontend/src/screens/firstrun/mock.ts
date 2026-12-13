@@ -128,13 +128,11 @@ export const mock: Mocks<Endpoints> = {
   },
   "firstrun.runtime": () => ({
     url: "http://host.docker.internal:11434/v1",
-    label: "Ollama on this computer",
+    label: "LM Studio",
+    service: "lm_studio",
   }),
   "firstrun.model": ({ body }) => {
-    state.model = {
-      name: body.way === "runtime" ? "Ollama on this computer" : "Anthropic (Claude)",
-      connected: true,
-    };
+    state.model = { name: body.model ?? "", connected: true };
     mark("ai", "answered");
     return ok;
   },

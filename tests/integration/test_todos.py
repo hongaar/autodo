@@ -169,13 +169,6 @@ def test_editing_an_assistants_todo(s: TodoSite) -> None:
     assert [e.outcome for e in found] == [Outcome.CORRECTED]
     assert todo.call_id is not None
     assert feedback(s.t.instance, todo.call_id) == [("alex", "disagree")]
-    cases = s.t.rig.llm.personal_cases()
-    assert [(c.workload, c.expect) for c in cases] == [
-        (
-            "mail.extract_actions",
-            {"todos": [{"title": "Sign and return the quote", "due": "2027-02-28"}]},
-        )
-    ]
 
 
 # ── lead time (TDO-006) ─────────────────────────────────────────────────────

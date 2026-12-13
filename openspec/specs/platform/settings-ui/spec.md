@@ -77,7 +77,7 @@ What I know SHALL show three lists, People and things, Rules and Facts, each ite
 - **THEN** the fact SHALL be stored in `Household` without asking which area
 
 ### Requirement: CFG-011 Connections
-Connections SHALL list mailboxes, bank accounts, AI models, and papers and backups. Each row SHALL have a state word (Fine or Needs you) and at most one action of its own. Adding a mailbox or an AI model SHALL open from a button, and a mailbox or AI model already there SHALL be changed from its row in the same form, filled in. A stored password or key SHALL never be shown or sent to the browser. A group with nothing in it SHALL say so in a sentence.
+Connections SHALL list mailboxes, bank accounts, the AI part, AI services, and papers and backups. Each row SHALL have a state word and at most one action of its own. The AI part SHALL show the chosen model (LLM-020), searching by meaning (LLM-021) and *Hide names first* (RED-011), each On or Off where it can be off. Adding, changing and choosing SHALL open in a side sheet, never in the rows. A stored password or key SHALL never be shown or sent to the browser. An empty group SHALL say so.
 
 #### Scenario: CFG-011.a A mailbox that needs you
 - **GIVEN** the mail connection `studio@example.com` whose last sign-in was refused
@@ -85,8 +85,8 @@ Connections SHALL list mailboxes, bank accounts, AI models, and papers and backu
 - **THEN** its row SHALL say "Needs you" with the one action "Sign in again", and the other mailbox SHALL say "Fine" with no action
 
 #### Scenario: CFG-011.b Adding from a button
-- **WHEN** a user presses "Add a mailbox" and then "Add an AI model"
-- **THEN** each SHALL open the form for it in a sheet, with the presets of CON-011, which find a service on this computer (CON-013), and no form SHALL be shown before its button is pressed
+- **WHEN** a user presses "Add a mailbox" and then "Add an AI service"
+- **THEN** each SHALL open its sheet: the mailbox one with the presets of CON-011, the AI one offering OpenRouter (CON-017), Anthropic and OpenAI (CON-018), and LM Studio and Ollama found on this computer (CON-013), and no form SHALL be shown before its button is pressed
 
 #### Scenario: CFG-011.c Papers and backups
 - **GIVEN** cloud storage on a fake Google Drive, last synced today at 03:00
@@ -106,9 +106,9 @@ Connections SHALL list mailboxes, bank accounts, AI models, and papers and backu
 - **THEN** the mailbox SHALL keep its password, use the new server, be tested again, and the audit log SHALL record the change
 
 #### Scenario: CFG-011.f Changing an AI model
-- **GIVEN** an online AI model with an API key
-- **WHEN** a user changes its model name and saves with the key field empty
-- **THEN** the connection SHALL use the new model and keep its key, the key SHALL NOT be in any answer, and the audit log SHALL record the change
+- **GIVEN** an `anthropic` service with a key
+- **WHEN** a user presses `Change the key` on its row and pastes a new key that the fake provider accepts
+- **THEN** the service SHALL use the new key, the old key SHALL keep working until the new one checks out, no key SHALL be in any answer, and the audit log SHALL record the change
 
 #### Scenario: CFG-011.g No bank yet
 - **GIVEN** no ledger account
@@ -120,8 +120,23 @@ Connections SHALL list mailboxes, bank accounts, AI models, and papers and backu
 - **WHEN** a user opens Connections
 - **THEN** papers and backups SHALL say "Needs you" with the one action `Try again`, which starts the sync
 
+#### Scenario: CFG-011.i Choosing the model
+- **GIVEN** the services `Anthropic` with `model-a` and `model-b` priced from the price list, and `LM Studio` on this computer with `chat-7b` and `embed-small`
+- **WHEN** a user presses `Choose another model` and picks `chat-7b`
+- **THEN** the sheet SHALL have offered the three chat models grouped by service, `chat-7b` marked as on this computer and free and the others with their price; the model row SHALL then name `chat-7b`; and the sheet for searching by meaning SHALL offer only `embed-small`
+
+#### Scenario: CFG-011.j A service's own models
+- **GIVEN** `LM Studio` on this computer with `chat-7b` and `embed-small`
+- **WHEN** a user presses `Its models` on the LM Studio row
+- **THEN** a sheet SHALL list `chat-7b` under "For my work" and `embed-small` under "For searching by meaning", each with `Use this` or "In use"
+
+#### Scenario: CFG-011.k Searching by meaning off
+- **GIVEN** a chosen embedding model
+- **WHEN** a user presses `Turn off` on the searching-by-meaning row
+- **THEN** the row SHALL say Off and that Find looks for words only, `ai.embedding_model` SHALL be empty, and `Turn on` SHALL open the sheet to choose one
+
 ### Requirement: CFG-012 Privacy
-Privacy SHALL say this month's AI cost against the monthly limit (LLM-008), show *Hide names first* (RED-004) as a switch, list what was sent last, and list what never leaves this computer. The switch SHALL say that hard identifiers are always masked, whatever its position.
+Privacy SHALL say this month's AI cost against the monthly limit (LLM-008), show *Hide names first* (RED-011) with its state and a way to change it in Connections, say that identifiers such as IBANs are always hidden (RED-001), list what was sent last, and list what never leaves this computer. It SHALL name the chosen model and whether it is on this computer.
 
 #### Scenario: CFG-012.a Cost against the limit
 - **GIVEN** a monthly limit of `10.00` and `3.12` spent this calendar month
@@ -129,8 +144,9 @@ Privacy SHALL say this month's AI cost against the monthly limit (LLM-008), show
 - **THEN** it SHALL state 3.12 of 10 spent, and that at the limit autodo stops sending and says so on Today
 
 #### Scenario: CFG-012.b The masking switch
-- **WHEN** a user turns the masking switch off
-- **THEN** the defaults SHALL hold *Don't hide names* as in RED-004.b, the switch SHALL say that names now leave unmasked while IBANs, BSNs and other hard identifiers stay masked, and the audit log SHALL record the change
+- **GIVEN** a chosen online model `model-a`
+- **WHEN** a user opens Privacy
+- **THEN** it SHALL say that `model-a` runs online, show *Hide names first* as on, and say that identifiers are always hidden, whatever the switch says
 
 #### Scenario: CFG-012.c What was sent, without the text
 - **GIVEN** a cloud call of the workload `mail.summarise` that sent the fields `subject` and `body`, with 6 entities masked
@@ -293,17 +309,22 @@ The second question SHALL offer the mail presets of CON-011 and ask for the addr
 - **THEN** no mail connection SHALL exist, the step SHALL show as skipped in the progress, and the next question SHALL open
 
 ### Requirement: CFG-025 Which AI shall I use
-When no AI model is reachable after the mail question, First run SHALL ask which AI to use, offering a runtime found on this computer (CON-013) or a model added with a key (CON-001), and "Not now". When a model is reachable, the question SHALL NOT be shown.
+When no model is chosen after the mail question, First run SHALL ask which AI to use, offering a runtime found on this computer (CON-013), signing in with OpenRouter (CON-017), a guided key (CON-018), and "Not now". It SHALL end with a model picked from the service's list (CON-021). When a model is chosen and reachable, the question SHALL NOT be shown.
 
 #### Scenario: CFG-025.a A runtime on this computer
-- **GIVEN** no model connection and a fake runtime answering on port `11434` as `host.docker.internal`
-- **WHEN** First run reaches the question and the user picks the runtime found here
-- **THEN** a model connection with base URL `http://host.docker.internal:11434/v1` SHALL be saved and tested, and the question SHALL show "Connected"
+- **GIVEN** no AI service and a fake runtime answering on port `11434` as `host.docker.internal`, listing the model `small-local`
+- **WHEN** First run reaches the question, the user picks the runtime found here and then `small-local`
+- **THEN** a service with base URL `http://host.docker.internal:11434/v1` SHALL be saved, `ai.model` SHALL name `small-local`, and the question SHALL show "Connected"
 
 #### Scenario: CFG-025.b Not asked when there is one
-- **GIVEN** a reachable model connection
+- **GIVEN** a chosen, reachable model
 - **WHEN** a user answers the mail question
 - **THEN** First run SHALL go to the backup question, and the progress SHALL show six questions
+
+#### Scenario: CFG-025.c Signing in from first run
+- **GIVEN** no AI service and a fake OpenRouter that approves the sign-in
+- **WHEN** the user picks OpenRouter, signs in and picks a model
+- **THEN** an `openrouter` service SHALL be saved, `ai.model` SHALL name the picked model, and the question SHALL show "Connected"
 
 ### Requirement: CFG-026 Where shall I keep a backup
 The backup question SHALL offer the cloud storage drivers that exist and connect one by signing in at the provider (STO-006), showing what to open while it waits. "Not now" SHALL skip it, and the warning of STO-018 SHALL then stay in Connections.

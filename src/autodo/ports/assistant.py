@@ -135,8 +135,6 @@ class Conversation:
     step: int
     answers: dict[str, str]
     created_at: datetime
-    model_id: int | None = None
-    """The connection chosen for the conversation, or ``None`` for Auto (CHT-012)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,8 +151,7 @@ class ChatMessage:
     waiting_reason: str | None
     at: datetime
     model_name: str | None = None
-    model_class: str | None = None
-    """The model that answered a reply, and its class (CHT-011)."""
+    """The model that answered a reply."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,27 +178,6 @@ class Feedback:
     outcome: str
     """``agree`` or ``disagree`` (MSC-006)."""
     at: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class PersonalCase:
-    id: int
-    workload: str
-    input: dict[str, Any]
-    expect: dict[str, Any]
-    at: datetime
-
-
-@dataclass(frozen=True, slots=True)
-class Graduation:
-    """The escalation pause of one workload (LLM-012)."""
-
-    workload: str
-    enabled: bool
-    window: int
-    rate_pm: int
-    paused: bool
-    share_pm: int
 
 
 class AssistantSession(Protocol):
@@ -290,9 +266,8 @@ class AssistantSession(Protocol):
         by: Attribution,
         call_id: str | None = None,
         tool_events: list[dict[str, Any]] | None = None,
-        model: tuple[str, str] | None = None,
+        model: str | None = None,
     ) -> int: ...
-    def set_conversation_model(self, item_id: int, model_id: int | None) -> None: ...
     def get_message(self, message_id: int) -> ChatMessage | None: ...
     def messages(self, conversation_id: int) -> list[ChatMessage]: ...
     def set_message_state(
@@ -316,22 +291,6 @@ class AssistantSession(Protocol):
     # the briefing (BRF-002)
     def visit_briefing(self, user: str, at: datetime) -> datetime | None: ...
 
-    # feedback, call inputs and personal evals (MSC-006, MSC-007)
+    # feedback (MSC-006)
     def set_feedback(self, call_id: str, user: str, outcome: str, at: datetime) -> None: ...
     def feedback(self, since: datetime | None = None) -> list[Feedback]: ...
-    def keep_input(
-        self, call_id: str, workload: str, data: dict[str, Any], at: datetime
-    ) -> None: ...
-    def kept_input(self, call_id: str) -> tuple[str, dict[str, Any]] | None: ...
-    def add_personal_case(
-        self, workload: str, data: dict[str, Any], expect: dict[str, Any], at: datetime, keep: int
-    ) -> None: ...
-    def personal_cases(self, workload: str | None = None) -> list[PersonalCase]: ...
-    def delete_personal_case(self, case_id: int) -> None: ...
-    def add_personal_result(
-        self, connection_id: int, workload: str, cases: int, accuracy_pm: int, at: datetime
-    ) -> None: ...
-    def personal_results(self) -> dict[tuple[int, str], tuple[int, int, datetime]]: ...
-    def accepted_attempts(self, call_ids: list[str]) -> dict[str, tuple[int, str, str, str]]: ...
-    def get_graduation(self, workload: str) -> Graduation | None: ...
-    def set_graduation(self, graduation: Graduation, changed_at: datetime) -> None: ...

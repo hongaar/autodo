@@ -24,7 +24,6 @@ from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
 from autodo.core.todos.rules import NOT_WANTED, comes_up
 from autodo.find import sender_name
-from autodo.llm import EVAL_JOB
 from autodo.mail import SWEEP_JOB
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.todos import TodoState
@@ -132,10 +131,9 @@ FIXED_IN_CONNECTIONS = (
     "newest",
     "check:cloud-storage",
     "job:sync",
-    f"job:{EVAL_JOB}",
     f"job:{SWEEP_JOB}",
 )
-"""Problems fixed in Connections: mailboxes, models, the sync and the model tests (JOB-004.b)."""
+"""Problems fixed in Connections: mailboxes, models, and the sync (JOB-004.b)."""
 
 
 def _no_health(_fresh: bool) -> HealthReport | None:
@@ -385,10 +383,12 @@ class TodayService:
                     c.last_success_at or c.last_attempt_at,
                 )
             )
-        for m in instance.llm.connections():
+        for m in instance.llm.services():
             if instance.llm.here(m) and m.last_test_ok is False:
                 found.append(
-                    problem(f"model:{m.id}", f"I can't reach the model {m.name}.", m.last_test_at)
+                    problem(
+                        f"model:{m.id}", f"I can't reach the AI service {m.name}.", m.last_test_at
+                    )
                 )
         histories = instance.histories()
         warnings = [
@@ -611,7 +611,7 @@ class TodayService:
         if what == "mail":
             instance.mail.test_connection(user, int(name))
         elif what == "model":
-            instance.llm.test_connection(user, int(name))
+            instance.llm.check_service(user, int(name))
         report = health(True)
         return all(c.id != f"problem:{key}" for c in self._problem_cards(report))
 

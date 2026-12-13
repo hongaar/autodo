@@ -177,7 +177,6 @@ class ScopeStoreMixin:
         for table in (
             t.scope_charter,
             t.scope_module,
-            t.scope_redaction,
             t.episode,
             t.memory_proposal,
             t.scope_memory_run,
@@ -240,30 +239,6 @@ class ScopeStoreMixin:
                 .order_by(t.scope_module.c.module)
             )
         ]
-
-    def set_redaction(
-        self, scope_id: int, workload: str, profile: str | None, by: Attribution
-    ) -> None:
-        r = t.scope_redaction
-        self.c.execute(delete(r).where(r.c.scope_id == scope_id, r.c.workload == workload))
-        if profile is not None:
-            self.c.execute(
-                r.insert().values(
-                    scope_id=scope_id,
-                    workload=workload,
-                    profile=profile,
-                    updated_at=_ts(by.at),
-                    updated_by=by.actor,
-                    instance_id=by.instance_id,
-                )
-            )
-
-    def redactions(self) -> dict[tuple[int, str], str]:
-        r = t.scope_redaction
-        return {
-            (int(row[0]), str(row[1])): str(row[2])
-            for row in self.c.execute(select(r.c.scope_id, r.c.workload, r.c.profile))
-        }
 
     # ── items ───────────────────────────────────────────────────────────────
     def add_item(

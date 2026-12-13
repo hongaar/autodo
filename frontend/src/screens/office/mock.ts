@@ -2,7 +2,16 @@ import { ApiError } from "../../app/api";
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
-import type { DidLine, Endpoints, Kind, KnownItem, May } from "./contract";
+import type {
+  AiChoice,
+  DidLine,
+  Endpoints,
+  Kind,
+  KnownItem,
+  May,
+  ModelPrice,
+  ServiceModels,
+} from "./contract";
 
 /**
  * The Back office's mock answers, ported from docs/redesign/prototype/office.js. Alex's world as on every
@@ -152,12 +161,97 @@ const state = {
   check: true,
   banks: true,
   cloud: true,
+  model: "ai:1/haiku" as string | null,
+  search: "ai:2/embed" as string | null,
+  services: ["ai:1", "ai:2"],
+};
+
+const listed = (input: number, output: number): ModelPrice => ({
+  input: eur(input),
+  output: eur(output),
+  source: "list",
+  checked: "2026-12-01",
+});
+const free: ModelPrice = { input: eur(0), output: eur(0), source: "free", checked: null };
+
+/** The AI services Alex connected, ported from the prototype: Anthropic with a key, LM Studio here. */
+const SERVICES = {
+  "ai:1": {
+    name: "Anthropic",
+    how: "key" as const,
+    here: false,
+    work: [
+      { id: "haiku", name: "Claude Haiku 5.5", price: listed(95, 475) },
+      { id: "sonnet", name: "Claude Sonnet 5.5", price: listed(285, 1425) },
+    ],
+    search: [],
+  },
+  "ai:2": {
+    name: "LM Studio",
+    how: "this_computer" as const,
+    here: true,
+    work: [{ id: "qwen", name: "Qwen 3.5", price: free }],
+    search: [{ id: "embed", name: "nomic-embed", price: free }],
+  },
+  "ai:3": {
+    name: "OpenRouter",
+    how: "sign_in" as const,
+    here: false,
+    work: [
+      {
+        id: "llama",
+        name: "Llama 4 Maverick",
+        price: { ...listed(20, 60), source: "service" as const, checked: null },
+      },
+    ],
+    search: [],
+  },
+};
+type MockService = keyof typeof SERVICES;
+
+function serviceModels(id: MockService): ServiceModels {
+  const s = SERVICES[id];
+  const used = (m: string) => state.model === `${id}/${m}` || state.search === `${id}/${m}`;
+  return {
+    service: id,
+    name: s.name,
+    how: s.how,
+    here: s.here,
+    work: s.work.map((m) => ({ ...m, in_use: used(m.id) })),
+    search: s.search.map((m) => ({ ...m, in_use: used(m.id) })),
+  };
+}
+
+function choice(key: string | null, used: number): AiChoice | null {
+  if (!key) return null;
+  const [id, model] = key.split("/") as [MockService, string];
+  if (!state.services.includes(id)) return null;
+  const s = SERVICES[id];
+  const m = [...s.work, ...s.search].find((x) => x.id === model);
+  if (!m) return null;
+  return {
+    service: id,
+    model: m.id,
+    name: m.name,
+    service_name: s.name,
+    here: s.here,
+    price: m.price,
+    used_this_month: used,
+  };
+}
+
+const pick = (key: "model" | "search", service: string, model: string) => {
+  state[key] = `${service}/${model}`;
+  return { ok: true } as const;
 };
 
 export function resetOfficeMock(): void {
   state.trust = "when_sure";
   state.byHand.clear();
   state.hideNames = true;
+  state.model = "ai:1/haiku";
+  state.search = "ai:2/embed";
+  state.services = ["ai:1", "ai:2"];
   state.checked = null;
   state.check = true;
   state.banks = true;
@@ -266,7 +360,12 @@ export const mock: Mocks<Endpoints> = {
   "office.home": () => ({
     did: { since_yesterday: 38, put_back: 0 },
     know: { facts: 212, rules: 18, learned_this_week: 2 },
-    connections: { mailboxes: 2, models: 2, needs_you: 1, backup_at: at(today, "03:00") },
+    connections: {
+      mailboxes: 2,
+      services: state.services.length,
+      needs_you: 1,
+      backup_at: at(today, "03:00"),
+    },
     privacy: { spent: eur(312), hide_names: state.hideNames },
     computer: { name: "autodo-home", version: "0.9.2", newer: null, needs_you: 0 },
   }),
@@ -362,24 +461,19 @@ export const mock: Mocks<Endpoints> = {
       },
     ],
     banks: state.banks ? [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }] : [],
-    models: [
-      {
-        id: "model:1",
-        name: "A large model, online",
-        here: false,
-        enabled: true,
-        state: "fine",
-        used_this_month: 214,
-      },
-      {
-        id: "model:2",
-        name: "A small model, on this computer",
-        here: true,
-        enabled: true,
-        state: "fine",
-        used_this_month: 1902,
-      },
-    ],
+    ai: { model: choice(state.model, 280), search: choice(state.search, 0), hide_names: state.hideNames },
+    services: state.services.map((id) => {
+      const s = SERVICES[id as MockService];
+      return {
+        id,
+        name: s.name,
+        how: s.how,
+        models: s.work.length + s.search.length,
+        state: "fine" as const,
+        action: null,
+        checked_at: at(today, "08:00"),
+      };
+    }),
     storage: state.cloud
       ? {
           where: "cloud",
@@ -392,47 +486,66 @@ export const mock: Mocks<Endpoints> = {
   }),
   "office.presets": () => ({
     mailboxes: [
-      { id: "proton-bridge", kind: "imap", host: "", port: 1143, security: "starttls", model_class: null },
-      { id: "gmail", kind: "imap", host: "imap.gmail.com", port: 993, security: "tls", model_class: null },
-      { id: "other", kind: "imap", host: "", port: 993, security: "tls", model_class: null },
-    ],
-    models: [
       {
-        id: "ollama",
-        kind: "openai_compatible",
-        host: "http://host.containers.internal:11434/v1",
-        port: null,
-        security: null,
-        model_class: "local",
+        id: "proton-bridge",
+        kind: "imap",
+        host: "",
+        port: 1143,
+        security: "starttls",
       },
-      { id: "other", kind: "openai_compatible", host: "", port: null, security: null, model_class: null },
+      {
+        id: "gmail",
+        kind: "imap",
+        host: "imap.gmail.com",
+        port: 993,
+        security: "tls",
+      },
+      { id: "other", kind: "imap", host: "", port: 993, security: "tls" },
     ],
   }),
   "office.add_mailbox": () => ({ id: "mail:3", state: "fine" }),
-  "office.add_model": () => ({ id: "model:3", state: "fine" }),
-  "office.connection": ({ params }) =>
-    String(params.connection).startsWith("mail:")
-      ? {
-          id: String(params.connection),
-          kind: "mailbox",
-          name: "studio@example.com",
-          host: "imap.example.com",
-          port: 993,
-          username: "studio@example.com",
-          model: null,
-          here: true,
-        }
-      : {
-          id: String(params.connection),
-          kind: "model",
-          name: "A large model, online",
-          host: "https://api.example.com/v1",
-          port: null,
-          username: null,
-          model: "large-1",
-          here: false,
-        },
+  "office.connection": ({ params }) => ({
+    id: String(params.connection),
+    name: "studio@example.com",
+    host: "imap.example.com",
+    port: 993,
+    username: "studio@example.com",
+  }),
   "office.change": () => ({ state: "fine" }),
+  "office.ai_models": () => ({
+    services: state.services.map((id) => serviceModels(id as MockService)),
+  }),
+  "office.choose_model": ({ body }) => pick("model", body.service, body.model),
+  "office.choose_search": ({ body }) => {
+    if (!body.service) {
+      state.search = null;
+      return ok;
+    }
+    return pick("search", body.service, body.model ?? "");
+  },
+  "office.add_service": ({ body }) => {
+    const id = body.service === "anthropic" ? "ai:1" : body.service === "lm_studio" ? "ai:2" : null;
+    if (!id) throw new ApiError(422, "invalid");
+    if (!state.services.includes(id)) state.services.push(id);
+    return { id, state: "fine" };
+  },
+  "office.sign_in": () => {
+    if (!state.services.includes("ai:3")) state.services.push("ai:3");
+    return { url: "https://openrouter.example.com/auth" };
+  },
+  "office.sign_in_code": () => {
+    if (!state.services.includes("ai:3")) state.services.push("ai:3");
+    return { id: "ai:3", state: "fine" };
+  },
+  "office.service": ({ params }) => serviceModels(String(params.service) as MockService),
+  "office.service_key": () => ({ state: "fine" }),
+  "office.check_service": () => ({ state: "fine" }),
+  "office.price": () => ok,
+  "office.mark_embedding": () => ok,
+  "office.remove_service": ({ params }) => {
+    state.services = state.services.filter((id) => id !== String(params.service));
+    return ok;
+  },
   "office.storage": () => ({
     connected: false,
     drivers: [{ id: "google_drive", label: "Google Drive" }],
@@ -441,13 +554,14 @@ export const mock: Mocks<Endpoints> = {
   }),
   "office.connect_storage": () => ok,
   "office.check": () => ({ state: "fine" }),
-  "office.enable": () => ok,
   "office.remove": () => ok,
   "office.backup": () => ok,
   "office.privacy": () => ({
     spent: eur(312),
     limit: eur(1000),
     hide_names: state.hideNames,
+    online: Boolean(choice(state.model, 0) && !choice(state.model, 0)?.here),
+    model: choice(state.model, 0)?.name ?? null,
     sent: [
       {
         id: "p1",

@@ -6,8 +6,9 @@ normative details live in the capability specs under `openspec/specs/`, the deci
 
 > **Where the code is.** Roadmap step 1 (`platform-reset`) is in: the container, the app vault, users and the
 > audit log, the `local_dir` storage backend with the permanent lease, and the dev loop. Step 7c
-> (`storage-drivers-sync`) replaces the restic backups with a cloud storage mirror ([ADR 0017](adr/0017-cloud-storage-drivers.md)). Step 2 (`llm-gateway`) adds model connections, workload policies, the router
-> with redaction, the egress log and model scores ([runbooks/models.md](runbooks/models.md)). Scopes, the
+> (`storage-drivers-sync`) replaces the restic backups with a cloud storage mirror ([ADR 0017](adr/0017-cloud-storage-drivers.md)). The LLM gateway sends every AI task to the one model the user
+> chose, after the name finder and the pattern rules hid what must not leave, and keeps the egress log
+> ([runbooks/models.md](runbooks/models.md), ADR 0020). Scopes, the
 > assistant and the modules follow in the next steps ([roadmap.md](roadmap.md)).
 
 ## Runtime and deployment
@@ -16,7 +17,7 @@ normative details live in the capability specs under `openspec/specs/`, the deci
  laptop (Linux, Windows or macOS; docker, podman, wslc, …)
  ┌─────────────────────── autodo container (one image, non-root, tini) ───────────────────────┐
  │ FastAPI app + API :8443 (own CA) · in-process scheduler · vault (keys in memory after login) │
- │ core: scopes, memory, tools/autonomy, action log, links · modules · adapters · LLM router    │
+ │ core: scopes, memory, tools/autonomy, action log, links · modules · adapters · LLM gateway   │
  └──────┬───────────────────┬─────────────────────────────┬────────────────────────┬────────────┘
         │ /state (volume)   │ storage backend (encrypted) │ host gateway           │ outbound HTTPS
         ▼                   ▼                             ▼                        ▼
@@ -60,8 +61,8 @@ folder, a bank API.
                                tools + autonomy ─► action log (why, undo)
                                         │
                                         ▼
-                               LLM router (ADR 0008): redact ─► policy ─► local │ cloud small │ cloud large
-                                                              scores ◄─ evals, judge, user feedback
+                               LLM gateway (ADR 0020): hide (patterns, name finder) ─► the chosen model
+                                                       ─► check the answer ─► put the names back
 ```
 
 - **Ingest (P4):**
@@ -114,7 +115,8 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
 |---|---|
 | `StorageBackend` | `local_dir` (the store in the volume), `google_drive` and `proton_drive` (the cloud mirror, step 7c, ADR 0017) |
 | `CloudDriver` (sign-in) | `google_drive` (OAuth device flow, `drive.file`), `proton_drive` (the official CLI's sign-in link) |
-| `LlmProvider` | `openai_compatible` (OpenAI, Ollama, LM Studio, OpenRouter, Mistral, vLLM), `anthropic`, `fake`, `record_replay` (step 2); each behind a host-guarded HTTP client |
+| `LlmProvider` | `openai_compatible` (OpenAI, Ollama, LM Studio), `openrouter` (sign-in with PKCE), `anthropic`, `fake`, `record_replay`; each lists its models and sits behind a host-guarded HTTP client |
+| `NameFinder` | `spacy` (`nl_core_news_md`, `en_core_web_md`, in the image; ADR 0020), `fake` |
 | `MailSource` / mailbox actions | `imap` (Proton Bridge first), later `gmail_api`, `msgraph` |
 | `StatementSource` (bank statement files) | `camt053` (step 7); bank APIs later |
 | `CalendarSink` | `ics_feed`: a personal feed URL per user on the app's own HTTPS server (localhost, LAN when enabled), and a download (step 6) |
@@ -132,7 +134,7 @@ suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports`
 | **Z0 Instance** | Container: DB, vault (keys in memory), core, UI, scheduler, local OCR | LAN for the UI only, opt-in | — |
 | **Z1 Host services** | Proton Bridge, Ollama / LM Studio, reached through the host gateway | local only | local models (tied connections) |
 | **Z2 Cloud storage** | The user's Proton Drive or Google Drive folder for this vault. It only ever holds vault-encrypted data and the vault header's wrapped keys (P1) | outbound to the driver's declared hosts; the Proton CLI through an allowlisting proxy | — |
-| **Z3 LLM providers** | Hosted models as configured | outbound HTTPS to the provider host the connection declares | after redaction (P5): hard identifiers always removed; the rest per workload policy |
+| **Z3 LLM providers** | Hosted models as configured | outbound HTTPS to the provider host the connection declares | after redaction (P5): hard identifiers always removed; names, addresses, email addresses and amounts by the name finder unless the user turned it off |
 | **Z4 Mail and API sources** | Mail through Bridge; later Gmail/Graph, bank APIs (read-only, P3); ECB exchange rates and the release check against autodo.now, both switchable | outbound to declared hosts, with method and path guards for financial APIs | — |
 | **Dev** | Claude Code and the dev container: code and synthetic fixtures only (P2, P5) | — | — |
 

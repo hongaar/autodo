@@ -1,9 +1,11 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
 import { TestApp } from "../../app/App";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { world } from "../../world";
+import { resetOfficeMock } from "../office/mock";
 import { mailboxConnects, resetFirstRunMock, withPapersFolder, withReachableModel } from "./mock";
 
 let assigned: string[] = [];
@@ -18,6 +20,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetFirstRunMock();
+  resetOfficeMock();
 });
 
 async function start() {
@@ -106,16 +109,41 @@ spec(
     await answerYou(user);
     await notNow(user);
     await screen.findByRole("heading", { name: "Which AI shall I use?" });
-    expect(await screen.findByRole("radio", { name: /Use Ollama on this computer/ })).toHaveAttribute(
+    expect(await screen.findByRole("radio", { name: /Use LM Studio/ })).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    await user.type(screen.getByLabelText("Which one, as it names it"), "llama3.2");
     await user.click(screen.getByRole("button", { name: "Connect" }));
+    const pick = await screen.findByRole("radiogroup", { name: "Which AI of LM Studio shall I use?" });
+    expect(within(pick).getByRole("radio", { name: /Qwen 3\.5/ })).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("button", { name: "Use this one" }));
     expect(await screen.findByText("Connected")).toBeInTheDocument();
-    expect(screen.getByText("I use Ollama on this computer.")).toBeInTheDocument();
+    expect(screen.getByText("I use qwen.")).toBeInTheDocument();
   },
 );
+
+spec(["CFG-025.c"], "signing in with OpenRouter from the AI question", async () => {
+  const opened = { location: { href: "" }, close: vi.fn() };
+  const open = vi.spyOn(window, "open").mockReturnValue(opened as unknown as Window);
+  const user = await start();
+  await answerYou(user);
+  await notNow(user);
+  await user.click(await screen.findByRole("radio", { name: /Sign in with OpenRouter/ }));
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByText("Waiting for you to sign in…")).toBeInTheDocument();
+  expect(open).toHaveBeenCalled();
+  expect(opened.location.href).toBe("https://openrouter.example.com/auth");
+  const pick = await screen.findByRole(
+    "radiogroup",
+    { name: "Which AI of OpenRouter shall I use?" },
+    { timeout: 4000 },
+  );
+  await user.click(within(pick).getByRole("radio", { name: /Llama 4 Maverick/ }));
+  await user.click(screen.getByRole("button", { name: "Use this one" }));
+  expect(await screen.findByText("Connected")).toBeInTheDocument();
+  expect(screen.getByText("I use llama.")).toBeInTheDocument();
+  open.mockRestore();
+});
 
 spec(["CFG-025.b"], "with a reachable model the progress shows six questions", async () => {
   withReachableModel();

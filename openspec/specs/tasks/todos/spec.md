@@ -59,7 +59,7 @@ A todo's view SHALL give its fields, its source and each item it follows up: for
 - **THEN** it SHALL give `Family car`, `Example expires` and `2027-03-01`
 
 ### Requirement: TDO-005 Corrections of the assistant's todos
-When a user dismisses, or edits the title or due date of, a todo that came from a workload call, an episode SHALL be recorded in its scope (`rejected` for a dismissal, `corrected` for an edit) naming the todo (MEM-003), and `disagree` SHALL be recorded as feedback on the call (MSC-006), except for a dismissal as `Already handled` or `Duplicate` (TDO-009). An edit SHALL also be kept as a personal eval case (MSC-007).
+When a user dismisses, or edits the title or due date of, a todo that came from a workload call, an episode SHALL be recorded in its scope (`rejected` for a dismissal, `corrected` for an edit) naming the todo (MEM-003), and `disagree` SHALL be recorded as feedback on the call (MSC-006), except for a dismissal as `Already handled` or `Duplicate` (TDO-009).
 
 #### Scenario: TDO-005.a Dismissing an assistant's todo
 - **GIVEN** a todo created by `todo.create` from a `mail.extract_actions` call
@@ -69,7 +69,7 @@ When a user dismisses, or edits the title or due date of, a todo that came from 
 #### Scenario: TDO-005.b Editing an assistant's todo
 - **GIVEN** the same todo with the due date `2027-02-15`
 - **WHEN** `alex` changes its due date to `2027-02-28`
-- **THEN** its scope SHALL get an episode `corrected`, the call SHALL record `disagree`, and a personal eval case SHALL hold the edited todo
+- **THEN** its scope SHALL get an episode `corrected`, the call SHALL record `disagree`
 
 ### Requirement: TDO-006 Lead time
 A todo SHALL have a lead time: a whole number of days from 0 to 365, 7 by default, which says how long before its due date it comes up (BRF-008, CAL-003). A lead time outside that range, or one set on a todo without a due date, SHALL be refused naming the field.

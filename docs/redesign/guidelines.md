@@ -214,6 +214,9 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 - **Stamps** are the reward. A rotated, outlined, uppercase mono word in `stamp` red ("PUT AWAY", "PAID",
   "FILED") appears when something is finished, briefly, and on the receipt. Never as decoration.
 - **Folder tabs** mark sub-views inside Mail, Papers and Money.
+- **The browser icon** is the wordmark's first letter: an ink Fraunces "a" (700, `SOFT` 100, `WONK` 1) on a
+  pink rounded square. The app and the site use the same file (`frontend/src/ui/favicon.svg`,
+  `site/static/favicon.svg`).
 
 ### Motion
 Every action shows where its result went. Motion is short (0.25 to 0.45s; a card leaving takes about a
@@ -289,7 +292,7 @@ can tell you have left the daily app.
 | What I did | The receipt, with filters |
 | What I may do | The trust setting, then every kind of action |
 | What I know | Facts, rules and preferences per area; people and things |
-| Connections | Mailboxes, AI models, storage and backups |
+| Connections | Mailboxes, the AI model and AI services, storage and backups |
 | Privacy | What is sent to AI services, and how much it costs |
 | This computer | Name, network, certificate, system status, version |
 | Settings | Section 7 |
