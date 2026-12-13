@@ -1,27 +1,44 @@
 {% extends "base.html" %}
 {% block title %}Install autodo{% endblock %}
 {% block main %}
-    <div class="wrap prose">
-      <h1>Install autodo</h1>
-{% if not stable %}
-      <p class="notice" data-prerelease>autodo has no stable release yet.{% if next %} The commands below install the
-        preview {{ next.version }} from the <code>next</code> channel. Don't put real data in a preview.{% endif %}</p>
+    <div class="wrap columns">
+      <aside class="intro">
+        <h1>Install me.</h1>
+        <p>I run in one container on your own computer. You need <a href="https://docs.docker.com/engine/install/">Docker</a>
+          or <a href="https://podman.io/docs/installation">Podman</a>, or on Windows just WSL.</p>
+        <p>Once I run, open me in your browser and I'll walk you through the rest.</p>
+        <p class="mono toc">
+{% if launcher %}
+          <a href="#linux">Linux</a>
+          <a href="#windows">Windows</a>
+          <a href="#manage">Upgrade, roll back, remove</a>
+{% elif not stable and not next %}
+          <a href="#source">Build me yourself</a>
+{% else %}
+          <a href="#run">Run the image</a>
 {% endif %}
-      <p>autodo runs in one container on your own computer. You need <a href="https://docs.docker.com/engine/install/">Docker</a>
-        or <a href="https://podman.io/docs/installation">Podman</a>, or on Windows just WSL. Once it runs, open it in your
-        browser and follow the setup.</p>
-
+          <a href="#verify">Check the download</a>
+        </p>
+      </aside>
+      <div class="sheets">
+{% if not stable %}
+        <div class="note" data-prerelease>
+          <span class="stamp">Preview</span>
+          <p>I have no stable release yet.{% if next %} The commands below install the preview {{ next.version }} from the
+            <code>next</code> channel. Don't give me real data yet.{% endif %}</p>
+        </div>
+{% endif %}
 {% if launcher %}
 {% set channel_flag = "" if stable else " -s -- --channel next" %}
-      <section aria-labelledby="linux" data-os="linux">
+      <section class="sheet" aria-labelledby="linux" data-os="linux">
         <h2 id="linux">Linux</h2>
         <pre><code>curl -fsSL {{ site_url }}/install.sh | sh{{ channel_flag }}</code></pre>
-        <p>This installs the <code>autodo</code> command to <code>~/.local/bin</code>, starts autodo and prints the
+        <p>This puts the <code>autodo</code> command in <code>~/.local/bin</code>, starts me, and prints the
           address and a one-time setup token. <code>autodo token</code> prints the token again.</p>
       </section>
 
 {% set ps_channel = "" if stable else " --channel next" %}
-      <section aria-labelledby="windows" data-os="windows">
+      <section class="sheet" aria-labelledby="windows" data-os="windows">
         <h2 id="windows">Windows</h2>
         <p>Needs WSL 3.0.5 or later, which runs containers itself (<code>wslc</code>): no Docker Desktop, no
           administrator rights. Update WSL with <code>wsl --update</code> if needed, then run this in PowerShell:</p>
@@ -31,38 +48,35 @@
         <pre><code>&amp; ([scriptblock]::Create((irm {{ site_url }}/install.ps1))){{ ps_channel }}</code></pre>
         <p>Once there is a stable release, <code>irm {{ site_url }}/install.ps1 | iex</code> is all it takes.</p>
 {% endif %}
-        <p>This installs the <code>autodo</code> command to <code>%LOCALAPPDATA%\autodo\bin</code> and adds it to your
-          PATH, starts autodo and prints the address and a one-time setup token (<code>autodo token</code> prints it
-          again). Mail bridges and local AI on this
-          computer, such as Proton Bridge or Ollama, are found from inside the container without extra setup.</p>
+        <p>This puts the <code>autodo</code> command in <code>%LOCALAPPDATA%\autodo\bin</code> and on your PATH,
+          starts me, and prints the address and a one-time setup token (<code>autodo token</code> prints it again).
+          Mail bridges and local AI on this computer, such as Proton Bridge or Ollama, are found without extra setup.</p>
+        <section aria-labelledby="wsl" data-os="wsl2">
+          <h3 id="wsl">Already have Docker or Podman in WSL2?</h3>
+          <p>Run the Linux command in your WSL2 terminal (for example Ubuntu) and open the printed address in your
+            Windows browser:</p>
+          <pre><code>curl -fsSL {{ site_url }}/install.sh | sh{{ channel_flag }}</code></pre>
+        </section>
       </section>
 
-      <section aria-labelledby="wsl" data-os="wsl2">
-        <h2 id="wsl">Windows with Docker or Podman in WSL2</h2>
-        <p>Open your WSL2 terminal (for example Ubuntu) with Docker Desktop's WSL integration or Podman installed
-          in it, then run the same command:</p>
-        <pre><code>curl -fsSL {{ site_url }}/install.sh | sh{{ channel_flag }}</code></pre>
-        <p>Open the printed address in your Windows browser.</p>
-      </section>
-
-      <section aria-labelledby="manage" data-manage>
+      <section class="sheet" aria-labelledby="manage" data-manage>
         <h2 id="manage">Upgrade, roll back, remove</h2>
         <pre><code>autodo upgrade --check   # what would change
 autodo upgrade           # copies your data first, rolls back if it fails
 autodo rollback          # back to the version before the last upgrade
-autodo uninstall         # removes autodo, keeps your data
+autodo uninstall         # removes me, keeps your data
 autodo uninstall --purge # removes your data too</code></pre>
         <p>Before an upgrade, <code>autodo upgrade --check</code> shows the <a href="/changelog/">changelog</a> between
-          your version and the new one.</p>
+          your version and the new one. I never upgrade myself.</p>
       </section>
 {% elif not stable and not next %}
-      <section aria-labelledby="source" data-source>
-        <h2 id="source">Build it yourself</h2>
-        <p>No image is published yet. To try autodo now, build it from the source as described in the
+      <section class="sheet" aria-labelledby="source" data-source>
+        <h2 id="source">Build me yourself</h2>
+        <p>No image is published yet. To try me now, build me from the source as described in the
           <a href="https://github.com/{{ repo }}#container">README</a>.</p>
       </section>
 {% else %}
-      <section aria-labelledby="run" data-manual>
+      <section class="sheet" aria-labelledby="run" data-manual>
         <h2 id="run">Run the image</h2>
         <p>The one-command installer isn't published yet. Until then, run the image with your container runtime:</p>
         <pre><code>docker run -d --name autodo --restart unless-stopped -p 127.0.0.1:8443:8443 \
@@ -76,8 +90,8 @@ podman logs autodo   # the setup token</code></pre>
       </section>
 {% endif %}
 
-      <section aria-labelledby="verify" data-verify>
-        <h2 id="verify">Check what you downloaded</h2>
+      <section class="sheet" aria-labelledby="verify" data-verify>
+        <h2 id="verify">Check the download</h2>
 {% if launcher %}
         <p>The install script and the <code>autodo</code> command are listed in <a href="/SHA256SUMS">SHA256SUMS</a>:</p>
         <pre><code>curl -fsSLO {{ site_url }}/install.sh
@@ -97,6 +111,8 @@ curl -fsSL {{ site_url }}/SHA256SUMS | sha256sum -c --ignore-missing</code></pre
         <p>With cosign installed, <code>autodo install</code> and <code>autodo upgrade</code> run this check themselves
           and stop if the signature doesn't verify. <code>--skip-signature-check</code> runs the image anyway.</p>
 {% endif %}
+        <p><span class="stamp">Signed</span></p>
       </section>
+      </div>
     </div>
 {% endblock %}

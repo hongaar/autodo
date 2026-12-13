@@ -1,53 +1,53 @@
-# What autodo does, for the home page (WWW-002). `since` is the first stable release that ships the
-# feature, or "planned". The site lists a feature as shipped only once the newest stable release is at
-# or above `since`; everything else goes under "Coming next". Keep the text for users, one or two sentences.
+# What I do, for the home page (WWW-002). `since` is the first release, a preview included, that has the
+# feature, or "planned". The site lists a feature under "Features" once the newest release on either channel
+# is at or above `since`; everything else goes under "Planned". Write as autodo, in one or two sentences.
 
 [[feature]]
-title = "Mail triage"
-text = "autodo reads your mailbox, sorts what needs you from what doesn't, and files the rest. It flags and labels; it never sends or deletes on its own."
-since = "1.0.0"
+title = "Mail"
+text = "I read your mailbox and file what doesn't need you. Bills, appointments and requests become cards with one next step. I never send or delete on my own."
+since = "1.0.0-rc.7"
 
 [[feature]]
-title = "Todos from your mail"
-text = "Bills, appointments and requests turn into todos with the mail they came from, so nothing slips."
-since = "1.0.0"
+title = "Find or ask"
+text = "Ask about your admin in plain words. I answer, name my sources, and show exactly what I did and why."
+since = "1.0.0-rc.7"
 
 [[feature]]
-title = "An assistant you can ask"
-text = "Chat about your admin in plain language, get a daily briefing, and see exactly what the assistant did and why."
-since = "1.0.0"
+title = "Papers"
+text = "Drop in letters, contracts and receipts. I file them and find them again when you ask."
+since = "1.0.0-rc.7"
 
 [[feature]]
-title = "Areas, each with its own context"
-text = "Household, business, a club: describe each area in your own words and autodo keeps their context and rules apart."
-since = "1.0.0"
+title = "Money"
+text = "Bank exports in, and what came in and went out in a few sentences. I can only look."
+since = "1.0.0-rc.7"
 
 [[feature]]
-title = "Your choice of language model"
-text = "Use a local model, a hosted one, or both, per task. Identifiers are removed before anything leaves your computer."
-since = "1.0.0"
+title = "Your choice of AI"
+text = "A model on your own computer or a hosted one, as you like. Account and ID numbers are removed before anything leaves your computer."
+since = "1.0.0-rc.7"
 
 [[feature]]
-title = "An encrypted copy in your cloud"
-text = "An encrypted copy of your data in your own Proton Drive or Google Drive, synced every 15 minutes, and a printed recovery sheet."
-since = "1.0.0"
+title = "A copy in your own cloud"
+text = "An encrypted copy in your own Google Drive or Proton Drive, every 15 minutes, and a printed recovery sheet."
+since = "1.0.0-rc.7"
+
+[[feature]]
+title = "Areas"
+text = "Household, business, a club: describe each in your own words and I keep their context and rules apart."
+since = "planned"
 
 [[feature]]
 title = "Deadlines and a calendar feed"
-text = "Tax dates, renewals and payment terms in one list, exported to the calendar you already use."
+text = "Tax dates, renewals and payment terms in one list, in the calendar you already use."
 since = "planned"
 
 [[feature]]
-title = "Documents archive"
-text = "Drop in letters, contracts and receipts. autodo files them by area and finds them again when you ask."
+title = "The books"
+text = "The ledger and the Dutch VAT return, ready for your accountant."
 since = "planned"
 
 [[feature]]
-title = "Bank exports and the books"
-text = "Import bank statements, categorise spending, and prepare the ledger and the Dutch BTW return for your accountant. Read-only: autodo never moves money."
-since = "planned"
-
-[[feature]]
-title = "Shared between devices"
-text = "Run autodo on two computers over one encrypted storage folder, with one of them writing at a time."
+title = "Two computers"
+text = "Run me on two computers over one encrypted folder, one writing at a time."
 since = "planned"

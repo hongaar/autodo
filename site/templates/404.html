@@ -1,8 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Not found · autodo{% endblock %}
 {% block main %}
-    <div class="wrap prose">
-      <h1>This page doesn't exist</h1>
-      <p>Try the <a href="/">home page</a>, the <a href="/install/">install guide</a> or the <a href="/changelog/">changelog</a>.</p>
+    <div class="wrap columns">
+      <aside class="intro">
+        <h1>I can't find that.</h1>
+        <p>I file things for a living, but this page isn't anywhere.</p>
+      </aside>
+      <div class="sheets">
+        <div class="sheet">
+          <p><span class="stamp">Not found</span></p>
+          <p>There's no page at this address. It may have moved, or the link has a typo.</p>
+          <p class="actions"><a class="button" href="/">Go to the home page</a> <a href="/install/">Install me</a> <a href="/changelog/">Changelog</a></p>
+        </div>
+      </div>
     </div>
 {% endblock %}

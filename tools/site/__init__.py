@@ -1,8 +1,9 @@
 """The autodo.now website (capability site/website, ADR 0013 §7).
 
 ``uv run python -m tools.site build --out _site [--releases DIR] [--changelog CHANGELOG.md]``
-renders ``site/`` into a static site for GitHub Pages. ``… preview [--port 8800]`` builds into a
-temporary folder and serves it on 127.0.0.1 for copy and layout work.
+renders ``site/`` into a static site for GitHub Pages.
+``… preview [--port 8800] [--as stable|preview|none]`` (or ``scripts/site preview``) serves it on
+127.0.0.1 and builds it again on every page load, for copy and layout work.
 
 The build is a pure function of its inputs (no network, no clock), validates every input before
 writing anything, and refuses pages that load anything from another origin (WWW-007).
@@ -38,6 +39,7 @@ from tools.site.inputs import (
 DOMAIN = "autodo.now"
 SITE_URL = f"https://{DOMAIN}"
 INSTALL_CMD = f"curl -fsSL {SITE_URL}/install.sh | sh"
+WINDOWS_CMD = f"irm {SITE_URL}/install.ps1 | iex"
 REPO = "hongaar/autodo"
 IMAGE = f"ghcr.io/{REPO}"
 SIGNER = f"https://github.com/{REPO}/.github/workflows/release.yml@refs/heads/main"
@@ -116,7 +118,7 @@ def render(inputs: Inputs) -> dict[str, bytes]:
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    stable_version = stable.version if stable else None
+    newest_version = nxt.version if nxt else None
     context: dict[str, object] = {
         "csp": CSP,
         "site_url": SITE_URL,
@@ -128,9 +130,10 @@ def render(inputs: Inputs) -> dict[str, bytes]:
         "stable": stable,
         "next": nxt if nxt is not stable else None,
         "launcher": bool(downloads),
-        "shipped": [f for f in features if f.shipped_in(stable_version)],
-        "coming": [f for f in features if not f.shipped_in(stable_version)],
+        "features": [f for f in features if f.shipped_in(newest_version)],
+        "planned": [f for f in features if not f.shipped_in(newest_version)],
         "sections": [(s, md.render(s.body)) for s in sections],
+        "windows_cmd": WINDOWS_CMD,
         **inputs.extra,
     }
     files: dict[str, bytes] = {}
@@ -138,8 +141,10 @@ def render(inputs: Inputs) -> dict[str, bytes]:
         html = env.get_template(template).render(context, page=out)
         files[out] = html.encode()
 
-    css = (inputs.sources / "static" / "site.css").read_text(encoding="utf-8")
-    files["site.css"] = css.encode()
+    static = inputs.sources / "static"
+    for path in sorted(p for p in static.rglob("*") if p.is_file()):
+        files[path.relative_to(static).as_posix()] = path.read_bytes()
+    css = files["site.css"].decode()
     if inputs.favicon.is_file():
         files["favicon.svg"] = inputs.favicon.read_bytes()
     files |= downloads
@@ -181,14 +186,69 @@ def build(out: Path, inputs: Inputs) -> None:
     write(out, render(inputs))
 
 
-def preview(port: int, inputs: Inputs) -> None:
+def sample_releases(sections: list[Section], state: str, folder: Path) -> Path | None:
+    """Made-up release records for a preview of the site in one release state.
+
+    ``stable``: the newest changelog version that has no pre-release part (or 1.0.0) is stable.
+    ``preview``: the newest changelog version is the only release, on ``next``.
+    ``none``: no release.
+    Digests are derived from the version: obviously not real.
+    """
+    if state == "none":
+        return None
+    if state == "stable":
+        stable = [s.version for s in sections if not s.version.prerelease]
+        version, channel = (str(stable[0]) if stable else "1.0.0"), "stable"
+    else:
+        version, channel = (str(sections[0].version) if sections else "1.0.0-rc.1"), "next"
+    seed = hashlib.sha256(f"preview:{version}".encode()).hexdigest()
+    record = {
+        "version": version,
+        "channel": channel,
+        "image": IMAGE,
+        "digest": f"sha256:{seed}",
+        "launcher_sha256": None,
+        "published": "2026-01-01",
+    }
+    (folder / f"v{version}").mkdir(parents=True, exist_ok=True)
+    (folder / f"v{version}" / "release.json").write_text(json.dumps(record), encoding="utf-8")
+    return folder
+
+
+def preview(port: int, inputs: Inputs, state: str | None = None) -> None:
+    """Serve the site on 127.0.0.1 and build it again on every page load, so edits under
+    ``site/`` show on a refresh. ``state`` (stable, preview, none) fakes the release records."""
     import functools
     import http.server
 
     with tempfile.TemporaryDirectory(prefix="autodo-site-") as tmp:
         out = Path(tmp) / "site"
+        if state is not None:
+            try:
+                sections = load_changelog(inputs.changelog)
+            except InputError as exc:
+                raise BuildError(str(exc)) from exc
+            records = sample_releases(sections, state, Path(tmp) / "records")
+            inputs = Inputs(
+                inputs.sources, inputs.changelog, records, inputs.launcher, inputs.favicon
+            )
         build(out, inputs)
-        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(out))
+
+        class Handler(http.server.SimpleHTTPRequestHandler):
+            def do_GET(self) -> None:
+                path = self.path.split("?")[0]
+                if path.endswith("/") or path.endswith(".html"):
+                    try:
+                        build(out, inputs)
+                    except BuildError as exc:
+                        self.send_error(500, explain=str(exc))
+                        return
+                super().do_GET()
+
+            def log_message(self, format: str, *args: object) -> None:
+                pass
+
+        handler = functools.partial(Handler, directory=str(out))
         with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
             print(f"site preview: http://127.0.0.1:{port}/  (Ctrl-C to stop)", flush=True)
             with contextlib.suppress(KeyboardInterrupt):
@@ -206,6 +266,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             p.add_argument("--out", type=Path, required=True)
         else:
             p.add_argument("--port", type=int, default=8800)
+            p.add_argument(
+                "--as",
+                dest="state",
+                choices=("stable", "preview", "none"),
+                help="show the site as with a stable release, only a preview, or no release",
+            )
         p.add_argument(
             "--releases", type=Path, help="folder of release.json records (default: none)"
         )
@@ -219,7 +285,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             build(args.out, inputs)
             print(f"site: built into {args.out}")
         else:
-            preview(args.port, inputs)
+            preview(args.port, inputs, args.state)
     except BuildError as exc:
         print(f"site: {exc}", file=sys.stderr)
         return 1
