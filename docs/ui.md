@@ -203,7 +203,7 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
 | `FilterRow`, `Tag` | Pills to narrow a list (arrow keys move, one can be cleared); a plain tag |
 | `Headline`, `Title`, `Label`, `Prose` | Type by role |
-| `Opened` | A thing opened: full screen on a phone, side sheet on a wide screen |
+| `Opened` | A thing opened: full screen on a phone, side sheet on a wide screen; `reading` widens the sheet for a mail or paper |
 | `DoneLine` | What was done, with Undo |
 | `FindField` | The find field, scoped to the place it sits in |
 

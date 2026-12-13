@@ -19,7 +19,8 @@ These came out of the owner's feedback and apply everywhere.
   what happened ("Filed", "Put back", "Connected"), and one press undoes it.
 - **Opened things.** On a phone an opened item takes the whole screen, slides in from the right and has a
   "‹ Back" on top. On a wide screen it is a floating sheet on the right (12px from the edges, 456px wide, 2px
-  ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline.
+  ink border, 26px corners, its own scroll) and the row it belongs to gets an ink outline. Something to read
+  (a mail, a paper) gets a wider sheet: 40% of the window, from 456 to 720px.
 - **Places.** Today, Mail, Papers, Money. On a phone: a bottom bar with four tabs (a drawn house for Today)
   and the find field under it. On a wide screen: the blue rail on the left, the find field on top of the page.
 - **Areas are a small switch.** One control that shows the current area with a colour dot; it opens a list of
@@ -78,8 +79,12 @@ Replaces the Mail page and the mail parts of each area.
 
 - One sentence on top says the state. Three folders: Needs you, For reading, Put away.
 - A row is the sender, the date, autodo's one-line summary, and "On Today" when it has a card.
-- An opened mail shows: "In short", the link to its card if any, the mail itself, attachments (they link to
-  Papers), "Where I put it, and why", and "Answer in your mail app".
+- An opened mail shows: a panel with "In short" (only when autodo wrote a summary) and the link to its card if
+  any, "The mail", attachments (they link to Papers), "Where I put it, and why", "Open in Proton Mail" (or
+  Gmail, when the mailbox names its web mail) and "Answer in your mail app", both with the outbound arrow.
+- The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
+  labels with their values. A link shows its own words with a small outbound arrow and names its site on hover;
+  long words wrap, so nothing scrolls sideways.
 - "Read it, put it away" is the one yellow action for reading mail. A mail with a card cannot be put away from
   Mail; that happens on the card.
 - Newsletters and other noise are not listed. One sentence gives the count and links to the receipt.
