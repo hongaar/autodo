@@ -38,6 +38,7 @@ UNCLAIMED_PATHS = (
 """Paths an unclaimed instance serves instead of redirecting to ``/setup`` (CTR-008.b)."""
 READER_PATHS = (
     "/api/firstrun/login",
+    "/api/firstrun/passkey",
     "/api/shell/logout",
 )
 """What a computer without the write lease may still post: logging in and out (SHR-004)."""
@@ -65,7 +66,7 @@ class WebContext:
     """Runs the health checks (HLT-012); ``None`` shows no health information."""
     runtime: RuntimeWeb | None = None
     start_job: Callable[[Callable[[], object]], None] = _run_in_thread
-    """Runs a job started from This computer, or a refresh of the health checks; tests run it
+    """Runs a job started from This installation, or a refresh of the health checks; tests run it
     inline."""
     host_probe: HostProbe = field(default_factory=SocketHostProbe)
     """Finds services on this computer for the presets (CON-013); tests use a fake."""

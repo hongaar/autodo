@@ -499,7 +499,9 @@ class ChatService:
                 Outcome.ANSWERED,
                 at,
             )
-            session.add_event(at, "question", f"{user} answered question {question_id}: {answer}")
+            session.add_event(
+                at, "question", "question.answered", {"question": question.text, "answer": answer}
+            )
 
     def reopen(self, user: str, question_id: int) -> None:
         """Undo an answer or a dismissal: the question is open again (BRF-011)."""
@@ -509,7 +511,7 @@ class ChatService:
         at = self._at(f"user:{user}")
         with self._session() as session:
             session.close_question(question_id, "open", None, None)
-            session.add_event(at, "question", f"{user} opened question {question_id} again")
+            session.add_event(at, "question", "question.reopened", {"question": question.text})
 
     def questions(self) -> list[Question]:
         with self._session() as session:
@@ -537,7 +539,10 @@ class ChatService:
         with self._session() as session:
             session.close_question(question_id, "answered", conversation_id)
             session.add_event(
-                self._at(f"user:{user}"), "question", f"{user} answered question {question_id}"
+                self._at(f"user:{user}"),
+                "question",
+                "question.answered",
+                {"question": question.text},
             )
         return conversation_id
 
@@ -554,7 +559,7 @@ class ChatService:
                 Outcome.IGNORED,
                 at,
             )
-            session.add_event(at, "question", f"{user} dismissed question {question_id}")
+            session.add_event(at, "question", "question.dismissed", {"question": question.text})
 
     # ── votes (CHT-007) ─────────────────────────────────────────────────────
     def vote(self, user: str, message_id: int, vote: str) -> None:

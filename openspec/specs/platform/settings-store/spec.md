@@ -122,5 +122,5 @@ and the theme SHALL be settings in the store, and every part of autodo SHALL rea
 
 #### Scenario: SET-011.a A setting takes effect
 - **WHEN** a user turns LAN access on through `PUT /api/settings/computer.lan`
-- **THEN** This computer SHALL show it on, the next request from `192.168.1.20` SHALL be handled (CTR-005), and
+- **THEN** This installation SHALL show it on, the next request from `192.168.1.20` SHALL be handled (CTR-005), and
   the audit log SHALL hold one entry

@@ -85,6 +85,8 @@ def ts_type(schema: Schema) -> str:
         extra = schema.get("additionalProperties")
         if isinstance(extra, dict):
             return f"Record<string, {ts_type(extra)}>"  # pyright: ignore[reportUnknownArgumentType]
+        if extra is True:
+            return "Record<string, unknown>"
         return "Record<string, never>"
     return "unknown"
 

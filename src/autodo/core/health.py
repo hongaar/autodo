@@ -7,29 +7,85 @@ observations (filesystems, the storage backend, job history) happens outside cor
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 
 from autodo.core.generations import SYNC_MAX_AGE, Warning
 from autodo.ports.jobs import RETIRED_JOBS, JobHistory, JobRun, JobStatus
+from autodo.ports.lease import Standing
 
 GIB = 1024**3
 SPACE_FAIL_BELOW = 2 * GIB
 SPACE_WARN_BELOW = 10 * GIB
 SPACE_WARN_FRACTION_PERCENT = 10
-CLOUD_SETTINGS = "connect cloud storage under Connections in the Back office"
-START_SYNC = "make a backup now under Connections in the Back office"
-SIGN_IN_AGAIN = "sign in again under Connections in the Back office"
-SEE_SYNC = "the latest backup to cloud storage failed"
-SEE_JOBS = "see the changes in This computer for what happened"
-FIX_JOBS = "fix the cause shown in This computer; the job runs again on its own"
-FREE_SPACE = "free space on that filesystem"
-RUNS_OUT = "the database and sync fail when it runs out"
-SEE_MAILBOX = "see the mail connection under Connections in the Back office"
 MAIL_BEHIND = timedelta(hours=2)
 """A mail connection without a successful sweep for this long is behind (HLT-010)."""
+
+ENGLISH = {
+    "cloud.none": "no cloud storage is connected, so the data exists only on this computer",
+    "cloud.never": "nothing has been synced yet",
+    "cloud.stale": "the last successful sync was at {at}, {hours} hours ago",
+    "cloud.fine": "last sync {at}",
+    "sync.failed": "the latest backup to cloud storage failed",
+    "mail.fine": "{count} mail connection(s) up to date",
+    "mail.state": "{name}: {state}",
+    "mail.behind": "{name} is behind, no successful check since {at}",
+    "jobs.fine": "no job's latest run failed",
+    "jobs.failed": "latest run failed: {names}",
+    "jobs.see": "see the changes in This installation for what happened",
+    "space.free": "{path}: {free} free ({percent}%)",
+    "space.unmeasured": "no filesystem could be measured",
+    "storage.where": "stored in {where} ({driver})",
+    "storage.mirrored": "stored in {where} ({driver}), mirrored to {mirror} ({mirror_driver})",
+    "storage.problem": "stored in {where} ({driver}): {problem}",
+    "lease.single": "this instance holds the write lease (single instance)",
+    "lease.holder": "this instance holds the write lease",
+    "lease.claiming": (
+        "this instance is claiming the write lease; it is read-only until it holds it"
+    ),
+    "lease.forked": (
+        "two diverging branches were found; this instance is read-only until one is picked"
+    ),
+    "lease.reader": "this instance is read-only; nobody holds the write lease",
+    "lease.reader_of": (
+        "this instance is read-only while {user} makes changes on {machine}, last heartbeat {at}"
+    ),
+    "crashed": "the check itself failed: {error}",
+}
+"""What each finding says, in English for the command line and the logs. The app writes its own
+sentence from the code and the facts, in the page's language (LNG-002)."""
+
+FIXES = {
+    "cloud.connect": "connect cloud storage under Connections in the Back office",
+    "sync.start": "make a backup now under Connections in the Back office",
+    "sign_in": "sign in again under Connections in the Back office",
+    "jobs.fix": "fix the cause shown in This installation; the job runs again on its own",
+    "space.free": "free space on that filesystem",
+    "space.runs_out": "the database and sync fail when it runs out",
+    "mail.see": "see the mail connection under Connections in the Back office",
+    "storage.check": "check the volume, or the cloud storage connection",
+    "bug": "report this as a bug",
+}
+"""What to do about a finding, by code, in English; the app has its own words for each."""
+
+Fact = str | int | datetime
+
+
+@dataclass(frozen=True, slots=True)
+class Said:
+    """One finding of a check: a code and the facts its sentence needs."""
+
+    code: str
+    facts: Mapping[str, Fact] = field(default_factory=dict[str, Fact])
+
+    def english(self) -> str:
+        shown = {
+            k: _when(v) if isinstance(v, datetime) else _gib(v) if k == "free" else v
+            for k, v in self.facts.items()
+        }
+        return ENGLISH[self.code].format(**shown)
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,8 +114,20 @@ class Status(StrEnum):
 class CheckResult:
     name: str
     status: Status
-    summary: str
-    hint: str = ""
+    says: tuple[Said, ...]
+    fixes: tuple[str, ...] = ()
+    """Codes of ``FIXES``."""
+
+    @property
+    def summary(self) -> str:
+        return "; ".join(s.english() for s in self.says)
+
+    @property
+    def hint(self) -> str:
+        return "; ".join(FIXES[f] for f in self.fixes)
+
+    def said(self, code: str) -> bool:
+        return any(s.code == code for s in self.says)
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,49 +155,29 @@ def _finished(run: JobRun) -> datetime:
     return run.finished_at or run.started_at
 
 
-def _worst(statuses: Sequence[Status]) -> Status:
-    return max(statuses, key=lambda s: s.rank, default=Status.OK)
-
-
 # ── cloud storage and jobs (HLT-004) ────────────────────────────────────────
 def cloud_storage(
     connected: bool, histories: Mapping[str, JobHistory], now: datetime
 ) -> CheckResult:
     """Same thresholds as the dashboard warnings (STO-005.b, STO-012, HLT-004)."""
     name = "cloud-storage"
-    found: list[tuple[Status, str, str]] = []
     synced = histories.get("sync", JobHistory(None, None)).last_success
+    found: tuple[Said, str] | None = None
     if not connected:
-        found.append(
-            (
-                Status.FAIL,
-                "no cloud storage is connected, so the data exists only on this computer",
-                CLOUD_SETTINGS,
-            )
-        )
+        found = Said("cloud.none"), "cloud.connect"
     elif synced is None:
-        found.append((Status.FAIL, "nothing has been synced yet", START_SYNC))
+        found = Said("cloud.never"), "sync.start"
     elif now - _finished(synced) > SYNC_MAX_AGE:
         hours = int((now - _finished(synced)).total_seconds() // 3600)
-        found.append(
-            (
-                Status.FAIL,
-                f"the last successful sync was at {_when(_finished(synced))}, {hours} hours ago",
-                START_SYNC,
-            )
-        )
-    if not found:
+        found = Said("cloud.stale", {"at": _finished(synced), "hours": hours}), "sync.start"
+    if found is None:
         assert synced is not None  # noqa: S101 - see above
-        return CheckResult(name, Status.OK, f"last sync {_when(_finished(synced))}")
+        return CheckResult(name, Status.OK, (Said("cloud.fine", {"at": _finished(synced)}),))
+    said, fix = found
     if connected and sync_failed(histories):
         # The failed sync is the cause; its message and fix are shown with the job (HLT-013).
-        return CheckResult(name, Status.FAIL, "; ".join((found[0][1], SEE_SYNC)))
-    return CheckResult(
-        name,
-        _worst([s for s, _, _ in found]),
-        "; ".join(text for _, text, _ in found),
-        "; ".join(dict.fromkeys(hint for _, _, hint in found)),
-    )
+        return CheckResult(name, Status.FAIL, (said, Said("sync.failed")))
+    return CheckResult(name, Status.FAIL, (said,), (fix,))
 
 
 def sync_failed(histories: Mapping[str, JobHistory]) -> bool:
@@ -150,17 +198,15 @@ class Mailbox:
 
 def mail(mailboxes: Sequence[Mailbox], now: datetime) -> CheckResult:
     """Warn naming each mail connection that fails or is behind; the rest is not named (HLT-010)."""
-    problems: list[str] = []
+    problems: list[Said] = []
     for m in mailboxes:
         if m.state is not None and m.state != "reachable":
-            problems.append(f"{m.name}: {m.state}")
+            problems.append(Said("mail.state", {"name": m.name, "state": m.state}))
         elif m.last_success_at is not None and now - m.last_success_at > MAIL_BEHIND:
-            problems.append(
-                f"{m.name} is behind, no successful check since {_when(m.last_success_at)}"
-            )
+            problems.append(Said("mail.behind", {"name": m.name, "at": m.last_success_at}))
     if not problems:
-        return CheckResult("mail", Status.OK, f"{len(mailboxes)} mail connection(s) up to date")
-    return CheckResult("mail", Status.WARN, "; ".join(problems), SEE_MAILBOX)
+        return CheckResult("mail", Status.OK, (Said("mail.fine", {"count": len(mailboxes)}),))
+    return CheckResult("mail", Status.WARN, tuple(problems), ("mail.see",))
 
 
 def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
@@ -168,21 +214,24 @@ def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
     and message are shown once, with the job in the jobs list (HLT-013)."""
     name = "jobs"
     failed = [
-        (job, h.latest)
+        job
         for job, h in sorted(histories.items())
         if job not in RETIRED_JOBS and h.latest is not None and h.latest.status is JobStatus.FAILED
     ]
     if not failed:
-        return CheckResult(name, Status.OK, "no job's latest run failed")
-    names = ", ".join(job for job, _ in failed)
+        return CheckResult(name, Status.OK, (Said("jobs.fine"),))
+    names = ", ".join(failed)
     return CheckResult(
-        name, Status.WARN, "; ".join((f"latest run failed: {names}", SEE_JOBS)), FIX_JOBS
+        name,
+        Status.WARN,
+        (Said("jobs.failed", {"names": names}), Said("jobs.see")),
+        ("jobs.fix",),
     )
 
 
 # ── disk-space (HLT-006) ────────────────────────────────────────────────────
-def _gib(value: int) -> str:
-    return f"{value / GIB:.1f} GiB"
+def _gib(value: object) -> str:
+    return f"{int(value) / GIB:.1f} GiB" if isinstance(value, int) else str(value)
 
 
 def _space_status(reading: SpaceReading) -> Status:
@@ -196,27 +245,24 @@ def _space_status(reading: SpaceReading) -> Status:
     return Status.OK
 
 
-def _describe(reading: SpaceReading) -> str:
+def _describe(reading: SpaceReading) -> Said:
     percent = 0 if reading.total == 0 else reading.free * 100 // reading.total
-    return f"{reading.path}: {_gib(reading.free)} free ({percent}%)"
+    return Said("space.free", {"path": str(reading.path), "free": reading.free, "percent": percent})
 
 
 def disk_space(readings: Sequence[SpaceReading]) -> CheckResult:
     name = "disk-space"
     if not readings:
-        return CheckResult(name, Status.WARN, "no filesystem could be measured", "")
+        return CheckResult(name, Status.WARN, (Said("space.unmeasured"),))
     graded = sorted(
         ((_space_status(r), r) for r in readings), key=lambda p: (-p[0].rank, p[1].free)
     )
     worst = graded[0][0]
     if worst is Status.OK:
-        return CheckResult(name, Status.OK, "; ".join(_describe(r) for _, r in graded))
+        return CheckResult(name, Status.OK, tuple(_describe(r) for _, r in graded))
     low = [r for s, r in graded if s is not Status.OK]
     return CheckResult(
-        name,
-        worst,
-        "; ".join(_describe(r) for r in low),
-        "; ".join((FREE_SPACE, RUNS_OUT)),
+        name, worst, tuple(_describe(r) for r in low), ("space.free", "space.runs_out")
     )
 
 
@@ -225,33 +271,47 @@ def disk_space(readings: Sequence[SpaceReading]) -> CheckResult:
 class StorageObservation:
     driver: str
     location: str
-    lease: str
+    lease: Standing
     problem: str | None = None
     """Why the backend is unusable, or ``None`` when the probe and vault header were fine."""
     expired: bool = False
     """The cloud driver's sign-in has expired (HLT-008.b)."""
     same_as_sync: bool = False
     """The problem is the one the latest ``sync`` run failed with (HLT-013)."""
+    mirror: tuple[str, str] | None = None
+    """The cloud storage it is mirrored to: its name and its driver."""
+
+
+def lease_said(standing: Standing) -> Said:
+    facts: dict[str, Fact] = {}
+    if standing.code == "reader_of":
+        facts = {"user": standing.user or "someone", "machine": standing.machine or ""}
+        if standing.heartbeat is not None:
+            facts["at"] = standing.heartbeat
+    return Said(f"lease.{standing.code}", facts)
 
 
 def storage(obs: StorageObservation) -> CheckResult:
     name = "storage"
-    where = f"stored in {obs.location} ({obs.driver})"
-    if obs.problem is not None and obs.same_as_sync:
-        return CheckResult(name, Status.FAIL, f"{where}; {SEE_SYNC}")
-    if obs.problem is not None:
-        hint = SIGN_IN_AGAIN if obs.expired else "check the volume, or the cloud storage connection"
-        return CheckResult(
-            name, Status.FAIL, f"stored in {obs.location} ({obs.driver}): {obs.problem}", hint
+    facts: dict[str, Fact] = {"where": obs.location, "driver": obs.driver}
+    if obs.problem is not None and not obs.same_as_sync:
+        fix = "sign_in" if obs.expired else "storage.check"
+        problem = Said("storage.problem", {**facts, "problem": obs.problem})
+        return CheckResult(name, Status.FAIL, (problem,), (fix,))
+    if obs.mirror is not None:
+        where = Said(
+            "storage.mirrored", {**facts, "mirror": obs.mirror[0], "mirror_driver": obs.mirror[1]}
         )
-    return CheckResult(name, Status.OK, f"{where}; {obs.lease}")
+    else:
+        where = Said("storage.where", facts)
+    if obs.problem is not None:
+        return CheckResult(name, Status.FAIL, (where, Said("sync.failed")))
+    return CheckResult(name, Status.OK, (where, lease_said(obs.lease)))
 
 
 def crashed(name: str, error: str) -> CheckResult:
     """A check that raised unexpectedly. The error text must already be redacted."""
-    return CheckResult(
-        name, Status.FAIL, f"the check itself failed: {error}", "report this as a bug"
-    )
+    return CheckResult(name, Status.FAIL, (Said("crashed", {"error": error}),), ("bug",))
 
 
 def same_error(one: str, other: str) -> bool:
@@ -269,7 +329,7 @@ def unlisted(results: Sequence[CheckResult], warnings: Sequence[Warning]) -> lis
         if result.name == "cloud-storage":
             return cloud
         if result.name == "storage":
-            if SEE_SYNC in result.summary:
+            if result.said("sync.failed"):
                 return "sync" in failed_jobs
             return any(w.kind == "job" and same_error(result.summary, w.message) for w in warnings)
         return False

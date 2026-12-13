@@ -65,6 +65,8 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
             instance.chat.raise_question(scope, card["title"], about, answers=card["answers"])
             continue
         inputs: dict[str, Any] = {"title": card["title"], "details": _details(card)}
+        if any(m["card"] == card["id"] for m in world["mail"]):
+            inputs["source"] = "mail.extract_actions"
         if card["due"]:
             due = date.fromisoformat(card["due"])
             inputs["due"] = card["due"]

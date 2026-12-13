@@ -22,6 +22,13 @@ def instance(request: Request) -> Instance:
     return web(request).instance
 
 
+def page(request: Request) -> tuple[str, str]:
+    """The host name a page was opened at, without the port, and its origin (WebAuthn)."""
+    found = request.headers.get("host", "")
+    host = found[: found.find("]") + 1] if found.startswith("[") else found.split(":", 1)[0]
+    return host, f"https://{found}"
+
+
 def user(request: Request) -> str:
     """The name of the session's user; ``401 login_required`` without one (API-002.a)."""
     from autodo.adapters.web.app import COOKIE

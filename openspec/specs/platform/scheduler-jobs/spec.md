@@ -33,7 +33,7 @@ Only one run of a given job SHALL execute at a time.
 ### Requirement: JOB-004 Failed jobs are problems on Today
 Today SHALL show a problem card (BRF-015) for each job whose latest recorded run failed, except a job autodo no
 longer runs (`drill`), with the job, the time and the message, whose fix opens the Back office section where it
-is fixed: Connections for `sync` and the mail and model jobs, else This computer. Several jobs that failed for
+is fixed: Connections for `sync` and the mail and model jobs, else This installation. Several jobs that failed for
 the same reason SHALL be one card (JOB-006).
 
 #### Scenario: JOB-004.a Failed job warning

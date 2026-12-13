@@ -85,3 +85,21 @@ def recent_failures(failures: Sequence[datetime], now: datetime) -> list[datetim
 def session_is_valid(created_at: datetime, last_seen_at: datetime, now: datetime) -> bool:
     """12 hours idle or 7 days after login, whichever comes first (USR-005.c)."""
     return now - last_seen_at < SESSION_IDLE and now - created_at < SESSION_ABSOLUTE
+
+
+def passkey_host(host: str, hostnames: Sequence[str]) -> str | None:
+    """The relying party id for a page opened at ``host``, or ``None`` when it allows no passkey.
+
+    A passkey needs a DNS name the certificate serves: ``localhost`` or a ``computer.hostnames``.
+    An IP address never does (USR-010.c).
+    """
+    cleaned = host.strip().lower().rstrip(".")
+    try:
+        ipaddress.ip_address(cleaned.strip("[]"))
+    except ValueError:
+        pass
+    else:
+        return None
+    if cleaned == "localhost" or cleaned in {h.lower() for h in hostnames}:
+        return cleaned
+    return None

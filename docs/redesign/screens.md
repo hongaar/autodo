@@ -43,7 +43,8 @@ blocks.
 - Then the cards that need the person, most urgent first, at most three shown and "and N more" under them.
 - A card has a title, one line of why, and one next step:
   - a question is answered on the card with yellow buttons ("Home", "Business");
-  - anything else has one ink button that opens the card ("How to sign →", "Read the draft →").
+  - anything else has one ink button that opens the card ("How to sign →", "Read the draft →", "Open it");
+    a todo card has its done words next to it as plain text ("It's done").
 - "Tomorrow" on a card moves it to tomorrow. Holding it (or hovering, on a wide screen) offers "Next week".
 - Under the cards two paragraphs in prose: **The outlook** (what is coming, with links) and **Put away** (what
   autodo did since yesterday, with counts that link to the receipt).
@@ -54,10 +55,13 @@ blocks.
 
 Replaces the proposal detail, the todo detail and the mail-to-todo views.
 
-- Top to bottom: what kind of thing it is and its area, the title, autodo's explanation in prose, the facts
-  as a small table, the steps where there are any, then the actions.
+- Top to bottom: what kind of thing it is and its area, the title, autodo's explanation in prose, "How to do
+  it" (numbered steps, written once on first open when the todo came without them), where it came from, the
+  facts as a small table, then the actions.
 - Actions: one yellow button that says the thing is done, in the card's own words; "Tomorrow" (hold for "Next
-  week"); "This isn't for me"; and "Change how this works".
+  week"); "This isn't for me"; and "Change how this works". On a todo from a mail that unfolds the choices on
+  the card: which mail becomes a todo, no todos for this sender, "How I do this" as a rule, each with Undo,
+  and "All settings behind this".
 - autodo never sends, pays or signs. A draft is opened in the person's own mail app.
 
 ## 3. The receipt
@@ -80,7 +84,7 @@ Replaces the Mail page and the mail parts of each area.
 - One sentence on top says the state. Three folders: Needs you, For reading, Put away.
 - A row is the sender, the date, autodo's one-line summary, and "On Today" when it has a card.
 - An opened mail shows: a panel with "In short" (only when autodo wrote a summary) and the link to its card if
-  any, "The mail", attachments (they link to Papers), "Where I put it, and why", "Open in Proton Mail" (or
+  any ("Go to todo", which opens that card on Today), "The mail", attachments (they link to Papers), "Where I put it, and why", "Open in Proton Mail" (or
   Gmail, when the mailbox names its web mail) and "Answer in your mail app", both with the outbound arrow.
 - The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
   labels with their values, in a thin ink frame and the device's own sans, so the sender's words read apart
@@ -189,7 +193,7 @@ sections are a plain menu on the left.
 - "What was sent last": each item unfolds to show exactly what left the computer, masked.
 - "What never leaves", then a copy of everything and "Delete everything" (asks twice).
 
-**This computer** ![](screens/backoffice-computer-wide.png)
+**This installation** ![](screens/backoffice-computer-wide.png)
 - Name, address, certificate, version with "Check now", four health lines, "Restart autodo" (asks first), and
   a report for whoever helps.
 
@@ -211,8 +215,7 @@ a change in one shows in the others.
   Save does nothing until every line is valid, then says how many settings change. A line that is left out
   keeps its value.
 - Passwords, keys and recovery are not settings. They are under Connections.
-- Not drawn, still wanted: "Change how this works" on a card or a receipt line, which opens All settings
-  filtered to that thing.
+- "All settings behind this" on an opened card opens All settings filtered to that thing.
 
 ## 10. First run
 ![First run, hello](screens/firstrun-hello-phone.png) ![First run, the backup question](screens/firstrun-backup-wide.png) ![First run, the first report](screens/firstrun-report-wide.png)

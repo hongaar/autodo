@@ -88,12 +88,14 @@ export function Did() {
                 stamp={isBack ? "put_back" : undefined}
                 links={
                   <>
-                    <TextButton
-                      aria-expanded={unfolded}
-                      onClick={() => setOpen((o) => toggle(o, line.id, !unfolded))}
-                    >
-                      {unfolded ? t("did.close") : t("did.why")}
-                    </TextButton>
+                    {line.why && (
+                      <TextButton
+                        aria-expanded={unfolded}
+                        onClick={() => setOpen((o) => toggle(o, line.id, !unfolded))}
+                      >
+                        {unfolded ? t("did.close") : t("did.why")}
+                      </TextButton>
+                    )}
                     {line.undo === "never" ? (
                       <span>{t("did.never")}</span>
                     ) : isBack ? (

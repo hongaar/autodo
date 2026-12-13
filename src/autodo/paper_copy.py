@@ -78,11 +78,10 @@ class PaperCopyService:
             session.set_setting(COPY_TO, place, at)
             session.set_setting(WRITTEN, json.dumps({"place": place, "files": {}}), at)
         if place == "nowhere":
-            what = "removed the copies it wrote" if remove else "left the copies where they are"
-            summary = f"{by} stopped the readable copy of the papers; autodo {what}"
+            code = "paper_copy.stopped_removed" if remove else "paper_copy.stopped_kept"
+            self.instance.record(actor, "setting", code)
         else:
-            summary = f"{by} keeps a readable, unencrypted copy of the papers in {place}"
-        self.instance.record(actor, "setting", summary)
+            self.instance.record(actor, "setting", f"paper_copy.{place}")
 
     # ── where it goes ───────────────────────────────────────────────────────
     def target(self, place: Place | None = None) -> PapersFolder | None:

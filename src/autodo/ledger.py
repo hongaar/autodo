@@ -23,7 +23,6 @@ from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.ledger.entries import LedgerRejected, check_balances, entry_keys
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
-from autodo.ports.assistant import ASSISTANT
 from autodo.ports.ledger import Account, Trace, Transaction
 from autodo.ports.statements import Statement, StatementError, StatementSource
 
@@ -224,7 +223,7 @@ class LedgerService:
             code="import_statement",
             default_level=Level.ACT_WITH_UNDO,
             inverse=self._undo,
-            describe=lambda call: f"Import the bank statement {call.inputs.get('filename', '')}",
+            describe=lambda call: {"name": str(call.inputs.get("filename", ""))},
             after=self._after,
         )
 
@@ -291,11 +290,13 @@ class LedgerService:
                 added.append(item_id)
                 summary["new"] += 1
                 handled.add(key)
-        who = call.actor.removeprefix("user:") if call.actor != ASSISTANT else "the assistant"
-        counts = ", ".join(
-            f"{a['iban']}: {a['new']} new, {a['known']} already known" for a in per_account.values()
-        )
-        session.add_event(call.at, "ledger", f"{who} imported {filename} ({counts})", filename)
+        facts = {
+            "name": filename,
+            "new": sum(int(a["new"]) for a in per_account.values()),
+            "known": sum(int(a["known"]) for a in per_account.values()),
+            "accounts": ", ".join(str(a["iban"]) for a in per_account.values()),
+        }
+        session.add_event(call.at, "ledger", "statement.imported", facts, filename)
         return {
             "filename": filename,
             "batch_id": batch,

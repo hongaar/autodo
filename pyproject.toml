@@ -27,6 +27,8 @@ dependencies = [
     "en-core-web-md==3.8.0",
     "sqlcipher3==0.6.5",
     "uvicorn>=0.55.0",
+    "webauthn>=3.0.1",
+    "pillow>=13.0.0",
 ]
 
 [project.scripts]
@@ -99,7 +101,6 @@ dev = [
     "import-linter>=2.17",
     "jinja2>=3.1.6",
     "markdown-it-py>=3",
-    "pillow>=13.0.0",
     "pre-commit>=4.7.0",
     "pyright>=1.1.414",
     "pytest>=9.2.0",

@@ -16,6 +16,7 @@ from autodo.core.llm.gateway import Answered, GatewayError, Waiting
 from autodo.core.llm.workloads import Workload, confidence_schema
 from autodo.ports.llm import ModelAnswer
 from tests.fixtures.llm import MESSAGE_TEXTS, Rig, summary
+from tests.fixtures.scopes import line
 
 MESSAGE = {"subject": "Synthetic subject", "body": "Synthetic body text."}
 IDENTIFIERS = (
@@ -44,7 +45,7 @@ def sent(rig: Rig, name: str) -> str:
 
 def events(rig: Rig) -> list[str]:
     with rig.instance.store.session() as session:
-        return [e.summary for e in session.list_events(0, 200)]
+        return [line(e) for e in session.list_events(0, 200)]
 
 
 # ── LLM-001 ────────────────────────────────────────────────────────────────

@@ -16,6 +16,13 @@ export interface AreaQuery {
   area?: number | null;
 }
 
+/** What a question card asks about two things; the frontend writes the question in the page's language (``today.ask.<kind>``). */
+export interface Ask {
+  kind: "belongs_with" | "same";
+  one: string;
+  other: string;
+}
+
 export interface Card {
   /** ``<kind>:<item id>``, e.g. ``todo:12`` (design D3). */
   id: string;
@@ -23,18 +30,16 @@ export interface Card {
   kind: "do" | "question";
   /** A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again. */
   problem: boolean;
-  /** For a problem: the name in ``cause``; the frontend writes the sentence. */
+  /** For a problem: the name in ``cause``; for a proposed action: its kind in ``proposal``; for a question about two things: the first of them. The frontend writes the sentence for each. */
   title: string;
   /** One line of why or when, as autodo wrote it; ``None``: the frontend writes one from ``due`` or ``since``. */
   why: string | null;
   due: string | null;
   /** For a problem: since when. */
   since: string | null;
-  /** ``True``: the done button sits on the card with "How"; ``False``: one ink button opens the card. */
-  light: boolean;
-  /** The ink button's words ("How to sign"); ``None``: plain words from the frontend. */
+  /** The words of the button that opens it ("How to sign"); ``None``: plain words from the frontend (BRF-010). */
   open_label: string | null;
-  /** The yellow button's words in the card's own words ("I've paid it"). */
+  /** The done words, in the card's own words ("I've paid it"): second on the card, first on the opened card. */
   done_label: string | null;
   answers: Answer[];
   stamp: "done" | "paid" | "filed" | "put_away" | "put_back" | "later" | "noted" | "fixed" | "connected" | "saved";
@@ -42,8 +47,10 @@ export interface Card {
   can_drop: boolean;
   goes_to: GoesTo | null;
   /** For a problem: the Back office section where it is fixed. */
-  fix: "connections" | "computer" | null;
+  fix: "connections" | "installation" | null;
   cause: Cause | null;
+  proposal: Proposal | null;
+  asks: Ask | null;
 }
 
 export interface CardDetail {
@@ -57,6 +64,10 @@ export interface CardDetail {
   copy_values: Copyable[];
   draft: Draft | null;
   sources: Link[];
+  /** ``True``: a todo without steps, which ``today.how`` writes (TDO-012). */
+  writes_how: boolean;
+  /** What ``Change how this works`` offers on the card (BRF-017); ``None`` for other cards. */
+  choices: Choices | null;
 }
 
 /** What a problem card is about (BRF-015); the frontend writes the sentence and the next step in the page's language. */
@@ -64,6 +75,33 @@ export interface Cause {
   kind: "mailbox" | "model" | "job" | "check" | "newest";
   /** The job or check, the mailbox's address, the AI service's or the other computer's name. */
   name: string;
+}
+
+/** One choice: ``mode`` with ``clear``, ``every``, ``never`` or empty for the default; ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a choice added. */
+export interface ChangeInput {
+  what: "mode" | "mute" | "how" | "forget";
+  value?: string;
+}
+
+/** One choice: ``mode`` with ``clear``, ``every``, ``never`` or empty for the default; ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a choice added. */
+export interface Change {
+  what: "mode" | "mute" | "how" | "forget";
+  value: string;
+}
+
+/** A choice made: the change that undoes it, and the choices as they are now. */
+export interface Changed {
+  undo: Change;
+  choices: Choices;
+}
+
+/** ``Change how this works`` on a todo's card (BRF-017). */
+export interface Choices {
+  from_mail: boolean;
+  /** The address of the mail it was made from, for ``No more todos from``. */
+  sender: string | null;
+  /** ``Todos from mail`` in its area (MTR-016). */
+  mode: "clear" | "every" | "never";
 }
 
 export interface Copyable {
@@ -121,8 +159,10 @@ export interface OutlookItem {
   day: string;
   kind: "todo" | "deadline" | "vat";
   title: string;
-  /** A deadline's label ("Inspection due"), or the VAT period ("Quarter 4 of 2026"). */
+  /** A deadline's label ("Inspection due"), or the VAT period's key (``2026-Q4``, ``2026-11`` or ``2026``) for the frontend to write in the page's language. */
   what: string | null;
+  /** A deadline's fact key; the frontend names a well-known one in its own words. */
+  key: string | null;
   area: number | null;
   /** For the VAT return: the VAT of the period so far. */
   vat: Money | null;
@@ -134,6 +174,14 @@ export interface OutlookItem {
 export interface Pressed {
   today: Today;
   done: boolean;
+}
+
+/** What a proposed action's card asks (BRF-018); the frontend writes the question in the page's language. */
+export interface Proposal {
+  /** The kind of action's name code, e.g. ``make_card``. */
+  code: string;
+  /** What it is about, e.g. ``{"title": "Pay the rent"}``. */
+  facts: Record<string, string>;
 }
 
 export interface PutAway {
@@ -154,6 +202,12 @@ export interface Today {
   outlook: OutlookItem[];
   outlook_more: number;
   put_away: PutAway;
+}
+
+/** The answer of ``today.how``: the card as it is now, and whether steps were written. */
+export interface Wrote {
+  detail: CardDetail;
+  written: boolean;
 }
 
 export interface Endpoints {
@@ -199,6 +253,18 @@ export interface Endpoints {
     body: undefined;
     answer: Pressed;
   };
+  "today.how": {
+    params: { card: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Wrote;
+  };
+  "today.change": {
+    params: { card: string | number };
+    query: undefined;
+    body: ChangeInput;
+    answer: Changed;
+  };
 }
 
 export const endpoints = {
@@ -209,4 +275,6 @@ export const endpoints = {
   "today.later": { method: "POST", path: "/today/cards/{card}/later" },
   "today.not_for_me": { method: "POST", path: "/today/cards/{card}/not-for-me" },
   "today.undo": { method: "POST", path: "/today/cards/{card}/undo" },
+  "today.how": { method: "POST", path: "/today/cards/{card}/how" },
+  "today.change": { method: "POST", path: "/today/cards/{card}/change" },
 } as const;

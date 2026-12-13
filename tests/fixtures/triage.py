@@ -65,6 +65,9 @@ class Triaged:
     extract_reason: str = "the mail asks for it"
     """The reason ``mail.extract_actions`` gives."""
     file_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    how: list[str] = field(default_factory=lambda: ["Open the mail.", "Do what it asks."])
+    """The steps ``todo.how`` answers (TDO-012)."""
+    how_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     mark: int = 0
 
     @property
@@ -81,10 +84,16 @@ class Triaged:
             self.extract_requests.append(data)
             subject = data["mail"]["subject"]
             todos, confidence = self.todos.get(subject, ([], 0.9))
-            listed: list[dict[str, Any]] = [{"title": title, "due": due} for title, due in todos]
+            listed: list[dict[str, Any]] = [
+                {"title": title, "due": due, "details": {"steps": [f"{title}."]}}
+                for title, due in todos
+            ]
             if listed and subject in self.details:
-                listed[0]["details"] = self.details[subject]
+                listed[0]["details"] = {"steps": [f"{todos[0][0]}."], **self.details[subject]}
             return {"todos": listed, "reason": self.extract_reason, "confidence": confidence}
+        if request.workload == "todo.how":
+            self.how_requests.append(data)
+            return {"steps": self.how, "confidence": 0.9}
         if request.workload == "archive.taxonomy":
             self.taxonomy_requests.append(data)
             return {"folders": list(self.taxonomy), "confidence": 0.9}

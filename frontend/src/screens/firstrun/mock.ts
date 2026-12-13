@@ -1,7 +1,7 @@
 import { ApiError } from "../../app/api";
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
-import type { Endpoints, Setup, State } from "./contract";
+import type { Endpoints, PasskeyPossible, Setup, State } from "./contract";
 
 type Question = State["questions"][number];
 
@@ -25,6 +25,7 @@ function freshState() {
     reported: false,
     connects: 0,
     report: { started: false, polls: 0 },
+    passkey: { possible: true, any: true, elsewhere: false } as PasskeyPossible,
     setup: {
       step: "token" as Setup["step"],
       existing: false,
@@ -39,6 +40,11 @@ let state = freshState();
 
 export function resetFirstRunMock(): void {
   state = freshState();
+}
+
+/** Answer as a page opened where passkeys stand: by IP address, at an address with none, or where some are (CFG-021). */
+export function passkeysAt(found: PasskeyPossible): void {
+  state.passkey = found;
 }
 
 /** Answer as an instance where a model is reachable, so the AI question is not asked (CFG-025.b). */
@@ -188,6 +194,14 @@ export const mock: Mocks<Endpoints> = {
     return { to: body.next || "/" };
   },
   "firstrun.recover": () => ok,
+  "firstrun.passkey_possible": () => ({ ...state.passkey }),
+  "firstrun.passkey_options": () => ({
+    options: { challenge: "c3ludGhldGlj", rpId: "localhost", userVerification: "required" },
+  }),
+  "firstrun.passkey": ({ body }) => {
+    if (!body.prf) throw new ApiError(401, "wrong_login");
+    return { to: body.next || "/" };
+  },
   "firstrun.setup": () => ({
     ...state.setup,
     drivers: [{ id: "google_drive", label: "Google Drive" }],

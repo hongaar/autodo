@@ -147,8 +147,8 @@ def test_picking_a_place_asks_for_confirmation(c: C) -> None:
     assert service.place() == "nowhere"
     service.set_place("alex", "drive", confirm=True)
     assert service.place() == "drive"
-    (event,) = [e for e in events(c.i.instance, "setting") if "papers" in e.summary]
-    assert "unencrypted copy of the papers" in event.summary
+    (event,) = [e for e in events(c.i.instance, "setting") if e.code.startswith("paper_copy.")]
+    assert event.code == "paper_copy.drive"
 
 
 @pytest.mark.spec("ARC-016.b")
@@ -160,7 +160,8 @@ def test_turning_it_off_removes_what_autodo_wrote(c: C) -> None:
     notes.write_text("my own notes", encoding="utf-8")
     c.i.instance.paper_copy.set_place("alex", "nowhere", remove=True)
     assert c.files() == ["Household/notes.txt"]
-    assert any("removed the copies it wrote" in e.summary for e in events(c.i.instance, "setting"))
+    codes = [e.code for e in events(c.i.instance, "setting")]
+    assert "paper_copy.stopped_removed" in codes
     c.i.rig.claimed.clock.advance(minutes=5)
     assert "paper-copy" not in c.i.instance.job_intervals()
 

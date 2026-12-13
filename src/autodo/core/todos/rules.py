@@ -199,6 +199,15 @@ DETAILS_SCHEMA: dict[str, Any] = {
     "open_words": {"type": "string", "maxLength": WORDS_MAX},
 }
 """The card details as properties of a JSON schema, for ``todo.create`` and the extraction."""
+STEPS_SCHEMA: dict[str, Any] = {**DETAILS_SCHEMA["steps"], "minItems": 1}
+"""1 to 5 steps that say how to get a todo done (MTR-019, TDO-012)."""
+WRITTEN_DETAILS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"steps": STEPS_SCHEMA},
+    "required": ["steps"],
+}
+"""The details of a todo a model writes: steps are required; the other details are checked one
+by one and a wrong one is left out (MTR-019)."""
 
 
 def _text(raw: object, name: str, limit: int) -> str | None:

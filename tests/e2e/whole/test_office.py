@@ -22,7 +22,8 @@ SECTIONS = [
     "What I know",
     "Connections",
     "Privacy",
-    "This computer",
+    "This installation",
+    "Your profile",
     "Settings",
 ]
 
@@ -118,7 +119,7 @@ def test_the_trust_setting_is_the_same_in_settings(world: World) -> None:
     page.goto(f"{world.url}/office/may")
     expect(page.get_by_role("radio", name="I act whenever I can")).to_be_checked()
     with world.instance.store.session() as session:
-        changes = [e.summary for e in session.list_events(0, 20) if e.actor == "user:alex"]
+        changes = [str(e.facts) for e in session.list_events(0, 20) if e.actor == "user:alex"]
     assert any("ask_first" in c for c in changes) and any("whenever_can" in c for c in changes)
 
 
@@ -296,22 +297,23 @@ def test_privacy(world: World) -> None:
 
 @pytest.mark.spec("CFG-013.b")
 def test_no_check_while_it_is_off(world: World) -> None:
-    page = world.open("/office/computer")
+    page = world.open("/office/installation")
     expect(page.get_by_role("button", name="Check now")).to_have_count(0)
     expect(page.get_by_role("button", name="Look for new versions")).to_be_visible()
 
 
 @pytest.mark.spec("HLT-014.a")
-def test_this_computer_shows_before_its_checks(world: World) -> None:
+def test_this_installation_shows_before_its_checks(world: World) -> None:
     context = new_context(world.browser, viewport=WIDE)
     world.contexts.append(context)
     held: list[Route] = []
-    context.route("**/api/office/computer/health", lambda route: held.append(route))
+    context.route("**/api/office/installation/health", lambda route: held.append(route))
     asked: list[str] = []
     context.on(
-        "request", lambda r: asked.append(r.url) if r.url.endswith("/api/office/computer") else None
+        "request",
+        lambda r: asked.append(r.url) if r.url.endswith("/api/office/installation") else None,
     )
-    page = log_in(context, world.url, "/office/computer")
+    page = log_in(context, world.url, "/office/installation")
     expect(page.locator("[data-row=name]")).to_be_visible()
     expect(page.locator("[data-row=version]")).to_be_visible()
     checking = page.locator("[data-row=health-checking]")

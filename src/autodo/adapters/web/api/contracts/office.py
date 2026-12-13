@@ -5,7 +5,7 @@ autodo itself wrote (a reason, a fact) comes as it is."""
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from autodo.adapters.web.api.contracts import AreaQuery, Done, Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import Place
@@ -45,12 +45,17 @@ class PrivacyState(Model):
     hide_names: bool
 
 
-class ComputerState(Model):
+class InstallationState(Model):
     name: str
     version: str
     newer: str | None
     needs_you: int
     """Health checks that warn or fail."""
+
+
+class ProfileState(Model):
+    called: str
+    passkeys: int
 
 
 class Home(Model):
@@ -61,7 +66,8 @@ class Home(Model):
     know: KnowState
     connections: ConnectionsState
     privacy: PrivacyState
-    computer: ComputerState
+    installation: InstallationState
+    profile: ProfileState
 
 
 # ── What I did (CFG-008) ─────────────────────────────────────────────────────────
@@ -468,7 +474,7 @@ class Privacy(Model):
     sent: list[Sent]
 
 
-# ── This computer (CFG-013) ──────────────────────────────────────────────────────
+# ── This installation (CFG-013) ──────────────────────────────────────────────────────
 class Certificate(Model):
     until: datetime | None
     fingerprint: str | None
@@ -483,19 +489,34 @@ class Version(Model):
     failed: bool
 
 
+class Said(Model):
+    """One finding of a check. The frontend writes its sentence from ``health.said.<code>``."""
+
+    code: str
+    facts: dict[str, str | int]
+    """The names, paths, counts and sizes (in bytes) the sentence needs."""
+    at: datetime | None
+    """The time the finding names, for the frontend to write in the page's language."""
+
+
 class Health(Model):
     check: str
     state: State
-    summary: str
-    hint: str
+    says: list[Said]
+    fixes: list[str]
+    """What to do, as codes; the frontend says each in words (``health.fix.<code>``)."""
 
 
 class Login(Model):
     name: str
     you: bool
+    called: str
+    """What autodo calls them (``you.name``); its first letter stands in for a missing picture."""
+    picture: bool
+    passkeys: int
 
 
-class Computer(Model):
+class Installation(Model):
     name: str
     address: str
     lan: bool
@@ -505,18 +526,23 @@ class Computer(Model):
     logins: list[Login]
 
 
-class ComputerHealth(Model):
-    """This computer's checks, run afresh (HLT-012): asked apart, so the rest shows at once."""
+class InstallationHealth(Model):
+    """This installation's checks, run afresh (HLT-012): asked apart, so the rest shows at once."""
 
     health: list[Health]
     """Checks that need you first."""
 
 
 class Change(Model):
+    """One audit entry (USR-009): the frontend writes the sentence from ``code`` and ``facts``."""
+
     at: datetime
     actor: str
-    kind: str
-    summary: str
+    """``user:<name>``, ``assistant``, ``job:<name>``, ``setup``, ``recovery`` or ``system``."""
+    code: str
+    """What happened, e.g. ``todo.added``."""
+    facts: dict[str, str]
+    """Who, what and which, as the sentence names them."""
 
 
 class Changes(Model):
@@ -541,6 +567,40 @@ class NewLogin(Model):
 class Password(Model):
     password: str
     password2: str
+
+
+# ── Your profile (CFG-032, USR-010, USR-011) ──────────────────────────────────────────
+class PasskeyView(Model):
+    id: str
+    label: str
+    host: str
+    added: datetime
+    last_used: datetime | None
+    in_use: bool
+    """Its host name is one autodo is opened at; if not, it shows with Remove (USR-010.g)."""
+
+
+class Profile(Model):
+    user: str
+    called: str
+    picture: bool
+    passkeys: list[PasskeyView]
+    passkey_here: bool
+    """A passkey can be added on the address this page was opened at (USR-010.c)."""
+
+
+class PasskeyOptions(Model):
+    """WebAuthn options in their JSON form, with the PRF extension (design ``passkey-login``)."""
+
+    options: dict[str, Any]
+
+
+class NewPasskey(Model):
+    credential: dict[str, Any]
+    """The browser's answer in its JSON form."""
+    prf: str
+    """The PRF output, base64url; the passkey is refused without one (USR-010.b)."""
+    label: str
 
 
 ENDPOINTS = [
@@ -614,14 +674,29 @@ ENDPOINTS = [
     Endpoint("office.remove", "DELETE", "/office/connections/{connection}", Done),
     Endpoint("office.backup", "POST", "/office/connections/backup", Done),
     Endpoint("office.privacy", "GET", "/office/privacy", Privacy),
-    Endpoint("office.computer", "GET", "/office/computer", Computer),
-    Endpoint("office.health", "GET", "/office/computer/health", ComputerHealth),
-    Endpoint("office.check_release", "POST", "/office/computer/check", Version),
-    Endpoint("office.release_check", "PUT", "/office/computer/check", Done, body=Switch),
-    Endpoint("office.rename", "PUT", "/office/computer/name", Done, body=Name),
-    Endpoint("office.network", "PUT", "/office/computer/network", Done, body=Network),
-    Endpoint("office.changes", "GET", "/office/computer/changes", Changes),
-    Endpoint("office.add_login", "POST", "/office/computer/logins", Done, body=NewLogin),
-    Endpoint("office.password", "PUT", "/office/computer/logins/{name}", Done, body=Password),
-    Endpoint("office.remove_login", "DELETE", "/office/computer/logins/{name}", Done),
+    Endpoint("office.installation", "GET", "/office/installation", Installation),
+    Endpoint("office.health", "GET", "/office/installation/health", InstallationHealth),
+    Endpoint("office.check_release", "POST", "/office/installation/check", Version),
+    Endpoint("office.release_check", "PUT", "/office/installation/check", Done, body=Switch),
+    Endpoint("office.rename", "PUT", "/office/installation/name", Done, body=Name),
+    Endpoint("office.network", "PUT", "/office/installation/network", Done, body=Network),
+    Endpoint("office.changes", "GET", "/office/installation/changes", Changes),
+    Endpoint("office.add_login", "POST", "/office/installation/logins", Done, body=NewLogin),
+    Endpoint("office.password", "PUT", "/office/installation/logins/{name}", Done, body=Password),
+    Endpoint("office.remove_login", "DELETE", "/office/installation/logins/{name}", Done),
+    Endpoint("office.picture_of", "GET", "/office/installation/logins/{name}/picture", None),
+    Endpoint("office.profile", "GET", "/office/profile", Profile),
+    Endpoint("office.call_me", "PUT", "/office/profile/name", Done, body=Name),
+    Endpoint("office.own_password", "PUT", "/office/profile/password", Done, body=Password),
+    Endpoint("office.set_picture", "PUT", "/office/profile/picture", Done),
+    Endpoint("office.remove_picture", "DELETE", "/office/profile/picture", Done),
+    Endpoint("office.passkey_options", "POST", "/office/profile/passkeys/options", PasskeyOptions),
+    Endpoint(
+        "office.add_passkey",
+        "POST",
+        "/office/profile/passkeys",
+        PasskeyView,
+        body=NewPasskey,
+    ),
+    Endpoint("office.remove_passkey", "DELETE", "/office/profile/passkeys/{passkey}", Done),
 ]

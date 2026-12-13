@@ -27,6 +27,16 @@ CauseKind = Literal["mailbox", "model", "job", "check", "newest"]
 
 
 @dataclass(frozen=True, slots=True)
+class Proposal:
+    """What a proposed action's card asks (BRF-018): the frontend writes the question from the
+    kind of action and its facts."""
+
+    code: str
+    """The kind of action's name code, e.g. ``make_card``."""
+    facts: dict[str, str]
+
+
+@dataclass(frozen=True, slots=True)
 class Cause:
     """What a problem card is about (BRF-015): the frontend writes its sentence and next step in
     the person's language from these, never from the raw error."""
@@ -34,6 +44,16 @@ class Cause:
     kind: CauseKind
     name: str
     """The job or check, the mailbox's address, the AI service's or the other computer's name."""
+
+
+@dataclass(frozen=True, slots=True)
+class Ask:
+    """What a question card asks about two things (LNG-002.e): the frontend writes the question in
+    the person's language from these."""
+
+    kind: Literal["belongs_with", "same"]
+    one: str
+    other: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,8 +79,6 @@ class Card:
     """When it came in: the newest undated card comes first."""
     problem: bool = False
     """A fog card (BRF-015)."""
-    light: bool = True
-    """Nothing to copy or read first: the done button sits on the card, with "How"."""
     open_words: str | None = None
     done_words: str | None = None
     answers: tuple[Answer, ...] = ()
@@ -75,6 +93,10 @@ class Card:
     """For a problem: since when."""
     cause: Cause | None = None
     """For a problem: what it is about."""
+    proposal: Proposal | None = None
+    """For a proposed action: what it asks."""
+    asks: Ask | None = None
+    """For a question about two things: what it asks."""
     details: dict[str, object] = field(default_factory=dict[str, object])
     """What the opened card shows (BRF-012), as the service found it."""
 

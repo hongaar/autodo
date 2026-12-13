@@ -50,6 +50,11 @@ Every text the app shows SHALL come from its text catalogue (UIX-020), where eac
 - **WHEN** a user saves an empty name for the computer in Settings
 - **THEN** the screen SHALL name the problem in Dutch and nothing SHALL change
 
+#### Scenario: LNG-002.e What autodo reports about itself is translated
+- **GIVEN** a Dutch instance whose cloud storage is not connected, a paper of kind `invoice`, a question whether two people are the same, and a VAT return due for quarter 4 of 2026
+- **WHEN** a user opens This installation, the paper, Today and its outlook
+- **THEN** each check on This installation and what to do about it SHALL read in Dutch, the paper's kind SHALL read `Factuur`, the question SHALL read in Dutch with the two names as they are, and the period SHALL read `kwartaal 4 van 2026`; the backend SHALL send codes and facts for these, never English sentences
+
 ### Requirement: LNG-003 The assistant writes in the instance language
 A workload that writes text for people (such as `chat.respond`, `mail.triage`, `mail.extract_actions`, `memory.update`) SHALL get one fixed sentence naming the instance language in its instructions, and SHALL write its reply, reasons, todo titles, facts and rules in it. Other workloads SHALL NOT get the sentence. It SHALL pass through redaction and the egress log like the rest of the instructions. Stored texts SHALL NOT be rewritten when the language changes.
 

@@ -161,7 +161,12 @@ def _detail(papers: PapersService, item_id: int) -> PaperDetail:
             "linked": [
                 {"place": x.place, "id": str(x.item_id), "title": x.title} for x in opened.linked
             ],
-            "where": {"where": where(opened), "why": opened.why},
+            "where": {
+                "where": where(opened),
+                "why": opened.why,
+                "labels": [],
+                "moved_to": None,
+            },
         }
     )
 

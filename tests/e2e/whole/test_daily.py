@@ -46,7 +46,7 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     page.get_by_role("link", name=re.compile("^De Kleine Beer")).click()
     opened = page.get_by_role("region", name="Renewal 2027")
     expect(opened).to_contain_text("The daycare contract for 2027 is ready to sign.")
-    expect(opened.get_by_role("link", name="On Today: Sign the daycare renewal")).to_be_visible()
+    expect(opened.get_by_role("link", name="Go to todo")).to_be_visible()
     paper = opened.get_by_role("link", name="Renewal-2027.pdf, in Papers")
     expect(paper).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
     expect(opened).to_contain_text("Household. It is from De Kleine Beer")
@@ -57,6 +57,16 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     expect(opened).to_contain_text("It goes away when the card on Today is done.")
     paper.click()
     expect(page.get_by_role("region", name="De Kleine Beer, renewal 2027")).to_be_visible()
+
+
+@pytest.mark.spec("MTR-024.b")
+def test_from_a_mail_to_its_todo(world: World) -> None:
+    page = world.open("/mail")
+    page.get_by_role("link", name=re.compile("^De Kleine Beer")).click()
+    page.get_by_role("region", name="Renewal 2027").get_by_role("link", name="Go to todo").click()
+    opened = page.get_by_role("region", name="Sign the daycare renewal")
+    expect(opened.locator("[data-opened-card]")).to_be_visible()
+    expect(page).to_have_url(re.compile(r"/card/todo%3A\d+$|/card/todo:\d+$"))
 
 
 @pytest.mark.spec("MTR-023.a")

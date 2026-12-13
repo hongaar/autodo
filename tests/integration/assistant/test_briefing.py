@@ -68,7 +68,8 @@ def test_the_briefing_says_when_a_level_was_lowered(rig: Rig) -> None:
         svc(rig).undo("alex", action_id)
     later(rig)
     [change] = visit(rig).autonomy
-    assert change.actor == ASSISTANT and "from act to act_with_undo" in change.summary
+    assert change.actor == ASSISTANT and change.code == "autonomy.lowered"
+    assert (change.facts["old_level"], change.facts["level"]) == ("act", "act_with_undo")
 
 
 def test_waiting_work(rig: Rig) -> None:

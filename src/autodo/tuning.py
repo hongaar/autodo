@@ -247,17 +247,18 @@ class TuningService:
         with self._session() as session:
             session.set_tuning_stop(scope_id, workload, key, option or None, at)
         after = self.options(scope_id, workload)[key]
-
-        def name(value: str) -> str:
-            chosen = choice.option(value)
-            return chosen.name if chosen is not None else value
-
         with self._session() as session:
             session.add_event(
                 at,
                 "tuning",
-                f"{by} set {choice.name} of {workload} in {found.name} from {name(before)} to "
-                f"{name(after)}" + ("" if option else " (default)"),
+                "tuning.set" if option else "tuning.default",
+                {
+                    "workload": workload,
+                    "key": key,
+                    "area": found.name,
+                    "old": before,
+                    "new": after,
+                },
                 found.name,
             )
 
@@ -283,8 +284,14 @@ class TuningService:
             session.add_event(
                 at,
                 "tuning",
-                f"{by} set {value} of {workload} in {found.name} from {before.stop.title()} to "
-                f"{after.stop.title()}" + ("" if chosen else " (default)"),
+                "tuning.set" if chosen else "tuning.default",
+                {
+                    "workload": workload,
+                    "key": value,
+                    "area": found.name,
+                    "old": before.stop.value,
+                    "new": after.stop.value,
+                },
                 found.name,
             )
 
@@ -331,8 +338,13 @@ class TuningService:
             session.add_event(
                 at,
                 "tuning",
-                f"{by} forgot the example “{shown}” ({found.value}) of {found.workload} in "
-                f"{scope.name}",
+                "tuning.example_forgotten",
+                {
+                    "example": shown,
+                    "value": found.value,
+                    "workload": found.workload,
+                    "area": scope.name,
+                },
                 scope.name,
             )
 

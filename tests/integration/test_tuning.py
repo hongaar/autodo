@@ -16,7 +16,7 @@ import pytest
 
 from autodo.core.tuning import NONE, Stop
 from autodo.scopes import ActionRefused
-from tests.fixtures.scopes import events
+from tests.fixtures.scopes import events, line
 from tests.fixtures.tuning import (
     ENTRIES,
     EXTRACT,
@@ -177,7 +177,7 @@ def test_forgetting_an_example(s: Sorting) -> None:
     assert s.instance.tuning.examples(s.household, SORT) == []
     s.sort_new("Next sale", "news@shop.example")
     assert "examples" not in s.requests[-1]
-    assert any("alex forgot the example" in e.summary for e in events(s.rig))
+    assert any(e.code == "tuning.example_forgotten" for e in events(s.rig))
     assert s.things[thing.item_id].value == JUNK
 
 
@@ -260,7 +260,8 @@ def test_saving_applies_to_new_items(s: Sorting) -> None:
     second = s.sort_new("Same answer")
     assert (s.things[first.item_id].value, second.value) == (URGENT, NORMAL)
     assert any(
-        "set urgent of example.sort in Household from Balanced to Strict" in e.summary
+        line(e)
+        == "tuning.set area=Household key=urgent new=strict old=balanced workload=example.sort"
         for e in events(s.rig)
     )
 
@@ -363,12 +364,10 @@ def test_an_area_sets_and_clears_its_own_tuning(s: Sorting) -> None:
     assert shown(s.garden) == ("balanced", "default")
     _set(s, URGENT, "")
     assert shown(s.household) == ("balanced", "default")
-    changes = [
-        e.summary for e in reversed(events(s.rig)) if "of example.sort in Household" in e.summary
-    ]
+    changes = [line(e) for e in reversed(events(s.rig)) if e.code.startswith("tuning.")]
     assert changes == [
-        "alex set urgent of example.sort in Household from Balanced to Strict",
-        "alex set urgent of example.sort in Household from Strict to Balanced (default)",
+        "tuning.set area=Household key=urgent new=strict old=balanced workload=example.sort",
+        "tuning.default area=Household key=urgent new=balanced old=strict workload=example.sort",
     ]
 
 
@@ -385,4 +384,7 @@ def test_a_choice_reaches_its_workload(s: Sorting) -> None:
     assert MANY_SENTENCE in sent["guidance"]
     s.sort_new("Sorted too", scope=s.household)
     assert MANY_SENTENCE not in str(s.requests[-1])
-    assert "alex set Entries of example.extract in Household from Few to Many" in summaries(s.rig)
+    assert any(
+        s.startswith("tuning.set area=Household key=entries new=many old=few")
+        for s in summaries(s.rig)
+    )

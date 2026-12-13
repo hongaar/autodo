@@ -58,7 +58,8 @@ audit_event = Table(
     Column("actor", Text, nullable=False),
     Column("instance_id", Text, nullable=False),
     Column("kind", Text, nullable=False),
-    Column("summary", Text, nullable=False),
+    Column("code", Text, nullable=False),
+    Column("facts", Text, nullable=False),
     Column("subject", Text),
     sqlite_strict=True,
 )

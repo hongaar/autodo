@@ -17,7 +17,7 @@
   "settings.group.Money": "Money",
   "settings.group.AI and privacy": "AI and privacy",
   "settings.group.Updates": "Updates",
-  "settings.group.This computer": "This computer",
+  "settings.group.This installation": "This installation",
   "settings.group.Look": "Look",
   "settings.group.Cost": "Cost",
   "settings.short.you.call": "I call you",
@@ -148,5 +148,8 @@
   "setting.you.name.name": "What I call you",
   "setting.you.name.help": "Used in the report and in drafts.",
   "setting.you.language.name": "Language",
-  "setting.you.language.help": "The language I write in, for everyone on this computer."
+  "setting.you.language.help": "The language I write in, for everyone on this computer.",
+  "settings.text.header.1": "Your settings, one on a line: key = value",
+  "settings.text.header.2": "A line you leave out keeps the value it has.",
+  "settings.text.header.3": "The areas.<area> keys follow the area's name, so they change when an area is renamed."
 }

@@ -53,7 +53,7 @@ from autodo.ports.cloud import CloudDriver
 from autodo.ports.jobs import JobHistory
 from autodo.ports.lease import Lease, PermanentLease
 from autodo.ports.storage import StorageBackend
-from autodo.ports.store import Attribution, UserRecord
+from autodo.ports.store import Attribution, Facts, UserRecord
 from autodo.sessions import Sessions
 
 if TYPE_CHECKING:
@@ -73,6 +73,7 @@ if TYPE_CHECKING:
     from autodo.mail import MailService
     from autodo.net_worth import NetWorthService
     from autodo.paper_copy import PaperCopyService
+    from autodo.passkeys import PasskeyService
     from autodo.ports.fx_rates import RateSource
     from autodo.ports.llm import ProviderFactory
     from autodo.ports.mail import MailSource
@@ -80,6 +81,7 @@ if TYPE_CHECKING:
     from autodo.ports.ocr import OcrEngine
     from autodo.ports.releases import ReleaseFeed
     from autodo.ports.text import TextExtractor
+    from autodo.profile import ProfileService
     from autodo.reconciliation import ReconciliationService
     from autodo.release_check import ReleaseCheckService
     from autodo.scopes import ScopeService
@@ -345,9 +347,17 @@ class Instance:
     def attribution(self, actor: str) -> Attribution:
         return Attribution(actor, self.instance_id, self.clock())
 
-    def record(self, actor: str, kind: str, summary: str, subject: str | None = None) -> None:
+    def record(
+        self,
+        actor: str,
+        kind: str,
+        code: str,
+        facts: Facts | None = None,
+        subject: str | None = None,
+    ) -> None:
+        """An audit entry: what happened as a code with its facts (USR-009)."""
         with self.store.session() as session:
-            session.add_event(self.attribution(actor), kind, summary, subject)
+            session.add_event(self.attribution(actor), kind, code, facts, subject)
 
     def instance_name(self) -> str:
         with self.store.session() as session:
@@ -370,12 +380,46 @@ class Instance:
         self.attach(keys)
         if self.cloud.connected():
             self.sharing.note_user(name)
-        self.record(f"user:{name}", "login", f"{name} logged in", name)
+        self.record(f"user:{name}", "login", "login", subject=name)
         return self.sessions.start(name)
+
+    def login_passkey(self, origin: str, credential: dict[str, Any], prf: str) -> tuple[str, str]:
+        """Log in with a passkey (USR-004.d): check it, unwrap its slot, start a session.
+        Return the user and the session token."""
+        from autodo.passkeys import PasskeyFailedFor, PasskeyLoginFailed
+
+        try:
+            slot, count, output = self.passkeys.check_login(origin, credential, prf)
+        except PasskeyFailedFor as exc:
+            self.lockout.fail(LOGIN_KEY + exc.user)
+            raise LoginFailed from None
+        except PasskeyLoginFailed:
+            raise LoginFailed from None
+        key = LOGIN_KEY + slot.user
+        if self.lockout.locked(key):
+            raise LoginLocked
+        try:
+            keys = self.vault.unlock_passkey(slot, output)
+        except WrongSecret:
+            self.lockout.fail(key)
+            raise LoginFailed from None
+        self.attach(keys)
+        if self.holds_lease():
+            self.vault.update_passkey(slot.id, count, self.clock().isoformat())
+        if self.cloud.connected():
+            self.sharing.note_user(slot.user)
+        self.record(
+            f"user:{slot.user}",
+            "login",
+            "login.passkey",
+            {"label": slot.label},
+            slot.user,
+        )
+        return slot.user, self.sessions.start(slot.user)
 
     def logout(self, token: str, user: str) -> None:
         self.sessions.end(token)
-        self.record(f"user:{user}", "logout", f"{user} logged out", user)
+        self.record(f"user:{user}", "logout", "logout", subject=user)
 
     # ── users (USR-001 to USR-003) ──────────────────────────────────────────
     def users(self) -> list[UserRecord]:
@@ -444,7 +488,7 @@ class Instance:
                     raise ActionRefused(f"user {name!r} already exists")
                 session.add_user(name, self.attribution(f"user:{by}"), running_version())
                 session.add_event(
-                    self.attribution(f"user:{by}"), "user-added", f"{by} added user {name}", name
+                    self.attribution(f"user:{by}"), "user-added", "user.added", {"name": name}, name
                 )
             self.vault.set_user_password(self.keys, name, password)
 
@@ -460,7 +504,7 @@ class Instance:
                 raise ActionRefused(f"there is no user {name!r}")
             self.vault.set_user_password(self.keys, name, password)
         self.sessions.end_user(name, keep=keep)
-        self.record(f"user:{by}", "password-set", f"{by} set a new password for {name}", name)
+        self.record(f"user:{by}", "password-set", "user.password", {"name": name}, name)
 
     def remove_user(self, by: str, name: str, keep: str | None = None) -> None:
         with self._lock:
@@ -475,7 +519,8 @@ class Instance:
                 session.add_event(
                     self.attribution(f"user:{by}"),
                     "user-removed",
-                    f"{by} removed user {name}",
+                    "user.removed",
+                    {"name": name},
                     name,
                 )
         self.sessions.end_user(name, keep=keep if name == by else None)
@@ -509,11 +554,11 @@ class Instance:
             )
         self.vault.set_user_password(keys, name, password)
         self.sessions.end_user(name)
-        self.record("recovery", "recovery", f"the recovery key set a new password for {name}", name)
+        self.record("recovery", "recovery", "user.recovered", {"name": name}, name)
 
     def replace_recovery_key(self, by: str, header: Header) -> None:
         self.vault.commit_recovery(self.keys, header)
-        self.record(f"user:{by}", "recovery-key-replaced", f"{by} replaced the recovery key")
+        self.record(f"user:{by}", "recovery-key-replaced", "recovery_key.replaced")
 
     # ── instance settings (CFG-003, USR-008) ────────────────────────────────
     def rename(self, by: str, name: str) -> None:
@@ -527,7 +572,7 @@ class Instance:
                 return
             by_at = self.attribution(f"user:{by}")
             session.rename_instance(self.instance_id, name, by_at)
-            session.add_event(by_at, "setting", f"{by} renamed the instance from {old} to {name}")
+            session.add_event(by_at, "setting", "computer.renamed", {"old": old, "name": name})
 
     def set_web(self, by: str, lan: bool, hostnames_text: str) -> bool:
         """Set LAN access and host names; return whether a restart is needed (CFG-003)."""
@@ -547,11 +592,10 @@ class Instance:
             save_settings(self.paths, new)
             self._settings = new
         if old.lan != lan:
-            state = "on" if lan else "off"
-            self.record(f"user:{by}", "setting", f"{by} turned LAN access {state}")
+            self.record(f"user:{by}", "setting", "lan.on" if lan else "lan.off")
         if old.hostnames != names:
-            shown = ", ".join(names) or "none"
-            self.record(f"user:{by}", "setting", f"{by} set the certificate host names: {shown}")
+            code = "hostnames.set" if names else "hostnames.cleared"
+            self.record(f"user:{by}", "setting", code, {"names": ", ".join(names)})
             return True
         return False
 
@@ -571,7 +615,7 @@ class Instance:
             save_settings(self.paths, new)
             self._settings = new
         self.record(
-            f"user:{by}", "setting", f"{by} changed the language from {old.language} to {language}"
+            f"user:{by}", "setting", "language.set", {"old": old.language, "language": language}
         )
 
     # ── jobs (JOB-001, JOB-005) ─────────────────────────────────────────────
@@ -744,6 +788,18 @@ class Instance:
         from autodo.chat import ChatService
 
         return ChatService(self)
+
+    @service
+    def passkeys(self) -> PasskeyService:
+        from autodo.passkeys import PasskeyService
+
+        return PasskeyService(self)
+
+    @service
+    def profile(self) -> ProfileService:
+        from autodo.profile import ProfileService
+
+        return ProfileService(self)
 
     @service
     def setting_store(self) -> SettingStore:
