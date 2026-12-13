@@ -1,4 +1,4 @@
-"""Synthetic eval sets and eval runs (MSC-002, MSC-005, MSC-008, design D10)."""
+"""Synthetic eval sets and how the developer harness scores them (MSC-005, MSC-008, MSC-009)."""
 
 from __future__ import annotations
 
@@ -11,9 +11,8 @@ from importlib import resources
 from typing import Any
 
 from autodo.core.llm.redaction import KnownValue
-from autodo.core.llm.router import Answered, Gateway, GatewayError
-from autodo.core.llm.workloads import ALLOWED_CLASSES, PER_MILLE, Workload
-from autodo.ports.llm import Connection, EvalResult
+from autodo.core.llm.gateway import Answered, Gateway, GatewayError
+from autodo.core.llm.workloads import PER_MILLE, Workload
 
 EVAL_PACKAGE = "autodo.llm_evals"
 
@@ -25,7 +24,7 @@ class EvalCase:
     known: tuple[KnownValue, ...] = ()
     """Known values the case runs with and without (MSC-008)."""
     language: str = "en"
-    """The language of the case's input; it runs with that language's sentence (LNG-004)."""
+    """The language of the case's input; it runs with that language's sentence (LNG-011)."""
 
 
 EvalSets = Callable[[str], list[EvalCase] | None]
@@ -118,19 +117,12 @@ def _run_once(
     gateway: Gateway,
     workload: Workload,
     case: EvalCase,
-    connection_id: int,
     actor: str,
     known: tuple[KnownValue, ...],
 ) -> CaseScore:
     try:
         outcome = gateway.call(
-            workload.name,
-            case.input,
-            actor,
-            only=connection_id,
-            judge=False,
-            known=known,
-            language=case.language,
+            workload.name, case.input, actor, known=known, language=case.language
         )
     except GatewayError:
         return CaseScore(False, False, 0)
@@ -139,14 +131,13 @@ def _run_once(
     return CaseScore(True, matches(case.expect, outcome.output), outcome.latency_ms)
 
 
-def run_case(
-    gateway: Gateway, workload: Workload, case: EvalCase, connection_id: int, actor: str
-) -> CaseScore:
-    """One case; with known values it runs hidden and not, and both must match (MSC-008)."""
-    first = _run_once(gateway, workload, case, connection_id, actor, case.known)
+def run_case(gateway: Gateway, workload: Workload, case: EvalCase, actor: str) -> CaseScore:
+    """One case on the chosen model; with known values it runs hidden and not, and both must
+    match (MSC-008)."""
+    first = _run_once(gateway, workload, case, actor, case.known)
     if not case.known:
         return replace(first, language=case.language)
-    second = _run_once(gateway, workload, case, connection_id, actor, ())
+    second = _run_once(gateway, workload, case, actor, ())
     return CaseScore(
         first.valid and second.valid,
         first.correct and second.correct,
@@ -160,45 +151,33 @@ def _accuracy(scores: list[CaseScore]) -> int:
 
 
 def by_language(scores: list[CaseScore]) -> tuple[tuple[str, int], ...]:
-    """Accuracy per language when the cases are in more than one (LNG-004.b)."""
+    """Accuracy per language when the cases are in more than one (LNG-011.b)."""
     languages = sorted({s.language for s in scores})
     if len(languages) < 2:
         return ()
     return tuple((lang, _accuracy([s for s in scores if s.language == lang])) for lang in languages)
 
 
-def score(connection_id: int, workload: str, scores: list[CaseScore], at: datetime) -> EvalResult:
+@dataclass(frozen=True, slots=True)
+class EvalResult:
+    workload: str
+    cases: int
+    accuracy_pm: int
+    schema_valid_pm: int
+    median_latency_ms: int
+    at: datetime
+    accuracy_by_language: tuple[tuple[str, int], ...] = ()
+
+
+def score(workload: str, scores: list[CaseScore], at: datetime) -> EvalResult:
     cases = len(scores)
     latencies = [s.latency_ms for s in scores if s.valid]
     return EvalResult(
-        connection_id=connection_id,
         workload=workload,
         cases=cases,
-        accuracy_pm=round(PER_MILLE * sum(s.correct for s in scores) / cases) if cases else 0,
+        accuracy_pm=_accuracy(scores),
         schema_valid_pm=round(PER_MILLE * sum(s.valid for s in scores) / cases) if cases else 0,
         median_latency_ms=round(statistics.median(latencies)) if latencies else 0,
         at=at,
         accuracy_by_language=by_language(scores),
     )
-
-
-def evaluable(gateway: Gateway, connection: Connection, sets: EvalSets) -> list[Workload]:
-    """Workloads with an eval set whose mode allows the connection's class (MSC-002.b)."""
-    found: list[Workload] = []
-    for workload in gateway.registry.all():
-        if connection.model_class not in ALLOWED_CLASSES[gateway.policy(workload).mode]:
-            continue
-        if sets(workload.name):
-            found.append(workload)
-    return found
-
-
-def run_evals(
-    gateway: Gateway, connection: Connection, sets: EvalSets, actor: str
-) -> list[EvalResult]:
-    results: list[EvalResult] = []
-    for workload in evaluable(gateway, connection, sets):
-        cases = sets(workload.name) or []
-        scores = [run_case(gateway, workload, c, connection.id, actor) for c in cases]
-        results.append(score(connection.id, workload.name, scores, gateway.clock()))
-    return results

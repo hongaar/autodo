@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from autodo.adapters.state import InstanceSettings
-from autodo.core.settings import Definition, Refused, Value, parse, show
+from autodo.core.settings import Definition, Kind, Refused, Value, parse, show
 
 if TYPE_CHECKING:
     from autodo.settings import Ctx
@@ -18,6 +18,8 @@ def decode(definition: Definition, raw: str | None) -> Value:
     """A stored text as a value; ``None`` (the default) for nothing or something unreadable."""
     if raw is None or (raw == "" and not definition.optional):
         return None
+    if definition.kind is Kind.CHOICE and not definition.options:
+        return raw  # dynamic options (an AI model, LLM-020): checked when set, not when read
     try:
         return parse(definition, raw)
     except Refused:

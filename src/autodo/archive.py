@@ -50,7 +50,7 @@ from autodo.core.archive.folders import (
 from autodo.core.archive.retention import keep_until, kept
 from autodo.core.assistant.links import ABOUT, CONFIRMED, LinkType
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
-from autodo.core.llm.router import Answered, GatewayError
+from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.ports.archive import Document, DocumentFields, Folder
@@ -314,19 +314,17 @@ class ArchiveService:
         data = {"scope_context": context, "types": list(DOC_TYPES)}
         gateway = self.instance.llm.gateway
         try:
-            outcome = gateway.call(ARCHIVE_TAXONOMY.name, data, actor, scope=scope_id)
+            outcome = gateway.call(ARCHIVE_TAXONOMY.name, data, actor)
         except GatewayError:
             return
         if not isinstance(outcome, Answered):
             return
         confidence = round(float(outcome.output.get("confidence", 0)) * 1000)
-        if confidence < gateway.policy(ARCHIVE_TAXONOMY).threshold_pm:
+        if confidence < gateway.threshold_pm():
             return
         names = names_of(outcome.output.get("folders"), TAXONOMY_MIN, TAXONOMY_MAX, check_name)
         if names is None:
             return
-        with self._session() as session:
-            session.keep_input(outcome.call_id, ARCHIVE_TAXONOMY.name, data, self.instance.clock())
         self.instance.assistant.request(
             FOLDERS,
             scope_id,
@@ -411,20 +409,16 @@ class ArchiveService:
         call_id: str | None = None
         model: str | None = None
         try:
-            outcome = gateway.call(DOCUMENT_EXTRACT_FIELDS.name, data, actor, scope=scope_id)
+            outcome = gateway.call(DOCUMENT_EXTRACT_FIELDS.name, data, actor)
         except GatewayError as exc:
             review = exc.kind
         else:
             if not isinstance(outcome, Answered):
                 return Filed.WAITING, None
-            got = interpret(outcome.output, gateway.policy(DOCUMENT_EXTRACT_FIELDS).threshold_pm)
+            got = interpret(outcome.output, gateway.threshold_pm())
             found, review = got.fields, got.review
             folder, supersedes, vat = got.folder, got.supersedes, got.vat
-            call_id, model = outcome.call_id, outcome.connection
-            with self._session() as session:
-                session.keep_input(
-                    outcome.call_id, DOCUMENT_EXTRACT_FIELDS.name, data, self.instance.clock()
-                )
+            call_id, model = outcome.call_id, outcome.model
         title = found.title or str(source.summary.get("subject") or "") or source.filename
         inputs: dict[str, Any] = {
             "source_item": source.item_id,
@@ -1031,7 +1025,6 @@ class ArchiveService:
             at,
         )
         session.set_feedback(found.call_id, by, "disagree", at.at)
-        self.instance.llm.keep_case(session, found.call_id, corrected, at.at)
 
     def move(self, by: str, item_id: int, folder_id: int | None) -> None:
         """Move a document to another folder of its scope; a correction (ARC-008.c)."""

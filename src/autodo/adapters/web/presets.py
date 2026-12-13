@@ -1,4 +1,4 @@
-"""Presets for adding an AI model or a mailbox (CON-011, CON-013): shipped data, not user input.
+"""Presets for adding an AI service or a mailbox (CON-011, CON-013): shipped data, not user input.
 
 A preset fills in the kind and the base address, so a user picks a service instead of typing an
 address.
@@ -17,10 +17,8 @@ class Preset:
     title: str
     kind: str = "openai_compatible"
     base_url: str = ""
-    model_class: str = ""  # fixed for presets that run on this computer
-    needs_key: bool = False
     service: HostService | None = None
-    """A service on this computer: its host is found when the preset is chosen (CON-013)."""
+    """A service on this computer: its host is found when it is added (CON-013)."""
 
     def url_for(self, host: str) -> str:
         """The base address with ``host`` for a service on this computer."""
@@ -31,38 +29,22 @@ class Preset:
 OTHER = "other"
 
 PRESETS: tuple[Preset, ...] = (
+    Preset("anthropic", "Anthropic", kind="anthropic", base_url="https://api.anthropic.com"),
+    Preset("openai", "OpenAI", base_url="https://api.openai.com/v1"),
     Preset(
-        "ollama",
-        "Ollama on this computer",
-        base_url="http://host.containers.internal:11434/v1",
-        model_class="local",
-        service=OLLAMA,
-    ),
-    Preset(
-        "lmstudio",
-        "LM Studio on this computer",
+        "lm_studio",
+        "LM Studio",
         base_url="http://host.containers.internal:1234/v1",
-        model_class="local",
         service=LM_STUDIO,
     ),
     Preset(
-        "anthropic",
-        "Anthropic (Claude)",
-        kind="anthropic",
-        base_url="https://api.anthropic.com",
-        needs_key=True,
-    ),
-    Preset(
-        "openai",
-        "OpenAI",
-        base_url="https://api.openai.com/v1",
-        needs_key=True,
-    ),
-    Preset(
-        OTHER,
-        "Another compatible service",
+        "ollama",
+        "Ollama",
+        base_url="http://host.containers.internal:11434/v1",
+        service=OLLAMA,
     ),
 )
+"""The AI services added with a key or found on this computer (CON-018, CON-013)."""
 
 BY_KEY = {p.key: p for p in PRESETS}
 

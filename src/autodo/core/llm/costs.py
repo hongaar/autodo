@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 MICRO = 1_000_000
 TOKENS_PER_PRICE = 1_000_000
-CURRENCY_SETTING = "llm.currency"
+CURRENCY_SETTING = "ai.currency"
 DEFAULT_CURRENCY = "USD"
 
 

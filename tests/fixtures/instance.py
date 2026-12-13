@@ -43,6 +43,10 @@ def options(**kwargs: object) -> Options:
     from tests.fixtures.ocr import FakeOcr
 
     kwargs.setdefault("ocr_engine", FakeOcr())
+    if "name_finder" not in kwargs:  # never the spaCy pipelines unless a test asks (RED-010)
+        from autodo.adapters.names.fake import FakeNameFinder
+
+        kwargs["name_finder"] = FakeNameFinder({})
     if "release_feed" not in kwargs:  # never autodo.now itself (REL-018, constitution P1)
         from tests.fixtures.releases import Network, feed, releases_json
 

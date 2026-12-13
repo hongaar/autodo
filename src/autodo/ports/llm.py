@@ -1,7 +1,7 @@
-"""The LLM provider port and the gateway's records (ADR 0008, design D1, D4).
+"""The LLM provider port and the gateway's records (ADR 0020).
 
-Providers know nothing about workloads, policies or redaction: they send one request to one
-model and report what came back. Everything that decides privacy lives in ``core/llm``.
+Providers know nothing about workloads or redaction: they send one request to one model and
+report what came back. Everything that decides privacy lives in ``core/llm``.
 """
 
 from __future__ import annotations
@@ -15,21 +15,22 @@ from typing import Any, Protocol
 from autodo.ports.store import Attribution
 
 
-class ModelClass(StrEnum):
-    LOCAL = "local"
-    CLOUD_SMALL = "cloud_small"
-    CLOUD_LARGE = "cloud_large"
-
-
-CLASS_ORDER = (ModelClass.LOCAL, ModelClass.CLOUD_SMALL, ModelClass.CLOUD_LARGE)
-CLOUD_CLASSES = (ModelClass.CLOUD_SMALL, ModelClass.CLOUD_LARGE)
-
-
 class ProviderKind(StrEnum):
-    """The provider kinds a user can pick (LLM-010). The test doubles are not among them."""
+    """The kinds of AI service a user can add (CON-001). The test doubles are not among them."""
 
     OPENAI_COMPATIBLE = "openai_compatible"
     ANTHROPIC = "anthropic"
+    OPENROUTER = "openrouter"
+
+
+class PriceSource(StrEnum):
+    """Where a model's price comes from, first that has one wins (CON-019)."""
+
+    TYPED = "typed"
+    SERVICE = "service"
+    LIST = "list"
+    FREE = "free"
+    UNKNOWN = "unknown"
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,92 +111,128 @@ class LlmProvider(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
-class Connection:
-    """A model connection (CON-001)."""
+class ModelInfo:
+    """One model of an AI service, as its list reports it (CON-016)."""
+
+    id: str
+    name: str
+    embedding: bool = False
+    """An embedding model, only for searching by meaning (CON-015)."""
+    price_in_micro: int | None = None
+    """Price per million input tokens, in micro-units of the AI currency (LLM-008)."""
+    price_out_micro: int | None = None
+    price_source: PriceSource = PriceSource.UNKNOWN
+    price_checked: str = ""
+    """The date the shipped price list was checked, for ``list`` prices (CON-019)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Service:
+    """An AI service and its models (CON-001, CON-016)."""
 
     id: int
     name: str
     kind: str
     base_url: str
     host: str
-    model: str
-    model_class: ModelClass
     api_key: str | None
-    price_in_micro: int | None
-    """Price per million input tokens, in micro-units of the LLM currency (LLM-008)."""
-    price_out_micro: int | None
+    local: bool
+    """On this computer: loopback, a host-gateway name or a private LAN host (CON-001)."""
     tied_instance_id: str | None
-    """``None`` for a portable connection (CON-004)."""
+    """``None`` for a portable service (CON-004)."""
     created_at: datetime
     created_by: str
+    models: tuple[ModelInfo, ...] = ()
+    models_at: datetime | None = None
     last_test_at: datetime | None = None
     last_test_ok: bool | None = None
     last_test_message: str = ""
     removed_at: datetime | None = None
-    enabled: bool = True
-    """``False`` while a user has switched the model off (CON-007)."""
-    embedding: bool = False
-    """An embedding model, used only by embedding workloads (CON-015)."""
 
-    @property
-    def is_local(self) -> bool:
-        return self.model_class is ModelClass.LOCAL
+    def model(self, model_id: str) -> ModelInfo | None:
+        return next((m for m in self.models if m.id == model_id), None)
 
     def usable_on(self, instance_id: str) -> bool:
         return self.removed_at is None and self.tied_instance_id in (None, instance_id)
 
 
 @dataclass(frozen=True, slots=True)
-class ConnectionFields:
-    """What a user enters for a connection; validated in core (CON-001)."""
+class ServiceFields:
+    """What a user enters for a service; validated in core (CON-001)."""
 
     name: str
     kind: str
     base_url: str
     host: str
-    model: str
-    model_class: ModelClass
-    price_in_micro: int | None
-    price_out_micro: int | None
-    embedding: bool = False
-    """An embedding model (CON-015)."""
-
-
-class ProviderFactory(Protocol):
-    def provider(self, connection: Connection, timeout_s: float) -> LlmProvider: ...
+    local: bool
 
 
 @dataclass(frozen=True, slots=True)
-class StoredPolicy:
-    """A workload's own settings, or those for all tasks (workload ``*``); ``None`` is not set
-    (LLM-016)."""
+class Target:
+    """One model of one service: what a request is sent to (LLM-020)."""
 
-    workload: str
-    mode: str | None
-    cloud_start: str | None
-    threshold_pm: int | None
-    without_local_redaction: str | None
-    budget_micro: int | None
-    judge_rate_pm: int | None
-    updated_at: datetime
-    updated_by: str
-    profile: str | None = None
-    thinking: str | None = None
+    service: Service
+    model: ModelInfo
+
+    @property
+    def id(self) -> int:
+        return self.service.id
+
+    @property
+    def name(self) -> str:
+        return self.service.name
+
+    @property
+    def kind(self) -> str:
+        return self.service.kind
+
+    @property
+    def base_url(self) -> str:
+        return self.service.base_url
+
+    @property
+    def host(self) -> str:
+        return self.service.host
+
+    @property
+    def api_key(self) -> str | None:
+        return self.service.api_key
+
+    @property
+    def model_id(self) -> str:
+        return self.model.id
+
+    @property
+    def is_local(self) -> bool:
+        return self.service.local
+
+    @property
+    def key(self) -> str:
+        """How the setting names this model: ``<service id>/<model id>``."""
+        return f"{self.service.id}/{self.model.id}"
+
+
+class ProviderFactory(Protocol):
+    def provider(self, target: Target, timeout_s: float) -> LlmProvider: ...
+    def list_models(self, service: Service, timeout_s: float) -> list[ModelInfo]:
+        """The models the service reports, without prices from elsewhere (CON-016)."""
+        ...
+
+    def exchange_code(self, base_url: str, code: str, verifier: str, timeout_s: float) -> str:
+        """An OpenRouter sign-in code and its PKCE verifier exchanged for a key (CON-017)."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
 class Attempt:
-    """One request to one model (MSC-001); with ``egress`` it is also an egress log entry."""
+    """One request to one model; with ``egress`` it is also an egress log entry (MSC-010)."""
 
     call_id: str
-    number: int
     workload: str
-    billed_workload: str
-    connection_id: int
-    connection_name: str
+    service_id: int
+    service_name: str
     host: str
     model: str
-    model_class: ModelClass
     outcome: str
     schema_valid: bool
     confidence_pm: int | None
@@ -203,39 +240,16 @@ class Attempt:
     tokens_in: int
     tokens_out: int
     cost_micro: int
-    escalated: bool
     egress: bool
     fields: tuple[str, ...]
     body_sha256: str
-    entities_redacted: bool | None
+    names_hidden: bool | None
+    """For egress: whether the name finder ran (RED-011); ``None`` for a local call."""
     actor: str
     instance_id: str
     at: datetime
     masked: int = 0
     """How many values were replaced by placeholders before sending; never the values (CFG-012)."""
-
-
-@dataclass(frozen=True, slots=True)
-class EvalResult:
-    connection_id: int
-    workload: str
-    cases: int
-    accuracy_pm: int
-    schema_valid_pm: int
-    median_latency_ms: int
-    at: datetime
-    accuracy_by_language: tuple[tuple[str, int], ...] = ()
-    """Accuracy per language (``en``, ``nl``) when the eval set has cases in both (LNG-004.b)."""
-
-
-@dataclass(frozen=True, slots=True)
-class Judgement:
-    call_id: str
-    connection_id: int
-    workload: str
-    rating_pm: int | None
-    skip_reason: str | None
-    at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -245,41 +259,33 @@ class WaitSummary:
 
 
 class LlmSession(Protocol):
-    # connections (CON)
-    def add_connection(
-        self, fields: ConnectionFields, api_key: str | None, tied: str | None, by: Attribution
+    # AI services (CON)
+    def add_service(
+        self, fields: ServiceFields, api_key: str | None, tied: str | None, by: Attribution
     ) -> int: ...
-    def update_connection(
-        self, connection_id: int, fields: ConnectionFields, api_key: str | None, by: Attribution
+    def update_service(
+        self, service_id: int, fields: ServiceFields, api_key: str | None, by: Attribution
     ) -> None: ...
-    def remove_connection(self, connection_id: int, at: datetime) -> None: ...
-    def set_connection_enabled(
-        self, connection_id: int, enabled: bool, by: Attribution
-    ) -> None: ...
-    def get_connection(self, connection_id: int) -> Connection | None: ...
-    def list_connections(self, include_removed: bool = False) -> list[Connection]: ...
-    def record_test(self, connection_id: int, at: datetime, ok: bool, message: str) -> None: ...
+    def set_models(self, service_id: int, models: list[ModelInfo], at: datetime) -> None: ...
+    def remove_service(self, service_id: int, at: datetime) -> None: ...
+    def get_service(self, service_id: int) -> Service | None: ...
+    def list_services(self, include_removed: bool = False) -> list[Service]: ...
+    def record_test(self, service_id: int, at: datetime, ok: bool, message: str) -> None: ...
 
-    # policies (LLM-002)
-    def get_policy(self, workload: str) -> StoredPolicy | None: ...
-    def set_policy(self, policy: StoredPolicy, instance_id: str) -> None: ...
-
-    # attempts, egress log and costs (LLM-008, LLM-009, MSC-001)
+    # attempts, egress log and costs (LLM-008, LLM-009, MSC-010)
     def add_attempts(self, attempts: list[Attempt]) -> None: ...
     def list_attempts(
         self,
         since: datetime | None = None,
         egress_only: bool = False,
         workload: str | None = None,
-        connection_id: int | None = None,
+        service_id: int | None = None,
         offset: int = 0,
         limit: int | None = None,
     ) -> list[Attempt]: ...
     def attempts_for(self, call_ids: list[str]) -> list[Attempt]: ...
-    def count_egress(
-        self, workload: str | None = None, connection_id: int | None = None
-    ) -> int: ...
-    def cost_since(self, billed_workload: str, since: datetime) -> int: ...
+    def count_egress(self, workload: str | None = None, service_id: int | None = None) -> int: ...
+    def cost_since(self, since: datetime) -> int: ...
 
     # waiting (LLM-006)
     def add_wait(
@@ -287,15 +293,10 @@ class LlmSession(Protocol):
     ) -> None: ...
     def waits_since(self, since: datetime) -> dict[str, WaitSummary]: ...
 
-    # scoring (MSC-002, MSC-003)
-    def add_eval_result(self, result: EvalResult, job_run_id: int | None) -> None: ...
-    def latest_eval_results(self) -> dict[tuple[int, str], EvalResult]: ...
-    def add_judgement(self, judgement: Judgement) -> None: ...
-    def list_judgements(self, since: datetime) -> list[Judgement]: ...
-
     # shared settings
     def get_setting(self, key: str) -> str | None: ...
     def set_setting(self, key: str, value: str, by: Attribution) -> None: ...
+    def delete_setting(self, key: str) -> None: ...
 
 
 class LlmStore(Protocol):

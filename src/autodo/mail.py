@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 from autodo.core import redaction as secrets
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Sureness, Tool
 from autodo.core.jobs import JobFailed
-from autodo.core.llm.router import Answered, GatewayError
+from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
 from autodo.core.mail import parse
 from autodo.core.mail import shelf as sh
@@ -1102,7 +1102,7 @@ class MailService:
         gateway = self.instance.llm.gateway
         now = self._now()
         try:
-            outcome = gateway.call(tr.MAIL_TRIAGE.name, data, ACTOR, scope=scope_id)
+            outcome = gateway.call(tr.MAIL_TRIAGE.name, data, ACTOR)
         except GatewayError as exc:
             with self._session() as session:
                 session.save_triage(
@@ -1118,7 +1118,7 @@ class MailService:
             return
         category = outcome.output.get("category")
         confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
-        threshold = gateway.policy(tr.MAIL_TRIAGE).threshold_pm
+        threshold = gateway.threshold_pm()
         review: str | None = None
         if category not in tr.CATEGORIES:
             review = "invalid category"
@@ -1146,12 +1146,11 @@ class MailService:
             review=review,
             gist=tr.gist(outcome.output),
             call_id=outcome.call_id,
-            model=outcome.connection,
+            model=outcome.model,
             triaged_at=now,
         )
         with self._session() as session:
             session.save_triage(found)
-            session.keep_input(outcome.call_id, tr.MAIL_TRIAGE.name, data, now)
         run.triaged += 1
         if found.category and found.tidy and c.tidy:
             self._tidy(run, mail.item_id, scope_id, found)
@@ -1304,15 +1303,13 @@ class MailService:
         )
         gateway = self.instance.llm.gateway
         try:
-            outcome = gateway.call(tr.MAIL_EXTRACT_ACTIONS.name, data, ACTOR, scope=scope_id)
+            outcome = gateway.call(tr.MAIL_EXTRACT_ACTIONS.name, data, ACTOR)
         except GatewayError:
             return FINISHED
         if not isinstance(outcome, Answered):
             return LATER
-        with self._session() as session:
-            session.keep_input(outcome.call_id, tr.MAIL_EXTRACT_ACTIONS.name, data, self._now())
         confidence = round(float(outcome.output.get("confidence", 0)) * PER_MILLE)
-        unsure = confidence < gateway.policy(tr.MAIL_EXTRACT_ACTIONS).threshold_pm
+        unsure = confidence < gateway.threshold_pm()
         given = str(outcome.output.get("reason", "")).strip()
         why = given or f"the mail {mail.subject} needs it"
         kept = todo_entries(outcome.output, options)
@@ -1533,7 +1530,6 @@ class MailService:
             )
             if found.call_id is not None:
                 session.set_feedback(found.call_id, by, "disagree", at.at)
-                self.instance.llm.keep_case(session, found.call_id, {"category": category}, at.at)
             session.save_triage(found)
             session.add_event(
                 at,

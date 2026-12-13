@@ -33,7 +33,8 @@ class KnowState(Model):
 
 class ConnectionsState(Model):
     mailboxes: int
-    models: int
+    services: int
+    """Connected AI services."""
     needs_you: int
     backup_at: datetime | None
     """When the last copy to cloud storage was made, ``None`` without one."""
@@ -198,14 +199,51 @@ class Bank(Model):
     last_statement: date | None
 
 
-class AiModel(Model):
-    id: str
+class ModelPrice(Model):
+    """A model's price per million tokens, and where it came from (CON-019)."""
+
+    input: Money
+    output: Money
+    source: Literal["typed", "service", "list", "free"]
+    checked: date | None
+    """The day the shipped price list was checked, for ``list``."""
+
+
+class AiChoice(Model):
+    """A chosen model (LLM-020, LLM-021)."""
+
+    service: str
+    model: str
     name: str
+    service_name: str
     here: bool
     """Runs on this computer; nothing it reads leaves it."""
-    enabled: bool
-    state: State
+    price: ModelPrice | None
     used_this_month: int
+    """Requests to its service this calendar month."""
+
+
+class AiState(Model):
+    model: AiChoice | None
+    search: AiChoice | None
+    """The model for searching by meaning; ``None`` while it is off."""
+    hide_names: bool
+    """Hide names and numbers first (RED-011); IDs are always hidden."""
+
+
+ServiceHow = Literal["key", "sign_in", "this_computer"]
+
+
+class AiService(Model):
+    id: str
+    name: str
+    how: ServiceHow
+    """Connected with a key, by signing in (OpenRouter) or found on this computer."""
+    models: int
+    state: State
+    action: Literal["choose_model", "change_key"] | None
+    """``choose_model`` when a chosen model left its list (CON-016.c)."""
+    checked_at: datetime | None
 
 
 class Storage(Model):
@@ -221,7 +259,8 @@ class Storage(Model):
 class Connections(Model):
     mailboxes: list[Mailbox]
     banks: list[Bank]
-    models: list[AiModel]
+    ai: AiState
+    services: list[AiService]
     storage: Storage
 
 
@@ -238,16 +277,6 @@ class NewMailbox(Model):
     """The preset the form started from: it fills in the mailbox action settings (CON-011.d)."""
 
 
-class NewModel(Model):
-    name: str
-    kind: str
-    """The provider kind of the preset (UIX-009)."""
-    base_url: str
-    model: str
-    model_class: Literal["local", "cloud_small", "cloud_large"]
-    api_key: str = ""
-
-
 class Preset(Model):
     id: str
     """The preset's key; the frontend holds its name and help (``proton-bridge``, ``ollama``)."""
@@ -256,12 +285,10 @@ class Preset(Model):
     """The address the preset fills in, found on this computer for a local service (CON-013)."""
     port: int | None
     security: str | None
-    model_class: str | None
 
 
 class Presets(Model):
     mailboxes: list[Preset]
-    models: list[Preset]
 
 
 class Added(Model):
@@ -278,32 +305,88 @@ class Switch(Model):
 
 
 class Editable(Model):
-    """A mailbox or AI model as its Change sheet starts (CFG-011.e, CFG-011.f). The stored password
-    or key is never part of it."""
+    """A mailbox as its Change sheet starts (CFG-011.e). The stored password is never part of
+    it."""
 
     id: str
-    kind: Literal["mailbox", "model"]
     name: str
     host: str
-    """The mail server, or the model's address."""
-    port: int | None
-    username: str | None
-    model: str | None
-    here: bool
-    """A model on this computer, which has no key."""
+    port: int
+    username: str
 
 
 class ConnectionChange(Model):
-    """A mailbox or AI model changed from its sheet. An empty password or key keeps the stored
-    one."""
+    """A mailbox changed from its sheet. An empty password keeps the stored one."""
 
     name: str
     host: str
     port: int | None = None
     username: str = ""
     password: str = ""
+
+
+# ── AI services and models (CFG-011.i to .k, CON-016 to CON-020) ─────────────────
+class ModelChoice(Model):
+    id: str
+    name: str
+    price: ModelPrice | None
+    """``None`` while the price is unknown; calls are then recorded without a cost."""
+    in_use: bool
+
+
+class ServiceModels(Model):
+    """One service's models for a purpose, as a side sheet lists them."""
+
+    service: str
+    name: str
+    how: ServiceHow
+    here: bool
+    work: list[ModelChoice]
+    """Models that may do all the work."""
+    search: list[ModelChoice]
+    """Embedding models, only for searching by meaning (CON-015)."""
+
+
+class AiModels(Model):
+    services: list[ServiceModels]
+
+
+class Pick(Model):
+    service: str
+    model: str
+
+
+class SearchPick(Model):
+    service: str | None = None
+    """``None`` turns searching by meaning off."""
     model: str = ""
+
+
+class NewService(Model):
+    service: Literal["anthropic", "openai", "lm_studio", "ollama"]
+    """The service to connect; OpenRouter connects by signing in instead (CON-017)."""
     api_key: str = ""
+
+
+class ServiceKey(Model):
+    api_key: str
+
+
+class PriceChange(Model):
+    """Typed prices per million tokens; both empty go back to the next source (CON-019.c)."""
+
+    model: str
+    input: str = ""
+    output: str = ""
+
+
+class SignInStart(Model):
+    url: str
+    """OpenRouter's sign-in page, to open in a new tab."""
+
+
+class SignInCode(Model):
+    code: str
 
 
 class CloudDriver(Model):
@@ -346,6 +429,10 @@ class Privacy(Model):
     spent: Money
     limit: Money | None
     hide_names: bool
+    online: bool
+    """The chosen model is not on this computer, so text leaves it."""
+    model: str | None
+    """The chosen model's service, that what is sent goes to."""
     sent: list[Sent]
 
 
@@ -437,7 +524,26 @@ ENDPOINTS = [
     Endpoint("office.connections", "GET", "/office/connections", Connections, query=AreaQuery),
     Endpoint("office.presets", "GET", "/office/connections/presets", Presets),
     Endpoint("office.add_mailbox", "POST", "/office/connections/mailboxes", Added, body=NewMailbox),
-    Endpoint("office.add_model", "POST", "/office/connections/models", Added, body=NewModel),
+    Endpoint("office.ai_models", "GET", "/office/connections/ai/models", AiModels),
+    Endpoint("office.choose_model", "PUT", "/office/connections/ai/model", Done, body=Pick),
+    Endpoint("office.choose_search", "PUT", "/office/connections/ai/search", Done, body=SearchPick),
+    Endpoint("office.hide_names", "PUT", "/office/connections/ai/hide-names", Done, body=Switch),
+    Endpoint("office.add_service", "POST", "/office/connections/ai", Added, body=NewService),
+    Endpoint("office.sign_in", "POST", "/office/connections/ai/openrouter", SignInStart),
+    Endpoint(
+        "office.sign_in_code", "POST", "/office/connections/ai/openrouter/code", Added,
+        body=SignInCode,
+    ),  # fmt: skip
+    Endpoint("office.service", "GET", "/office/connections/ai/{service}", ServiceModels),
+    Endpoint(
+        "office.service_key", "PUT", "/office/connections/ai/{service}/key", Checked,
+        body=ServiceKey,
+    ),  # fmt: skip
+    Endpoint("office.check_service", "POST", "/office/connections/ai/{service}/check", Checked),
+    Endpoint(
+        "office.price", "PUT", "/office/connections/ai/{service}/price", Done, body=PriceChange
+    ),
+    Endpoint("office.remove_service", "DELETE", "/office/connections/ai/{service}", Done),
     Endpoint("office.storage", "GET", "/office/connections/storage", CloudSignIn),
     Endpoint(
         "office.connect_storage", "POST", "/office/connections/storage", Done, body=CloudChoice
@@ -447,11 +553,9 @@ ENDPOINTS = [
         "office.change", "PUT", "/office/connections/{connection}", Checked, body=ConnectionChange
     ),
     Endpoint("office.check", "POST", "/office/connections/{connection}/check", Checked),
-    Endpoint("office.enable", "PUT", "/office/connections/{connection}/enabled", Done, body=Switch),
     Endpoint("office.remove", "DELETE", "/office/connections/{connection}", Done),
     Endpoint("office.backup", "POST", "/office/connections/backup", Done),
     Endpoint("office.privacy", "GET", "/office/privacy", Privacy),
-    Endpoint("office.hide_names", "PUT", "/office/privacy/hide-names", Done, body=Switch),
     Endpoint("office.computer", "GET", "/office/computer", Computer),
     Endpoint("office.check_release", "POST", "/office/computer/check", Version),
     Endpoint("office.release_check", "PUT", "/office/computer/check", Done, body=Switch),

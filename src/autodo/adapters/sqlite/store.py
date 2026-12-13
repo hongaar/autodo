@@ -38,14 +38,12 @@ from autodo.adapters.sqlite.vat_store import VatStoreMixin
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
 from autodo.ports.llm import (
     Attempt,
-    ConnectionFields,
-    EvalResult,
-    Judgement,
-    ModelClass,
-    StoredPolicy,
+    ModelInfo,
+    PriceSource,
+    Service,
+    ServiceFields,
     WaitSummary,
 )
-from autodo.ports.llm import Connection as LlmConnection
 from autodo.ports.store import Attribution, AuditEvent, DuplicateUser, NewerDatabase, UserRecord
 
 MIGRATIONS = Path(__file__).parent / "migrations"
@@ -423,14 +421,15 @@ class SqliteSession(
             histories[run.job] = JobHistory(latest, success, running, start)
         return histories
 
-    # ── LLM gateway (CON, LLM, MSC; design D4) ──────────────────────────────
-    def add_connection(
-        self, fields: ConnectionFields, api_key: str | None, tied: str | None, by: Attribution
+    # ── LLM gateway (CON, LLM, MSC; ADR 0020) ──────────────────────────────
+    def add_service(
+        self, fields: ServiceFields, api_key: str | None, tied: str | None, by: Attribution
     ) -> int:
         result = self.c.execute(
-            t.llm_connection.insert().values(
-                **_connection_values(fields),
+            t.ai_service.insert().values(
+                **_service_values(fields),
                 api_key=api_key,
+                models="[]",
                 tied_instance_id=tied,
                 created_at=_ts(by.at),
                 created_by=by.actor,
@@ -444,109 +443,59 @@ class SqliteSession(
         assert key is not None  # noqa: S101 - an INSERT always has one
         return int(key[0])
 
-    def update_connection(
-        self, connection_id: int, fields: ConnectionFields, api_key: str | None, by: Attribution
+    def update_service(
+        self, service_id: int, fields: ServiceFields, api_key: str | None, by: Attribution
     ) -> None:
         values: dict[str, Any] = {
-            **_connection_values(fields),
+            **_service_values(fields),
             "updated_at": _ts(by.at),
             "updated_by": by.actor,
         }
         if api_key is not None:
             values["api_key"] = api_key
+        self.c.execute(update(t.ai_service).where(t.ai_service.c.id == service_id).values(**values))
+
+    def set_models(self, service_id: int, models: list[ModelInfo], at: datetime) -> None:
         self.c.execute(
-            update(t.llm_connection).where(t.llm_connection.c.id == connection_id).values(**values)
+            update(t.ai_service)
+            .where(t.ai_service.c.id == service_id)
+            .values(models=json.dumps([_model_dict(m) for m in models]), models_at=_ts(at))
         )
 
-    def remove_connection(self, connection_id: int, at: datetime) -> None:
+    def remove_service(self, service_id: int, at: datetime) -> None:
         self.c.execute(
-            update(t.llm_connection)
-            .where(t.llm_connection.c.id == connection_id)
-            .values(removed_at=_ts(at))
+            update(t.ai_service).where(t.ai_service.c.id == service_id).values(removed_at=_ts(at))
         )
 
-    def set_connection_enabled(self, connection_id: int, enabled: bool, by: Attribution) -> None:
-        self.c.execute(
-            update(t.llm_connection)
-            .where(t.llm_connection.c.id == connection_id)
-            .values(enabled=int(enabled), updated_at=_ts(by.at), updated_by=by.actor)
-        )
-
-    def get_connection(self, connection_id: int) -> LlmConnection | None:
+    def get_service(self, service_id: int) -> Service | None:
         row = self.c.execute(
-            select(t.llm_connection).where(t.llm_connection.c.id == connection_id)
+            select(t.ai_service).where(t.ai_service.c.id == service_id)
         ).one_or_none()
-        return None if row is None else _connection(row)
+        return None if row is None else _service(row)
 
-    def list_connections(self, include_removed: bool = False) -> list[LlmConnection]:
-        query = select(t.llm_connection).order_by(t.llm_connection.c.name, t.llm_connection.c.id)
+    def list_services(self, include_removed: bool = False) -> list[Service]:
+        query = select(t.ai_service).order_by(t.ai_service.c.name, t.ai_service.c.id)
         if not include_removed:
-            query = query.where(t.llm_connection.c.removed_at.is_(None))
-        return [_connection(r) for r in self.c.execute(query)]
+            query = query.where(t.ai_service.c.removed_at.is_(None))
+        return [_service(r) for r in self.c.execute(query)]
 
-    def record_test(self, connection_id: int, at: datetime, ok: bool, message: str) -> None:
+    def record_test(self, service_id: int, at: datetime, ok: bool, message: str) -> None:
         self.c.execute(
-            update(t.llm_connection)
-            .where(t.llm_connection.c.id == connection_id)
+            update(t.ai_service)
+            .where(t.ai_service.c.id == service_id)
             .values(last_test_at=_ts(at), last_test_ok=int(ok), last_test_message=message)
         )
-
-    def get_policy(self, workload: str) -> StoredPolicy | None:
-        row = self.c.execute(
-            select(t.workload_policy).where(t.workload_policy.c.workload == workload)
-        ).one_or_none()
-        if row is None:
-            return None
-        m = row._asdict()  # pyright: ignore[reportPrivateUsage]
-        return StoredPolicy(
-            workload=str(m["workload"]),
-            mode=m["mode"],
-            cloud_start=m["cloud_start"],
-            threshold_pm=m["threshold_pm"],
-            without_local_redaction=m["without_local_redaction"],
-            budget_micro=m["budget_micro"],
-            judge_rate_pm=m["judge_rate_pm"],
-            updated_at=_dt(m["updated_at"]),
-            updated_by=str(m["updated_by"]),
-            profile=m["profile"],
-            thinking=m["thinking"],
-        )
-
-    def set_policy(self, policy: StoredPolicy, instance_id: str) -> None:
-        values = {
-            "mode": policy.mode,
-            "cloud_start": policy.cloud_start,
-            "threshold_pm": policy.threshold_pm,
-            "without_local_redaction": policy.without_local_redaction,
-            "budget_micro": policy.budget_micro,
-            "judge_rate_pm": policy.judge_rate_pm,
-            "profile": policy.profile,
-            "thinking": policy.thinking,
-            "updated_at": _ts(policy.updated_at),
-            "updated_by": policy.updated_by,
-            "instance_id": instance_id,
-        }
-        done = self.c.execute(
-            update(t.workload_policy)
-            .where(t.workload_policy.c.workload == policy.workload)
-            .values(**values)
-        )
-        if done.rowcount == 0:
-            self.c.execute(t.workload_policy.insert().values(workload=policy.workload, **values))
 
     def add_attempts(self, attempts: list[Attempt]) -> None:
         for a in attempts:
             self.c.execute(
                 t.llm_attempt.insert().values(
                     call_id=a.call_id,
-                    number=a.number,
                     workload=a.workload,
-                    billed_workload=a.billed_workload,
-                    connection_id=a.connection_id,
-                    connection_name=a.connection_name,
+                    service_id=a.service_id,
+                    service_name=a.service_name,
                     host=a.host,
                     model=a.model,
-                    model_class=a.model_class.value,
                     outcome=a.outcome,
                     schema_valid=int(a.schema_valid),
                     confidence_pm=a.confidence_pm,
@@ -554,13 +503,10 @@ class SqliteSession(
                     tokens_in=a.tokens_in,
                     tokens_out=a.tokens_out,
                     cost_micro=a.cost_micro,
-                    escalated=int(a.escalated),
                     egress=int(a.egress),
                     fields=",".join(a.fields),
                     body_sha256=a.body_sha256,
-                    entities_redacted=None
-                    if a.entities_redacted is None
-                    else int(a.entities_redacted),
+                    names_hidden=None if a.names_hidden is None else int(a.names_hidden),
                     masked=a.masked,
                     actor=a.actor,
                     instance_id=a.instance_id,
@@ -568,16 +514,14 @@ class SqliteSession(
                 )
             )
 
-    def _attempt_query(
-        self, egress_only: bool, workload: str | None, connection_id: int | None
-    ) -> Any:
+    def _attempt_query(self, egress_only: bool, workload: str | None, service_id: int | None) -> Any:
         query = select(t.llm_attempt)
         if egress_only:
             query = query.where(t.llm_attempt.c.egress == 1)
         if workload:
             query = query.where(t.llm_attempt.c.workload == workload)
-        if connection_id is not None:
-            query = query.where(t.llm_attempt.c.connection_id == connection_id)
+        if service_id is not None:
+            query = query.where(t.llm_attempt.c.service_id == service_id)
         return query
 
     def list_attempts(
@@ -585,11 +529,11 @@ class SqliteSession(
         since: datetime | None = None,
         egress_only: bool = False,
         workload: str | None = None,
-        connection_id: int | None = None,
+        service_id: int | None = None,
         offset: int = 0,
         limit: int | None = None,
     ) -> list[Attempt]:
-        query = self._attempt_query(egress_only, workload, connection_id)
+        query = self._attempt_query(egress_only, workload, service_id)
         if since is not None:
             query = query.where(t.llm_attempt.c.at >= _ts(since))
         query = query.order_by(t.llm_attempt.c.at.desc(), t.llm_attempt.c.id.desc())
@@ -599,22 +543,21 @@ class SqliteSession(
         return [_attempt(r) for r in self.c.execute(query)]
 
     def attempts_for(self, call_ids: list[str]) -> list[Attempt]:
-        """The attempts of these calls, in order (ACT-004)."""
+        """The requests of these calls, in order (ACT-004)."""
         if not call_ids:
             return []
         query = self._attempt_query(False, None, None).where(t.llm_attempt.c.call_id.in_(call_ids))
         query = query.order_by(t.llm_attempt.c.at, t.llm_attempt.c.id)
         return [_attempt(r) for r in self.c.execute(query)]
 
-    def count_egress(self, workload: str | None = None, connection_id: int | None = None) -> int:
-        query = self._attempt_query(True, workload, connection_id).subquery()
+    def count_egress(self, workload: str | None = None, service_id: int | None = None) -> int:
+        query = self._attempt_query(True, workload, service_id).subquery()
         return int(self.c.execute(select(func.count()).select_from(query)).scalar_one())
 
-    def cost_since(self, billed_workload: str, since: datetime) -> int:
+    def cost_since(self, since: datetime) -> int:
         total = self.c.execute(
             select(func.coalesce(func.sum(t.llm_attempt.c.cost_micro), 0)).where(
-                t.llm_attempt.c.billed_workload == billed_workload,
-                t.llm_attempt.c.at >= _ts(since),
+                t.llm_attempt.c.at >= _ts(since)
             )
         ).scalar_one()
         return int(total)
@@ -645,142 +588,79 @@ class SqliteSession(
             found[workload] = WaitSummary((previous.count if previous else 0) + 1, str(reason))
         return found
 
-    def add_eval_result(self, result: EvalResult, job_run_id: int | None) -> None:
-        self.c.execute(
-            t.llm_eval_result.insert().values(
-                connection_id=result.connection_id,
-                workload=result.workload,
-                cases=result.cases,
-                accuracy_pm=result.accuracy_pm,
-                schema_valid_pm=result.schema_valid_pm,
-                median_latency_ms=result.median_latency_ms,
-                job_run_id=job_run_id,
-                at=_ts(result.at),
-                accuracy_by_language=(
-                    json.dumps(dict(result.accuracy_by_language), sort_keys=True)
-                    if result.accuracy_by_language
-                    else None
-                ),
-            )
-        )
 
-    def latest_eval_results(self) -> dict[tuple[int, str], EvalResult]:
-        rows = self.c.execute(
-            select(t.llm_eval_result).order_by(t.llm_eval_result.c.at, t.llm_eval_result.c.id)
-        )
-        found: dict[tuple[int, str], EvalResult] = {}
-        for row in rows:
-            m = row._asdict()  # pyright: ignore[reportPrivateUsage]
-            result = EvalResult(
-                connection_id=int(m["connection_id"]),
-                workload=str(m["workload"]),
-                cases=int(m["cases"]),
-                accuracy_pm=int(m["accuracy_pm"]),
-                schema_valid_pm=int(m["schema_valid_pm"]),
-                median_latency_ms=int(m["median_latency_ms"]),
-                at=_dt(m["at"]),
-                accuracy_by_language=tuple(
-                    sorted(
-                        (str(k), int(v))
-                        for k, v in json.loads(m["accuracy_by_language"] or "{}").items()
-                    )
-                ),
-            )
-            found[(result.connection_id, result.workload)] = result
-        return found
-
-    def add_judgement(self, judgement: Judgement) -> None:
-        self.c.execute(
-            t.llm_judgement.insert().values(
-                call_id=judgement.call_id,
-                connection_id=judgement.connection_id,
-                workload=judgement.workload,
-                rating_pm=judgement.rating_pm,
-                skip_reason=judgement.skip_reason,
-                at=_ts(judgement.at),
-            )
-        )
-
-    def list_judgements(self, since: datetime) -> list[Judgement]:
-        rows = self.c.execute(
-            select(t.llm_judgement)
-            .where(t.llm_judgement.c.at >= _ts(since))
-            .order_by(t.llm_judgement.c.at, t.llm_judgement.c.id)
-        )
-        found: list[Judgement] = []
-        for row in rows:
-            m = row._asdict()  # pyright: ignore[reportPrivateUsage]
-            found.append(
-                Judgement(
-                    call_id=str(m["call_id"]),
-                    connection_id=int(m["connection_id"]),
-                    workload=str(m["workload"]),
-                    rating_pm=m["rating_pm"],
-                    skip_reason=m["skip_reason"],
-                    at=_dt(m["at"]),
-                )
-            )
-        return found
-
-
-def _connection_values(fields: ConnectionFields) -> dict[str, Any]:
+def _service_values(fields: ServiceFields) -> dict[str, Any]:
     return {
         "name": fields.name,
         "kind": fields.kind,
         "base_url": fields.base_url,
         "host": fields.host,
-        "model": fields.model,
-        "model_class": fields.model_class.value,
-        "price_in_micro": fields.price_in_micro,
-        "price_out_micro": fields.price_out_micro,
-        "embedding": int(fields.embedding),
+        "local": int(fields.local),
     }
+
+
+def _model_dict(m: ModelInfo) -> dict[str, Any]:
+    return {
+        "id": m.id,
+        "name": m.name,
+        "embedding": m.embedding,
+        "price_in_micro": m.price_in_micro,
+        "price_out_micro": m.price_out_micro,
+        "price_source": m.price_source.value,
+        "price_checked": m.price_checked,
+    }
+
+
+def _model(d: dict[str, Any]) -> ModelInfo:
+    return ModelInfo(
+        id=str(d["id"]),
+        name=str(d.get("name") or d["id"]),
+        embedding=bool(d.get("embedding")),
+        price_in_micro=d.get("price_in_micro"),
+        price_out_micro=d.get("price_out_micro"),
+        price_source=PriceSource(d.get("price_source") or PriceSource.UNKNOWN.value),
+        price_checked=str(d.get("price_checked") or ""),
+    )
 
 
 def _optional_dt(value: str | None) -> datetime | None:
     return None if value is None else _dt(value)
 
 
-def _connection(row: Row[Any]) -> LlmConnection:
+def _service(row: Row[Any]) -> Service:
     m = row._asdict()  # pyright: ignore[reportPrivateUsage]
     ok = m["last_test_ok"]
-    return LlmConnection(
+    return Service(
         id=int(m["id"]),
         name=str(m["name"]),
         kind=str(m["kind"]),
         base_url=str(m["base_url"]),
         host=str(m["host"]),
-        model=str(m["model"]),
-        model_class=ModelClass(m["model_class"]),
         api_key=m["api_key"],
-        price_in_micro=m["price_in_micro"],
-        price_out_micro=m["price_out_micro"],
+        local=bool(m["local"]),
         tied_instance_id=m["tied_instance_id"],
         created_at=_dt(m["created_at"]),
         created_by=str(m["created_by"]),
+        models=tuple(_model(d) for d in json.loads(m["models"] or "[]")),
+        models_at=_optional_dt(m["models_at"]),
         last_test_at=_optional_dt(m["last_test_at"]),
         last_test_ok=None if ok is None else bool(ok),
         last_test_message=str(m["last_test_message"]),
         removed_at=_optional_dt(m["removed_at"]),
-        enabled=bool(m["enabled"]),
-        embedding=bool(m["embedding"]),
     )
 
 
 def _attempt(row: Row[Any]) -> Attempt:
     m = row._asdict()  # pyright: ignore[reportPrivateUsage]
-    redacted = m["entities_redacted"]
+    hidden = m["names_hidden"]
     fields = str(m["fields"])
     return Attempt(
         call_id=str(m["call_id"]),
-        number=int(m["number"]),
         workload=str(m["workload"]),
-        billed_workload=str(m["billed_workload"]),
-        connection_id=int(m["connection_id"]),
-        connection_name=str(m["connection_name"]),
+        service_id=int(m["service_id"]),
+        service_name=str(m["service_name"]),
         host=str(m["host"]),
         model=str(m["model"]),
-        model_class=ModelClass(m["model_class"]),
         outcome=str(m["outcome"]),
         schema_valid=bool(m["schema_valid"]),
         confidence_pm=m["confidence_pm"],
@@ -788,11 +668,10 @@ def _attempt(row: Row[Any]) -> Attempt:
         tokens_in=int(m["tokens_in"]),
         tokens_out=int(m["tokens_out"]),
         cost_micro=int(m["cost_micro"]),
-        escalated=bool(m["escalated"]),
         egress=bool(m["egress"]),
         fields=tuple(fields.split(",")) if fields else (),
         body_sha256=str(m["body_sha256"]),
-        entities_redacted=None if redacted is None else bool(redacted),
+        names_hidden=None if hidden is None else bool(hidden),
         actor=str(m["actor"]),
         instance_id=str(m["instance_id"]),
         at=_dt(m["at"]),

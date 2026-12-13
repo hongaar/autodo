@@ -17,8 +17,8 @@ from autodo.adapters.sqlite.store import SqliteSession
 from autodo.core.assistant.chat import CHAT_RESPOND
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
 from autodo.core.jobs import JobFailed
-from autodo.core.llm.router import Answered, GatewayError
-from autodo.core.llm.workloads import PER_MILLE, Profile, Workload
+from autodo.core.llm.gateway import Answered, GatewayError
+from autodo.core.llm.workloads import PER_MILLE, Workload
 from autodo.core.memory import update as mu
 from autodo.core.memory.items import (
     CONTAINS_IDENTIFIER,
@@ -278,8 +278,7 @@ class ScopeService:
         }
         try:
             outcome = self.instance.llm.gateway.call(
-                SCOPE_DRAFT_CHARTER.name, data, f"user:{by}", scope=scope_id
-            )
+                SCOPE_DRAFT_CHARTER.name, data, f"user:{by}")
         except GatewayError as exc:
             return Draft(None, str(exc))
         if isinstance(outcome, Answered):
@@ -302,55 +301,6 @@ class ScopeService:
         with self._session() as session:
             session.set_modules(scope_id, chosen)
             session.add_event(at, "scope", f"{by} set {found.name} to {what}", found.name)
-
-    # ── redaction (RED-008) ─────────────────────────────────────────────────
-    def own_redactions(self, scope_id: int) -> dict[str, str]:
-        with self._session() as session:
-            return {w: p for (s, w), p in session.redactions().items() if s == scope_id}
-
-    def redaction_overrides(self) -> dict[str, list[tuple[str, str]]]:
-        """Per workload, the scopes that set a profile and the profile (for the workloads page)."""
-        names = self._names()
-        with self._session() as session:
-            rows = session.redactions()
-        found: dict[str, list[tuple[str, str]]] = {}
-        for (scope_id, workload), profile in sorted(rows.items()):
-            found.setdefault(workload, []).append((names.get(scope_id, "?"), profile))
-        return found
-
-    def scope_profile(self, workload: str, scope_id: int) -> Profile | None:
-        """The profile the area sets for ``workload``, if any (RED-008)."""
-        with self._session() as session:
-            profile = session.redactions().get((scope_id, workload))
-        return None if profile is None else Profile(profile)
-
-    def set_redaction(self, by: str, scope_id: int, workload: str, profile: str) -> None:
-        found = self.scope(scope_id)
-        declared = self.instance.llm.registry.get(workload)
-        if declared is None:
-            raise ActionRefused(f"there is no workload {workload}")
-        if declared.locked:
-            raise ActionRefused(f"the policy of {workload} is fixed")
-        chosen: Profile | None = None
-        if profile:
-            try:
-                chosen = Profile(profile)
-            except ValueError:
-                raise ActionRefused(f"there is no redaction profile {profile}") from None
-        old = self.own_redactions(scope_id).get(workload)
-        if (chosen.value if chosen else None) == old:
-            return
-        at = self._at(f"user:{by}")
-        new = chosen.value if chosen else "the declared profile"
-        with self._session() as session:
-            session.set_redaction(scope_id, workload, chosen.value if chosen else None, at)
-            session.add_event(
-                at,
-                "redaction",
-                f"{by} set the redaction profile of {workload} in {found.name} from "
-                f"{old or 'the declared profile'} to {new}",
-                found.name,
-            )
 
     # ── effective context (SCP-015, MEM-004) ────────────────────────────────
     def context_scopes(
@@ -463,7 +413,6 @@ class ScopeService:
             if found.placed_by == ASSISTANT and found.call_id:
                 # The user's correction is feedback and a personal eval case (MSC-006, MSC-007).
                 session.set_feedback(found.call_id, by, "disagree", at.at)
-                self.instance.llm.keep_case(session, found.call_id, {"scope_id": scope_id}, at.at)
 
     def assign(self, actor: str, kind: str, title: str, text: str, default_scope: int) -> Item:
         """Store an item in ``default_scope``, then let ``scope.assign`` place it (SCP-007)."""
@@ -480,7 +429,7 @@ class ScopeService:
             "default_scope": default_scope,
             "scopes": [{"id": s.id, "context": self.assign_context(s.id, budget)} for s in scopes],
         }
-        threshold = self.instance.llm.gateway.policy(SCOPE_ASSIGN).threshold_pm
+        threshold = self.instance.llm.gateway.threshold_pm()
         review: str | None = None
         target = default_scope
         placed_by = actor
@@ -488,8 +437,7 @@ class ScopeService:
         waiting = False
         try:
             outcome = self.instance.llm.gateway.call(
-                SCOPE_ASSIGN.name, data, actor, scope=default_scope
-            )
+                SCOPE_ASSIGN.name, data, actor)
         except GatewayError as exc:
             outcome = None
             review = exc.kind
@@ -510,7 +458,6 @@ class ScopeService:
             session.place_item(item_id, target, placed_by, review)
             if call_id is not None:
                 session.set_item_call(item_id, call_id)
-                session.keep_input(call_id, SCOPE_ASSIGN.name, data, self.instance.clock())
         return Placement(target, review, waiting)
 
     # ── facts and rules (MEM-001, MEM-002, MEM-004, MEM-013) ────────────────
@@ -973,8 +920,7 @@ class ScopeService:
         }
         try:
             outcome = self.instance.llm.gateway.call(
-                mu.MEMORY_UPDATE.name, data, actor, scope=found.id
-            )
+                mu.MEMORY_UPDATE.name, data, actor)
         except GatewayError as exc:
             return f"!{exc}"
         if not isinstance(outcome, Answered):

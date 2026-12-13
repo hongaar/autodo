@@ -110,7 +110,7 @@ def state(user: _deps.User, run: Run, instance: Inst) -> State:
     mail = instance.mail
     boxes = [c for c in mail.connections() if mail.here(c)]
     llm = instance.llm
-    models = [c for c in llm.connections() if llm.here(c)]
+    chosen = llm.chosen()
     cloud = instance.cloud
     pending = cloud.pending()
     if pending is not None and pending.by == user:
@@ -137,8 +137,8 @@ def state(user: _deps.User, run: Run, instance: Inst) -> State:
         mailbox=Mailbox(address=boxes[0].user, connected=boxes[0].last_test_ok is not False)
         if boxes
         else None,
-        model=ModelAnswer(name=models[0].name, connected=models[0].last_test_ok is True)
-        if models
+        model=ModelAnswer(name=chosen.model.name, connected=chosen.service.last_test_ok is not False)
+        if chosen is not None
         else None,
         model_reachable=run.model_reachable(),
         backup=Backup(
@@ -251,23 +251,22 @@ def connect_model(body: ModelChoice, request: Request, user: _deps.User, run: Ru
         if found is None:
             raise ApiError(422, "invalid", {"way": "not_found"})
         key, label, url = found
-        kind, model_class, api_key = BY_KEY[key].kind, "local", ""
+        kind, api_key = BY_KEY[key].kind, ""
     else:
         if body.preset is None or not body.api_key.strip():
             raise ApiError(422, "invalid", {"api_key": "missing"})
         preset = BY_KEY[body.preset]
-        label, url, kind, model_class, api_key = (
-            preset.title,
-            preset.base_url,
-            preset.kind,
-            "frontier",
-            body.api_key,
-        )
+        label, url, kind, api_key = preset.title, preset.base_url, preset.kind, body.api_key
     try:
-        added = llm.add_connection(user, label, kind, url, body.model, model_class, api_key, "", "")
+        added = next((s for s in llm.services() if s.name == label), None)
+        if added is None:
+            added = llm.add_service(user, label, kind, url, api_key)
+        if added.model(body.model) is None:
+            raise ApiError(422, "invalid", {"model": "invalid"})
+        llm.choose_model(user, added.id, body.model)
     except ActionRefused:
         raise ApiError(422, "invalid", {"model": "invalid"}) from None
-    llm.test_connection(user, added.id)
+    llm.check_service(user, added.id)
     try:
         run.model_connected(user)
     except FirstRunRefused as exc:

@@ -11,13 +11,16 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from autodo.ports.llm import (
-    Connection,
     EmbedAnswer,
     EmbedRequest,
     LlmProvider,
     ModelAnswer,
+    ModelInfo,
     ModelRequest,
+    ProviderError,
     ProviderFailure,
+    Service,
+    Target,
     Unreachable,
 )
 
@@ -113,15 +116,44 @@ class FakeModel:
 
 @dataclass
 class FakeFactory:
-    """Fake models by connection name; an unknown name is unreachable."""
+    """Fake models by model id, else by service name; anything else is unreachable.
+
+    ``lists`` holds each service's model list by service name; a service without one lists a
+    model per fake registered under its name, and a :class:`ProviderFailure` there is raised.
+    """
 
     models: dict[str, FakeModel] = field(default_factory=dict[str, FakeModel])
+    lists: dict[str, "list[ModelInfo] | ProviderFailure"] = field(
+        default_factory=dict[str, "list[ModelInfo] | ProviderFailure"]
+    )
+    keys: dict[tuple[str, str], str] = field(default_factory=dict[tuple[str, str], str])
+    """Sign-in codes and their verifiers, and the key each is exchanged for (CON-017)."""
+    exchanged: list[tuple[str, str]] = field(default_factory=list[tuple[str, str]])
 
     def model(self, name: str, *answers: Script, **kwargs: Any) -> FakeModel:
         fake = FakeModel(list(answers), **kwargs)
         self.models[name] = fake
         return fake
 
-    def provider(self, connection: Connection, timeout_s: float) -> LlmProvider:
+    def provider(self, target: Target, timeout_s: float) -> LlmProvider:
         del timeout_s
-        return self.models.get(connection.name) or FakeModel()
+        return self.models.get(target.model_id) or self.models.get(target.name) or FakeModel()
+
+    def list_models(self, service: Service, timeout_s: float) -> list[ModelInfo]:
+        del timeout_s
+        found = self.lists.get(service.name)
+        if isinstance(found, ProviderFailure):
+            raise found
+        if found is not None:
+            return list(found)
+        if service.name in self.models:
+            return [ModelInfo(service.name, service.name)]
+        raise Unreachable(f"{service.name} does not answer")
+
+    def exchange_code(self, base_url: str, code: str, verifier: str, timeout_s: float) -> str:
+        del base_url, timeout_s
+        self.exchanged.append((code, verifier))
+        key = self.keys.pop((code, verifier), None)
+        if key is None:
+            raise ProviderError("the code was refused (HTTP 403)", status=403)
+        return key

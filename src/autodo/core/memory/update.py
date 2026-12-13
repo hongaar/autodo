@@ -9,10 +9,6 @@ from typing import Any
 
 from autodo.core.llm.workloads import (
     PER_MILLE,
-    Mode,
-    Policy,
-    Profile,
-    WithoutLocalRedaction,
     Workload,
     confidence_schema,
 )
@@ -75,12 +71,7 @@ MEMORY_UPDATE = Workload(
         },
         ["proposals"],
     ),
-    profile=Profile.IDENTIFIERS_AND_ENTITIES,
-    default_policy=Policy(
-        Mode.LOCAL_FIRST, threshold_pm=700, without_local_redaction=WithoutLocalRedaction.WAIT
-    ),
     context_tokens=6000,
-    min_quality_pm=700,
     writes_for_people=True,
 )
 

@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Connection, Row, and_, delete, func, insert, or_, select, update
+from sqlalchemy import Connection, Row, delete, func, insert, or_, select, update
 
 from autodo.adapters.sqlite import tables as t
 from autodo.ports.assistant import (
@@ -15,10 +15,8 @@ from autodo.ports.assistant import (
     ChatMessage,
     Conversation,
     Feedback,
-    Graduation,
     Link,
     NewAction,
-    PersonalCase,
     Question,
     State,
     Subject,
@@ -115,7 +113,6 @@ def _message(row: Row[Any]) -> ChatMessage:
         m["waiting_reason"],
         _dt(m["at"]),
         m["model_name"],
-        m["model_class"],
     )
 
 
@@ -520,7 +517,6 @@ class AssistantStoreMixin:
                 int(m["step"]),
                 dict(json.loads(m["answers"])),
                 _dt(m["created_at"]),
-                m["model_id"],
             )
             for m in (_m(r) for r in rows)
         ]
@@ -549,7 +545,7 @@ class AssistantStoreMixin:
         by: Attribution,
         call_id: str | None = None,
         tool_events: list[dict[str, Any]] | None = None,
-        model: tuple[str, str] | None = None,
+        model: str | None = None,
     ) -> int:
         result = self.c.execute(
             t.chat_message.insert().values(
@@ -561,18 +557,10 @@ class AssistantStoreMixin:
                 state=state,
                 at=_ts(by.at),
                 actor=by.actor,
-                model_name=None if model is None else model[0],
-                model_class=None if model is None else model[1],
+                model_name=model,
             )
         )
         return _new_id(result)
-
-    def set_conversation_model(self, item_id: int, model_id: int | None) -> None:
-        self.c.execute(
-            update(t.conversation)
-            .where(t.conversation.c.item_id == item_id)
-            .values(model_id=model_id)
-        )
 
     def get_message(self, message_id: int) -> ChatMessage | None:
         row = self.c.execute(
@@ -657,7 +645,7 @@ class AssistantStoreMixin:
         )
         return previous
 
-    # ── feedback, inputs and personal evals ─────────────────────────────────
+    # ── feedback (MSC-006) ──────────────────────────────────────────────────
     def set_feedback(self, call_id: str, user: str, outcome: str, at: datetime) -> None:
         f = t.model_feedback
         self.c.execute(delete(f).where(f.c.call_id == call_id, f.c.user_name == user))
@@ -675,126 +663,3 @@ class AssistantStoreMixin:
             for r in self.c.execute(query)
         ]
 
-    def keep_input(self, call_id: str, workload: str, data: dict[str, Any], at: datetime) -> None:
-        self.c.execute(
-            t.call_input.insert().values(
-                call_id=call_id, workload=workload, input=_json(data), at=_ts(at)
-            )
-        )
-
-    def kept_input(self, call_id: str) -> tuple[str, dict[str, Any]] | None:
-        row = self.c.execute(select(t.call_input).where(t.call_input.c.call_id == call_id)).first()
-        return None if row is None else (str(row.workload), dict(json.loads(str(row.input))))
-
-    def add_personal_case(
-        self, workload: str, data: dict[str, Any], expect: dict[str, Any], at: datetime, keep: int
-    ) -> None:
-        p = t.personal_eval_case
-        self.c.execute(
-            p.insert().values(
-                workload=workload, input=_json(data), expect=_json(expect), at=_ts(at)
-            )
-        )
-        ids = [
-            int(r[0])
-            for r in self.c.execute(
-                select(p.c.id).where(p.c.workload == workload).order_by(p.c.id.desc())
-            )
-        ]
-        if len(ids) > keep:
-            self.c.execute(delete(p).where(p.c.id.in_(ids[keep:])))
-
-    def personal_cases(self, workload: str | None = None) -> list[PersonalCase]:
-        p = t.personal_eval_case
-        query = select(p).order_by(p.c.id)
-        if workload is not None:
-            query = query.where(p.c.workload == workload)
-        return [
-            PersonalCase(
-                int(r.id),
-                str(r.workload),
-                dict(json.loads(str(r.input))),
-                dict(json.loads(str(r.expect))),
-                _dt(str(r.at)),
-            )
-            for r in self.c.execute(query)
-        ]
-
-    def delete_personal_case(self, case_id: int) -> None:
-        self.c.execute(delete(t.personal_eval_case).where(t.personal_eval_case.c.id == case_id))
-
-    def add_personal_result(
-        self, connection_id: int, workload: str, cases: int, accuracy_pm: int, at: datetime
-    ) -> None:
-        self.c.execute(
-            t.personal_eval_result.insert().values(
-                connection_id=connection_id,
-                workload=workload,
-                cases=cases,
-                accuracy_pm=accuracy_pm,
-                at=_ts(at),
-            )
-        )
-
-    def personal_results(self) -> dict[tuple[int, str], tuple[int, int, datetime]]:
-        """The latest personal accuracy per connection and workload: (accuracy, cases, at)."""
-        p = t.personal_eval_result
-        found: dict[tuple[int, str], tuple[int, int, datetime]] = {}
-        for r in self.c.execute(select(p).order_by(p.c.at, p.c.id)):
-            found[(int(r.connection_id), str(r.workload))] = (
-                int(r.accuracy_pm),
-                int(r.cases),
-                _dt(str(r.at)),
-            )
-        return found
-
-    def get_graduation(self, workload: str) -> Graduation | None:
-        g = t.workload_graduation
-        row = self.c.execute(select(g).where(g.c.workload == workload)).first()
-        if row is None:
-            return None
-        return Graduation(
-            str(row.workload),
-            bool(row.enabled),
-            int(row.window),
-            int(row.rate_pm),
-            bool(row.paused),
-            int(row.share_pm),
-        )
-
-    def set_graduation(self, graduation: Graduation, changed_at: datetime) -> None:
-        g = t.workload_graduation
-        self.c.execute(delete(g).where(g.c.workload == graduation.workload))
-        self.c.execute(
-            g.insert().values(
-                workload=graduation.workload,
-                enabled=int(graduation.enabled),
-                window=graduation.window,
-                rate_pm=graduation.rate_pm,
-                paused=int(graduation.paused),
-                share_pm=graduation.share_pm,
-                changed_at=_ts(changed_at),
-            )
-        )
-
-    def accepted_attempts(self, call_ids: list[str]) -> dict[str, tuple[int, str, str, str]]:
-        """Per call: the accepted attempt's connection id, name, class and workload (MSC-006)."""
-        a = t.llm_attempt
-        found: dict[str, tuple[int, str, str, str]] = {}
-        if not call_ids:
-            return found
-        rows = self.c.execute(
-            select(a).where(
-                a.c.call_id.in_(call_ids),
-                a.c.outcome.in_(("accepted", "low confidence")),
-                and_(a.c.workload == a.c.billed_workload),
-            )
-        )
-        for r in rows:
-            found[str(r.call_id)] = (
-                int(r.connection_id),
-                str(r.connection_name),
-                str(r.model_class),
-                str(r.workload),
-            )
-        return found

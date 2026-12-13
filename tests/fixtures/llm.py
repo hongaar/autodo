@@ -1,25 +1,19 @@
-"""An unlocked instance with fake models and two synthetic test workloads (llm-gateway tests)."""
+"""An unlocked instance with fake AI services and two synthetic test workloads (gateway tests)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from autodo.adapters.llm.fake import FakeFactory, FakeModel, Script
-from autodo.core.llm.evals import EvalCase
-from autodo.core.llm.workloads import (
-    ALL_TASKS,
-    Mode,
-    Policy,
-    Profile,
-    Workload,
-    confidence_schema,
-)
+from autodo.adapters.names.fake import FakeNameFinder
+from autodo.core.llm.workloads import Workload, confidence_schema
 from autodo.instance import Instance
 from autodo.llm import LlmService
-from autodo.ports.llm import Attempt, Connection, ModelAnswer, ModelRequest
+from autodo.ports.llm import Attempt, ModelAnswer, ModelInfo, ModelRequest, Service
+from autodo.ports.names import Kind
 from tests.fixtures.instance import Claimed, claim
 
 SUMMARY = Workload(
@@ -32,10 +26,7 @@ SUMMARY = Workload(
         "required": ["subject", "body"],
     },
     output_schema=confidence_schema({"summary": {"type": "string"}}, ["summary"]),
-    profile=Profile.IDENTIFIERS,
-    default_policy=Policy(Mode.LOCAL_FIRST, threshold_pm=800, judge_rate_pm=0),
     context_tokens=1000,
-    min_quality_pm=700,
     eval_fields=("summary",),
 )
 EXTRACT = Workload(
@@ -48,10 +39,7 @@ EXTRACT = Workload(
         "required": ["text"],
     },
     output_schema=confidence_schema({"who": {"type": "string"}}, ["who"]),
-    profile=Profile.IDENTIFIERS_AND_ENTITIES,
-    default_policy=Policy(Mode.LOCAL_FIRST, threshold_pm=800, judge_rate_pm=0),
     context_tokens=1000,
-    min_quality_pm=700,
 )
 LOCAL_URL = "http://host.containers.internal:11434/v1"
 
@@ -60,12 +48,8 @@ def summary(text: str = "A synthetic summary.", confidence: float = 0.9) -> dict
     return {"summary": text, "confidence": confidence}
 
 
-def entities(*found: tuple[str, str], confidence: float = 0.95) -> dict[str, Any]:
-    return {"entities": [{"kind": k, "text": t} for k, t in found], "confidence": confidence}
-
-
 def by_workload(**answers: Script) -> Callable[[ModelRequest], str | dict[str, Any]]:
-    """A fake answer that depends on the workload asked (``redact_entities`` for the dot)."""
+    """A fake answer that depends on the workload asked (dots become underscores)."""
 
     def answer(request: ModelRequest) -> str | dict[str, Any]:
         item = answers[request.workload.replace(".", "_")]
@@ -84,8 +68,7 @@ def by_workload(**answers: Script) -> Callable[[ModelRequest], str | dict[str, A
 class Rig:
     claimed: Claimed
     factory: FakeFactory
-    rolls: list[float] = field(default_factory=lambda: [0.99])
-    sets: dict[str, list[EvalCase]] = field(default_factory=dict[str, list[EvalCase]])
+    names: FakeNameFinder
 
     @property
     def instance(self) -> Instance:
@@ -107,56 +90,37 @@ class Rig:
         key: str = "",
         kind: str = "openai_compatible",
         embedding: bool = False,
-    ) -> Connection:
-        url = LOCAL_URL if model_class == "local" else f"https://{name}.example.com/v1"
-        return self.llm.add_connection(
-            "alex",
-            name,
-            kind,
-            url,
-            f"{name}-model",
-            model_class,
-            key,
-            price_in,
-            price_out,
-            embedding,
-        )
+        choose: bool = True,
+    ) -> Service:
+        """Add a service named ``name`` that lists one model, also named ``name``.
 
-    def policy(
-        self,
-        workload: str,
-        mode: str,
-        cloud_start: str = "",
-        threshold: str = "0.8",
-        without: str = "send",
-        budget: str = "",
-        judge_rate: str = "0",
-        hide: str = "",
-        thinking: str = "off",
-    ) -> None:
-        """Save the defaults with these values (this computer first) and give ``workload`` its own
-        ``mode`` (LLM-016).
-
-        Hiding names follows the workload's declared profile unless ``hide`` says otherwise.
+        With ``choose``, that model becomes the chosen one (or the one for searching by meaning)
+        when none is chosen yet (LLM-020, LLM-021).
         """
-        declared = self.llm.registry.get(workload)
-        if not hide:
-            entities = declared is not None and declared.profile is Profile.IDENTIFIERS_AND_ENTITIES
-            hide = "on" if entities else "off"
-        self.llm.set_policy(
-            "alex",
-            ALL_TASKS,
-            "local_first",
-            cloud_start,
-            threshold,
-            without,
-            budget,
-            judge_rate,
-            hide,
-            thinking,
-        )
-        if declared is not None and not declared.locked:
-            self.llm.set_policy("alex", workload, mode)
+        local = model_class == "local"
+        url = LOCAL_URL if local else f"https://{name}.example.com/v1"
+        self.factory.lists.setdefault(name, [ModelInfo(name, name, embedding=embedding)])
+        service = self.llm.add_service("alex", name, kind, url, key or ("" if local else "sk-test"))
+        if price_in or price_out:
+            self.llm.set_price("alex", service.id, name, price_in, price_out)
+            service = self.llm.service(service.id)
+        if choose:
+            settings = self.llm.settings()
+            if embedding and settings.embedding_model is None:
+                self.llm.choose_embedding("alex", service.id, name)
+            elif not embedding and settings.model is None:
+                self.llm.choose_model("alex", service.id, name)
+        return service
+
+    def choose(self, service: Service, model_id: str | None = None) -> None:
+        self.llm.choose_model("alex", service.id, model_id or service.name)
+
+    def hide(self, text: str, kind: Kind = "name") -> None:
+        """Let the fake name finder find ``text`` (RED-010)."""
+        self.names.known[text] = kind
+
+    def set(self, key: str, value: object) -> None:
+        self.instance.setting_store.set("alex", key, value)
 
     def attempts(self, **filters: Any) -> list[Attempt]:
         with self.instance.store.session() as session:
@@ -166,25 +130,13 @@ class Rig:
         return self.llm.gateway.call(workload, data, actor)
 
 
-def make_rig(state: Path, defaults: bool = True, **options: Any) -> Rig:
-    """With ``defaults``, saves defaults like the test workloads' declarations."""
+def make_rig(state: Path, **options: Any) -> Rig:
     factory = FakeFactory()
-    rig_holder: list[Rig] = []
-
-    def rng() -> float:
-        return rig_holder[0].rolls[0]
-
-    def sets(workload: str) -> list[EvalCase] | None:
-        return rig_holder[0].sets.get(workload)
-
-    claimed = claim(state, llm_factory=factory, llm_rng=rng, llm_eval_sets=sets, **options)
-    rig = Rig(claimed, factory)
-    rig_holder.append(rig)
+    names = options.pop("name_finder", None) or FakeNameFinder({})
+    claimed = claim(state, llm_factory=factory, name_finder=names, **options)
+    rig = Rig(claimed, factory, names)
     rig.llm.registry.register(SUMMARY)
     rig.llm.registry.register(EXTRACT)
-    if defaults:
-        rig.policy(SUMMARY.name, "local_first")
-        rig.llm.set_policy("alex", SUMMARY.name, "")
     return rig
 
 
