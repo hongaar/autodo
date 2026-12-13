@@ -7,34 +7,44 @@ The project website at autodo.now: a static site rendered from the repository th
 ## Requirements
 
 ### Requirement: WWW-001 Site build
-`tools.site build --out <dir>` SHALL render the project website from the repository's `site/` sources, the compiled changelog and a directory of release records into a static site. The output SHALL contain the home page, the install page, the changelog page, a 404 page, the stylesheet, `releases.json`, `SHA256SUMS`, a `CNAME` file holding `autodo.now` and an empty `.nojekyll`. The build SHALL use no network and no clock, so the same inputs SHALL give byte-identical output.
+`tools.site build --out <dir>` SHALL render the website from `site/`, the compiled changelog and the release records into a static site: four pages, every file under `site/static/`, `releases.json`, `SHA256SUMS`, a `CNAME` holding `autodo.now` and an empty `.nojekyll`. The build SHALL use no network and no clock, so the same inputs SHALL give byte-identical output.
 
 #### Scenario: WWW-001.a Every page and file is written
 - **GIVEN** the repository's `site/` sources, a synthetic changelog and synthetic release records for `1.0.0` on `stable` and `1.1.0-rc.1` on `next`
 - **WHEN** `tools.site build --out <dir>` runs
-- **THEN** it SHALL exit zero and `<dir>` SHALL contain `index.html`, `install/index.html`, `changelog/index.html`, `404.html`, `site.css`, `releases.json`, `SHA256SUMS`, `CNAME` with the single line `autodo.now`, and `.nojekyll`
+- **THEN** it SHALL exit zero and `<dir>` SHALL contain `index.html`, `install/index.html`, `changelog/index.html`, `404.html`, `site.css`, the font files `fonts/fraunces.woff2`, `fonts/dm-mono-400.woff2` and `fonts/dm-mono-500.woff2`, `releases.json`, `SHA256SUMS`, `CNAME` with the single line `autodo.now`, and `.nojekyll`
 
 #### Scenario: WWW-001.b Same inputs, same bytes
 - **WHEN** the build runs twice on the same inputs into two directories, at different times
 - **THEN** every file in the two directories SHALL be byte-identical
 
 ### Requirement: WWW-002 Home page
-The home page SHALL show the pitch, the features of the current stable release, a "Coming next" list, the install snippet and how autodo works in three steps. A feature SHALL be listed under the features of the stable release only when its `since` version is at or below the newest stable version, and every other feature SHALL be listed under "Coming next".
+The home page SHALL show the pitch, the install command, how autodo works, "Features", "Planned" and the newest release's notes. A feature SHALL be under "Features" when its `since` version is at or below the newest release on either channel, and under "Planned" otherwise. Before the first stable release a note SHALL take the install command's place. The Linux/Windows switch SHALL work without scripts.
 
 #### Scenario: WWW-002.a Features follow the stable release
-- **GIVEN** features with `since` `1.0.0`, `1.1.0` and `planned`, and newest stable version `1.0.0`
+- **GIVEN** features with `since` `1.0.0`, `1.1.0` and `planned`, newest stable version `1.0.0` and newest next version `1.1.0-rc.1`
 - **WHEN** the site is built
-- **THEN** the home page SHALL list only the `1.0.0` feature under the stable features, and the `1.1.0` and `planned` features under "Coming next"
+- **THEN** the home page SHALL list only the `1.0.0` feature under "Features", and the `1.1.0` and `planned` features under "Planned"
 
 #### Scenario: WWW-002.b Before the first stable release
-- **GIVEN** release records for the `next` channel only, or none at all
+- **GIVEN** release records for the `next` channel only, or none at all, and a feature with `since` `1.0.0`
 - **WHEN** the site is built
-- **THEN** the home page SHALL list every feature under "Coming next", SHALL say that autodo has no stable release yet, and SHALL NOT claim any feature as shipped
+- **THEN** the home page SHALL say that autodo has no stable release yet, SHALL name the newest preview when there is one, SHALL link to the install page, SHALL show no install command, and SHALL list the `1.0.0` feature under "Planned"
 
 #### Scenario: WWW-002.c Install snippet and how it works
 - **GIVEN** the launcher sources exist and a stable release is recorded
 - **WHEN** the site is built
-- **THEN** the home page SHALL show the command `curl -fsSL https://autodo.now/install.sh | sh` and three numbered steps that explain how autodo works, and SHALL link to the install page and the changelog
+- **THEN** the home page SHALL show the commands `curl -fsSL https://autodo.now/install.sh | sh` for Linux and `irm https://autodo.now/install.ps1 | iex` for Windows behind a switch made of radio buttons with labels, three numbered steps that explain how autodo works, and links to the install page and the changelog
+
+#### Scenario: WWW-002.d Features in a preview
+- **GIVEN** a feature with `since` `1.0.0-rc.2`, a feature with `since` `planned`, and only a next release `1.0.0-rc.3`
+- **WHEN** the site is built
+- **THEN** the home page SHALL list the `1.0.0-rc.2` feature under "Features" and the `planned` feature under "Planned"
+
+#### Scenario: WWW-002.e The newest release's notes
+- **GIVEN** a changelog whose newest section is `1.1.0-rc.2`
+- **WHEN** the site is built
+- **THEN** the home page SHALL show that section's version, a "preview" label and its entries, with a link to `/changelog/#v1.1.0-rc.2`, and SHALL show no entry of an older section
 
 ### Requirement: WWW-003 Install page
 The install page SHALL give the install command for Linux, for Windows through WSL2, and for Windows with `wslc`; the upgrade, rollback and uninstall commands; how to verify the downloaded script against `SHA256SUMS`; and how to verify the image signature with cosign against the release workflow's identity and the digest in `releases.json`. Before the launcher exists, it SHALL give the container runtime commands to run the image instead.
@@ -103,11 +113,11 @@ When the launcher sources exist, the site SHALL serve `install.sh`, the `autodo`
 - **THEN** the output SHALL contain none of `install.sh`, `autodo`, `install.ps1` or `autodo.ps1`, and `SHA256SUMS` SHALL list only `releases.json`
 
 ### Requirement: WWW-007 No trackers or third-party assets
-Every page SHALL carry the content security policy `default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'` and SHALL load nothing from another origin. The build SHALL fail, naming the page and the offending element or URL, when any page contains a script, an inline style or event-handler attribute, an asset (stylesheet, image, font, frame or object) from another origin, or lacks that policy. Plain links to other sites are allowed.
+Every page SHALL carry the content security policy `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'` and SHALL load nothing from another origin. The build SHALL fail, naming the page and the offending element or URL, when any page contains a script, an inline style or event-handler attribute, an asset (stylesheet, image, font, frame or object) from another origin, or lacks that policy. Plain links to other sites are allowed.
 
 #### Scenario: WWW-007.a The built site is clean
 - **WHEN** the site is built from the repository's sources
-- **THEN** every HTML page SHALL contain the policy, no `script` element, no `style` or `on…` attribute, and only same-origin asset URLs
+- **THEN** every HTML page SHALL contain the policy with `font-src 'self'`, no `script` element, no `style` or `on…` attribute, and only same-origin asset URLs, and the stylesheet SHALL load its fonts from this site only
 
 #### Scenario: WWW-007.b A third-party asset fails the build
 - **WHEN** a template adds a stylesheet from `https://fonts.example.com`, a `script` element, or an `onclick` attribute
