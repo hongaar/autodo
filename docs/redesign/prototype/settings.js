@@ -20,7 +20,7 @@ class Component extends DCLogic {
       { g: 'Money', key: 'money.match_days', type: 'num', def: 5, min: 0, max: 30, unit: 'days', name: 'How far apart a payment and its paper may be', help: 'Further apart, and I ask before I match them.' },
       { g: 'Money', key: 'money.vat_percent', type: 'num', def: 21, min: 0, max: 100, unit: '%', name: 'VAT I set aside', help: 'Used for the "set aside" sentence on Money.' },
       { g: 'AI and privacy', key: 'ai.monthly_limit', type: 'num', def: 10, min: 0, max: 200, unit: 'euro', name: 'Most I may spend on AI in a month', help: 'When it is reached I stop and tell you on Today.' },
-      { g: 'AI and privacy', key: 'ai.mask_names', type: 'bool', def: true, name: 'Mask names and numbers first', help: 'Before anything is sent to an AI service.' },
+      { g: 'AI and privacy', key: 'ai.hide_names', type: 'bool', def: true, name: 'Hide names and numbers first', help: 'Before anything goes to an online AI model. ID numbers like IBANs are always hidden.' },
       { g: 'Backup', key: 'backup.hour', type: 'num', def: 3, min: 0, max: 23, unit: "o'clock", name: 'When I make the backup', help: 'Once a day, at this hour.' },
       { g: 'Backup', key: 'backup.keep_days', type: 'num', def: 30, min: 7, max: 365, unit: 'days', name: 'How long I keep backups', help: 'Older ones are removed.' },
       { g: 'Look', key: 'look.night_shift', type: 'choice', def: 'Follow this device', opts: ['Follow this device', 'Always', 'Never'], name: 'Night shift', help: 'The dark version of the page.' },

@@ -100,7 +100,7 @@ class Component extends DCLogic {
     if (sec === 'conn') {
       const fixed = F('signin') === 'done';
       const mode = this.props.connections ?? 'Set up', fresh = mode === 'Just started';
-      // Add, Change and the cloud sign-in open in the side sheet, so the rows never shift.
+      // Add, Change, choosing a model and the cloud sign-in open in the side sheet, so the rows never shift.
       const open = (sheet) => () => this.put({ sheet });
       const shut = () => this.put({ sheet: null });
       const field = (k, label, value, hint, type) => ({ label, hint: hint || '', type: type || 'text', value: F('v:' + k) ?? value, edit: (e) => setF('v:' + k, e.target.value) });
@@ -109,17 +109,80 @@ class Component extends DCLogic {
         { id: 'c1', title: 'alex@example.com', line: 'Gmail · Household', server: 'imap.gmail.com', extra: { meta: 'Read 4 minutes ago', status: 'Fine' } },
         { id: 'c2', title: 'studio@example.com', line: 'Outlook · Business', server: 'outlook.office365.com', extra: { meta: fixed ? 'Read just now' : 'Last read 2 days ago', ...(fixed ? { stampText: 'Connected' } : F('signin') === 'busy' ? { status: 'Waiting for you to sign in…', busy: true } : { status: 'Needs you', warn: true, actLabel: 'Sign in again', act: work('signin', 1600) }) } }
       ];
-      const models = [
-        { id: 'c4', title: 'A large model, online', line: 'For reading mail and papers, and for writing drafts. Names and numbers are masked first.', meta: 'Used 214 times this month', name: 'large-1', online: true },
-        { id: 'c5', title: 'A small model, on this computer', line: 'For sorting and for masking. Nothing it reads leaves this computer.', meta: 'Used 1.902 times this month', name: 'small-1', online: false }
+      const { SV, MS, has, model, emb, embOn, ner, online, where } = this.ai(s.f);
+      const svcs = Object.keys(SV).filter(has);
+      const svcName = (k) => SV[k].name + (SV[k].online ? '' : ', on this computer');
+      const svcLine = (k) => (k === 'lms' ? 'Found on this computer. ' + MS.filter((m) => m.svc === k).length + ' models. Nothing they read leaves this computer.'
+        : k === 'or' ? 'Signed in as you. 312 models, each with its price.' : 'Connected with a key. ' + MS.filter((m) => m.svc === k).length + ' models.');
+      const pickM = (key, m) => () => this.put({ sheet: null, f: { ...this.cur().f, [key]: m.id, ['set:' + key]: true } });
+      const hides = (k) => (SV[k].online ? (ner ? 'Names and numbers are hidden first' : 'Names and addresses go as they are') : 'Nothing leaves this computer');
+      const choice = (key, m, inUse) => R({ id: key + '-' + m.id, title: m.name, line: m.note || hides(m.svc), meta: m.price, ...(inUse ? { status: 'In use' } : { actLabel: 'Use this', act: pickM(key, m) }) });
+      const nerAsk = F('nerAsk');
+      const aiRows = [
+        model
+          ? R({ id: 'cm', title: model.name, line: 'The AI model I use for all my work. It runs ' + where(model) + (SV[model.svc].online ? (ner ? '. I hide names and numbers on this computer first.' : '. Names and addresses go there as they are.') : ', so nothing it reads leaves it.'),
+              meta: model.price + ' · Used 280 times this month', ...(F('set:model') ? { stampText: 'Chosen' } : {}), links: [B('Choose another model', open('model'))] })
+          : R({ id: 'cm', title: 'No AI model yet', line: svcs.length ? 'Choose one of the models your services have. Until then, mail and papers wait.' : 'Add an AI service first. Until then, mail and papers wait.', status: 'Needs you', warn: true,
+              ...(svcs.length ? { actLabel: 'Choose a model', act: open('model') } : { actLabel: 'Add an AI service', act: open('add') }) }),
+        R({ id: 'ce', title: 'Searching by meaning',
+          ...(embOn
+            ? { line: 'With ' + emb.name + ', ' + where(emb) + '. Find also turns up papers and mail that mean the same thing, not only the same words.', meta: emb.price, status: 'On', links: [B('Choose another model', open('emb')), B('Turn off', () => setF('emb', ''))] }
+            : { line: 'Off. Find looks for the words you type, and nothing more.', status: 'Off', links: [B('Turn on', open('emb'))] }) }),
+        R({ id: 'cn', title: 'Hiding names and numbers',
+          ...(ner && nerAsk
+            ? { line: 'If I stop, names, addresses, email addresses and amounts go to ' + (online ? SV[model.svc].name : 'an online model') + ' as they are. IBANs and other ID numbers stay hidden.', status: 'On', actLabel: 'Yes, stop hiding them', act: () => this.put({ f: { ...this.cur().f, ner: false, nerAsk: false } }), links: [B('No, keep it on', () => setF('nerAsk', false))] }
+            : ner
+              ? { line: 'A small name finder on this computer hides names, addresses, email addresses and amounts before anything goes to an online model.' + (online || !model ? '' : ' Your model runs here, so right now nothing needs hiding.'), status: 'On', links: [B('Turn off', () => setF('nerAsk', true))] }
+              : { line: (online ? 'Off. Names, addresses, email addresses and amounts go to ' + SV[model.svc].name + ' as they are. ' : 'Off. Your model runs here, so this only matters for an online model. ') + 'IBANs and other ID numbers are always hidden.', status: 'Off', ...(online ? { warn: true } : {}), links: [B('Turn on', () => setF('ner', true))] }) })
       ];
+      const keyStep = (k, then) => (F('chk:' + k) === 'busy'
+        ? { lines: ['Checking the key… I ask ' + SV[k].name + ' which models it may use.'], fields: [], buttons: [] }
+        : { fields: [field('key-' + k, 'The key', '', 'It starts with ' + SV[k].start, 'password')], buttons: [{ label: 'Check the key', primary: true, go: () => { setF('chk:' + k, 'busy'); setTimeout(() => this.put({ ...then, f: { ...this.cur().f, ['chk:' + k]: null, ...then.f } }), 1500); } }] });
       const cloud = F('cloud');
       const keptHere = fresh && cloud !== 'done';
       const save = (id) => () => this.put({ sheet: null, f: { ...this.cur().f, ['saved:' + id]: true } });
       const sheetFor = (k) => {
-        const b = boxes.find((x) => 'ch:' + x.id === k), m = models.find((x) => 'ch:' + x.id === k);
+        const b = boxes.find((x) => 'ch:' + x.id === k);
         if (b) return { title: 'Change ' + b.title, fields: [field(b.id + 'u', 'User name', b.title), field(b.id + 'p', 'Password', '', 'Leave empty to keep it', 'password'), field(b.id + 'h', 'Server', b.server), field(b.id + 'o', 'Port', '993')], buttons: [{ label: 'Save', go: save(b.id), primary: true }] };
-        if (m) return { title: 'Change ' + m.title, fields: [field(m.id + 'n', 'Name', m.title), field(m.id + 'm', 'Model', m.name), ...(m.online ? [field(m.id + 'k', 'Key', '', 'Leave empty to keep it', 'password')] : [])], buttons: [{ label: 'Save', go: save(m.id), primary: true }] };
+        if (k === 'model' || k === 'emb') {
+          const search = k === 'emb', cur = search ? (embOn ? emb : null) : model;
+          const groups = svcs.map((v) => ({ name: svcName(v), rows: MS.filter((m) => m.svc === v && !!m.search === search).map((m) => choice(k, m, cur && cur.id === m.id)) })).filter((g) => g.rows.length);
+          return { title: search ? 'Choose the model for searching by meaning' : 'Choose the model I use',
+            lines: [search ? 'It turns your papers and mail into something I can search by meaning. A model on this computer costs nothing.' : 'One model does all my work: reading mail and papers, and writing drafts. The list comes from the AI services you connected.',
+              ...(groups.length ? [] : [search ? 'None of your services has a model for this. LM Studio and Ollama do.' : 'You have not connected an AI service yet.'])],
+            groups, buttons: [{ label: 'Add an AI service', go: open('add') }] };
+        }
+        if (k.startsWith('svc:')) {
+          const v = k.slice(4), forWork = MS.filter((m) => m.svc === v && !m.search), forFind = MS.filter((m) => m.svc === v && m.search);
+          return { title: svcName(v), lines: [svcLine(v) + (v === 'or' ? ' These fit my work best. Choose another model to see them all.' : '')],
+            groups: [{ name: 'For my work', rows: forWork.map((m) => choice('model', m, model && model.id === m.id)) }, ...(forFind.length ? [{ name: 'For searching by meaning', rows: forFind.map((m) => choice('emb', m, embOn && emb.id === m.id)) }] : [])],
+            ...(v === 'lms' ? { foot: 'Want another model? Download it in LM Studio, and it shows up here.' } : {}),
+            buttons: [...(SV[v].how === 'key' ? [{ label: 'Change the key', go: open('key:' + v) }] : []), { label: 'Remove ' + SV[v].name, go: () => this.put({ sheet: null, f: { ...this.cur().f, ['x:' + v]: true } }) }] };
+        }
+        if (k.startsWith('key:')) {
+          const v = k.slice(4);
+          return { title: 'Change the key for ' + SV[v].name, lines: ['Make a new key on ' + SV[v].pageName + ' and paste it here. The old key keeps working until the new one checks out.'],
+            links: [{ label: 'Open ' + SV[v].pageName, href: SV[v].page }], ...keyStep(v, { sheet: null, f: { ['saved:s-' + v]: true } }) };
+        }
+        if (k === 'add') {
+          return { title: 'Add an AI service', lines: ['Where the AI model runs. Online is quick and costs a little per mail. On this computer is free and keeps everything here, but needs a strong computer.'],
+            groups: [{ name: '', rows: Object.keys(SV).map((v) => R({ id: 'add-' + v, title: SV[v].name + (v === 'anthropic' ? ' (Claude)' : v === 'openai' ? ' (ChatGPT)' : v === 'lms' ? ' or Ollama, on this computer' : ''), line: SV[v].why,
+              ...(has(v) ? { status: 'Connected' } : { actLabel: SV[v].how === 'signin' ? 'Sign in' : SV[v].how === 'look' ? 'Look for it' : 'Connect', act: open('add:' + v) }) })) }], buttons: [] };
+        }
+        if (k.startsWith('add:')) {
+          const v = k.slice(4), sv = SV[v], st = F('svc:' + v);
+          const done = { sheet: 'svc:' + v, f: { ['svc:' + v]: 'done', ['x:' + v]: false } };
+          const finish = () => this.put({ ...done, f: { ...this.cur().f, ...done.f } });
+          const back = { label: 'Back to the list', go: open('add') };
+          if (sv.how === 'key') return { title: 'Connect ' + sv.name, lines: [sv.why, '1. Make a key on ' + sv.pageName + '. Give it a name like "autodo", and set a monthly limit there if you like.', '2. Paste it here. I check it straight away by asking which models it may use. It is kept locked, and I never show it.'],
+            links: [{ label: 'Open ' + sv.pageName, href: sv.page }], ...keyStep(v, done), back };
+          if (sv.how === 'signin') return st === 'busy'
+            ? { title: 'Connect OpenRouter', lines: ['Waiting for you to sign in…', 'OpenRouter\'s page opened in a new tab. Sign in there and allow autodo. You can set a monthly limit on that page.'], buttons: [{ label: 'Cancel', go: () => setF('svc:' + v, null) }] }
+            : { title: 'Connect OpenRouter', lines: [sv.why, 'OpenRouter\'s page opens in a new tab. Sign in there and allow autodo, and you come back here by yourself. No key to copy.'], buttons: [{ label: 'Sign in with OpenRouter', primary: true, go: () => { setF('svc:' + v, 'busy'); setTimeout(finish, 1800); } }], back };
+          return st === 'busy'
+            ? { title: 'Look for LM Studio or Ollama', lines: ['Looking on this computer…'], buttons: [] }
+            : { title: 'Look for LM Studio or Ollama', lines: [sv.why, 'Start LM Studio or Ollama on this computer first, then let me look for it.'], buttons: [{ label: 'Look for it', primary: true, go: () => { setF('svc:' + v, 'busy'); setTimeout(finish, 1400); } }], back };
+        }
         if (k === 'cloud') {
           const drives = ['Google Drive', 'Proton Drive'].map((d) => ({ label: 'Sign in at ' + d, go: () => setF('cloud', 'code'), primary: true }));
           return cloud === 'code'
@@ -137,7 +200,13 @@ class Component extends DCLogic {
           { name: 'Bank', rows: fresh
             ? [R({ id: 'c3', line: 'No bank account yet. Put a statement file from your bank in Papers and I read it. Connecting to your bank directly comes later.' })]
             : [R({ id: 'c3', title: 'Fakebank, current account', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })] },
-          { name: 'AI models', rows: models.map((m) => R({ id: m.id, title: m.title, line: m.line, meta: m.meta, status: 'Fine', ...saved(m.id), links: [B('Switch it off', () => {}), B('Change', open('ch:' + m.id)), B('Remove', () => {})] })) },
+          { name: 'AI', rows: aiRows },
+          { name: 'AI services', rows: [
+            ...svcs.map((v) => R({ id: 's-' + v, title: svcName(v), line: svcLine(v), meta: F('svc:' + v) === 'done' ? 'Connected just now' : 'Checked today at 08:00', ...saved('s-' + v), ...(F('svc:' + v) === 'done' && !F('saved:s-' + v) ? { stampText: 'Connected' } : { status: 'Fine' }),
+              links: [B('Its models', open('svc:' + v)), ...(SV[v].how === 'key' ? [B('Change the key', open('key:' + v))] : []), B('Remove', () => setF('x:' + v, true))] })),
+            ...Object.keys(SV).filter((v) => F('x:' + v)).map((v) => R({ id: 'r-' + v, title: svcName(v), strike: 'line-through', op: 0.6, stampText: 'Removed', links: [B('Undo', () => setF('x:' + v, false))] })),
+            R({ id: 'cadd', line: svcs.length ? 'Connect another one, online or on this computer.' : 'No AI service yet.', actLabel: 'Add an AI service', act: open('add') })
+          ] },
           { name: 'Papers and backups', rows: keptHere
             ? [R({ id: 'c7', title: 'Kept on this computer only', line: 'If this computer breaks, everything is lost.', meta: 'No copy made yet', status: 'Needs you', warn: true, actLabel: 'Keep a copy in the cloud', act: open('cloud') })]
             : [
@@ -151,28 +220,34 @@ class Component extends DCLogic {
       };
     }
     if (sec === 'priv') {
-      const mask = F('mask') !== false;
+      const { SV, model, ner, online } = this.ai(s.f);
+      const svc = model ? SV[model.svc].name : 'the AI service';
+      const real = (t) => (ner ? t : t.replace('[COMPANY 1]', 'Example Energy').replace('[PERSON 1]', 'Alex Jansen').replace('[AMOUNT 1]', '€ 142,10').replace('[ADDRESS 1]', 'Dorpsstraat 1, Voorbeeld').replace('[ORGANISATION 1]', 'De Linde school'));
       const sent = [
-        { id: 'p1', title: 'Summarise a mail', meta: 'Today 08:12 · 412 words · 6 names and 2 amounts masked', mono: 'From: [COMPANY 1]\nDear [PERSON 1], your bill for November is ready.\nThe amount of [AMOUNT 1] will be taken from your\naccount ending in [NUMBER 1] on [DATE 1].' },
-        { id: 'p2', title: 'Read the facts from a paper', meta: 'Today 08:12 · 1 page · 4 names masked', mono: '[COMPANY 1] · Invoice [NUMBER 1]\nTo: [PERSON 1], [ADDRESS 1]\nPeriod: November 2026 · Total: [AMOUNT 1]' },
-        { id: 'p3', title: 'Decide if a mail asks something of you', meta: 'Today 07:40 · 96 words · 3 names masked', mono: 'From: [ORGANISATION 1]\nSchool trip: please reply by Friday whether\n[PERSON 1] is coming.' }
+        { id: 'p1', title: 'Summarise a mail', meta: 'Today 08:12 · 412 words · ' + (ner ? '6 names and 2 amounts hidden' : '1 account number hidden'), mono: real('From: [COMPANY 1]\nDear [PERSON 1], your bill for November is ready.\nThe amount of [AMOUNT 1] will be taken from your\naccount ending in [NUMBER 1] on [DATE 1].') },
+        { id: 'p2', title: 'Read the facts from a paper', meta: 'Today 08:12 · 1 page · ' + (ner ? '4 names hidden' : 'nothing hidden'), mono: real('[COMPANY 1] · Invoice [NUMBER 1]\nTo: [PERSON 1], [ADDRESS 1]\nPeriod: November 2026 · Total: [AMOUNT 1]') },
+        { id: 'p3', title: 'Decide if a mail asks something of you', meta: 'Today 07:40 · 96 words · ' + (ner ? '3 names hidden' : 'nothing hidden'), mono: real('From: [ORGANISATION 1]\nSchool trip: please reply by Friday whether\n[PERSON 1] is coming.') }
       ];
+      const toConn = (sheet) => () => this.put({ sec: 'conn', sheet: sheet || null, flip: s.flip + 1 });
       return {
         intro: 'What leaves this computer, and what it costs. The rest stays here.',
         filters: [],
         groups: [
           { name: 'This month', rows: [R({ id: 'p0', title: '€ 3,12 of € 10 spent on AI', line: 'Mostly on reading mail. At this pace it will be about € 4,60 by the end of the month. At € 10 I stop and tell you on Today.' })] },
-          { name: 'Before anything is sent', rows: [R({ id: 'pm', title: 'Names and numbers are masked first', line: mask ? 'The AI service sees [PERSON 1] and [AMOUNT 1], not the real thing. I put them back when the answer comes in.' : 'Off. The AI service now sees real names, amounts and account numbers.', status: mask ? 'On' : 'Off', warn: !mask, links: [B(mask ? 'Turn it off' : 'Turn it back on', () => setF('mask', !mask))] })] },
-          { name: 'What was sent last', rows: sent.map((x) => R({ ...x, links: [more(x.id, 'Show what was sent')] })) },
+          { name: 'Before anything is sent', rows: [
+            R({ id: 'pmm', title: model ? 'The AI model is ' + model.name + (online ? ', online at ' + svc : ', on this computer') : 'No AI model yet', line: !model ? 'Nothing is sent until you choose one.' : online ? 'Choose a model on this computer, and nothing leaves at all.' : 'Nothing it reads leaves this computer.', links: [B('Choose another model', toConn('model'))] }),
+            R({ id: 'pm', title: 'Hiding names and numbers', line: ner ? svc + ' sees [PERSON 1] and [AMOUNT 1], not the real thing. I put them back when the answer comes in.' : 'Off. ' + svc + ' sees real names, addresses and amounts. IBANs and other ID numbers are always hidden.', status: ner ? 'On' : 'Off', warn: !ner && online, links: [B('Change in Connections', toConn())] })
+          ] },
+          { name: 'What was sent last', rows: online ? sent.map((x) => R({ ...x, links: [more(x.id, 'Show what was sent')] })) : [R({ id: 'p9', line: 'Nothing since you chose a model on this computer.' })] },
           { name: 'What never leaves', rows: [
-            R({ id: 'p4', title: 'Passwords and keys' }), R({ id: 'p5', title: 'The papers themselves', line: 'Only the text I read from a page is sent, masked.' }), R({ id: 'p6', title: 'Your bank statements', line: 'I work these out on this computer.' })
+            R({ id: 'p4', title: 'Passwords and keys' }), R({ id: 'p5', title: 'The papers themselves', line: 'Only the text I read from a page is sent' + (ner ? ', with names and numbers hidden.' : '.') }), R({ id: 'p6', title: 'Your bank statements', line: 'I work these out on this computer.' })
           ] },
           { name: 'Yours to take or remove', rows: [
             R({ id: 'p7', title: 'A copy of everything', line: 'All mail summaries, papers, payments and what I know, as files you can open without me.', ...acting('copy', 'Make a copy', 'Ready') }),
             R({ id: 'p8', title: 'Delete everything', line: 'Removes all of it from this computer. Your mail stays in your mailbox.', status: 'Asks twice' })
           ] }
         ],
-        none: '', foot: [{ pre: 'The limit and the masking are also settings:', label: 'see All settings', href: '__SET__' }]
+        none: '', foot: [{ pre: 'The limit and hiding names are also settings:', label: 'see All settings', href: '__SET__' }]
       };
     }
     const upd = F('update'), rs = F('restart');
@@ -200,6 +275,37 @@ class Component extends DCLogic {
       none: '', foot: []
     };
   }
+  // ---- the AI part of Connections: services you connected, the one model, searching by meaning, hiding names
+  ai(f) {
+    const fresh = (this.props.connections ?? 'Set up') === 'Just started';
+    const SV = {
+      anthropic: { name: 'Anthropic', online: true, how: 'key', page: 'https://platform.claude.com/settings/keys', pageName: 'Anthropic\'s key page', start: 'sk-ant-', why: 'Anthropic does not let other apps sign in with your Claude account, so this takes a key.' },
+      openai: { name: 'OpenAI', online: true, how: 'key', page: 'https://platform.openai.com/api-keys', pageName: 'OpenAI\'s key page', start: 'sk-', why: 'This takes a key from your OpenAI account.' },
+      or: { name: 'OpenRouter', online: true, how: 'signin', why: 'Sign in on OpenRouter\'s page and come back. Many models, from Claude to Llama, each with its price.' },
+      lms: { name: 'LM Studio', online: false, how: 'look', why: 'Free, and nothing leaves this computer. Slower, and it needs a strong computer.' }
+    };
+    const MS = [
+      { id: 'haiku', name: 'Claude Haiku 5.5', svc: 'anthropic', price: '€ 0,95 per million words read' },
+      { id: 'sonnet', name: 'Claude Sonnet 5.5', svc: 'anthropic', price: '€ 2,85 per million words read' },
+      { id: 'opus', name: 'Claude Opus 5.5', svc: 'anthropic', price: '€ 4,75 per million words read' },
+      { id: 'gpt-mini', name: 'GPT-5 mini', svc: 'openai', price: '€ 0,25 per million words read' },
+      { id: 'gpt', name: 'GPT-5', svc: 'openai', price: '€ 1,20 per million words read' },
+      { id: 'or-haiku', name: 'Claude Haiku 5.5', svc: 'or', price: '€ 1,00 per million words read' },
+      { id: 'or-llama', name: 'Llama 4 Maverick', svc: 'or', price: '€ 0,20 per million words read' },
+      { id: 'or-mistral', name: 'Mistral Medium 3', svc: 'or', price: '€ 0,40 per million words read' },
+      { id: 'qwen', name: 'Qwen 3.5', svc: 'lms', price: 'Free', note: 'Ready to use' },
+      { id: 'gemma', name: 'Gemma 3', svc: 'lms', price: 'Free', note: 'LM Studio starts it the first time I use it' },
+      { id: 'nomic', name: 'nomic-embed', svc: 'lms', price: 'Free', search: true, note: 'Ready to use' }
+    ];
+    const has = (k) => !f['x:' + k] && (f['svc:' + k] === 'done' || (!fresh && (k === 'anthropic' || k === 'lms')));
+    const pickable = (m) => !!m && has(m.svc);
+    const model = MS.find((m) => m.id === (f.model ?? (fresh ? '' : 'haiku')));
+    const emb = MS.find((m) => m.id === (f.emb ?? (fresh ? '' : 'nomic')));
+    const useModel = pickable(model) ? model : null, useEmb = pickable(emb) ? emb : null;
+    const online = !!useModel && SV[useModel.svc].online;
+    return { fresh, SV, MS, has, model: useModel, emb: useEmb, embOn: !!useEmb, ner: f.ner !== false, online,
+      where: (m) => (SV[m.svc].online ? 'online, at ' + SV[m.svc].name : 'on this computer, through LM Studio') };
+  }
   cur() { return { sec: '__START__', dial: 1, ov: {}, flip: 0, f: {}, ...(this.state || {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   renderVals() {
@@ -222,7 +328,10 @@ class Component extends DCLogic {
     const nDo = free.filter((k) => level(k) === 'do').length, nLock = kinds.filter((k) => k.lock).length;
     const nChanged = free.filter((k) => s.ov[k.id] && s.ov[k.id] !== base(k)).length;
     const mayState = dials[s.dial] + '. ' + nDo + ' kinds I do on my own, for ' + (free.length - nDo) + ' I ask first, ' + nLock + ' are fixed.';
-    const sec = this.sections().map((x) => ({ ...x, state: x.id === 'may' ? mayState : x.state }));
+    const A = this.ai(s.f);
+    const aiState = { conn: '2 mailboxes, ' + (A.model ? A.model.name + ' for AI' : 'no AI model yet') + ', backup made at 03:00. One mailbox needs you.',
+      priv: '€ 3,12 spent on AI this month. ' + (!A.online ? 'Nothing leaves this computer.' : A.ner ? 'Names and numbers are hidden first.' : 'Names are sent as they are.') };
+    const sec = this.sections().map((x) => ({ ...x, state: x.id === 'may' ? mayState : aiState[x.id] || x.state }));
     const cur = sec.find((x) => x.id === s.sec);
     const stamp = night ? '#FF9A90' : '#C2271D';
     const rv = cur && !['may', 'set'].includes(s.sec) ? this.rowsFor(s, ink, stamp, bg) : { intro: '', filters: [], groups: [], foot: [], none: '' };
@@ -230,7 +339,8 @@ class Component extends DCLogic {
     return {
       hasSheet: !!rv.sheet, sheetTitle: rv.sheet ? rv.sheet.title : '', closeSheet: rv.closeSheet || null,
       sheetLines: rv.sheet ? (rv.sheet.lines || []).map((text) => ({ text })) : [], sheetHasCode: !!(rv.sheet && rv.sheet.code), sheetCode: rv.sheet ? rv.sheet.code || '' : '',
-      sheetFields: rv.sheet ? rv.sheet.fields || [] : [], sheetButtons: rv.sheet ? rv.sheet.buttons.map((b) => ({ ...b, isPrimary: !!b.primary, isLink: !b.primary })) : [],
+      sheetFields: rv.sheet ? rv.sheet.fields || [] : [], sheetGroups: rv.sheet ? (rv.sheet.groups || []).filter((g) => g.rows.length).map((g) => ({ ...g, hasName: !!g.name })) : [],
+      sheetLinks: rv.sheet ? rv.sheet.links || [] : [], sheetHasFoot: !!(rv.sheet && rv.sheet.foot), sheetFoot: rv.sheet ? rv.sheet.foot || '' : '', sheetButtons: rv.sheet ? [...(rv.sheet.buttons || []), ...(rv.sheet.back ? [rv.sheet.back] : [])].map((b) => ({ ...b, isPrimary: !!b.primary, isLink: !b.primary })) : [],
       hasTell: false, tell: '', intro: rv.intro, filters: rv.filters, foot: rv.foot, none: rv.none, typeTell: rv.typeTell, tellKey: rv.tellKey, remember: rv.remember, tellOp: rv.tellOp, ...(rv.hasTell ? { hasTell: true, tell: rv.tell } : {}), rgroups, noRows: rgroups.length === 0, stamp,
       bg, ink, soft, hlText: '#1F2DBA',
       sections: sec.map((x, i) => ({ isLink: x.id === 'set', isBtn: x.id !== 'set', href: '__SET__', name: x.name, state: x.state, on: s.sec === x.id, navBg: s.sec === x.id ? ink : 'transparent', navFg: s.sec === x.id ? bg : ink, line: i ? '1px solid ' + ink : '0', open: () => this.put({ sec: x.id, sheet: null, flip: s.flip + 1 }) })),
