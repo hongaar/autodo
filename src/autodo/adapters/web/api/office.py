@@ -599,6 +599,7 @@ def add_mailbox(body: NewMailbox, user: _deps.User, instance: Inst) -> Added:
             str(area),
             False,
             MAIL_PRESET[body.preset].tidy(),
+            MAIL_PRESET[body.preset].webmail if body.webmail is None else body.webmail,
         )
     except (ActionRefused, MailRefused, ModelRefused):
         raise ApiError(422, "refused") from None

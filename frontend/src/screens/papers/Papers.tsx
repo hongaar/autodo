@@ -57,7 +57,10 @@ function Years({
       clearable
       look="small"
       onClear={() => onChange(null)}
-      choices={years.map((y) => ({ value: y, label: y === "older" ? t("papers.older") : y }))}
+      choices={years.map((y) => ({
+        value: y,
+        label: y === "older" ? t("papers.older") : y,
+      }))}
     />
   );
 }
@@ -161,9 +164,21 @@ function AddPaper({ onFiled }: { onFiled: () => void }) {
     event.currentTarget.value = "";
     if (!file) return;
     try {
-      setState(await api.call("papers.add", { query: { name: file.name, area }, file }));
+      setState(
+        await api.call("papers.add", {
+          query: { name: file.name, area },
+          file,
+        }),
+      );
     } catch {
-      setState({ id: "", state: "failed", area: null, folder: null, paper: null, error: "failed" });
+      setState({
+        id: "",
+        state: "failed",
+        area: null,
+        folder: null,
+        paper: null,
+        error: "failed",
+      });
     }
   };
   const reading = state?.state === "reading";
@@ -251,7 +266,11 @@ function Folder({ id }: { id: string }) {
   const years = useAnswer(() => api.call("papers.home", { query: { area } }), [area]);
   const [year, setYear] = useYear(years.data?.years);
   const found = useAnswer(
-    () => api.call("papers.folder", { params: { folder: id }, query: { area, year } }),
+    () =>
+      api.call("papers.folder", {
+        params: { folder: id },
+        query: { area, year },
+      }),
     [id, area, year],
   );
   const view = found.data;
@@ -317,7 +336,9 @@ function ReadLine({
             <input
               value={value}
               onChange={(event) => setValue(event.currentTarget.value)}
-              aria-label={t("papers.correct_label", { what: what.toLowerCase() })}
+              aria-label={t("papers.correct_label", {
+                what: what.toLowerCase(),
+              })}
             />
             <Button kind="act" type="submit">
               {t("action.save")}
@@ -366,6 +387,7 @@ function Paper({ id }: { id: string }) {
         .filter(Boolean)
         .join(" · ")}
       onClose={close}
+      reading
     >
       <Label>{t("papers.the_page")}</Label>
       <Sheet className={styles.page}>

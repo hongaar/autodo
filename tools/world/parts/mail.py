@@ -104,3 +104,67 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
             if mail["folder"] == "put_away":
                 session.put_mail_away(item, when, login)
         mails[mail["id"]] = item
+
+
+def shop_mail(instance: Instance, area: str = "Household") -> int:
+    """A shop's mail from a Proton Mail mailbox, with no gist, long tracking links and labels with
+    their values (MTR-027.a); it lands in For reading. Synthetic only: ``.example`` addresses."""
+    scope = next(a.id for a in instance.scopes.areas() if a.name == area)
+    objects = ObjectStore(instance.backend, instance.keys)
+    at = instance.attribution("user:world")
+    when = instance.clock()
+    track = (
+        "https://shop.example/gp/r.html?C=25NDE17QUA1UD&K=3E1EKGR217H5G&M=urn:rtn:msg:" + "7" * 120
+    )
+    html = (
+        "<div style='display:none;max-height:0'>Your parcel is on its way &zwnj;&#847;</div>"
+        "<table><tr><td><h1>Your parcel is on its way</h1>"
+        "<p>Hi Alex, your order left our warehouse today.</p>"
+        "<table><tr><td>Arriving</td><td>Tuesday 15 December</td></tr>"
+        "<tr><td>Order</td><td>4031-7720</td></tr></table>"
+        f"<p>You can <a href='{track}&a=track'>track your parcel</a> at any time.</p>"
+        f"<p><a href='{track}&a=orders'>Your orders</a> · "
+        f"<a href='{track}&a=account'>Your account</a></p>"
+        "<img src='https://tracker.example/p.gif'></td></tr></table>"
+    )
+    subject = "Your parcel is on its way"
+    raw = message(
+        subject,
+        sender="Webshop Noord <orders@webshop.example>",
+        message_id="<parcel@webshop.example>",
+        date=when,
+        text=None,
+        html=html,
+        headers={"X-Pm-Internal-Id": "world-parcel=="},
+    )
+    sha = objects.put(raw)
+    with instance.store.session() as session:
+        connection = session.add_mail_connection(
+            ConnectionFields(
+                "Proton", "127.0.0.1", 1143, Security.STARTTLS, "alex@example.com", scope, False,
+                "proton",
+            ),
+            "synthetic",
+            ELSEWHERE,
+            at,
+        )  # fmt: skip
+        batch = session.add_batch(f"mail:{connection}", "world", at)
+        item = session.add_mail(
+            NewMail(
+                connection, scope, "world:parcel", sha, None, "world", batch, when,
+                "Webshop Noord <orders@webshop.example>", "alex@example.com", "", subject, when,
+                len(raw), False,
+            ),
+            subject,
+            f"mail:{connection}",
+            at,
+        )  # fmt: skip
+        session.add_triage(Triage(item, connection, "pending", False, True, False, True), when)
+        session.save_triage(
+            Triage(
+                item, connection, "done", placed=True, categorise=True, tidy=False, seen=True,
+                category=tr.FYI, confidence_pm=900, reason="A shipping notice, nothing to do.",
+                triaged_at=when,
+            )
+        )  # fmt: skip
+    return item

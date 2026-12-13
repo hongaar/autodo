@@ -23,6 +23,11 @@
   animation: from-right var(--slow) var(--ease) both;
 }
 
+/* Something to read takes 40% of a wide window, from 456 to 720px (UIX-031). */
+.side.reading {
+  width: clamp(456px, 40vw, 720px);
+}
+
 @keyframes from-right {
   from {
     transform: translateX(105%);

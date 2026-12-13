@@ -1,9 +1,11 @@
 class Component extends DCLogic {
   mails() {
     return [
+      { id: 'nas', tab: 'Needs you', area: 'Household', from: 'NAS Alerts', date: '11 Dec', subject: 'Login from a new place', short: 'Your NAS saw a login as alex from Utrecht, from a browser it did not know. Check that it was you.', card: 'Check the login on your NAS', attach: [], filed: 'Household, Home. A security alert, so it stays with you.', body: [{ kv: ['Device', 'homenas'] }, { kv: ['Seen at', '11 December, 16:05'] }, { kv: ['User', 'alex'] }, { kv: ['Location', 'Utrecht, the Netherlands'] }, 'Make sure the login was yours.', [{ t: 'See ' }, { a: 'the details', host: 'alerts.nas.example' }, { t: ' in your NAS account.' }], { h: 'If it was not you' }, { li: 'Change the password of alex.' }, { li: 'Turn on two-step sign-in.' }] },
       { id: 'beer', tab: 'Needs you', area: 'Household', from: 'De Kleine Beer', date: '2 Dec', subject: 'Renewal 2027', short: 'The daycare contract for 2027 is ready to sign. Same days and hours, only the dates changed.', card: 'Sign the daycare renewal', attach: ['Renewal-2027.pdf, in Papers'], filed: 'Household, Daycare. It is from De Kleine Beer and has a contract attached.', body: ['Dear parents,', 'The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.', 'Kind regards, Team De Kleine Beer'] },
       { id: 'linde', tab: 'Needs you', area: 'Household', from: 'Tandartspraktijk Linde', date: '8 Dec', subject: 'Reminder: bill of 12 November', short: 'A reminder for the bill of € 86,40. It is due today.', card: 'Pay the dentist', attach: ['Bill-2026-1187.pdf, in Papers'], filed: 'Household, Health. It is a bill from a care provider.', body: ['Dear Alex,', 'Our records show that the bill of 12 November is still open. Could you pay it this week? If you already did, you can ignore this message.', 'Tandartspraktijk Linde'] },
       { id: 'vos', tab: 'Needs you', area: 'Business', from: 'Studio Vos', date: '7 Dec', subject: 'Question about invoice 2026-031', short: 'They ask whether the hours for November can be split over two projects.', card: 'Answer Studio Vos', attach: [], filed: 'Business, Clients, Studio Vos. It is a question from a client, so it stays with you.', body: ['Hi Alex,', 'For our own books: can you split the November hours over the website and the campaign? Two lines on the invoice is enough.', 'Thanks, Sam'] },
+      { id: 'parcel', tab: 'For reading', area: 'Household', from: 'Webshop Noord', date: '9 Dec', subject: 'Your parcel is on its way', short: '', attach: [], filed: 'Household, Shopping. A shipping notice, nothing to do.', body: [{ h: 'Your parcel was dispatched' }, 'Hi Alex, your order left our warehouse today.', { kv: ['Arriving', 'Tuesday 15 December'] }, { kv: ['Order', '4031-7720'] }, { kv: ['Deliver to', 'Alex, Utrecht'] }, { li: 'Desk lamp, black' }, { li: 'Cable clips, 10 pieces' }, [{ t: 'You can ' }, { a: 'track your parcel', host: 'webshop-noord.example' }, { t: ' at any time.' }], [{ a: 'Your orders', host: 'webshop-noord.example' }, { t: ' · ' }, { a: 'Your account', host: 'webshop-noord.example' }]] },
       { id: 'regenboog', tab: 'For reading', area: 'Household', from: 'De Regenboog', date: '8 Dec', subject: 'Weekly letter, group 5', short: 'The weekly letter. The museum trip is on 17 December, and Friday is a short day.', attach: [], filed: 'Household, School. Weekly letters go to For reading.', body: ['Dear parents,', 'Next week group 5 visits the museum. The form went out in a separate mail. On Friday the children are free from 12:00.', 'Team group 5'] },
       { id: 'ns', tab: 'For reading', area: 'Household', from: 'NS', date: '8 Dec', subject: 'Your travel summary for November', short: 'You travelled 6 times in November, € 84,20 in total.', attach: ['Travel-summary-2026-11.pdf, in Papers'], filed: 'Household, Travel. A monthly summary, nothing to do.', body: ['Your travel summary for November is ready. You made 6 journeys for € 84,20 in total. The summary is attached.'] },
       { id: 'gemeente', tab: 'For reading', area: 'Household', from: 'Gemeente', date: '5 Dec', subject: 'Newsletter December', short: 'Paper is collected a day later around the holidays. The rest is local news.', attach: [], filed: 'Household. A newsletter, nothing to do.', body: ['In this newsletter: changed collection days around the holidays, the new cycle path along the canal, and the winter market.'] },
@@ -23,8 +25,15 @@ class Component extends DCLogic {
     this.after(460, () => { const c = this.cur(); this.put({ leaving: null, away: { ...c.away, [m.id]: true }, notes: [{ id: m.id, text: m.from + ': ' + m.subject + '.' }, ...c.notes], fresh: m.id }); });
   }
   undo(id) { const c = this.cur(); const away = { ...c.away }; delete away[id]; this.put({ away, notes: c.notes.filter((n) => n.id !== id), fresh: null }); }
+  block(b) {
+    const seg = (x) => (x.a ? { isLink: true, isText: false, text: x.a, title: 'Opens ' + x.host } : { isLink: false, isText: true, text: x.t });
+    const kind = typeof b === 'string' || Array.isArray(b) ? 'p' : b.h ? 'h' : b.li ? 'li' : 'kv';
+    const segs = typeof b === 'string' ? [seg({ t: b })] : Array.isArray(b) ? b.map(seg) : b.li ? [seg({ t: b.li })] : [];
+    return { isP: kind === 'p', isH: kind === 'h', isLi: kind === 'li', isKv: kind === 'kv', segs, head: b.h || '', key: b.kv ? b.kv[0] : '', value: b.kv ? b.kv[1] : '' };
+  }
   renderVals() {
     const night = this.props.nightShift ?? false;
+    const webmail = this.props.webmail ?? 'Proton Mail';
     const s = this.cur();
     const stocks = { Everything: '#FFDDE4', Household: '#CFF3DD', Business: '#CFE6FF' };
     const sheets = { Everything: '#FFF6F7', Household: '#F3FCF6', Business: '#F3F9FF' };
@@ -38,7 +47,7 @@ class Component extends DCLogic {
     const needs = n('Needs you'), reading = n('For reading');
     const open = s.open ? this.mails().find((m) => m.id === s.open) : null;
     const rows = inArea.filter((m) => tabOf(m) === s.tab).map((m, i) => ({
-      strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), from: m.from, date: m.date, short: m.short, meta: m.area, hasCard: !!m.card && s.tab === 'Needs you',
+      strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), from: m.from, date: m.date, short: m.short || m.subject, meta: m.area, hasCard: !!m.card && s.tab === 'Needs you',
       cls: s.leaving === m.id ? 'fold a-fold-now' : 'fold', ring: s.open === m.id ? ink : 'transparent',
       open: () => this.put({ open: m.id, closing: false, fresh: null })
     }));
@@ -55,7 +64,8 @@ class Component extends DCLogic {
       areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label, fresh: null, flip: s.flip + 1 }) })),
       isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeMail: () => this.close(),
       openFrom: open ? open.from : '', openDate: open ? open.date : '', openSubject: open ? open.subject : '', openShort: open ? open.short : '', openArea: open ? open.area : '',
-      openBody: open ? open.body.map((text) => ({ text })) : [], openAttach: open ? open.attach.map((label) => ({ label })) : [], openHasAttach: open ? open.attach.length > 0 : false,
+      openBody: open ? open.body.map((b) => this.block(b)) : [], openHasShort: open ? !!open.short : false, openHasPanel: open ? !!open.short || (!!open.card && !s.away[open.id]) : false,
+      webmail, hasWebmail: webmail !== 'None', openWebmail: 'Open in ' + webmail, openAttach: open ? open.attach.map((label) => ({ label })) : [], openHasAttach: open ? open.attach.length > 0 : false,
       openFiled: open ? open.filed : '', openHasCard: open ? !!open.card && !s.away[open.id] : false, openCard: open ? (open.card || '') : '',
       openCanAway: open ? tabOf(open) === 'For reading' : false, openIsAway: open ? tabOf(open) === 'Put away' : false,
       openPutAway: () => open && this.putAway(open)

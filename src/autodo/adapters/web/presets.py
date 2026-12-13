@@ -84,6 +84,8 @@ class MailPreset:
     """Mailbox action settings (CON-012); tidying itself stays off (CON-011.d)."""
     service: HostService | None = None
     """A service on this computer: its host is found when the preset is chosen (CON-013)."""
+    webmail: str = ""
+    """Where its mail can be opened on the web (CON-016)."""
 
     def tidy(self) -> TidyFields:
         return TidyFields(
@@ -103,6 +105,7 @@ MAIL_PRESETS: tuple[MailPreset, ...] = (
         "\\Archive",
         "Folders/",
         service=BRIDGE,
+        webmail="proton",
     ),
     MailPreset(
         "gmail",
@@ -114,6 +117,7 @@ MAIL_PRESETS: tuple[MailPreset, ...] = (
         "",
         "\\All",
         "",
+        webmail="gmail",
     ),
     MailPreset(
         "other",
