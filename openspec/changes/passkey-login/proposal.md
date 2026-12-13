@@ -12,10 +12,10 @@ unlock the vault too, or it would only work while someone had already logged in 
 - The login screen opens on **Log in with a passkey**. Name and password stay on the same screen as the backup.
 - A passkey unlocks the vault: each one has its own **passkey slot** in the vault header, wrapping the data key
   under a key derived from the passkey's WebAuthn PRF output. Only PRF-capable passkeys can be added.
-- A user adds passkeys at the end of setting up, once after a password login in a browser, and in My profile,
+- A user adds passkeys at the end of setting up, once after a password login in a browser, and in Your profile,
   where they also see and remove them.
 - The Back office section This computer is now **This installation** (the machine, and who can log in), and a new
-  section **My profile** holds the user's own name, picture, password and passkeys, and Log out. The picture is
+  section **Your profile** holds the user's own name, picture, password and passkeys, and Log out. The picture is
   new: an optional square photo, stored encrypted like every other object.
 - A passkey belongs to the host name the page was opened on (a WebAuthn rule). Host names change: a vault
   opened from a backup, a move to the household server. So nobody is ever locked out by it: opened at an address
@@ -35,7 +35,7 @@ unlock the vault too, or it would only work while someone had already logged in 
 | VLT-002 Logging in unlocks the vault | VLT-002.d | added; requirement text modified |
 | CFG-013 This installation (renamed from This computer) | CFG-013.d | added; requirement text modified |
 | CFG-007 | none | text: This installation |
-| CFG-032 My profile | CFG-032.a, CFG-032.b | new |
+| CFG-032 Your profile | CFG-032.a, CFG-032.b | new |
 | SET-011, JOB-004, REL-001, REL-019, REL-022 (renamed), HLT-012 (renamed), HLT-014 | none | text: This installation |
 | CFG-021 Logging in | CFG-021.b, CFG-021.c, CFG-021.d | added; requirement text modified |
 | CFG-031 Offering a passkey | CFG-031.a, CFG-031.b, CFG-031.c | new |

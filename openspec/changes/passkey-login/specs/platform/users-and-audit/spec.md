@@ -90,7 +90,7 @@ SHALL remove their passkeys; a new password SHALL keep them.
 #### Scenario: USR-010.a Adding a passkey
 - **GIVEN** `alex` is logged in on `https://autodo.example.com`
 - **WHEN** `alex` adds a passkey from an authenticator that supports PRF, and names it `Laptop`
-- **THEN** the vault header SHALL have a passkey slot for `alex` on `autodo.example.com`, My profile SHALL list
+- **THEN** the vault header SHALL have a passkey slot for `alex` on `autodo.example.com`, Your profile SHALL list
   `Laptop` with its host name and the day it was added, and the audit log SHALL record the addition by `user:alex`
 
 #### Scenario: USR-010.b A passkey without PRF
@@ -119,7 +119,7 @@ SHALL remove their passkeys; a new password SHALL keep them.
 
 #### Scenario: USR-010.g A passkey for an address no longer used
 - **GIVEN** `alex` has a passkey on `autodo-home.local`, and that name is removed from `computer.hostnames`
-- **WHEN** `alex` opens My profile
+- **WHEN** `alex` opens Your profile
 - **THEN** the passkey SHALL still be listed, marked as being for an address autodo is no longer opened at,
   with Remove, and `alex`'s password SHALL still log in; a user SHALL never be left without a password
 
@@ -131,7 +131,7 @@ Only the user SHALL change their own profile. A picture SHALL be a JPEG, PNG or 
 #### Scenario: USR-011.a Adding a picture
 - **GIVEN** `alex` is logged in
 - **WHEN** `alex` sets a 1200 by 800 pixel JPEG as the picture
-- **THEN** a 256 by 256 pixel picture SHALL be shown for `alex` in My profile and in This installation, the stored
+- **THEN** a 256 by 256 pixel picture SHALL be shown for `alex` in Your profile and in This installation, the stored
   object SHALL be encrypted, and the audit log SHALL record the change by `user:alex`
 
 #### Scenario: USR-011.b A picture that is refused

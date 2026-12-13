@@ -143,7 +143,7 @@ export async function pickPasskey(options: Json): Promise<Answered> {
   return { credential: asJson(used), prf: first ? text(first) : "" };
 }
 
-/** A name for a new passkey that says which device holds it; the user sees it in My profile. */
+/** A name for a new passkey that says which device holds it; the user sees it in Your profile. */
 export function deviceLabel(agent: string = navigator.userAgent): string {
   const found = [
     [/iPhone|iPad/, "iPhone or iPad"],

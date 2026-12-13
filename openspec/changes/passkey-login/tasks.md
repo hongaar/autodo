@@ -13,7 +13,7 @@
 - [x] 3.2 Offer after a password login, once per browser; tests CFG-031.a, CFG-031.b
 - [x] 3.3 Setting up: offer a passkey after the recovery sheet; test CFG-031.c
 - [x] 3.4 Rename This computer to This installation everywhere (app, texts, docs, prototype); who can log in; test CFG-013.d
-- [x] 3.5 My profile: name, picture, password, passkeys, Log out; tests CFG-032.a, CFG-032.b, USR-011.a, USR-011.b, USR-011.c
+- [x] 3.5 Your profile: name, picture, password, passkeys, Log out; tests CFG-032.a, CFG-032.b, USR-011.a, USR-011.b, USR-011.c
 - [x] 3.6 Gallery, Dutch and English texts, docs/ui.md and the redesign guidelines
 
 ## 4. Finish

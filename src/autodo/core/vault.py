@@ -271,9 +271,9 @@ def unwrap(vault_id: str, slot: Slot, secret: bytes) -> bytes:
 
 
 def passkey_salt(vault_id: str) -> bytes:
-    """The PRF salt every passkey of this vault is asked with. A login lets the browser pick the passkey, and PRF
-    can only take one salt then (``evalByCredential`` needs an allow list); each passkey's own secret still
-    makes its output its own."""
+    """The PRF salt every passkey of this vault is asked with. A login lets the browser pick the
+    passkey, and PRF takes one salt then (``evalByCredential`` needs an allow list); each passkey's
+    own secret still makes its output its own."""
     return hashlib.sha256(b"autodo passkey prf salt " + vault_id.encode()).digest()
 
 

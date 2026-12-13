@@ -1452,7 +1452,7 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html")
 ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html")
-SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("priv", "Privacy"), ("comp", "This installation"), ("me", "My profile")]
+SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("priv", "Privacy"), ("comp", "This installation"), ("me", "Your profile")]
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Change a mailbox", {"sheet": "ch:c1"}), ("Keep a copy in the cloud", {"sheet": "cloud"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
@@ -1858,7 +1858,7 @@ def entrybody(big, px):
           </div>"""
     passkey_why = f"""<p style="{P}">Add a passkey on this device. Next time your fingerprint, your face or the screen lock is enough: no name, no password. Your password stays as the backup.</p>"""
     def passkey_added(then):
-        return f"""<sc-if value="{{{{added}}}}" hint-placeholder-val="{{{{false}}}}"><p role="status" style="{P}; font-weight: 600">Passkey added. You find it in the Back office, under My profile.</p>{then}</sc-if>"""
+        return f"""<sc-if value="{{{{added}}}}" hint-placeholder-val="{{{{false}}}}"><p role="status" style="{P}; font-weight: 600">Passkey added. You find it in the Back office, under Your profile.</p>{then}</sc-if>"""
     passkey_add = f"""<sc-if value="{{{{notAdded}}}}" hint-placeholder-val="{{{{true}}}}"><div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Add a passkey", "add")}<a href="Today.dc.html" style="color: {{{{ink}}}}; font-size: 16px; padding: 8px 2px">Not now</a></div></sc-if>""" + passkey_added(f"""<a href="Today.dc.html" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 16px; text-decoration: none; display: inline-flex; gap: 8px; align-items: center">Go on{ARROW}</a>""")
     choice = lambda key, title, line: f"""<button class="h-pill" onClick="{{{{{key}.pick}}}}" aria-pressed="{{{{{key}.on}}}}" style="background: {{{{{key}.bg}}}}; color: {{{{{key}.fg}}}}; {OPT}"><span style="font-size: 18px; font-weight: 600">{title}</span><span style="font-size: 15px; line-height: 1.38">{line}</span></button>"""
     return f"""<div style="display: flex; flex-direction: column; gap: 18px">
@@ -1871,7 +1871,7 @@ def entrybody(big, px):
           <div>{quiet("Use name and password", "usePassword")}</div>
         </sc-if>
         <sc-if value="{{{{isPassword}}}}" hint-placeholder-val="{{{{false}}}}">
-          <sc-if value="{{{{byIp}}}}" hint-placeholder-val="{{{{false}}}}"><p style="{P}">A passkey needs this computer's name in the address, not a number like {{{{host}}}}. Add a name under Settings, Host names, and open me by that name.</p></sc-if>
+          <sc-if value="{{{{byIp}}}}" hint-placeholder-val="{{{{false}}}}"><p style="{P}">A passkey needs this computer's name in the address, not a number like {{{{host}}}}. Add a name under Settings, Names on the certificate, and open me by that name.</p></sc-if>
           <sc-if value="{{{{byOther}}}}" hint-placeholder-val="{{{{false}}}}"><p style="{P}">Your passkeys are for another address. Log in with your password here, and I will offer to add a passkey for {{{{host}}}}.</p></sc-if>
           {field("Login name", "alex")}{field("Password", "", "password")}
           {refused("That name and password do not match.")}

@@ -36,7 +36,7 @@ has passkeys tells a client on the home network no more than the login button wo
 A passkey cannot move to another host name. Host names change (a vault opened from a backup or by another
 instance, the household server of ADR 0019), so the password and the recovery key are what keep a user from being
 locked out: a user always has a password, and slots for a host name no longer in `computer.hostnames` stay in the
-header, marked in My profile, until the user removes them.
+header, marked in Your profile, until the user removes them.
 
 ## Lockout
 A failed passkey login for a known credential counts as a failure for its user (USR-004.c), and a locked user's

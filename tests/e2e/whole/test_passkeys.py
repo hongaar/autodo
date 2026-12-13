@@ -1,5 +1,5 @@
-"""Passkeys in a real browser (passkey-login): Chromium's virtual authenticator with PRF stands in for the
-device. The page is opened at ``localhost``, a host name that allows a passkey. Synthetic only."""
+"""Passkeys in a real browser (passkey-login): Chromium's virtual authenticator with PRF stands in
+for the device. The page is opened at ``localhost``, a host name that allows a passkey."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def at_localhost(world: World) -> str:
 
 
 def with_authenticator(page: Page) -> None:
-    """A platform authenticator with resident keys, user verification and PRF, that always says yes."""
+    """A platform authenticator with resident keys, user verification and PRF, always saying yes."""
     cdp = page.context.new_cdp_session(page)
     cdp.send("WebAuthn.enable")
     cdp.send(

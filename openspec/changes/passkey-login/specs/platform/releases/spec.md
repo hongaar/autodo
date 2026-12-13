@@ -60,4 +60,3 @@ forget the kept result.
 - **GIVEN** `1.2.0` is available
 - **WHEN** a user sets `updates.release_check` off
 - **THEN** This installation SHALL show no available version
-

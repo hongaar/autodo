@@ -21,4 +21,3 @@ the same reason SHALL be one card (JOB-006).
 - **WHEN** a user opens Today and the checks run
 - **THEN** Today SHALL show no job card, the `jobs` check SHALL be `OK`, and the `drill` run SHALL still be
   recorded
-

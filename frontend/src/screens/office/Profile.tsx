@@ -14,7 +14,7 @@ import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "
 type Sheet = "name" | "picture" | "password" | null;
 type Adding = "busy" | "added" | "no_prf" | "failed" | undefined;
 
-/** My profile (CFG-032): your name and picture (USR-011), your password (USR-002), your passkeys (USR-010) and
+/** Your profile (CFG-032): your name and picture (USR-011), your password (USR-002), your passkeys (USR-010) and
  * Log out. */
 export function Profile() {
   const t = useT();

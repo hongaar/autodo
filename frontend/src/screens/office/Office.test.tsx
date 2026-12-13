@@ -40,7 +40,7 @@ spec(["CFG-007.b"], "plain and apart from the daily app, on a phone and wide", a
     "Connections",
     "Privacy",
     "This installation",
-    "My profile",
+    "Your profile",
     "Settings",
   ]);
   await waitFor(() =>
@@ -381,7 +381,7 @@ spec(["CFG-013.b"], "no Check now while the check is off", async () => {
   expect(screen.getByRole("button", { name: "Look for new versions" })).toBeInTheDocument();
 });
 
-// ── who can log in, My profile (CFG-013.d, CFG-032, USR-010, USR-011) ────────────
+// ── who can log in, Your profile (CFG-013.d, CFG-032, USR-010, USR-011) ────────────
 afterEach(() => withoutPasskeys());
 
 spec(["CFG-013.d", "USR-011.c"], "who can log in, with picture or initial and passkeys", async () => {
@@ -405,7 +405,7 @@ spec(["CFG-013.d", "USR-011.c"], "who can log in, with picture or initial and pa
   await user.click(within(sheet).getByRole("button", { name: "Set it" }));
   expect(await within(sheet).findByRole("alert")).toHaveTextContent("at least 12 characters");
   await user.click(within(alex).getByRole("button", { name: "Open your profile" }));
-  expect(await screen.findByRole("heading", { name: "My profile" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Your profile" })).toBeInTheDocument();
 });
 
 spec(["USR-003.a"], "removing someone else's login asks once more", async () => {
@@ -417,7 +417,7 @@ spec(["USR-003.a"], "removing someone else's login asks once more", async () => 
   await waitFor(() => expect(document.querySelector('[data-row="login-sam"]')).toBeNull());
 });
 
-spec(["CFG-032.a", "USR-010.g"], "your passkeys in My profile", async () => {
+spec(["CFG-032.a", "USR-010.g"], "your passkeys in Your profile", async () => {
   const user = userEvent.setup();
   const key = withPasskeys();
   render(<TestApp at="/office/profile" />);
@@ -441,7 +441,7 @@ spec(["CFG-032.a", "USR-010.g"], "your passkeys in My profile", async () => {
   await waitFor(() => expect(document.querySelector('[data-row="passkey-pk3"]')).toBeNull());
 });
 
-spec(["CFG-032.b"], "changing your name and password in My profile", async () => {
+spec(["CFG-032.b"], "changing your name and password in Your profile", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/profile" />);
   const me = await findRow("me");
@@ -460,7 +460,7 @@ spec(["CFG-032.b"], "changing your name and password in My profile", async () =>
   await waitFor(() => expect(row("password")).toHaveTextContent("Your password is changed."));
 });
 
-spec(["USR-011.a"], "a picture in My profile", async () => {
+spec(["USR-011.a"], "a picture in Your profile", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/profile" />);
   const me = await findRow("me");

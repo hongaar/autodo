@@ -80,7 +80,7 @@ Technical details.
 | entity redaction, `ai.hide_names` | Hiding names and numbers |
 | health problem | A Foggy card on Today with one fix |
 | instance, TLS, system status | This installation; Security certificate; How it is running |
-| user's profile, `you.name`, profile picture | My profile; Your name; Your picture |
+| user's profile, `you.name`, profile picture | Your profile; Your name; Your picture |
 | WebAuthn credential, passkey slot | Passkey ("Log in with a passkey", "Add a passkey on this device") |
 | documents, archive | Papers |
 | ledger, transactions, VAT, net worth | Money |
@@ -132,7 +132,7 @@ never sentences, except text autodo writes itself (a card's explanation, an answ
 | Who can log in | Wie kan inloggen |
 | Log in / Log out | Inloggen / Uitloggen |
 | Passkey / Passkeys | Toegangssleutel / Toegangssleutels |
-| This installation / My profile | Deze installatie / Mijn profiel |
+| This installation / Your profile | Deze installatie / Je profiel |
 | Password / Recovery key / Recovery sheet | Wachtwoord / Herstelsleutel / Herstelblad |
 | AI model / AI models | AI-model / AI-modellen |
 | AI task | AI-taak |
@@ -215,7 +215,7 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | `DoneLine` | What was done, with Undo |
 | `Fold` | Something that folds open or shut at its real height (a card leaving, its line, Undo) |
 | `FindField` | The find field, scoped to the place it sits in |
-| `Avatar` | A person's round picture, or their initial in an ink circle; `big` (72 px) at the top of My profile, 44 px in a list |
+| `Avatar` | A person's round picture, or their initial in an ink circle; `big` (72 px) at the top of Your profile, 44 px in a list |
 
 **Four copies of one design, kept in sync.** How the app looks and moves lives in four places, and a change to
 one is a change to all of them, in the same pull request where it can be:

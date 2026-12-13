@@ -1165,7 +1165,7 @@ def picture_of(name: str, _user: _deps.User, instance: Inst) -> Response:
     return Response(found, media_type=PICTURE_TYPE, headers={"Cache-Control": "private, no-cache"})
 
 
-# ── My profile (CFG-032, USR-010, USR-011) ────────────────────────────────────────
+# ── Your profile (CFG-032, USR-010, USR-011) ────────────────────────────────────────
 def passkey_view(found: Passkey) -> PasskeyView:
     return PasskeyView(
         id=found.id,

@@ -1,5 +1,5 @@
 """A software passkey authenticator for tests (USR-010, USR-004.d): ES256, attestation ``none``,
-user verification, and a PRF that is an HMAC of the salt under a per-credential secret, as an authenticator's PRF is.
+user verification, and a PRF that is an HMAC of the salt under a per-credential secret.
 
 It answers WebAuthn options in their JSON form, the way the app hands them to the browser, and
 returns what the app sends back: the credential in its JSON form and the PRF output.

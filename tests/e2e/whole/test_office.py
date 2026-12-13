@@ -22,7 +22,7 @@ SECTIONS = [
     "Connections",
     "Privacy",
     "This installation",
-    "My profile",
+    "Your profile",
     "Settings",
 ]
 

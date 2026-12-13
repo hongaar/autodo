@@ -39,7 +39,7 @@ This installation SHALL show the instance name, the address to open it at, wheth
 #### Scenario: CFG-013.d Who can log in
 - **GIVEN** `alex` has two passkeys and `sam` none
 - **WHEN** `alex` opens This installation
-- **THEN** who can log in SHALL show `Alex` with 2 passkeys and a link to My profile, and `Sam` with no passkey,
+- **THEN** who can log in SHALL show `Alex` with 2 passkeys and a link to Your profile, and `Sam` with no passkey,
   Set a new password and Remove
 
 ### Requirement: CFG-021 Logging in
@@ -95,17 +95,17 @@ with name and password, before going where the user was going.
 - **THEN** the vault header SHALL have a passkey slot for `alex` on `localhost`, and the user SHALL land on the
   hello screen of First run; choosing Not now instead SHALL land there too, with no passkey slot
 
-### Requirement: CFG-032 My profile
-The Back office SHALL have a section My profile, after This installation, for the user who is logged in: their
+### Requirement: CFG-032 Your profile
+The Back office SHALL have a section Your profile, after This installation, for the user who is logged in: their
 name and picture (USR-011), changing their own password (USR-002), their passkeys with when each was added and
 last used, Remove, and adding one on this device (USR-010), and Log out.
 
 #### Scenario: CFG-032.a Your passkeys
 - **GIVEN** `alex` has a passkey named `Laptop` on `localhost`, and `sam` has one passkey
-- **WHEN** `alex` opens My profile on `https://localhost:8443`
+- **WHEN** `alex` opens Your profile on `https://localhost:8443`
 - **THEN** it SHALL list `Laptop` with its host name, when it was added and last used, and Remove, offer to add a
   passkey on this device, and show nothing of `sam`'s passkey
 
 #### Scenario: CFG-032.b Changing your name and password
-- **WHEN** `alex` changes the name to `Alexandra` and sets a new valid password twice in My profile
+- **WHEN** `alex` changes the name to `Alexandra` and sets a new valid password twice in Your profile
 - **THEN** `you.name` SHALL be `Alexandra` for `alex`, the new password SHALL log in, and the session SHALL go on

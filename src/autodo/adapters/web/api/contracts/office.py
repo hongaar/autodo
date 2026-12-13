@@ -529,7 +529,7 @@ class Password(Model):
     password2: str
 
 
-# ── My profile (CFG-032, USR-010, USR-011) ──────────────────────────────────────────
+# ── Your profile (CFG-032, USR-010, USR-011) ──────────────────────────────────────────
 class PasskeyView(Model):
     id: str
     label: str

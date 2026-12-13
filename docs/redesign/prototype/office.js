@@ -25,11 +25,11 @@ class Component extends DCLogic {
       { id: 'conn', name: 'Connections', state: '2 mailboxes, 2 AI services, backup made at 03:00. One mailbox needs you.' },
       { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are masked first.' },
       { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. Up to date. 2 people can log in.' },
-      { id: 'me', name: 'My profile', state: 'Alex. A password and 2 passkeys.' },
+      { id: 'me', name: 'Your profile', state: 'Alex. A password and 2 passkeys.' },
       { id: 'set', name: 'Settings', state: '3 settings differ from how they came.' }
     ];
   }
-  // ---- the sections that are lists of rows: What I did, What I know, Connections, Privacy, This installation, My profile
+  // ---- the sections that are lists of rows: What I did, What I know, Connections, Privacy, This installation, Your profile
   rowsFor(s, ink, stamp, bg) {
     const F = (k) => s.f[k], setF = (k, v) => this.put({ f: { ...this.cur().f, [k]: v } });
     const work = (k, ms) => () => { setF(k, 'busy'); setTimeout(() => setF(k, 'done'), ms || 1400); };
