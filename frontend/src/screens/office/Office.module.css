@@ -268,3 +268,19 @@
 .failed button {
   color: var(--ink);
 }
+
+.add {
+  margin-top: 16px;
+}
+
+.none {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ink);
+  font-size: 15px;
+}
+
+.code {
+  font-family: var(--mono);
+  font-size: 22px;
+  letter-spacing: 0.08em;
+}

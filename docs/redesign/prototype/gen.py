@@ -1169,6 +1169,7 @@ open(out+"/FindWide.dc.html","w").write(page("Find or ask, wide",fwide,1280,860,
 
 # ---------------------------------------------------------------- back office (the plain look)
 officejs=open("office.js").read()
+OPROPS=RPROPS+',"connections":{"editor":"enum","options":["Set up","Just started","Copy failed"],"default":"Set up"}'
 LOCK='<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.4c2.7-.2 5.3-.2 8 0 .2 2 .2 3.900 0 5.800-2.700.2-5.300.2-8 0-.2-1.900-.2-3.800 0-5.800z"/><path d="M4.600 6.200c-.3-2.600.4-4.200 2.400-4.200s2.700 1.600 2.400 4.200"/></svg>'
 SEG="border: 2px solid {{ink}}; border-radius: 999px; padding: 5px 12px; min-height: 36px; font-size: 14px; transition: background-color .2s, color .2s"
 def may(px):
@@ -1247,13 +1248,23 @@ def rowsview(px):
           <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="3">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 20px; flex-wrap: wrap; padding: 11px 0; border-bottom: 1px solid {{{{ink}}}}">
               <div style="flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
-                <div style="font-size: {px}px; font-weight: 500; line-height: 1.3; text-decoration: {{{{r.strike}}}}; opacity: {{{{r.op}}}}; overflow-wrap: anywhere">{{{{r.title}}}}</div>
+                <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: {px}px; font-weight: 500; line-height: 1.3; text-decoration: {{{{r.strike}}}}; opacity: {{{{r.op}}}}; overflow-wrap: anywhere">{{{{r.title}}}}</div></sc-if>
                 <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
                 <sc-if value="{{{{r.hasMeta}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: .65; text-transform: uppercase; letter-spacing: .03em">{{{{r.meta}}}}</div></sc-if>
                 <sc-if value="{{{{r.isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
                   <div class="a-in" style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px; background: {{{{soft}}}}; border-radius: 10px; padding: 10px 12px">
                     <sc-for list="{{{{r.detail}}}}" as="d" hint-placeholder-count="1"><div style="font-size: 15px; line-height: 1.4">{{{{d.text}}}}</div></sc-for>
                     <sc-if value="{{{{r.hasMono}}}}" hint-placeholder-val="{{{{false}}}}"><pre style="margin: 0; font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere">{{{{r.mono}}}}</pre></sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{{{r.hasForm}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div class="a-in" style="display: flex; flex-direction: column; gap: 10px; margin-top: 8px">
+                    <sc-for list="{{{{r.form}}}}" as="x" hint-placeholder-count="3">
+                      <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px">{{{{x.label}}}}
+                        <input type="{{{{x.type}}}}" value="{{{{x.value}}}}" placeholder="{{{{x.hint}}}}" onChange="{{{{x.edit}}}}" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px">
+                      </label>
+                    </sc-for>
+                    <button onClick="{{{{r.save}}}}" style="align-self: flex-start; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.saveLabel}}}}</button>
                   </div>
                 </sc-if>
                 <sc-if value="{{{{r.hasLinks}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -1357,8 +1368,8 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </main>
   </div>
 </div>"""
-open(out+"/BackOffice.dc.html","w").write(page("Back office",ophone,390,844,officejs.replace("'__START__'","null").replace("__REC__","Receipt.dc.html").replace("__SET__","Settings.dc.html"),RPROPS))
-open(out+"/BackOfficeWide.dc.html","w").write(page("Back office, wide",owide,1280,860,officejs.replace("'__START__'","'may'").replace("__REC__","ReceiptWide.dc.html").replace("__SET__","SettingsWide.dc.html"),RPROPS))
+open(out+"/BackOffice.dc.html","w").write(page("Back office",ophone,390,844,officejs.replace("'__START__'","null").replace("__REC__","Receipt.dc.html").replace("__SET__","Settings.dc.html"),OPROPS))
+open(out+"/BackOfficeWide.dc.html","w").write(page("Back office, wide",owide,1280,860,officejs.replace("'__START__'","'may'").replace("__REC__","ReceiptWide.dc.html").replace("__SET__","SettingsWide.dc.html"),OPROPS))
 
 # ---------------------------------------------------------------- settings: the short list, the table, as text
 setjs=open("settings.js").read()

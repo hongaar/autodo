@@ -38,8 +38,8 @@ class Component extends DCLogic {
     const R = (o) => {
       const open = !!F('o:' + o.id);
       return { title: '', line: '', meta: '', status: '', stampText: '', actLabel: '', act: null, links: [], strike: 'none', op: 1, ...o,
-        hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
-        isOpen: open && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0 };
+        hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasForm: !!o.form, form: o.form || [], saveLabel: o.saveLabel || 'Save', save: o.save || null, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
+        isOpen: (open || !!o.shown) && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0 };
     };
     const P = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? bg : ink, pick });
     const gone = (id, doLabel, stampText) => (F('x:' + id) ? { strike: 'line-through', op: 0.6, stampText, links: [B('Undo', () => setF('x:' + id, false))] } : { links: [B(doLabel, () => setF('x:' + id, true))] });
@@ -99,23 +99,50 @@ class Component extends DCLogic {
     }
     if (sec === 'conn') {
       const fixed = F('signin') === 'done';
+      const mode = this.props.connections ?? 'Set up', fresh = mode === 'Just started';
+      // Change: the add form, filled in, in place of the row's links. An empty password or key keeps the stored one.
+      const field = (k, label, value, hint, type) => ({ label, hint: hint || '', type: type || 'text', value: F('v:' + k) ?? value, edit: (e) => setF('v:' + k, e.target.value) });
+      const changing = (id, fields) => (F('ch:' + id)
+        ? { form: fields, saveLabel: 'Save', save: () => this.put({ f: { ...this.cur().f, ['ch:' + id]: false, ['saved:' + id]: true } }), links: [B('Cancel', () => setF('ch:' + id, false))] }
+        : {});
+      const change = (id) => B('Change', () => setF('ch:' + id, true));
+      const saved = (id) => (F('saved:' + id) && !F('ch:' + id) ? { stampText: 'Saved' } : {});
+      const box = (id, title, line, server, extra) => {
+        const ch = changing(id, [field(id + 'u', 'User name', title), field(id + 'p', 'Password', '', 'Leave empty to keep it', 'password'), field(id + 'h', 'Server', server), field(id + 'o', 'Port', '993')]);
+        return R({ id, title, line, ...extra, ...saved(id), links: [change(id), more(id, 'What I may do there'), B('Remove', () => {})], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'], ...ch });
+      };
+      const model = (id, title, line, meta, name, online) => {
+        const ch = changing(id, [field(id + 'n', 'Name', title), field(id + 'm', 'Model', name), ...(online ? [field(id + 'k', 'Key', '', 'Leave empty to keep it', 'password')] : [])]);
+        return R({ id, title, line, meta, status: 'Fine', ...saved(id), links: [B('Switch it off', () => {}), change(id), B('Remove', () => {})], ...ch });
+      };
+      const cloud = F('cloud');
+      const keptHere = fresh && cloud !== 'done';
       return {
         intro: 'Everything I am connected to, and whether it works. Passwords and keys are kept locked, and I never show them.',
         filters: [],
         groups: [
           { name: 'Mailboxes', rows: [
-            R({ id: 'c1', title: 'alex@example.com', line: 'Gmail · Household', meta: 'Read 4 minutes ago', status: 'Fine', links: [more('c1', 'What I may do there')], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] }),
-            R({ id: 'c2', title: 'studio@example.com', line: 'Outlook · Business', meta: fixed ? 'Read just now' : 'Last read 2 days ago', ...(fixed ? { stampText: 'Connected' } : F('signin') === 'busy' ? { status: 'Waiting for you to sign in…', busy: true } : { status: 'Needs you', warn: true, actLabel: 'Sign in again', act: work('signin', 1600) }), links: [more('c2', 'What I may do there')], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] })
+            box('c1', 'alex@example.com', 'Gmail · Household', 'imap.gmail.com', { meta: 'Read 4 minutes ago', status: 'Fine' }),
+            box('c2', 'studio@example.com', 'Outlook · Business', 'outlook.office365.com', { meta: fixed ? 'Read just now' : 'Last read 2 days ago', ...(fixed ? { stampText: 'Connected' } : F('signin') === 'busy' ? { status: 'Waiting for you to sign in…', busy: true } : { status: 'Needs you', warn: true, actLabel: 'Sign in again', act: work('signin', 1600) }) })
           ] },
-          { name: 'Bank', rows: [R({ id: 'c3', title: 'Fakebank, current account', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })] },
+          { name: 'Bank', rows: fresh
+            ? [R({ id: 'c3', line: 'No bank account yet. Put a statement file from your bank in Papers and I read it. Connecting to your bank directly comes later.' })]
+            : [R({ id: 'c3', title: 'Fakebank, current account', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })] },
           { name: 'AI models', rows: [
-            R({ id: 'c4', title: 'A large model, online', line: 'For reading mail and papers, and for writing drafts. Names and numbers are masked first.', meta: 'Used 214 times this month', status: 'Fine' }),
-            R({ id: 'c5', title: 'A small model, on this computer', line: 'For sorting and for masking. Nothing it reads leaves this computer.', meta: 'Used 1.902 times this month', status: 'Fine' })
+            model('c4', 'A large model, online', 'For reading mail and papers, and for writing drafts. Names and numbers are masked first.', 'Used 214 times this month', 'large-1', true),
+            model('c5', 'A small model, on this computer', 'For sorting and for masking. Nothing it reads leaves this computer.', 'Used 1.902 times this month', 'small-1', false)
           ] },
-          { name: 'Papers and backups', rows: [
-            R({ id: 'c6', title: 'Papers are kept in your Google Drive', line: '1.284 papers, 2,1 GB, in a folder of their own.', status: 'Fine' }),
-            R({ id: 'c7', title: 'Backup, to your Google Drive', line: 'Every night at 3, kept for 30 days. Locked, so only autodo can read it.', meta: F('backup') === 'done' ? 'Last made just now' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') })
-          ] }
+          { name: 'Papers and backups', rows: keptHere
+            ? [R({ id: 'c7', title: 'Kept on this computer only', line: 'If this computer breaks, everything is lost.', meta: 'No copy made yet',
+                ...(cloud === 'code' ? { status: 'Waiting for you to sign in…', busy: true, shown: true, detail: ['Open google.com/device and enter this code:'], mono: 'ABCD-EFGH', links: [B('Done, I signed in', () => { this.put({ f: { ...this.cur().f, cloud: 'done', backup: 'busy' } }); setTimeout(() => setF('backup', 'done'), 1800); }), B('Cancel', () => setF('cloud', null))] }
+                  : cloud === 'pick' ? { status: 'Needs you', warn: true, shown: true, detail: ['Every night I put a copy of everything in online storage of yours, locked so that only autodo can read it.'], links: [B('Sign in at Google Drive', () => setF('cloud', 'code')), B('Sign in at Proton Drive', () => setF('cloud', 'code')), B('Not now', () => setF('cloud', null))] }
+                  : { status: 'Needs you', warn: true, actLabel: 'Keep a copy in the cloud', act: () => setF('cloud', 'pick') }) })]
+            : [
+              ...(fresh ? [] : [R({ id: 'c6', title: 'Papers are kept in your Google Drive', line: '1.284 papers, 2,1 GB, in a folder of their own.', status: 'Fine' })]),
+              R({ id: 'c7', title: 'Backup, to your Google Drive', line: 'Every night at 3, kept for 30 days. Locked, so only autodo can read it.',
+                ...(mode === 'Copy failed' && !F('backup') ? { meta: 'The last copy failed last night', status: 'Needs you', warn: true, actLabel: 'Try again', act: work('backup') }
+                  : { meta: F('backup') === 'done' ? 'Last made just now' : fresh ? 'First copy being made' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') }) })
+            ] }
         ],
         none: '', foot: [{ pre: 'How often I look, and how long I keep things:', label: 'see All settings', href: '__SET__' }]
       };

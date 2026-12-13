@@ -212,7 +212,8 @@ class Storage(Model):
     """The cloud service's name (``Google Drive``), ``None`` when kept here only."""
     backup_at: datetime | None
     state: State
-    action: Literal["make_backup", "sign_in"] | None
+    action: Literal["connect", "make_backup", "try_again"] | None
+    """``connect`` while kept here only (STO-018), ``try_again`` after a failed copy (CFG-011.h)."""
 
 
 class Connections(Model):
@@ -272,6 +273,60 @@ class Checked(Model):
 
 class Switch(Model):
     on: bool
+
+
+class Editable(Model):
+    """A mailbox or AI model as its Change sheet starts (CFG-011.e, CFG-011.f). The stored password
+    or key is never part of it."""
+
+    id: str
+    kind: Literal["mailbox", "model"]
+    name: str
+    host: str
+    """The mail server, or the model's address."""
+    port: int | None
+    username: str | None
+    model: str | None
+    here: bool
+    """A model on this computer, which has no key."""
+
+
+class ConnectionChange(Model):
+    """A mailbox or AI model changed from its sheet. An empty password or key keeps the stored
+    one."""
+
+    name: str
+    host: str
+    port: int | None = None
+    username: str = ""
+    password: str = ""
+    model: str = ""
+    api_key: str = ""
+
+
+class CloudDriver(Model):
+    id: str
+    label: str
+
+
+class CloudPrompt(Model):
+    url: str
+    code: str | None
+
+
+class CloudSignIn(Model):
+    """Keeping a copy in the cloud from Connections (STO-018.c): the drivers, and the sign-in under
+    way."""
+
+    connected: bool
+    drivers: list[CloudDriver]
+    pending: CloudPrompt | None
+    failed: bool
+    """The last sign-in was refused or ran out; start again."""
+
+
+class CloudChoice(Model):
+    driver: str
 
 
 # ── Privacy (CFG-012) ────────────────────────────────────────────────────────────
@@ -381,6 +436,14 @@ ENDPOINTS = [
     Endpoint("office.presets", "GET", "/office/connections/presets", Presets),
     Endpoint("office.add_mailbox", "POST", "/office/connections/mailboxes", Added, body=NewMailbox),
     Endpoint("office.add_model", "POST", "/office/connections/models", Added, body=NewModel),
+    Endpoint("office.storage", "GET", "/office/connections/storage", CloudSignIn),
+    Endpoint(
+        "office.connect_storage", "POST", "/office/connections/storage", Done, body=CloudChoice
+    ),
+    Endpoint("office.connection", "GET", "/office/connections/{connection}", Editable),
+    Endpoint(
+        "office.change", "PUT", "/office/connections/{connection}", Checked, body=ConnectionChange
+    ),
     Endpoint("office.check", "POST", "/office/connections/{connection}/check", Checked),
     Endpoint("office.enable", "PUT", "/office/connections/{connection}/enabled", Done, body=Switch),
     Endpoint("office.remove", "DELETE", "/office/connections/{connection}", Done),

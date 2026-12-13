@@ -48,6 +48,29 @@ export interface Checked {
   state: "fine" | "needs_you";
 }
 
+export interface CloudChoice {
+  driver: string;
+}
+
+export interface CloudDriver {
+  id: string;
+  label: string;
+}
+
+export interface CloudPrompt {
+  url: string;
+  code: string | null;
+}
+
+/** Keeping a copy in the cloud from Connections (STO-018.c): the drivers, and the sign-in under way. */
+export interface CloudSignIn {
+  connected: boolean;
+  drivers: CloudDriver[];
+  pending: CloudPrompt | null;
+  /** The last sign-in was refused or ran out; start again. */
+  failed: boolean;
+}
+
 export interface Computer {
   name: string;
   address: string;
@@ -66,6 +89,17 @@ export interface ComputerState {
   newer: string | null;
   /** Health checks that warn or fail. */
   needs_you: number;
+}
+
+/** A mailbox or AI model changed from its sheet. An empty password or key keeps the stored one. */
+export interface ConnectionChange {
+  name: string;
+  host: string;
+  port?: number | null;
+  username?: string;
+  password?: string;
+  model?: string;
+  api_key?: string;
 }
 
 export interface Connections {
@@ -124,6 +158,20 @@ export interface DidState {
 /** The answer of a change that returns nothing else. */
 export interface Done {
   ok: true;
+}
+
+/** A mailbox or AI model as its Change sheet starts (CFG-011.e, CFG-011.f). The stored password or key is never part of it. */
+export interface Editable {
+  id: string;
+  kind: "mailbox" | "model";
+  name: string;
+  /** The mail server, or the model's address. */
+  host: string;
+  port: number | null;
+  username: string | null;
+  model: string | null;
+  /** A model on this computer, which has no key. */
+  here: boolean;
 }
 
 export interface Health {
@@ -323,7 +371,8 @@ export interface Storage {
   cloud: string | null;
   backup_at: string | null;
   state: "fine" | "needs_you";
-  action: "make_backup" | "sign_in" | null;
+  /** ``connect`` while kept here only (STO-018), ``try_again`` after a failed copy (CFG-011.h). */
+  action: "connect" | "make_backup" | "try_again" | null;
 }
 
 export interface Subject {
@@ -460,6 +509,30 @@ export interface Endpoints {
     body: NewModel;
     answer: Added;
   };
+  "office.storage": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: CloudSignIn;
+  };
+  "office.connect_storage": {
+    params: undefined;
+    query: undefined;
+    body: CloudChoice;
+    answer: Done;
+  };
+  "office.connection": {
+    params: { connection: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Editable;
+  };
+  "office.change": {
+    params: { connection: string | number };
+    query: undefined;
+    body: ConnectionChange;
+    answer: Checked;
+  };
   "office.check": {
     params: { connection: string | number };
     query: undefined;
@@ -571,6 +644,10 @@ export const endpoints = {
   "office.presets": { method: "GET", path: "/office/connections/presets" },
   "office.add_mailbox": { method: "POST", path: "/office/connections/mailboxes" },
   "office.add_model": { method: "POST", path: "/office/connections/models" },
+  "office.storage": { method: "GET", path: "/office/connections/storage" },
+  "office.connect_storage": { method: "POST", path: "/office/connections/storage" },
+  "office.connection": { method: "GET", path: "/office/connections/{connection}" },
+  "office.change": { method: "PUT", path: "/office/connections/{connection}" },
   "office.check": { method: "POST", path: "/office/connections/{connection}/check" },
   "office.enable": { method: "PUT", path: "/office/connections/{connection}/enabled" },
   "office.remove": { method: "DELETE", path: "/office/connections/{connection}" },
