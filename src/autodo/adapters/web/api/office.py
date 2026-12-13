@@ -25,8 +25,13 @@ from autodo.adapters.web.api.contracts.office import (
     Change,
     Changes,
     Checked,
+    CloudChoice,
+    CloudDriver,
+    CloudPrompt,
+    CloudSignIn,
     Computer,
     ComputerState,
+    ConnectionChange,
     Connections,
     ConnectionsState,
     Did,
@@ -34,6 +39,7 @@ from autodo.adapters.web.api.contracts.office import (
     DidLine,
     DidQuery,
     DidState,
+    Editable,
     Health,
     Home,
     How,
@@ -67,10 +73,11 @@ from autodo.adapters.web.api.contracts.office import (
 )
 from autodo.adapters.web.presets import MAIL_PRESET, MAIL_PRESETS, OTHER, PRESETS
 from autodo.assistant import LOCKED, NEVER, KindRow
+from autodo.cloud import CloudRefused
 from autodo.core.assistant.tools import Level
 from autodo.core.health import Status
 from autodo.core.hostservices import find_host
-from autodo.core.llm.costs import MICRO
+from autodo.core.llm.costs import MICRO, money_text
 from autodo.instance import ActionRefused, Instance
 from autodo.llm import ActionRefused as ModelRefused
 from autodo.mail import ActionRefused as MailRefused
@@ -526,7 +533,7 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             cloud=cloud,
             backup_at=backup_at,
             state=storage_state,
-            action=("sign_in" if sync_failed else "make_backup") if cloud else None,
+            action=("try_again" if sync_failed else "make_backup") if cloud else "connect",
         ),
     )
 
@@ -624,6 +631,94 @@ def connection_of(connection: str) -> tuple[str, int]:
     if kind not in ("mail", "model") or not number.isdigit():
         raise ApiError(404, "not_found")
     return kind, int(number)
+
+
+def price(micro: int | None) -> str:
+    return "" if micro is None else money_text(micro)
+
+
+@router.get("/connections/storage", response_model=CloudSignIn)
+def storage(user: _deps.User, instance: Inst, web: WebApp) -> CloudSignIn:
+    """Keep a copy in the cloud (STO-018.c): the drivers, and the sign-in this user started,
+    followed here as in First run (STO-006). Once signed in, the first copy starts."""
+    cloud = instance.cloud
+    pending = cloud.pending()
+    failed = False
+    if pending is not None and pending.by == user:
+        try:
+            if cloud.poll():
+                web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))
+        except CloudRefused:
+            cloud.cancel()
+            failed = True
+    pending = cloud.pending()
+    prompt = pending.sign_in.prompt if pending is not None and pending.by == user else None
+    return CloudSignIn(
+        connected=cloud.connected(),
+        drivers=[CloudDriver(id=key, label=label) for key, label in cloud.choices()],
+        pending=None if prompt is None else CloudPrompt(url=prompt.url, code=prompt.code),
+        failed=failed,
+    )
+
+
+@router.post("/connections/storage", response_model=Done)
+def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done:
+    """Start the provider's sign-in (STO-006); ``GET /office/connections/storage`` follows it."""
+    cloud = instance.cloud
+    if cloud.connected():
+        raise ApiError(409, "conflict")
+    try:
+        cloud.start(body.driver, user)
+    except CloudRefused:
+        raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.get("/connections/{connection}", response_model=Editable)
+def connection(connection: str, _user: _deps.User, instance: Inst) -> Editable:
+    """A mailbox or AI model as its Change sheet starts (CFG-011.e, CFG-011.f), without its
+    secret."""
+    kind, number = connection_of(connection)
+    try:
+        if kind == "mail":
+            box = instance.mail.connection(number)
+            return Editable(
+                id=connection, kind="mailbox", name=box.name, host=box.host, port=box.port,
+                username=box.user, model=None, here=True,
+            )  # fmt: skip
+        found = instance.llm.connection(number)
+    except (ActionRefused, MailRefused, ModelRefused):
+        raise ApiError(404, "not_found") from None
+    return Editable(
+        id=connection, kind="model", name=found.name, host=found.base_url, port=None, username=None,
+        model=found.model, here=found.model_class.value == "local",
+    )  # fmt: skip
+
+
+@router.put("/connections/{connection}", response_model=Checked)
+def change(connection: str, body: ConnectionChange, user: _deps.User, instance: Inst) -> Checked:
+    """Change a mailbox or AI model, keeping its password or key when left empty, and test it again
+    (CFG-011.e, CFG-011.f). The services write the change to the audit log."""
+    kind, number = connection_of(connection)
+    try:
+        if kind == "mail":
+            mail = instance.mail
+            old = mail.connection(number)
+            mail.update_connection(
+                user, number, body.name, body.host, str(body.port or old.port), old.security.value,
+                body.username, body.password, str(old.scope_id), old.sweep_sent,
+            )  # fmt: skip
+            return Checked(state="fine" if mail.test_connection(user, number).ok else "needs_you")
+        llm = instance.llm
+        found = llm.connection(number)
+        llm.update_connection(
+            user, number, body.name, found.kind, body.host, body.model, found.model_class.value,
+            body.api_key, price(found.price_in_micro), price(found.price_out_micro),
+        )  # fmt: skip
+        ok, _message = llm.test_connection(user, number)
+    except (ActionRefused, MailRefused, ModelRefused):
+        raise ApiError(422, "refused") from None
+    return Checked(state="fine" if ok else "needs_you")
 
 
 @router.post("/connections/{connection}/check", response_model=Checked)

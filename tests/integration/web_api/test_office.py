@@ -329,8 +329,88 @@ def test_kept_on_this_computer_only(app: TestClient) -> None:
     storage = app.get("/api/office/connections").json()["storage"]
     assert storage == {
         "where": "this_computer", "cloud": None, "backup_at": None, "state": "needs_you",
-        "action": None,
+        "action": "connect",
     }  # fmt: skip
+
+
+@pytest.mark.spec("STO-018.c")
+def test_keeping_a_copy_in_the_cloud_from_connections(site: Site, app: TestClient) -> None:
+    found = app.get("/api/office/connections/storage").json()
+    assert found["connected"] is False and found["pending"] is None
+    assert {d["id"] for d in found["drivers"]} >= {"google_drive"}
+    assert post(app, "/api/office/connections/storage", {"driver": "google_drive"}).is_success
+    waiting = app.get("/api/office/connections/storage").json()
+    for _ in range(10):
+        if waiting["connected"]:
+            break
+        assert waiting["pending"]["code"] == "ABCD-EFGH"
+        waiting = app.get("/api/office/connections/storage").json()
+    assert waiting["connected"] and waiting["pending"] is None
+    storage = app.get("/api/office/connections").json()["storage"]
+    found = (storage["where"], storage["cloud"], storage["state"])
+    assert found == ("cloud", "Google Drive", "fine")
+    history = site.instance.histories().get("sync")
+    assert history is not None and history.last_success is not None
+    again = post(app, "/api/office/connections/storage", {"driver": "google_drive"})
+    assert again.status_code == 409
+
+
+@pytest.mark.spec("CFG-011.h")
+def test_a_copy_that_failed(site: Site, app: TestClient) -> None:
+    connect_cloud(site)
+    record(site, "sync", JobStatus.FAILED, "Google Drive answered 503")
+    storage = app.get("/api/office/connections").json()["storage"]
+    assert (storage["state"], storage["action"]) == ("needs_you", "try_again")
+    assert post(app, "/api/office/connections/backup").status_code == 200
+
+
+def summaries(site: Site) -> list[str]:
+    with site.instance.store.session() as session:
+        return [e.summary for e in session.list_events(0, 20)]
+
+
+def secret_free(secret: str, answer: str) -> bool:
+    return not any(secret[i : i + 6] in answer for i in range(len(secret) - 5))
+
+
+@pytest.mark.spec("CFG-011.e")
+def test_changing_a_mailbox(site: Site, app: TestClient) -> None:
+    made = mailbox(site, "studio@example.com", household(site), "reachable")
+    found = app.get(f"/api/office/connections/mail:{made}")
+    assert found.status_code == 200 and secret_free(MAIL_PASSWORD, found.text)
+    assert {k: found.json()[k] for k in ("kind", "name", "host", "port", "username")} == {
+        "kind": "mailbox", "name": "studio@example.com", "host": "imap.example.com", "port": 993,
+        "username": "studio@example.com",
+    }  # fmt: skip
+    changed = put(app, f"/api/office/connections/mail:{made}", {
+        "name": "studio@example.com", "host": "mail.example.com", "port": 993,
+        "username": "studio@example.com", "password": "",
+    })  # fmt: skip
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["state"] in ("fine", "needs_you")
+    record_ = site.instance.mail.connection(made)
+    assert (record_.host, record_.password) == ("mail.example.com", MAIL_PASSWORD)
+    assert any("changed the mailbox studio@example.com" in s for s in summaries(site))
+
+
+@pytest.mark.spec("CFG-011.f")
+def test_changing_an_ai_model(site: Site, app: TestClient) -> None:
+    made = post(app, "/api/office/connections/models", {
+        "name": "cloud-model", "kind": "openai_compatible", "base_url": "https://api.example.com/v1",
+        "model": "m", "model_class": "cloud_large", "api_key": SECRET_KEY,
+    })  # fmt: skip
+    model = made.json()["id"]
+    found = app.get(f"/api/office/connections/{model}")
+    assert found.status_code == 200 and secret_free(SECRET_KEY, found.text)
+    assert (found.json()["model"], found.json()["here"]) == ("m", False)
+    changed = put(app, f"/api/office/connections/{model}", {
+        "name": "cloud-model", "host": "https://api.example.com/v1", "model": "m-2", "api_key": "",
+    })  # fmt: skip
+    assert changed.status_code == 200, changed.text
+    assert secret_free(SECRET_KEY, changed.text)
+    stored = site.instance.llm.connection(int(model.split(":")[1]))
+    assert (stored.model, stored.api_key) == ("m-2", SECRET_KEY)
+    assert any("changed the model connection cloud-model" in s for s in summaries(site))
 
 
 @pytest.mark.spec("CFG-011.d")
