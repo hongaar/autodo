@@ -1,0 +1,53 @@
+# ADR 0020: One AI model of your choice, and a name finder
+
+- Status: proposed (change `constitution-one-ai-model`, waiting for the owner's approval)
+- Date: 2026-12-13
+- Supersedes: [ADR 0008](0008-hybrid-llm-routing.md). Amends: [ADR 0004](0004-stack.md) (spaCy joins the stack)
+
+## Context
+ADR 0008 routes every call: a policy per workload picks model classes, a cascade escalates from a local model to
+online ones, a local language model hides names first, and eval runs and a sampled judge rank the candidates.
+On screen this became three places (Connections, Privacy, Settings) that together decide where a task runs, and
+the owner found it hard to follow. The household server (docs/server/plan.md) has a Celeron J4125 without AVX or
+a GPU: a local language model would take 0.5 to 2 minutes per mail just to hide names.
+
+## Options
+1. **Keep the router, simplify the screens.** Same machinery behind one page. The NAS still cannot hide names.
+2. **Assign jobs to models.** The user maps groups of tasks to models ("hiding names → local model, the rest →
+   online"). Clearer than modes, but still several models to keep reachable, and still a language model for
+   hiding names.
+3. **One model for every task, and a name finder (NER) in the container for hiding names.** Simplest to explain;
+   hiding names works on any CPU autodo supports.
+
+## Decision
+Option 3, owner's decision of 2026-12-13.
+- `ai.model` names one model of a connected AI service; every workload uses it. `ai.embedding_model` names an
+  optional embedding model for searching by meaning. No classes, modes, cascade, judge or in-app eval runs.
+- A model is on this computer when its service's host is loopback, the host gateway or the LAN. It gets the text as
+  it is. Every other request gets the pattern rules (hard identifiers), then the name finder (names, addresses,
+  email addresses, amounts), then the known values, always. Without the name finder nothing goes online.
+- **Name finder:** spaCy with `nl_core_news_sm` and `en_core_web_sm`, CPU only, no torch, pinned and baked into the
+  image, behind a port of its own. Emails and Dutch addresses come from patterns next to the model's spans.
+  A recall floor on a synthetic Dutch and English set is part of the gate. GLiNER is the fallback if real recall is
+  too low, at about 0.7 GB more for torch.
+- **AI services:** a service holds the provider kind, base URL, key and its model list. Ways to connect, as each
+  provider allows (checked 2026-12-13):
+  - OpenRouter: sign-in with OAuth PKCE, which returns a key the user controls; prices come with its model list
+  - Anthropic and OpenAI: a guided key. Claude subscriptions may not be used by third-party apps, and Anthropic's
+    Linked billing needs the app maker's own back end, which P1 rules out
+  - LM Studio and Ollama: found on this computer; LM Studio's own model list says which models embed
+  - Sign in with ChatGPT is open to open-source apps that run locally, but needs a spike (callback on
+    `127.0.0.1`, terms for background use)
+- **Prices:** a price list ships with each release for providers whose API has none; a price the user types wins.
+
+## Consequences
+- One sentence in Connections decides where AI work runs, and Privacy can say plainly that names are always
+  hidden.
+- No automatic fallback: when the chosen model is down, AI work waits and Today shows it.
+- Quality now depends on the chosen model alone; the developer harness still measures models on the synthetic
+  eval sets.
+- The image grows by spaCy and two small pipelines (about 50 MB together).
+
+## Measurements
+To be filled in by the first task of the change: load time, memory and texts per second of the name finder on a
+CPU without AVX, and its recall per kind and language on the synthetic redaction set.
