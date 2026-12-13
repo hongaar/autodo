@@ -21,3 +21,5 @@ export const LEAVE_MS = 950;
 export const UNDO_MS = 420;
 /** How long a newly shown card or line is marked to unfold. */
 export const FRESH_MS = 800;
+/** An opened sheet sliding out on close (prototype `close`, `.a-slideout`). */
+export const CLOSE_MS = 240;

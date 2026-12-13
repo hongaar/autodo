@@ -77,8 +77,25 @@ def test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app(world: World) ->
     expect(draft).to_be_visible()
     write = opened.get_by_role("link", name="Write it in your mail app")
     expect(write).to_have_attribute("href", re.compile(r"^mailto:sanne@example\.com\?"))
-    expect(opened.get_by_role("button", name=re.compile("^Copy"))).not_to_have_count(0)
+    copy = opened.get_by_role("button", name=re.compile("^Copy")).first
+    copy.click()
+    expect(copy).to_have_text("Copied")
     assert sent == []
+
+
+@pytest.mark.spec("BRF-012.a")
+def test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar(world: World) -> None:
+    page = world.open()
+    title = "Sign the daycare renewal"
+    card(page, title).get_by_role("button", name="How to sign").click()
+    sheet = page.locator("[data-opened]")
+    expect(sheet.locator("[data-opened-meta]")).to_have_text("To do · Household")
+    tomorrow = sheet.get_by_role("button", name=f"Tomorrow: {title}")
+    tomorrow.hover()
+    expect(sheet.get_by_role("button", name=f"Next week: {title}")).to_be_visible()
+    expect(sheet.get_by_role("button", name="This isn't for me")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
 
 
 @pytest.mark.spec("BRF-010.c")

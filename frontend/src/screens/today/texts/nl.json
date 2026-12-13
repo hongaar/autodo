@@ -33,6 +33,9 @@
   "today.line.dropped": "Laten vallen. Hier begin ik niet meer over.",
   "today.line.fixed": "Opgelost: {title}.",
 
+  "today.meta.do": "Te doen",
+  "today.meta.question": "Vraag",
+  "today.meta.problem": "Probleem",
   "today.outlook.none": "De komende twee weken moet er verder niets af.",
   "today.outlook.todo": "{title} op {date}",
   "today.outlook.deadline": "{what} voor {title} op {date}",
@@ -53,6 +56,7 @@
   "today.put_away.noise.other": "{count} mails hadden jou niet nodig.",
 
   "today.opened.change": "Verander hoe dit werkt",
+  "today.opened.go": "Open {site}",
   "today.opened.draft": "Het concept",
   "today.opened.write": "Schrijf het in je mail-app",
   "today.opened.never": "Ik verstuur, betaal en onderteken nooit iets. Dat deel doe je zelf.",

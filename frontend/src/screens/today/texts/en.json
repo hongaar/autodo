@@ -33,6 +33,9 @@
   "today.line.dropped": "Dropped. I won't bring this one up again.",
   "today.line.fixed": "Fixed: {title}.",
 
+  "today.meta.do": "To do",
+  "today.meta.question": "Question",
+  "today.meta.problem": "Problem",
   "today.outlook.none": "Nothing else is due in the next two weeks.",
   "today.outlook.todo": "{title} on {date}",
   "today.outlook.deadline": "{what} for {title} on {date}",
@@ -53,6 +56,7 @@
   "today.put_away.noise.other": "{count} mails did not need you.",
 
   "today.opened.change": "Change how this works",
+  "today.opened.go": "Open {site}",
   "today.opened.draft": "The draft",
   "today.opened.write": "Write it in your mail app",
   "today.opened.never": "I never send, pay or sign anything. You do that part yourself.",
