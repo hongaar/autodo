@@ -1,10 +1,4 @@
-import {
-  type ChangeEvent,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ChangeEvent, useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { client } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
@@ -32,15 +26,10 @@ const POLL_MS = 1000;
 const ALL = "all";
 
 /** The year in the address: `?year=all` for all years, none for the current year (ARC-018). */
-function useYear(
-  years: string[] | undefined,
-): [string | null, (year: string | null) => void] {
+function useYear(years: string[] | undefined): [string | null, (year: string | null) => void] {
   const [search, setSearch] = useSearchParams();
   const given = search.get("year");
-  const year =
-    given === ALL
-      ? null
-      : (given ?? years?.[0] ?? String(new Date().getFullYear()));
+  const year = given === ALL ? null : (given ?? years?.[0] ?? String(new Date().getFullYear()));
   const choose = (next: string | null) => {
     const found = new URLSearchParams(search);
     found.set("year", next ?? ALL);
@@ -76,15 +65,7 @@ function Years({
   );
 }
 
-function Tiles({
-  tiles,
-  outlined,
-  year,
-}: {
-  tiles: FolderTile[];
-  outlined?: boolean;
-  year: string | null;
-}) {
+function Tiles({ tiles, outlined, year }: { tiles: FolderTile[]; outlined?: boolean; year: string | null }) {
   const suffix = `?year=${year ?? ALL}`;
   return (
     <ul className={styles.tiles}>
@@ -145,16 +126,11 @@ function Rows({ rows }: { rows: PaperRow[] }) {
             >
               <span className={styles.rowTop}>
                 <strong className={styles.rowTitle}>{row.title}</strong>
-                <span className={`${styles.meta} ${styles.day}`}>
-                  {shortDay(row.day, language)}
-                </span>
+                <span className={`${styles.meta} ${styles.day}`}>{shortDay(row.day, language)}</span>
               </span>
               {row.fact && <span>{row.fact}</span>}
               <span className={styles.meta}>
-                {[
-                  row.folder,
-                  shell.several ? shell.areaById(row.area)?.name : undefined,
-                ]
+                {[row.folder, shell.several ? shell.areaById(row.area)?.name : undefined]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
@@ -232,9 +208,7 @@ function AddPaper({ onFiled }: { onFiled: () => void }) {
       >
         <span aria-hidden="true">+ </span>
         <strong>{reading ? t("papers.reading") : t("papers.add")}</strong>
-        {!reading && (
-          <span className={styles.hint}>{t("papers.add_hint")}</span>
-        )}
+        {!reading && <span className={styles.hint}>{t("papers.add_hint")}</span>}
       </button>
       <div role="status" className={styles.result} data-added={state?.state}>
         {state?.state === "filed" && (
@@ -259,24 +233,16 @@ function AddPaper({ onFiled }: { onFiled: () => void }) {
 function Home() {
   const t = useT();
   const { area } = useShell();
-  const first = useAnswer(
-    () => api.call("papers.home", { query: { area } }),
-    [area],
-  );
+  const first = useAnswer(() => api.call("papers.home", { query: { area } }), [area]);
   const [year, setYear] = useYear(first.data?.years);
-  const home = useAnswer(
-    () => api.call("papers.home", { query: { area, year } }),
-    [area, year],
-  );
+  const home = useAnswer(() => api.call("papers.home", { query: { area, year } }), [area, year]);
   const data = home.data ?? first.data;
   const fresh = data?.just_in.length ?? 0;
   return (
     <>
       <Title>{t("place.papers")}</Title>
       <p className={styles.summary}>
-        {fresh
-          ? t("papers.came_in", { count: fresh })
-          : t("papers.nothing_new")}
+        {fresh ? t("papers.came_in", { count: fresh }) : t("papers.nothing_new")}
       </p>
       <AddPaper onFiled={home.reload} />
       <div className={styles.head}>
@@ -297,10 +263,7 @@ function Home() {
 function Folder({ id }: { id: string }) {
   const t = useT();
   const { area } = useShell();
-  const years = useAnswer(
-    () => api.call("papers.home", { query: { area } }),
-    [area],
-  );
+  const years = useAnswer(() => api.call("papers.home", { query: { area } }), [area]);
   const [year, setYear] = useYear(years.data?.years);
   const found = useAnswer(
     () =>
@@ -311,49 +274,28 @@ function Folder({ id }: { id: string }) {
     [id, area, year],
   );
   const view = found.data;
-  const when =
-    year === null
-      ? t("papers.when.all")
-      : year === "older"
-        ? t("papers.when.older")
-        : year;
+  const when = year === null ? t("papers.when.all") : year === "older" ? t("papers.when.older") : year;
   const total = view ? view.papers.length + view.more : 0;
   const back = view?.parent ? `/papers/folders/${view.parent.id}` : "/papers";
   return (
     <>
-      <Link
-        to={`${back}?year=${year ?? ALL}`}
-        className={styles.back}
-        data-back
-      >
+      <Link to={`${back}?year=${year ?? ALL}`} className={styles.back} data-back>
         <span aria-hidden="true">‹ </span>
         {view?.parent?.name ?? t("papers.all_folders")}
       </Link>
       {view && (
         <>
           <Title>{view.name}</Title>
-          <p className={styles.summary}>
-            {t("papers.count", { count: total, when })}
-          </p>
-          {years.data && (
-            <Years years={years.data.years} year={year} onChange={setYear} />
-          )}
+          <p className={styles.summary}>{t("papers.count", { count: total, when })}</p>
+          {years.data && <Years years={years.data.years} year={year} onChange={setYear} />}
           {view.subfolders.length > 0 && (
             <>
               <Label>{t("papers.subfolders")}</Label>
               <Tiles tiles={view.subfolders} outlined year={year} />
             </>
           )}
-          {view.papers.length ? (
-            <Rows rows={view.papers} />
-          ) : (
-            <p>{t("papers.none", { when })}</p>
-          )}
-          {view.more > 0 && (
-            <p className={styles.meta}>
-              {t("papers.more", { count: view.more })}
-            </p>
-          )}
+          {view.papers.length ? <Rows rows={view.papers} /> : <p>{t("papers.none", { when })}</p>}
+          {view.more > 0 && <p className={styles.meta}>{t("papers.more", { count: view.more })}</p>}
         </>
       )}
     </>
@@ -373,9 +315,7 @@ function ReadLine({
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(fact.value);
   const what = t(`papers.read.${fact.key}`);
-  const corrected = paper.corrected.includes(
-    fact.key as PaperDetail["corrected"][number],
-  );
+  const corrected = paper.corrected.includes(fact.key as PaperDetail["corrected"][number]);
   return (
     <div className={styles.fact} data-read={fact.key}>
       <dt>{what}</dt>
@@ -407,9 +347,7 @@ function ReadLine({
         ) : (
           <>
             <span>{fact.value}</span>
-            {corrected && (
-              <span className={styles.meta}> · {t("papers.corrected")}</span>
-            )}{" "}
+            {corrected && <span className={styles.meta}> · {t("papers.corrected")}</span>}{" "}
             <Button
               kind="plain"
               onClick={() => setEditing(true)}
@@ -429,10 +367,7 @@ function Paper({ id }: { id: string }) {
   const shell = useShell();
   const language = useContext(LanguageContext);
   const [search, setSearch] = useSearchParams();
-  const found = useAnswer(
-    () => api.call("papers.get", { params: { paper: id } }),
-    [id],
-  );
+  const found = useAnswer(() => api.call("papers.get", { params: { paper: id } }), [id]);
   const [paper, setPaper] = useState<PaperDetail>();
   useEffect(() => setPaper(found.data), [found.data]);
   const close = () => {
@@ -457,17 +392,9 @@ function Paper({ id }: { id: string }) {
       <Label>{t("papers.the_page")}</Label>
       <Sheet className={styles.page}>
         {paper.kind === "image" ? (
-          <img
-            src={paper.file}
-            alt={paper.row.title}
-            className={styles.pageView}
-          />
+          <img src={paper.file} alt={paper.row.title} className={styles.pageView} />
         ) : paper.kind === "pdf" ? (
-          <iframe
-            src={paper.file}
-            title={paper.row.title}
-            className={styles.pageView}
-          />
+          <iframe src={paper.file} title={paper.row.title} className={styles.pageView} />
         ) : null}
         <a href={paper.file} target="_blank" rel="noreferrer">
           {t("papers.open_page")}
@@ -477,12 +404,7 @@ function Paper({ id }: { id: string }) {
       {paper.read.length ? (
         <dl className={styles.facts}>
           {paper.read.map((fact) => (
-            <ReadLine
-              key={fact.key}
-              paper={paper}
-              fact={fact}
-              onSaved={setPaper}
-            />
+            <ReadLine key={fact.key} paper={paper} fact={fact} onSaved={setPaper} />
           ))}
         </dl>
       ) : (

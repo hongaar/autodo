@@ -1,10 +1,4 @@
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "../app/i18n";
 import { after, CLOSE_MS } from "./motion";
 import styles from "./Opened.module.css";
@@ -28,14 +22,7 @@ interface Props {
  * wide screen, wider for something to read. Its address is in the URL, so the caller renders it for an address and closes it by
  * going back. Escape closes it; focus returns to the element that opened it.
  */
-export function Opened({
-  title,
-  meta,
-  onClose,
-  actions,
-  reading = false,
-  children,
-}: Props) {
+export function Opened({ title, meta, onClose, actions, reading = false, children }: Props) {
   const t = useT();
   const wide = useWide();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -46,10 +33,7 @@ export function Opened({
     after(CLOSE_MS, onClose);
   }, [onClose]);
   useEffect(() => {
-    const opener =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     heading.current?.focus();
     return () => {
       if (opener?.isConnected) opener.focus();
@@ -76,12 +60,7 @@ export function Opened({
           </p>
         )}
         {wide ? (
-          <button
-            type="button"
-            className={styles.close}
-            onClick={close}
-            aria-label={t("action.close")}
-          >
+          <button type="button" className={styles.close} onClick={close} aria-label={t("action.close")}>
             <svg
               aria-hidden="true"
               width="18"
@@ -103,12 +82,7 @@ export function Opened({
         )}
       </div>
       <div className={styles.body}>
-        <h2
-          id="opened-title"
-          className={styles.title}
-          tabIndex={-1}
-          ref={heading}
-        >
+        <h2 id="opened-title" className={styles.title} tabIndex={-1} ref={heading}>
           {title}
         </h2>
         {children}
