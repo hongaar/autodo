@@ -81,6 +81,7 @@ if TYPE_CHECKING:
     from autodo.ports.ocr import OcrEngine
     from autodo.ports.releases import ReleaseFeed
     from autodo.ports.text import TextExtractor
+    from autodo.profile import ProfileService
     from autodo.reconciliation import ReconciliationService
     from autodo.release_check import ReleaseCheckService
     from autodo.scopes import ScopeService
@@ -395,7 +396,8 @@ class Instance:
             self.lockout.fail(key)
             raise LoginFailed from None
         self.attach(keys)
-        self.vault.update_passkey(slot.id, count, self.clock().isoformat())
+        if self.holds_lease():
+            self.vault.update_passkey(slot.id, count, self.clock().isoformat())
         if self.cloud.connected():
             self.sharing.note_user(slot.user)
         self.record(
@@ -777,6 +779,12 @@ class Instance:
         from autodo.passkeys import PasskeyService
 
         return PasskeyService(self)
+
+    @service
+    def profile(self) -> ProfileService:
+        from autodo.profile import ProfileService
+
+        return ProfileService(self)
 
     @service
     def setting_store(self) -> SettingStore:

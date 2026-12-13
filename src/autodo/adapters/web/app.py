@@ -38,6 +38,7 @@ UNCLAIMED_PATHS = (
 """Paths an unclaimed instance serves instead of redirecting to ``/setup`` (CTR-008.b)."""
 READER_PATHS = (
     "/api/firstrun/login",
+    "/api/firstrun/passkey",
     "/api/shell/logout",
 )
 """What a computer without the write lease may still post: logging in and out (SHR-004)."""

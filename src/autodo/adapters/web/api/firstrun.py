@@ -18,12 +18,15 @@ from autodo.adapters.web.api.contracts.firstrun import (
     BackupChoice,
     Driver,
     Login,
+    LoginOptions,
     Mailbox,
     MailChoice,
     MailPresets,
     ModelAnswer,
     ModelChoice,
     PapersChoice,
+    PasskeyLogin,
+    PasskeyPossible,
     Recovery,
     Report,
     Runtime,
@@ -41,6 +44,7 @@ from autodo.core.hostservices import find_host
 from autodo.firstrun import FirstRun, FirstRunRefused, papers_folder
 from autodo.instance import ActionRefused, Instance, LoginFailed, LoginLocked
 from autodo.llm import ActionRefused as ModelRefused
+from autodo.passkeys import PasskeyRefused
 from autodo.ports.store import NewerDatabase
 
 router = APIRouter()
@@ -87,6 +91,43 @@ def login(body: Login, request: Request, instance: Inst) -> Response:
         raise ApiError(409, "newer_database") from None
     run = first_run(request)
     to = FIRST_RUN if run.for_user(body.user.strip()) else safe_next(body.next) or HOME
+    response = JSONResponse(Where(to=to).model_dump())
+    response.set_cookie(COOKIE, token, path="/", secure=True, httponly=True, samesite="strict")
+    return response
+
+
+@router.get("/firstrun/passkey/possible", response_model=PasskeyPossible)
+def passkey_possible(request: Request, instance: Inst) -> PasskeyPossible:
+    """Whether the login screen opens on a passkey (CFG-021.b to .d)."""
+    rp_id = instance.passkeys.rp_id(_deps.page(request)[0])
+    if rp_id is None:
+        return PasskeyPossible(possible=False, any=False)
+    return PasskeyPossible(possible=True, any=instance.passkeys.any_for(rp_id))
+
+
+@router.post("/firstrun/passkey/options", response_model=LoginOptions)
+def passkey_options(request: Request, instance: Inst) -> LoginOptions:
+    try:
+        return LoginOptions(options=instance.passkeys.request_options(_deps.page(request)[0]))
+    except PasskeyRefused as exc:
+        raise ApiError(422, str(exc)) from None
+
+
+@router.post("/firstrun/passkey", response_model=Where)
+def passkey_login(body: PasskeyLogin, request: Request, instance: Inst) -> Response:
+    """A login with a passkey (USR-004.d): every failure gets the answer of a wrong password."""
+    from autodo.adapters.web.app import COOKIE
+
+    try:
+        user, token = instance.login_passkey(_deps.page(request)[1], body.credential, body.prf)
+    except LoginLocked:
+        raise ApiError(429, "locked") from None
+    except LoginFailed:
+        raise ApiError(401, "wrong_login") from None
+    except NewerDatabase:
+        raise ApiError(409, "newer_database") from None
+    run = first_run(request)
+    to = FIRST_RUN if run.for_user(user) else safe_next(body.next) or HOME
     response = JSONResponse(Where(to=to).model_dump())
     response.set_cookie(COOKIE, token, path="/", secure=True, httponly=True, samesite="strict")
     return response

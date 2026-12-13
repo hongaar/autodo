@@ -34,6 +34,11 @@ export interface Login {
   next?: string;
 }
 
+/** WebAuthn request options in their JSON form, with PRF per passkey (USR-004.d). */
+export interface LoginOptions {
+  options: Record<string, unknown>;
+}
+
 export interface Machine {
   computer: string;
   language: "en" | "nl";
@@ -83,6 +88,20 @@ export interface PapersChoice {
   copy_to: "nowhere" | "drive" | "this_computer";
   /** The user saw that the copy is not encrypted (ARC-016). */
   confirm?: boolean;
+}
+
+export interface PasskeyLogin {
+  credential: Record<string, unknown>;
+  prf: string;
+  next?: string;
+}
+
+/** Whether the login screen opens on a passkey (CFG-021). */
+export interface PasskeyPossible {
+  /** The page's host name is one a passkey can be for: not an IP address. */
+  possible: boolean;
+  /** Some user has a passkey for this host name. */
+  any: boolean;
 }
 
 export interface Recovery {
@@ -268,6 +287,24 @@ export interface Endpoints {
     body: Login;
     answer: Where;
   };
+  "firstrun.passkey_possible": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: PasskeyPossible;
+  };
+  "firstrun.passkey_options": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: LoginOptions;
+  };
+  "firstrun.passkey": {
+    params: undefined;
+    query: undefined;
+    body: PasskeyLogin;
+    answer: Where;
+  };
   "firstrun.recover": {
     params: undefined;
     query: undefined;
@@ -366,6 +403,9 @@ export const endpoints = {
   "firstrun.setup_vault": { method: "PUT", path: "/firstrun/setup/vault" },
   "firstrun.setup_unlock": { method: "POST", path: "/firstrun/setup/unlock" },
   "firstrun.login": { method: "POST", path: "/firstrun/login" },
+  "firstrun.passkey_possible": { method: "GET", path: "/firstrun/passkey/possible" },
+  "firstrun.passkey_options": { method: "POST", path: "/firstrun/passkey/options" },
+  "firstrun.passkey": { method: "POST", path: "/firstrun/passkey" },
   "firstrun.recover": { method: "POST", path: "/firstrun/recovery" },
   "firstrun.state": { method: "GET", path: "/firstrun" },
   "firstrun.you": { method: "PUT", path: "/firstrun/you" },

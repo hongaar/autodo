@@ -118,7 +118,7 @@ class PasskeyService:
             rp_id=rp_id,
             user_handle=user_handle(header.vault_id, user),
             user_name=user,
-            display_name=self.instance.setting_store.get(user, "you.name") or user,
+            display_name=self.instance.profile.name(user),
             challenge=challenge,
             prf_salt=salt,
             exclude=[p.credential_id for p in header.passkeys_of(user) if p.host == rp_id],

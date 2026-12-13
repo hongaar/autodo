@@ -3,7 +3,7 @@ questions one per screen, and the first report."""
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model
 
@@ -104,6 +104,27 @@ class Where(Model):
 class Login(Model):
     user: str
     password: str
+    next: str = ""
+
+
+class PasskeyPossible(Model):
+    """Whether the login screen opens on a passkey (CFG-021)."""
+
+    possible: bool
+    """The page's host name is one a passkey can be for: not an IP address."""
+    any: bool
+    """Some user has a passkey for this host name."""
+
+
+class LoginOptions(Model):
+    """WebAuthn request options in their JSON form, with PRF per passkey (USR-004.d)."""
+
+    options: dict[str, Any]
+
+
+class PasskeyLogin(Model):
+    credential: dict[str, Any]
+    prf: str
     next: str = ""
 
 
@@ -235,6 +256,9 @@ ENDPOINTS = [
     Endpoint("firstrun.setup_vault", "PUT", "/firstrun/setup/vault", Done, body=VaultChoice),
     Endpoint("firstrun.setup_unlock", "POST", "/firstrun/setup/unlock", Where, body=Unlock),
     Endpoint("firstrun.login", "POST", "/firstrun/login", Where, body=Login),
+    Endpoint("firstrun.passkey_possible", "GET", "/firstrun/passkey/possible", PasskeyPossible),
+    Endpoint("firstrun.passkey_options", "POST", "/firstrun/passkey/options", LoginOptions),
+    Endpoint("firstrun.passkey", "POST", "/firstrun/passkey", Where, body=PasskeyLogin),
     Endpoint("firstrun.recover", "POST", "/firstrun/recovery", Done, body=Recovery),
     Endpoint("firstrun.state", "GET", "/firstrun", State),
     Endpoint("firstrun.you", "PUT", "/firstrun/you", Done, body=You),
