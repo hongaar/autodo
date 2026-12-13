@@ -108,8 +108,29 @@ def test_the_gallery_passes_the_accessibility_check(app: App, browser: Browser) 
         page = log_in(context, app.url, "/gallery")
         expect(page.get_by_role("heading", name="The kit")).to_be_visible()
         problems += [f"{scheme}: {p}" for p in serious(page)]
+        for state in ("Hover", "Focus", "Pressed", "Large text"):
+            page.get_by_role("radio", name=state, exact=True).click()
+            page.mouse.move(0, 0)
+            page.wait_for_function(
+                "() => document.getAnimations().every(a => a.playState !== 'running')"
+            )
+            problems += [f"{scheme}, {state}: {p}" for p in serious(page)]
         context.close()
     assert problems == []
+
+
+def test_the_gallery_forces_a_state_without_a_pointer(app: App, browser: Browser) -> None:
+    context = new_context(browser, viewport=WIDE)
+    page = log_in(context, app.url, "/gallery")
+    pill = page.get_by_role("radio", name="For reading 4").first
+    plain = pill.evaluate("e => getComputedStyle(e).backgroundColor")
+    page.get_by_role("radio", name="Hover", exact=True).click()
+    expect(pill).not_to_have_css("background-color", plain)
+    page.get_by_role("radio", name="Large text", exact=True).click()
+    expect(page.locator("html")).to_have_attribute("data-text", "large")
+    page.goto(f"{app.url}/")
+    expect(page.locator("html")).not_to_have_attribute("data-text", "large")
+    context.close()
 
 
 @pytest.mark.spec("UIX-025.a")
