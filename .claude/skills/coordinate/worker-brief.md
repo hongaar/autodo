@@ -12,6 +12,10 @@ How to work:
   behind (check `behind_by` in `gh api repos/hongaar/autodo/compare/main...<your branch>`, after each wake-up and
   whenever the coordinator says `main` moved), `git fetch origin main`, `git merge origin/main`, resolve any
   conflicts, run the fast gate, and push. Never rebase or force-push. Then keep CI green as usual.
+- Watch `main` as closely as CI. A move of `main` sends your PR no event, so while your PR waits on CI or on a
+  merge, set yourself a check every 10 to 15 minutes (`send_later`). If `main` moved, merge it in and push
+  straight away, without waiting for the running CI to finish: CI on a branch that is behind can't lead to a
+  merge anyway.
 - Read "Running as a worker" in the `/spec` skill.
 - New work follows the plan in CLAUDE.md ("New work follows one plan"): plan, ask your questions in your thread,
   update the prototype in a temporary fork, get the owner's approval of the prototype and the plan, update the
