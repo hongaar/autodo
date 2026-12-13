@@ -130,6 +130,7 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         subject=subject if subject.lower().startswith("re:") else f"Re: {subject}",
         in_short=view.triage.gist if view.triage and view.triage.gist else None,
         card=found.card,
+        card_id=found.card_id,
         body=[
             Block(kind=b.kind, runs=[Run(text=r.text, href=r.href) for r in b.runs], label=b.label)
             for b in view.reading

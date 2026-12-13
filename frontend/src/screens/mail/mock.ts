@@ -58,6 +58,7 @@ export const mock: Mocks<Endpoints> = {
       subject: `Re: ${m.subject}`,
       in_short: m.short,
       card: m.card === null ? null : (world.cards.find((c) => c.id === m.card)?.title ?? m.card),
+      card_id: m.card,
       body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),
       webmail: { name: "Proton Mail" as const, url: `https://mail.proton.me/u/0/all-mail/${m.id}` },
       attachments: m.attachments,

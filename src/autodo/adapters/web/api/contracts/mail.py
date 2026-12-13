@@ -78,6 +78,9 @@ class MailDetail(Model):
     """The gist; ``None`` when triage gave none (MTR-022.b)."""
     card: str | None
     """The title of its card on Today."""
+    card_id: str | None
+    """The id of its todo's card, which ``Go to todo`` opens on Today (MTR-024.b); ``None``
+    when its card asks which kind of mail it is."""
     body: list[Block]
     """The mail for reading, never HTML (MIN-014)."""
     webmail: Webmail | None

@@ -36,6 +36,8 @@ export interface MailDetail {
   in_short: string | null;
   /** The title of its card on Today. */
   card: string | null;
+  /** The id of its todo's card, which ``Go to todo`` opens on Today (MTR-024.b); ``None`` when its card asks which kind of mail it is. */
+  card_id: string | null;
   /** The mail for reading, never HTML (MIN-014). */
   body: Block[];
   /** Where the mail opens on the web, when its mailbox names a web mail (MTR-026). */

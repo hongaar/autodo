@@ -171,15 +171,18 @@ function Pieces({ theme }: { theme: string }) {
         ))}
       </ul>
 
-      <Label>Done, with Undo</Label>
+      <Label>A todo card: open first, done second, then a line with Undo</Label>
       {done ? (
         <DoneLine stamp="paid" text="Dentist bill paid." onUndo={() => setDone(false)} />
       ) : (
         <Sheet>
           <p className={styles.cardTitle}>The dentist bill is due today</p>
-          <Button kind="act" onClick={() => setDone(true)}>
-            I've paid it
-          </Button>
+          <div className={styles.line}>
+            <Button kind="open">Payment details</Button>
+            <Button kind="plain" onClick={() => setDone(true)}>
+              I've paid it
+            </Button>
+          </div>
         </Sheet>
       )}
       <DoneLine stamp="fixed" text="The mailbox works again." />

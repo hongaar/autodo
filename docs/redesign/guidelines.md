@@ -63,8 +63,8 @@ Colour says what a button does, so you can tell before you press:
 | On the card | What it does |
 |---|---|
 | **Yellow** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
-| **Ink** button with an arrow ("Payment details →") | Opens the card's full screen, because there is something to copy, read or check first. The yellow done button is on that screen |
-| "How", plain text next to a yellow button | Lifts a short sheet from the bottom with where to do it. You stay on Today |
+| **Ink** button ("Payment details →", "Open it") | Opens the card, because there is something to copy, read or do first. On a todo card it comes first |
+| The done words as plain text ("It's done") | On a todo card, next to the ink button: finishes it without opening it. The card gets its stamp and leaves |
 | "Tomorrow", plain text at the right | Puts the card off until tomorrow. Holding it (phone) or resting the pointer on it for a moment (wide; holding the click works too) shows "Next week" above it. Passing over it shows nothing |
 
 "Tomorrow" on an opened card (bottom sheet, full screen, side sheet) works the same way: hold or hover for
@@ -75,13 +75,11 @@ A press that takes a while makes its button busy: its words say what is happenin
 no second press. No spinner.
 
 Yellow always acts, ink always opens, and an arrow always means a page. The same holds inside a sheet or a
-full screen: the done button there is yellow. No card has both a yellow done button and an ink arrow button.
+full screen: the done button there is yellow. A todo card opens first and offers its done words second, as
+plain text.
 
 ### A card, opened
-- **Short (a bottom sheet):** the steps under "Where to do it", the go-there button, the done button and
-  "Tomorrow". "All details" (with an arrow) goes on to the full screen.
-- **Full (the whole screen):** for cards with details to copy (payment details, a drafted text), a document
-  to check, or a read by autodo that matters for the decision.
+- **On a phone** an opened card fills the whole screen.
 - **On a wide screen** both open as a side sheet on the right. It has its own scroll and its own done bar;
   the report stays where it was behind it, not dimmed. The sheet floats: 12px in from the edges, a `sheet`
   panel with a 2px ink outline and 26px corners, so it never blends into the report. Its done bar is a tray in
@@ -90,12 +88,15 @@ full screen: the done button there is yellow. No card has both a yellow done but
 
 The full card, top to bottom:
 1. Title and autodo's short read of it ("only the dates changed").
-2. **Where to do it.** Numbered steps in sentences, and whatever gets you there fastest: a button that opens
-   the portal, site or file; or the payment details or drafted text, each with Copy. autodo never does the
+2. **How to do it.** Numbered steps in sentences, read from the mail and what autodo knows of the area (its
+   rules, facts and earlier answers), and whatever gets you there fastest: a button that opens the portal,
+   site or file; or the payment details or drafted text, each with Copy. A todo that came without steps gets
+   them written once, the first time it is opened ("Writing how to do it…"). autodo never does the
    irreversible part itself, so this block is how the user finishes the job quickly.
 3. **Where this came from.** The mail and the paper it was read from, as links.
 4. **What I read in it.** The facts, in mono.
-5. "This isn't for me" (autodo was wrong; it drops the card and learns) and "Change how this works".
+5. "This isn't for me" (autodo was wrong; it drops the card and learns) and "Change how this works", which
+   unfolds the choices on the card itself (see "Change this from where you are").
 6. A bar with the done button in the user's words ("I've signed it") and "Tomorrow".
 
 A thing to do without a known place is not ready to be a card: autodo asks where, once, as a question.
@@ -233,7 +234,6 @@ height; nothing jumps.
 | A card is finished, answered or put off | Its stamp lands on the card ("DONE", "PAID", "LATER", "NOTED"). Then the card folds shut while its stamped line with Undo opens where the cards end, in one movement, so what is below moves once and by little |
 | The state changes | The highlighter sweeps across the new headline and the sentence under it drops in |
 | Undo | The card opens back in its place while its line folds shut |
-| "How" | The sheet rises from the bottom over a dimmed report; it sinks on close |
 | An arrow button | The full screen slides in from the right, and back out on "Today" |
 | Wide: any card opened | The side sheet slides in from the right edge |
 | "and 2 more", the menu, "Next week" | They drop in next to the thing that was pressed |
@@ -332,8 +332,14 @@ a wrong value is refused in a line under the sentence, which says what was kept.
   line is pointed out with the reason, and nothing is applied until the whole document is valid. The table
   and the text always round-trip.
 
-**Change this from where you are.** Any card, receipt line or shelf has "Change how this works", which opens
-the full view filtered to the settings behind that thing.
+**Change this from where you are.** An opened todo card that came from a mail has "Change how this works",
+which unfolds the choices right there, each recorded at once with a line and Undo:
+- which mail becomes a todo: "Only when clear", "Every request", "Never";
+- "Mail from <sender> needs no todo";
+- "How I do this": a sentence, kept as a rule of the card's area and used for the next such todo;
+- "All settings behind this", the full view filtered to them.
+
+Other cards link to the Back office.
 
 Secrets (passwords, keys, recovery) are never in the table or the text. They keep their own guarded screens
 under Connections and You.

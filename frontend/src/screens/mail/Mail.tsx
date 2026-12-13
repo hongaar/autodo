@@ -229,11 +229,13 @@ function OpenedMail({
               <p>{data.in_short}</p>
             </>
           )}
-          {data.card && (
-            <Link to="/" className={styles.card}>
-              {t("mail.card", { title: data.card })}
+          {data.card_id ? (
+            <Link to={`/card/${encodeURIComponent(data.card_id)}`} className={styles.card}>
+              {t("mail.go_to_todo")}
               <Arrow />
             </Link>
+          ) : (
+            data.card && <p className={styles.cardLine}>{t("mail.card", { title: data.card })}</p>
           )}
         </div>
       )}

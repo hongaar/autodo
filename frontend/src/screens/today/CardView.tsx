@@ -62,7 +62,8 @@ export function useWhy(): (card: Card, today: string) => string {
   };
 }
 
-/** One card with one next step (BRF-010): answers act here, anything else opens. */
+/** One card with one next step (BRF-010): answers act here, anything else opens; a todo has its
+ * done words second. */
 export function CardView({
   card,
   today,
@@ -111,22 +112,18 @@ export function CardView({
         {card.open_label ?? t(`today.open.${card.goes_to.place}`)}
       </OpenLink>
     );
-  } else if (card.light) {
-    step = (
-      <>
-        <Button kind="act" busy={busy} onClick={() => presses.done(card)}>
-          {card.done_label ?? t("today.done")}
-        </Button>
-        <Button kind="plain" onClick={() => presses.open(card)}>
-          {t("action.how")}
-        </Button>
-      </>
-    );
   } else {
     step = (
-      <Button kind="open" onClick={() => presses.open(card)}>
-        {card.open_label ?? t("today.open")}
-      </Button>
+      <>
+        <Button kind="open" onClick={() => presses.open(card)}>
+          {card.open_label ?? t("today.open")}
+        </Button>
+        {card.kind === "do" && (
+          <Button kind="plain" onClick={() => presses.done(card)}>
+            {card.done_label ?? t("today.done")}
+          </Button>
+        )}
+      </>
     );
   }
   return (

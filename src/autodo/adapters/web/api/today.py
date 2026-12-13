@@ -14,15 +14,20 @@ from autodo.adapters.web.api.contracts.today import (
     AnswerChoice,
     Card,
     CardDetail,
+    Change,
+    Changed,
+    Choices,
     Later,
     Pressed,
     Today,
+    Wrote,
 )
 from autodo.adapters.web.app import Web
 from autodo.core.assistant.today import Card as Found
 from autodo.instance import Instance
 from autodo.scopes import ActionRefused
 from autodo.today import CardGone, Health, PressRefused, Report
+from autodo.today import Choices as FoundChoices
 from autodo.todos import ActionRefused as TodoRefused
 
 router = APIRouter()
@@ -46,7 +51,6 @@ def _card(c: Found) -> Card:
             "why": c.why,
             "due": c.due,
             "since": c.since,
-            "light": c.light,
             "open_label": c.open_words,
             "done_label": c.done_words,
             "answers": [{"id": a.id, "label": a.label} for a in c.answers],
@@ -113,8 +117,15 @@ def today(_user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilte
     return _today(instance.today.report(areas, _health(web)))
 
 
-@router.get("/today/cards/{card}", response_model=CardDetail)
-def card(card: str, _user: _deps.User, instance: Inst, web: WebApp) -> CardDetail:
+def _choices(found: FoundChoices | None) -> Choices | None:
+    if found is None:
+        return None
+    return Choices.model_validate(
+        {"from_mail": found.from_mail, "sender": found.sender, "mode": found.mode}
+    )
+
+
+def _detail(instance: Instance, web: Web, card: str) -> CardDetail:
     try:
         found = instance.today.card(card, _health(web))
     except CardGone:
@@ -132,7 +143,37 @@ def card(card: str, _user: _deps.User, instance: Inst, web: WebApp) -> CardDetai
             if opened.draft is None
             else {"to": opened.draft_to, "subject": opened.draft_subject, "body": opened.draft},
             "sources": [{"place": p, "id": str(i), "title": t} for p, i, t in opened.sources],
+            "writes_how": instance.today.writes_how(found),
+            "choices": _choices(instance.today.choices(found)),
         }
+    )
+
+
+@router.get("/today/cards/{card}", response_model=CardDetail)
+def card(card: str, _user: _deps.User, instance: Inst, web: WebApp) -> CardDetail:
+    return _detail(instance, web, card)
+
+
+@router.post("/today/cards/{card}/how", response_model=Wrote)
+def how(card: str, _user: _deps.User, instance: Inst, web: WebApp) -> Wrote:
+    """Steps for a todo without them, written once (TDO-012)."""
+    try:
+        written = instance.today.write_how(card)
+    except REFUSED as exc:
+        raise _refused(exc) from None
+    return Wrote(detail=_detail(instance, web, card), written=written)
+
+
+@router.post("/today/cards/{card}/change", response_model=Changed)
+def change(card: str, choice: Change, user: _deps.User, instance: Inst) -> Changed:
+    """One choice of ``Change how this works`` (BRF-016)."""
+    try:
+        what, value = instance.today.change(user, card, choice.what, choice.value)
+        found = instance.today.choices(instance.today.card(card))
+    except REFUSED as exc:
+        raise _refused(exc) from None
+    return Changed.model_validate(
+        {"undo": {"what": what, "value": value}, "choices": _choices(found)}
     )
 
 
