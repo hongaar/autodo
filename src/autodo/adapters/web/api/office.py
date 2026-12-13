@@ -78,6 +78,7 @@ from autodo.adapters.web.api.contracts.office import (
     Profile,
     ProfileState,
     Remember,
+    Said,
     SearchPick,
     Sent,
     ServiceHow,
@@ -1065,15 +1066,26 @@ def installation(request: Request, user: _deps.User, instance: Inst, web: WebApp
 @router.get("/installation/health", response_model=InstallationHealth)
 def installation_health(_user: _deps.User, web: WebApp) -> InstallationHealth:
     """Every check, run afresh, the ones that need you first (HLT-012)."""
-    report = health(web, fresh=True)
+    return health_answer(health(web, fresh=True))
+
+
+def health_answer(report: HealthReport | None) -> InstallationHealth:
+    """The checks as codes and facts, for the app to say in the page's language (LNG-002.e)."""
     checks = [] if report is None else sorted(report.results, key=lambda r: -r.status.rank)
     return InstallationHealth(
         health=[
             Health(
                 check=r.name,
                 state="fine" if r.status is Status.OK else "needs_you",
-                summary=r.summary,
-                hint=r.hint,
+                says=[
+                    Said(
+                        code=said.code,
+                        facts={k: v for k, v in said.facts.items() if not isinstance(v, datetime)},
+                        at=next((v for v in said.facts.values() if isinstance(v, datetime)), None),
+                    )
+                    for said in r.says
+                ],
+                fixes=list(r.fixes),
             )
             for r in checks
         ]

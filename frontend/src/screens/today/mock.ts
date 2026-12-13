@@ -1,16 +1,22 @@
 import { fact, type Mocks } from "../../app/mocks";
 import { type WorldCard, world } from "../../world";
-import { areaId, inArea } from "../../world/answers";
-import type { Card, Endpoints, Today } from "./contract";
+import { areaId, eur, inArea } from "../../world/answers";
+import type { Card, CardDetail, Endpoints, Today } from "./contract";
 
 /** What was pressed in the mock: cards that left Today, until they are undone. */
-const state = { gone: new Set<string>(), failing: true, cards: undefined as WorldCard[] | undefined };
+const state = {
+  gone: new Set<string>(),
+  failing: true,
+  cards: undefined as WorldCard[] | undefined,
+  mode: "clear" as "clear" | "every" | "never",
+};
 
 /** Start again from the world; component tests may give their own cards. */
 export function resetTodayMock(cards?: WorldCard[]): void {
   state.gone.clear();
   state.failing = true;
   state.cards = cards;
+  state.mode = "clear";
 }
 
 function cards(): WorldCard[] {
@@ -28,7 +34,6 @@ function card(c: WorldCard): Card {
     why: c.why || null,
     due: c.due,
     since: null,
-    light: !c.detailed,
     open_label: c.detailLabel,
     done_label: c.doneLabel,
     answers: c.answers.map((label) => ({ id: label.toLowerCase(), label })),
@@ -38,7 +43,13 @@ function card(c: WorldCard): Card {
     goes_to: null,
     fix: problem ? "connections" : null,
     cause: null,
+    asks: null,
   };
+}
+
+/** The address of the mail a card was made from, for "No more todos from" (BRF-017). */
+function senderOf(c: WorldCard): string | null {
+  return world.mail.find((m) => m.card === c.id)?.address ?? null;
 }
 
 function weather(list: Card[], today: string): Pick<Today, "weather" | "without_fog"> {
@@ -75,8 +86,29 @@ function today(area: number | null | undefined): Today {
         kind: "deadline",
         title: "Family car",
         what: "Inspection due",
+        key: null,
         area: areaId("household"),
         vat: null,
+        link: null,
+      },
+      {
+        day: "2027-01-01",
+        kind: "deadline",
+        title: "De Kleine Beer",
+        what: "Renewal",
+        key: "contract.end_date",
+        area: areaId("household"),
+        vat: null,
+        link: null,
+      },
+      {
+        day: "2027-01-31",
+        kind: "vat",
+        title: "Business",
+        what: "2026-Q4",
+        key: null,
+        area: areaId("business"),
+        vat: eur(21000),
         link: null,
       },
     ],
@@ -96,20 +128,42 @@ function leave(id: string, area: number | null | undefined) {
   return { today: today(area), done: true };
 }
 
+function detail(c: WorldCard): CardDetail {
+  const draft = c.copy.find(([key]) => key === "Draft");
+  return {
+    card: card(c),
+    body: c.body,
+    facts: c.facts.map(([key, value]) => fact(key, value)),
+    steps: c.steps,
+    go: c.go ? { url: c.go, label: null } : null,
+    copy_values: c.copy.filter(([key]) => key !== "Draft").map(([key, value]) => ({ key, value })),
+    draft: draft ? { to: c.draftTo ?? null, subject: c.title, body: draft[1] } : null,
+    sources: c.sources,
+    writes_how: c.kind === "task" && c.steps.length === 0,
+    choices:
+      c.kind === "task" ? { from_mail: senderOf(c) !== null, sender: senderOf(c), mode: state.mode } : null,
+  };
+}
+
 export const mock: Mocks<Endpoints> = {
   "today.get": ({ query }) => today(query?.area),
-  "today.card": ({ params }) => {
+  "today.card": ({ params }) => detail(find(String(params.card))),
+  "today.how": ({ params }) => {
     const c = find(String(params.card));
-    const draft = c.copy.find(([key]) => key === "Draft");
+    const steps = c.steps.length > 0 ? c.steps : ["Open the mail from the shop.", "Press Confirm in it."];
+    return { detail: { ...detail(c), steps, writes_how: false }, written: true };
+  },
+  "today.change": ({ params, body }) => {
+    const c = find(String(params.card));
+    let undo = { what: "forget" as const, value: "1" };
+    if (body?.what === "mode") {
+      const was = state.mode;
+      state.mode = (body.value || "clear") as typeof state.mode;
+      undo = { what: "mode", value: was } as never;
+    }
     return {
-      card: card(c),
-      body: c.body,
-      facts: c.facts.map(([key, value]) => fact(key, value)),
-      steps: c.steps,
-      go: c.go ? { url: c.go, label: null } : null,
-      copy_values: c.copy.filter(([key]) => key !== "Draft").map(([key, value]) => ({ key, value })),
-      draft: draft ? { to: c.draftTo ?? null, subject: c.title, body: draft[1] } : null,
-      sources: c.sources,
+      undo,
+      choices: { from_mail: senderOf(c) !== null, sender: senderOf(c), mode: state.mode },
     };
   },
   "today.done": ({ params, query }) => {

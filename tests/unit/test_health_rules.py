@@ -10,7 +10,9 @@ import pytest
 from autodo.core import health
 from autodo.core.health import HealthReport, SpaceReading, Status, StorageObservation
 from autodo.ports.jobs import JobHistory, JobRun, JobStatus
-from autodo.ports.lease import SINGLE_INSTANCE_TEXT
+from autodo.ports.lease import Standing
+
+SINGLE = Standing("single")
 
 NOW = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
 GIB = 1024**3
@@ -126,7 +128,7 @@ def test_enough_space_is_ok_and_lists_every_path() -> None:
 
 @pytest.mark.spec("HLT-008.a")
 def test_healthy_storage_names_driver_folder_and_lease() -> None:
-    result = health.storage(StorageObservation("local_dir", "/state/storage", SINGLE_INSTANCE_TEXT))
+    result = health.storage(StorageObservation("local_dir", "/state/storage", SINGLE))
     assert result.status is Status.OK
     assert "local_dir" in result.summary and "/state/storage" in result.summary
     assert "this instance holds the write lease" in result.summary
@@ -134,18 +136,16 @@ def test_healthy_storage_names_driver_folder_and_lease() -> None:
 
 @pytest.mark.spec("HLT-008.b")
 def test_broken_storage_fails_naming_the_cause() -> None:
-    result = health.storage(
-        StorageObservation("local_dir", "/state/storage", SINGLE_INSTANCE_TEXT, "read-only")
-    )
+    result = health.storage(StorageObservation("local_dir", "/state/storage", SINGLE, "read-only"))
     assert result.status is Status.FAIL
     assert "read-only" in result.summary
 
 
 def test_report_status() -> None:
     results = (
-        health.CheckResult("a", Status.OK, ""),
-        health.CheckResult("b", Status.WARN, ""),
-        health.CheckResult("c", Status.FAIL, ""),
+        health.CheckResult("a", Status.OK, ()),
+        health.CheckResult("b", Status.WARN, ()),
+        health.CheckResult("c", Status.FAIL, ()),
     )
     report = HealthReport(results, NOW)
     assert report.failed and report.status is Status.FAIL
@@ -173,11 +173,11 @@ def test_checks_point_to_the_failed_sync() -> None:
         "nothing has been synced yet; the latest backup to cloud storage failed"
     )
     assert cloud.hint == ""
-    obs = StorageObservation("local_dir", "/state", "single", EXPIRED, True, same_as_sync=True)
+    obs = StorageObservation("local_dir", "/state", SINGLE, EXPIRED, True, same_as_sync=True)
     storage = health.storage(obs)
     assert storage.status is Status.FAIL and storage.hint == ""
-    assert EXPIRED not in storage.summary and health.SEE_SYNC in storage.summary
-    alone = health.storage(StorageObservation("local_dir", "/state", "single", EXPIRED, True))
+    assert EXPIRED not in storage.summary and storage.said("sync.failed")
+    alone = health.storage(StorageObservation("local_dir", "/state", SINGLE, EXPIRED, True))
     assert alone.hint == "sign in again under Connections in the Back office"
 
 
@@ -185,9 +185,9 @@ def test_checks_point_to_the_failed_sync() -> None:
 def test_failing_checks_that_a_warning_already_shows() -> None:
     from autodo.core.generations import Warning
 
-    cloud = health.CheckResult("cloud-storage", Status.FAIL, "nothing has been synced yet")
-    storage = health.CheckResult("storage", Status.FAIL, f"stored in /state (local_dir): {EXPIRED}")
-    disk = health.CheckResult("disk-space", Status.FAIL, "/state: 1.0 GiB free (1%)")
+    cloud = health.cloud_storage(True, {}, NOW)
+    storage = health.storage(StorageObservation("local_dir", "/state", SINGLE, EXPIRED))
+    disk = health.disk_space([_space("/state", 1, 100)])
     sync = Warning("job", f"Job sync failed at x: {EXPIRED}", "sync", EXPIRED)
     assert health.unlisted([cloud, storage, disk], [sync]) == [disk]
     assert health.unlisted([cloud, storage], []) == [cloud, storage]

@@ -140,6 +140,12 @@
   border-radius: 4px;
 }
 
+.cardLine {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .card {
   display: inline-flex;
   align-items: center;

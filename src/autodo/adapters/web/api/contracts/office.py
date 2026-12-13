@@ -465,11 +465,22 @@ class Version(Model):
     failed: bool
 
 
+class Said(Model):
+    """One finding of a check. The frontend writes its sentence from ``health.said.<code>``."""
+
+    code: str
+    facts: dict[str, str | int]
+    """The names, paths, counts and sizes (in bytes) the sentence needs."""
+    at: datetime | None
+    """The time the finding names, for the frontend to write in the page's language."""
+
+
 class Health(Model):
     check: str
     state: State
-    summary: str
-    hint: str
+    says: list[Said]
+    fixes: list[str]
+    """What to do, as codes; the frontend says each in words (``health.fix.<code>``)."""
 
 
 class Login(Model):

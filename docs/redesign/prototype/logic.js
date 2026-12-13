@@ -4,17 +4,17 @@ class Component extends DCLogic {
       fog: { id: 'fog', area: null, kind: 'task', due: 0, noLater: true, title: "I can't reach your mailbox.", why: 'Since 08:14. Change the password under Connections.',
         steps: ['Open Connections in the Back office.', 'Pick the mailbox alex@example.com.', "Type the new password and save. I'll try again straight away."], go: 'Open Connections', sources: ['Mailbox alex@example.com, connected since March'], copy: [],
         meta: 'Mailbox', body: 'The mail server refused the password three times. This usually means it was changed somewhere else.', facts: 'Last success  Wed 08:09\nLast try      Wed 11:40', done: "I've fixed it", stamp: 'Fixed', said: 'Mailbox is back. Sorting 12 new mails.' },
-      dentist: { id: 'dentist', area: 'Household', kind: 'task', due: 0, title: 'The dentist bill is due today', why: 'Due today, €86,40. Pay it from your own bank app.', detail: 'Payment details',
+      dentist: { id: 'dentist', area: 'Household', kind: 'task', due: 0, title: 'The dentist bill is due today', why: 'Due today, €86,40. Pay it from your own bank app.', detail: 'Payment details', sender: 'Tandartspraktijk Linde',
         steps: ['Open your bank app.', 'Make a transfer with the details below.', "Come back and tell me. I'll match the payment when it shows up."], go: '', sources: ['Bill from Tandartspraktijk Linde, 12 Nov, in Papers', 'Their mail of 12 Nov: Your invoice'], copy: [['Amount', '€ 86,40'], ['To', 'Tandartspraktijk Linde'], ['Account', 'NL00 FAKE 0123 4567 89'], ['Reference', '2026-11-0412']],
         meta: 'Bill · Household', body: 'Pay it from your own bank app. I never move money. Tell me when it is done and I will match the payment.', facts: 'Amount     € 86,40\nTo         Tandartspraktijk Linde\nReference  2026-11-0412', done: "I've paid it", stamp: 'Paid', said: 'Dentist bill paid.' },
-      daycare: { id: 'daycare', area: 'Household', kind: 'task', due: 2, title: 'Sign the daycare renewal', why: 'Due Friday. Sign it in the parent portal.', detail: 'How to sign',
+      daycare: { id: 'daycare', area: 'Household', kind: 'task', due: 2, title: 'Sign the daycare renewal', why: 'Due Friday. Sign it in the parent portal.', detail: 'How to sign', sender: 'De Kleine Beer',
         steps: ['Open the parent portal. The link is in their mail of 2 December.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], go: 'Open the portal', sources: ['Mail from De Kleine Beer, 2 Dec: Renewal 2027', 'Renewal-2027.pdf, in Papers'], copy: [],
         meta: 'Contract · Household', body: 'De Kleine Beer renews for 2027. Two days a week, same hours. I compared it with last year: only the dates changed.', facts: 'From     1 Jan 2027\nPrice    € 9,12 per hour\nNotice   1 month', done: "I've signed it", stamp: 'Done', said: 'Daycare renewal signed.' },
       bakker: { id: 'bakker', area: 'Business', kind: 'question', due: 9, title: '€240 to Bakker Dakwerken. Home or business?', why: '', answers: ['Home', 'Business'] },
       vos: { id: 'vos', area: 'Business', kind: 'task', due: 5, title: 'Studio Vos has not paid invoice 2026-031', why: '€1.815,00, nine days late. A reminder is drafted for you to send.', detail: 'Read the draft',
         steps: ['Read the draft below and change what you like.', 'Paste it into a reply to Studio Vos in your mail app.', 'Send it yourself. I never send mail.'], go: '', sources: ['Invoice 2026-031, sent 16 Nov, in Papers', 'No payment from Studio Vos on the business account'], copy: [['Draft', 'Hi Sanne, a small nudge about invoice 2026-031 (€ 1.815,00), which was due on 30 November. Could you have a look? Thanks, Alex']],
         meta: 'Invoice · Business', body: 'I wrote a short, friendly reminder in your tone. I never send mail. Copy it into your mail app if you like it.', facts: 'Invoice  2026-031\nAmount   € 1.815,00\nDue      30 Nov', done: "I've sent it", stamp: 'Done', said: 'Reminder to Studio Vos sent.' },
-      school: { id: 'school', area: 'Household', kind: 'task', due: 6, title: 'The school wants the trip form back', why: "By Tuesday. It's the paper form in Noor's bag.",
+      school: { id: 'school', area: 'Household', kind: 'task', due: 6, title: 'The school wants the trip form back', why: "By Tuesday. It's the paper form in Noor's bag.", sender: 'De Regenboog',
         steps: ["The paper form came home in Noor's bag on Monday.", "Lost it? Print the PDF from the school's mail.", 'Sign it, add an emergency number and hand it in.'], go: 'Open the PDF', sources: ['Mail from De Regenboog, 7 Dec: Museum trip', 'Trip-form.pdf, in Papers'], copy: [],
         meta: 'Form · Household', body: 'A permission form for the museum trip on 17 December. It needs a signature and an emergency number.', facts: 'Trip    17 Dec\nReturn  by Tue 15 Dec', done: "I've returned it", stamp: 'Done', said: 'Trip form returned.' },
       car: { id: 'car', area: 'Household', kind: 'task', due: 30, title: 'Book the car inspection', why: 'It runs out on 14 February. Garage Smit has slots in January.',
@@ -27,7 +27,7 @@ class Component extends DCLogic {
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
-    return (this.state && this.state.sit === sit && this.state._view === this.props.view) ? this.state : { sit, gone: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, laterFor: null, ...__STATE__, _view: this.props.view };
+    return (this.state && this.state.sit === sit && this.state._view === this.props.view) ? this.state : { sit, gone: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, laterFor: null, change: false, mode: 'Only clear requests', rule: '', lines: [], ...__STATE__, _view: this.props.view };
   }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
@@ -68,7 +68,11 @@ class Component extends DCLogic {
     this.change({ gone, noteLeaving: id, fresh: { ['card:' + id]: true } });
     this.after(440, () => { const c = this.cur(); this.put({ notes: c.notes.filter((x) => x.id !== id), noteLeaving: null }); });
   }
-  open(id) { this.put({ open: id, opening: true, menu: false, copied: null, laterFor: null }); this.after(400, () => this.put({ opening: false })); }
+  open(id) { this.put({ open: id, opening: true, menu: false, copied: null, laterFor: null, change: false, lines: [] }); this.after(400, () => this.put({ opening: false })); }
+  note(key, text, patch, back) {
+    const s = this.cur();
+    this.put({ ...patch, lines: [...s.lines.filter((x) => x.key !== key), { key, text, back }] });
+  }
   close() { this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
   renderVals() {
     const night = this.props.nightShift ?? false;
@@ -102,7 +106,7 @@ class Component extends DCLogic {
         title: c.title, why: c.why, strip: s.area === 'Everything' && c.area ? strong[c.area] : 'transparent', whyColor: c.due <= 0 && c.id !== 'fog' ? stamp : ink,
         cls: leaving ? 'a-fold' : (s.fresh['card:' + c.id] || (s.fresh.more && i >= 3)) ? 'a-unfold' : '',
         leaving, stampWord: leaving ? s.leaving.stamp : '', ring: s.open === c.id && !s.closing ? ink : 'transparent',
-        isSimple: task && !!c.light, isDetailed: task && !c.light, doneLabel: c.done, detailLabel: c.detail,
+        isTask: task, openLabel: c.detail || 'Open', doneLabel: c.done,
         finish: () => this.remove(c.id, c.stamp, c.said), open: () => this.open(c.id),
         canLater: task && !c.noLater, laterOpen: s.laterFor === c.id,
         pressStart: () => { clearTimeout(this._t); this._long = false; this._t = setTimeout(() => { this._long = true; this.put({ laterFor: c.id }); }, 480); },
@@ -137,6 +141,14 @@ class Component extends DCLogic {
       openNoMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); },
       openTomorrowClick: () => { if (this._long) { this._long = false; return; } if (open) this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'); },
       openNextWeek: () => open && this.remove(open.id, 'Later', 'Back next week: ' + lower(open.title) + '.'),
+      changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }),
+      fromMail: open ? !!open.sender : false, openSender: open ? (open.sender || '') : '', openArea: open ? (open.area || '') : '',
+      modes: ['Only clear requests', 'Every action mail', 'Never'].map((label) => ({ label, on: s.mode === label, bg: s.mode === label ? ink : 'transparent', fg: s.mode === label ? sheet : ink,
+        pick: () => { if (s.mode === label) return; const was = s.mode; this.note('mode', 'Todos from mail in ' + open.area + ': ' + label.toLowerCase() + '.', { mode: label }, { mode: was }); } })),
+      muteSender: () => open && this.note('mute', 'No more todos from mail from ' + open.sender + '. I added this to the guidance for todos in ' + open.area + '.', {}, {}),
+      rule: s.rule, typeRule: (e) => this.put({ rule: e.target.value }), ruleOp: (s.rule || '').trim() ? 1 : 0.5,
+      saveRule: () => { const r = (s.rule || '').trim(); if (r) this.note('rule', 'From now on, for todos like this: ' + r, { rule: '' }, {}); },
+      changeLines: s.lines.map((l) => ({ text: l.text, undo: () => { const c = this.cur(); this.put({ ...l.back, lines: c.lines.filter((x) => x.key !== l.key) }); } })),
       dropOpen: () => open && this.remove(open.id, 'Dropped', "Dropped. I won't bring this one up again.")
     };
   }

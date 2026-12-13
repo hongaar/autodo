@@ -68,7 +68,8 @@ def test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app(world: World) ->
     page = world.open()
     pick_area(page, "Business")
     vos = card(page, "Studio Vos has not paid invoice 2026-031")
-    expect(vos.get_by_role("button", name=re.compile("^I've"))).to_have_count(0)
+    expect(vos.get_by_role("button").nth(0)).to_have_text("Read the draft")
+    expect(vos.get_by_role("button").nth(1)).to_have_text("I've sent it")
     sent: list[str] = []
     page.on("request", lambda r: sent.append(f"{r.method} {r.url}") if r.method != "GET" else None)
     vos.get_by_role("button").first.click()
@@ -146,12 +147,33 @@ def test_put_off_until_tomorrow(world: World) -> None:
     expect(card(page, title)).to_have_count(1)
 
 
+@pytest.mark.spec("BRF-017.b")
+def test_no_more_todos_from_a_sender_on_the_card(world: World) -> None:
+    page = world.open()
+    title = "Sign the daycare renewal"
+    card(page, title).get_by_role("button", name="How to sign").click()
+    opened = page.get_by_role("region", name=title)
+    expect(opened.get_by_role("heading", name="How to do it")).to_be_visible()
+    opened.get_by_role("button", name="Change how this works").click()
+    opened.get_by_role("button", name="No more todos from info@dekleinebeer.example").click()
+    line = opened.get_by_role("status").filter(has_text="No more todos from")
+    expect(line).to_be_visible()
+    scope = world.instance.scopes.default_area().id
+    lines = world.instance.tuning.lines(scope, "mail.extract_actions")
+    assert [r.text for r in lines] == [
+        "Mail from info@dekleinebeer.example needs no todo: return no todos for it."
+    ]
+    line.get_by_role("button", name="Undo").click()
+    expect(line).to_have_count(0)
+    assert world.instance.tuning.lines(scope, "mail.extract_actions") == []
+
+
 @pytest.mark.spec("BRF-011.d")
 def test_this_isnt_for_me(world: World) -> None:
     page = world.open()
     title = "The school wants the trip form back"
     page.get_by_role("button", name=re.compile(r"^and \d+ more$")).click()
-    card(page, title).get_by_role("button", name="How").click()
+    card(page, title).get_by_role("button", name="Open it").click()
     opened = page.get_by_role("region", name=title)
     opened.get_by_role("button", name="This isn't for me").click()
     dropped = page.get_by_role("status").filter(has_text="Dropped.")

@@ -34,10 +34,14 @@ function problemText(t: T, prefix: string, card: Card): string | undefined {
   return found === own ? t(`${prefix}.${kind}`, { name }) : found;
 }
 
-/** A card's title; a problem's in the page's language, from what it is about (BRF-015). */
+/** A card's title; a problem's or a question's about two things in the page's language (BRF-015, LNG-002.e). */
 export function useTitle(): (card: Card) => string {
   const t = useT();
-  return (card) => problemText(t, "today.problem", card) ?? card.title;
+  return (card) =>
+    problemText(t, "today.problem", card) ??
+    (card.asks
+      ? t(`today.ask.${card.asks.kind}`, { one: card.asks.one, other: card.asks.other })
+      : card.title);
 }
 
 /** The line under a card's title: autodo's own, since when and what to do for a problem, or one from its date (BRF-008, BRF-015). */
@@ -58,7 +62,8 @@ export function useWhy(): (card: Card, today: string) => string {
   };
 }
 
-/** One card with one next step (BRF-010): answers act here, anything else opens. */
+/** One card with one next step (BRF-010): answers act here, anything else opens; a todo has its
+ * done words second. */
 export function CardView({
   card,
   today,
@@ -107,22 +112,18 @@ export function CardView({
         {card.open_label ?? t(`today.open.${card.goes_to.place}`)}
       </OpenLink>
     );
-  } else if (card.light) {
-    step = (
-      <>
-        <Button kind="act" busy={busy} onClick={() => presses.done(card)}>
-          {card.done_label ?? t("today.done")}
-        </Button>
-        <Button kind="plain" onClick={() => presses.open(card)}>
-          {t("action.how")}
-        </Button>
-      </>
-    );
   } else {
     step = (
-      <Button kind="open" onClick={() => presses.open(card)}>
-        {card.open_label ?? t("today.open")}
-      </Button>
+      <>
+        <Button kind="open" onClick={() => presses.open(card)}>
+          {card.open_label ?? t("today.open")}
+        </Button>
+        {card.kind === "do" && (
+          <Button kind="plain" onClick={() => presses.done(card)}>
+            {card.done_label ?? t("today.done")}
+          </Button>
+        )}
+      </>
     );
   }
   return (

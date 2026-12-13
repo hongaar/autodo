@@ -36,6 +36,15 @@ class Cause(Model):
     """The job or check, the mailbox's address, the AI service's or the other computer's name."""
 
 
+class Ask(Model):
+    """What a question card asks about two things; the frontend writes the question in the page's
+    language (``today.ask.<kind>``)."""
+
+    kind: Literal["belongs_with", "same"]
+    one: str
+    other: str
+
+
 class Card(Model):
     id: str
     """``<kind>:<item id>``, e.g. ``todo:12`` (design D3)."""
@@ -44,28 +53,29 @@ class Card(Model):
     problem: bool
     """A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again."""
     title: str
-    """For a problem: the name in ``cause``; the frontend writes the sentence."""
+    """For a problem: the name in ``cause``; for a question about two things: the first of them.
+    The frontend writes the sentence for both."""
     why: str | None
     """One line of why or when, as autodo wrote it; ``None``: the frontend writes one from
     ``due`` or ``since``."""
     due: date | None
     since: datetime | None
     """For a problem: since when."""
-    light: bool
-    """``True``: the done button sits on the card with "How"; ``False``: one ink button opens
-    the card."""
     open_label: str | None
-    """The ink button's words ("How to sign"); ``None``: plain words from the frontend."""
+    """The words of the button that opens it ("How to sign"); ``None``: plain words from the
+    frontend (BRF-010)."""
     done_label: str | None
-    """The yellow button's words in the card's own words ("I've paid it")."""
+    """The done words, in the card's own words ("I've paid it"): second on the card, first on the
+    opened card."""
     answers: list[Answer]
     stamp: StampCode
     can_later: bool
     can_drop: bool
     goes_to: GoesTo | None
-    fix: Literal["connections", "computer"] | None
+    fix: Literal["connections", "installation"] | None
     """For a problem: the Back office section where it is fixed."""
     cause: Cause | None
+    asks: Ask | None
 
 
 class Copyable(Model):
@@ -86,6 +96,36 @@ class GoThere(Model):
     label: str | None
 
 
+TodoMode = Literal["clear", "every", "never"]
+ChangeWhat = Literal["mode", "mute", "how", "forget"]
+
+
+class Choices(Model):
+    """``Change how this works`` on a todo's card (BRF-017)."""
+
+    from_mail: bool
+    sender: str | None
+    """The address of the mail it was made from, for ``No more todos from``."""
+    mode: TodoMode
+    """``Todos from mail`` in its area (MTR-016)."""
+
+
+class Change(Model):
+    """One choice: ``mode`` with ``clear``, ``every``, ``never`` or empty for the default;
+    ``mute`` (no value); ``how`` with the user's own line; ``forget`` with the id of a line a
+    choice added."""
+
+    what: ChangeWhat
+    value: str = ""
+
+
+class Changed(Model):
+    """A choice made: the change that undoes it, and the choices as they are now."""
+
+    undo: Change
+    choices: Choices
+
+
 class CardDetail(Model):
     card: Card
     body: str | None
@@ -97,6 +137,17 @@ class CardDetail(Model):
     copy_values: list[Copyable]
     draft: Draft | None
     sources: list[Link]
+    writes_how: bool
+    """``True``: a todo without steps, which ``today.how`` writes (TDO-012)."""
+    choices: Choices | None
+    """What ``Change how this works`` offers on the card (BRF-017); ``None`` for other cards."""
+
+
+class Wrote(Model):
+    """The answer of ``today.how``: the card as it is now, and whether steps were written."""
+
+    detail: CardDetail
+    written: bool
 
 
 class OutlookItem(Model):
@@ -104,7 +155,10 @@ class OutlookItem(Model):
     kind: Literal["todo", "deadline", "vat"]
     title: str
     what: str | None
-    """A deadline's label ("Inspection due"), or the VAT period ("Quarter 4 of 2026")."""
+    """A deadline's label ("Inspection due"), or the VAT period's key (``2026-Q4``, ``2026-11``
+    or ``2026``) for the frontend to write in the page's language."""
+    key: str | None
+    """A deadline's fact key; the frontend names a well-known one in its own words."""
     area: int | None
     vat: Money | None
     """For the VAT return: the VAT of the period so far."""
@@ -167,4 +221,6 @@ ENDPOINTS = [
         "today.not_for_me", "POST", "/today/cards/{card}/not-for-me", Pressed, query=AreaQuery
     ),
     Endpoint("today.undo", "POST", "/today/cards/{card}/undo", Pressed, query=AreaQuery),
+    Endpoint("today.how", "POST", "/today/cards/{card}/how", Wrote),
+    Endpoint("today.change", "POST", "/today/cards/{card}/change", Changed, body=Change),
 ]

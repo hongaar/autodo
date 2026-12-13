@@ -6,6 +6,7 @@ import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import type { Login, Version } from "./contract";
+import { healthLines } from "./health";
 import styles from "./Office.module.css";
 import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "./parts";
 
@@ -94,16 +95,19 @@ export function Installation({ onChange }: { onChange: () => void }) {
           </Group>
           <Group name={t("installation.health")}>
             {checks.data ? (
-              checks.data.health.map((h) => (
-                <Row
-                  key={h.check}
-                  testId={`health-${h.check}`}
-                  title={h.summary}
-                  line={h.hint || undefined}
-                  state={h.state}
-                  stateText={t(`connections.${h.state}`)}
-                />
-              ))
+              checks.data.health.map((h) => {
+                const { title, line } = healthLines(t, f, h);
+                return (
+                  <Row
+                    key={h.check}
+                    testId={`health-${h.check}`}
+                    title={title}
+                    line={line || undefined}
+                    state={h.state}
+                    stateText={t(`connections.${h.state}`)}
+                  />
+                );
+              })
             ) : checks.error ? (
               <Row
                 testId="health-failed"

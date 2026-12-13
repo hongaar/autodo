@@ -211,3 +211,40 @@ def test_a_failed_job_in_dutch(dutch: World) -> None:
     expect(problem.get_by_role("link", name="Open Deze installatie")).to_be_visible()
     expect(problem).not_to_contain_text("OperationalError")
     expect(problem).not_to_contain_text("paper-copy")
+
+
+@pytest.mark.spec("LNG-002.e")
+def test_what_autodo_reports_about_itself_in_dutch(dutch: World) -> None:
+    from autodo.adapters.web.api.office import health_answer
+    from autodo.core import health as health_rules
+    from autodo.core.health import HealthReport
+
+    now = dutch.now()
+    report = HealthReport(
+        (health_rules.cloud_storage(False, {}, now), health_rules.mail([], now)), now
+    )
+    answer = health_answer(report).model_dump_json()
+    with dutch.instance.store.session() as session:
+        one, other = session.subjects()[:2]
+        session.set_possible_duplicate(one.item_id, other.item_id)
+
+    page = open_nl(dutch)
+    page.context.route(
+        "**/api/office/installation/health",
+        lambda route: route.fulfill(content_type="application/json", body=answer),
+    )
+    page.goto(f"{dutch.url}/card/subject:{one.item_id}")
+    question = page.get_by_role("heading", name=f"Zijn “{one.name}” en “{other.name}” hetzelfde?")
+    expect(question).to_be_visible()
+
+    page.goto(f"{dutch.url}/office/installation")
+    cloud = page.locator("[data-row=health-cloud-storage]")
+    expect(cloud).to_contain_text("Er is geen cloudopslag verbonden")
+    expect(cloud).to_contain_text("Verbind cloudopslag bij Verbindingen.")
+    expect(page.locator("[data-row=health-mail]")).to_contain_text("0 mailboxen zijn bijgewerkt.")
+    expect(page.locator("main")).not_to_contain_text("cloud storage")
+
+    page.goto(f"{dutch.url}/papers")
+    page.locator("[data-paper]").filter(has_text="Invoice 2026-031").first.click()
+    expect(page.locator("[data-read=type]")).to_contain_text("Factuur")
+    expect(page.locator("[data-read=type]")).not_to_contain_text("invoice")

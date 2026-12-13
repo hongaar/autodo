@@ -102,10 +102,11 @@ class LlmService:
         self.instance = instance
         self.factory = factory
         self.registry = Registry()
+        from autodo.core.todos.how import TODO_HOW
         from autodo.scopes import WORKLOADS
         from autodo.search import INDEX_EMBED
 
-        for workload in (*WORKLOADS, INDEX_EMBED):
+        for workload in (*WORKLOADS, INDEX_EMBED, TODO_HOW):
             self.registry.register(workload)
         if instance.options.builtin_modules:
             from autodo.archive import WORKLOADS as ARCHIVE_WORKLOADS

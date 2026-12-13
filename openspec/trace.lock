@@ -505,7 +505,7 @@
     "ARC-021.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "783eae1efd515793",
-        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "6ca3f58ea8578a5b"
+        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "f53c51350121a662"
       },
       "text": "0401ddc62c4c4394"
     },
@@ -828,10 +828,10 @@
     },
     "BRF-010.b": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::a thing to do opens, without a done button next to it": "fcec66a1598dc45a",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "4a0830a6a277270c"
+        "frontend/src/screens/today/today.test.tsx::a thing to do opens, with its done words second": "a930a34ed252b2d4",
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "47151903e752f9e5"
       },
-      "text": "b26d3e6d67f6ec44"
+      "text": "c9a4b759ebab82ff"
     },
     "BRF-010.c": {
       "tests": {
@@ -839,6 +839,12 @@
         "tests/e2e/whole/test_today.py::test_next_week_without_a_mouse": "40ac460ca1d4ff09"
       },
       "text": "d9b8938b58c776b8"
+    },
+    "BRF-010.d": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::a plain todo opens first, and is done from the card": "1353391adeb7fe4a"
+      },
+      "text": "67584a60c254159c"
     },
     "BRF-011.a": {
       "tests": {
@@ -864,28 +870,34 @@
     },
     "BRF-011.d": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "42420330c546349e",
+        "tests/e2e/whole/test_today.py::test_this_isnt_for_me": "4a45cbf7e30048a7",
         "tests/integration/test_today.py::test_this_is_not_for_me": "1405f40eb7bf7bd7"
       },
       "text": "11f510b1b474d30f"
     },
     "BRF-012.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "0b4480d8c6cbb4d2",
+        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "3ae1c70ae9b25d81",
         "tests/e2e/whole/test_today.py::test_a_bill_card_opened_paid_and_undone": "1e1065ee08675d25",
         "tests/e2e/whole/test_today.py::test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar": "0d1315cb06eb82f9",
-        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "83dc75a70231deb2"
+        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "f87463cd6e0aa9ae"
       },
       "text": "327fa918a9b3d9ad"
     },
     "BRF-012.b": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a draft opens as a new message to its recipient": "a5cd251e406a9a73",
-        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "0b4480d8c6cbb4d2",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "4a0830a6a277270c",
-        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "83dc75a70231deb2"
+        "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "3ae1c70ae9b25d81",
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "47151903e752f9e5",
+        "tests/integration/web_api/test_today_api.py::test_an_opened_card": "f87463cd6e0aa9ae"
       },
       "text": "27b7fd5d9e752ab7"
+    },
+    "BRF-012.c": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::steps are written for a todo without them": "ac860db2418de25c"
+      },
+      "text": "6b696d18cc95312e"
     },
     "BRF-013.a": {
       "tests": {
@@ -948,6 +960,26 @@
         "tests/e2e/whole/test_today.py::test_checking_again_shows_it_is_busy": "c0ef9c2f7726f6fe"
       },
       "text": "d819308c61205ae2"
+    },
+    "BRF-017.a": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::change how this works: never for this area, and back": "1dc5d5d67284c3fd",
+        "tests/integration/test_todo_how.py::test_never_for_this_area_and_back": "a72000b21989ef37"
+      },
+      "text": "0d65fb6f925a7b9a"
+    },
+    "BRF-017.b": {
+      "tests": {
+        "tests/e2e/whole/test_today.py::test_no_more_todos_from_a_sender_on_the_card": "5a600ebd3aede25a",
+        "tests/integration/test_todo_how.py::test_no_more_todos_from_a_sender": "0cf4b25f857e6a4a"
+      },
+      "text": "65382e76dd4e3be0"
+    },
+    "BRF-017.c": {
+      "tests": {
+        "tests/integration/test_todo_how.py::test_the_users_own_how_to": "3ba2f405595060ec"
+      },
+      "text": "6df8dcb8fdd0d362"
     },
     "CAL-001.a": {
       "tests": {
@@ -1202,7 +1234,7 @@
     },
     "CFG-013.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_health_in_sentences": "a6947627bbdca3d8"
+        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "3a7a829f2a9905f1"
       },
       "text": "bd7f62d3f53ce82a"
     },
@@ -2545,7 +2577,7 @@
       "tests": {
         "tests/integration/test_health_service.py::test_healthy_backend": "f5ab7a2a7501ab5c",
         "tests/integration/test_health_service.py::test_healthy_backend_with_cloud_storage": "c1c4e3c462591b57",
-        "tests/unit/test_health_rules.py::test_healthy_storage_names_driver_folder_and_lease": "0f2fee6871d23f2a"
+        "tests/unit/test_health_rules.py::test_healthy_storage_names_driver_folder_and_lease": "44ba1de20a7f9bd8"
       },
       "text": "ee60d17f51d4dece"
     },
@@ -2554,7 +2586,7 @@
         "tests/integration/test_health_service.py::test_expired_cloud_sign_in_fails_with_a_link": "fdaca1af5dc09417",
         "tests/integration/test_health_service.py::test_missing_or_foreign_header_fails": "88e1c39f5cb25ef0",
         "tests/integration/test_health_service.py::test_read_only_backend_fails": "7ba3134a01f43faf",
-        "tests/unit/test_health_rules.py::test_broken_storage_fails_naming_the_cause": "91350669c9802da4"
+        "tests/unit/test_health_rules.py::test_broken_storage_fails_naming_the_cause": "11a3456045096515"
       },
       "text": "8d59bd81b47979e9"
     },
@@ -2572,45 +2604,45 @@
     },
     "HLT-012.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "8d9af684183b4916"
+        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "a6a5dd2b3715a190"
       },
       "text": "44897e5b35ddb011"
     },
     "HLT-012.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_a_failing_check_on_today": "89e95abf4a29370b"
+        "tests/integration/web_api/test_office.py::test_a_failing_check_on_today": "50191a231fff4e32"
       },
       "text": "2cfc149e54d773c6"
     },
     "HLT-012.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_no_health_before_login": "fc139b56b7a196e6"
+        "tests/integration/web_api/test_office.py::test_no_health_before_login": "72c6cd78039d7d64"
       },
       "text": "39382a3e3319ec33"
     },
     "HLT-013.a": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_checks_point_to_the_failed_sync": "8de9e9ad19b2379c"
+        "tests/unit/test_health_rules.py::test_checks_point_to_the_failed_sync": "25ad377516f1f585"
       },
       "text": "b12fdbc5d5ed7d20"
     },
     "HLT-013.b": {
       "tests": {
         "tests/integration/web_api/test_office.py::test_no_second_card_for_a_failure_already_shown": "0624ebb75e320bfc",
-        "tests/unit/test_health_rules.py::test_failing_checks_that_a_warning_already_shows": "16aafb55eb3139c7"
+        "tests/unit/test_health_rules.py::test_failing_checks_that_a_warning_already_shows": "07224e003357ab07"
       },
       "text": "3d981dc2fd622222"
     },
     "HLT-014.a": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_this_computer_shows_before_its_checks": "358ceabc279d0d62",
-        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "684ba6087356702e"
+        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "71c9eb443f70c4b1"
       },
       "text": "ebf0d65cf4a891bb"
     },
     "HLT-014.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "a9ec77986a9da921"
+        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "52b09bbbe92d1a5c"
       },
       "text": "30b31e2d4dfe0de8"
     },
@@ -3632,6 +3664,15 @@
       },
       "text": "1e5364ee663bb6d5"
     },
+    "LNG-002.e": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::the outlook names a VAT period and a known deadline in the page's words": "477340aa51993044",
+        "tests/e2e/whole/test_dutch.py::test_what_autodo_reports_about_itself_in_dutch": "09ace8524f7b477b",
+        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "3a7a829f2a9905f1",
+        "tests/unit/test_health_words.py::test_every_finding_and_fix_has_words": "4fc5f1c7361d5c08"
+      },
+      "text": "9b06e6f09e277a28"
+    },
     "LNG-003.a": {
       "tests": {
         "tests/integration/llm/test_language.py::test_the_language_sentence_goes_through_the_egress_log": "99d8c94dc57255f4",
@@ -4132,7 +4173,7 @@
     },
     "MIN-008.a": {
       "tests": {
-        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "bac25faec9d4ba0e"
+        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "f3749458e2c241bb"
       },
       "text": "31cba212140723f3"
     },
@@ -4480,6 +4521,12 @@
       },
       "text": "d598fb0a67345cb8"
     },
+    "MTR-019.c": {
+      "tests": {
+        "tests/unit/test_todo_steps_schema.py::test_steps_are_asked_for_every_todo": "b02abf4cc10a16c3"
+      },
+      "text": "fb7310f1093442fe"
+    },
     "MTR-020.a": {
       "tests": {
         "tests/integration/web_api/test_mail_api.py::test_the_gist_is_kept": "eb2b8434aec8d025"
@@ -4509,8 +4556,8 @@
     },
     "MTR-022.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "c0bde7e3a980268b",
-        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "bac25faec9d4ba0e"
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "5b1c1c794aec3083",
+        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "f3749458e2c241bb"
       },
       "text": "52d2892571e8ea38"
     },
@@ -4529,7 +4576,7 @@
     },
     "MTR-023.b": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "c0bde7e3a980268b",
+        "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "5b1c1c794aec3083",
         "tests/integration/web_api/test_mail_api.py::test_a_mail_with_a_card_stays": "abc57044f35761db"
       },
       "text": "ef8f66877b365b34"
@@ -4540,6 +4587,12 @@
         "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "9fca0c4b82719634"
       },
       "text": "fced201ed831a3bc"
+    },
+    "MTR-024.b": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_from_a_mail_to_its_todo": "11ab5ff5a5f88fee"
+      },
+      "text": "99eab9a20a295e44"
     },
     "MTR-025.a": {
       "tests": {
@@ -6738,6 +6791,18 @@
         "tests/integration/test_today.py::test_a_link_that_is_not_a_web_address_is_refused": "5a72ddd2cf88304f"
       },
       "text": "415c48ef0bcd3633"
+    },
+    "TDO-012.a": {
+      "tests": {
+        "tests/integration/test_todo_how.py::test_steps_are_written_once": "0928e9dbac1b3381"
+      },
+      "text": "75f0d79426e4962f"
+    },
+    "TDO-012.b": {
+      "tests": {
+        "tests/integration/test_todo_how.py::test_no_model_no_steps": "c824ca7fcdc604ba"
+      },
+      "text": "f0508723ae98edda"
     },
     "TSK-001.a": {
       "tests": {

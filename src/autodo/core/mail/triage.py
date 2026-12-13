@@ -16,6 +16,7 @@ from autodo.core.llm.workloads import (
     Workload,
     confidence_schema,
 )
+from autodo.core.todos.rules import WRITTEN_DETAILS_SCHEMA
 from autodo.core.tuning import EXTRACTION, Choice, Option, Slider, Stop, Tunable, tunable_schema
 
 NOISE, FYI, ACTION, DOCUMENT = "noise", "fyi", "action", "document"
@@ -161,10 +162,12 @@ MAIL_EXTRACT_ACTIONS = Workload(
         "This mail may need someone to do something. List what must be done as zero to three "
         "todos. Each todo has a short title that starts with a verb, and a due date "
         "(YYYY-MM-DD) only when the mail gives or clearly implies one, else an empty string. "
-        "Use the mail's date to resolve dates like 'within two weeks'. A todo may also carry "
-        "details for the person: a why line that says when and where to do it, the steps, a "
-        "web link to go there, values to copy (an amount, an account, a reference), and the "
-        "words of its done button. Follow the guidance and "
+        "Use the mail's date to resolve dates like 'within two weeks'. Every todo carries "
+        "details with 1 to 5 steps: short, concrete sentences that say how to get it done, "
+        "using what the mail says (where to go, what to fill in, by when) and the area's facts "
+        "and rules in scope_context. A todo may also carry a why line that says when and where "
+        "to do it, a web link to go there, values to copy (an amount, an account, a "
+        "reference), and the words of its done button. Follow the guidance and "
         "the examples: they show what these people wanted from similar mail. Give a one-line "
         "reason; with no todos, say why none is needed."
     ),
@@ -180,9 +183,9 @@ MAIL_EXTRACT_ACTIONS = Workload(
                     "properties": {
                         "title": {"type": "string"},
                         "due": {"type": "string"},
-                        "details": {"type": "object"},
+                        "details": WRITTEN_DETAILS_SCHEMA,
                     },
-                    "required": ["title", "due"],
+                    "required": ["title", "due", "details"],
                 },
             },
             "reason": {"type": "string"},
