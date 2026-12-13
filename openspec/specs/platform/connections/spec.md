@@ -256,3 +256,15 @@ An `openai_compatible` model connection SHALL be markable as an embedding model,
 - **GIVEN** `local-chat` and the embedding model `laptop-embed`
 - **WHEN** a user asks a question in Find
 - **THEN** the answer SHALL be made by `local-chat`, and `laptop-embed` SHALL get no chat request
+
+### Requirement: CON-016 A mailbox's web mail
+A mail connection SHALL hold the web mail where its mail can be opened: `Proton Mail`, `Gmail` or none. The presets SHALL fill it in: `Proton Mail` for `Proton Bridge`, `Gmail` for `Gmail` and none for `Other IMAP server`. A new mailbox SHALL take the one it is given, and a change to it SHALL be recorded in the audit log. It SHALL only make the app show a link the user can follow (MTR-026); autodo SHALL make no request to the web mail.
+
+#### Scenario: CON-016.a The presets fill it in
+- **WHEN** the presets `Proton Bridge`, `Gmail` and `Other IMAP server` are read
+- **THEN** their web mail SHALL be `Proton Mail`, `Gmail` and none
+
+#### Scenario: CON-016.b Changing it
+- **GIVEN** a mail connection added with the `Other IMAP server` preset
+- **WHEN** a user changes its web mail to `Proton Mail`
+- **THEN** the connection SHALL keep `Proton Mail`, and the audit log SHALL record the change

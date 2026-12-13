@@ -18,6 +18,8 @@
   "mail.noise.other": "And {count} newsletters and notifications I did not show you. They are on",
   "mail.noise.link": "the receipt",
   "mail.in_short": "In short",
+  "mail.text": "The mail",
+  "mail.webmail": "Open in {name}",
   "mail.card": "On Today: {title}",
   "mail.attachments": "Attachments",
   "mail.attachment.paper": "{name}, in Papers",

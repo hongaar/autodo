@@ -11,13 +11,13 @@ import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
-import { Arrow, Button } from "../../ui/Button";
+import { Arrow, Button, Out } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
 import { FilterRow, Tag } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
 import { Label, Title } from "../../ui/Type";
-import { type Endpoints, endpoints, type MailRow } from "./contract";
+import { type Block, type Endpoints, endpoints, type MailRow, type Run } from "./contract";
 import styles from "./Mail.module.css";
 
 const api = client<Endpoints>(endpoints);
@@ -87,6 +87,80 @@ function Row({
   );
 }
 
+function site(href: string): string {
+  if (href.startsWith("mailto:")) return href.slice("mailto:".length).split("?")[0] ?? href;
+  try {
+    return new URL(href).hostname.replace(/^www\./, "");
+  } catch {
+    return href;
+  }
+}
+
+function Runs({ runs }: { runs: Run[] }) {
+  return (
+    <>
+      {runs.map((r, i) =>
+        r.href ? (
+          <a key={i} href={r.href} title={site(r.href)} target="_blank" rel="noopener noreferrer">
+            {r.text}
+            <Out />
+          </a>
+        ) : (
+          <span key={i}>{r.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** A mail for reading (MIN-014, MTR-027): built from words and links, never from the mail's HTML. */
+function Reading({ blocks }: { blocks: Block[] }) {
+  return (
+    <div className={styles.body} data-mail-body>
+      {blocks.map((b, i) => {
+        switch (b.kind) {
+          case "heading":
+            return (
+              <h3 key={i}>
+                <Runs runs={b.runs} />
+              </h3>
+            );
+          case "item":
+            return (
+              <p key={i} className={styles.item}>
+                <span aria-hidden="true">•</span>
+                <span>
+                  <Runs runs={b.runs} />
+                </span>
+              </p>
+            );
+          case "quote":
+            return (
+              <blockquote key={i}>
+                <Runs runs={b.runs} />
+              </blockquote>
+            );
+          case "pair":
+            return (
+              <p key={i} className={styles.pair} data-mail-pair>
+                <span className={styles.pairLabel}>{b.label}</span>
+                <span>
+                  <Runs runs={b.runs} />
+                </span>
+              </p>
+            );
+          default:
+            return (
+              <p key={i}>
+                <Runs runs={b.runs} />
+              </p>
+            );
+        }
+      })}
+    </div>
+  );
+}
+
 function OpenedMail({
   id,
   onClose,
@@ -130,6 +204,7 @@ function OpenedMail({
     <Opened
       title={subject}
       onClose={onClose}
+      reading
       actions={
         <>
           {data.can_put_away && (
@@ -146,26 +221,30 @@ function OpenedMail({
         {area && <> · {area}</>}
       </p>
       {refused && <p role="alert">{t(`error.${refused}`)}</p>}
-      <div className={styles.short}>
-        <span className={styles.highlight}>{t("mail.in_short")}</span>
-        <p>{data.in_short}</p>
-      </div>
-      {data.card && (
-        <Link to="/" className={styles.card}>
-          {t("mail.card", { title: data.card })}
-          <Arrow />
-        </Link>
+      {(data.in_short || data.card) && (
+        <div className={styles.short}>
+          {data.in_short && (
+            <>
+              <span className={styles.highlight}>{t("mail.in_short")}</span>
+              <p>{data.in_short}</p>
+            </>
+          )}
+          {data.card && (
+            <Link to="/" className={styles.card}>
+              {t("mail.card", { title: data.card })}
+              <Arrow />
+            </Link>
+          )}
+        </div>
       )}
-      <div className={styles.body} data-mail-body>
-        {data.body
-          .split(/\n{2,}/)
-          .filter((p) => p.trim())
-          .map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-      </div>
+      {data.body.length > 0 && (
+        <section className={styles.mailText}>
+          <Label>{t("mail.text")}</Label>
+          <Reading blocks={data.body} />
+        </section>
+      )}
       {data.attachments.length > 0 && (
-        <>
+        <section>
           <Label>{t("mail.attachments")}</Label>
           <ul className={styles.attachments}>
             {data.attachments.map((a) => (
@@ -180,19 +259,30 @@ function OpenedMail({
               </li>
             ))}
           </ul>
-        </>
+        </section>
       )}
-      {data.where && (
-        <>
-          <Label>{t("mail.where")}</Label>
-          <p className={styles.where}>
-            {data.where.where}. {data.where.why}
-          </p>
-        </>
-      )}
-      <a href={reply} className={styles.answer}>
-        {t("mail.answer")}
-      </a>
+      <section>
+        {data.where && (
+          <>
+            <Label>{t("mail.where")}</Label>
+            <p className={styles.where}>
+              {data.where.where}. {data.where.why}
+            </p>
+          </>
+        )}
+        <div className={styles.links}>
+          {data.webmail && (
+            <a href={data.webmail.url} target="_blank" rel="noopener noreferrer" data-webmail>
+              {t("mail.webmail", { name: data.webmail.name })}
+              <Out />
+            </a>
+          )}
+          <a href={reply} target="_blank" rel="noopener noreferrer">
+            {t("mail.answer")}
+            <Out />
+          </a>
+        </div>
+      </section>
     </Opened>
   );
 }

@@ -1000,7 +1000,7 @@
     },
     "CFG-008.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::filtering What I did by place and by how": "1a5aa0cc635c6c0f",
+        "frontend/src/screens/office/Office.test.tsx::filtering What I did by place and by how": "821f3614af247915",
         "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f",
         "tests/integration/web_api/test_office.py::test_filtering_by_place_and_how": "0cb6f022e65110f4"
       },
@@ -1008,7 +1008,7 @@
     },
     "CFG-008.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Why? unfolds, Put it back strikes the line, and some lines can't": "0f7b7b65c7e4005c",
+        "frontend/src/screens/office/Office.test.tsx::Why? unfolds, Put it back strikes the line, and some lines can't": "b3d4bbc0ffcc38f3",
         "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f",
         "tests/integration/web_api/test_office.py::test_why_and_put_it_back": "fa34b373ec617c94"
       },
@@ -1016,7 +1016,7 @@
     },
     "CFG-008.c": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Why? unfolds, Put it back strikes the line, and some lines can't": "0f7b7b65c7e4005c",
+        "frontend/src/screens/office/Office.test.tsx::Why? unfolds, Put it back strikes the line, and some lines can't": "b3d4bbc0ffcc38f3",
         "tests/integration/web_api/test_office.py::test_nothing_to_put_back": "7a5160fad9cbc4dd"
       },
       "text": "3f9fee7d36dab56c"
@@ -1031,7 +1031,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "e96bd42a0f9ac28e",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "83183701d64520b8",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1045,14 +1045,14 @@
     },
     "CFG-010.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::every item says where it comes from": "c4a62d251d9b5489",
+        "frontend/src/screens/office/Office.test.tsx::every item says where it comes from": "e71143e9ec2597d0",
         "tests/integration/web_api/test_office.py::test_where_it_comes_from": "c2e84da518997d71"
       },
       "text": "dca8b9096982b3ca"
     },
     "CFG-010.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::Forget this and Undo": "40edc567b78051fe",
+        "frontend/src/screens/office/Office.test.tsx::Forget this and Undo": "ac5a8786700af204",
         "tests/e2e/whole/test_office.py::test_telling_and_forgetting": "b4150d4713fd8d0e",
         "tests/integration/web_api/test_office.py::test_forget_and_undo": "ec5fe53d4a3fd9a0"
       },
@@ -1060,7 +1060,7 @@
     },
     "CFG-010.c": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::telling autodo something with Household chosen": "21f98d7df0128fca",
+        "frontend/src/screens/office/Office.test.tsx::telling autodo something with Household chosen": "881fbe05a5d85501",
         "tests/e2e/whole/test_office.py::test_telling_and_forgetting": "b4150d4713fd8d0e",
         "tests/integration/web_api/test_office.py::test_telling_autodo_something": "bbeebbc4a1f9951a"
       },
@@ -1787,6 +1787,18 @@
         "tests/integration/web_api/test_connections.py::test_an_embedding_model_is_not_offered_in_chat": "e93165445f072175"
       },
       "text": "0b948d859b7be997"
+    },
+    "CON-016.a": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_presets_fill_in_the_web_mail": "a7646c49d1e8061b"
+      },
+      "text": "1f83ae8bc7e8ac46"
+    },
+    "CON-016.b": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_changing_the_web_mail": "f041bdd271223fc0"
+      },
+      "text": "9909930e7c524ac9"
     },
     "CTR-002.a": {
       "tests": {
@@ -4113,13 +4125,13 @@
     },
     "MIN-008.a": {
       "tests": {
-        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "65bf40c3f38497c6"
+        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "bac25faec9d4ba0e"
       },
       "text": "31cba212140723f3"
     },
     "MIN-008.b": {
       "tests": {
-        "tests/integration/web_api/test_mail_api.py::test_html_is_given_as_text": "d985ca0c7a1114cb"
+        "tests/integration/web_api/test_mail_api.py::test_html_is_given_as_text": "ddd9adbaf44ef01b"
       },
       "text": "c25f0e46fe4653d0"
     },
@@ -4194,6 +4206,36 @@
         "tests/integration/test_mail_sweep.py::test_a_bridge_like_server_from_start_to_resync": "e12fbc1a3d0aeba9"
       },
       "text": "7b4bedf1c908ea12"
+    },
+    "MIN-014.a": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_headings_lists_and_named_links": "0a8aded67ca59dd0"
+      },
+      "text": "44864ec75f54fafe"
+    },
+    "MIN-014.b": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_two_cells_become_a_label_and_its_value": "88643c8be30cfede"
+      },
+      "text": "75acb0aa1af60aa8"
+    },
+    "MIN-014.c": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_addresses_in_a_text_part": "01b02b63e51639ce"
+      },
+      "text": "001311360d52a73f"
+    },
+    "MIN-015.a": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_clutter_is_dropped": "23257b3c86468238"
+      },
+      "text": "7d5b1397eed65980"
+    },
+    "MIN-015.b": {
+      "tests": {
+        "tests/unit/test_mail_reading.py::test_only_web_and_mail_links": "70ec24cc0ac9f5b6"
+      },
+      "text": "25097bc14fde7efb"
     },
     "MSC-001.a": {
       "tests": {
@@ -4515,9 +4557,15 @@
     "MTR-022.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_a_mail_opened_with_its_card_and_its_paper": "c0bde7e3a980268b",
-        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "65bf40c3f38497c6"
+        "tests/integration/web_api/test_mail_api.py::test_opened_with_a_card_and_a_paper": "bac25faec9d4ba0e"
       },
-      "text": "3885ba0ad4d503e4"
+      "text": "52d2892571e8ea38"
+    },
+    "MTR-022.b": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_no_gist_no_gist_line": "ee18f5b945d820cd"
+      },
+      "text": "f7aad5b20f896bc0"
     },
     "MTR-023.a": {
       "tests": {
@@ -4535,7 +4583,7 @@
     },
     "MTR-024.a": {
       "tests": {
-        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "0f668d21816c8f65",
+        "frontend/src/screens/mail/Mail.test.tsx::reading a mail and putting it away": "a6d4ae50c34f7e92",
         "tests/e2e/test_mail_app.py::test_reading_and_putting_away": "9fca0c4b82719634"
       },
       "text": "fced201ed831a3bc"
@@ -4545,6 +4593,30 @@
         "tests/integration/test_mail_todos.py::test_a_dismissed_todo_becomes_an_example": "275f94ddc0210be3"
       },
       "text": "f5a395cd5a9ef6e6"
+    },
+    "MTR-026.a": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_opened_in_proton_mail": "2bfa2ad9813ff513"
+      },
+      "text": "429f91d34e549084"
+    },
+    "MTR-026.b": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_opened_in_gmail": "57755e2ccceb8386"
+      },
+      "text": "0880dcb7a916569b"
+    },
+    "MTR-026.c": {
+      "tests": {
+        "tests/integration/web_api/test_mail_api.py::test_no_web_mail_no_address": "14b08f6d8578e5a1"
+      },
+      "text": "32e01ce17a11e61a"
+    },
+    "MTR-027.a": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_shops_mail_reads_well": "c9d1feb8671328a2"
+      },
+      "text": "95077567f74a201d"
     },
     "NW-001.a": {
       "tests": {
@@ -6220,7 +6292,7 @@
     },
     "SRH-013.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "19038f6aed2659c9",
+        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "205524070c1c74bb",
         "tests/integration/search/test_find.py::test_a_word_finds_in_every_group": "49b02ace4733f1a2"
       },
       "text": "8d4cd7227d9987d2"
@@ -6248,7 +6320,7 @@
     },
     "SRH-016.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "19038f6aed2659c9",
+        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "205524070c1c74bb",
         "tests/integration/search/test_find.py::test_opened_in_place": "763031036d35baa1"
       },
       "text": "a2c2075cdea31dd2"
@@ -6913,7 +6985,7 @@
     },
     "UIX-023.b": {
       "tests": {
-        "tests/e2e/test_app.py::test_the_gallery_passes_the_accessibility_check": "acfd15c449f65b59"
+        "tests/e2e/test_app.py::test_the_gallery_passes_the_accessibility_check": "40c8048185e9fadd"
       },
       "text": "561847b107a5087b"
     },
@@ -6926,7 +6998,7 @@
     },
     "UIX-024.a": {
       "tests": {
-        "tests/e2e/test_app.py::test_the_gallery_passes_the_accessibility_check": "acfd15c449f65b59"
+        "tests/e2e/test_app.py::test_the_gallery_passes_the_accessibility_check": "40c8048185e9fadd"
       },
       "text": "5f75c716db180d54"
     },
@@ -7019,6 +7091,12 @@
         "tests/integration/web_api/test_web_api.py::test_the_look_is_on_the_entry_page": "d5d07f981a74242e"
       },
       "text": "b25665bbaf01bb99"
+    },
+    "UIX-031.a": {
+      "tests": {
+        "tests/e2e/test_app.py::test_a_sheet_for_reading_grows_with_the_window": "58180a9175e60ecf"
+      },
+      "text": "99fbf6cdd820ab9b"
     },
     "USR-001.a": {
       "tests": {
@@ -7433,7 +7511,7 @@
     },
     "WEB-003.c": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "19038f6aed2659c9",
+        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "205524070c1c74bb",
         "tests/integration/web_api/test_papers.py::test_only_autodo_may_frame_a_paper": "8aa203f003f815e8"
       },
       "text": "e247372578c89f2f"
@@ -7446,9 +7524,9 @@
     },
     "WWW-001.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_every_page_and_file_is_written": "513d8d05b331a59c"
+        "tests/devtools/test_site.py::test_every_page_and_file_is_written": "b634a27d944bfafb"
       },
-      "text": "7635e61c5594d5b6"
+      "text": "3ad4acb27a00311d"
     },
     "WWW-001.b": {
       "tests": {
@@ -7458,21 +7536,33 @@
     },
     "WWW-002.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_features_follow_the_stable_release": "20bcd5a75369bf0c"
+        "tests/devtools/test_site.py::test_features_follow_the_stable_release": "7510bd897b926779"
       },
-      "text": "51a848792fb4b72e"
+      "text": "54db53ad95749e4d"
     },
     "WWW-002.b": {
       "tests": {
-        "tests/devtools/test_site.py::test_before_the_first_stable_release": "9a823ce17b2dc7a0"
+        "tests/devtools/test_site.py::test_before_the_first_stable_release": "69708151e05da2f1"
       },
-      "text": "9433fb6410bb4ae5"
+      "text": "5e7ddf7d411951d9"
     },
     "WWW-002.c": {
       "tests": {
-        "tests/devtools/test_site.py::test_install_snippet_and_how_it_works": "54165ef6b430b87d"
+        "tests/devtools/test_site.py::test_install_snippet_and_how_it_works": "41cc7532c360b6e2"
       },
-      "text": "82aeccc5ade678bd"
+      "text": "b40d0e45bde83771"
+    },
+    "WWW-002.d": {
+      "tests": {
+        "tests/devtools/test_site.py::test_features_in_a_preview": "82ba355cfcfb602d"
+      },
+      "text": "421deb4f9d965c8d"
+    },
+    "WWW-002.e": {
+      "tests": {
+        "tests/devtools/test_site.py::test_the_newest_releases_notes": "b83653cb04d5ceef"
+      },
+      "text": "7699dfa0a337b630"
     },
     "WWW-003.a": {
       "tests": {
@@ -7543,9 +7633,9 @@
     },
     "WWW-007.a": {
       "tests": {
-        "tests/devtools/test_site.py::test_the_built_site_is_clean": "f41b8595473366be"
+        "tests/devtools/test_site.py::test_the_built_site_is_clean": "5fe71b625d9f6766"
       },
-      "text": "cab44b70b8c1b4a7"
+      "text": "84e8cf3065ca67a0"
     },
     "WWW-007.b": {
       "tests": {

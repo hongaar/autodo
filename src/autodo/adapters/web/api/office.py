@@ -71,7 +71,7 @@ from autodo.adapters.web.api.contracts.office import (
     TrustChoice,
     Version,
 )
-from autodo.adapters.web.presets import MAIL_PRESET, MAIL_PRESETS, OTHER, PRESETS
+from autodo.adapters.web.presets import MAIL_PRESET, MAIL_PRESETS, PRESETS
 from autodo.assistant import LOCKED, NEVER, KindRow
 from autodo.cloud import CloudRefused
 from autodo.core.assistant.tools import Level
@@ -573,11 +573,6 @@ def presets(request: Request, _user: _deps.User, web: WebApp) -> Presets:
                 model_class=m.model_class or None,
             )
         )
-    models.append(
-        Preset(
-            id=OTHER, kind="openai_compatible", host="", port=None, security=None, model_class=None
-        )
-    )
     return Presets(mailboxes=mailboxes, models=models)
 
 
@@ -599,6 +594,7 @@ def add_mailbox(body: NewMailbox, user: _deps.User, instance: Inst) -> Added:
             str(area),
             False,
             MAIL_PRESET[body.preset].tidy(),
+            MAIL_PRESET[body.preset].webmail if body.webmail is None else body.webmail,
         )
     except (ActionRefused, MailRefused, ModelRefused):
         raise ApiError(422, "refused") from None
