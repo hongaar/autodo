@@ -1,5 +1,5 @@
 class Component extends DCLogic {
-  cur() { return { step: 0, name: '', lang: 'English', provider: 'Gmail', mail: 'none', drive: 'Google Drive', bk: 'none', store: null, folder: '~/autodo/papers', trust: 1, read: 0, flip: 0, ...(this.state || {}) }; }
+  cur() { return { step: 0, name: '', lang: 'English', provider: 'Gmail', mail: 'none', drive: 'Google Drive', bk: 'none', store: null, folder: '~/autodo/papers', trust: 1, read: 0, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   go(step) {
     this.put({ step, flip: this.cur().flip + 1, read: 0 });

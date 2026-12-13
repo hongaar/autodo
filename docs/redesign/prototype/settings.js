@@ -52,7 +52,7 @@ class Component extends DCLogic {
     return hit ? { ok: true, value: hit } : { ok: false, why: 'This has to be one of: ' + this.optLabels(d).join(', ') + '.' };
   }
   show(d, v) { return d.type === 'bool' ? (v ? 'on' : 'off') : String(v); }
-  cur() { return { view: 'easy', v: {}, draft: {}, q: '', changedOnly: false, text: null, saved: false, flip: 0, ...(this.state || {}) }; }
+  cur() { return { view: 'easy', v: {}, draft: {}, q: '', changedOnly: false, text: null, saved: false, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   val(s, d) { return d.key in s.v ? s.v[d.key] : d.def; }
   doc(s) {

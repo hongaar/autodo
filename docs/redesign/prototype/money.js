@@ -21,7 +21,7 @@ class Component extends DCLogic {
       { id: 'salary', area: 'Household', acc: 'cur', who: 'Noord Onderwijs', date: '25 Nov', amt: 2950, state: 'matched', what: 'Salary November', why: 'The payslip for November. Same net amount.', paper: 'Payslip November, in Papers', says: 'Salary 11-2026', filed: 'Household, Income, Salary.' }
     ];
   }
-  cur() { return { area: 'Everything', line: null, acc: null, open: null, closing: false, flip: 0, ...(this.state || {}) }; }
+  cur() { return { area: 'Everything', line: null, acc: null, open: null, closing: false, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
@@ -48,6 +48,7 @@ class Component extends DCLogic {
     const moves = this.moves().filter((m) => (s.area === 'Everything' || !m.area || m.area === s.area) && (!s.acc || m.acc === s.acc));
     const open = s.open ? this.moves().find((m) => m.id === s.open) : null;
     return {
+      isEmpty: !!s.empty, hasMoney: !s.empty,
       paper, sheet, ink, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       lines: lines.map((l, i) => ({ ...l, line: i ? '1px solid ' + ink : '0' })),
       accounts: accs.map((a) => ({ strip: (s.area === 'Everything' && a.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[a.area] : 'transparent'), name: a.name, sub: a.sub, bal: eur(a.bal), on: s.acc === a.id, ring: s.acc === a.id ? ink : 'transparent', pick: () => this.put({ acc: s.acc === a.id ? null : a.id, flip: s.flip + 1 }) })),

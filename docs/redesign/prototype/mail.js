@@ -14,7 +14,7 @@ class Component extends DCLogic {
       { id: 'druk', tab: 'Put away', area: 'Business', from: 'Drukwerkdeal', date: '8 Dec', subject: 'Your order is on its way', short: 'The flyers were sent. Receipt of € 121,00 filed under Costs.', attach: ['Receipt-DD-7731.pdf, in Papers'], filed: 'Business, Costs. The receipt is matched to the card payment.', body: ['Your order has been handed to the courier. Your receipt is attached.'] }
     ];
   }
-  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, ...(this.state || {}) }; }
+  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
