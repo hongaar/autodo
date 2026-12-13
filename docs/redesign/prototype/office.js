@@ -120,6 +120,14 @@ class Component extends DCLogic {
         const b = boxes.find((x) => 'ch:' + x.id === k), m = models.find((x) => 'ch:' + x.id === k);
         if (b) return { title: 'Change ' + b.title, fields: [field(b.id + 'u', 'User name', b.title), field(b.id + 'p', 'Password', '', 'Leave empty to keep it', 'password'), field(b.id + 'h', 'Server', b.server), field(b.id + 'o', 'Port', '993')], buttons: [{ label: 'Save', go: save(b.id), primary: true }] };
         if (m) return { title: 'Change ' + m.title, fields: [field(m.id + 'n', 'Name', m.title), field(m.id + 'm', 'Model', m.name), ...(m.online ? [field(m.id + 'k', 'Key', '', 'Leave empty to keep it', 'password')] : [])], buttons: [{ label: 'Save', go: save(m.id), primary: true }] };
+        if (k === 'addmail') return { title: 'Add a mailbox', lines: ['Which mail is it? I fill in the server for you.'],
+          groups: [{ name: '', rows: [['proton', 'Proton Mail', 'Through Proton Bridge, on this computer.'], ['gmail', 'Gmail', 'With an app password from your Google account.'], ['other', 'Another mail server', 'Any mail that works with IMAP.']].map(([id, title, line]) => R({ id: 'am-' + id, title, line, actLabel: 'Choose', act: open('addmail:' + id) })) }], buttons: [] };
+        if (k.startsWith('addmail:')) {
+          const p = { proton: ['Proton Mail', '127.0.0.1', '1143', 'Proton Bridge shows the password to use.'], gmail: ['Gmail', 'imap.gmail.com', '993', 'An app password from your Google account.'], other: ['Another mail server', '', '993', ''] }[k.slice(8)];
+          return { title: 'Add a mailbox: ' + p[0], lines: ['I only read. I never send or delete without asking you.'],
+            fields: [field('new-a', 'Address', ''), field('new-p', 'Password', '', p[3], 'password'), field('new-h', 'Server', p[1]), field('new-o', 'Port', p[2])],
+            buttons: [{ label: 'Add it', primary: true, go: save('new') }, { label: 'Back', go: open('addmail') }] };
+        }
         if (k === 'cloud') {
           const drives = ['Google Drive', 'Proton Drive'].map((d) => ({ label: 'Sign in at ' + d, go: () => setF('cloud', 'code'), primary: true }));
           return cloud === 'code'
@@ -133,7 +141,7 @@ class Component extends DCLogic {
         filters: [],
         sheet: s.sheet ? sheetFor(s.sheet) : null, closeSheet: shut,
         groups: [
-          { name: 'Mailboxes', rows: boxes.map((b) => R({ id: b.id, title: b.title, line: b.line, ...b.extra, ...saved(b.id), links: [B('Change', open('ch:' + b.id)), more(b.id, 'What I may do there'), B('Remove', () => {})], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] })) },
+          { name: 'Mailboxes', rows: boxes.map((b) => R({ id: b.id, title: b.title, line: b.line, ...b.extra, ...saved(b.id), links: [B('Change', open('ch:' + b.id)), more(b.id, 'What I may do there'), B('Remove', () => {})], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] })).concat([R({ id: 'madd', line: 'Another mailbox, at home or for work.', actLabel: 'Add a mailbox', act: open('addmail') })]) },
           { name: 'Bank', rows: fresh
             ? [R({ id: 'c3', line: 'No bank account yet. Put a statement file from your bank in Papers and I read it. Connecting to your bank directly comes later.' })]
             : [R({ id: 'c3', title: 'Fakebank, current account', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })] },
@@ -200,7 +208,7 @@ class Component extends DCLogic {
       none: '', foot: []
     };
   }
-  cur() { return { sec: '__START__', dial: 1, ov: {}, flip: 0, f: {}, ...(this.state || {}) }; }
+  cur() { return { sec: '__START__', dial: 1, ov: {}, flip: 0, f: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   renderVals() {
     const night = this.props.nightShift ?? false;
