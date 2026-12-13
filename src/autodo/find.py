@@ -143,8 +143,13 @@ def can_ask(text: str) -> bool:
 
 
 def sender_name(sender: str) -> str:
+    """The sender's name; without one, the site of the address (``eneco.example``), never the raw
+    header."""
     name, address = parseaddr(sender)
-    return name or address or sender
+    if name:
+        return name
+    _, at, site = address.rpartition("@")
+    return site if at and site else address or sender
 
 
 def amount_text(minor: int, currency: str) -> str:

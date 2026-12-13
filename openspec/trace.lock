@@ -151,7 +151,7 @@
     "ACT-013.a": {
       "tests": {
         "frontend/src/screens/receipt/Receipt.test.tsx::a filed paper is put back, stamped, and its undo restores it": "705fedfdb27258a4",
-        "tests/e2e/test_receipt_browser.py::test_put_back_from_the_receipt": "b5a0e1a8bdb9ea08",
+        "tests/e2e/test_receipt_browser.py::test_put_back_from_the_receipt": "6b173844ffce3e3e",
         "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f"
       },
       "text": "2d2ce77457e9b9c5"
@@ -505,7 +505,7 @@
     "ARC-021.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "783eae1efd515793",
-        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "b041a9ddf8141a74"
+        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "6ca3f58ea8578a5b"
       },
       "text": "0401ddc62c4c4394"
     },
@@ -829,7 +829,7 @@
     "BRF-010.b": {
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a thing to do opens, without a done button next to it": "fcec66a1598dc45a",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "f1cdcf4cb06c57f3"
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "4a0830a6a277270c"
       },
       "text": "b26d3e6d67f6ec44"
     },
@@ -873,6 +873,7 @@
       "tests": {
         "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "0b4480d8c6cbb4d2",
         "tests/e2e/whole/test_today.py::test_a_bill_card_opened_paid_and_undone": "1e1065ee08675d25",
+        "tests/e2e/whole/test_today.py::test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar": "0d1315cb06eb82f9",
         "tests/integration/web_api/test_today_api.py::test_an_opened_card": "83dc75a70231deb2"
       },
       "text": "327fa918a9b3d9ad"
@@ -881,28 +882,28 @@
       "tests": {
         "frontend/src/screens/today/today.test.tsx::a draft opens as a new message to its recipient": "a5cd251e406a9a73",
         "frontend/src/screens/today/today.test.tsx::an opened card shows what to copy and opens a draft in the mail app": "0b4480d8c6cbb4d2",
-        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "f1cdcf4cb06c57f3",
+        "tests/e2e/whole/test_today.py::test_a_thing_to_do_opens_and_its_draft_goes_to_the_mail_app": "4a0830a6a277270c",
         "tests/integration/web_api/test_today_api.py::test_an_opened_card": "83dc75a70231deb2"
       },
       "text": "27b7fd5d9e752ab7"
     },
     "BRF-013.a": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "1f83e182f0d907c2",
+        "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "322337fc4b2fac7b",
         "tests/integration/test_today.py::test_what_is_coming": "7e13ff159f99c8f6"
       },
       "text": "5d5c3b4460dc099d"
     },
     "BRF-013.b": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_the_vat_return_in_the_outlook": "a914809f14d665e4",
+        "tests/e2e/whole/test_today.py::test_the_vat_return_in_the_outlook": "378ca93d01270754",
         "tests/integration/test_today.py::test_the_vat_return_in_the_outlook": "47bde8f41d3e3a55"
       },
       "text": "28912e9df3520cab"
     },
     "BRF-014.a": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "1f83e182f0d907c2",
+        "tests/e2e/whole/test_today.py::test_the_outlook_and_put_away": "322337fc4b2fac7b",
         "tests/integration/test_today.py::test_counts_per_place": "e2e06d339413e52d"
       },
       "text": "15931e49036c3100"
@@ -921,6 +922,7 @@
     },
     "BRF-015.a": {
       "tests": {
+        "tests/e2e/whole/test_today.py::test_a_failed_job_is_one_plain_sentence": "d0d624e50a6032f5",
         "tests/e2e/whole/test_today.py::test_fog_comes_first_with_its_fix": "ebc1ab004fbc728b",
         "tests/integration/test_mail_sweep.py::test_a_mailbox_that_refuses_is_one_fog_card": "74b3e92b12ac535f"
       },
@@ -6191,7 +6193,7 @@
     },
     "SRH-013.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "c124d7efbb9068e0",
+        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "19038f6aed2659c9",
         "tests/integration/search/test_find.py::test_a_word_finds_in_every_group": "49b02ace4733f1a2"
       },
       "text": "8d4cd7227d9987d2"
@@ -6219,7 +6221,7 @@
     },
     "SRH-016.a": {
       "tests": {
-        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "c124d7efbb9068e0",
+        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "19038f6aed2659c9",
         "tests/integration/search/test_find.py::test_opened_in_place": "763031036d35baa1"
       },
       "text": "a2c2075cdea31dd2"
@@ -7386,13 +7388,20 @@
       "tests": {
         "tests/integration/web_api/test_access.py::test_security_headers": "aeab6befb8d4f2ca"
       },
-      "text": "a4fe83a33a94e9ff"
+      "text": "9e34f6410c144454"
     },
     "WEB-003.b": {
       "tests": {
         "tests/e2e/whole/test_firstrun.py::test_nothing_is_loaded_from_elsewhere": "62daf738dd34c144"
       },
       "text": "19973e7cf52eb75c"
+    },
+    "WEB-003.c": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_word_finds_in_every_group": "19038f6aed2659c9",
+        "tests/integration/web_api/test_papers.py::test_only_autodo_may_frame_a_paper": "8aa203f003f815e8"
+      },
+      "text": "e247372578c89f2f"
     },
     "WEB-004.a": {
       "tests": {

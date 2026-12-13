@@ -13,6 +13,7 @@ from autodo.core.archive.fields import FILE
 from autodo.core.assistant.links import CONFIRMED
 from autodo.core.objects import ObjectStore
 from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
+from tests.fixtures.synthetic.pdf import pdf
 from tools.world.parts import made
 
 if TYPE_CHECKING:
@@ -38,7 +39,7 @@ def _decimal(minor: int) -> str:
 def _file(instance: Instance, login: str, scope_id: int, title: str, paper: dict[str, Any]) -> int:
     """File a synthetic PDF as ``login`` through ``archive.file``; its item id."""
     source = instance.scopes.add_item(f"user:{login}", scope_id, "note", title, "user")
-    data = f"%PDF-1.4 synthetic world paper: {title}".encode()
+    data = pdf(title.replace("€", "EUR"))
     sha = ObjectStore(instance.backend, instance.keys).put(data)
     inputs: dict[str, Any] = {
         "source_item": source,

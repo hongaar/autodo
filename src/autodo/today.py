@@ -23,6 +23,7 @@ from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
 from autodo.core.todos.rules import NOT_WANTED, comes_up
+from autodo.find import sender_name
 from autodo.llm import EVAL_JOB
 from autodo.mail import SWEEP_JOB
 from autodo.ports.assistant import ASSISTANT, State
@@ -564,7 +565,7 @@ class TodayService:
             if followed.label and followed.value:
                 facts.append((followed.label, followed.value))
             elif followed.sender:
-                facts.append(("From", followed.sender))
+                facts.append(("From", sender_name(followed.sender)))
         if view.todo.due is not None:
             facts.append(("Due", view.todo.due.isoformat()))
         return Opened(

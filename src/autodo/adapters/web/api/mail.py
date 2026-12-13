@@ -24,6 +24,7 @@ from autodo.adapters.web.api.contracts.mail import (
     MailRow,
 )
 from autodo.core.mail import triage as tr
+from autodo.find import sender_name
 from autodo.instance import Instance
 from autodo.mail import ActionRefused, MailView, ShelfRefused, Shelved
 from autodo.ports.assistant import State
@@ -33,9 +34,8 @@ Inst = Annotated[Instance, Depends(_deps.instance)]
 
 
 def _sender(raw: str) -> tuple[str, str]:
-    """The sender's name (or address) and address."""
-    name, address = parseaddr(raw)
-    return (name or address or raw), address
+    """The sender's name (or the site of the address) and the address."""
+    return sender_name(raw), parseaddr(raw)[1]
 
 
 def _row(found: Shelved, areas: _deps.Areas) -> MailRow:
