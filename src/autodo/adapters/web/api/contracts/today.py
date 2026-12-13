@@ -97,6 +97,8 @@ class OutlookItem(Model):
     area: int | None
     vat: Money | None
     """For the VAT return: the VAT of the period so far."""
+    link: Link | None
+    """The mail or paper it comes from; the VAT return links to Money without one."""
 
 
 class PutAway(Model):

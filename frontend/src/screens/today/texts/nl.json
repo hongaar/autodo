@@ -35,10 +35,11 @@
 
   "today.outlook.none": "De komende twee weken moet er verder niets af.",
   "today.outlook.todo": "{title} op {date}",
-  "today.outlook.deadline": "{title}: {what} op {date}",
-  "today.outlook.vat": "De btw-aangifte van {title} over {what}, op {date}, met tot nu toe {amount}",
-  "today.outlook.more.one": "en nog één ding later",
-  "today.outlook.more.other": "en nog {count} dingen later",
+  "today.outlook.deadline": "{what} voor {title} op {date}",
+  "today.outlook.vat": "de {vat} van {title} over {what} op {date}, met tot nu toe {amount}",
+  "today.outlook.vat_words": "btw-aangifte",
+  "today.outlook.more.one": "nog één ding later",
+  "today.outlook.more.other": "nog {count} dingen later",
 
   "today.put_away.none": "Niets sinds gisteren.",
   "today.put_away.lead": "Sinds gisteren opgeborgen:",

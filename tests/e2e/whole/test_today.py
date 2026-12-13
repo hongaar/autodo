@@ -8,6 +8,9 @@ from datetime import timedelta
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
+from autodo.core.assistant.links import CONFIRMED
+from autodo.core.todos.rules import FOLLOWS_UP
+from autodo.ports.jobs import JobStatus
 from tests.e2e.whole.conftest import World
 
 
@@ -145,11 +148,18 @@ def test_the_outlook_and_put_away(world: World) -> None:
     home = world.area("Household")
     day = world.now().date()
     todos = world.instance.todos
-    todos.add("alex", home, "Renew the passport", str(day + timedelta(days=11)), lead=3)
+    renew = todos.add("alex", home, "Renew the passport", str(day + timedelta(days=11)), lead=3)
+    by = world.instance.attribution("user:alex")
+    with world.instance.store.session() as session:
+        paper = next(i for i in session.items("document") if i.deleted_at is None)
+        session.add_link(renew, paper.id, FOLLOWS_UP, 1000, CONFIRMED, by)
     todos.add("alex", home, "File the tax return", str(day + timedelta(days=60)), lead=3)
     page = world.open()
     outlook = page.locator("[data-outlook]")
-    expect(outlook).to_contain_text("Renew the passport")
+    expect(outlook).to_have_text(re.compile(r"^Renew the passport on .+\.$"))
+    expect(outlook.get_by_role("link", name="Renew the passport")).to_have_attribute(
+        "href", f"/papers?paper={paper.id}"
+    )
     expect(outlook).not_to_contain_text("File the tax return")
     put_away = page.locator("[data-put-away]")
     papers = put_away.get_by_role("link", name="one paper")
@@ -170,6 +180,18 @@ def test_fog_comes_first_with_its_fix(world: World) -> None:
         "href", "/office/connections"
     )
     expect(first.get_by_role("button", name=re.compile("^Tomorrow"))).to_have_count(0)
+
+
+@pytest.mark.spec("BRF-015.a")
+def test_a_failed_job_is_one_plain_sentence(world: World) -> None:
+    world.job("paper-copy", JobStatus.FAILED, "internal error: OperationalError: no such table")
+    page = world.open()
+    problem = cards(page).first
+    expect(problem).to_have_attribute("data-kind", "problem")
+    expect(problem.get_by_role("heading")).to_have_text(
+        "I couldn't copy your papers to your own folder."
+    )
+    expect(problem).not_to_contain_text("OperationalError")
 
 
 @pytest.mark.spec("BRF-015.b")
@@ -227,3 +249,4 @@ def test_the_vat_return_in_the_outlook(world: World) -> None:
     vat = page.locator("[data-outlook-item=vat]")
     expect(vat).to_contain_text("The VAT return of Business")
     expect(vat).to_contain_text("December 31, with €")
+    expect(vat.get_by_role("link", name="VAT return")).to_have_attribute("href", "/money")

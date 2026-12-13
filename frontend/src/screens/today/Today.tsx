@@ -2,6 +2,7 @@ import { Fragment, type ReactNode, useCallback, useContext, useEffect, useState 
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
+import { placePath } from "../../app/places";
 import { TopNote } from "../../app/Shell";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
@@ -11,7 +12,7 @@ import { after, FRESH_MS, LEAVE_MS, UNDO_MS } from "../../ui/motion";
 import type { StampWord } from "../../ui/Stamp";
 import { Headline, Label } from "../../ui/Type";
 import { api } from "./api";
-import { CardView, day, type Presses } from "./CardView";
+import { CardView, type Presses } from "./CardView";
 import type { Card, OutlookItem, Pressed, PutAway, Today as TodayData } from "./contract";
 import type { Until } from "./Later";
 import { OpenedCard } from "./OpenedCard";
@@ -61,28 +62,62 @@ function useSub(): (data: TodayData) => string {
   };
 }
 
+const MARK = "\u0000";
+
+/** ``text`` with the one ``MARK`` in it replaced by ``link``. */
+function withLink(text: string, link: ReactNode): ReactNode {
+  const at = text.indexOf(MARK);
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      {link}
+      {text.slice(at + MARK.length)}
+    </>
+  );
+}
+
+function upper(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The outlook as one sentence, its named things linked (BRF-013, guidelines §1). */
 function Outlook({ items, more }: { items: OutlookItem[]; more: number }) {
   const t = useT();
   const language = useContext(LanguageContext);
   if (items.length === 0) return <p className={styles.prose}>{t("today.outlook.none")}</p>;
   const money = (minor: number) =>
     new Intl.NumberFormat(language, { style: "currency", currency: "EUR" }).format(minor / 100);
+  const date = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString(language, { day: "numeric", month: "long" });
+  const parts: ReactNode[] = items.map((item, i) => {
+    const linked = item.kind === "vat" ? "vat" : "title";
+    const text = t(`today.outlook.${item.kind}`, {
+      title: item.title,
+      what: item.what ?? "",
+      date: date(item.day),
+      amount: item.vat ? money(item.vat.minor) : money(0),
+      vat: t("today.outlook.vat_words"),
+      [linked]: MARK,
+    });
+    const words = linked === "vat" ? t("today.outlook.vat_words") : item.title;
+    const to = item.kind === "vat" ? "/money" : item.link ? placePath(item.link.place, item.link.id) : null;
+    return (
+      <span key={`${item.kind}:${item.title}:${item.day}`} data-outlook-item={item.kind}>
+        {withLink(i === 0 ? upper(text) : text, to ? <Link to={to}>{words}</Link> : words)}
+      </span>
+    );
+  });
+  if (more > 0) parts.push(<span key="more">{t("today.outlook.more", { count: more })}</span>);
   return (
     <p className={styles.prose} data-outlook>
-      {items.map((item, i) => (
-        <Fragment key={`${item.kind}:${item.title}:${item.day}`}>
-          {i > 0 && "; "}
-          <span data-outlook-item={item.kind}>
-            {t(`today.outlook.${item.kind}`, {
-              title: item.title,
-              what: item.what ?? "",
-              date: day(item.day, language),
-              amount: item.vat ? money(item.vat.minor) : money(0),
-            })}
-          </span>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && (i === parts.length - 1 ? ` ${t("list.and")} ` : ", ")}
+          {part}
         </Fragment>
       ))}
-      {more > 0 && `; ${t("today.outlook.more", { count: more })}`}.
+      .
     </p>
   );
 }

@@ -76,6 +76,7 @@ function today(area: number | null | undefined): Today {
         what: "Inspection due",
         area: areaId("household"),
         vat: null,
+        link: null,
       },
     ],
     outlook_more: 0,
