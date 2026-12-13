@@ -88,6 +88,9 @@
   "may.level": "Level of {kind}",
   "may.unavailable": "I can't show this yet. It comes with the next part of the back office.",
 
+  "know.none.subjects": "I don't know any people or things yet.",
+  "know.none.rules": "I haven't learned any rules yet.",
+  "know.none.facts": "I don't know any facts yet. Tell me one above.",
   "know.intro": "What I have learned about your household and your business. Everything here says where it comes from, and you can make me forget any of it.",
   "know.tell": "What should I remember?",
   "know.remember": "Remember this",

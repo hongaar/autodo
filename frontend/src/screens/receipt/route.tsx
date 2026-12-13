@@ -32,7 +32,7 @@ const KNOWN = new Set([
 ]);
 
 /** autodo's sentence for a line, from its name code, count and titles (ADR 0018). */
-export function sentence(t: ReturnType<typeof useT>, line: Line): string {
+export function sentence(t: ReturnType<typeof useT>, line: Pick<Line, "code" | "titles" | "count">): string {
   const code = KNOWN.has(line.code) ? line.code : "other";
   const first = line.titles[0];
   const title = line.code === "stepped_down" && first ? t(`kind.${first}`) : (first ?? t("receipt.untitled"));

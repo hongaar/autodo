@@ -88,6 +88,9 @@
   "may.level": "Niveau van {kind}",
   "may.unavailable": "Dit kan ik nog niet laten zien. Het komt met het volgende deel van de backoffice.",
 
+  "know.none.subjects": "Ik ken nog geen mensen of dingen.",
+  "know.none.rules": "Ik heb nog geen regels geleerd.",
+  "know.none.facts": "Ik weet nog geen feiten. Vertel me er hierboven een.",
   "know.intro": "Wat ik heb geleerd over je huishouden en je bedrijf. Bij alles staat waar het vandaan komt, en je kunt me alles laten vergeten.",
   "know.tell": "Wat moet ik onthouden?",
   "know.remember": "Onthoud dit",
