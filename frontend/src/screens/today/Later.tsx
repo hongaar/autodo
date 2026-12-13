@@ -5,13 +5,22 @@ import styles from "./Today.module.css";
 export type Until = "tomorrow" | "next_week";
 
 const HOLD_MS = 480;
-const REST_MS = 600;
+const REST_MS = 700;
 
 /**
  * "Tomorrow", with "Next week" shown by holding it, resting the pointer on it, or keyboard focus
  * (BRF-010, guidelines §2). "Next week" follows "Tomorrow" in the page, so Tab reaches it.
  */
-export function Later({ onLater, title }: { onLater: (until: Until) => void; title: string }) {
+export function Later({
+  onLater,
+  title,
+  outlined = false,
+}: {
+  onLater: (until: Until) => void;
+  title: string;
+  /** An outlined button, as in an opened card's bar; else a quiet link at the card's right. */
+  outlined?: boolean;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -25,7 +34,7 @@ export function Later({ onLater, title }: { onLater: (until: Until) => void; tit
     <span
       role="group"
       aria-label={t("today.later.label")}
-      className={styles.later}
+      className={`${styles.later} ${outlined ? styles.laterInBar : ""}`}
       onPointerLeave={() => {
         stop();
         setOpen(false);
@@ -36,7 +45,7 @@ export function Later({ onLater, title }: { onLater: (until: Until) => void; tit
     >
       <button
         type="button"
-        className={styles.quiet}
+        className={outlined ? styles.outlined : styles.quiet}
         aria-expanded={open}
         aria-label={`${t("action.tomorrow")}: ${title}`}
         onFocus={() => setOpen(true)}

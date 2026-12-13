@@ -117,6 +117,8 @@ export interface OutlookItem {
   area: number | null;
   /** For the VAT return: the VAT of the period so far. */
   vat: Money | null;
+  /** The mail or paper it comes from; the VAT return links to Money without one. */
+  link: Link | null;
 }
 
 /** The answer of a press: Today as it is now, and whether the press did what it said (``False``: a problem is still there, BRF-015.b). */

@@ -1,7 +1,7 @@
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { client } from "../../app/api";
-import { useT } from "../../app/i18n";
+import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
@@ -55,6 +55,7 @@ function Years({
       value={year}
       onChange={onChange}
       clearable
+      look="small"
       onClear={() => onChange(null)}
       choices={years.map((y) => ({ value: y, label: y === "older" ? t("papers.older") : y }))}
     />
@@ -81,9 +82,29 @@ function Tiles({ tiles, outlined, year }: { tiles: FolderTile[]; outlined?: bool
   );
 }
 
+/** "Dec 9", with the year when it is not this year (prototype "9 DEC" in mono capitals). */
+function shortDay(iso: string, language: string): string {
+  const on = new Date(`${iso}T12:00:00`);
+  const thisYear = on.getFullYear() === new Date().getFullYear();
+  return on.toLocaleDateString(language, {
+    day: "numeric",
+    month: "short",
+    year: thisYear ? undefined : "numeric",
+  });
+}
+
+function longDay(iso: string, language: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(language, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 function Rows({ rows }: { rows: PaperRow[] }) {
   const [search, setSearch] = useSearchParams();
   const shell = useShell();
+  const language = useContext(LanguageContext);
   const open = search.get("paper");
   return (
     <ul className={styles.rows}>
@@ -102,7 +123,7 @@ function Rows({ rows }: { rows: PaperRow[] }) {
             >
               <span className={styles.rowTop}>
                 <strong className={styles.rowTitle}>{row.title}</strong>
-                <span className={styles.meta}>{row.day}</span>
+                <span className={`${styles.meta} ${styles.day}`}>{shortDay(row.day, language)}</span>
               </span>
               {row.fact && <span>{row.fact}</span>}
               <span className={styles.meta}>
@@ -322,6 +343,8 @@ function ReadLine({
 
 function Paper({ id }: { id: string }) {
   const t = useT();
+  const shell = useShell();
+  const language = useContext(LanguageContext);
   const [search, setSearch] = useSearchParams();
   const found = useAnswer(() => api.call("papers.get", { params: { paper: id } }), [id]);
   const [paper, setPaper] = useState<PaperDetail>();
@@ -333,8 +356,17 @@ function Paper({ id }: { id: string }) {
   };
   if (!paper) return null;
   return (
-    <Opened title={paper.row.title} onClose={close}>
-      <p className={styles.meta}>{[paper.row.folder, paper.row.day].join(" · ")}</p>
+    <Opened
+      title={paper.row.title}
+      meta={[
+        paper.row.folder,
+        shell.several ? shell.areaById(paper.row.area)?.name : undefined,
+        longDay(paper.row.day, language),
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      onClose={close}
+    >
       <Label>{t("papers.the_page")}</Label>
       <Sheet className={styles.page}>
         {paper.kind === "image" ? (

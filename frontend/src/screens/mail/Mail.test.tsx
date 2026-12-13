@@ -28,7 +28,8 @@ spec(["MTR-024.a"], "reading a mail and putting it away", async () => {
   const line = await screen.findByRole("status");
   expect(line).toHaveTextContent("De Regenboog: Weekly letter, group 5.");
   await waitFor(() => expect(state()).toHaveTextContent("1 is for reading"));
-  expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument();
+  // The opened mail slides out before it goes.
+  await waitFor(() => expect(screen.queryByText(/The museum trip/)).not.toBeInTheDocument());
   await user.click(screen.getByRole("radio", { name: /Put away/ }));
   expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
   expect(screen.getByText("the receipt")).toHaveAttribute("href", "/receipt?place=mail");

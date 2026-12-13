@@ -173,6 +173,7 @@
 
 .rowTitle {
   font-size: 17px;
+  font-weight: 600;
 }
 
 .rowLine {
@@ -181,7 +182,9 @@
 
 .meta {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .status {

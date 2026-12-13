@@ -23,6 +23,7 @@ from autodo.core.generations import SYNC_MAX_AGE
 from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
 from autodo.core.todos.rules import NOT_WANTED, comes_up
+from autodo.find import sender_name
 from autodo.llm import EVAL_JOB
 from autodo.mail import SWEEP_JOB
 from autodo.ports.assistant import ASSISTANT, State
@@ -80,6 +81,8 @@ class Coming:
     item_id: int | None = None
     vat_minor: int | None = None
     """For the VAT return: the VAT of the period so far, in cents."""
+    link: tuple[Place, int, str] | None = None
+    """The mail or paper it comes from, which its words link to (BRF-013)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -396,7 +399,7 @@ class TodayService:
         for w in warnings:
             latest = histories[w.job].latest
             since = None if latest is None else latest.finished_at or latest.started_at
-            found.append(problem(f"job:{w.job}", w.text, since))
+            found.append(problem(f"job:{w.job}", rules.problem_words("job", w.job), since))
         newest = self._newest_too_old(now)
         if newest is not None:
             at, machine = newest
@@ -408,7 +411,11 @@ class TodayService:
             skip = {"jobs"} if instance.cloud.connected() else {"jobs", "cloud-storage"}
             for r in health_rules.unlisted(report.results, warnings):
                 if r.status is Status.FAIL and r.name not in skip:
-                    found.append(problem(f"check:{r.name}", r.summary, report.ran_at))
+                    found.append(
+                        problem(
+                            f"check:{r.name}", rules.problem_words("check", r.name), report.ran_at
+                        )
+                    )
         return found
 
     def _newest_too_old(self, now: datetime) -> tuple[datetime, str] | None:
@@ -449,7 +456,14 @@ class TodayService:
                 continue
             if t.due <= last and view.keeps(t.scope_id):
                 found.append(
-                    Coming(t.due, t.title, "todo", view.area_of(t.scope_id), item_id=t.item_id)
+                    Coming(
+                        t.due,
+                        t.title,
+                        "todo",
+                        view.area_of(t.scope_id),
+                        item_id=t.item_id,
+                        link=self._link_of_todo(t.item_id),
+                    )
                 )
         with_todo = instance.deadlines.open_todos()
         for d in instance.deadlines.deadlines():
@@ -463,10 +477,29 @@ class TodayService:
                     view.area_of(d.scope_id),
                     what=d.label,
                     item_id=d.subject_id,
+                    link=self._link_of_item(d.source_item),
                 )
             )
         found += self._vat(view, today, last)
         return sorted(found, key=lambda c: (c.day, c.title))
+
+    def _link_of_todo(self, todo_id: int) -> tuple[Place, int, str] | None:
+        """The first mail, paper or payment a todo follows up."""
+        for followed in self.instance.todos.view(todo_id).followed:
+            place = PLACES.get(followed.item.kind)
+            if place is not None:
+                return place, followed.item.id, followed.item.title
+        return None
+
+    def _link_of_item(self, item_id: int | None) -> tuple[Place, int, str] | None:
+        if item_id is None:
+            return None
+        with self.instance.store.session() as session:
+            item = session.get_item(item_id)
+        if item is None or item.deleted_at is not None:
+            return None
+        place = PLACES.get(item.kind)
+        return None if place is None else (place, item.id, item.title)
 
     def _vat(self, view: View, today: date, last: date) -> list[Coming]:
         vat = self.instance.vat
@@ -532,7 +565,7 @@ class TodayService:
             if followed.label and followed.value:
                 facts.append((followed.label, followed.value))
             elif followed.sender:
-                facts.append(("From", followed.sender))
+                facts.append(("From", sender_name(followed.sender)))
         if view.todo.due is not None:
             facts.append(("Due", view.todo.due.isoformat()))
         return Opened(

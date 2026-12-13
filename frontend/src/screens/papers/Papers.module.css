@@ -121,6 +121,11 @@
   letter-spacing: 0.04em;
 }
 
+.day {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .rows {
   display: flex;
   flex-direction: column;

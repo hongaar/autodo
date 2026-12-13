@@ -15,7 +15,7 @@ export function Know({ onChange }: { onChange: () => void }) {
   const t = useT();
   const f = useFormat();
   const shell = useShell();
-  const [list, setList] = useState<List>("facts");
+  const [picked, setList] = useState<List>();
   const [text, setText] = useState("");
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [fresh, setFresh] = useState<KnownItem[]>([]);
@@ -60,7 +60,11 @@ export function Know({ onChange }: { onChange: () => void }) {
     rules: data?.rules.length ?? 0,
     facts: facts.length,
   };
+  // Until a list is picked, the first one with something in it (an empty Facts list is no way in).
+  const list: List =
+    picked ?? (["subjects", "rules", "facts"] as const).find((v) => counts[v] > 0) ?? "subjects";
   const items = list === "rules" ? (data?.rules ?? []) : facts;
+  const empty = data && (list === "subjects" ? counts.subjects === 0 : items.length === 0);
   return (
     <>
       <SectionHead title={t("office.section.know")} intro={t("know.intro")} load={answer} />
@@ -97,10 +101,11 @@ export function Know({ onChange }: { onChange: () => void }) {
           }))}
         />
       </div>
+      {empty && <p className={styles.intro}>{t(`know.none.${list}`)}</p>}
       <Group>
         {list === "subjects"
           ? (data?.subjects ?? []).map((s) => (
-              <Row key={s.id} testId={s.id} title={s.name} line={s.facts.join(" ")} />
+              <Row key={s.id} testId={s.id} title={s.name} line={s.facts.join(" · ")} />
             ))
           : items.map((item) => {
               const isGone = gone.has(item.id);
