@@ -23,6 +23,7 @@ class Component extends DCLogic {
       { id: 'may', name: 'What I may do', state: '' },
       { id: 'know', name: 'What I know', state: '212 facts and 18 rules. 2 learned this week.' },
       { id: 'conn', name: 'Connections', state: '2 mailboxes, 2 AI services, backup made at 03:00. One mailbox needs you.' },
+      { id: 'areas', name: 'Areas', state: 'Household and Business. Household is the default.' },
       { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are masked first.' },
       { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. Up to date. 2 people can log in.' },
       { id: 'me', name: 'Your profile', state: 'Alex. A password and 2 passkeys.' },
@@ -228,6 +229,70 @@ class Component extends DCLogic {
         none: '', foot: [{ pre: 'How often I look, and how long I keep things:', label: 'see All settings', href: '__SET__' }]
       };
     }
+    if (sec === 'areas') {
+      const PAPERS = ['Mint', 'Sky', 'Butter', 'Lilac'];
+      const start = [
+        { id: 'a1', name: 'Household', paper: 'Mint', n: 1284, about: 'Our family in Voorbeeld: Alex, Sam, Noor and Daan. Bills, school, the house and the car.',
+          was: [{ by: 'Alex', at: '2 December, 14:05', text: 'Our family in Voorbeeld. Bills, school and the house.' }] },
+        { id: 'a2', name: 'Business', paper: 'Sky', n: 214, about: 'Studio Vos Design, a one-person design studio. Invoices, costs and VAT every quarter.', was: [] }
+      ];
+      const list = F('areas') || start, def = F('def') || 'a1';
+      const keep = (next, extra) => this.put({ f: { ...this.cur().f, areas: next, ...(extra || {}) } });
+      const open = (sheet) => () => this.put({ sheet, f: { ...this.cur().f, why: null } });
+      const shut = () => this.put({ sheet: null });
+      const field = (k, label, value, hint, long) => ({ label, hint: hint || '', type: 'text', long: !!long, value: F('v:' + k) ?? value, edit: (e) => setF('v:' + k, e.target.value) });
+      const nextPaper = PAPERS.find((p) => !list.some((a) => a.paper === p)) || 'Mint';
+      const things = (n) => (n ? n.toLocaleString('nl-NL') + (n === 1 ? ' thing' : ' things') : 'Nothing in it yet');
+      const sheetFor = (k) => {
+        if (k === 'add') {
+          const name = (F('v:new-name') ?? '').trim(), clash = list.some((a) => a.name.toLowerCase() === name.toLowerCase());
+          const add = () => {
+            if (!name || clash) return setF('why', !name ? 'Give the area a name.' : 'There is already an area called ' + name + '.');
+            const id = 'a' + (list.length + 1) + name.length;
+            this.put({ sheet: null, f: { ...this.cur().f, areas: [...list, { id, name, paper: nextPaper, n: 0, about: (F('v:new-about') ?? '').trim(), was: [], fresh: true }], 'v:new-name': '', 'v:new-about': '', why: null } });
+          };
+          return { title: 'Add an area', lines: ['A part of your life you want kept apart, like a club, a rental or a second business. Its paper will be ' + nextPaper + '.', ...(F('why') ? [F('why')] : [])],
+            fields: [field('new-name', 'Name', ''), field('new-about', 'What this area is about', '', 'Who and what belongs here. I read this when I decide where mail and papers go.', true)],
+            buttons: [{ label: 'Add it', primary: true, go: add }, { label: 'Cancel', go: shut }] };
+        }
+        if (k.startsWith('area:')) {
+          const a = list.find((x) => x.id === k.slice(5));
+          if (!a) return null;
+          const isDef = a.id === def;
+          const name = (F('v:name-' + a.id) ?? a.name).trim(), about = (F('v:about-' + a.id) ?? a.about).trim();
+          const save = () => {
+            if (!name || list.some((x) => x.id !== a.id && x.name.toLowerCase() === name.toLowerCase())) return setF('why', !name ? 'Give the area a name.' : 'There is already an area called ' + name + '.');
+            const was = about !== a.about && a.about ? [{ by: 'Alex', at: 'just now', text: a.about }, ...a.was] : a.was;
+            this.put({ sheet: null, f: { ...this.cur().f, areas: list.map((x) => (x.id === a.id ? { ...x, name, about, was } : x)), ['saved:' + a.id]: true, why: null } });
+          };
+          const remove = () => {
+            if (isDef) return setF('why', a.name + ' is the default area, so it stays. Make another area the default first.');
+            if (a.n) return setF('why', a.name + ' still holds ' + things(a.n) + '. Move them to another area first, then remove it.');
+            this.put({ sheet: null, f: { ...this.cur().f, areas: list.filter((x) => x.id !== a.id), why: null } });
+          };
+          const P = (p) => R({ id: 'pp-' + a.id + p, title: p, ...(a.paper === p ? { status: 'In use' } : { actLabel: 'Use this', act: () => keep(list.map((x) => (x.id === a.id ? { ...x, paper: p } : x))) }) });
+          return { title: a.name, lines: [things(a.n) + (isDef ? '. The default area: what has no area goes here.' : '.'), ...(F('why') ? [F('why')] : [])],
+            fields: [field('name-' + a.id, 'Name', a.name), field('about-' + a.id, 'What this area is about', a.about, 'Who and what belongs here. I read this when I decide where mail and papers go.', true)],
+            groups: [{ name: 'Paper', rows: PAPERS.map(P) },
+              { name: 'Earlier versions of what it is about', rows: a.was.map((w, i) => R({ id: 'w-' + a.id + i, title: w.text, meta: 'Written by ' + w.by + ' · ' + w.at })) }],
+            buttons: [{ label: 'Save', primary: true, go: save },
+              ...(isDef ? [] : [{ label: 'Make this the default', go: () => this.put({ sheet: null, f: { ...this.cur().f, def: a.id } }) }]),
+              { label: 'Remove this area', go: remove }] };
+        }
+        return null;
+      };
+      return {
+        intro: 'Your areas keep the parts of your life apart. Each has its own paper, and what you write about it helps me decide where mail and papers go.',
+        filters: [],
+        sheet: s.sheet ? sheetFor(s.sheet) : null, closeSheet: shut,
+        groups: [
+          { name: 'Your areas', rows: list.map((a) => R({ id: a.id, title: a.name, line: a.about || 'Nothing written about it yet.', meta: a.paper + ' paper · ' + things(a.n),
+            ...(a.id === def ? { status: 'Default' } : {}), ...(F('saved:' + a.id) ? { stampText: 'Saved' } : a.fresh ? { stampText: 'Added' } : {}), links: [B('Open', open('area:' + a.id))] }))
+            .concat([R({ id: 'aadd', line: 'Another part of your life to keep apart.', actLabel: 'Add an area', act: open('add') })]) }
+        ],
+        none: '', foot: [{ pre: 'The paper of each area is also a setting:', label: 'see All settings', href: '__SET__' }]
+      };
+    }
     if (sec === 'priv') {
       const { SV, model, ner, online } = this.ai(s.f);
       const svc = model ? SV[model.svc].name : 'the AI service';
@@ -387,7 +452,7 @@ class Component extends DCLogic {
     return {
       hasSheet: !!rv.sheet, sheetTitle: rv.sheet ? rv.sheet.title : '', closeSheet: rv.closeSheet || null,
       sheetLines: rv.sheet ? (rv.sheet.lines || []).map((text) => ({ text })) : [], sheetHasCode: !!(rv.sheet && rv.sheet.code), sheetCode: rv.sheet ? rv.sheet.code || '' : '',
-      sheetFields: rv.sheet ? rv.sheet.fields || [] : [], sheetGroups: rv.sheet ? (rv.sheet.groups || []).filter((g) => g.rows.length).map((g) => ({ ...g, hasName: !!g.name })) : [],
+      sheetFields: rv.sheet ? (rv.sheet.fields || []).map((x) => ({ ...x, isLong: !!x.long, isShort: !x.long })) : [], sheetGroups: rv.sheet ? (rv.sheet.groups || []).filter((g) => g.rows.length).map((g) => ({ ...g, hasName: !!g.name })) : [],
       sheetLinks: rv.sheet ? rv.sheet.links || [] : [], sheetHasFoot: !!(rv.sheet && rv.sheet.foot), sheetFoot: rv.sheet ? rv.sheet.foot || '' : '', sheetButtons: rv.sheet ? [...(rv.sheet.buttons || []), ...(rv.sheet.back ? [rv.sheet.back] : [])].map((b) => ({ ...b, isPrimary: !!b.primary, isLink: !b.primary })) : [],
       hasTell: false, tell: '', intro: rv.intro, filters: rv.filters, foot: rv.foot, none: rv.none, typeTell: rv.typeTell, tellKey: rv.tellKey, remember: rv.remember, tellOp: rv.tellOp, ...(rv.hasTell ? { hasTell: true, tell: rv.tell } : {}), rgroups, noRows: rgroups.length === 0, stamp,
       bg, ink, soft, hlText: '#1F2DBA',
