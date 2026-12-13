@@ -1,0 +1,48 @@
+/* Fold open and shut at the real height (prototype .fold, `fold` and `unfold`). */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shut {
+  animation: fold var(--slow) 0.5s var(--fold) both;
+}
+
+.shutNow {
+  animation: fold 0.4s var(--fold) both;
+}
+
+.open {
+  animation: unfold var(--slow) var(--fold) both;
+}
+
+.openLate {
+  animation: unfold var(--slow) 0.5s var(--fold) both;
+}
+
+@keyframes fold {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes unfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}

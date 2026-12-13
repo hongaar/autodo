@@ -248,7 +248,7 @@ A pointer that can hover shows what is pressable; a touch screen never depends o
 
 | What | On hover |
 |---|---|
-| A link, a plain (underlined) button, Undo | Fades to 75% |
+| A link, a plain (underlined) button, Undo | Fades to 80%, which keeps ink readable on every stock (4.5:1) |
 | An ink button | Turns `ink-deep`, and its arrow leans 3px forward |
 | A yellow button | A step deeper yellow (`#FFE81A`) |
 | A pill or folder tab that is not chosen | Fills with `sheet` |
