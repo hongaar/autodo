@@ -1,8 +1,67 @@
-.receipt {
+.receipt,
+.lead,
+.side {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.receipt {
   max-width: 44em;
+}
+
+/* Wide: the lines on the left, the counts since yesterday on the right (prototype receipt-wide). */
+@media (min-width: 900px) {
+  .receipt {
+    max-width: 1000px;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 48px;
+  }
+
+  .lead {
+    flex: 1 1 640px;
+    min-width: 0;
+  }
+
+  .side {
+    position: sticky;
+    top: 24px;
+    flex: 0 1 260px;
+    min-width: 0;
+    padding-top: 48px;
+  }
+}
+
+@media (max-width: 899px) {
+  .side {
+    display: none;
+  }
+}
+
+.side > :first-child {
+  margin-top: 0;
+}
+
+.count {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: 18px;
+}
+
+.big {
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.closing {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
 }
 
 .day {
@@ -15,7 +74,6 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-left: 22px;
 }
 
 .meta {
@@ -23,6 +81,7 @@
   font-family: var(--mono);
   font-size: 12px;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .head {

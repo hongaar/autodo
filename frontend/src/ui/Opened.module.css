@@ -34,14 +34,52 @@
   }
 }
 
+/* Closing slides out the way it came (prototype .a-slideout: 0.24s ease-in). */
+.closing {
+  animation: to-right calc(var(--slow) * 0.54) ease-in both;
+  pointer-events: none;
+}
+
+@keyframes to-right {
+  to {
+    transform: translateX(105%);
+  }
+}
+
+/* On a phone the opened thing is the paper, its panels are sheets, and its actions sit in an ink bar
+   (prototype card-opened-phone). */
+.full {
+  background: var(--paper);
+}
+
 .top {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   padding: 12px 16px 0;
 }
 
+.side .top {
+  padding: 16px 10px 0 var(--gutter);
+}
+
+.meta {
+  margin: 0 auto 0 0;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .full .top {
-  justify-content: flex-start;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  padding: 14px var(--gutter) 0;
+}
+
+.full .meta {
+  margin: 0;
 }
 
 .back,
@@ -86,9 +124,20 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+.full .actions {
   padding: 12px var(--gutter) 16px;
-  border-top: 2px solid var(--ink);
+  border-radius: var(--radius-bar) var(--radius-bar) 0 0;
+  background: var(--bar);
+  color: var(--bar-text);
+  --ink: var(--bar-text);
+}
+
+.full .actions > :first-child {
+  flex-grow: 1;
 }
 
 .side .actions {

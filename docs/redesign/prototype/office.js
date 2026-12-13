@@ -38,8 +38,8 @@ class Component extends DCLogic {
     const R = (o) => {
       const open = !!F('o:' + o.id);
       return { title: '', line: '', meta: '', status: '', stampText: '', actLabel: '', act: null, links: [], strike: 'none', op: 1, ...o,
-        hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
-        isOpen: open && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0 };
+        hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
+        isOpen: (open || !!o.shown) && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0 };
     };
     const P = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? bg : ink, pick });
     const gone = (id, doLabel, stampText) => (F('x:' + id) ? { strike: 'line-through', op: 0.6, stampText, links: [B('Undo', () => setF('x:' + id, false))] } : { links: [B(doLabel, () => setF('x:' + id, true))] });
@@ -99,23 +99,53 @@ class Component extends DCLogic {
     }
     if (sec === 'conn') {
       const fixed = F('signin') === 'done';
+      const mode = this.props.connections ?? 'Set up', fresh = mode === 'Just started';
+      // Add, Change and the cloud sign-in open in the side sheet, so the rows never shift.
+      const open = (sheet) => () => this.put({ sheet });
+      const shut = () => this.put({ sheet: null });
+      const field = (k, label, value, hint, type) => ({ label, hint: hint || '', type: type || 'text', value: F('v:' + k) ?? value, edit: (e) => setF('v:' + k, e.target.value) });
+      const saved = (id) => (F('saved:' + id) ? { stampText: 'Saved' } : {});
+      const boxes = [
+        { id: 'c1', title: 'alex@example.com', line: 'Gmail · Household', server: 'imap.gmail.com', extra: { meta: 'Read 4 minutes ago', status: 'Fine' } },
+        { id: 'c2', title: 'studio@example.com', line: 'Outlook · Business', server: 'outlook.office365.com', extra: { meta: fixed ? 'Read just now' : 'Last read 2 days ago', ...(fixed ? { stampText: 'Connected' } : F('signin') === 'busy' ? { status: 'Waiting for you to sign in…', busy: true } : { status: 'Needs you', warn: true, actLabel: 'Sign in again', act: work('signin', 1600) }) } }
+      ];
+      const models = [
+        { id: 'c4', title: 'A large model, online', line: 'For reading mail and papers, and for writing drafts. Names and numbers are masked first.', meta: 'Used 214 times this month', name: 'large-1', online: true },
+        { id: 'c5', title: 'A small model, on this computer', line: 'For sorting and for masking. Nothing it reads leaves this computer.', meta: 'Used 1.902 times this month', name: 'small-1', online: false }
+      ];
+      const cloud = F('cloud');
+      const keptHere = fresh && cloud !== 'done';
+      const save = (id) => () => this.put({ sheet: null, f: { ...this.cur().f, ['saved:' + id]: true } });
+      const sheetFor = (k) => {
+        const b = boxes.find((x) => 'ch:' + x.id === k), m = models.find((x) => 'ch:' + x.id === k);
+        if (b) return { title: 'Change ' + b.title, fields: [field(b.id + 'u', 'User name', b.title), field(b.id + 'p', 'Password', '', 'Leave empty to keep it', 'password'), field(b.id + 'h', 'Server', b.server), field(b.id + 'o', 'Port', '993')], buttons: [{ label: 'Save', go: save(b.id), primary: true }] };
+        if (m) return { title: 'Change ' + m.title, fields: [field(m.id + 'n', 'Name', m.title), field(m.id + 'm', 'Model', m.name), ...(m.online ? [field(m.id + 'k', 'Key', '', 'Leave empty to keep it', 'password')] : [])], buttons: [{ label: 'Save', go: save(m.id), primary: true }] };
+        if (k === 'cloud') {
+          const drives = ['Google Drive', 'Proton Drive'].map((d) => ({ label: 'Sign in at ' + d, go: () => setF('cloud', 'code'), primary: true }));
+          return cloud === 'code'
+            ? { title: 'Keep a copy in the cloud', lines: ['Waiting for you to sign in…', 'Open google.com/device and enter this code:'], code: 'ABCD-EFGH', buttons: [{ label: 'Done, I signed in', primary: true, go: () => { this.put({ sheet: null, f: { ...this.cur().f, cloud: 'done', backup: 'busy' } }); setTimeout(() => setF('backup', 'done'), 1800); } }] }
+            : { title: 'Keep a copy in the cloud', lines: ['Every night I put a copy of everything in online storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.', 'You sign in there yourself. I only use a folder of my own there.'], buttons: drives };
+        }
+        return null;
+      };
       return {
         intro: 'Everything I am connected to, and whether it works. Passwords and keys are kept locked, and I never show them.',
         filters: [],
+        sheet: s.sheet ? sheetFor(s.sheet) : null, closeSheet: shut,
         groups: [
-          { name: 'Mailboxes', rows: [
-            R({ id: 'c1', title: 'alex@example.com', line: 'Gmail · Household', meta: 'Read 4 minutes ago', status: 'Fine', links: [more('c1', 'What I may do there')], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] }),
-            R({ id: 'c2', title: 'studio@example.com', line: 'Outlook · Business', meta: fixed ? 'Read just now' : 'Last read 2 days ago', ...(fixed ? { stampText: 'Connected' } : F('signin') === 'busy' ? { status: 'Waiting for you to sign in…', busy: true } : { status: 'Needs you', warn: true, actLabel: 'Sign in again', act: work('signin', 1600) }), links: [more('c2', 'What I may do there')], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] })
-          ] },
-          { name: 'Bank', rows: [R({ id: 'c3', title: 'Fakebank, current account', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })] },
-          { name: 'AI models', rows: [
-            R({ id: 'c4', title: 'A large model, online', line: 'For reading mail and papers, and for writing drafts. Names and numbers are masked first.', meta: 'Used 214 times this month', status: 'Fine' }),
-            R({ id: 'c5', title: 'A small model, on this computer', line: 'For sorting and for masking. Nothing it reads leaves this computer.', meta: 'Used 1.902 times this month', status: 'Fine' })
-          ] },
-          { name: 'Papers and backups', rows: [
-            R({ id: 'c6', title: 'Papers are kept in your Google Drive', line: '1.284 papers, 2,1 GB, in a folder of their own.', status: 'Fine' }),
-            R({ id: 'c7', title: 'Backup, to your Google Drive', line: 'Every night at 3, kept for 30 days. Locked, so only autodo can read it.', meta: F('backup') === 'done' ? 'Last made just now' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') })
-          ] }
+          { name: 'Mailboxes', rows: boxes.map((b) => R({ id: b.id, title: b.title, line: b.line, ...b.extra, ...saved(b.id), links: [B('Change', open('ch:' + b.id)), more(b.id, 'What I may do there'), B('Remove', () => {})], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] })) },
+          { name: 'Bank', rows: fresh
+            ? [R({ id: 'c3', line: 'No bank account yet. Put a statement file from your bank in Papers and I read it. Connecting to your bank directly comes later.' })]
+            : [R({ id: 'c3', title: 'Fakebank, current account', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })] },
+          { name: 'AI models', rows: models.map((m) => R({ id: m.id, title: m.title, line: m.line, meta: m.meta, status: 'Fine', ...saved(m.id), links: [B('Switch it off', () => {}), B('Change', open('ch:' + m.id)), B('Remove', () => {})] })) },
+          { name: 'Papers and backups', rows: keptHere
+            ? [R({ id: 'c7', title: 'Kept on this computer only', line: 'If this computer breaks, everything is lost.', meta: 'No copy made yet', status: 'Needs you', warn: true, actLabel: 'Keep a copy in the cloud', act: open('cloud') })]
+            : [
+              ...(fresh ? [] : [R({ id: 'c6', title: 'Papers are kept in your Google Drive', line: '1.284 papers, 2,1 GB, in a folder of their own.', status: 'Fine' })]),
+              R({ id: 'c7', title: 'Backup, to your Google Drive', line: 'Every night at 3, kept for 30 days. Locked, so only autodo can read it.',
+                ...(mode === 'Copy failed' && !F('backup') ? { meta: 'The last copy failed last night', status: 'Needs you', warn: true, actLabel: 'Try again', act: work('backup') }
+                  : { meta: F('backup') === 'done' ? 'Last made just now' : fresh ? 'First copy being made' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') }) })
+            ] }
         ],
         none: '', foot: [{ pre: 'How often I look, and how long I keep things:', label: 'see All settings', href: '__SET__' }]
       };
@@ -198,9 +228,12 @@ class Component extends DCLogic {
     const rv = cur && !['may', 'set'].includes(s.sec) ? this.rowsFor(s, ink, stamp, bg) : { intro: '', filters: [], groups: [], foot: [], none: '' };
     const rgroups = rv.groups.filter((g) => g.rows.length).map((g) => ({ ...g, hasName: !!g.name }));
     return {
+      hasSheet: !!rv.sheet, sheetTitle: rv.sheet ? rv.sheet.title : '', closeSheet: rv.closeSheet || null,
+      sheetLines: rv.sheet ? (rv.sheet.lines || []).map((text) => ({ text })) : [], sheetHasCode: !!(rv.sheet && rv.sheet.code), sheetCode: rv.sheet ? rv.sheet.code || '' : '',
+      sheetFields: rv.sheet ? rv.sheet.fields || [] : [], sheetButtons: rv.sheet ? rv.sheet.buttons.map((b) => ({ ...b, isPrimary: !!b.primary, isLink: !b.primary })) : [],
       hasTell: false, tell: '', intro: rv.intro, filters: rv.filters, foot: rv.foot, none: rv.none, typeTell: rv.typeTell, tellKey: rv.tellKey, remember: rv.remember, tellOp: rv.tellOp, ...(rv.hasTell ? { hasTell: true, tell: rv.tell } : {}), rgroups, noRows: rgroups.length === 0, stamp,
       bg, ink, soft, hlText: '#1F2DBA',
-      sections: sec.map((x, i) => ({ isLink: x.id === 'set', isBtn: x.id !== 'set', href: '__SET__', name: x.name, state: x.state, on: s.sec === x.id, navBg: s.sec === x.id ? ink : 'transparent', navFg: s.sec === x.id ? bg : ink, line: i ? '1px solid ' + ink : '0', open: () => this.put({ sec: x.id, flip: s.flip + 1 }) })),
+      sections: sec.map((x, i) => ({ isLink: x.id === 'set', isBtn: x.id !== 'set', href: '__SET__', name: x.name, state: x.state, on: s.sec === x.id, navBg: s.sec === x.id ? ink : 'transparent', navFg: s.sec === x.id ? bg : ink, line: i ? '1px solid ' + ink : '0', open: () => this.put({ sec: x.id, sheet: null, flip: s.flip + 1 }) })),
       isHome: !cur, isMay: s.sec === 'may', isDid: s.sec === 'did', isSet: s.sec === 'set', isRows: !!cur && !['may', 'set'].includes(s.sec),
       secName: cur ? cur.name : '', secState: cur ? cur.state : '', home: () => this.put({ sec: null, flip: s.flip + 1 }), viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
       dials: dials.map((label, i) => ({ label, on: s.dial === i, bg: s.dial === i ? ink : 'transparent', fg: s.dial === i ? bg : ink, pick: () => this.put({ dial: i }) })),

@@ -1,11 +1,20 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useT } from "../app/i18n";
+import { after, CLOSE_MS } from "./motion";
 import styles from "./Opened.module.css";
 import { useWide } from "./useWide";
 
 interface Props {
   /** The opened thing's heading, which gets focus when it opens. */
   title: string;
+  /** A small mono line above the title ("TO DO · HOUSEHOLD"). */
+  meta?: string;
   onClose: () => void;
   /** Buttons that stay at the bottom ("I've paid it", "Tomorrow"). */
   actions?: ReactNode;
@@ -19,12 +28,28 @@ interface Props {
  * wide screen, wider for something to read. Its address is in the URL, so the caller renders it for an address and closes it by
  * going back. Escape closes it; focus returns to the element that opened it.
  */
-export function Opened({ title, onClose, actions, reading = false, children }: Props) {
+export function Opened({
+  title,
+  meta,
+  onClose,
+  actions,
+  reading = false,
+  children,
+}: Props) {
   const t = useT();
   const wide = useWide();
   const heading = useRef<HTMLHeadingElement>(null);
+  const [closing, setClosing] = useState(false);
+  /** Slide or sink out first, then close (prototype `close`: 0.24s). */
+  const close = useCallback(() => {
+    setClosing(true);
+    after(CLOSE_MS, onClose);
+  }, [onClose]);
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     heading.current?.focus();
     return () => {
       if (opener?.isConnected) opener.focus();
@@ -32,20 +57,31 @@ export function Opened({ title, onClose, actions, reading = false, children }: P
   }, []);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") close();
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
+  }, [close]);
   return (
     <section
-      className={`${styles.opened} ${wide ? styles.side : styles.full} ${wide && reading ? styles.reading : ""}`}
+      className={`${styles.opened} ${wide ? styles.side : styles.full} ${wide && reading ? styles.reading : ""} ${closing ? styles.closing : ""}`}
       aria-labelledby="opened-title"
       data-opened={wide ? "side" : "full"}
+      data-closing={closing || undefined}
     >
       <div className={styles.top}>
+        {meta && (
+          <p className={styles.meta} data-opened-meta>
+            {meta}
+          </p>
+        )}
         {wide ? (
-          <button type="button" className={styles.close} onClick={onClose} aria-label={t("action.close")}>
+          <button
+            type="button"
+            className={styles.close}
+            onClick={close}
+            aria-label={t("action.close")}
+          >
             <svg
               aria-hidden="true"
               width="18"
@@ -60,14 +96,19 @@ export function Opened({ title, onClose, actions, reading = false, children }: P
             </svg>
           </button>
         ) : (
-          <button type="button" className={styles.back} onClick={onClose}>
+          <button type="button" className={styles.back} onClick={close}>
             <span aria-hidden="true">‹ </span>
             {t("action.back")}
           </button>
         )}
       </div>
       <div className={styles.body}>
-        <h2 id="opened-title" className={styles.title} tabIndex={-1} ref={heading}>
+        <h2
+          id="opened-title"
+          className={styles.title}
+          tabIndex={-1}
+          ref={heading}
+        >
           {title}
         </h2>
         {children}

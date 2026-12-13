@@ -6,7 +6,7 @@ import { type Endpoints as ShellEndpoints, endpoints as shellEndpoints } from ".
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { type Endpoints, endpoints } from "./contract";
-import { releaseCheckOff, resetOfficeMock } from "./mock";
+import { nothingConnected, releaseCheckOff, resetOfficeMock } from "./mock";
 
 const api = client<Endpoints>(endpoints);
 const shell = client<ShellEndpoints>(shellEndpoints);
@@ -55,12 +55,12 @@ spec(["CFG-007.b"], "plain and apart from the daily app, on a phone and wide", a
 spec(["CFG-008.a"], "filtering What I did by place and by how", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/did" />);
-  await screen.findByText(/Put 14 newsletters/);
+  await screen.findByText(/Put the mail Newsletter/);
   await user.click(screen.getByRole("radio", { name: "Mail" }));
   await user.click(screen.getByRole("radio", { name: "After asking" }));
   await waitFor(() => expect(document.querySelectorAll("[data-row]")).toHaveLength(2));
   expect(row("d4")).toHaveTextContent("after I asked");
-  expect(screen.queryByText(/Matched the payment/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Matched a payment/)).not.toBeInTheDocument();
 });
 
 spec(
@@ -69,7 +69,7 @@ spec(
   async () => {
     const user = userEvent.setup();
     render(<TestApp at="/office/did" />);
-    await screen.findByText(/Filed "Your bill/);
+    await screen.findByText(/Put the mail Your bill/);
     await user.click(within(row("d1")).getByRole("button", { name: "Why?" }));
     expect(within(row("d1")).getByText(/A rule you confirmed/)).toBeInTheDocument();
     await user.click(within(row("d1")).getByRole("button", { name: "Put it back" }));
@@ -130,6 +130,7 @@ spec(["CFG-009.c"], "changing the trust setting here stores it and the line foll
 spec(["CFG-010.b"], "Forget this and Undo", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);
+  await user.click(await screen.findByRole("radio", { name: /Facts/ }));
   await screen.findByText(/energy contract ends/);
   await user.click(within(row("k8")).getByRole("button", { name: "Forget this" }));
   expect(row("k8")).toHaveAttribute("data-struck");
@@ -142,9 +143,18 @@ spec(["CFG-010.b"], "Forget this and Undo", async () => {
   expect((await api.call("office.know", { query: { area: null } })).facts.map((x) => x.id)).toContain("k8");
 });
 
+test("What I know opens on the first list with something in it", async () => {
+  render(<TestApp at="/office/know" />);
+  expect(await screen.findByRole("radio", { name: /People and things/ })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+});
+
 spec(["CFG-010.a"], "every item says where it comes from", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);
+  await user.click(await screen.findByRole("radio", { name: /Facts/ }));
   await screen.findByText(/energy contract ends/);
   expect(row("k8")).toHaveTextContent("From the paper “Eneco, contract 2026”");
   await user.click(screen.getByRole("radio", { name: /Rules/ }));
@@ -156,6 +166,7 @@ spec(["CFG-010.c"], "telling autodo something with Household chosen", async () =
   await shell.call("shell.area", { body: { area: 1 } });
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);
+  await user.click(await screen.findByRole("radio", { name: /Facts/ }));
   await screen.findByText(/energy contract ends/);
   await user.type(screen.getByLabelText("What should I remember?"), "The bins go out on Tuesday{Enter}");
   const first = await waitFor(() => {
@@ -194,6 +205,40 @@ spec(["CFG-011.a", "CFG-011.b"], "a mailbox that needs you, and adding from a bu
   await user.click(within(model).getByRole("radio", { name: "Ollama, on this computer" }));
   expect(screen.getByLabelText("Address")).toHaveValue("http://host.containers.internal:11434/v1");
   expect(screen.queryByLabelText("Key")).not.toBeInTheDocument();
+});
+
+spec(["CFG-011.e", "CFG-011.f"], "changing a mailbox or a model in its sheet, filled in", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await screen.findByText("studio@example.com");
+  await user.click(within(row("mail:2")).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Change studio@example.com" });
+  expect(await within(sheet).findByLabelText("Server")).toHaveValue("imap.example.com");
+  expect(within(sheet).getByLabelText("Port")).toHaveValue("993");
+  expect(within(sheet).getByLabelText("Password")).toHaveValue("");
+  expect(within(sheet).getByLabelText("Password")).toHaveAttribute("placeholder", "Leave empty to keep it");
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: /^Change/ })).not.toBeInTheDocument());
+
+  await user.click(within(row("model:1")).getByRole("button", { name: "Change" }));
+  const model = await screen.findByRole("region", { name: "Change A large model, online" });
+  expect(await within(model).findByLabelText("Model")).toHaveValue("large-1");
+  expect(within(model).getByLabelText("Key")).toHaveValue("");
+});
+
+spec(["CFG-011.g", "STO-018.a"], "an empty bank group, and keeping a copy in the cloud", async () => {
+  nothingConnected();
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  expect(
+    await screen.findByText(/No bank account yet\. Put a statement file from your bank in Papers/),
+  ).toHaveTextContent("Connecting to your bank directly comes later.");
+  const storage = row("storage");
+  expect(within(storage).getByText("Kept on this computer only")).toBeInTheDocument();
+  expect(within(storage).getByText("Needs you")).toBeInTheDocument();
+  await user.click(within(storage).getByRole("button", { name: "Keep a copy in the cloud" }));
+  const sheet = await screen.findByRole("region", { name: "Keep a copy in the cloud" });
+  expect(await within(sheet).findByText("ABCD-EFGH")).toBeInTheDocument();
 });
 
 spec(["CFG-012.b"], "the masking switch says hard identifiers stay masked", async () => {
