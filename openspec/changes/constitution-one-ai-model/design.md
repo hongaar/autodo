@@ -124,5 +124,5 @@ key exchange sends the code and verifier to `openrouter.ai`, nothing about the u
 1. **Sign in with ChatGPT.** It lists models and bills the user's Plus or Pro plan, and it is open to
    open-source apps that run locally. Its callback is a `127.0.0.1` listener, which autodo in a container or on a
    NAS cannot be, and the terms for background use (mail sorting at night) are unclear. Proposed: a spike issue.
-2. **Embedding model.** Joram's "pick one" may also cover searching by meaning. Proposed: a second, optional
-   choice, since Anthropic has no embedding models; with nothing picked, search works by words only.
+2. **Embedding model.** Decided by the owner (2026-12-13): searching by meaning stays, as a second, optional model
+   choice. With nothing picked, Find matches words only.
