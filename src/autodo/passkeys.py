@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 from autodo.adapters import webauthn
 from autodo.core import auth
-from autodo.core.vault import KEY_BYTES, PasskeySlot, user_handle
+from autodo.core.vault import KEY_BYTES, PasskeySlot, passkey_salt, user_handle
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
@@ -115,7 +115,7 @@ class PasskeyService:
         if rp_id is None:
             raise PasskeyRefused("no_host_name")
         header = self.instance.vault.header()
-        salt = secrets.token_bytes(KEY_BYTES)
+        salt = passkey_salt(header.vault_id)
         until = self.instance.clock() + CHALLENGE_LIFE
         challenge = self._issue(Challenge(ADD, rp_id, user, until, salt))
         return webauthn.creation_options(
@@ -190,14 +190,10 @@ class PasskeyService:
         rp_id = self.rp_id(host)
         if rp_id is None:
             raise PasskeyRefused("no_host_name")
-        salts = {
-            p.credential_id: p.prf_salt
-            for p in self.instance.vault.header().passkeys
-            if p.host == rp_id
-        }
+        salt = passkey_salt(self.instance.vault.header().vault_id)
         until = self.instance.clock() + CHALLENGE_LIFE
         challenge = self._issue(Challenge(LOGIN, rp_id, None, until))
-        return webauthn.request_options(rp_id=rp_id, challenge=challenge, salts=salts)
+        return webauthn.request_options(rp_id=rp_id, challenge=challenge, prf_salt=salt)
 
     def check_login(
         self, origin: str, credential: dict[str, Any], prf: str

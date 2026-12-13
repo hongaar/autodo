@@ -22,6 +22,7 @@ SECTIONS = [
     "Connections",
     "Privacy",
     "This installation",
+    "My profile",
     "Settings",
 ]
 
@@ -281,14 +282,15 @@ def test_no_check_while_it_is_off(world: World) -> None:
 
 
 @pytest.mark.spec("HLT-014.a")
-def test_this_computer_shows_before_its_checks(world: World) -> None:
+def test_this_installation_shows_before_its_checks(world: World) -> None:
     context = new_context(world.browser, viewport=WIDE)
     world.contexts.append(context)
     held: list[Route] = []
     context.route("**/api/office/installation/health", lambda route: held.append(route))
     asked: list[str] = []
     context.on(
-        "request", lambda r: asked.append(r.url) if r.url.endswith("/api/office/installation") else None
+        "request",
+        lambda r: asked.append(r.url) if r.url.endswith("/api/office/installation") else None,
     )
     page = log_in(context, world.url, "/office/installation")
     expect(page.locator("[data-row=name]")).to_be_visible()

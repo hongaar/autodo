@@ -1,5 +1,5 @@
 """A software passkey authenticator for tests (USR-010, USR-004.d): ES256, attestation ``none``,
-user verification, and a PRF that is an HMAC of the salt under a per-credential secret.
+user verification, and a PRF that is an HMAC of the salt under a per-credential secret, as an authenticator's PRF is.
 
 It answers WebAuthn options in their JSON form, the way the app hands them to the browser, and
 returns what the app sends back: the credential in its JSON form and the PRF output.
@@ -125,8 +125,7 @@ class Authenticator:
             "clientExtensionResults": {},
             "authenticatorAttachment": "platform",
         }
-        by_cred = options.get("extensions", {}).get("prf", {}).get("evalByCredential", {})
-        salt = by_cred.get(b64url(cred.id), {}).get("first", "")
+        salt = options.get("extensions", {}).get("prf", {}).get("eval", {}).get("first", "")
         return credential, self._prf(cred, salt) if salt else ""
 
     @staticmethod

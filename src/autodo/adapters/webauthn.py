@@ -82,9 +82,9 @@ def creation_options(
     return found
 
 
-def request_options(*, rp_id: str, challenge: bytes, salts: dict[bytes, bytes]) -> dict[str, Any]:
+def request_options(*, rp_id: str, challenge: bytes, prf_salt: bytes) -> dict[str, Any]:
     """Options for ``navigator.credentials.get`` with no allow list (the passkey carries the user),
-    user verification required, and each credential's PRF salt."""
+    user verification required, and the PRF salt."""
     options = generate_authentication_options(
         rp_id=rp_id,
         challenge=challenge,
@@ -92,9 +92,7 @@ def request_options(*, rp_id: str, challenge: bytes, salts: dict[bytes, bytes]) 
         user_verification=UserVerificationRequirement.REQUIRED,
     )
     found = cast(dict[str, Any], json.loads(options_to_json(options)))
-    found["extensions"] = {
-        "prf": {"evalByCredential": {b64url(c): {"first": b64url(s)} for c, s in salts.items()}}
-    }
+    found["extensions"] = {"prf": {"eval": {"first": b64url(prf_salt)}}}
     return found
 
 

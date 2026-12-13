@@ -52,20 +52,12 @@ function descriptors(list: unknown): PublicKeyCredentialDescriptor[] {
 
 interface PrfJson {
   eval?: { first: string };
-  evalByCredential?: Record<string, { first: string }>;
 }
 
 function prfIn(extensions: unknown) {
   const prf = (extensions as { prf?: PrfJson } | undefined)?.prf;
   if (!prf) return undefined;
-  return {
-    eval: prf.eval ? { first: bytes(prf.eval.first) } : undefined,
-    evalByCredential: prf.evalByCredential
-      ? Object.fromEntries(
-          Object.entries(prf.evalByCredential).map(([k, v]) => [k, { first: bytes(v.first) }]),
-        )
-      : undefined,
-  };
+  return { eval: prf.eval ? { first: bytes(prf.eval.first) } : undefined };
 }
 
 function creation(options: Json): PublicKeyCredentialCreationOptions {

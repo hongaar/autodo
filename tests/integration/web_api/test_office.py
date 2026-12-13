@@ -691,7 +691,9 @@ def test_logins_and_changes(site: Site, app: TestClient) -> None:
         app.delete("/api/office/installation/logins/robin", headers={"Origin": ORIGIN}).status_code
         == 200
     )
-    summaries = [c["summary"] for c in app.get("/api/office/installation/changes").json()["changes"]]
+    summaries = [
+        c["summary"] for c in app.get("/api/office/installation/changes").json()["changes"]
+    ]
     assert "alex removed user robin" in summaries
 
 

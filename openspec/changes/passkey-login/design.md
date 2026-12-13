@@ -1,16 +1,17 @@
 # Design: passkey login
 
 ## Ceremonies
-- **Adding** (logged in): `POST /api/passkeys/options` returns creation options: relying party id = the request's
-  host name, user handle = a random 32-byte id per user (kept in the vault header, never the name), resident key
-  required, user verification required, ES256 and RS256, and the PRF extension with `eval.first` = a fresh
-  random 32-byte salt. The browser creates the credential and evaluates PRF in the same call (or, where a
-  browser only reports `prf.enabled`, the app does one `get()` with that salt right after). `POST /api/passkeys`
+- **Adding** (logged in): `POST /api/office/profile/passkeys/options` returns creation options: relying party id = the request's
+  host name, user handle = the first 16 bytes of HMAC-SHA256 of the user name under the vault id (stable per vault, never the name), resident key
+  required, user verification required, ES256 and RS256, and the PRF extension with `eval.first` = the
+  vault's passkey salt (below). The browser creates the credential and evaluates PRF in the same call (or, where a
+  browser only reports `prf.enabled`, the app does one `get()` with that salt right after). `POST /api/office/profile/passkeys`
   sends the attestation response, the PRF output and a label. autodo checks the response (`webauthn`
   library, attestation `none`), refuses it without a 32-byte PRF output (`no_prf`), then writes the slot.
 - **Logging in** (no session): `POST /api/firstrun/passkey/options` returns request options with an empty
-  `allowCredentials` (discoverable), user verification required, and PRF `evalByCredential` with each slot's
-  salt for this host. `POST /api/firstrun/passkey` sends the assertion and the PRF output. autodo finds the slot by
+  `allowCredentials` (discoverable), user verification required, and PRF `eval` with the vault's passkey salt
+  (`evalByCredential` needs an allow list, which a discoverable login has not; each passkey's own secret still makes
+  its output its own). `POST /api/firstrun/passkey` sends the assertion and the PRF output. autodo finds the slot by
   credential id, checks the signature, origin, relying party, challenge and user verification, then derives the
   wrap key and unwraps the data key. Only then does it start a session, as for a password.
 - Challenges are random 32 bytes, kept in memory for 5 minutes, single use, bound to the purpose and (for
@@ -27,7 +28,8 @@ label, host name and times (CFG-015).
 ## Host names
 WebAuthn needs a relying party id that is a DNS name. `localhost` and every name in `computer.hostnames` qualify;
 an IP address does not. The login screen asks `GET /api/firstrun/passkey/possible`, which says whether the
-request's host is a DNS name served by the certificate and whether any passkey slot is for that host. It opens on
+request's host is a DNS name served by the certificate, whether any passkey slot is for that host, and whether
+some passkey is for another host only (the line of CFG-021.d). It opens on
 name and password when either is false, or when the browser has no `PublicKeyCredential`. Saying whether a host
 has passkeys tells a client on the home network no more than the login button would.
 
@@ -51,6 +53,6 @@ tests run the whole ceremony. Browser tests use Chromium's virtual authenticator
 with `hasResidentKey`, `hasUserVerification` and `hasPrf`).
 
 ## Profile picture
-`PUT /api/office/me/picture` takes the file; Pillow checks the type, crops the centre square and stores a 256 px
-WebP in the object store, encrypted (VLT-003), one per user. `GET /api/users/{name}/picture` serves it to a
+`PUT /api/office/profile/picture` takes the file; Pillow checks the type, crops the centre square and stores a 256 px
+WebP in the object store, encrypted (VLT-003), one per user. `GET /api/office/installation/logins/{name}/picture` serves it to a
 logged-in user only. Without a picture the app draws the initial of `you.name`.

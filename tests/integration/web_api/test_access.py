@@ -229,7 +229,9 @@ def test_listing_events(site: Site) -> None:
     alex = site.logged_in("alex")
     add_login(alex, "kim", PASSWORD, PASSWORD)
     site.clock.advance(minutes=1)
-    alex.put("/api/office/installation/network", json={"lan": True, "hostnames": []}, headers=HEADERS)
+    alex.put(
+        "/api/office/installation/network", json={"lan": True, "hostnames": []}, headers=HEADERS
+    )
     changes = alex.get("/api/office/installation/changes").json()["changes"]
     kinds = [c["kind"] for c in changes[:3]]
     assert kinds[-1] == "login" and len(kinds) == 3

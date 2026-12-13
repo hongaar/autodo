@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import hashlib
 import hmac
 import json
 import secrets
@@ -267,6 +268,13 @@ def unwrap(vault_id: str, slot: Slot, secret: bytes) -> bytes:
         return AESGCM(kek).decrypt(slot.nonce, slot.wrapped, _aad(vault_id, slot.id))
     except InvalidTag:
         raise WrongSecret from None
+
+
+def passkey_salt(vault_id: str) -> bytes:
+    """The PRF salt every passkey of this vault is asked with. A login lets the browser pick the passkey, and PRF
+    can only take one salt then (``evalByCredential`` needs an allow list); each passkey's own secret still
+    makes its output its own."""
+    return hashlib.sha256(b"autodo passkey prf salt " + vault_id.encode()).digest()
 
 
 def passkey_kek(vault_id: str, slot_id: str, prf_output: bytes) -> bytes:

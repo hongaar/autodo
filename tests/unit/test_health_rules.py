@@ -82,7 +82,9 @@ def test_failed_job_warns_naming_only_that_job() -> None:
         "latest run failed: mail-sweep; see the changes in This installation for what happened"
     )
     assert "login failed" not in result.summary  # the message is in the jobs list (HLT-013)
-    assert result.hint == ("fix the cause shown in This installation; the job runs again on its own")
+    assert result.hint == (
+        "fix the cause shown in This installation; the job runs again on its own"
+    )
     for other in ("inbox-sweep", "sync"):
         assert other not in result.summary
 
