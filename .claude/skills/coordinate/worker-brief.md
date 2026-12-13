@@ -21,7 +21,8 @@ How to work:
   proposal is approved together with the plan.
 - You merge your own PR (`gh api -X PUT repos/hongaar/autodo/pulls/<n>/merge -f merge_method=squash`) once every
   check has passed and the branch has no conflicts with `main`. Do the issue bookkeeping CLAUDE.md asks for right
-  after, then send `merged:`. The change is archived in the PR, as `/spec` says; after the merge, close the issue.
+  after, then send `merged:`. The change is archived in the PR, as `/spec` says; after the merge, close the issue
+  and delete your temporary prototype fork (the draft artifact).
 - Before `v1.0.0` write no migration path for existing data: no upgrade step, data migration or compatibility
   code. Assume all data in release candidates is wiped before install, and edit the stored schema in place.
 
