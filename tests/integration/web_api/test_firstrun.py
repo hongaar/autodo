@@ -161,10 +161,11 @@ def test_existing_data(tmp_path: Path, built: Path) -> None:
         assert call(client, "POST", "/firstrun/setup/start", {"existing": True}).is_success
         assert call(client, "POST", "/firstrun/setup/cloud", {"driver": "google_drive"}).is_success
         found: dict[str, Any] = {}
-        for _ in range(10):
+        for _ in range(400):
             found = call(client, "GET", "/firstrun/setup").json()
             if found["step"] == "folder":
                 break
+            time.sleep(0.025)
         assert found["step"] == "folder" and p.vault_id in found["vaults"]
         assert call(client, "PUT", "/firstrun/setup/vault", {"vault": p.vault_id}).is_success
         machine = {"computer": "alex-new-laptop", "language": "en"}
@@ -355,10 +356,11 @@ def test_google_drive(started: tuple[Site, TestClient]) -> None:
     waiting = state(client)
     assert waiting["backup_pending"]["code"] == "ABCD-EFGH"
     found = waiting
-    for _ in range(10):
+    for _ in range(400):  # connecting runs in the background (STO-020)
         found = state(client)
-        if found["backup"] is not None:
+        if found["backup"] is not None and "backup" in found["answered"]:
             break
+        time.sleep(0.025)
     assert found["backup"] == {
         "driver": "google_drive",
         "label": "Google Drive",
@@ -387,7 +389,8 @@ def test_papers_in_the_drive(started: tuple[Site, TestClient]) -> None:
     site, client = started
     call(client, "POST", "/firstrun/backup", {"driver": "google_drive"})
     for _ in range(400):
-        if state(client)["backup"] is not None:
+        found = state(client)
+        if found["backup"] is not None and "backup" in found["answered"]:
             break
         time.sleep(0.025)
     unconfirmed = call(client, "PUT", "/firstrun/papers", {"copy_to": "drive"})
