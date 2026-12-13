@@ -113,7 +113,7 @@ def _squash(runs: list[Run]) -> tuple[Run, ...]:
 @dataclass
 class _Row:
     start: int
-    cells: list[tuple[int, int]] = field(default_factory=list)
+    cells: list[tuple[int, int]] = field(default_factory=list[tuple[int, int]])
     cell: int | None = None
 
 
