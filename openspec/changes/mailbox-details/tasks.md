@@ -1,9 +1,10 @@
 ## 1. API
 
-- [ ] 1.1 Tests tagged CFG-011.e, CFG-033.a, CFG-033.b, CFG-033.c, CFG-033.d against the JSON API (fake IMAP server)
-- [ ] 1.2 Details answer: sign-in, certificate (state and fingerprint), web mail, tidy settings, older-mail start
-- [ ] 1.3 Endpoints: trust the certificate, set the web mail, tidy settings and on/off, count and confirm older mail
-- [ ] 1.4 Connections row: `Check the certificate` for a certificate not trusted or changed
+- [ ] 1.1 Tests tagged CFG-011.e, CON-016.b, CFG-033.a, CFG-033.b, CFG-033.c, CFG-033.d against the JSON API (fake IMAP server)
+- [ ] 1.2 Web mail links on/off stored with the connection (CON-016), audited; the Mail API names no web mail when off
+- [ ] 1.3 Details answer: sign-in, certificate (state and fingerprint), web mail, tidy settings, older-mail start
+- [ ] 1.4 Endpoints: trust the certificate, web mail links on/off, tidy settings and on/off, count and confirm older mail
+- [ ] 1.5 Connections row: `Check the certificate` for a certificate not trusted or changed
 
 ## 2. Screen
 

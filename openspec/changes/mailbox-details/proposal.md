@@ -8,7 +8,7 @@ can never be read: its row says "Needs you", and "Sign in again" repeats the sam
 ## What Changes
 
 - `Change` on a mailbox opens its details sheet: signing in (with its own `Change the sign-in` form), the server's
-  certificate when it needs trusting, where a mail opens on the web, `Tidy this mailbox` with its settings, and
+  certificate when it needs trusting, links to its own web mail (on or off), `Tidy this mailbox` with its settings, and
   `Bring in older mail`. Each part saves on its own.
 - A mailbox whose certificate is not trusted yet, or changed, says "Needs you" with the one action
   `Check the certificate`. Its sheet shows the fingerprint and `Trust it`.
@@ -16,18 +16,19 @@ can never be read: its row says "Needs you", and "Sign in again" repeats the sam
 - `Tidy this mailbox` turns on only when the server has the folder for done mail, and says which folder is missing.
 - `Bring in older mail` counts the mails of the last N days on the server before it imports anything, and starts the
   backfill only when confirmed, optionally with `Also tidy these`.
-- The JSON API gains the endpoints for these; the backend logic is unchanged.
+- A mailbox keeps the web mail its preset gave it; the user only turns the links to it off and on (stored with the connection, schema edited in place). The JSON API gains the endpoints for these; the rest of the backend logic is unchanged.
 
 ## Capabilities
 
 ### Modified Capabilities
 
+- `platform/connections`: CON-016 the web mail comes from the preset; the user turns its links off and on rather than picking another web mail.
 - `platform/settings-ui`: CFG-011 (Connections) scenario .e moves into the new details sheet; new CFG-033 A mailbox's details.
 
 ### Scenario IDs
 
-- Modified: CFG-011.e (Changing a mailbox: the sign-in form now sits in the details sheet)
-- Added: requirement CFG-033 A mailbox's details, with CFG-033.a (a certificate to trust), CFG-033.b (web mail), CFG-033.c (tidying refused, then turned on),
+- Modified: CFG-011.e (Changing a mailbox: the sign-in form now sits in the details sheet), CON-016.b (Changing it: links off and on)
+- Added: requirement CFG-033 A mailbox's details, with CFG-033.a (a certificate to trust), CFG-033.b (links to the web mail), CFG-033.c (tidying refused, then turned on),
   CFG-033.d (older mail counted, then brought in)
 - Removed: none
 
