@@ -37,6 +37,7 @@ SCREENS = {
     "find": "/find",
     "settings": "/settings",
     "office": "/office",
+    "connections": "/office/connections",
     "gallery": "/gallery",
 }
 SCHEMES = ("light", "dark")

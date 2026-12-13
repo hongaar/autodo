@@ -6,7 +6,7 @@ import { type Endpoints as ShellEndpoints, endpoints as shellEndpoints } from ".
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { type Endpoints, endpoints } from "./contract";
-import { releaseCheckOff, resetOfficeMock } from "./mock";
+import { nothingConnected, releaseCheckOff, resetOfficeMock } from "./mock";
 
 const api = client<Endpoints>(endpoints);
 const shell = client<ShellEndpoints>(shellEndpoints);
@@ -205,6 +205,40 @@ spec(["CFG-011.a", "CFG-011.b"], "a mailbox that needs you, and adding from a bu
   await user.click(within(model).getByRole("radio", { name: "Ollama, on this computer" }));
   expect(screen.getByLabelText("Address")).toHaveValue("http://host.containers.internal:11434/v1");
   expect(screen.queryByLabelText("Key")).not.toBeInTheDocument();
+});
+
+spec(["CFG-011.e", "CFG-011.f"], "changing a mailbox or a model in its sheet, filled in", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await screen.findByText("studio@example.com");
+  await user.click(within(row("mail:2")).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Change studio@example.com" });
+  expect(await within(sheet).findByLabelText("Server")).toHaveValue("imap.example.com");
+  expect(within(sheet).getByLabelText("Port")).toHaveValue("993");
+  expect(within(sheet).getByLabelText("Password")).toHaveValue("");
+  expect(within(sheet).getByLabelText("Password")).toHaveAttribute("placeholder", "Leave empty to keep it");
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: /^Change/ })).not.toBeInTheDocument());
+
+  await user.click(within(row("model:1")).getByRole("button", { name: "Change" }));
+  const model = await screen.findByRole("region", { name: "Change A large model, online" });
+  expect(await within(model).findByLabelText("Model")).toHaveValue("large-1");
+  expect(within(model).getByLabelText("Key")).toHaveValue("");
+});
+
+spec(["CFG-011.g", "STO-018.a"], "an empty bank group, and keeping a copy in the cloud", async () => {
+  nothingConnected();
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  expect(
+    await screen.findByText(/No bank account yet\. Put a statement file from your bank in Papers/),
+  ).toHaveTextContent("Connecting to your bank directly comes later.");
+  const storage = row("storage");
+  expect(within(storage).getByText("Kept on this computer only")).toBeInTheDocument();
+  expect(within(storage).getByText("Needs you")).toBeInTheDocument();
+  await user.click(within(storage).getByRole("button", { name: "Keep a copy in the cloud" }));
+  const sheet = await screen.findByRole("region", { name: "Keep a copy in the cloud" });
+  expect(await within(sheet).findByText("ABCD-EFGH")).toBeInTheDocument();
 });
 
 spec(["CFG-012.b"], "the masking switch says hard identifiers stay masked", async () => {
