@@ -34,16 +34,16 @@ function Step([string]$Name, [string[]]$Arguments, [int]$Want = 0) {
 try {
     Step 'install' @('install', '--channel', $Channel, '--port', "$Port")
     Step 'status' @('status')
-    $response = $null
-    try {
-        # The instance's own CA isn't trusted here; any TLS answer proves the publish works.
-        [Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
-        $response = Invoke-WebRequest -UseBasicParsing -Uri "https://localhost:$Port/healthz" -TimeoutSec 10
-    } catch {
-        Write-Host "FAIL: https://localhost:$Port/healthz did not answer: $_" -ForegroundColor Red
+    # The instance's own CA isn't trusted here; any TLS answer proves the publish works. curl.exe
+    # (shipped with Windows) rather than Invoke-WebRequest: a scriptblock certificate callback runs
+    # on a .NET thread without a runspace, throws, and the connection closes ("error on a send").
+    $code = & curl.exe -sk -o NUL -w '%{http_code}' --max-time 10 "https://localhost:$Port/healthz" 2>$null
+    if ($code -eq '200') {
+        Write-Host "healthz: $code"
+    } else {
+        Write-Host "FAIL: https://localhost:$Port/healthz answered '$code', wanted 200" -ForegroundColor Red
         $failures++
     }
-    if ($response) { Write-Host "healthz: $($response.StatusCode)" }
     Step 'stop' @('stop')
     Step 'start' @('start')
     Step 'upgrade --check' @('upgrade', '--check')
