@@ -8,6 +8,8 @@
 #   scripts/dev up             start the dev stack (compose.dev.yaml) and print the setup token
 #   scripts/dev down [--wipe]  stop the dev stack; --wipe also removes its dev /state volume
 #   scripts/dev logs           follow the dev instance's log
+#   scripts/dev web            the frontend with live reload (it prints the URL, 5173 when free), its API the dev stack
+#   scripts/dev web --watch    rebuild the frontend on every change, served by the dev stack on 8444
 #
 # The repository is the only thing mounted into the container. Pick the runtime with
 # AUTODO_CONTAINER_RUNTIME (docker or podman); by default the first one installed is used.
@@ -113,8 +115,17 @@ case "$command" in
   logs)
     compose logs -f app
     ;;
+  web)
+    # On the host, like `scripts/ui preview`: the dev stack mounts src/, so a rebuild there is served at once.
+    cd "$REPO_ROOT/frontend"
+    [[ -d node_modules ]] || npm ci
+    if [[ "${1:-}" == "--watch" ]]; then
+      exec npx vite build --watch
+    fi
+    AUTODO_API="https://localhost:8444" exec npm run dev
+    ;;
   *)
-    sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     [[ -z "$command" ]] || exit 2
     ;;
 esac
