@@ -29,5 +29,5 @@
   "mail.stays": "Het verdwijnt als de kaart op Vandaag gedaan is.",
   "mail.put_away.line": "{sender}: {subject}.",
   "error.has_card": "Bij deze mail hoort een kaart op Vandaag. Hij verdwijnt als de kaart gedaan is.",
-  "mail.go_to_todo": "Naar de taak"
+  "mail.go_to_todo": "Open op Vandaag"
 }

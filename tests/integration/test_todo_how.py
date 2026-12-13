@@ -25,7 +25,9 @@ def t(tmp_path: Path) -> Iterator[Triaged]:
         made.add(tidy=False)
         made.decisions[NEWS] = ("action", 0.9, "asks to confirm")
         made.todos[NEWS] = ([(TITLE, "")], 0.9)
-        made.deliver(NEWS, sender=SENDER, html="<p>Click <a href='https://example.com/c'>here</a></p>")
+        made.deliver(
+            NEWS, sender=SENDER, html="<p>Click <a href='https://example.com/c'>here</a></p>"
+        )
         made.sweep()
         yield made
 

@@ -642,12 +642,12 @@ class TodayService:
         if not isinstance(todo_id, int):
             return None
         view = self.instance.todos.view(todo_id)
-        sender = next(
-            (f.sender for f in view.followed if f.item.kind == "mail" and f.sender), None
-        )
+        sender = next((f.sender for f in view.followed if f.item.kind == "mail" and f.sender), None)
         from_mail = view.todo.source == MAIL_EXTRACT_ACTIONS.name and sender is not None
         mode = self.instance.tuning.options(view.todo.scope_id, MAIL_EXTRACT_ACTIONS.name)
-        return Choices(from_mail, address(sender) if from_mail and sender else None, mode[TODO_MODE])
+        return Choices(
+            from_mail, address(sender) if from_mail and sender else None, mode[TODO_MODE]
+        )
 
     def change(self, user: str, card_id: str, what: str, value: str) -> tuple[str, str]:
         """One choice of ``Change how this works`` (BRF-016); answers the change that undoes it."""
@@ -677,7 +677,7 @@ class TodayService:
             line = f"Mail from {found.sender} needs no todo: return no todos for it."
             return FORGET, str(instance.tuning.add_line(user, scope, workload, line))
         before = next(
-            (c for c in instance.tuning.choice_settings(scope, workload) if c.key == TODO_MODE)
+            c for c in instance.tuning.choice_settings(scope, workload) if c.key == TODO_MODE
         )
         instance.tuning.set_option(user, scope, workload, TODO_MODE, value)
         return MODE, before.option if before.origin == HERE else ""
