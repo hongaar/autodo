@@ -40,7 +40,7 @@ class Component extends DCLogic {
     const R = (o) => {
       const open = !!F('o:' + o.id);
       return { title: '', line: '', meta: '', status: '', stampText: '', actLabel: '', act: null, links: [], strike: 'none', op: 1, ...o,
-        hasFace: !!o.face || !!o.photo, face: o.face || '', photo: !!o.photo, noPhoto: !o.photo, faceBg: ink, faceSize: (o.big ? 72 : 44) + 'px', faceFont: (o.big ? 30 : 19) + 'px', hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
+        hasSwatch: !!o.swatch, swatch: o.swatch || '', hasFace: !!o.face || !!o.photo, face: o.face || '', photo: !!o.photo, noPhoto: !o.photo, faceBg: ink, faceSize: (o.big ? 72 : 44) + 'px', faceFont: (o.big ? 30 : 19) + 'px', hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
         isOpen: (open || !!o.shown) && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0 };
     };
     const P = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? bg : ink, pick });
@@ -230,7 +230,7 @@ class Component extends DCLogic {
       };
     }
     if (sec === 'areas') {
-      const PAPERS = ['Mint', 'Sky', 'Butter', 'Lilac'];
+      const PAPERS = ['Mint', 'Sky', 'Butter', 'Lilac'], HEX = { Mint: '#CFF3DD', Sky: '#CFE6FF', Butter: '#FFEDB0', Lilac: '#E3D6FF' };
       const start = [
         { id: 'a1', name: 'Household', paper: 'Mint', n: 1284, about: 'Our family in Voorbeeld: Alex, Sam, Noor and Daan. Bills, school, the house and the car.',
           was: [{ by: 'Alex', at: '2 December, 14:05', text: 'Our family in Voorbeeld. Bills, school and the house.' }] },
@@ -270,7 +270,7 @@ class Component extends DCLogic {
             if (a.n) return setF('why', a.name + ' still holds ' + things(a.n) + '. Move them to another area first, then remove it.');
             this.put({ sheet: null, f: { ...this.cur().f, areas: list.filter((x) => x.id !== a.id), why: null } });
           };
-          const P = (p) => R({ id: 'pp-' + a.id + p, title: p, ...(a.paper === p ? { status: 'In use' } : { actLabel: 'Use this', act: () => keep(list.map((x) => (x.id === a.id ? { ...x, paper: p } : x))) }) });
+          const P = (p) => R({ id: 'pp-' + a.id + p, title: p, swatch: HEX[p], ...(a.paper === p ? { status: 'In use' } : { actLabel: 'Use this', act: () => keep(list.map((x) => (x.id === a.id ? { ...x, paper: p } : x))) }) });
           return { title: a.name, lines: [things(a.n) + (isDef ? '. The default area: what has no area goes here.' : '.'), ...(F('why') ? [F('why')] : [])],
             fields: [field('name-' + a.id, 'Name', a.name), field('about-' + a.id, 'What this area is about', a.about, 'Who and what belongs here. I read this when I decide where mail and papers go.', true)],
             groups: [{ name: 'Paper', rows: PAPERS.map(P) },
@@ -286,7 +286,7 @@ class Component extends DCLogic {
         filters: [],
         sheet: s.sheet ? sheetFor(s.sheet) : null, closeSheet: shut,
         groups: [
-          { name: 'Your areas', rows: list.map((a) => R({ id: a.id, title: a.name, line: a.about || 'Nothing written about it yet.', meta: a.paper + ' paper · ' + things(a.n),
+          { name: 'Your areas', rows: list.map((a) => R({ id: a.id, swatch: HEX[a.paper], title: a.name, line: a.about || 'Nothing written about it yet.', meta: a.paper + ' paper · ' + things(a.n),
             ...(a.id === def ? { status: 'Default' } : {}), ...(F('saved:' + a.id) ? { stampText: 'Saved' } : a.fresh ? { stampText: 'Added' } : {}), links: [B('Open', open('area:' + a.id))] }))
             .concat([R({ id: 'aadd', line: 'Another part of your life to keep apart.', actLabel: 'Add an area', act: open('add') })]) }
         ],
