@@ -24,14 +24,18 @@ Option 2.
   or as a read-only replica (ADR 0007).
 - **Proton Bridge** runs headless in its own container next to autodo, built by autodo's release pipeline from
   Proton's unmodified source and signed like the app image. autodo reaches it by container name and pins its
-  certificate. Bridge stays outside the autodo image (P14).
+  certificate. Bridge stays outside the autodo image. A second image that autodo ships is new for P1 ("a single
+  container image") and P14 (mail bridges are host services), so the `constitution:` change below covers it too.
+  Bridge is GPL-3.0: the release publishes the image's Containerfile and the Proton tag it was built from.
 - **Network.** Clients reach the instance over the LAN or a private network that the household controls
   (Tailscale, with `tailscale serve` for a publicly trusted certificate). Never over the public
-  internet. This needs a `constitution:` change of P1.
+  internet. Certificate names in the public Certificate Transparency logs carry no household name. This needs
+  a `constitution:` change of P1.
 - **Setups.** Both are first-class: one instance per household on an always-on machine (recommended), or one per
   person on a laptop.
-- **Devices.** A phone pairs by QR code and gets a vault key slot wrapped by a secret held in its hardware
-  keystore, so it unlocks the vault and signs in the way a password does. A restarted instance stays locked until
+- **Devices.** A phone pairs by QR code and gets a vault key slot wrapped by a device secret that its hardware
+  keystore protects; the phone sends that secret only to unlock, so it unlocks the vault and signs in the way a
+  password does. A restarted instance stays locked until
   a user or a paired device unlocks it.
 - **Clients.** The web frontend is the only UI. Desktops use it in a browser or installed as a web app. The
   Android app is a native shell whose WebView loads the paired server's own frontend, adding pairing, biometric
@@ -41,8 +45,10 @@ Option 2.
 - **Hardware.** The household's NAS is an x86_64 Synology (DS224+), so the image stays `linux/amd64`.
 
 ## Consequences
-- P1 changes wording from "LAN" to "LAN or a private network", and WEB-002, WEB-004 and the certificate host
-  names follow.
+- One `constitution:` change: P1 from "LAN" to "LAN or a private network", and P1 and P14 allow the signed
+  Bridge image next to the app image. WEB-002, WEB-004 and the certificate host names follow.
+- The roadmap's key decision and `docs/architecture.md` change from "one container per person per laptop" to
+  "one instance per household, on an always-on machine or a laptop" once stage 1 ships.
 - The vault gains device slots; removing a device does not rotate the data key, as for users.
 - Kotlin and the Android toolchain join the stack (an amendment to ADR 0004), and the release pipeline gains a
   signed Android build and a Play listing.
