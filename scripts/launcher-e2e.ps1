@@ -38,6 +38,12 @@ try {
     try {
         # The instance's own CA isn't trusted here; any TLS answer proves the publish works.
         [Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
+        # Windows PowerShell 5.1 offers only SSL3/TLS 1.0 by default; the instance needs TLS 1.2 or later.
+        $protocols = [Net.SecurityProtocolType]::Tls12
+        if ([enum]::GetNames([Net.SecurityProtocolType]) -contains 'Tls13') {
+            $protocols = $protocols -bor [Net.SecurityProtocolType]::Tls13
+        }
+        [Net.ServicePointManager]::SecurityProtocol = $protocols
         $response = Invoke-WebRequest -UseBasicParsing -Uri "https://localhost:$Port/healthz" -TimeoutSec 10
     } catch {
         Write-Host "FAIL: https://localhost:$Port/healthz did not answer: $_" -ForegroundColor Red
