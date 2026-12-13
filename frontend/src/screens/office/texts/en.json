@@ -155,7 +155,8 @@
   "cloud.line": "Every night I put a copy of everything in online storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.",
   "cloud.sign_in": "Sign in at {label}",
   "cloud.waiting": "Waiting for you to sign in…",
-  "cloud.open": "Open {url} and enter this code:",
+  "cloud.open": "Open this link and enter the code below:",
+  "cloud.open_link": "Open this link to sign in:",
   "cloud.refused": "The sign-in didn't finish. Try again.",
 
   "privacy.intro": "What leaves this computer, and what it costs. The rest stays here.",

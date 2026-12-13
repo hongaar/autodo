@@ -501,7 +501,14 @@ function Backup({ state, number, total, onBack, onDone, reload }: QuestionProps)
           {waiting ? (
             <div role="status">
               <p className={styles.big}>{t("firstrun.backup.waiting", { label })}</p>
-              <p className={styles.small}>{t("firstrun.backup.open", { url: waiting.url })}</p>
+              <p className={styles.small}>
+                {t(waiting.code ? "firstrun.backup.open" : "firstrun.backup.open_link")}
+              </p>
+              <p className={styles.small}>
+                <a className={styles.signin} href={waiting.url} target="_blank" rel="noreferrer">
+                  {waiting.url}
+                </a>
+              </p>
               {waiting.code && <span className={styles.code}>{waiting.code}</span>}
             </div>
           ) : (

@@ -403,7 +403,12 @@ function Cloud({ onClose, onConnected }: { onClose: () => void; onConnected: () 
         {state?.pending ? (
           <div role="status">
             <p>{t("cloud.waiting")}</p>
-            <p>{t("cloud.open", { url: state.pending.url })}</p>
+            <p>{t(state.pending.code ? "cloud.open" : "cloud.open_link")}</p>
+            <p>
+              <a className={styles.signin} href={state.pending.url} target="_blank" rel="noreferrer">
+                {state.pending.url}
+              </a>
+            </p>
             {state.pending.code && <p className={styles.code}>{state.pending.code}</p>}
           </div>
         ) : (
