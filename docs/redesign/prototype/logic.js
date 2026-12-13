@@ -1,7 +1,7 @@
 class Component extends DCLogic {
   all() {
     return {
-      fog: { id: 'fog', area: null, kind: 'task', due: 0, light: true, noLater: true, title: "I can't reach your mailbox.", why: 'Since 08:14. Change the password under Connections.',
+      fog: { id: 'fog', area: null, kind: 'task', due: 0, noLater: true, title: "I can't reach your mailbox.", why: 'Since 08:14. Change the password under Connections.',
         steps: ['Open Connections in the Back office.', 'Pick the mailbox alex@example.com.', "Type the new password and save. I'll try again straight away."], go: 'Open Connections', sources: ['Mailbox alex@example.com, connected since March'], copy: [],
         meta: 'Mailbox', body: 'The mail server refused the password three times. This usually means it was changed somewhere else.', facts: 'Last success  Wed 08:09\nLast try      Wed 11:40', done: "I've fixed it", stamp: 'Fixed', said: 'Mailbox is back. Sorting 12 new mails.' },
       dentist: { id: 'dentist', area: 'Household', kind: 'task', due: 0, title: 'The dentist bill is due today', why: 'Due today, €86,40. Pay it from your own bank app.', detail: 'Payment details',
@@ -14,10 +14,10 @@ class Component extends DCLogic {
       vos: { id: 'vos', area: 'Business', kind: 'task', due: 5, title: 'Studio Vos has not paid invoice 2026-031', why: '€1.815,00, nine days late. A reminder is drafted for you to send.', detail: 'Read the draft',
         steps: ['Read the draft below and change what you like.', 'Paste it into a reply to Studio Vos in your mail app.', 'Send it yourself. I never send mail.'], go: '', sources: ['Invoice 2026-031, sent 16 Nov, in Papers', 'No payment from Studio Vos on the business account'], copy: [['Draft', 'Hi Sanne, a small nudge about invoice 2026-031 (€ 1.815,00), which was due on 30 November. Could you have a look? Thanks, Alex']],
         meta: 'Invoice · Business', body: 'I wrote a short, friendly reminder in your tone. I never send mail. Copy it into your mail app if you like it.', facts: 'Invoice  2026-031\nAmount   € 1.815,00\nDue      30 Nov', done: "I've sent it", stamp: 'Done', said: 'Reminder to Studio Vos sent.' },
-      school: { id: 'school', area: 'Household', kind: 'task', due: 6, light: true, title: 'The school wants the trip form back', why: "By Tuesday. It's the paper form in Noor's bag.",
+      school: { id: 'school', area: 'Household', kind: 'task', due: 6, title: 'The school wants the trip form back', why: "By Tuesday. It's the paper form in Noor's bag.",
         steps: ["The paper form came home in Noor's bag on Monday.", "Lost it? Print the PDF from the school's mail.", 'Sign it, add an emergency number and hand it in.'], go: 'Open the PDF', sources: ['Mail from De Regenboog, 7 Dec: Museum trip', 'Trip-form.pdf, in Papers'], copy: [],
         meta: 'Form · Household', body: 'A permission form for the museum trip on 17 December. It needs a signature and an emergency number.', facts: 'Trip    17 Dec\nReturn  by Tue 15 Dec', done: "I've returned it", stamp: 'Done', said: 'Trip form returned.' },
-      car: { id: 'car', area: 'Household', kind: 'task', due: 30, light: true, title: 'Book the car inspection', why: 'It runs out on 14 February. Garage Smit has slots in January.',
+      car: { id: 'car', area: 'Household', kind: 'task', due: 30, title: 'Book the car inspection', why: 'It runs out on 14 February. Garage Smit has slots in January.',
         steps: ['Pick a day in the last week of January.', 'Book on garagesmit.example or call 010 555 01 42.', "Tell me the date and I'll put it in the outlook."], go: 'Open garagesmit.example', sources: ['Inspection report 2026, in Papers', 'Reminder letter from RDW, 1 Dec, in Papers'], copy: [],
         meta: 'Car · Household', body: 'Last year you went to Garage Smit. They have slots in the last week of January.', facts: 'Expires  14 Feb 2027\nLast     Garage Smit, € 59', done: "I've booked it", stamp: 'Done', said: 'Car inspection booked.' }
     };
@@ -27,7 +27,7 @@ class Component extends DCLogic {
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
-    return (this.state && this.state.sit === sit && this.state._view === this.props.view) ? this.state : { sit, gone: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, full: false, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, laterFor: null, ...__STATE__, _view: this.props.view };
+    return (this.state && this.state.sit === sit && this.state._view === this.props.view) ? this.state : { sit, gone: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, laterFor: null, ...__STATE__, _view: this.props.view };
   }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
@@ -68,8 +68,8 @@ class Component extends DCLogic {
     this.change({ gone, noteLeaving: id, fresh: { ['card:' + id]: true } });
     this.after(440, () => { const c = this.cur(); this.put({ notes: c.notes.filter((x) => x.id !== id), noteLeaving: null }); });
   }
-  open(id) { this.put({ open: id, full: false, opening: true, menu: false, copied: null, laterFor: null }); this.after(400, () => this.put({ opening: false })); }
-  close() { this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, full: false })); }
+  open(id) { this.put({ open: id, opening: true, menu: false, copied: null, laterFor: null }); this.after(400, () => this.put({ opening: false })); }
+  close() { this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
   renderVals() {
     const night = this.props.nightShift ?? false;
     const s = this.cur();
@@ -114,7 +114,6 @@ class Component extends DCLogic {
       };
     });
     const open = s.open ? all[s.open] : null;
-    const isFull = !!open && (!open.light || s.full);
     const inOut = (a, b) => s.closing ? b : s.opening ? a : '';
     return {
       paper, sheet, ink, stamp, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
@@ -125,9 +124,8 @@ class Component extends DCLogic {
       areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: strong[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.change({ area: label, more: false, laterFor: null, amenu: false }) })),
       areaOpen: !!s.amenu, toggleAreas: () => this.put({ amenu: !s.amenu, menu: false }), areaLabel: s.area === 'Everything' ? 'All areas' : s.area, areaDot: strong[s.area],
       menuOpen: s.menu, toggleMenu: () => this.put({ menu: !s.menu }),
-      sheetOpen: isFull, miniOpen: !!open && !isFull, sideOpen: !!open,
-      scrimCls: inOut('a-fade', 'a-out'), miniCls: inOut('a-up', 'a-down'), fullCls: inOut('a-slidein', 'a-slideout'),
-      showAll: () => { this.put({ full: true, opening: true }); this.after(400, () => this.put({ opening: false })); },
+      sheetOpen: !!open, sideOpen: !!open,
+      fullCls: inOut('a-slidein', 'a-slideout'),
       openTitle: open ? open.title : '', openMeta: open ? open.meta : '', openBody: open ? open.body : '', openFacts: open ? open.facts : '', openDone: open ? open.done : '',
       openSteps: open ? open.steps.map((text, i) => ({ n: (i + 1) + '.', text })) : [],
       openCopy: open ? open.copy.map(([k, v]) => ({ k, v, label: s.copied === k ? 'Copied' : 'Copy', cls: s.copied === k ? 'a-pop' : '', copy: () => { try { navigator.clipboard.writeText(v).catch(() => {}); } catch (e) {} this.put({ copied: k }); } })) : [],
