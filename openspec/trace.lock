@@ -2023,6 +2023,19 @@
       },
       "text": "9939e2cc9f488fe3"
     },
+    "DEV-007.a": {
+      "tests": {
+        "tests/integration/test_dev_schema.py::test_a_column_added_in_place": "79860a6a30b43516",
+        "tests/integration/test_dev_schema.py::test_an_up_to_date_database_is_left_alone": "df1c7eb31f9e4243"
+      },
+      "text": "68d6374000896ee5"
+    },
+    "DEV-007.b": {
+      "tests": {
+        "tests/integration/test_dev_schema.py::test_not_outside_the_dev_loop": "2973584cbd5f356b"
+      },
+      "text": "e97071e558793662"
+    },
     "FX-001.a": {
       "tests": {
         "tests/integration/test_fx_rates.py::test_off_by_default": "37e4bf79298a16c5"
@@ -6918,7 +6931,7 @@
     },
     "UIX-026.c": {
       "tests": {
-        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "6d25ab7980220520"
+        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "20c173e35eb3c87a"
       },
       "text": "7166aadf88705ab3"
     },
@@ -6957,6 +6970,18 @@
         "tests/e2e/test_app.py::test_reduced_motion": "328652d3f365637b"
       },
       "text": "6396087e0566806b"
+    },
+    "UIX-030.a": {
+      "tests": {
+        "frontend/src/screens/settings/settings.test.tsx::a pressed pill changes the page at once": "93c8f5fcc2f13cb2"
+      },
+      "text": "eea10015d9530875"
+    },
+    "UIX-030.b": {
+      "tests": {
+        "tests/integration/web_api/test_web_api.py::test_the_look_is_on_the_entry_page": "d5d07f981a74242e"
+      },
+      "text": "b25665bbaf01bb99"
     },
     "USR-001.a": {
       "tests": {

@@ -2,6 +2,12 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.0.0-rc.7 (2026-12-10)
+
+### Heads-up
+- Areas are now a simple list instead of a tree. A new autodo starts with one area, Household, which you can rename, and anything you make without picking an area goes there. Each area keeps its own settings.
+- autodo has a new look: Today, Mail, Papers, Money and Find or ask, with the Back office and Settings in your menu. Some screens of the old look are not back yet, such as the VAT return, reconciliation and net worth; what they did is kept.
+
 ## 1.0.0-rc.6 (2026-12-09)
 
 ### New

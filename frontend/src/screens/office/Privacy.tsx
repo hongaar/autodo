@@ -23,7 +23,7 @@ export function Privacy({ onChange }: { onChange: () => void }) {
   };
   return (
     <>
-      <SectionHead title={t("office.section.privacy")} intro={t("privacy.intro")} />
+      <SectionHead title={t("office.section.privacy")} intro={t("privacy.intro")} load={answer} />
       {p && (
         <>
           <Group name={t("privacy.month")}>

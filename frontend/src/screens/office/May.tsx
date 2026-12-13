@@ -58,7 +58,7 @@ export function May({ onChange }: { onChange: () => void }) {
   const may = answer.data;
   return (
     <>
-      <SectionHead title={t("office.section.may")} intro={t("may.intro")} />
+      <SectionHead title={t("office.section.may")} intro={t("may.intro")} load={answer} />
       {may && (
         <>
           <div className={styles.filters}>

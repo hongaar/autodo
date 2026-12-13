@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { Link, Outlet, useMatches } from "react-router";
+import { createContext, type ReactNode, useContext, useState } from "react";
+import { createPortal } from "react-dom";
+import { Link, Outlet, useLocation, useMatches } from "react-router";
 import { FindField } from "../ui/FindField";
 import { useWide } from "../ui/useWide";
 import { useT } from "./i18n";
@@ -64,6 +65,32 @@ function Wordmark() {
   );
 }
 
+/** Where a screen may put a short note on the right of the find field, on a wide screen (the date on Today). */
+const TopNoteContext = createContext<HTMLElement | null>(null);
+
+/** A note next to the find field on a wide screen; in place on a phone, where there is no room up there. */
+export function TopNote({ children }: { children: ReactNode }) {
+  const target = useContext(TopNoteContext);
+  return target ? createPortal(children, target) : <>{children}</>;
+}
+
+/**
+ * A screen fades in when you go to another place or section (guidelines §4 Motion); opening an item inside the
+ * same place (a card, a mail) does not move the page under it.
+ */
+function Screen({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const route = useMatches().at(-1)?.handle as ScreenRoute | undefined;
+  const office = pathname.match(/^\/(office|settings)(\/[^/]+)?/)?.[0];
+  // An item opened in a screen changes the address below its first part (/gallery/vos, /mail/12): same screen.
+  const key = route?.place ?? office ?? `/${pathname.split("/")[1] ?? ""}`;
+  return (
+    <div key={key} className={styles.screen} data-screen-change>
+      {children}
+    </div>
+  );
+}
+
 /** The daily app's frame (UIX-025): a bottom bar on a phone, the rail on a wide screen. */
 export function Shell() {
   const wide = useWide();
@@ -71,7 +98,13 @@ export function Shell() {
   const route = matches.at(-1)?.handle as ScreenRoute | undefined;
   const place = route?.place;
   const findIn = place === "mail" || place === "papers" || place === "money" ? place : undefined;
-  if (route?.chrome === "plain") return <Outlet />;
+  const [note, setNote] = useState<HTMLDivElement | null>(null);
+  if (route?.chrome === "plain")
+    return (
+      <Screen>
+        <Outlet />
+      </Screen>
+    );
   if (wide) {
     return (
       <div className={styles.wide}>
@@ -87,10 +120,15 @@ export function Shell() {
           {route?.path !== "/find" && (
             <div className={styles.findTop}>
               <FindField place={findIn} />
+              <div ref={setNote} className={styles.topNote} />
             </div>
           )}
           <main className={styles.main}>
-            <Outlet />
+            <TopNoteContext.Provider value={note}>
+              <Screen>
+                <Outlet />
+              </Screen>
+            </TopNoteContext.Provider>
           </main>
         </div>
       </div>
@@ -103,7 +141,9 @@ export function Shell() {
         <YourMenu wide={false} />
       </header>
       <main className={styles.main}>
-        <Outlet />
+        <Screen>
+          <Outlet />
+        </Screen>
       </main>
       <footer className={styles.bar}>
         <Places current={place} wide={false} />

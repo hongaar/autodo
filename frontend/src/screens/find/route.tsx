@@ -265,7 +265,11 @@ function Find() {
   );
 
   useEffect(() => {
-    field.current?.focus();
+    const input = field.current;
+    if (!input) return;
+    input.focus();
+    // Arriving from the find field of another screen: carry on typing after what is already there.
+    input.setSelectionRange(input.value.length, input.value.length);
   }, []);
 
   useEffect(() => {

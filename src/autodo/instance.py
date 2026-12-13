@@ -8,6 +8,7 @@ used (VLT-002). Only then can the database be opened, so nothing reads or writes
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
@@ -92,6 +93,12 @@ if TYPE_CHECKING:
     from autodo.vat import VatService
 
 log = logging.getLogger(__name__)
+
+
+def dev_loop() -> bool:
+    """Whether this is the dev stack (``AUTODO_DEV_RELOAD=1``, DEV-002), where the database keeps
+    its rows across schema edits (DEV-007)."""
+    return os.environ.get("AUTODO_DEV_RELOAD") == "1"
 
 
 class service[T]:
@@ -310,14 +317,14 @@ class Instance:
                 Path(f"{self.paths.db}{suffix}").unlink(missing_ok=True)
             self.paths.db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             staged.replace(self.paths.db)
-            self._store = SqliteStore.open(self.paths.db, keys.db)
+            self._store = SqliteStore.open(self.paths.db, keys.db, reconcile=dev_loop())
 
     def attach(self, keys: Keys) -> None:
         """Open the database with ``keys``; the first unlock after a start (VLT-002.a)."""
         with self._lock:
             if self._keys is not None:
                 return
-            store = SqliteStore.open(self.paths.db, keys.db)
+            store = SqliteStore.open(self.paths.db, keys.db, reconcile=dev_loop())
             with store.session() as session:
                 session.abandon_running_runs(INTERRUPTED, self.clock())
             self._store = store
@@ -380,6 +387,14 @@ class Instance:
         with self.store.session() as session:
             found = session.get_user(name)
         return None if found is None else found.theme
+
+    def look(self, name: str) -> tuple[str | None, str | None]:
+        """``name``'s stored text size and motion, or ``None`` for the default (UIX-030)."""
+        with self.store.session() as session:
+            return (
+                session.get_user_setting(name, "look.text_size"),
+                session.get_user_setting(name, "look.motion"),
+            )
 
     def set_theme(self, name: str, theme: str) -> None:
         """Store ``name``'s own theme; ``device`` clears it. A preference, not an audit event."""

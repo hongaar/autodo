@@ -100,5 +100,6 @@
   "fact.says": "Omschrijving",
   "fact.matched_to": "Gekoppeld aan",
   "fact.paper": "Papier",
-  "fact.none_yet": "Nog geen"
+  "fact.none_yet": "Nog geen",
+  "error.load": "Ik kon dit deel niet openen, en er is niets veranderd."
 }

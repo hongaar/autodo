@@ -79,6 +79,16 @@ def test_the_theme_is_on_the_entry_page(site: Site, built: Path) -> None:
     assert '<html lang="en">' in other.get("/").text
 
 
+@pytest.mark.spec("UIX-030.b")
+def test_the_look_is_on_the_entry_page(site: Site, built: Path) -> None:
+    alex = log_in(site, app_client(site, built))
+    assert put(alex, "/api/settings/look.text_size", {"value": "large"}).is_success
+    assert put(alex, "/api/settings/look.motion", {"value": False}).is_success
+    assert '<html lang="en" data-text="large" data-motion="off">' in alex.get("/").text
+    sam = log_in(site, app_client(site, built), "sam")
+    assert '<html lang="en">' in sam.get("/").text
+
+
 @pytest.mark.spec("UIX-006.a")
 def test_each_user_chooses_their_theme(site: Site, built: Path) -> None:
     first = log_in(site, app_client(site, built))

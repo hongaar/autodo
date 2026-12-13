@@ -10,18 +10,22 @@ export function FindField({ place }: { place?: "mail" | "papers" | "money" }) {
   const t = useT();
   const navigate = useNavigate();
   const placeholder = t(place ? `find.placeholder.${place}` : "find.placeholder");
+  // Find searches while you type: the first key here goes on to Find with what is typed so far, and Find's own
+  // field takes over with the caret at the end, so typing never stops (screens.md 7).
+  const go = (q: string) => {
+    const query = new URLSearchParams();
+    if (q) query.set("q", q);
+    if (place) query.set("in", place);
+    const text = query.toString();
+    navigate(text ? `/find?${text}` : "/find");
+  };
   return (
     <form
       role="search"
       className={styles.form}
       onSubmit={(event) => {
         event.preventDefault();
-        const query = new URLSearchParams();
-        const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-        if (q) query.set("q", q);
-        if (place) query.set("in", place);
-        const text = query.toString();
-        navigate(text ? `/find?${text}` : "/find");
+        go(String(new FormData(event.currentTarget).get("q") ?? "").trim());
       }}
     >
       <svg
@@ -45,6 +49,9 @@ export function FindField({ place }: { place?: "mail" | "papers" | "money" }) {
         placeholder={placeholder}
         aria-label={placeholder}
         autoComplete="off"
+        onChange={(event) => {
+          if (event.target.value.trim()) go(event.target.value);
+        }}
       />
     </form>
   );

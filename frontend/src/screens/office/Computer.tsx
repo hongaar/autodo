@@ -42,7 +42,7 @@ export function Computer({ onChange }: { onChange: () => void }) {
   };
   return (
     <>
-      <SectionHead title={t("office.section.computer")} intro={t("computer.intro")} />
+      <SectionHead title={t("office.section.computer")} intro={t("computer.intro")} load={answer} />
       {c && version && (
         <>
           <Group name={t("computer.where")}>

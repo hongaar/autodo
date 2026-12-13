@@ -100,5 +100,6 @@
   "fact.says": "Says",
   "fact.matched_to": "Matched to",
   "fact.paper": "Paper",
-  "fact.none_yet": "None yet"
+  "fact.none_yet": "None yet",
+  "error.load": "I couldn't open this part, and nothing was changed."
 }
