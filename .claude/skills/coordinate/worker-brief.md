@@ -16,12 +16,12 @@ How to work:
 - New work follows the plan in CLAUDE.md ("New work follows one plan"): plan, ask your questions in your thread,
   update the prototype in a temporary fork, get the owner's approval of the prototype and the plan, update the
   main prototype (merge `main` in first, since other workers touch it), update the app code with its tests and
-  the gallery page, then open the PR. Bug fixes and tweaks that don't change a screen's design skip the
-  prototype steps.
+  the gallery page, then open the PR. Fixes and tweaks that leave a screen's design alone skip the plan, questions
+  and prototype and go straight to a PR. Backend-only work has no prototype, and the owner approves the plan alone. A full-lane
+  proposal is approved together with the plan.
 - You merge your own PR (`gh api -X PUT repos/hongaar/autodo/pulls/<n>/merge -f merge_method=squash`) once every
   check has passed and the branch has no conflicts with `main`. Do the issue bookkeeping CLAUDE.md asks for right
-  after, then send `merged:`. A full-lane proposal still waits for the owner's approval; the merge of the PR
-  that applies it follows the same rule.
+  after, then send `merged:`. The change is archived in the PR, as `/spec` says; after the merge, close the issue.
 - Before `v1.0.0` write no migration path for existing data: no upgrade step, data migration or compatibility
   code. Assume all data in release candidates is wiped before install, and edit the stored schema in place.
 
