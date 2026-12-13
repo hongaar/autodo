@@ -60,6 +60,9 @@ def _card(c: Found) -> Card:
             "goes_to": None if c.goes_to is None else {"place": c.goes_to[0], "id": c.goes_to[1]},
             "fix": c.fix,
             "cause": None if c.cause is None else {"kind": c.cause.kind, "name": c.cause.name},
+            "asks": None
+            if c.asks is None
+            else {"kind": c.asks.kind, "one": c.asks.one, "other": c.asks.other},
         }
     )
 
@@ -77,6 +80,7 @@ def _today(report: Report) -> Today:
                     "kind": c.kind,
                     "title": c.title,
                     "what": c.what,
+                    "key": c.key,
                     "area": c.area,
                     "vat": None
                     if c.vat_minor is None

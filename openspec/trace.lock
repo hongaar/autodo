@@ -505,7 +505,7 @@
     "ARC-021.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_a_paper_opened_and_corrected": "783eae1efd515793",
-        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "6ca3f58ea8578a5b"
+        "tests/integration/web_api/test_papers.py::test_a_paper_opened_and_corrected": "f53c51350121a662"
       },
       "text": "0401ddc62c4c4394"
     },
@@ -1234,7 +1234,7 @@
     },
     "CFG-013.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_health_in_sentences": "a6947627bbdca3d8"
+        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "3a7a829f2a9905f1"
       },
       "text": "bd7f62d3f53ce82a"
     },
@@ -2577,7 +2577,7 @@
       "tests": {
         "tests/integration/test_health_service.py::test_healthy_backend": "f5ab7a2a7501ab5c",
         "tests/integration/test_health_service.py::test_healthy_backend_with_cloud_storage": "c1c4e3c462591b57",
-        "tests/unit/test_health_rules.py::test_healthy_storage_names_driver_folder_and_lease": "0f2fee6871d23f2a"
+        "tests/unit/test_health_rules.py::test_healthy_storage_names_driver_folder_and_lease": "44ba1de20a7f9bd8"
       },
       "text": "ee60d17f51d4dece"
     },
@@ -2586,7 +2586,7 @@
         "tests/integration/test_health_service.py::test_expired_cloud_sign_in_fails_with_a_link": "fdaca1af5dc09417",
         "tests/integration/test_health_service.py::test_missing_or_foreign_header_fails": "88e1c39f5cb25ef0",
         "tests/integration/test_health_service.py::test_read_only_backend_fails": "7ba3134a01f43faf",
-        "tests/unit/test_health_rules.py::test_broken_storage_fails_naming_the_cause": "91350669c9802da4"
+        "tests/unit/test_health_rules.py::test_broken_storage_fails_naming_the_cause": "11a3456045096515"
       },
       "text": "8d59bd81b47979e9"
     },
@@ -2604,45 +2604,45 @@
     },
     "HLT-012.a": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "8d9af684183b4916"
+        "tests/integration/web_api/test_office.py::test_every_check_in_this_computer": "a6a5dd2b3715a190"
       },
       "text": "44897e5b35ddb011"
     },
     "HLT-012.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_a_failing_check_on_today": "89e95abf4a29370b"
+        "tests/integration/web_api/test_office.py::test_a_failing_check_on_today": "50191a231fff4e32"
       },
       "text": "2cfc149e54d773c6"
     },
     "HLT-012.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_no_health_before_login": "fc139b56b7a196e6"
+        "tests/integration/web_api/test_office.py::test_no_health_before_login": "72c6cd78039d7d64"
       },
       "text": "39382a3e3319ec33"
     },
     "HLT-013.a": {
       "tests": {
-        "tests/unit/test_health_rules.py::test_checks_point_to_the_failed_sync": "8de9e9ad19b2379c"
+        "tests/unit/test_health_rules.py::test_checks_point_to_the_failed_sync": "25ad377516f1f585"
       },
       "text": "b12fdbc5d5ed7d20"
     },
     "HLT-013.b": {
       "tests": {
         "tests/integration/web_api/test_office.py::test_no_second_card_for_a_failure_already_shown": "0624ebb75e320bfc",
-        "tests/unit/test_health_rules.py::test_failing_checks_that_a_warning_already_shows": "16aafb55eb3139c7"
+        "tests/unit/test_health_rules.py::test_failing_checks_that_a_warning_already_shows": "07224e003357ab07"
       },
       "text": "3d981dc2fd622222"
     },
     "HLT-014.a": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_this_computer_shows_before_its_checks": "358ceabc279d0d62",
-        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "684ba6087356702e"
+        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "71c9eb443f70c4b1"
       },
       "text": "ebf0d65cf4a891bb"
     },
     "HLT-014.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "a9ec77986a9da921"
+        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "52b09bbbe92d1a5c"
       },
       "text": "30b31e2d4dfe0de8"
     },
@@ -3663,6 +3663,15 @@
         "tests/e2e/whole/test_dutch.py::test_messages_after_an_action_are_translated": "0e6fd038c1adae26"
       },
       "text": "1e5364ee663bb6d5"
+    },
+    "LNG-002.e": {
+      "tests": {
+        "frontend/src/screens/today/today.test.tsx::the outlook names a VAT period and a known deadline in the page's words": "477340aa51993044",
+        "tests/e2e/whole/test_dutch.py::test_what_autodo_reports_about_itself_in_dutch": "09ace8524f7b477b",
+        "tests/integration/web_api/test_office.py::test_health_as_codes_and_facts": "3a7a829f2a9905f1",
+        "tests/unit/test_health_words.py::test_every_finding_and_fix_has_words": "4fc5f1c7361d5c08"
+      },
+      "text": "9b06e6f09e277a28"
     },
     "LNG-003.a": {
       "tests": {

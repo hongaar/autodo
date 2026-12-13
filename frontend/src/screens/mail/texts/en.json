@@ -29,5 +29,7 @@
   "mail.stays": "It goes away when the card on Today is done.",
   "mail.put_away.line": "{sender}: {subject}.",
   "error.has_card": "This mail has a card on Today. It goes away when the card is done.",
+  "mail.where.labelled": "labelled {labels}",
+  "mail.where.moved": "moved to {folder}",
   "mail.go_to_todo": "Go to todo"
 }

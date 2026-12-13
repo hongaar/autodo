@@ -16,6 +16,13 @@ export interface AreaQuery {
   area?: number | null;
 }
 
+/** What a question card asks about two things; the frontend writes the question in the page's language (``today.ask.<kind>``). */
+export interface Ask {
+  kind: "belongs_with" | "same";
+  one: string;
+  other: string;
+}
+
 export interface Card {
   /** ``<kind>:<item id>``, e.g. ``todo:12`` (design D3). */
   id: string;
@@ -23,7 +30,7 @@ export interface Card {
   kind: "do" | "question";
   /** A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again. */
   problem: boolean;
-  /** For a problem: the name in ``cause``; the frontend writes the sentence. */
+  /** For a problem: the name in ``cause``; for a question about two things: the first of them. The frontend writes the sentence for both. */
   title: string;
   /** One line of why or when, as autodo wrote it; ``None``: the frontend writes one from ``due`` or ``since``. */
   why: string | null;
@@ -42,6 +49,7 @@ export interface Card {
   /** For a problem: the Back office section where it is fixed. */
   fix: "connections" | "computer" | null;
   cause: Cause | null;
+  asks: Ask | null;
 }
 
 export interface CardDetail {
@@ -150,8 +158,10 @@ export interface OutlookItem {
   day: string;
   kind: "todo" | "deadline" | "vat";
   title: string;
-  /** A deadline's label ("Inspection due"), or the VAT period ("Quarter 4 of 2026"). */
+  /** A deadline's label ("Inspection due"), or the VAT period's key (``2026-Q4``, ``2026-11`` or ``2026``) for the frontend to write in the page's language. */
   what: string | null;
+  /** A deadline's fact key; the frontend names a well-known one in its own words. */
+  key: string | null;
   area: number | null;
   /** For the VAT return: the VAT of the period so far. */
   vat: Money | null;

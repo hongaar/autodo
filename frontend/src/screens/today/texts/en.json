@@ -87,7 +87,11 @@
   "today.opened.write": "Write it in your mail app",
   "today.opened.never": "I never send, pay or sign anything. You do that part yourself.",
   "today.opened.gone": "I can't find that any more. It may have been done already.",
-
+  "today.ask.belongs_with": "Should “{one}” go with “{other}”?",
+  "today.ask.same": "Are “{one}” and “{other}” the same?",
+  "today.outlook.period.quarter": "quarter {quarter} of {year}",
+  "today.outlook.period.year": "{year}",
+  "today.outlook.key.contract.end_date": "Decide on renewal",
   "today.how.title": "How to do it",
   "today.how.writing": "I'm writing down how to do this…",
   "today.how.failed": "I couldn't write down how to do this. See where it came from, below.",

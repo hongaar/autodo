@@ -87,7 +87,11 @@
   "today.opened.write": "Schrijf het in je mail-app",
   "today.opened.never": "Ik verstuur, betaal en onderteken nooit iets. Dat deel doe je zelf.",
   "today.opened.gone": "Ik kan dat niet meer vinden. Misschien is het al gedaan.",
-
+  "today.ask.belongs_with": "Hoort “{one}” bij “{other}”?",
+  "today.ask.same": "Zijn “{one}” en “{other}” hetzelfde?",
+  "today.outlook.period.quarter": "kwartaal {quarter} van {year}",
+  "today.outlook.period.year": "{year}",
+  "today.outlook.key.contract.end_date": "Beslissen over verlengen",
   "today.how.title": "Zo pak je het aan",
   "today.how.writing": "Ik schrijf op hoe je dit aanpakt…",
   "today.how.failed": "Ik kon niet opschrijven hoe je dit aanpakt. Kijk hieronder waar het vandaan komt.",

@@ -37,7 +37,7 @@ from autodo.core.generations import GenerationId, Manifest
 from autodo.core.jobs import JobFailed
 from autodo.core.lease import LeaseRecord, State
 from autodo.core.vault import HEADER_NAME
-from autodo.ports.lease import SINGLE_INSTANCE_TEXT
+from autodo.ports.lease import SINGLE_INSTANCE_TEXT, Standing
 from autodo.ports.storage import ObjectMissing, StorageBackend, StorageError
 
 if TYPE_CHECKING:
@@ -207,6 +207,19 @@ class SharingService:
     def holds_lease(self) -> bool:
         self.ensure_started()
         return self.mode is Mode.HOLDER
+
+    def standing(self) -> Standing:
+        self.ensure_started()
+        if self.mode is Mode.HOLDER:
+            return Standing("holder")
+        if self.mode is Mode.CLAIMING:
+            return Standing("claiming")
+        if self.mode is Mode.FORKED:
+            return Standing("forked")
+        holder = self.holder()
+        if holder is None:
+            return Standing("reader")
+        return Standing("reader_of", holder.user, holder.machine, holder.heartbeat)
 
     def describe(self) -> str:
         self.ensure_started()

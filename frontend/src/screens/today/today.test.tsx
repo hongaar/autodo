@@ -222,3 +222,10 @@ spec(["BRF-015.b"], "checking a problem again: it stays while it fails, then lea
   expect(within(line).getByText("Fixed")).toBeInTheDocument();
   expect(within(line).queryByRole("button", { name: "Undo" })).toBeNull();
 });
+
+spec(["LNG-002.e"], "the outlook names a VAT period and a known deadline in the page's words", async () => {
+  render(<TestApp at="/" />);
+  expect(await screen.findByText(/Decide on renewal for/)).toBeInTheDocument();
+  expect(screen.getByText(/for quarter 4 of 2026 on/)).toBeInTheDocument();
+  expect(screen.queryByText(/2026-Q4/)).toBeNull();
+});

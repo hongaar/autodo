@@ -72,6 +72,7 @@ from autodo.adapters.web.api.contracts.office import (
     Privacy,
     PrivacyState,
     Remember,
+    Said,
     SearchPick,
     Sent,
     ServiceHow,
@@ -1038,15 +1039,26 @@ def computer(request: Request, user: _deps.User, instance: Inst, web: WebApp) ->
 @router.get("/computer/health", response_model=ComputerHealth)
 def computer_health(_user: _deps.User, web: WebApp) -> ComputerHealth:
     """Every check, run afresh, the ones that need you first (HLT-012)."""
-    report = health(web, fresh=True)
+    return health_answer(health(web, fresh=True))
+
+
+def health_answer(report: HealthReport | None) -> ComputerHealth:
+    """The checks as codes and facts, for the app to say in the page's language (LNG-002.e)."""
     checks = [] if report is None else sorted(report.results, key=lambda r: -r.status.rank)
     return ComputerHealth(
         health=[
             Health(
                 check=r.name,
                 state="fine" if r.status is Status.OK else "needs_you",
-                summary=r.summary,
-                hint=r.hint,
+                says=[
+                    Said(
+                        code=said.code,
+                        facts={k: v for k, v in said.facts.items() if not isinstance(v, datetime)},
+                        at=next((v for v in said.facts.values() if isinstance(v, datetime)), None),
+                    )
+                    for said in r.says
+                ],
+                fixes=list(r.fixes),
             )
             for r in checks
         ]
