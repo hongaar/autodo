@@ -30,7 +30,7 @@ class Component extends DCLogic {
       'Did Studio Vos pay the last invoice?': { figure: 'Not yet.', text: 'Invoice 2026-031 for € 2.420,00 was sent on 1 December and is due on 31 December. The one before it, 2026-029, was paid on 9 December.', sources: [['Invoice 2026-031 to Studio Vos, in Papers', 'Papers'], ['Payment of € 1.210,00 on 9 Dec, in Money', 'Money'], ['Mail from Studio Vos, 7 Dec', 'Mail']] }
     };
   }
-  cur() { return { q: '', asked: null, thinking: false, person: null, open: null, closing: false, ...(this.state || {}) }; }
+  cur() { return { q: '', asked: null, thinking: false, person: null, open: null, closing: false, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); setTimeout(() => this.put({ open: null, closing: false }), 240); }
   ask(q) {

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
+import { world } from "../../world";
 import { decimal } from "./route";
 
 spec(["LED-022.a"], "How so unfolds a figure, an account narrows the payments, a payment opens", async () => {
@@ -54,4 +55,23 @@ test("amounts stay whole numbers until they are shown", () => {
   expect(decimal(-14210, 2)).toBe("-142.10");
   expect(decimal(5, 2)).toBe("0.05");
   expect(decimal(1200, 0)).toBe("1200");
+});
+
+test("before any bank statement, Money says how to give me one", async () => {
+  const lists = [world.accounts, world.payments] as unknown[][];
+  const saved = lists.map((list) => list.splice(0));
+  try {
+    render(<TestApp at="/money" />);
+    const empty = (await screen.findByText(/I haven't read a bank statement yet/)).closest(
+      "[data-no-statement]",
+    ) as HTMLElement;
+    expect(within(empty).getByText(/MT940 or CAMT.053/)).toBeInTheDocument();
+    expect(within(empty).getByRole("link", { name: "Add a statement in Papers" })).toHaveAttribute(
+      "href",
+      "/papers",
+    );
+    expect(screen.queryByText("Accounts")).toBeNull();
+  } finally {
+    for (const [i, list] of lists.entries()) list.push(...(saved[i] ?? []));
+  }
 });

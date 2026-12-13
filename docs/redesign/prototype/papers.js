@@ -26,7 +26,7 @@ class Component extends DCLogic {
       { name: 'Letters', subs: [['Municipality', 0.4], ['Bank', 0.3], ['Other', 0.3]], n: { 2026: [12, 4], 2025: [15, 3], Older: [40, 6] } }
     ];
   }
-  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, ...(this.state || {}) }; }
+  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
@@ -67,9 +67,10 @@ class Component extends DCLogic {
     return {
       paper, sheet, ink, stamp, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       page: night ? '#FFF6F7' : '#FFFFFF', pageInk: '#1F2DBA',
-      summary: (n ? n + (n === 1 ? ' paper' : ' papers') + ' came in since yesterday.' : 'Nothing new since yesterday.') + ' Everything is filed.',
+      isEmpty: !!s.empty, hasPapers: !s.empty,
+      summary: s.empty ? 'No papers yet.' : (n ? n + (n === 1 ? ' paper' : ' papers') + ' came in since yesterday.' : 'Nothing new since yesterday.') + ' Everything is filed.',
       isHome: !folder, isFolder: !!folder, viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
-      fresh, hasFresh: fresh.length > 0,
+      fresh: s.empty ? [] : fresh, hasFresh: !s.empty && fresh.length > 0,
       addedReading: showAdded && s.added === 1, addedDone: showAdded && s.added === 2, add: () => this.add(),
       addLabel: s.added === 1 ? 'Reading it…' : 'Add a paper',
       years: ['2026', '2025', 'Older'].map((y) => ({ label: y, on: s.year === y, bg: s.year === y ? ink : 'transparent', fg: s.year === y ? paper : ink, pick: () => this.put({ year: s.year === y ? null : y }) })),

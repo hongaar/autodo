@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { spec } from "../../test/spec";
+import { world } from "../../world";
 
 spec(["ARC-022.a"], "into a folder, a paper opened in place, and back", async () => {
   const user = userEvent.setup();
@@ -40,4 +41,19 @@ test("a field is corrected in place", async () => {
   await user.click(screen.getByRole("button", { name: "Save" }));
   const line = (await screen.findByText("€ 124,10")).closest("[data-read]");
   expect(line).toHaveTextContent("corrected");
+});
+
+test("with nothing filed, Papers says what fills it", async () => {
+  const lists = [world.folders, world.papers] as unknown[][];
+  const saved = lists.map((list) => list.splice(0));
+  try {
+    render(<TestApp at="/papers" />);
+    expect(await screen.findByText("No papers yet.")).toBeInTheDocument();
+    const empty = screen.getByText("Nothing is filed yet.").closest("[data-nothing-filed]") as HTMLElement;
+    expect(within(empty).getByText(/I make the folders as the papers come/)).toBeInTheDocument();
+    expect(screen.getByText("Add a paper")).toBeInTheDocument();
+    expect(screen.queryByText("Folders")).toBeNull();
+  } finally {
+    for (const [i, list] of lists.entries()) list.push(...(saved[i] ?? []));
+  }
 });

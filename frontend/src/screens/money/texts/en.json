@@ -49,5 +49,8 @@
   "money.where.folder": "{area}, {folder}.",
   "money.where.area": "{area}.",
   "money.where.nowhere": "Not put anywhere yet. It waits for your answer.",
-  "money.not_found": "I can't find that payment."
+  "money.not_found": "I can't find that payment.",
+  "money.no_statement": "I haven't read a bank statement yet, so I can't tell you about your money.",
+  "money.no_statement.how": "Download a statement file from your bank (MT940 or CAMT.053) and put it in Papers. I read it, match payments to your bills, and keep an eye on what's due. I can only look: I can never pay or move money.",
+  "money.no_statement.add": "Add a statement in Papers"
 }

@@ -1,3 +1,4 @@
+import json
 import sys
 out=sys.argv[1]
 logic=open("logic.js").read()
@@ -161,11 +162,16 @@ def donebar(text_on):
         </sc-if>'''
 import re
 FIELD=re.compile(r'<label style="([^"]*)">\s*(<svg.*?</svg>)\s*<span[^>]*>[^<]*</span>\s*<input type="text" placeholder="([^"]*)"[^>]*>\s*</label>', re.S)
-def page(title, body, w, h, js=None, props=None):
-    js = js or logic
+def page(title, body, w, h, js=None, props=None, views=None):
+    """`views`: the board's states, (label, start state) pairs, picked with its "view" switch; the first is the default."""
+    views = views or []
+    start = "{}" if not views else f"({json.dumps(dict(views), ensure_ascii=False)}[this.props.view ?? {json.dumps(views[0][0])}] || {{}})"
+    js = (js or logic).replace("__STATE__", start)
     find = "FindWide.dc.html" if w > 600 else "Find.dc.html"
     body, nfields = FIELD.subn(lambda m: f'<a href="{find}" style="text-decoration: none; {m.group(1)}">{m.group(2)}<span style="font-size: 16px; opacity: .6">{m.group(3)}</span></a>', body)
     props = props or '"situation":{"editor":"enum","options":["All clear","Mostly clear","Clouding over","Rain today","Foggy"],"default":"Mostly clear"},"nightShift":{"editor":"boolean","default":false}'
+    if views:
+        props += ',"view":{"editor":"enum","options":%s,"default":%s}' % (json.dumps([v[0] for v in views]), json.dumps(views[0][0]))
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -185,6 +191,12 @@ def page(title, body, w, h, js=None, props=None):
 </body>
 </html>
 '''
+# Every board, in the order and group the canvas shows them (one row per group, phone boards first).
+BOARDS = []
+def board(name, title, group, body, w, h, js=None, props=None, views=None):
+    """Write one board, with its states (merged over its logic's defaults) behind its "view" switch, and list it."""
+    open(f"{out}/{name}.dc.html", "w").write(page(title, body, w, h, js, props, views))
+    BOARDS.append({"file": f"{name}.dc.html", "title": title, "group": group, "w": w, "h": h})
 SEARCH='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>'
 HOME='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 10.6C5.6 8.3 8.3 5.8 11.2 3.1c2.5 2.3 5.1 4.7 7.7 7.3"/><path d="M5.4 9.4c-.2 3.1-.1 6.1.1 9 3.7.3 7.4.2 11.2-.1.2-3 .2-5.9 0-8.8"/><path d="M9.3 18.2c-.1-1.9-.1-3.7.1-5.4 1.2-.2 2.4-.2 3.5 0 .2 1.8.2 3.6.1 5.3"/></svg>'
 def bottombar(cur=None, find='Find anything, or ask'):
@@ -372,8 +384,10 @@ qwide=qwide[:k]+f"""      <div style="position: relative; padding: 0 6px 6px">
       </div>
 """+qwide[k:]
 qwide=qwide.replace(card,strip)
-open(out+"/Today.dc.html","w").write(page("Today",qphone,390,844))
-open(out+"/TodayWide.dc.html","w").write(page("Today, wide",qwide,1280,860))
+TODAY = [("The report", {}), ("A card opened", {"open": "daycare", "full": True}),
+         ("A card done, with Undo", {"gone": {"bakker": True}, "notes": [{"id": "bakker", "stamp": "Paid", "text": "Bakker Dakwerken paid."}]})]
+board("Today", "Today", "Today", qphone, 390, 844, views=TODAY)
+board("TodayWide", "Today, wide", "Today", qwide, 1280, 860, views=TODAY)
 
 # ---------------------------------------------------------------- the receipt
 receipt=open("receipt.js").read()
@@ -510,8 +524,9 @@ rwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </main>
 </div>"""
 RPROPS='"nightShift":{"editor":"boolean","default":false}'
-open(out+"/Receipt.dc.html","w").write(page("Put away",rphone,390,844,receipt,RPROPS))
-open(out+"/ReceiptWide.dc.html","w").write(page("Put away, wide",rwide,1280,860,receipt,RPROPS))
+RECEIPT = [("The receipt", {}), ("A line put back", {"back": {"news": True}})]
+board("Receipt", "Put away, the receipt", "Receipt", rphone, 390, 844, receipt, RPROPS, RECEIPT)
+board("ReceiptWide", "Put away, the receipt, wide", "Receipt", rwide, 1280, 860, receipt, RPROPS, RECEIPT)
 
 # ---------------------------------------------------------------- mail
 mailjs=open("mail.js").read()
@@ -671,8 +686,10 @@ mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </sc-if>
 </div>"""
 MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","None"],"default":"Proton Mail"}'
-open(out+"/Mail.dc.html","w").write(page("Mail",mphone,390,844,mailjs,MPROPS))
-open(out+"/MailWide.dc.html","w").write(page("Mail, wide",mwide,1280,860,mailjs,MPROPS))
+MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("Put away", {"tab": "Put away"}),
+        ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with a card on Today", {"open": "beer"})]
+board("Mail", "Mail", "Mail", mphone, 390, 844, mailjs, MPROPS, MAIL)
+board("MailWide", "Mail, wide", "Mail", mwide, 1280, 860, mailjs, MPROPS, MAIL)
 
 # ---------------------------------------------------------------- papers
 papersjs=open("papers.js").read()
@@ -719,6 +736,13 @@ def papershome(px, cols):
               </div>
             </sc-if>
         </div>
+        <sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+            <p style="margin: 0; font-size: {px+2}px; line-height: 1.35; font-weight: 500">Nothing is filed yet.</p>
+            <p style="margin: 0; font-size: {px}px; line-height: 1.42">Add a paper above, or wait: papers that come with your mail land here by themselves. I make the folders as the papers come, so you never set them up.</p>
+          </div>
+        </sc-if>
+        <sc-if value="{{{{hasPapers}}}}" hint-placeholder-val="{{{{true}}}}">
         <div style="display: flex; flex-direction: column; gap: 10px">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px">
             <div style="{M}">Folders</div>
@@ -734,6 +758,7 @@ def papershome(px, cols):
             </sc-for>
           </div>
         </div>
+        </sc-if>
         <sc-if value="{{{{hasFresh}}}}" hint-placeholder-val="{{{{true}}}}">
           <div style="display: flex; flex-direction: column; gap: 8px">
             <div style="{M}; padding: 0 4px">Just in</div>
@@ -867,8 +892,10 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-open(out+"/Papers.dc.html","w").write(page("Papers",pphone,390,844,papersjs,RPROPS))
-open(out+"/PapersWide.dc.html","w").write(page("Papers, wide",pwide,1280,860,papersjs,RPROPS))
+PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("A paper added", {"added": 2}),
+          ("Nothing filed yet", {"empty": True})]
+board("Papers", "Papers", "Papers", pphone, 390, 844, papersjs, RPROPS, PAPERS)
+board("PapersWide", "Papers, wide", "Papers", pwide, 1280, 860, papersjs, RPROPS, PAPERS)
 
 # ---------------------------------------------------------------- money
 moneyjs=open("money.js").read()
@@ -964,6 +991,15 @@ def movebody(panel, today):
         <div style="font-size: 16px; line-height: 1.42">{{{{openFiled}}}}</div>
         <a href="#" style="align-self: flex-start; font-size: 15px; padding: 10px 0">Put it somewhere else</a>
       </div>"""
+def nostatement(px):
+    """Money before any bank statement: one sentence and the way to give me one."""
+    return f"""<sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
+      <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 12px; max-width: 520px">
+        <p style="margin: 0; font-size: {px+3}px; line-height: 1.35; font-weight: 500">I haven't read a bank statement yet, so I can't tell you about your money.</p>
+        <p style="margin: 0; font-size: {px}px; line-height: 1.42">Download a statement file from your bank (MT940 or CAMT.053) and put it in Papers. I read it, match payments to your bills, and keep an eye on what's due. I can only look: I can never pay or move money.</p>
+        <a class="h-ink" href="__PAPERS__" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; text-decoration: none; border-radius: 12px; padding: 12px 18px; min-height: 48px; box-sizing: border-box; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">Add a statement in Papers{ARROW}</a>
+      </div>
+    </sc-if>"""
 yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
@@ -973,9 +1009,12 @@ yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Money</h1>
   </div>
   <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 22px">
+    {nostatement(16).replace("__PAPERS__", "Papers.dc.html")}
+    <sc-if value="{{{{hasMoney}}}}" hint-placeholder-val="{{{{true}}}}">
     {sentences(16)}
     {accounts(16)}
     {moves(16)}
+    </sc-if>
   </div>
   {bottombar("Money","Find in money, or ask")}
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -998,6 +1037,8 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
       <input type="text" placeholder="Find in money, or ask" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
     </label>
     <h1 style="margin: 0; font-weight: 600; font-size: 56px; line-height: 1; letter-spacing: -0.02em">Money</h1>
+    {nostatement(17).replace("__PAPERS__", "PapersWide.dc.html")}
+    <sc-if value="{{{{hasMoney}}}}" hint-placeholder-val="{{{{true}}}}">
     <div style="display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start">
       <div style="flex: 1 1 420px; min-width: 0; max-width: 520px; display: flex; flex-direction: column; gap: 24px">
         {sentences(17)}
@@ -1007,6 +1048,7 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
         {accounts(16)}
       </div>
     </div>
+    </sc-if>
   </main>
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <aside aria-label="{{{{openWho}}}}" class="{{{{openCls}}}}" style="position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 10; width: 456px; max-width: calc(100% - 24px); box-sizing: border-box; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column">
@@ -1019,8 +1061,9 @@ ywide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-open(out+"/Money.dc.html","w").write(page("Money",yphone,390,844,moneyjs,RPROPS))
-open(out+"/MoneyWide.dc.html","w").write(page("Money, wide",ywide,1280,860,moneyjs,RPROPS))
+MONEY = [("Money", {}), ("One account", {"acc": "biz"}), ("A payment opened", {"open": "eneco"}), ("No bank statement yet", {"empty": True})]
+board("Money", "Money", "Money", yphone, 390, 844, moneyjs, RPROPS, MONEY)
+board("MoneyWide", "Money, wide", "Money", ywide, 1280, 860, moneyjs, RPROPS, MONEY)
 
 # ---------------------------------------------------------------- find or ask
 findjs=open("find.js").read()
@@ -1176,8 +1219,12 @@ fwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 i=fwide.index('      <div style="padding: 0 6px 6px"><details style="position: relative">\n      <summary aria-label="Which area"'); j=fwide.index("</details></div>\n",i)+len("</details></div>\n")
 fwide=fwide[:i]+fwide[j:]
-open(out+"/Find.dc.html","w").write(page("Find or ask",fphone,390,844,findjs.replace("__WIDE__","no"),RPROPS))
-open(out+"/FindWide.dc.html","w").write(page("Find or ask, wide",fwide,1280,860,findjs.replace("__WIDE__","yes"),RPROPS))
+fjs, fjsw = findjs.replace("__WIDE__", "no"), findjs.replace("__WIDE__", "yes")
+ASK = "How much did I spend on energy this year?"
+FIND = [("Before typing", {}), ("Matches while typing", {"q": "eneco"}), ("An answer", {"q": ASK, "asked": ASK}),
+        ("A match opened", {"q": "eneco", "open": "MailEneco: Your bill for November"})]
+board("Find", "Find or ask", "Find or ask", fphone, 390, 844, fjs, RPROPS, FIND)
+board("FindWide", "Find or ask, wide", "Find or ask", fwide, 1280, 860, fjsw, RPROPS, FIND)
 
 # ---------------------------------------------------------------- back office (the plain look)
 officejs=open("office.js").read()
@@ -1417,8 +1464,20 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </div>
   {sheet(True)}
 </div>"""
-open(out+"/BackOffice.dc.html","w").write(page("Back office",ophone,390,844,officejs.replace("'__START__'","null").replace("__REC__","Receipt.dc.html").replace("__SET__","Settings.dc.html"),OPROPS))
-open(out+"/BackOfficeWide.dc.html","w").write(page("Back office, wide",owide,1280,860,officejs.replace("'__START__'","'may'").replace("__REC__","ReceiptWide.dc.html").replace("__SET__","SettingsWide.dc.html"),OPROPS))
+ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html")
+ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html")
+SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("priv", "Privacy"), ("comp", "This computer")]
+CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
+        ("Change a mailbox", {"sheet": "ch:c1"}), ("Keep a copy in the cloud", {"sheet": "cloud"})]
+if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
+    CONN += [("Add an AI service", {"sheet": "add"}), ("Choose the model", {"sheet": "model"})]
+board("BackOffice", "Back office", "Back office", ophone, 390, 844, ojs, OPROPS,
+      [("The list", {})] + [(name, {"sec": sec}) for sec, name in SECTIONS] + [(f"Connections: {v}", {"sec": "conn", **s}) for v, s in CONN[1:]])
+board("BackOfficeWide", "Back office: What I may do", "Back office", owide, 1280, 860, ojsw, OPROPS)
+for sec, name in SECTIONS:
+    if sec != "may":
+        board(f"BackOffice{sec.title()}Wide", f"Back office: {name}", "Back office", owide, 1280, 860, ojsw, OPROPS,
+              [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else [(name, {"sec": sec})])
 
 # ---------------------------------------------------------------- settings: the short list, the table, as text
 setjs=open("settings.js").read()
@@ -1585,8 +1644,9 @@ swide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </main>
   </div>
 </div>"""
-open(out+"/Settings.dc.html","w").write(page("Settings",sphone,390,844,setjs,RPROPS))
-open(out+"/SettingsWide.dc.html","w").write(page("Settings, wide",swide,1280,860,setjs,RPROPS))
+SETTINGS = [("The short list", {}), ("All settings", {"view": "all"}), ("As text", {"view": "text"})]
+board("Settings", "Settings", "Settings", sphone, 390, 844, setjs, RPROPS, SETTINGS)
+board("SettingsWide", "Settings, wide", "Settings", swide, 1280, 860, setjs, RPROPS, SETTINGS)
 
 # ---------------------------------------------------------------- first run: one question per screen
 runjs=open("firstrun.js").read()
@@ -1785,5 +1845,146 @@ rwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </div>
   </main>
 </div>"""
-open(out+"/FirstRun.dc.html","w").write(page("First run",rphone,390,844,runjs,RPROPS))
-open(out+"/FirstRunWide.dc.html","w").write(page("First run, wide",rwide,1280,860,runjs,RPROPS))
+RUN = [("Hello", {})] + [(f"Question {step}: {name}", {"step": step, "name": "Alex" if step > 1 else ""}) for step, name in
+       [(1, "your name"), (2, "your mail"), (3, "a backup"), (4, "your papers"), (5, "how much I do")]] + [("The first report", {"step": 6, "name": "Alex", "read": 4})]
+board("FirstRun", "First run", "First run", rphone, 390, 844, runjs, RPROPS, RUN)
+board("FirstRunWide", "First run, wide", "First run", rwide, 1280, 860, runjs, RPROPS, RUN)
+
+
+# ---------------------------------------------------------------- before the report: log in, a new password, setup, the certificate
+entryjs = open("entry.js").read()
+def entrybody(big, px):
+    Q = f"margin: 0; font-weight: 600; font-size: {big}px; line-height: 1.05; letter-spacing: -0.02em"
+    P = f"margin: 0; font-size: {px}px; line-height: 1.42"
+    def field(label, value="", kind="text"):
+        return f"""<label style="display: flex; flex-direction: column; gap: 6px"><span style="{M}">{label}</span><input type="{kind}" value="{value}" style="font: inherit; font-size: 17px; color: {{{{ink}}}}; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 12px; min-height: 48px; box-sizing: border-box; width: 100%"></label>"""
+    def go(label, click="next"):
+        return f"""<button class="h-ink" onClick="{{{{{click}}}}}" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 12px 18px; min-height: 48px; font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px">{label}{ARROW}</button>"""
+    refused = lambda text: f"""<sc-if value="{{{{refused}}}}" hint-placeholder-val="{{{{false}}}}"><p role="alert" style="{P}; color: {{{{stamp}}}}; font-weight: 600">{text}</p></sc-if>"""
+    back = f"""<sc-if value="{{{{hasBack}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{back}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Back</button></sc-if>"""
+    choice = lambda key, title, line: f"""<button class="h-pill" onClick="{{{{{key}.pick}}}}" aria-pressed="{{{{{key}.on}}}}" style="background: {{{{{key}.bg}}}}; color: {{{{{key}.fg}}}}; {OPT}"><span style="font-size: 18px; font-weight: 600">{title}</span><span style="font-size: 15px; line-height: 1.38">{line}</span></button>"""
+    return f"""<div style="display: flex; flex-direction: column; gap: 18px">
+      <sc-if value="{{{{isLogin}}}}" hint-placeholder-val="{{{{true}}}}">
+        <h1 style="{Q}">Log in</h1>
+        {field("Login name", "alex")}{field("Password", "", "password")}
+        {refused("That name and password do not match.")}
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Log in", "refuse")}<button onClick="{{{{forgot}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 2px; font-size: 16px; text-decoration: underline">Forgot your password?</button></div>
+      </sc-if>
+      <sc-if value="{{{{isRecovery}}}}" hint-placeholder-val="{{{{false}}}}">
+        <h1 style="{Q}">A new password</h1>
+        <p style="{P}">With the recovery key from your sheet you can set a new password.</p>
+        {field("Recovery key")}{field("Login name", "alex")}{field("Password", "", "password")}{field("The password again", "", "password")}
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Set the new password", "toLogin")}</div>
+      </sc-if>
+      <sc-if value="{{{{isSetup}}}}" hint-placeholder-val="{{{{false}}}}">
+        <div style="{M}">{{{{stepLine}}}}</div>
+        <sc-if value="{{{{isToken}}}}" hint-placeholder-val="{{{{true}}}}">
+          <h1 style="{Q}">First, the setup code</h1>
+          <p style="{P}">autodo printed a setup code in its log when it started. Paste it here, so I know this is your computer.</p>
+          {field("Setup code")}{refused("That is not the setup code. Look in the log again.")}{go("Go on")}
+        </sc-if>
+        <sc-if value="{{{{isStart}}}}" hint-placeholder-val="{{{{false}}}}">
+          <h1 style="{Q}">Is this your first autodo?</h1>
+          <div style="display: flex; flex-direction: column; gap: 8px">{choice("fresh", "Start fresh", "A new, empty autodo on this computer.")}{choice("existing", "Use your existing data", "From the backup of another autodo, in your online storage.")}</div>
+          {back}{go("Go on")}
+        </sc-if>
+        <sc-if value="{{{{isMachine}}}}" hint-placeholder-val="{{{{false}}}}">
+          <h1 style="{Q}">Name this computer</h1>
+          {field("Name of this computer", "autodo-home")}{field("Language", "English")}{back}{go("Go on")}
+        </sc-if>
+        <sc-if value="{{{{isUser}}}}" hint-placeholder-val="{{{{false}}}}">
+          <h1 style="{Q}">Your login</h1>
+          {field("Login name", "alex")}{field("Password", "", "password")}{field("The password again", "", "password")}{back}{go("Go on")}
+        </sc-if>
+        <sc-if value="{{{{isSheet}}}}" hint-placeholder-val="{{{{false}}}}">
+          <h1 style="{Q}">Your recovery sheet</h1>
+          <p style="{P}">If you forget your password, this sheet is the only way back in. Print it or write it down, and keep it somewhere safe. I do not keep it.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; background: {{{{sheet}}}}; border-radius: 16px; padding: 14px 16px; font-family: 'DM Mono', monospace; font-size: 20px; letter-spacing: .08em">
+            <sc-for list="{{{{groups}}}}" as="x" hint-placeholder-count="6"><span>{{{{x.g}}}}</span></sc-for>
+          </div>
+          {field("Type the last group, to show you have it")}{back}{go("I have it")}
+        </sc-if>
+      </sc-if>
+      <sc-if value="{{{{isTls}}}}" hint-placeholder-val="{{{{false}}}}">
+        <h1 style="{Q}">Security certificate</h1>
+        <p style="{P}">To open me from another device without a browser warning, install this computer's certificate on that device once. It proves the connection really goes to this computer.</p>
+        <p style="{P}">Before you install it, check that this fingerprint matches the one in the container log:</p>
+        <p style="margin: 0; font-family: 'DM Mono', monospace; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere">SHA-256<br>61:CE:7A:22:79:01:7B:AF:6A:17:50:B5:88:68:11:D1:CF:53:F5:E7:D7:BD:43:5A:85:97:8C:9E:68:91:FD:D7</p>
+        <p style="{P}">Download: <a href="#">autodo-ca.pem</a> (Windows, macOS, Linux) or <a href="#">autodo-ca.crt</a> (Android, iOS).</p>
+        <h2 style="margin: 8px 0 0; font-size: 22px; font-weight: 600">Windows</h2>
+        <ol style="{P}; padding-left: 22px"><li>Open the downloaded autodo-ca.pem and choose <i>Install Certificate…</i></li><li>Choose <i>Current User</i>, then <i>Place all certificates in the following store</i>, and pick <i>Trusted Root Certification Authorities</i>.</li><li>Confirm the security warning after checking the fingerprint, then restart the browser.</li></ol>
+        <h2 style="margin: 8px 0 0; font-size: 22px; font-weight: 600">macOS, Linux, Android, iOS</h2>
+        <p style="{P}">The same steps for each system follow, one heading each.</p>
+      </sc-if>
+    </div>"""
+ewide = f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex">
+  <div style="flex: 0 0 260px; box-sizing: border-box; background: #1F2DBA; color: #FFDDE4; padding: 36px 32px"><span style="font-weight: 600; font-size: 28px; letter-spacing: -0.02em">autodo</span></div>
+  <main style="flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 96px 48px 56px; display: flex; justify-content: center"><div style="width: 100%; max-width: 560px">{entrybody(44, 18)}</div></main>
+</div>"""
+ephone = f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 18px 24px 0"><span style="font-weight: 600; font-size: 22px; letter-spacing: -0.02em">autodo</span></div>
+  <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 44px 24px 32px">{entrybody(34, 17)}</div>
+</div>"""
+LOGIN = [("Log in", {}), ("Refused", {"refused": True})]
+SETUP = [(name, {"screen": "setup", "step": step}) for step, name in
+         [("token", "The setup code"), ("start", "Start fresh or not"), ("machine", "Name this computer"), ("user", "Your login"), ("sheet", "Your recovery sheet")]]
+board("LogIn", "Log in", "Before the report", ephone, 390, 844, entryjs, RPROPS, LOGIN)
+board("LogInWide", "Log in, wide", "Before the report", ewide, 1280, 860, entryjs, RPROPS, LOGIN)
+board("RecoveryWide", "A new password", "Before the report", ewide, 1280, 860, entryjs, RPROPS, [("A new password", {"screen": "recovery"})])
+board("Setup", "Setup", "Before the report", ephone, 390, 844, entryjs, RPROPS, SETUP)
+board("SetupWide", "Setup, wide", "Before the report", ewide, 1280, 860, entryjs, RPROPS, SETUP)
+board("TlsWide", "Security certificate", "Before the report", ewide, 1280, 860, entryjs, RPROPS, [("The certificate", {"screen": "tls"})])
+
+# ---------------------------------------------------------------- the kit (the app's component page at /gallery)
+def kitpanel(name, paper, sheet, ink, stamp, edge):
+    L = f"{M}; margin: 6px 0 0"
+    btn = lambda bg, fg, label, extra="": f'<button style="background: {bg}; color: {fg}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; {extra}">{label}</button>'
+    quiet = lambda label, extra="": f'<button style="background: transparent; color: {ink}; border: 0; padding: 6px 2px; font-size: 15px; text-decoration: underline; {extra}">{label}</button>'
+    pill = lambda label, on, extra="": f'<span style="border: 2px solid {ink}; border-radius: 999px; padding: 6px 14px; font-size: 15px; font-weight: 500; background: {ink if on else "transparent"}; color: {sheet if on else ink}; {extra}">{label}</span>'
+    stampw = lambda w: f'<span style="{STAMP}; color: {stamp}; border: 2px solid {stamp}">{w}</span>'
+    return f"""<section aria-label="{name}" style="flex: 1 1 0; background: {paper}; color: {ink}; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+  <div style="{M}">{name}</div>
+  <h1 style="margin: 0; font-weight: 600; font-size: 48px; line-height: 1; letter-spacing: -0.02em"><mark style="background: #FFF04D; color: #1F2DBA; padding: 0 8px; border-radius: 10px">Mostly clear.</mark></h1>
+  <p style="margin: 0; font-size: 17px; font-weight: 500">Two small things today, then you're free.</p>
+  <div style="{L}">Buttons: normal, hover, pressed, disabled</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn("#FFF04D", "#1F2DBA", "I've paid it")}{btn("#FFE81A", "#1F2DBA", "Hover")}{btn("#FFF04D", "#1F2DBA", "Pressed", "scale: .96")}{btn("#FFF04D", "#1F2DBA", "Disabled", "opacity: .45")}</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, "How to sign" + ARROW)}{btn("#0E1670" if ink == "#1F2DBA" else ink, sheet, "Hover" + ARROW)}{quiet("Tomorrow")}{quiet("Hover", "opacity: .8")}</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="border: 2px solid {ink}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Tomorrow</span><span style="background: {sheet}; border: 2px solid {ink}; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px">Next week</span><span style="outline: 3px solid {ink}; outline-offset: 2px; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Focus ring</span></div>
+  <div style="{L}">Pills, tabs and the paper choice</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 6px">{pill("Needs you 3", True)}{pill("For reading 4", False)}{pill("Hover", False, f"background: {sheet}")}{pill("2026", True, "font-family: 'DM Mono', monospace; font-size: 12px; text-transform: uppercase")}{pill("Mint", True, "background: #CFF3DD; color: #1F2DBA")}</div>
+  <div style="display: flex; gap: 4px; border-bottom: 2px solid {ink}"><span style="background: {ink}; color: {sheet}; border-radius: 12px 12px 0 0; padding: 10px 14px; {M}">Needs you 3</span><span style="padding: 10px 14px; {M}">For reading 4</span></div>
+  <div style="{L}">Stamps</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{"".join(stampw(w) for w in ["Done", "Paid", "Filed", "Put away", "Put back", "Later", "Noted", "Fixed", "Connected", "Saved"])}</div>
+  <div style="{L}">Cards: area edge, hover, open</div>
+  <div style="background: {sheet}; border-radius: 14px; border-left: 6px solid {edge}; padding: 12px 14px"><b>Sign the daycare renewal</b><div style="font-size: 15px">Due Friday. Sign it in the parent portal.</div></div>
+  <div style="background: {sheet}; border-radius: 14px; outline: 2px solid {ink}; padding: 12px 14px"><b>Studio Vos</b><div style="font-size: 15px">Open in the side sheet: the full ink ring.</div></div>
+  <div style="{L}">Done line, and lines that say how it went</div>
+  <div style="display: flex; align-items: center; gap: 10px">{stampw("Paid")}<span style="flex: 1">Dentist bill paid.</span>{quiet("Undo")}</div>
+  <p style="margin: 0; font-size: 15px; opacity: .8">One moment.</p>
+  <p role="alert" style="margin: 0; font-size: 15px; color: {stamp}; font-weight: 600">That didn't work on my side, and nothing was changed. Try again.</p>
+  <div style="{L}">Find or ask</div>
+  <label style="display: flex; align-items: center; gap: 10px; background: {sheet}; border-radius: 14px; padding: 0 14px; min-height: 48px">{SEARCH}<span style="opacity: .6">Find in mail, or ask</span></label>
+</section>"""
+kitjs = "class Component extends DCLogic {\n  renderVals() { return {}; }\n}\n"
+kitboard = f"""<div style="min-height: 100vh; box-sizing: border-box; background: #FFF; {FONT}; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+  <h1 style="margin: 0; font-size: 32px; font-weight: 600; color: #1F2DBA">The kit</h1>
+  <p style="margin: 0; font-size: 16px; color: #1F2DBA">The app's component page at /gallery, as a board: every piece in its states, light and night. The page in the app adds a switch that forces hover, focus and pressed, large text, every paper and replay buttons for the motion.</p>
+  <div style="display: flex; gap: 20px; align-items: flex-start">{kitpanel("Light, pink", "#FFDDE4", "#FFF6F7", "#1F2DBA", "#C2271D", "#2FC27D")}{kitpanel("Night", "#121750", "#1C2370", "#FFDDE4", "#FF9A90", "#4A9DFF")}</div>
+</div>"""
+board("Kit", "The kit (component page)", "The kit", kitboard, 1280, 1200, kitjs, RPROPS)
+
+# ---------------------------------------------------------------- the canvas layout
+# One row per group, labelled; phone boards first, then the wide ones. canvas.py merges this into the live canvas.json.
+GAP, ROW = 80, 220
+layout, notes, y = {}, {}, 0
+groups = list(dict.fromkeys(b["group"] for b in BOARDS))
+for n, g in enumerate(groups):
+    row = sorted((b for b in BOARDS if b["group"] == g), key=lambda b: b["w"])
+    notes[f"proto-{n}"] = {"kind": "title1", "page": "proto", "text": g, "x": 0, "y": y - 120, "w": 400, "maxW": 1330}
+    x = 0
+    for b in row:
+        layout[b["file"]] = {"page": "proto", "title": b["title"], "x": x, "y": y, "w": b["w"], "h": b["h"], "is_interactive": True,
+                             **({"radius": 36} if b["w"] < 600 else {"expand": "fill"})}
+        x += b["w"] + GAP
+    y += max(b["h"] for b in row) + ROW
+json.dump({"boards": layout, "notes": notes, "order": [b["file"] for b in BOARDS]}, open(out + "/proto-layout.json", "w"), indent=1)

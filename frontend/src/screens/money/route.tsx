@@ -5,7 +5,7 @@ import { LanguageContext, useT } from "../../app/i18n";
 import type { ScreenRoute } from "../../app/routes";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
-import { Button } from "../../ui/Button";
+import { Button, OpenLink } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { Tag } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
@@ -330,7 +330,14 @@ function Money() {
       <div className={styles.list}>
         <Title>{t("money.title")}</Title>
         {!data && <Prose>{home.error ? t("money.failed") : t("money.loading")}</Prose>}
-        {data && (
+        {data && data.accounts.length === 0 && data.payments.rows.length === 0 && (
+          <Sheet className={styles.empty} data-no-statement>
+            <p className={styles.emptyHead}>{t("money.no_statement")}</p>
+            <Prose>{t("money.no_statement.how")}</Prose>
+            <OpenLink to="/papers">{t("money.no_statement.add")}</OpenLink>
+          </Sheet>
+        )}
+        {data && (data.accounts.length > 0 || data.payments.rows.length > 0) && (
           <>
             <Sheet aria-label={t("money.sentences")} className={styles.sentences}>
               {data.sentences.map((s) => (

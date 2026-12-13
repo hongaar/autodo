@@ -102,6 +102,8 @@ Replaces Documents and the archive browser.
 - A year switch (2026, 2025, Older) on the home and inside a folder. Pressing the chosen year again shows all
   years.
 - A folder can hold subfolders, shown as outlined tiles; the back link names the parent ("‹ Bills").
+- With nothing filed yet, the summary says "No papers yet." and one sheet under "Add a paper" says that papers
+  from mail land here by themselves and that I make the folders; no folders or year switch.
 - An opened paper shows the page, "What I read in it" (amount, dates, who; correctable), "Linked to" (mail,
   payment) and "Where I put it, and why".
 
@@ -116,6 +118,9 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 - "In and out": rows with who, date, what it was matched to, amount. "On Today" when it has a card.
 - An opened payment shows the amount, its state (Matched, Needs you, No paper needed), "What the bank says"
   and "Where I put it".
+- Before any bank statement, one sheet replaces the rest: "I haven't read a bank statement yet, so I can't tell
+  you about your money.", how to give me one (a statement file, MT940 or CAMT.053, put in Papers) and an ink
+  button "Add a statement in Papers".
 - No charts. Nothing on this screen changes anything at the bank.
 
 ## 7. Find or ask

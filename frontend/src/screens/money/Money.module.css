@@ -191,3 +191,20 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+/* Before any bank statement: one sentence and the way to give me one. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 520px;
+  padding: 18px 18px 20px;
+}
+
+.emptyHead {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.35;
+}

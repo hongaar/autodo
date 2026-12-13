@@ -22,7 +22,7 @@ class Component extends DCLogic {
       { id: 'did', name: 'What I did', state: '38 things since yesterday. Nothing was put back.' },
       { id: 'may', name: 'What I may do', state: '' },
       { id: 'know', name: 'What I know', state: '212 facts and 18 rules. 2 learned this week.' },
-      { id: 'conn', name: 'Connections', state: '2 mailboxes, 2 AI models, backup made at 03:00. One mailbox needs you.' },
+      { id: 'conn', name: 'Connections', state: '2 mailboxes, 2 AI services, backup made at 03:00. One mailbox needs you.' },
       { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are masked first.' },
       { id: 'comp', name: 'This computer', state: 'autodo-home, version 0.9.2. Up to date.' },
       { id: 'set', name: 'Settings', state: '3 settings differ from how they came.' }
@@ -183,6 +183,14 @@ class Component extends DCLogic {
             ? { title: 'Look for LM Studio or Ollama', lines: ['Looking on this computer…'], buttons: [] }
             : { title: 'Look for LM Studio or Ollama', lines: [sv.why, 'Start LM Studio or Ollama on this computer first, then let me look for it.'], buttons: [{ label: 'Look for it', primary: true, go: () => { setF('svc:' + v, 'busy'); setTimeout(finish, 1400); } }], back };
         }
+        if (k === 'addmail') return { title: 'Add a mailbox', lines: ['Which mail is it? I fill in the server for you.'],
+          groups: [{ name: '', rows: [['proton', 'Proton Mail', 'Through Proton Bridge, on this computer.'], ['gmail', 'Gmail', 'With an app password from your Google account.'], ['other', 'Another mail server', 'Any mail that works with IMAP.']].map(([id, title, line]) => R({ id: 'am-' + id, title, line, actLabel: 'Choose', act: open('addmail:' + id) })) }], buttons: [] };
+        if (k.startsWith('addmail:')) {
+          const p = { proton: ['Proton Mail', '127.0.0.1', '1143', 'Proton Bridge shows the password to use.'], gmail: ['Gmail', 'imap.gmail.com', '993', 'An app password from your Google account.'], other: ['Another mail server', '', '993', ''] }[k.slice(8)];
+          return { title: 'Add a mailbox: ' + p[0], lines: ['I only read. I never send or delete without asking you.'],
+            fields: [field('new-a', 'Address', ''), field('new-p', 'Password', '', p[3], 'password'), field('new-h', 'Server', p[1]), field('new-o', 'Port', p[2])],
+            buttons: [{ label: 'Add it', primary: true, go: save('new') }, { label: 'Back', go: open('addmail') }] };
+        }
         if (k === 'cloud') {
           const drives = ['Google Drive', 'Proton Drive'].map((d) => ({ label: 'Sign in at ' + d, go: () => setF('cloud', 'code'), primary: true }));
           return cloud === 'code'
@@ -196,7 +204,7 @@ class Component extends DCLogic {
         filters: [],
         sheet: s.sheet ? sheetFor(s.sheet) : null, closeSheet: shut,
         groups: [
-          { name: 'Mailboxes', rows: boxes.map((b) => R({ id: b.id, title: b.title, line: b.line, ...b.extra, ...saved(b.id), links: [B('Change', open('ch:' + b.id)), more(b.id, 'What I may do there'), B('Remove', () => {})], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] })) },
+          { name: 'Mailboxes', rows: boxes.map((b) => R({ id: b.id, title: b.title, line: b.line, ...b.extra, ...saved(b.id), links: [B('Change', open('ch:' + b.id)), more(b.id, 'What I may do there'), B('Remove', () => {})], detail: ['I may read mail, move it to a folder and mark it as read. I may not send or delete.'] })).concat([R({ id: 'madd', line: 'Another mailbox, at home or for work.', actLabel: 'Add a mailbox', act: open('addmail') })]) },
           { name: 'Bank', rows: fresh
             ? [R({ id: 'c3', line: 'No bank account yet. Put a statement file from your bank in Papers and I read it. Connecting to your bank directly comes later.' })]
             : [R({ id: 'c3', title: 'Fakebank, current account', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })] },
@@ -306,7 +314,7 @@ class Component extends DCLogic {
     return { fresh, SV, MS, has, model: useModel, emb: useEmb, embOn: !!useEmb, ner: f.ner !== false, online,
       where: (m) => (SV[m.svc].online ? 'online, at ' + SV[m.svc].name : 'on this computer, through LM Studio') };
   }
-  cur() { return { sec: '__START__', dial: 1, ov: {}, flip: 0, f: {}, ...(this.state || {}) }; }
+  cur() { return { sec: '__START__', dial: 1, ov: {}, flip: 0, f: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   renderVals() {
     const night = this.props.nightShift ?? false;

@@ -10,7 +10,7 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
 import { Stamp } from "../../ui/Stamp";
-import { Label, Title } from "../../ui/Type";
+import { Label, Prose, Title } from "../../ui/Type";
 import {
   type Added,
   type Endpoints,
@@ -238,22 +238,43 @@ function Home() {
   const home = useAnswer(() => api.call("papers.home", { query: { area, year } }), [area, year]);
   const data = home.data ?? first.data;
   const fresh = data?.just_in.length ?? 0;
+  const empty =
+    first.data !== undefined && first.data.folders.length === 0 && first.data.just_in.length === 0;
   return (
     <>
       <Title>{t("place.papers")}</Title>
       <p className={styles.summary}>
-        {fresh ? t("papers.came_in", { count: fresh }) : t("papers.nothing_new")}
+        {empty
+          ? t("papers.no_papers")
+          : fresh
+            ? t("papers.came_in", { count: fresh })
+            : t("papers.nothing_new")}
       </p>
-      <AddPaper onFiled={home.reload} />
-      <div className={styles.head}>
-        <Label>{t("papers.folders")}</Label>
-        {data && <Years years={data.years} year={year} onChange={setYear} />}
-      </div>
-      {data && <Tiles tiles={data.folders} year={year} />}
-      {data && data.just_in.length > 0 && (
+      <AddPaper
+        onFiled={() => {
+          first.reload();
+          home.reload();
+        }}
+      />
+      {empty && (
+        <Sheet className={styles.empty} data-nothing-filed>
+          <p className={styles.emptyHead}>{t("papers.nothing_filed")}</p>
+          <Prose>{t("papers.nothing_filed.how")}</Prose>
+        </Sheet>
+      )}
+      {!empty && (
         <>
-          <Label>{t("papers.just_in")}</Label>
-          <Rows rows={data.just_in} />
+          <div className={styles.head}>
+            <Label>{t("papers.folders")}</Label>
+            {data && <Years years={data.years} year={year} onChange={setYear} />}
+          </div>
+          {data && <Tiles tiles={data.folders} year={year} />}
+          {data && data.just_in.length > 0 && (
+            <>
+              <Label>{t("papers.just_in")}</Label>
+              <Rows rows={data.just_in} />
+            </>
+          )}
         </>
       )}
     </>
