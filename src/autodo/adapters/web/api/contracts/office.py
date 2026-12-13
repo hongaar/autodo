@@ -246,14 +246,27 @@ class AiService(Model):
     checked_at: datetime | None
 
 
+class CloudService(Model):
+    """A connected cloud storage service (STO-019). The account is shown; its sign-in never is."""
+
+    id: str
+    label: str
+    account: str
+
+
 class Storage(Model):
     where: Literal["this_computer", "cloud"]
     cloud: str | None
-    """The cloud service's name (``Google Drive``), ``None`` when kept here only."""
+    """The name of the service the backup goes to (``Google Drive``), ``None`` without a backup."""
     backup_at: datetime | None
     state: State
-    action: Literal["connect", "make_backup", "try_again"] | None
-    """``connect`` while kept here only (STO-018), ``try_again`` after a failed copy (CFG-011.h)."""
+    action: Literal["connect", "choose", "make_backup", "try_again"] | None
+    """Without a backup (STO-018): ``connect`` when no service is connected, ``choose`` when one
+    is; ``try_again`` after a failed copy (CFG-011.h)."""
+    services: list[CloudService]
+    """The Cloud storage group (STO-004.b, STO-019)."""
+    backup: str | None
+    """The id of the service the backup goes to."""
 
 
 class Connections(Model):
@@ -412,14 +425,25 @@ class CloudSignIn(Model):
     way."""
 
     connected: bool
+    """Whether the backup goes to a connected service."""
     drivers: list[CloudDriver]
+    services: list[CloudService]
+    backup: str | None
     pending: CloudPrompt | None
+    connecting: bool
+    """The provider approved and the service is being connected in the background (STO-020)."""
     failed: bool
     """The last sign-in was refused or ran out; start again."""
 
 
 class CloudChoice(Model):
     driver: str
+
+
+class BackupChoice(Model):
+    """Where the backup goes: a connected service's id, or ``None`` for no backup (STO-018.d)."""
+
+    driver: str | None
 
 
 # ── Privacy (CFG-012) ────────────────────────────────────────────────────────────
@@ -569,6 +593,14 @@ ENDPOINTS = [
     Endpoint(
         "office.connect_storage", "POST", "/office/connections/storage", Done, body=CloudChoice
     ),
+    Endpoint(
+        "office.backup_target",
+        "PUT",
+        "/office/connections/storage/backup",
+        Done,
+        body=BackupChoice,
+    ),
+    Endpoint("office.disconnect_storage", "DELETE", "/office/connections/storage/{driver}", Done),
     Endpoint("office.connection", "GET", "/office/connections/{connection}", Editable),
     Endpoint(
         "office.change", "PUT", "/office/connections/{connection}", Checked, body=ConnectionChange

@@ -582,10 +582,16 @@ class Instance:
         drivers = self.options.cloud_drivers
         return CloudService(self, default_drivers() if drivers is None else drivers)
 
-    def set_cloud(self, cloud: CloudSettings | None) -> None:
-        """Store the connected cloud driver in ``instance.json`` (STO-004)."""
+    def set_cloud(
+        self, cloud: CloudSettings | None, drives: tuple[CloudSettings, ...] | None = None
+    ) -> None:
+        """Store the backup target and, if given, the connected services in ``instance.json``
+        (STO-004, STO-019). A backup target is always one of the services."""
         with self._lock:
-            new = replace(self.settings, cloud=cloud)
+            listed = self.settings.drives if drives is None else drives
+            if cloud is not None and all(d.driver != cloud.driver for d in listed):
+                listed = (*listed, cloud)
+            new = replace(self.settings, cloud=cloud, drives=listed)
             save_settings(self.paths, new)
             self._settings = new
 

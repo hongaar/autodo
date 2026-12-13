@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import threading
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -46,9 +47,10 @@ def cloudy(tmp_path: Path, google: FakeGoogle) -> Iterator[Claimed]:
 
 def connect_google(instance: Instance) -> None:
     instance.cloud.start("google_drive", "alex")
-    for _ in range(10):
+    for _ in range(400):
         if instance.cloud.poll():
             return
+        time.sleep(0.025)
     raise AssertionError("not connected")
 
 
@@ -139,10 +141,99 @@ def test_disconnecting_keeps_the_cloud_copy(cloudy: Claimed, google: FakeGoogle)
     assert (storage["where"], storage["cloud"]) == ("this_computer", None)
 
 
-def test_one_driver_at_a_time(cloudy: Claimed) -> None:
-    connect_google(cloudy.instance)
-    with pytest.raises(CloudRefused, match="disconnect it first"):
-        cloudy.instance.cloud.start("proton_drive", "alex")
+def connect_proton(instance: Instance) -> None:
+    instance.cloud.start("proton_drive", "alex")
+    for _ in range(400):
+        if instance.cloud.poll():
+            return
+        time.sleep(0.025)
+    raise AssertionError("Proton Drive did not connect")
+
+
+@pytest.mark.spec("STO-019.a")
+def test_two_services_at_once(cloudy: Claimed) -> None:
+    instance = cloudy.instance
+    connect_google(instance)
+    connect_proton(instance)
+    assert [d.driver for d in instance.cloud.services()] == ["google_drive", "proton_drive"]
+    assert all(d.account for d in instance.cloud.services())
+    assert instance.cloud.label() == "Google Drive"
+    with pytest.raises(CloudRefused, match="already connected"):
+        instance.cloud.start("google_drive", "alex")
+
+
+@pytest.mark.spec("STO-019.b")
+def test_disconnecting_one_leaves_the_other(tmp_path: Path, cloudy: Claimed) -> None:
+    instance = cloudy.instance
+    connect_google(instance)
+    connect_proton(instance)
+    instance.cloud.set_backup("proton_drive", "alex")
+    instance.cloud.disconnect("alex", "google_drive")
+    assert [d.driver for d in instance.cloud.services()] == ["proton_drive"]
+    assert instance.cloud.credentials_path("proton_drive").is_file()
+    assert not instance.cloud.credentials_path("google_drive").exists()
+    outcome = instance.run_job("sync")
+    assert outcome.status is JobStatus.SUCCEEDED, outcome.message
+    assert "vault.json" in {
+        p.name for p in FakeProton(tmp_path / "proton").folder(instance.keys.vault_id).iterdir()
+    }
+
+
+@pytest.mark.spec("STO-018.d")
+def test_choosing_where_the_backup_goes(
+    tmp_path: Path, cloudy: Claimed, google: FakeGoogle
+) -> None:
+    instance = cloudy.instance
+    connect_google(instance)
+    connect_proton(instance)
+    assert instance.run_job("sync").status is JobStatus.SUCCEEDED
+    before = dict(files(google, instance))
+    instance.cloud.set_backup("proton_drive", "alex")
+    ObjectStore(instance.backend, instance.keys).put(OBJECT)
+    outcome = instance.run_job("sync")
+    assert outcome.status is JobStatus.SUCCEEDED, outcome.message
+    stored = {
+        p.name for p in FakeProton(tmp_path / "proton").folder(instance.keys.vault_id).iterdir()
+    }
+    assert any(n.startswith("objects~") for n in stored)
+    assert files(google, instance) == before
+    assert any("set the backup to go to Proton Drive" in e for e in events(instance))
+
+
+@pytest.mark.spec("STO-020.a")
+def test_following_the_sign_in_does_not_wait(
+    cloudy: Claimed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    instance = cloudy.instance
+    driver = instance.cloud.drivers["google_drive"]
+    opening = driver.open
+    release = threading.Event()
+
+    def slow_open(*args: object, **kwargs: object) -> object:
+        release.wait(10)
+        return opening(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(driver, "open", slow_open)
+    instance.cloud.start("google_drive", "alex")
+    started = time.monotonic()
+    while not instance.cloud.connecting():
+        assert not instance.cloud.poll()
+        assert time.monotonic() - started < 5
+    site = make_site(instance, cloudy.clock)
+    asked = time.monotonic()
+    answer = site.logged_in().get("/api/office/connections/storage").json()
+    assert time.monotonic() - asked < 1
+    assert answer["connecting"] is True
+    release.set()
+    for _ in range(400):
+        if instance.cloud.poll():
+            break
+        time.sleep(0.025)
+    answer = site.logged_in().get("/api/office/connections/storage").json()
+    assert (answer["connecting"], [d["id"] for d in answer["services"]]) == (
+        False,
+        ["google_drive"],
+    )
 
 
 # ── what is kept, and the sync job (STO-007, STO-008) ───────────────────────

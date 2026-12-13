@@ -298,6 +298,7 @@ class Source:
                 secrets.token_hex(16),
                 StorageSettings(LOCAL_DIR, storage),
                 cloud=CloudSettings(self.driver.name, self.account),
+                drives=(CloudSettings(self.driver.name, self.account),),
                 written_by_version=running_version(),
                 language=language,
             )
@@ -341,6 +342,7 @@ class Source:
                 old_settings,
                 instance_id=secrets.token_hex(16),
                 cloud=CloudSettings(self.driver.name, self.account),
+                drives=(CloudSettings(self.driver.name, self.account),),
             )
             save_settings(paths, settings)
             instance.reload()

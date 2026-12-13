@@ -77,7 +77,7 @@ What I know SHALL show three lists, People and things, Rules and Facts, each ite
 - **THEN** the fact SHALL be stored in `Household` without asking which area
 
 ### Requirement: CFG-011 Connections
-Connections SHALL list mailboxes, bank accounts, the AI part, AI services, and papers and backups. Each row SHALL have a state word and at most one action of its own. The AI part SHALL show the chosen model (LLM-020), searching by meaning (LLM-021) and *Hide names first* (RED-011), each On or Off where it can be off. Adding, changing and choosing SHALL open in a side sheet, never in the rows. A stored password or key SHALL never be shown or sent to the browser. An empty group SHALL say so.
+Connections SHALL list mailboxes, bank accounts, the AI part, AI services, cloud storage, papers and backups. Each row SHALL have a state word and at most one action of its own. The AI part SHALL show the chosen model (LLM-020), searching by meaning (LLM-021) and *Hide names first* (RED-011), each On or Off where it can be off. Adding, changing and choosing SHALL open in a side sheet. A stored password or key SHALL never be shown or sent to the browser. An empty group SHALL say so.
 
 #### Scenario: CFG-011.a A mailbox that needs you
 - **GIVEN** the mail connection `studio@example.com` whose last sign-in was refused
@@ -91,7 +91,8 @@ Connections SHALL list mailboxes, bank accounts, the AI part, AI services, and p
 #### Scenario: CFG-011.c Papers and backups
 - **GIVEN** cloud storage on a fake Google Drive, last synced today at 03:00
 - **WHEN** a user opens Connections
-- **THEN** papers and backups SHALL say that the data is kept on this computer with an encrypted copy in Google Drive, last made at 03:00, with `Make one now`
+- **THEN** the Cloud storage group SHALL list Google Drive with its account, and the backup row SHALL say that an
+  encrypted copy is kept in Google Drive, last made at 03:00, with `Make one now` and `Change`
 
 #### Scenario: CFG-011.d The bank
 - **GIVEN** a ledger account `Fakebank, current account` whose last statement file is from 8 December

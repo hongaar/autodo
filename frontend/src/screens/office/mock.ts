@@ -265,6 +265,9 @@ export function releaseCheckOff(): void {
   state.check = false;
 }
 
+/** The cloud storage service of the examples (STO-019). */
+const DRIVE = { id: "google_drive", label: "Google Drive", account: "alex@example.com" };
+
 /** No ledger account yet, and no cloud storage: the empty Bank group and `Keep a copy in the cloud`. */
 export function nothingConnected(): void {
   state.banks = false;
@@ -481,8 +484,18 @@ export const mock: Mocks<Endpoints> = {
           backup_at: at(today, "03:00"),
           state: "fine",
           action: "make_backup",
+          services: [DRIVE],
+          backup: DRIVE.id,
         }
-      : { where: "this_computer", cloud: null, backup_at: null, state: "needs_you", action: "connect" },
+      : {
+          where: "this_computer",
+          cloud: null,
+          backup_at: null,
+          state: "needs_you",
+          action: "connect",
+          services: [],
+          backup: null,
+        },
   }),
   "office.presets": () => ({
     mailboxes: [
@@ -547,12 +560,23 @@ export const mock: Mocks<Endpoints> = {
     return ok;
   },
   "office.storage": () => ({
-    connected: false,
-    drivers: [{ id: "google_drive", label: "Google Drive" }],
-    pending: { url: "https://www.example.com/device", code: "ABCD-EFGH" },
+    connected: state.cloud,
+    drivers: [
+      { id: "google_drive", label: "Google Drive" },
+      { id: "proton_drive", label: "Proton Drive" },
+    ],
+    services: state.cloud ? [DRIVE] : [],
+    backup: state.cloud ? DRIVE.id : null,
+    pending: state.cloud ? null : { url: "https://www.example.com/device", code: "ABCD-EFGH" },
+    connecting: false,
     failed: false,
   }),
   "office.connect_storage": () => ok,
+  "office.backup_target": () => ok,
+  "office.disconnect_storage": () => {
+    state.cloud = false;
+    return ok;
+  },
   "office.check": () => ({ state: "fine" }),
   "office.remove": () => ok,
   "office.backup": () => ok,

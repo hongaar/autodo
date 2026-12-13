@@ -47,6 +47,11 @@ export interface AreaQuery {
   area?: number | null;
 }
 
+/** Where the backup goes: a connected service's id, or ``None`` for no backup (STO-018.d). */
+export interface BackupChoice {
+  driver: string | null;
+}
+
 export interface Bank {
   id: string;
   /** The last four characters of the account number; the rest is never shown. */
@@ -89,11 +94,23 @@ export interface CloudPrompt {
   code: string | null;
 }
 
+/** A connected cloud storage service (STO-019). The account is shown; its sign-in never is. */
+export interface CloudService {
+  id: string;
+  label: string;
+  account: string;
+}
+
 /** Keeping a copy in the cloud from Connections (STO-018.c): the drivers, and the sign-in under way. */
 export interface CloudSignIn {
+  /** Whether the backup goes to a connected service. */
   connected: boolean;
   drivers: CloudDriver[];
+  services: CloudService[];
+  backup: string | null;
   pending: CloudPrompt | null;
+  /** The provider approved and the service is being connected in the background (STO-020). */
+  connecting: boolean;
   /** The last sign-in was refused or ran out; start again. */
   failed: boolean;
 }
@@ -456,12 +473,16 @@ export interface Source {
 
 export interface Storage {
   where: "this_computer" | "cloud";
-  /** The cloud service's name (``Google Drive``), ``None`` when kept here only. */
+  /** The name of the service the backup goes to (``Google Drive``), ``None`` without a backup. */
   cloud: string | null;
   backup_at: string | null;
   state: "fine" | "needs_you";
-  /** ``connect`` while kept here only (STO-018), ``try_again`` after a failed copy (CFG-011.h). */
-  action: "connect" | "make_backup" | "try_again" | null;
+  /** Without a backup (STO-018): ``connect`` when no service is connected, ``choose`` when one is; ``try_again`` after a failed copy (CFG-011.h). */
+  action: "connect" | "choose" | "make_backup" | "try_again" | null;
+  /** The Cloud storage group (STO-004.b, STO-019). */
+  services: CloudService[];
+  /** The id of the service the backup goes to. */
+  backup: string | null;
 }
 
 export interface Subject {
@@ -682,6 +703,18 @@ export interface Endpoints {
     body: CloudChoice;
     answer: Done;
   };
+  "office.backup_target": {
+    params: undefined;
+    query: undefined;
+    body: BackupChoice;
+    answer: Done;
+  };
+  "office.disconnect_storage": {
+    params: { driver: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
   "office.connection": {
     params: { connection: string | number };
     query: undefined;
@@ -807,6 +840,8 @@ export const endpoints = {
   "office.remove_service": { method: "DELETE", path: "/office/connections/ai/{service}" },
   "office.storage": { method: "GET", path: "/office/connections/storage" },
   "office.connect_storage": { method: "POST", path: "/office/connections/storage" },
+  "office.backup_target": { method: "PUT", path: "/office/connections/storage/backup" },
+  "office.disconnect_storage": { method: "DELETE", path: "/office/connections/storage/{driver}" },
   "office.connection": { method: "GET", path: "/office/connections/{connection}" },
   "office.change": { method: "PUT", path: "/office/connections/{connection}" },
   "office.check": { method: "POST", path: "/office/connections/{connection}/check" },
