@@ -1288,8 +1288,11 @@ def rowsview(px):
           </sc-if>
           <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="3">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 20px; flex-wrap: wrap; padding: 11px 0; border-bottom: 1px solid {{{{ink}}}}">
+              <sc-if value="{{{{r.hasFace}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="flex: 0 0 auto; width: {{{{r.faceSize}}}}; height: {{{{r.faceSize}}}}; border-radius: 999px; overflow: hidden; background: {{{{r.faceBg}}}}; color: {{{{bg}}}}; display: flex; align-items: center; justify-content: center; font-size: {{{{r.faceFont}}}}; font-weight: 600; letter-spacing: -0.02em; margin-right: -6px">
+                <sc-if value="{{{{r.photo}}}}" hint-placeholder-val="{{{{false}}}}"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="#F4B183"/><circle cx="32" cy="25" r="12" fill="#7A3E1D"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#2E6F6A"/></svg></sc-if>
+                <sc-if value="{{{{r.noPhoto}}}}" hint-placeholder-val="{{{{true}}}}">{{{{r.face}}}}</sc-if>
+              </span></sc-if>
               <div style="flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
-                <sc-if value="{{{{r.hasFace}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 999px; background: {{{{r.faceBg}}}}; color: {{{{bg}}}}; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; margin-bottom: 6px">{{{{r.face}}}}</span></sc-if>
                 <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: {px}px; font-weight: 500; line-height: 1.3; text-decoration: {{{{r.strike}}}}; opacity: {{{{r.op}}}}; overflow-wrap: anywhere">{{{{r.title}}}}</div></sc-if>
                 <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
                 <sc-if value="{{{{r.hasMeta}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: .65; text-transform: uppercase; letter-spacing: .03em">{{{{r.meta}}}}</div></sc-if>

@@ -39,7 +39,7 @@ class Component extends DCLogic {
     const R = (o) => {
       const open = !!F('o:' + o.id);
       return { title: '', line: '', meta: '', status: '', stampText: '', actLabel: '', act: null, links: [], strike: 'none', op: 1, ...o,
-        hasFace: !!o.face || !!o.photo, face: o.face || '', faceBg: o.photo ? 'linear-gradient(135deg, #F2A65A, #C2271D)' : ink, hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
+        hasFace: !!o.face || !!o.photo, face: o.face || '', photo: !!o.photo, noPhoto: !o.photo, faceBg: ink, faceSize: (o.big ? 72 : 44) + 'px', faceFont: (o.big ? 30 : 19) + 'px', hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
         isOpen: (open || !!o.shown) && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0 };
     };
     const P = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? bg : ink, pick });
@@ -264,7 +264,7 @@ class Component extends DCLogic {
       const shut = () => this.put({ sheet: null });
       const field = (k, label, value, hint, type) => ({ label, hint: hint || '', type: type || 'text', value: F('v:' + k) ?? value, edit: (e) => setF('v:' + k, e.target.value) });
       const done = (k) => () => this.put({ sheet: null, f: { ...this.cur().f, [k]: true } });
-      const name = F('v:name') || 'Alex', pic = F('pic');
+      const name = F('v:name') || 'Alex', pic = F('pic') ?? true;
       const keys = ['pk1', 'pk2', 'pk3'].filter((k) => !F('x:' + k)).length + (F('pkadd') === 'done' ? 1 : 0);
       const sheets = {
         name: { title: 'Your name', lines: ['How I call you, and how the others see you here.'], fields: [field('name', 'Name', 'Alex')], buttons: [{ label: 'Save', go: done('savedName'), primary: true }] },
@@ -277,7 +277,7 @@ class Component extends DCLogic {
         sheet: s.sheet && sheets[s.sheet] ? sheets[s.sheet] : null, closeSheet: shut,
         groups: [
           { name: 'You', rows: [
-            R({ id: 'me1', face: pic ? '' : name[0], photo: !!pic, title: name, line: 'Logs in as alex.', ...(F('savedName') ? { stampText: 'Saved' } : {}), links: [B('Change your name', open('name')), B(pic ? 'Change the picture' : 'Add a picture', open('pic')), ...(pic ? [B('Remove the picture', () => setF('pic', false))] : [])] })
+            R({ id: 'me1', big: true, face: name[0], photo: !!pic, title: name, line: 'Logs in as alex.', ...(F('savedName') ? { stampText: 'Saved' } : {}), links: [B('Change your name', open('name')), B(pic ? 'Change the picture' : 'Add a picture', open('pic')), ...(pic ? [B('Remove the picture', () => setF('pic', false))] : [])] })
           ] },
           { name: 'Password', rows: [
             R({ id: 'me2', title: 'Your password', line: 'The backup for your passkeys. It always works, also at a new address.', meta: 'Changed 2 December', ...(F('savedPw') ? { stampText: 'Changed' } : {}), links: [B('Change your password', open('pw'))] })
@@ -304,7 +304,7 @@ class Component extends DCLogic {
           R({ id: 'm3', title: 'The lock on the address', line: 'The certificate is valid until 14 March 2027. I renew it myself.', status: 'Fine' })
         ] },
         { name: 'Who can log in', rows: [
-          R({ id: 'u1', face: 'A', title: 'Alex', line: 'Logs in as alex. A password and 2 passkeys.', links: [B('Open your profile', () => this.put({ sec: 'me', sheet: null }))] }),
+          R({ id: 'u1', face: 'A', photo: true, title: 'Alex', line: 'Logs in as alex. A password and 2 passkeys.', links: [B('Open your profile', () => this.put({ sec: 'me', sheet: null }))] }),
           R({ id: 'u2', face: 'S', title: 'Sam', line: 'Logs in as sam. A password and 1 passkey.', links: [B('Set a new password', () => {}), B('Remove', () => {})] }),
           R({ id: 'uadd', line: 'Someone else who uses autodo with you.', actLabel: 'Add a login', act: () => {} })
         ] },
