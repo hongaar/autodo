@@ -527,6 +527,13 @@ def test_the_proton_bridge_preset(mail_site: MailSite) -> None:
     assert (bridge["host"], bridge["port"], bridge["security"]) == ("127.0.0.1", 1143, "starttls")
 
 
+def test_each_preset_is_offered_once(mail_site: MailSite) -> None:
+    found = mail_site.app.get("/api/office/connections/presets").json()
+    for kind in ("mailboxes", "models"):
+        ids = [p["id"] for p in found[kind]]
+        assert len(ids) == len(set(ids)), (kind, ids)
+
+
 @pytest.mark.spec("CON-011.e")
 def test_bridge_not_answering(mail_site: MailSite) -> None:
     assert presets(mail_site.app)["proton-bridge"]["host"] == ""
