@@ -1,10 +1,10 @@
 ## ADDED Requirements
 
 ### Requirement: RED-009 A name finder on this computer
-Before a request goes to a model not on this computer, a name finder running inside autodo's container SHALL find person names, postal addresses, email addresses and amounts in Dutch and English, in every string of the payload and the instructions. They SHALL become `[NAME_n]`, `[ADDRESS_n]`, `[EMAIL_n]` and `[AMOUNT_n]`, restored like other placeholders (RED-002). This SHALL apply to every workload and area, with no off switch. The name finder SHALL make no network request.
+Before a request goes to a model not on this computer, a name finder running inside autodo's container SHALL find person names, postal addresses, email addresses and amounts in Dutch and English, in every string of the payload and the instructions. They SHALL become `[NAME_n]`, `[ADDRESS_n]`, `[EMAIL_n]` and `[AMOUNT_n]`, restored like other placeholders (RED-002). This SHALL apply to every workload and area while *Hide names first* is on (RED-011). The name finder SHALL make no network request.
 
 #### Scenario: RED-009.a Names and addresses are replaced
-- **GIVEN** a chosen online model, and a workload input holding `Jan Jansen woont op Voorbeeldstraat 1, 1234 AB Voorbeeld en mailt jan@example.com over EUR 12,50`
+- **GIVEN** *Hide names first* on, a chosen online model, and a workload input holding `Jan Jansen woont op Voorbeeldstraat 1, 1234 AB Voorbeeld en mailt jan@example.com over EUR 12,50`
 - **WHEN** the workload is called and the model answers `[NAME_1] owes [AMOUNT_1]`
 - **THEN** the model SHALL receive `[NAME_1]`, `[ADDRESS_1]`, `[EMAIL_1]` and `[AMOUNT_1]` and none of the four values, and the result SHALL be `Jan Jansen owes EUR 12,50`
 
