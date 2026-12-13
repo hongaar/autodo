@@ -36,7 +36,7 @@ unlock the vault too, or it would only work while someone had already logged in 
 | CFG-013 This installation (renamed from This computer) | CFG-013.d | added; requirement text modified |
 | CFG-007 | none | text: This installation |
 | CFG-032 My profile | CFG-032.a, CFG-032.b | new |
-| SET-011, JOB-004, REL-001, REL-019, REL-022 (renamed), HLT-012 (renamed) | none | text: This installation |
+| SET-011, JOB-004, REL-001, REL-019, REL-022 (renamed), HLT-012 (renamed), HLT-014 | none | text: This installation |
 | CFG-021 Logging in | CFG-021.b, CFG-021.c, CFG-021.d | added; requirement text modified |
 | CFG-031 Offering a passkey | CFG-031.a, CFG-031.b, CFG-031.c | new |
 
