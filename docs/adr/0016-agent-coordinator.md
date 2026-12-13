@@ -45,8 +45,8 @@ Facts about the platform that shape the design:
    Coordinator thread and the worker brief. A worker runs the normal flow (`/spec`, the gate, archive),
    **subscribes to its own PR**, fixes its own CI and review comments, and **keeps its branch up to date with
    `main`** (the `main` ruleset requires up-to-date branches): it watches `main` as closely as its CI, merges
-   `main` in as soon as it moves (without waiting for running CI), never rebases or force-pushes, and keeps CI green
-   after. It tells the Coordinator `done:`, `stuck:`,
+   `main` in at once when a move matters for its PR (a conflict, shared files, behaviour it depends on) and
+   otherwise only just before it merges, never rebases or force-pushes, and keeps CI green after. It tells the Coordinator `done:`, `stuck:`,
    `needs-owner:` and `merged:`, so the Coordinator can act without waiting for the hourly wake.
 5. **The rules live in a committed skill**, `.claude/skills/coordinate/SKILL.md`, with a worker brief that
    worker threads read from the repo, and the intake rules (`intake-brief.md`). Changing the way of working means changing the skill.
