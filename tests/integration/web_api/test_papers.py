@@ -261,7 +261,7 @@ def test_a_paper_opened_and_corrected(p: P) -> None:
 
     opened = p.get(f"/papers/{doc.item_id}")
     read = {f["key"]: f["value"] for f in opened["read"]}
-    assert read["amount"] == "EUR 142.10" and read["who"] == "Eneco"
+    assert read["amount"] == "€142.10" and read["who"] == "Eneco"
     assert opened["corrected"] == []
     assert {(x["place"], x["title"]) for x in opened["linked"]} == {
         ("mail", "Mail from Eneco"),
@@ -283,7 +283,7 @@ def test_a_paper_opened_and_corrected(p: P) -> None:
     )
     assert fixed.status_code == 200, fixed.text
     after = fixed.json()
-    assert {f["key"]: f["value"] for f in after["read"]}["amount"] == "EUR 124.10"
+    assert {f["key"]: f["value"] for f in after["read"]}["amount"] == "€124.10"
     assert after["corrected"] == ["amount"]
     assert instance.archive.document(doc.item_id).amount_minor == 12410
     with instance.store.session() as session:
@@ -293,3 +293,20 @@ def test_a_paper_opened_and_corrected(p: P) -> None:
         f"/api/papers/{doc.item_id}/read/colour", json={"value": "red"}, headers={"Origin": ORIGIN}
     )
     assert refused.status_code == 422
+
+
+@pytest.mark.spec("WEB-003.c")
+def test_only_autodo_may_frame_a_paper(p: P) -> None:
+    paper = p.paper(p.i.household, "Example Energy bill", "Bills", "2026-11-01")
+    answer = p.client.get(f"/api/papers/{paper}/file")
+    assert answer.status_code == 200
+    assert answer.headers["content-type"] == PDF
+    csp = answer.headers["content-security-policy"]
+    assert "default-src 'self'" in csp and "frame-ancestors 'self'" in csp
+    assert answer.headers["x-frame-options"] == "SAMEORIGIN"
+    assert answer.headers["x-content-type-options"] == "nosniff"
+    assert "no-store" in answer.headers["cache-control"]
+    assert "x-autodo-framed-by-self" not in answer.headers
+    other = p.client.get(f"/api/papers/{paper}")
+    assert "frame-ancestors 'none'" in other.headers["content-security-policy"]
+    assert other.headers["x-frame-options"] == "DENY"

@@ -23,7 +23,8 @@ const did: MockLine[] = [
     area: areaId("household"),
     place: "mail",
     at: at(today, "08:12"),
-    text: 'Filed "Your bill for November" from Eneco under Bills, Energy.',
+    code: "mail_move",
+    titles: ["Your bill for November"],
     how: "on_my_own",
     why: "A rule you confirmed on 3 November: mail from Eneco with a bill goes to Bills, Energy.",
     undo: "can",
@@ -33,7 +34,8 @@ const did: MockLine[] = [
     area: areaId("household"),
     place: "papers",
     at: at(today, "08:12"),
-    text: "Read the bill: € 142,10, to be paid by 22 December.",
+    code: "file_paper",
+    titles: ["Eneco, bill for November"],
     how: "on_my_own",
     why: "I read the amount and the dates from every paper I file. You can correct them on the paper.",
     undo: "can",
@@ -43,7 +45,8 @@ const did: MockLine[] = [
     area: areaId("household"),
     place: "money",
     at: at(today, "08:13"),
-    text: "Matched the payment of € 142,10 to that bill.",
+    code: "match_payment",
+    titles: ["Eneco, bill for November"],
     how: "on_my_own",
     why: "The amount is the same and the reference on the payment is on the bill.",
     undo: "can",
@@ -53,7 +56,8 @@ const did: MockLine[] = [
     area: areaId("household"),
     place: "mail",
     at: at(today, "07:52"),
-    text: 'Made a card on Today from "School trip: reply by Friday".',
+    code: "make_card",
+    titles: ["School trip: reply by Friday"],
     how: "after_asking",
     why: "The mail asks for a reply before a date. I asked at 07:40 and you said yes at 07:52.",
     undo: "can",
@@ -63,7 +67,8 @@ const did: MockLine[] = [
     area: areaId("household"),
     place: "mail",
     at: at(today, "07:31"),
-    text: "Put 14 newsletters in Newsletters.",
+    code: "mail_move",
+    titles: ["Newsletter from De Regenboog"],
     how: "on_my_own",
     why: "They ask nothing of you, and you have not opened mail from these senders in three months.",
     undo: "can",
@@ -73,7 +78,8 @@ const did: MockLine[] = [
     area: areaId("household"),
     place: "papers",
     at: at(yesterday, "16:05"),
-    text: 'Renamed "scan_0042.pdf" to "2026-12-07 Parking permit".',
+    code: "file_inbox",
+    titles: ["Parking permit"],
     how: "after_asking",
     why: "I was not sure about the name, so I asked. The original name is kept.",
     undo: "can",
@@ -83,7 +89,8 @@ const did: MockLine[] = [
     area: areaId("business"),
     place: "money",
     at: at(yesterday, "11:20"),
-    text: "Marked the payment from Studio Vos as Business.",
+    code: "set_vat",
+    titles: ["Invoice 2026-029 to Studio Vos"],
     how: "after_asking",
     why: "It changes your VAT, so I always ask at this level. You said yes.",
     undo: "can",
@@ -93,7 +100,8 @@ const did: MockLine[] = [
     area: areaId("household"),
     place: "mail",
     at: at(yesterday, "09:02"),
-    text: "Sent the reply you approved to De Regenboog.",
+    code: "mail_label",
+    titles: ["School trip: reply by Friday"],
     how: "after_asking",
     why: "You wrote yes on the card, and sending can't be taken back, so I asked first.",
     undo: "never",
@@ -142,6 +150,8 @@ const state = {
   hideNames: true,
   checked: null as string | null,
   check: true,
+  banks: true,
+  cloud: true,
 };
 
 export function resetOfficeMock(): void {
@@ -150,6 +160,8 @@ export function resetOfficeMock(): void {
   state.hideNames = true;
   state.checked = null;
   state.check = true;
+  state.banks = true;
+  state.cloud = true;
   remembered.length = 0;
   forgotten.clear();
 }
@@ -157,6 +169,12 @@ export function resetOfficeMock(): void {
 /** The release check is off, for CFG-013.b. */
 export function releaseCheckOff(): void {
   state.check = false;
+}
+
+/** No ledger account yet, and no cloud storage: the empty Bank group and `Keep a copy in the cloud`. */
+export function nothingConnected(): void {
+  state.banks = false;
+  state.cloud = false;
 }
 
 function follows(kind: Kind): "ask" | "do" {
@@ -343,7 +361,7 @@ export const mock: Mocks<Endpoints> = {
         last_read: at("2026-12-07", "18:00"),
       },
     ],
-    banks: [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }],
+    banks: state.banks ? [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }] : [],
     models: [
       {
         id: "model:1",
@@ -362,13 +380,15 @@ export const mock: Mocks<Endpoints> = {
         used_this_month: 1902,
       },
     ],
-    storage: {
-      where: "cloud",
-      cloud: "Google Drive",
-      backup_at: at(today, "03:00"),
-      state: "fine",
-      action: "make_backup",
-    },
+    storage: state.cloud
+      ? {
+          where: "cloud",
+          cloud: "Google Drive",
+          backup_at: at(today, "03:00"),
+          state: "fine",
+          action: "make_backup",
+        }
+      : { where: "this_computer", cloud: null, backup_at: null, state: "needs_you", action: "connect" },
   }),
   "office.presets": () => ({
     mailboxes: [
@@ -390,6 +410,36 @@ export const mock: Mocks<Endpoints> = {
   }),
   "office.add_mailbox": () => ({ id: "mail:3", state: "fine" }),
   "office.add_model": () => ({ id: "model:3", state: "fine" }),
+  "office.connection": ({ params }) =>
+    String(params.connection).startsWith("mail:")
+      ? {
+          id: String(params.connection),
+          kind: "mailbox",
+          name: "studio@example.com",
+          host: "imap.example.com",
+          port: 993,
+          username: "studio@example.com",
+          model: null,
+          here: true,
+        }
+      : {
+          id: String(params.connection),
+          kind: "model",
+          name: "A large model, online",
+          host: "https://api.example.com/v1",
+          port: null,
+          username: null,
+          model: "large-1",
+          here: false,
+        },
+  "office.change": () => ({ state: "fine" }),
+  "office.storage": () => ({
+    connected: false,
+    drivers: [{ id: "google_drive", label: "Google Drive" }],
+    pending: { url: "https://www.example.com/device", code: "ABCD-EFGH" },
+    failed: false,
+  }),
+  "office.connect_storage": () => ok,
   "office.check": () => ({ state: "fine" }),
   "office.enable": () => ok,
   "office.remove": () => ok,

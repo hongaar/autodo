@@ -20,6 +20,7 @@ from autodo.adapters.web.api.contracts.papers import (
     PaperRow,
     PapersHome,
 )
+from autodo.adapters.web.security import FRAMED_BY_SELF
 from autodo.archive import ActionRefused
 from autodo.core.archive import papers as rules
 from autodo.inbox import MAX_SIZE
@@ -182,7 +183,8 @@ def get(paper: str, _user: _deps.User, papers: Papers) -> PaperDetail:
 
 @router.get("/papers/{paper}/file")
 def file(paper: str, _user: _deps.User, papers: Papers) -> Response:
-    """The paper's own file, shown in the browser, never rendered by autodo (design D4)."""
+    """The paper's own file, shown in the browser, never rendered by autodo (design D4); only
+    autodo itself may frame it (WEB-003.c)."""
     doc, data = papers.instance.archive.content(_paper(papers, paper))
     return Response(
         data,
@@ -191,6 +193,7 @@ def file(paper: str, _user: _deps.User, papers: Papers) -> Response:
             "Content-Disposition": "inline",
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
+            FRAMED_BY_SELF: "1",
         },
     )
 

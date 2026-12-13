@@ -153,6 +153,36 @@ def test_connections(world: World) -> None:
     expect(page.get_by_role("region", name="Add an AI model")).to_be_visible()
 
 
+@pytest.mark.spec("CFG-011.e")
+def test_changing_a_mailbox(world: World) -> None:
+    world.refusing_mailbox("studio@example.com", timedelta(hours=2))
+    page = world.open("/office/connections")
+    row = page.get_by_role("listitem").filter(has_text="studio@example.com")
+    row.get_by_role("button", name="Change").click()
+    sheet = page.get_by_role("region", name="Change studio@example.com")
+    expect(sheet.get_by_label("Server")).to_have_value("imap.example.com")
+    expect(sheet.get_by_label("Password")).to_have_value("")
+    sheet.get_by_label("Server").fill("mail.example.com")
+    sheet.get_by_role("button", name="Save").click()
+    expect(page.get_by_role("region", name="Change studio@example.com")).to_have_count(0)
+    [box] = [c for c in world.instance.mail.connections() if c.name == "studio@example.com"]
+    assert box.host == "mail.example.com" and box.password
+
+
+@pytest.mark.spec("STO-018.c")
+def test_keeping_a_copy_in_the_cloud(world: World) -> None:
+    if world.instance.cloud.connected():
+        world.instance.cloud.disconnect("alex")
+    page = world.open("/office/connections")
+    storage = page.locator("[data-row=storage]")
+    expect(storage).to_contain_text("Needs you")
+    storage.get_by_role("button", name="Keep a copy in the cloud").click()
+    sheet = page.get_by_role("region", name="Keep a copy in the cloud")
+    sheet.get_by_role("button", name="Sign in at Google Drive").click()
+    expect(storage).to_contain_text("Google Drive", timeout=15_000)
+    expect(page.get_by_role("region", name="Keep a copy in the cloud")).to_have_count(0)
+
+
 @pytest.mark.spec("CFG-012.a", "CFG-012.b")
 def test_privacy(world: World) -> None:
     page = world.open("/office/privacy")

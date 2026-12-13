@@ -49,6 +49,14 @@
   vertical-align: middle;
 }
 
+/* Pills inside a setting's sentence: 34px, 15px (prototype settings-short). */
+.pills :global([role="radio"]) {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .field {
   min-height: var(--control);
   padding: 0 10px;

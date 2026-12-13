@@ -5,6 +5,9 @@ import type { Setting } from "./contract";
 import { optionLabel, raw, type Value } from "./model";
 import styles from "./settings.module.css";
 
+type Stock = "pink" | "mint" | "sky" | "butter" | "lilac";
+const STOCKS = new Set<string>(["pink", "mint", "sky", "butter", "lilac"]);
+
 interface Props {
   setting: Setting;
   /** Store a value; resolves with the refusal line, or `null` when it was stored. */
@@ -30,7 +33,11 @@ export function Control({ setting, onSet, onRefusal, inline, label, describedBy 
           ]
         : [
             ...(setting.optional ? [{ value: "", label: t("settings.option.none") }] : []),
-            ...setting.options.map((o) => ({ value: o, label: optionLabel(t, setting, o) })),
+            ...setting.options.map((o) => ({
+              value: o,
+              label: optionLabel(t, setting, o),
+              tint: setting.key.endsWith(".paper") && STOCKS.has(o) ? (o as Stock) : undefined,
+            })),
           ];
     const value = setting.kind === "switch" ? (setting.value ? "on" : "off") : raw(setting.value);
     return (

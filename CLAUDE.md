@@ -22,6 +22,19 @@ always ask for more.
   rather than one change per round.
 - `/spec` runs the full lane; `/spec quick <request>` runs the quick lane; `/spec check`: drift report only.
 - If a request is phrased as "change the code to do X", decide the lane; it is not a reason to skip the spec.
+- **New work follows one plan**, whatever the lane (the owner's decision, 2026-12-13):
+  1. Make a plan.
+  2. Ask the owner the open questions.
+  3. When the plan is clear, update the app prototype design in a temporary fork of it.
+  4. The owner approves the prototype and the plan.
+  5. Update the main app prototype (`docs/redesign/prototype/`), mindful of conflicts with other open work.
+  6. Update the app code, with its tests and the gallery page where the change needs them.
+  7. Open the PR. Once the tests pass and there are no conflicts, merge it yourself, with its
+     change archived as `/spec` says. Then close the issue and delete the temporary prototype fork, so
+     drafts don't pile up.
+  - Fixes and tweaks that leave a screen's design alone (a typo, a glitch) skip steps 2 to 5 and go straight to a PR.
+  - Backend-only work has no prototype: steps 3 and 5 drop out, and step 4 is the owner's approval of the plan.
+  - A full-lane proposal (OpenSpec change, constitution) is approved at step 4, together with the plan.
 - New capability? Take its path and ID prefix from the registry in [docs/capabilities.md](docs/capabilities.md),
   and mark it living once its spec exists.
 
@@ -195,8 +208,9 @@ README). Use `OPENSPEC_TELEMETRY=0`.
 ## Git
 Work on branches. Use Conventional Commits. A commit that completes a spec change references the change id.
 - Agents commit, push and open pull requests for feature branches **without asking**.
-- Never commit or push to `main`, and never force-push (`--force` or `--force-with-lease`). Merging stays with
-  the owner.
+- Never commit or push to `main`, and never force-push (`--force` or `--force-with-lease`). Work reaches `main`
+  through a PR. The agent that opened the PR merges it itself once all checks pass and the branch has no conflicts
+  with `main`. Approving a full-lane proposal stays with the owner.
 - If a push is rejected, fetch and merge the remote branch, then push again. Don't rewrite history.
 - A PR body links the issues it touches (`Closes #n` for an issue it finishes, `Part of #n` for an issue it
   delivers only part of).

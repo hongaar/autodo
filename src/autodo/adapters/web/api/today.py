@@ -76,6 +76,9 @@ def _today(report: Report) -> Today:
                     "vat": None
                     if c.vat_minor is None
                     else {"minor": c.vat_minor, "currency": "EUR"},
+                    "link": None
+                    if c.link is None
+                    else {"place": c.link[0], "id": str(c.link[1]), "title": c.link[2]},
                 }
                 for c in report.outlook
             ],

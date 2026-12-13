@@ -168,3 +168,26 @@
 .facts dd {
   margin: 0;
 }
+
+/* An account: its name small and its meta in mono capitals, the balance at the right (prototype money-wide). */
+.account .press {
+  align-items: center;
+  padding: 10px 14px 10px 18px;
+}
+
+.account .who {
+  font-size: 16px;
+}
+
+.account .amount {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font-size: 14px;
+}
+
+.account .meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
