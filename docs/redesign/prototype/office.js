@@ -121,7 +121,7 @@ class Component extends DCLogic {
         if (b) return { title: 'Change ' + b.title, fields: [field(b.id + 'u', 'User name', b.title), field(b.id + 'p', 'Password', '', 'Leave empty to keep it', 'password'), field(b.id + 'h', 'Server', b.server), field(b.id + 'o', 'Port', '993')], buttons: [{ label: 'Save', go: save(b.id), primary: true }] };
         if (m) return { title: 'Change ' + m.title, fields: [field(m.id + 'n', 'Name', m.title), field(m.id + 'm', 'Model', m.name), ...(m.online ? [field(m.id + 'k', 'Key', '', 'Leave empty to keep it', 'password')] : [])], buttons: [{ label: 'Save', go: save(m.id), primary: true }] };
         if (k === 'addmail') return { title: 'Add a mailbox', lines: ['Which mail is it? I fill in the server for you.'],
-          buttons: [['proton', 'Proton Mail, through Proton Bridge'], ['gmail', 'Gmail'], ['other', 'Another mail server']].map(([id, label]) => ({ label, go: open('addmail:' + id) })) };
+          groups: [{ name: '', rows: [['proton', 'Proton Mail', 'Through Proton Bridge, on this computer.'], ['gmail', 'Gmail', 'With an app password from your Google account.'], ['other', 'Another mail server', 'Any mail that works with IMAP.']].map(([id, title, line]) => R({ id: 'am-' + id, title, line, actLabel: 'Choose', act: open('addmail:' + id) })) }], buttons: [] };
         if (k.startsWith('addmail:')) {
           const p = { proton: ['Proton Mail', '127.0.0.1', '1143', 'Proton Bridge shows the password to use.'], gmail: ['Gmail', 'imap.gmail.com', '993', 'An app password from your Google account.'], other: ['Another mail server', '', '993', ''] }[k.slice(8)];
           return { title: 'Add a mailbox: ' + p[0], lines: ['I only read. I never send or delete without asking you.'],
