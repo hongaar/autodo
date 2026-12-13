@@ -1450,13 +1450,13 @@ ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.htm
 ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html")
 SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("priv", "Privacy"), ("comp", "This computer")]
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
-        ("Change a mailbox", {"sheet": "ch:c1"}), ("Keep a copy in the cloud", {"sheet": "cloud"})]
+        ("Change a mailbox", {"sheet": "ch:c1"}), ("Add cloud storage", {"sheet": "cloud"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
     CONN += [("Add an AI service", {"sheet": "add"}), ("Choose the model", {"sheet": "model"})]
-if "open('storage')" in officejs:  # cloud storage after setup (#251)
-    CONN += [("The cloud storage", {"sheet": "storage"}), ("Disconnect", {"sheet": "disconnect"}),
-             ("Where your papers are kept", {"sheet": "papers"}), ("Two versions", {"sheet": "fork"}),
-             ("Use other data", {"sheet": "replace"})]
+if "open('backup')" in officejs:  # cloud storage after setup (#251)
+    CONN += [("A cloud storage", {"sheet": "drive:proton"}), ("Disconnect", {"sheet": "disconnect:proton"}),
+             ("Where your papers are kept", {"sheet": "papers"}), ("A folder on your computer", {"sheet": "papers:here"}), ("Where the backup goes", {"sheet": "backup"}),
+             ("Two versions", {"sheet": "fork"}), ("Use other data", {"sheet": "replace:proton"})]
 board("BackOffice", "Back office", "Back office", ophone, 390, 844, ojs, OPROPS,
       [("The list", {})] + [(name, {"sec": sec}) for sec, name in SECTIONS] + [(f"Connections: {v}", {"sec": "conn", **s}) for v, s in CONN[1:]])
 board("BackOfficeWide", "Back office: What I may do", "Back office", owide, 1280, 860, ojsw, OPROPS)
