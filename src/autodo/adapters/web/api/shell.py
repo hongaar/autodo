@@ -1,4 +1,4 @@
-"""The shell's endpoints (API-006): who is here, the areas, the area in view, an area's paper."""
+"""The shell's endpoints (API-006): who is here, the areas and the area in view."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
 from autodo.adapters.web.api.contracts import Done
-from autodo.adapters.web.api.contracts.shell import AreaChoice, Shell, StockChoice
+from autodo.adapters.web.api.contracts.shell import AreaChoice, Shell
 from autodo.core.scopes.stocks import STOCKS
 from autodo.instance import ActionRefused, Instance
 
@@ -41,14 +41,6 @@ def choose_area(choice: AreaChoice, user: _deps.User, instance: Inst) -> Done:
         instance.choose_area(user, choice.area)
     except ActionRefused:
         raise ApiError(422, "invalid", {"area": "unknown"}) from None
-    return Done()
-
-
-@router.put("/shell/areas/{area}", response_model=Done)
-def set_stock(area: int, choice: StockChoice, user: _deps.User, instance: Inst) -> Done:
-    if area not in {a.id for a in instance.scopes.areas()}:
-        raise ApiError(404, "not_found")
-    instance.scopes.set_stock(user, area, choice.stock)
     return Done()
 
 

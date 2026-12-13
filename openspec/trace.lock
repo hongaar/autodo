@@ -1040,13 +1040,14 @@
     "CFG-007.a": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1",
-        "tests/integration/web_api/test_office.py::test_state_at_a_glance": "ca925fa16d30b49a"
+        "tests/integration/web_api/test_office.py::test_state_at_a_glance": "ca925fa16d30b49a",
+        "tests/integration/web_api/test_office.py::test_the_list_of_areas": "77a8ad787ddf010c"
       },
-      "text": "19e7402b23de3ea1"
+      "text": "07a79fc72688a574"
     },
     "CFG-007.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "cb9d5fab789f3e61",
+        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "c5a4ca6cc46643a5",
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1"
       },
       "text": "a54f835f7a62aa7b"
@@ -1084,7 +1085,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "90b6303f1ea840f4",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "8e4d3ffa55fca6e2",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1234,7 +1235,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "8dc521c380aaae5d",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "417e3580401f847c",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -1262,7 +1263,7 @@
     "CFG-016.a": {
       "tests": {
         "frontend/src/screens/settings/settings.test.tsx::a choice shows its options as pills and sets at once": "6bda76fa9f4b951d",
-        "tests/e2e/whole/test_office.py::test_the_short_list": "6be9277876cd5a02"
+        "tests/e2e/whole/test_office.py::test_the_short_list": "eec38fb5157a94a6"
       },
       "text": "f53a73f6101059d5"
     },
@@ -1274,10 +1275,17 @@
     },
     "CFG-016.c": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::a sentence shows only when its setting is registered": "6ad7f601a82c3ae8",
-        "tests/e2e/whole/test_office.py::test_the_short_list": "6be9277876cd5a02"
+        "frontend/src/screens/settings/settings.test.tsx::a sentence shows only when its setting is registered": "977f1f828f2a88a2",
+        "tests/e2e/whole/test_office.py::test_the_short_list": "eec38fb5157a94a6"
       },
       "text": "991c5a9533ec29e8"
+    },
+    "CFG-016.d": {
+      "tests": {
+        "frontend/src/screens/settings/settings.test.tsx::no area's paper in Settings": "6ccdedfa37f05c1a",
+        "tests/e2e/whole/test_office.py::test_no_area_paper_in_settings": "bfc53826f47d170f"
+      },
+      "text": "b46829ceb3f4e099"
     },
     "CFG-017.a": {
       "tests": {
@@ -1288,7 +1296,7 @@
     },
     "CFG-017.b": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::changed only, and reset": "1eb0b3ed7c000bfc",
+        "frontend/src/screens/settings/settings.test.tsx::changed only, and reset": "c12feeeff498bd95",
         "tests/e2e/whole/test_office.py::test_all_settings": "c00b3b2e3ee7d32c"
       },
       "text": "7e10dbe49205577a"
@@ -1555,6 +1563,34 @@
         "tests/integration/web_api/test_passkeys.py::test_changing_name_and_password_in_my_profile": "75d752d853ce2771"
       },
       "text": "cfe491c1c974dc42"
+    },
+    "CFG-033.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the list of areas, with their paper, what they are about and the default": "8a713bb6bf7b57d3",
+        "tests/integration/web_api/test_office.py::test_the_list_of_areas": "77a8ad787ddf010c"
+      },
+      "text": "661104110bc63645"
+    },
+    "CFG-033.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::adding an area and changing what it is about": "887e99757a91851f",
+        "tests/integration/web_api/test_office.py::test_adding_an_area_and_changing_what_it_is_about": "b4823a2046649938"
+      },
+      "text": "feea0970c616e0ed"
+    },
+    "CFG-033.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::the default area and removing one": "6358659daad7f3d1",
+        "tests/integration/web_api/test_office.py::test_the_default_area_and_removing_one": "53f4e597dd296c87"
+      },
+      "text": "8bbe594ec9160303"
+    },
+    "CFG-033.d": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::picking a paper shows in the area switch at once": "8a0100645c123c8a",
+        "tests/integration/web_api/test_office.py::test_picking_a_paper": "8e7ab461552da833"
+      },
+      "text": "ad2c2a976a07b2bf"
     },
     "CHT-001.a": {
       "tests": {
@@ -7290,13 +7326,13 @@
     },
     "USR-009.a": {
       "tests": {
-        "tests/integration/web_api/test_access.py::test_listing_events": "a8e3a52773a7baef"
+        "tests/integration/web_api/test_access.py::test_listing_events": "c17cf97c95503d7a"
       },
       "text": "4e77a0b0d8e38f18"
     },
     "USR-009.b": {
       "tests": {
-        "tests/e2e/whole/test_dutch.py::test_the_changes_in_dutch": "042f11accd698faf",
+        "tests/e2e/whole/test_dutch.py::test_the_changes_in_dutch": "bb9d1661d7294be3",
         "tests/integration/test_words.py::test_every_change_has_words": "9250df0deee7e4f4"
       },
       "text": "8b94a4e9484934c3"
