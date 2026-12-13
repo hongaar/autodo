@@ -1289,6 +1289,7 @@ def rowsview(px):
           <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="3">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 20px; flex-wrap: wrap; padding: 11px 0; border-bottom: 1px solid {{{{ink}}}}">
               <div style="flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <sc-if value="{{{{r.hasFace}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 999px; background: {{{{r.faceBg}}}}; color: {{{{bg}}}}; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; margin-bottom: 6px">{{{{r.face}}}}</span></sc-if>
                 <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: {px}px; font-weight: 500; line-height: 1.3; text-decoration: {{{{r.strike}}}}; opacity: {{{{r.op}}}}; overflow-wrap: anywhere">{{{{r.title}}}}</div></sc-if>
                 <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
                 <sc-if value="{{{{r.hasMeta}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: .65; text-transform: uppercase; letter-spacing: .03em">{{{{r.meta}}}}</div></sc-if>
@@ -1448,7 +1449,7 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html")
 ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html")
-SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("priv", "Privacy"), ("comp", "This computer")]
+SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("priv", "Privacy"), ("comp", "This installation"), ("me", "My profile")]
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Change a mailbox", {"sheet": "ch:c1"}), ("Keep a copy in the cloud", {"sheet": "cloud"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
@@ -1854,7 +1855,7 @@ def entrybody(big, px):
           </div>"""
     passkey_why = f"""<p style="{P}">Add a passkey on this device. Next time your fingerprint, your face or the screen lock is enough: no name, no password. Your password stays as the backup.</p>"""
     def passkey_added(then):
-        return f"""<sc-if value="{{{{added}}}}" hint-placeholder-val="{{{{false}}}}"><p role="status" style="{P}; font-weight: 600">Passkey added. You can remove it in the Back office, This computer.</p>{then}</sc-if>"""
+        return f"""<sc-if value="{{{{added}}}}" hint-placeholder-val="{{{{false}}}}"><p role="status" style="{P}; font-weight: 600">Passkey added. You find it in the Back office, under My profile.</p>{then}</sc-if>"""
     passkey_add = f"""<sc-if value="{{{{notAdded}}}}" hint-placeholder-val="{{{{true}}}}"><div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">{go("Add a passkey", "add")}<a href="Today.dc.html" style="color: {{{{ink}}}}; font-size: 16px; padding: 8px 2px">Not now</a></div></sc-if>""" + passkey_added(f"""<a href="Today.dc.html" style="align-self: flex-start; background: {{{{ink}}}}; color: {{{{sheet}}}}; border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 16px; text-decoration: none; display: inline-flex; gap: 8px; align-items: center">Go on{ARROW}</a>""")
     choice = lambda key, title, line: f"""<button class="h-pill" onClick="{{{{{key}.pick}}}}" aria-pressed="{{{{{key}.on}}}}" style="background: {{{{{key}.bg}}}}; color: {{{{{key}.fg}}}}; {OPT}"><span style="font-size: 18px; font-weight: 600">{title}</span><span style="font-size: 15px; line-height: 1.38">{line}</span></button>"""
     return f"""<div style="display: flex; flex-direction: column; gap: 18px">

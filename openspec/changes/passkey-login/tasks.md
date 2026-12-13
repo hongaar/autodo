@@ -12,8 +12,9 @@
 - [ ] 3.1 Login screen: passkey first, name and password as the backup, IP-address line; tests CFG-021.b, CFG-021.c, CFG-021.d
 - [ ] 3.2 Offer after a password login, once per browser; tests CFG-031.a, CFG-031.b
 - [ ] 3.3 Setting up: offer a passkey after the recovery sheet; test CFG-031.c
-- [ ] 3.4 This computer: who can log in, your passkeys, add and remove; test CFG-013.d
-- [ ] 3.5 Gallery, Dutch and English texts, docs/ui.md and the redesign guidelines
+- [ ] 3.4 Rename This computer to This installation everywhere (app, texts, docs, prototype); who can log in; test CFG-013.d
+- [ ] 3.5 My profile: name, picture, password, passkeys, Log out; tests CFG-032.a, CFG-032.b, USR-011.a, USR-011.b, USR-011.c
+- [ ] 3.6 Gallery, Dutch and English texts, docs/ui.md and the redesign guidelines
 
 ## 4. Finish
 - [ ] 4.1 Run `uv run python -m tools.gate`; every gate passes

@@ -12,8 +12,11 @@ unlock the vault too, or it would only work while someone had already logged in 
 - The login screen opens on **Log in with a passkey**. Name and password stay on the same screen as the backup.
 - A passkey unlocks the vault: each one has its own **passkey slot** in the vault header, wrapping the data key
   under a key derived from the passkey's WebAuthn PRF output. Only PRF-capable passkeys can be added.
-- A user adds passkeys at the end of setting up, once after a password login in a browser, and in This
-  computer, where they also see and remove them.
+- A user adds passkeys at the end of setting up, once after a password login in a browser, and in My profile,
+  where they also see and remove them.
+- The Back office section This computer is now **This installation** (the machine, and who can log in), and a new
+  section **My profile** holds the user's own name, picture, password and passkeys, and Log out. The picture is
+  new: an optional square photo, stored encrypted like every other object.
 - A passkey belongs to the host name the page was opened on (a WebAuthn rule). Host names change: a vault
   opened from a backup, a move to the household server. So nobody is ever locked out by it: opened at an address
   with no passkey for it, or by IP address, the login screen opens on name and password and says why, and
@@ -26,9 +29,14 @@ unlock the vault too, or it would only work while someone had already logged in 
 |---|---|---|
 | USR-004 Web login | USR-004.d, USR-004.e | added; requirement text modified |
 | USR-010 Passkeys | USR-010.a to USR-010.g | new |
+| USR-011 Profile | USR-011.a to USR-011.c | new |
+| USR-001, USR-003, USR-009 (renamed to Changes in This installation) | none | text: This installation |
 | VLT-001 One data key, wrapped per user and by the recovery key | VLT-001.d | added; requirement text modified |
 | VLT-002 Logging in unlocks the vault | VLT-002.d | added; requirement text modified |
-| CFG-013 This computer | CFG-013.d | added; requirement text modified |
+| CFG-013 This installation (renamed from This computer) | CFG-013.d | added; requirement text modified |
+| CFG-007 | none | text: This installation |
+| CFG-032 My profile | CFG-032.a, CFG-032.b | new |
+| SET-011, JOB-004, REL-001, REL-019, REL-022 (renamed), HLT-012 (renamed) | none | text: This installation |
 | CFG-021 Logging in | CFG-021.b, CFG-021.c, CFG-021.d | added; requirement text modified |
 | CFG-031 Offering a passkey | CFG-031.a, CFG-031.b, CFG-031.c | new |
 

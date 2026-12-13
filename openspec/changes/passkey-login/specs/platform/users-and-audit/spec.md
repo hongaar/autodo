@@ -1,4 +1,38 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: USR-009 Changes in This computer`
+- TO: `### Requirement: USR-009 Changes in This installation`
+
 ## MODIFIED Requirements
+
+### Requirement: USR-001 Adding users
+A logged-in user SHALL be able to add a login in This installation (CFG-013) with a name and a password entered
+twice. A user name SHALL be lowercase ASCII letters, digits and hyphens, start with a letter or digit, and be at
+most 32 characters. A password SHALL be at least 12 characters. Adding a user SHALL add their key slot to the
+vault (VLT-001).
+
+#### Scenario: USR-001.a Adding a user
+- **GIVEN** `alex` is logged in
+- **WHEN** `alex` adds the user `sam` with the same 12-or-more-character password twice
+- **THEN** This installation SHALL list `sam`, the audit log SHALL record the addition by `user:alex`, `sam` SHALL
+  be able to log in, and the vault header SHALL have a slot for `sam`
+
+#### Scenario: USR-001.b Invalid input is rejected
+- **WHEN** the name is malformed or already taken, the password is shorter than 12 characters, or the two entries differ
+- **THEN** the request SHALL be refused, and no user or slot SHALL be created or changed
+
+### Requirement: USR-003 Removing users
+A logged-in user SHALL be able to remove any user except the last one. Removing a user SHALL delete their key slot and end their sessions. This installation SHALL say that the data key is not rotated, so a removed user who kept a copy of the data could still read it.
+
+#### Scenario: USR-003.a Removing a user
+- **GIVEN** the users `alex` and `sam`, and `sam` has an active session
+- **WHEN** `alex` removes `sam` after confirming
+- **THEN** `sam` SHALL no longer be listed or able to log in, the vault header SHALL have no slot for `sam`, `sam`'s session SHALL be ended, and records created by `sam` SHALL keep the actor `user:sam`
+
+#### Scenario: USR-003.b The last user stays
+- **GIVEN** `alex` is the only user
+- **WHEN** someone tries to remove `alex`
+- **THEN** the removal SHALL be refused, and nothing SHALL change
 
 ### Requirement: USR-004 Web login
 A login SHALL take a passkey (USR-010) or a user name and password, unlock the vault (VLT-002) and start a
@@ -33,6 +67,18 @@ hold a password.
 - **THEN** the answer SHALL be the same as in USR-004.b, no session SHALL be started, and the vault SHALL stay as
   it was
 
+
+### Requirement: USR-009 Changes in This installation
+This installation (CFG-013) SHALL list the latest 100 events of logins, logouts, user changes, recovery, setting
+changes and job runs, newest first, each with its time, actor and a summary. It SHALL never show a password,
+key or other secret.
+
+#### Scenario: USR-009.a Listing events
+- **GIVEN** `alex` logged in, added `sam` and changed the LAN setting
+- **WHEN** `alex` opens This installation
+- **THEN** its changes SHALL show those three events newest first, each with its time, actor `user:alex` and a
+  summary
+
 ## ADDED Requirements
 
 ### Requirement: USR-010 Passkeys
@@ -44,7 +90,7 @@ SHALL remove their passkeys; a new password SHALL keep them.
 #### Scenario: USR-010.a Adding a passkey
 - **GIVEN** `alex` is logged in on `https://autodo.example.com`
 - **WHEN** `alex` adds a passkey from an authenticator that supports PRF, and names it `Laptop`
-- **THEN** the vault header SHALL have a passkey slot for `alex` on `autodo.example.com`, This computer SHALL list
+- **THEN** the vault header SHALL have a passkey slot for `alex` on `autodo.example.com`, My profile SHALL list
   `Laptop` with its host name and the day it was added, and the audit log SHALL record the addition by `user:alex`
 
 #### Scenario: USR-010.b A passkey without PRF
@@ -73,6 +119,26 @@ SHALL remove their passkeys; a new password SHALL keep them.
 
 #### Scenario: USR-010.g A passkey for an address no longer used
 - **GIVEN** `alex` has a passkey on `autodo-home.local`, and that name is removed from `computer.hostnames`
-- **WHEN** `alex` opens This computer
+- **WHEN** `alex` opens My profile
 - **THEN** the passkey SHALL still be listed, marked as being for an address autodo is no longer opened at,
   with Remove, and `alex`'s password SHALL still log in; a user SHALL never be left without a password
+
+### Requirement: USR-011 Profile
+Each user SHALL have a profile: the name autodo calls them by (`you.name`, CFG-023) and an optional picture.
+Only the user SHALL change their own profile. A picture SHALL be a JPEG, PNG or WebP of at most 5 MB, stored as a
+256 by 256 pixel square, encrypted like every other object (VLT-003), and served only to a logged-in user.
+
+#### Scenario: USR-011.a Adding a picture
+- **GIVEN** `alex` is logged in
+- **WHEN** `alex` sets a 1200 by 800 pixel JPEG as the picture
+- **THEN** a 256 by 256 pixel picture SHALL be shown for `alex` in My profile and in This installation, the stored
+  object SHALL be encrypted, and the audit log SHALL record the change by `user:alex`
+
+#### Scenario: USR-011.b A picture that is refused
+- **WHEN** `alex` sends a file that is not a JPEG, PNG or WebP image, or is larger than 5 MB
+- **THEN** it SHALL be refused with the code `bad_picture`, and the earlier picture SHALL stay
+
+#### Scenario: USR-011.c Without a picture
+- **GIVEN** `sam` has no picture and the name `Sam`
+- **WHEN** a user opens This installation
+- **THEN** `sam` SHALL be shown with the initial `S`, and asking for `sam`'s picture SHALL answer `404`

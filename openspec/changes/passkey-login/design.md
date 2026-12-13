@@ -34,7 +34,7 @@ has passkeys tells a client on the home network no more than the login button wo
 A passkey cannot move to another host name. Host names change (a vault opened from a backup or by another
 instance, the household server of ADR 0019), so the password and the recovery key are what keep a user from being
 locked out: a user always has a password, and slots for a host name no longer in `computer.hostnames` stay in the
-header, marked in This computer, until the user removes them.
+header, marked in My profile, until the user removes them.
 
 ## Lockout
 A failed passkey login for a known credential counts as a failure for its user (USR-004.c), and a locked user's
@@ -49,3 +49,8 @@ never imports it. The web adapter adds the endpoints above. Nothing leaves the m
 A software authenticator in the test helpers makes real ES256 credentials and a PRF via HMAC-SHA256, so the API
 tests run the whole ceremony. Browser tests use Chromium's virtual authenticator (CDP `WebAuthn.addVirtualAuthenticator`
 with `hasResidentKey`, `hasUserVerification` and `hasPrf`).
+
+## Profile picture
+`PUT /api/office/me/picture` takes the file; Pillow checks the type, crops the centre square and stores a 256 px
+WebP in the object store, encrypted (VLT-003), one per user. `GET /api/users/{name}/picture` serves it to a
+logged-in user only. Without a picture the app draws the initial of `you.name`.
