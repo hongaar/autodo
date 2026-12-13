@@ -161,7 +161,7 @@ class PasskeyService:
         )
         stored = self.instance.vault.add_passkey(self.instance.keys, slot, output)
         self.instance.record(
-            f"user:{user}", "passkey-added", f"{user} added the passkey {stored.label}", user
+            f"user:{user}", "passkey-added", "passkey.added", {"label": stored.label}, user
         )
         return self._view(stored, self.instance.settings.hostnames)
 
@@ -182,7 +182,7 @@ class PasskeyService:
         if found is None or not self.instance.vault.remove_passkey(user, slot_id):
             raise PasskeyRefused("not_found")
         self.instance.record(
-            f"user:{user}", "passkey-removed", f"{user} removed the passkey {found.label}", user
+            f"user:{user}", "passkey-removed", "passkey.removed", {"label": found.label}, user
         )
 
     # ── logging in (USR-004.d, USR-004.e, VLT-002.d) ────────────────────────

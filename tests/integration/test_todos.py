@@ -57,7 +57,7 @@ def test_a_user_adds_a_todo(s: TodoSite) -> None:
     assert (found.state, found.scope_id, found.source) == (TodoState.OPEN, s.t.household, "user")
     assert found.due is not None and found.due.isoformat() == "2027-03-01"
     (event,) = events(s.t.instance, "todo")
-    assert event.actor == "user:alex" and "Renew the parking permit" in event.summary
+    assert event.actor == "user:alex" and event.facts["title"] == "Renew the parking permit"
 
 
 @pytest.mark.spec("TDO-001.b")
@@ -99,8 +99,8 @@ def test_marking_done_and_reopening(s: TodoSite) -> None:
     assert todos.todo(item_id).state is TodoState.DONE
     todos.set_state("alex", item_id, TodoState.OPEN)
     assert todos.todo(item_id).state is TodoState.OPEN
-    found = [e.summary for e in events(s.t.instance, "todo") if e.actor == "user:alex"]
-    assert any("marked done" in e for e in found) and any("reopened" in e for e in found)
+    found = [e.code for e in events(s.t.instance, "todo") if e.actor == "user:alex"]
+    assert "todo.done" in found and "todo.open" in found
 
 
 # ── the tool (TDO-003) ──────────────────────────────────────────────────────
@@ -221,7 +221,7 @@ def test_marking_done_creates_the_next_one(s: TodoSite) -> None:
     assert (following.repeat.unit.value, following.repeat.every) == ("month", 1)
     assert following.scope_id == s.t.household
     assert any(
-        "Pay the rent" in e.summary and "2027-02-28" in e.summary
+        e.facts.get("title") == "Pay the rent" and e.facts.get("due") == "2027-02-28"
         for e in events(s.t.instance, "todo")
     )
 

@@ -76,11 +76,13 @@ def commit(
             with store.session() as session:
                 session.add_instance(instance_id, name, by)
                 session.add_user(user, by, running_version())
-                session.add_event(by, "setup", f"set up {name} with the first user {user}", user)
+                session.add_event(
+                    by, "setup", "computer.set_up", {"name": name, "user": user}, user
+                )
                 area_id = session.add_scope(area, first)
                 session.set_scope_stock(area_id, next_stock(()))
                 session.set_default_scope(area_id)
-                session.add_event(first, "scope", f"{user} created the area {area}", area)
+                session.add_event(first, "scope", "area.created", {"area": area}, area)
         finally:
             store.close()
         save_settings(

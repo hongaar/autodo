@@ -202,11 +202,3 @@ def check_days(text: str) -> int:
     if not BACKFILL_MIN <= days <= BACKFILL_MAX:
         raise Rejected(f"enter a number of days from {BACKFILL_MIN} to {BACKFILL_MAX}")
     return days
-
-
-def size_text(size: int) -> str:
-    if size < 1024 * 1024:
-        return f"{max(1, round(size / 1024))} KB" if size else "0 KB"
-    mb = size / (1024 * 1024)
-    text = f"{mb:.0f}" if mb >= 10 else f"{mb:.1f}".removesuffix(".0")
-    return f"{text} MB"

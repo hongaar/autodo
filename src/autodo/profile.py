@@ -107,7 +107,7 @@ class ProfileService:
         by = self.instance.attribution(f"user:{user}")
         with self.instance.store.session() as session:
             session.set_user_setting(user, PICTURE_KEY, sha, by)
-            session.add_event(by, "picture-set", f"{user} set a profile picture", user)
+            session.add_event(by, "picture-set", "picture.set", subject=user)
 
     def remove_picture(self, user: str) -> None:
         by = self.instance.attribution(f"user:{user}")
@@ -115,4 +115,4 @@ class ProfileService:
             if session.get_user_setting(user, PICTURE_KEY) is None:
                 return
             session.delete_user_setting(user, PICTURE_KEY)
-            session.add_event(by, "picture-removed", f"{user} removed the profile picture", user)
+            session.add_event(by, "picture-removed", "picture.removed", subject=user)

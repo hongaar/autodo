@@ -44,7 +44,15 @@ from autodo.ports.llm import (
     ServiceFields,
     WaitSummary,
 )
-from autodo.ports.store import Attribution, AuditEvent, DuplicateUser, NewerDatabase, UserRecord
+from autodo.ports.store import (
+    CHANGE_CODES,
+    Attribution,
+    AuditEvent,
+    DuplicateUser,
+    Facts,
+    NewerDatabase,
+    UserRecord,
+)
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 DB_DIR = "db"
@@ -270,15 +278,24 @@ class SqliteSession(
 
     # ── audit log ───────────────────────────────────────────────────────────
     def add_event(
-        self, by: Attribution, kind: str, summary: str, subject: str | None = None
+        self,
+        by: Attribution,
+        kind: str,
+        code: str,
+        facts: Facts | None = None,
+        subject: str | None = None,
     ) -> None:
+        if code not in CHANGE_CODES:
+            raise ValueError(f"unknown audit code {code!r}")
+        kept = {k: str(v) for k, v in (facts or {}).items() if v is not None}
         self.c.execute(
             t.audit_event.insert().values(
                 at=_ts(by.at),
                 actor=by.actor,
                 instance_id=by.instance_id,
                 kind=kind,
-                summary=summary,
+                code=code,
+                facts=json.dumps(kept, ensure_ascii=False, sort_keys=True),
                 subject=subject,
             )
         )
@@ -305,7 +322,8 @@ class SqliteSession(
                     instance_id=str(m["instance_id"]),
                     instance_name=str(m["instance_name"] or m["instance_id"]),
                     kind=str(m["kind"]),
-                    summary=str(m["summary"]),
+                    code=str(m["code"]),
+                    facts=json.loads(m["facts"] or "{}"),
                     subject=m["subject"],
                 )
             )

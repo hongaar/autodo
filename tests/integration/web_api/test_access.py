@@ -190,7 +190,7 @@ def test_changing_a_password_ends_that_users_sessions(site: Site) -> None:
     assert site.login(site.client(), "sam", NEW_PASSWORD).status_code == 200
     event = next(e for e in _events(site) if e.kind == "password-set")
     assert (event.actor, event.subject) == ("user:alex", "sam")
-    assert NEW_PASSWORD not in event.summary
+    assert NEW_PASSWORD not in str(event.facts)
 
 
 @pytest.mark.spec("USR-002.b")
@@ -233,11 +233,11 @@ def test_listing_events(site: Site) -> None:
         "/api/office/installation/network", json={"lan": True, "hostnames": []}, headers=HEADERS
     )
     changes = alex.get("/api/office/installation/changes").json()["changes"]
-    kinds = [c["kind"] for c in changes[:3]]
-    assert kinds[-1] == "login" and len(kinds) == 3
+    codes = [c["code"] for c in changes[:3]]
+    assert codes == ["lan.on", "user.added", "login"]
+    assert changes[1]["facts"] == {"name": "kim"}
     assert {c["actor"] for c in changes[:3]} == {"user:alex"}
     assert [c["at"] for c in changes] == sorted((c["at"] for c in changes), reverse=True)
-    assert all(c["summary"] for c in changes[:3])
     assert PASSWORD not in str(changes)
 
 

@@ -43,6 +43,7 @@ from tests.fixtures.llm_servers import (
 )
 from tests.fixtures.mail import PASS, USER, Tls, tls
 from tests.fixtures.ports import closed_port
+from tests.fixtures.scopes import line
 from tests.fixtures.site import ORIGIN, Site, make_site
 from tests.fixtures.synthetic.mail import numbered
 from tests.fixtures.triage import Triaged, triaged
@@ -94,7 +95,7 @@ def sdk_site(tmp_path: Path) -> Iterator[Site]:
 
 def events(site: Site) -> list[str]:
     with site.instance.store.session() as session:
-        return [e.summary for e in session.list_events(0, 500)]
+        return [line(e) for e in session.list_events(0, 500)]
 
 
 def shown(app: TestClient, name: str) -> dict[str, Any]:
@@ -157,8 +158,8 @@ def test_adding_a_cloud_service(llm_site: Site, fakes: FakeFactory) -> None:
     made = online(llm_site, fakes)
     assert (made.host, made.tied_instance_id, made.local) == ("llm.example.com", None, False)
     assert [m.id for m in made.models] == ["small-1"]
-    (added,) = [e for e in events(llm_site) if "added the AI service" in e]
-    assert "online" in added and "portable" in added and KEY not in added
+    (added,) = [e for e in events(llm_site) if e.startswith("ai.added")]
+    assert "name=online" in added and "here=no" in added and KEY not in added
 
 
 @pytest.mark.spec("CON-001.b")
@@ -363,7 +364,7 @@ def test_adding_a_local_embedding_model(llm_site: Site, fakes: FakeFactory) -> N
     stored = llm.service(made.id).model("embed-local")
     assert stored is not None and stored.embedding
     assert llm.service(made.id).tied_instance_id == llm_site.instance.instance_id
-    assert any("as an embedding model" in e for e in events(llm_site))
+    assert any(e.startswith("ai.embedding") for e in events(llm_site))
 
 
 @pytest.mark.spec("CON-015.b")
@@ -575,7 +576,7 @@ def test_a_typed_price_wins(llm_site: Site, fakes: FakeFactory) -> None:
     summarise(llm_site)
     (entry,) = llm.egress(None, None, 0, 10)[0]
     assert entry.cost_micro == 6_600_000
-    assert any("set the price of small-1" in e for e in events(llm_site))
+    assert any(e.startswith("ai.price ") and "model=small-1" in e for e in events(llm_site))
     llm.refresh_models("alex", made.id)
     assert llm.service(made.id).model("small-1").price_source.value == "typed"  # type: ignore[union-attr]
 
@@ -620,7 +621,7 @@ def test_changing_the_key(sdk_site: Site) -> None:
     assert server.received[-1].headers["authorization"] == f"Bearer {new_key}"
     assert shown(app, "laptop")["state"] == "fine"
     audit = " ".join(events(sdk_site))
-    assert "a new API key" in audit and KEY not in audit and new_key not in audit
+    assert "key=new" in audit and KEY not in audit and new_key not in audit
 
 
 @pytest.mark.spec("CON-020.b")
@@ -634,7 +635,7 @@ def test_removing_keeps_the_history(llm_site: Site, fakes: FakeFactory) -> None:
     assert app.delete(
         f"/api/office/connections/ai/ai:{made.id}", headers={"Origin": ORIGIN}
     ).is_success
-    assert "alex removed the AI service online" in events(llm_site)
+    assert "ai.removed name=online" in events(llm_site)
     assert llm.settings().model is None
     outcome = summarise(llm_site)
     assert isinstance(outcome, Waiting) and outcome.reason == "no model chosen"
@@ -694,7 +695,7 @@ def test_adding_a_mail_connection(mail_site: MailSite) -> None:
     assert box["area"] == mail_site.site.instance.scopes.default_area().id
     (c,) = mail_site.site.instance.mail.connections()
     assert c.tied_instance_id == mail_site.site.instance.instance_id
-    (event,) = [e for e in events(mail_site.site) if "added the mailbox home-mail" in e]
+    (event,) = [e for e in events(mail_site.site) if e.startswith("mailbox.added name=home-mail")]
     assert PASS not in event
 
 
@@ -863,8 +864,8 @@ def test_changing_the_web_mail(mail_site: MailSite) -> None:
         str(c.scope_id), c.sweep_sent, "proton",
     )  # fmt: skip
     assert instance.mail.connection(c.id).webmail == "proton"
-    (event,) = [e for e in events(mail_site.site) if "changed the mailbox" in e]
-    assert "web mail none → proton" in event
+    (event,) = [e for e in events(mail_site.site) if e.startswith("mailbox.changed")]
+    assert "webmail=- → proton" in event
 
 
 @pytest.mark.spec("CON-013.a")
@@ -911,7 +912,7 @@ def test_turning_tidying_on_checks_the_server(bare: Triaged) -> None:
     mail.set_tidy("alex", added.id, True, *TIDY)
     assert mail.connection(added.id).tidy
     with bare.instance.store.session() as session:
-        assert any("tidying" in e.summary.lower() for e in session.list_events(0, 100))
+        assert any(e.code.startswith("mailbox.tidy") for e in session.list_events(0, 100))
 
 
 @pytest.mark.spec("CON-012.c")

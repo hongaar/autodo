@@ -69,7 +69,7 @@ def test_correcting_an_assistants_placement(rig: Rig) -> None:
     moved = s.item(item.id)
     assert moved.scope_id == bv
     assert moved.placed_by == "user:alex"
-    assert f"alex moved test {item.id} from Household to Example BV" in summaries(rig)
+    assert "item.moved area=Example BV kind=test old=Household title=Invoice" in summaries(rig)
     episodes = s.memory(bv).episodes
     assert len(episodes) == 1
     assert episodes[0].outcome is Outcome.CORRECTED

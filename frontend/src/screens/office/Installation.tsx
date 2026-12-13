@@ -5,6 +5,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
+import { changeText } from "./changes";
 import type { Login, Version } from "./contract";
 import { healthLines } from "./health";
 import styles from "./Office.module.css";
@@ -131,7 +132,11 @@ export function Installation({ onChange }: { onChange: () => void }) {
               />
             ) : (
               (history.data?.changes ?? []).map((x, n) => (
-                <Row key={`${x.at}-${n}`} title={x.summary} meta={`${f.day(x.at)} ${f.time(x.at)}`} />
+                <Row
+                  key={`${x.at}-${n}`}
+                  title={changeText(t, f.day, x)}
+                  meta={`${f.day(x.at)} ${f.time(x.at)}`}
+                />
               ))
             )}
           </Group>

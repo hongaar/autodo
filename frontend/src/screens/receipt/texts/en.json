@@ -57,16 +57,5 @@
   "receipt.line.stepped_down.one": "You put these back more than once, so from now on I ask first: {title}.",
   "receipt.line.stepped_down.other": "You put these back more than once, so from now on I ask first: {title}.",
   "receipt.line.other.one": "Did one thing: {title}.",
-  "receipt.line.other.other": "Did {count} things.",
-
-  "kind.file_paper": "filing papers",
-  "kind.file_inbox": "filing from the inbox folder",
-  "kind.mail_move": "putting mail away",
-  "kind.mail_label": "labelling mail",
-  "kind.mail_mark_read": "marking mail as read",
-  "kind.make_card": "making cards",
-  "kind.match_payment": "matching payments",
-  "kind.dismiss_match": "leaving matches out",
-  "kind.import_statement": "reading in bank statements",
-  "kind.set_vat": "writing down VAT"
+  "receipt.line.other.other": "Did {count} things."
 }

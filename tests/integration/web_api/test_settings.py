@@ -93,7 +93,11 @@ def test_reset(site: Site, app: Any) -> None:
     assert reset.json()["value"] == 15 and reset.json()["changed"] is False
     assert settings(app)["mail.check_minutes"]["value"] == 15
     assert site.instance.mail.interval() == 15
-    assert events(site)[0].summary == "alex set mail.check_minutes from 30 to 15"
+    latest = events(site)[0]
+    assert (latest.code, latest.facts) == (
+        "setting.changed",
+        {"key": "mail.check_minutes", "old": "30", "new": "15"},
+    )
 
 
 @pytest.mark.spec("SET-002.b")
@@ -148,9 +152,9 @@ def test_one_entry_per_setting(site: Site, app: Any) -> None:
     answer = save(app, written, revision)
     assert answer.status_code == 200, answer.text
     assert Saved.model_validate(answer.json()) == Saved(changes=2, revision=revision + 1)
-    assert [e.summary for e in reversed(events(site))] == [
-        "alex set mail.check_minutes from 15 to 30",
-        "alex set ai.hide_names from on to off",
+    assert [e.facts for e in reversed(events(site))] == [
+        {"key": "mail.check_minutes", "old": "15", "new": "30"},
+        {"key": "ai.hide_names", "old": "on", "new": "off"},
     ]
     assert all(e.actor == "user:alex" for e in events(site))
     assert site.instance.llm.hide_names() is False

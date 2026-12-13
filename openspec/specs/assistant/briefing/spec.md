@@ -229,3 +229,12 @@ about, not the sentence. While its check runs again, the done button SHALL say s
 - **GIVEN** the same todo
 - **WHEN** `alex` writes `Confirm newsletters only for shops I use` under `How I do this from now on` and saves it
 - **THEN** `Household` SHALL have that line as a rule with source `user`, and the next `todo.how` request in `Household` SHALL carry it
+
+### Requirement: BRF-018 A proposal in the user's words
+The card of a proposed action (ACT-008) SHALL ask in the user's language whether autodo may do it, naming what it
+is about. The server SHALL send the kind of action and its facts, not the sentence.
+
+#### Scenario: BRF-018.a A proposed action in the user's language
+- **GIVEN** the language `nl` and a proposal to add the todo `Pay the rent`
+- **WHEN** a user opens Today
+- **THEN** its card SHALL ask in Dutch whether to add the todo `Pay the rent`

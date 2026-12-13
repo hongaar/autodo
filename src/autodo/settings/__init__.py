@@ -229,7 +229,7 @@ class SettingStore:
         with self.instance.lock, self._ctx(by, f"user:{by}") as ctx:
             yield ctx
 
-    def _apply(self, ctx: Ctx, by: str, changes: dict[str, Value], found: list[Current]) -> int:
+    def _apply(self, ctx: Ctx, changes: dict[str, Value], found: list[Current]) -> int:
         """Write every change in ``ctx``'s one transaction, audit each, raise the revision."""
         index = {c.definition.key: c for c in found}
         done = 0
@@ -241,7 +241,9 @@ class SettingStore:
             stored = None if value == current.default else value
             current.backing.write(current.definition, at_ctx, stored)
             old, new = _shown(current.definition, current.value), _shown(current.definition, value)
-            ctx.session.add_event(ctx.at, "setting", f"{by} set {key} from {old} to {new}", key)
+            ctx.session.add_event(
+                ctx.at, "setting", "setting.changed", {"key": key, "old": old, "new": new}, key
+            )
             done += 1
         if done:
             raw = ctx.session.get_setting(REVISION)
@@ -260,7 +262,7 @@ class SettingStore:
                 new = accept(current.definition, value, current.options)
             except Refused as refused:
                 raise Kept(refused, current.value) from None
-            self._apply(ctx, by, {key: new}, found)
+            self._apply(ctx, {key: new}, found)
         return replace(current, value=new)
 
     def reset(self, by: str, key: str) -> Current:
@@ -269,7 +271,7 @@ class SettingStore:
             current = next((c for c in found if c.definition.key == key), None)
             if current is None:
                 raise UnknownKey(key)
-            self._apply(ctx, by, {key: current.default}, found)
+            self._apply(ctx, {key: current.default}, found)
         return replace(current, value=current.default)
 
     # ── the text (SET-007 to SET-009) ───────────────────────────────────────
@@ -298,5 +300,5 @@ class SettingStore:
             checked = settings_text.check(text, self._entries(found))
             if checked.problems:
                 raise WrongLines(checked.problems)
-            done = self._apply(ctx, by, checked.changes, found)
+            done = self._apply(ctx, checked.changes, found)
         return done, now + 1 if done else now

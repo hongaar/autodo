@@ -90,6 +90,17 @@ def test_an_opened_card(site: Site, app: Any) -> None:
         assert session.actions(limit=500) == before
 
 
+@pytest.mark.spec("BRF-018.a")
+def test_a_proposal_card_sends_a_code_and_facts(site: Site, app: Any) -> None:
+    done = site.instance.assistant.request(
+        "todo.create", home(site), {"title": "Pay the rent"}, "a letter", propose=True
+    )
+    today = Today.model_validate(app.get("/api/today").json())
+    card = next(c for c in today.cards if c.id == f"action:{done.action_id}")
+    assert card.proposal is not None
+    assert (card.proposal.code, card.proposal.facts) == ("make_card", {"title": "Pay the rent"})
+
+
 def test_steps_and_choices_through_the_api(site: Site, app: Any) -> None:
     found = site.instance.todos.add("alex", home(site), "Confirm the newsletter subscription")
     card = f"todo:{found}"

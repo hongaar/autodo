@@ -24,7 +24,7 @@ from autodo.receipt import Receipt
 from autodo.scopes import ActionRefused
 from tests.fixtures.assistant import item, level, scope, svc
 from tests.fixtures.llm import Rig
-from tests.fixtures.scopes import events
+from tests.fixtures.scopes import events, line
 from tests.fixtures.synthetic.assistant import EXAMPLE
 
 
@@ -80,7 +80,7 @@ def test_the_setting(rig: Rig) -> None:
     assert svc(rig).trust() is Trust.ASK_FIRST
     latest = events(rig)[0]
     assert latest.actor == "user:alex"
-    assert latest.summary == "alex set how much I do on my own from when_sure to ask_first"
+    assert line(latest) == "autonomy.trust old_trust=when_sure trust=ask_first"
 
 
 # ── AUT-010 ─────────────────────────────────────────────────────────────────
@@ -146,7 +146,11 @@ def test_a_whole_place_at_once(rig: Rig) -> None:
     svc(rig).set_trust("alex", "whenever_can")
 
     def entries() -> int:
-        return sum("set example." in e.summary for e in events(rig))
+        return sum(
+            e.code.startswith("autonomy.kind")
+            and e.facts["tool"] in {"flag_mail", "sort_mail", "send_reply"}
+            for e in events(rig)
+        )
 
     before = entries()
     svc(rig).set_place("alex", "mail", "ask")
@@ -238,8 +242,8 @@ def _filed(rig: Rig, scope_id: int, n: int) -> list[str]:
 
 
 def _put_back(rig: Rig, lines: list[str]) -> None:
-    for line in lines:
-        Receipt(rig.instance).put_back("alex", line)
+    for one in lines:
+        Receipt(rig.instance).put_back("alex", one)
 
 
 def _steps(rig: Rig) -> list[str]:

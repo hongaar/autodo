@@ -38,6 +38,7 @@ from autodo.ports.llm import Attempt, ModelInfo, ProviderError
 from tests.fixtures.instance import Clock, claim
 from tests.fixtures.llm import stored_service
 from tests.fixtures.releases import Network, feed, releases_json
+from tests.fixtures.scopes import line
 from tests.fixtures.site import ORIGIN, Site, make_site
 from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
 from tests.fixtures.synthetic.camt import Statement, camt053, fake_iban
@@ -56,7 +57,7 @@ PLACES = Module(
             effect=Effect.INTERNAL,
             default_level=Level.ACT_WITH_UNDO,
             inverse=untag,
-            describe=lambda c: f"tag item {c.inputs['item_id']}",
+            describe=lambda c: {"title": f"item {c.inputs['item_id']}"},
             place=place,
         )
         for name, place in (
@@ -280,8 +281,8 @@ def test_forget_and_undo(site: Site, app: TestClient) -> None:
     [back] = app.get("/api/office/know").json()["facts"]
     assert back["text"] == "Swimming lessons are on Wednesday"
     with site.instance.store.session() as session:
-        events = [e.summary for e in session.list_events(0, 20)]
-    assert f"alex deleted fact {fact}" in events and f"alex restored fact {fact}" in events
+        events = [e.code for e in session.list_events(0, 20)]
+    assert "fact.deleted" in events and "fact.restored" in events
 
 
 @pytest.mark.spec("CFG-010.c")
@@ -378,7 +379,7 @@ def test_a_copy_that_failed(site: Site, app: TestClient) -> None:
 
 def summaries(site: Site) -> list[str]:
     with site.instance.store.session() as session:
-        return [e.summary for e in session.list_events(0, 20)]
+        return [line(e) for e in session.list_events(0, 20)]
 
 
 def secret_free(secret: str, answer: str) -> bool:
@@ -402,7 +403,7 @@ def test_changing_a_mailbox(site: Site, app: TestClient) -> None:
     assert changed.json()["state"] in ("fine", "needs_you")
     record_ = site.instance.mail.connection(made)
     assert (record_.host, record_.password) == ("mail.example.com", MAIL_PASSWORD)
-    assert any("changed the mailbox studio@example.com" in s for s in summaries(site))
+    assert any(s.startswith("mailbox.changed name=studio@example.com") for s in summaries(site))
 
 
 @pytest.mark.spec("CFG-011.f")
@@ -421,7 +422,7 @@ def test_changing_an_ai_key(site: Site, app: TestClient, monkeypatch: pytest.Mon
     for answer in (changed.text, found.text, listed.text):
         assert secret_free(SECRET_KEY, answer) and secret_free(new_key, answer)
     assert site.instance.llm.service(service.id).api_key == new_key
-    assert any("Anthropic" in s and "key" in s for s in summaries(site))
+    assert any(s.startswith("ai.changed") and "key=new" in s for s in summaries(site))
 
 
 @pytest.mark.spec("CFG-011.f")
@@ -485,7 +486,7 @@ def test_the_masking_switch(site: Site, app: TestClient) -> None:
     assert put(app, "/api/office/connections/ai/hide-names", {"on": False}).status_code == 200
     assert app.get("/api/office/privacy").json()["hide_names"] is False
     assert not site.instance.llm.hide_names()
-    assert any("ai.hide_names" in s for s in summaries(site))
+    assert any("key=ai.hide_names" in s for s in summaries(site))
 
 
 @pytest.mark.spec("CFG-012.c")
@@ -729,10 +730,10 @@ def test_logins_and_changes(site: Site, app: TestClient) -> None:
         app.delete("/api/office/installation/logins/robin", headers={"Origin": ORIGIN}).status_code
         == 200
     )
-    summaries = [
-        c["summary"] for c in app.get("/api/office/installation/changes").json()["changes"]
+    changes = app.get("/api/office/installation/changes").json()["changes"]
+    assert {"actor": "user:alex", "code": "user.removed", "facts": {"name": "robin"}} in [
+        {k: c[k] for k in ("actor", "code", "facts")} for c in changes
     ]
-    assert "alex removed user robin" in summaries
 
 
 # ── CFG-015 secrets stay out ─────────────────────────────────────────────────────
