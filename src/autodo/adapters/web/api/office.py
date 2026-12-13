@@ -34,6 +34,7 @@ from autodo.adapters.web.api.contracts.office import (
     CloudPrompt,
     CloudSignIn,
     Computer,
+    ComputerHealth,
     ComputerState,
     ConnectionChange,
     Connections,
@@ -1021,8 +1022,6 @@ def certificate(web: Web) -> Certificate:
 @router.get("/computer", response_model=Computer)
 def computer(request: Request, user: _deps.User, instance: Inst, web: WebApp) -> Computer:
     settings = instance.settings
-    report = health(web, fresh=True)
-    checks = [] if report is None else sorted(report.results, key=lambda r: -r.status.rank)
     hostnames = list(settings.hostnames)
     address = f"https://{hostnames[0]}" if hostnames else str(request.base_url).rstrip("/")
     return Computer(
@@ -1032,6 +1031,16 @@ def computer(request: Request, user: _deps.User, instance: Inst, web: WebApp) ->
         hostnames=hostnames,
         certificate=certificate(web),
         version=version(instance),
+        logins=[Login(name=u.name, you=u.name == user) for u in instance.users()],
+    )
+
+
+@router.get("/computer/health", response_model=ComputerHealth)
+def computer_health(_user: _deps.User, web: WebApp) -> ComputerHealth:
+    """Every check, run afresh, the ones that need you first (HLT-012)."""
+    report = health(web, fresh=True)
+    checks = [] if report is None else sorted(report.results, key=lambda r: -r.status.rank)
+    return ComputerHealth(
         health=[
             Health(
                 check=r.name,
@@ -1040,8 +1049,7 @@ def computer(request: Request, user: _deps.User, instance: Inst, web: WebApp) ->
                 hint=r.hint,
             )
             for r in checks
-        ],
-        logins=[Login(name=u.name, you=u.name == user) for u in instance.users()],
+        ]
     )
 
 
