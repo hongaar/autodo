@@ -42,6 +42,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Pages that are shown before anyone is logged in (CFG-020, CFG-021): a 401 there is their own answer. */
+export const OPEN_PAGES = /^\/(setup|login|recovery|tls)\/?$/;
+
 let mocking = import.meta.env.VITE_MOCK === "1";
 
 /** Answer from the mocks instead of the instance; component tests turn this on. */
@@ -80,7 +83,7 @@ async function request(method: string, url: string, body: object | undefined, fi
     headers,
     body: file ?? (body === undefined ? undefined : JSON.stringify(body)),
   });
-  if (response.status === 401) {
+  if (response.status === 401 && !OPEN_PAGES.test(window.location.pathname)) {
     const here = window.location.pathname + window.location.search;
     window.location.assign(`/login?next=${encodeURIComponent(here)}`);
   }
