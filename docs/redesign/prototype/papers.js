@@ -26,10 +26,33 @@ class Component extends DCLogic {
       { name: 'Letters', subs: [['Municipality', 0.4], ['Bank', 0.3], ['Other', 0.3]], n: { 2026: [12, 4], 2025: [15, 3], Older: [40, 6] } }
     ];
   }
-  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  // Business records (bills, receipts, statements) are kept seven years (ARC-012): no Remove before then.
+  keeps() { return { eneco: '31 Dec 2033', kantoor: '31 Dec 2033', druk: '31 Dec 2033', linde: '31 Dec 2033', ns: '31 Dec 2033', vos: '31 Dec 2033', vat: '31 Dec 2033' }; }
+  all() {
+    const s = this.cur();
+    return this.papers().filter((p) => !(s.removed || []).includes(p.id)).map((p) => {
+      const m = (s.moved || {})[p.id];
+      return m ? { ...p, folder: m.folder, sub: m.sub, filed: p.area + ', ' + m.folder + (m.sub ? ', ' + m.sub : '') + '. You moved it here, so I file papers like it here too.' } : p;
+    });
+  }
+  move() {
+    const s = this.cur();
+    const fresh = (s.newName || '').trim();
+    const sub = fresh || s.moveSub;
+    this.put({ moving: false, moved: { ...(s.moved || {}), [s.open]: { folder: s.moveTo, sub } }, movedNote: 'Moved to ' + s.moveTo + (sub ? ', ' + sub : '') + '.', newName: '' });
+  }
+  undoMove() { const s = this.cur(); const moved = { ...(s.moved || {}) }; delete moved[s.open]; this.put({ moved, movedNote: null }); }
+  remove() {
+    const s = this.cur();
+    const p = this.papers().find((x) => x.id === s.open);
+    this.put({ closing: true });
+    this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null, removed: [...(s.removed || []), s.open], removedNote: { id: s.open, text: 'Removed ' + p.title + '.' } }));
+  }
+  undoRemove() { const s = this.cur(); if (!s.removedNote) return; this.put({ removed: (s.removed || []).filter((x) => x !== s.removedNote.id), removedNote: null }); }
+  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveTo: null, moveSub: null, newName: '', moved: {}, movedNote: null, removed: [], removedNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
-  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
+  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null })); }
   add() { if (this.cur().added) return; this.put({ added: 1 }); this.after(1600, () => this.put({ added: 2 })); }
   renderVals() {
     const night = this.props.nightShift ?? false;
@@ -43,11 +66,11 @@ class Component extends DCLogic {
     const inArea = (p) => s.area === 'Everything' || p.area === s.area;
     const pick = (c) => (s.area === 'Household' ? c[0] : s.area === 'Business' ? c[1] : c[0] + c[1]);
     const count = (f) => (s.year ? pick(f.n[s.year]) : pick(f.n['2026']) + pick(f.n['2025']) + pick(f.n.Older));
-    const row = (p) => ({ strip: (s.area === 'Everything' && p.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[p.area] : 'transparent'), title: p.title, fact: p.fact, date: p.date, meta: p.folder + ' · ' + p.sub + ' · ' + p.area, ring: s.open === p.id ? ink : 'transparent', open: () => this.put({ open: p.id, closing: false }) });
-    const fresh = this.papers().filter((p) => p.fresh && inArea(p)).map(row);
+    const row = (p) => ({ strip: (s.area === 'Everything' && p.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[p.area] : 'transparent'), title: p.title, fact: p.fact, date: p.date, meta: p.folder + ' · ' + p.sub + ' · ' + p.area, ring: s.open === p.id ? ink : 'transparent', open: () => this.put({ open: p.id, closing: false, moving: false, movedNote: null }) });
+    const fresh = this.all().filter((p) => p.fresh && inArea(p)).map(row);
     const folder = s.folder ? this.folders().find((f) => f.name === s.folder) : null;
     const inYear = (p) => !s.year || p.year === s.year || (s.year === 'Older' && Number(p.year) < 2025);
-    const sample = folder ? this.papers().filter((p) => p.folder === folder.name && inYear(p) && inArea(p)) : [];
+    const sample = folder ? this.all().filter((p) => p.folder === folder.name && inYear(p) && inArea(p)) : [];
     const folderTotal = folder ? count(folder) : 0;
     let left = folderTotal;
     const subs = folder ? folder.subs.map(([name, w], i) => {
@@ -61,7 +84,7 @@ class Component extends DCLogic {
     const total = s.sub ? (sub ? sub.k : 0) : folderTotal;
     const more = Math.max(0, total - inFolder.length);
     const when = s.year === 'Older' ? 'earlier years' : s.year ? s.year : 'all years';
-    const open = s.open ? this.papers().find((p) => p.id === s.open) : null;
+    const open = s.open ? this.all().find((p) => p.id === s.open) : null;
     const showAdded = s.added > 0 && s.area !== 'Business';
     const n = fresh.length + (showAdded && s.added === 2 ? 1 : 0);
     return {
@@ -83,7 +106,30 @@ class Component extends DCLogic {
       isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closePaper: () => this.close(),
       openTitle: open ? open.title : '', openMeta: open ? open.folder + ' · ' + open.sub + ' · ' + open.area + ' · ' + open.date : '', openFrom: open ? open.from : '', openHead: open ? open.head : '', openBig: open ? open.big : '',
       openFacts: open ? open.facts.map(([k, v]) => ({ k, v })) : [], openLinks: open ? open.links.map((label) => ({ label })) : [],
-      openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '', openFiled: open ? open.filed : ''
+      openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '', openFiled: open ? open.filed : '',
+      ...this.moving(s, open, ink, paper)
+    };
+  }
+  moving(s, open, ink, paper) {
+    const keep = open ? this.keeps()[open.id] : null;
+    const tops = open ? this.folders().filter((f) => f.n['2026'][open.area === 'Business' ? 1 : 0] + f.n['2025'][open.area === 'Business' ? 1 : 0] > 0) : [];
+    const to = s.moveTo ? this.folders().find((f) => f.name === s.moveTo) : null;
+    const chip = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? paper : ink, pick });
+    const typed = (s.newName || '').trim();
+    return {
+      notMoving: !!open && !s.moving, isMoving: !!open && s.moving,
+      startMove: () => this.put({ moving: true, moveTo: open.folder, moveSub: open.sub, newName: '', movedNote: null }),
+      cancelMove: () => this.put({ moving: false, newName: '' }),
+      canRemove: !!open && !keep, removePaper: () => this.remove(),
+      hasKeep: !!keep, keepLine: keep ? 'Kept until ' + keep + ': bills, receipts and statements stay seven years, so Remove comes back then.' : '',
+      moveTops: tops.map((f) => chip(f.name, s.moveTo === f.name, () => this.put({ moveTo: f.name, moveSub: null, newName: '' }))),
+      hasMoveSubs: !!to, moveInside: to ? 'Inside ' + to.name : '',
+      moveSubs: to ? [chip('Straight in ' + to.name, !s.moveSub && !typed, () => this.put({ moveSub: null, newName: '' })), ...to.subs.map(([name]) => chip(name, s.moveSub === name && !typed, () => this.put({ moveSub: name, newName: '' })))] : [],
+      newLabel: to ? 'Or a new folder in ' + to.name : '', newName: s.newName || '', typeNew: (e) => this.put({ newName: e.target.value }),
+      moveLabel: to ? 'Move to ' + to.name + (typed ? ', ' + typed : s.moveSub ? ', ' + s.moveSub : '') : 'Move',
+      doMove: () => this.move(),
+      hasMoved: !!s.movedNote && !!open, movedNote: s.movedNote || '', undoMove: () => this.undoMove(),
+      hasRemoved: !!s.removedNote && !open, removedNote: s.removedNote ? s.removedNote.text : '', undoRemove: () => this.undoRemove()
     };
   }
 }
