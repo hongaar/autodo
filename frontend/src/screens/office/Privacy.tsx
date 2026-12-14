@@ -18,7 +18,7 @@ export function Privacy() {
   const task = (code: string) => {
     const key = `workload.${code}`;
     const said = t(key);
-    return said === key ? code : said;
+    return said === key ? t("workload.other") : said;
   };
   return (
     <>
