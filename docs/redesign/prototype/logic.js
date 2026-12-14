@@ -5,17 +5,20 @@ class Component extends DCLogic {
         steps: ['Open Connections in the Back office.', 'Pick the mailbox alex@example.com.', "Type the new password and save. I'll try again straight away."], go: 'Open Connections', sources: ['Mailbox alex@example.com, connected since March'], copy: [],
         meta: 'Mailbox', body: 'The mail server refused the password three times. This usually means it was changed somewhere else.', facts: 'Last success  Wed 08:09\nLast try      Wed 11:40', done: "I've fixed it", stamp: 'Fixed', said: 'Mailbox is back. Sorting 12 new mails.' },
       dentist: { id: 'dentist', area: 'Household', kind: 'task', due: 0, title: 'The dentist bill is due today', why: 'Due today, €86,40. Pay it from your own bank app.', detail: 'Payment details', sender: 'Tandartspraktijk Linde',
-        steps: ['Open your bank app.', 'Make a transfer with the details below.', "Come back and tell me. I'll match the payment when it shows up."], go: '', sources: ['Bill from Tandartspraktijk Linde, 12 Nov, in Papers', 'Their mail of 12 Nov: Your invoice'], copy: [['Amount', '€ 86,40'], ['To', 'Tandartspraktijk Linde'], ['Account', 'NL00 FAKE 0123 4567 89'], ['Reference', '2026-11-0412']],
+        steps: ['Open your bank app.', 'Make a transfer with the details below.', "Come back and tell me. I'll match the payment when it shows up."], go: '', sources: ['Bill from Tandartspraktijk Linde, 12 Nov, in Papers'],
+        mail: { from: 'Tandartspraktijk Linde', date: '8 Dec', subject: 'Reminder: bill of 12 November', short: 'A reminder for the bill of € 86,40. It is due today.', attach: ['Bill-2026-1187.pdf, in Papers'], body: ['Dear Alex,', 'Our records show that the bill of 12 November is still open. Could you pay it this week? If you already did, you can ignore this message.', { kv: ['Amount', '€ 86,40'] }, { kv: ['Account', 'NL00 FAKE 0123 4567 89'] }, { kv: ['Reference', '2026-11-0412'] }, 'Tandartspraktijk Linde'] }, copy: [['Amount', '€ 86,40'], ['To', 'Tandartspraktijk Linde'], ['Account', 'NL00 FAKE 0123 4567 89'], ['Reference', '2026-11-0412']],
         meta: 'Bill · Household', body: 'Pay it from your own bank app. I never move money. Tell me when it is done and I will match the payment.', facts: 'Amount     € 86,40\nTo         Tandartspraktijk Linde\nReference  2026-11-0412', done: "I've paid it", stamp: 'Paid', said: 'Dentist bill paid.' },
       daycare: { id: 'daycare', area: 'Household', kind: 'task', due: 2, title: 'Sign the daycare renewal', why: 'Due Friday. Sign it in the parent portal.', detail: 'How to sign', sender: 'De Kleine Beer',
-        steps: ['Open the parent portal. The link is in their mail of 2 December.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], go: 'Open the portal', sources: ['Mail from De Kleine Beer, 2 Dec: Renewal 2027', 'Renewal-2027.pdf, in Papers'], copy: [],
+        steps: ['Open the parent portal. The link is in their mail of 2 December.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], go: 'Open the portal', sources: [],
+        mail: { from: 'De Kleine Beer', date: '2 Dec', subject: 'Renewal 2027', short: 'The daycare contract for 2027 is ready to sign. Same days and hours, only the dates changed.', attach: ['Renewal-2027.pdf, in Papers'], body: ['Dear parents,', 'The contract for 2027 is ready in the parent portal. Nothing changes in your days or hours. Please sign it before 11 December, so we can confirm the place.', [{ t: 'Sign in at ' }, { a: 'the parent portal', host: 'portal.dekleinebeer.example' }, { t: ' and go to Contracts.' }], { kv: ['From', '1 January 2027'] }, { kv: ['Days', 'Monday and Thursday'] }, 'Kind regards, Team De Kleine Beer'] }, copy: [],
         meta: 'Contract · Household', body: 'De Kleine Beer renews for 2027. Two days a week, same hours. I compared it with last year: only the dates changed.', facts: 'From     1 Jan 2027\nPrice    € 9,12 per hour\nNotice   1 month', done: "I've signed it", stamp: 'Done', said: 'Daycare renewal signed.' },
       bakker: { id: 'bakker', area: 'Business', kind: 'question', due: 9, title: '€240 to Bakker Dakwerken. Home or business?', why: '', answers: ['Home', 'Business'] },
       vos: { id: 'vos', area: 'Business', kind: 'task', due: 5, title: 'Studio Vos has not paid invoice 2026-031', why: '€1.815,00, nine days late. A reminder is drafted for you to send.', detail: 'Read the draft',
         steps: ['Read the draft below and change what you like.', 'Paste it into a reply to Studio Vos in your mail app.', 'Send it yourself. I never send mail.'], go: '', sources: ['Invoice 2026-031, sent 16 Nov, in Papers', 'No payment from Studio Vos on the business account'], copy: [['Draft', 'Hi Sanne, a small nudge about invoice 2026-031 (€ 1.815,00), which was due on 30 November. Could you have a look? Thanks, Alex']],
         meta: 'Invoice · Business', body: 'I wrote a short, friendly reminder in your tone. I never send mail. Copy it into your mail app if you like it.', facts: 'Invoice  2026-031\nAmount   € 1.815,00\nDue      30 Nov', done: "I've sent it", stamp: 'Done', said: 'Reminder to Studio Vos sent.' },
       school: { id: 'school', area: 'Household', kind: 'task', due: 6, title: 'The school wants the trip form back', why: "By Tuesday. It's the paper form in Noor's bag.", sender: 'De Regenboog',
-        steps: ["The paper form came home in Noor's bag on Monday.", "Lost it? Print the PDF from the school's mail.", 'Sign it, add an emergency number and hand it in.'], go: 'Open the PDF', sources: ['Mail from De Regenboog, 7 Dec: Museum trip', 'Trip-form.pdf, in Papers'], copy: [],
+        steps: ["The paper form came home in Noor's bag on Monday.", "Lost it? Print the PDF from the school's mail.", 'Sign it, add an emergency number and hand it in.'], go: 'Open the PDF', sources: [],
+        mail: { from: 'De Regenboog', date: '7 Dec', subject: 'Museum trip', short: 'Group 5 goes to the museum on 17 December. The permission form must be back by Tuesday.', attach: ['Trip-form.pdf, in Papers'], body: ['Dear parents,', 'On 17 December group 5 visits the museum. Your child brought a permission form home on Monday. Please sign it, add an emergency number and hand it in by Tuesday 15 December.', 'Lost it? The form is attached to this mail.', 'Team group 5'] }, copy: [],
         meta: 'Form · Household', body: 'A permission form for the museum trip on 17 December. It needs a signature and an emergency number.', facts: 'Trip    17 Dec\nReturn  by Tue 15 Dec', done: "I've returned it", stamp: 'Done', said: 'Trip form returned.' },
       car: { id: 'car', area: 'Household', kind: 'task', due: 30, title: 'Book the car inspection', why: 'It runs out on 14 February. Garage Smit has slots in January.',
         steps: ['Pick a day in the last week of January.', 'Book on garagesmit.example or call 010 555 01 42.', "Tell me the date and I'll put it in the outlook."], go: 'Open garagesmit.example', sources: ['Inspection report 2026, in Papers', 'Reminder letter from RDW, 1 Dec, in Papers'], copy: [],
@@ -68,12 +71,18 @@ class Component extends DCLogic {
     this.change({ gone, noteLeaving: id, fresh: { ['card:' + id]: true } });
     this.after(440, () => { const c = this.cur(); this.put({ notes: c.notes.filter((x) => x.id !== id), noteLeaving: null }); });
   }
-  open(id) { this.put({ open: id, opening: true, menu: false, copied: null, laterFor: null, change: false, lines: [] }); this.after(400, () => this.put({ opening: false })); }
+  open(id) { this.put({ open: id, opening: true, whole: false, menu: false, copied: null, laterFor: null, change: false, lines: [] }); this.after(400, () => this.put({ opening: false })); }
   note(key, text, patch, back) {
     const s = this.cur();
     this.put({ ...patch, lines: [...s.lines.filter((x) => x.key !== key), { key, text, back }] });
   }
   close() { this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
+  block(b) {
+    const seg = (x) => (x.a ? { isLink: true, isText: false, text: x.a, title: 'Opens ' + x.host } : { isLink: false, isText: true, text: x.t });
+    const kind = typeof b === 'string' || Array.isArray(b) ? 'p' : b.h ? 'h' : b.li ? 'li' : 'kv';
+    const segs = typeof b === 'string' ? [seg({ t: b })] : Array.isArray(b) ? b.map(seg) : b.li ? [seg({ t: b.li })] : [];
+    return { isP: kind === 'p', isH: kind === 'h', isLi: kind === 'li', isKv: kind === 'kv', segs, head: b.h || '', key: b.kv ? b.kv[0] : '', value: b.kv ? b.kv[1] : '' };
+  }
   renderVals() {
     const night = this.props.nightShift ?? false;
     const s = this.cur();
@@ -142,6 +151,12 @@ class Component extends DCLogic {
       openTomorrowClick: () => { if (this._long) { this._long = false; return; } if (open) this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'); },
       openNextWeek: () => open && this.remove(open.id, 'Later', 'Back next week: ' + lower(open.title) + '.'),
       changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }),
+      openHasMail: !!(open && open.mail), mailFrom: open && open.mail ? open.mail.from : '', mailDate: open && open.mail ? open.mail.date : '', mailSubject: open && open.mail ? open.mail.subject : '',
+      mailHasShort: !!(open && open.mail && open.mail.short), mailShort: open && open.mail ? open.mail.short : '',
+      mailBody: open && open.mail ? (s.whole ? open.mail.body : open.mail.body.slice(0, 2)).map((b) => this.block(b)) : [],
+      mailCls: s.whole ? 'a-in' : '', mailWhole: !!s.whole, mailToggle: s.whole ? 'Show less' : 'Show the whole mail', toggleMail: () => this.put({ whole: !s.whole }),
+      mailAttach: open && open.mail ? open.mail.attach.map((label) => ({ label })) : [],
+      openHasSources: !!(open && open.sources.length), sourcesHead: open && open.mail ? 'Also with it' : 'Where this came from',
       fromMail: open ? !!open.sender : false, openSender: open ? (open.sender || '') : '', openArea: open ? (open.area || '') : '',
       modes: ['Only clear requests', 'Every action mail', 'Never'].map((label) => ({ label, on: s.mode === label, bg: s.mode === label ? ink : 'transparent', fg: s.mode === label ? sheet : ink,
         pick: () => { if (s.mode === label) return; const was = s.mode; this.note('mode', 'Todos from mail in ' + open.area + ': ' + label.toLowerCase() + '.', { mode: label }, { mode: was }); } })),
