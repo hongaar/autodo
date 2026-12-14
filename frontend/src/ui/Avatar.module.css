@@ -20,6 +20,12 @@
   font-size: 30px;
 }
 
+.small {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+}
+
 .picture {
   width: 100%;
   height: 100%;

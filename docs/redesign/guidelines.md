@@ -272,7 +272,7 @@ Hover never changes size or position, so nothing under the pointer moves.
   (the receipt) has one.
   Today is where the app opens and where the wordmark leads.
 - On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, and at the bottom the area
-  switch and your name (the menu with Back office). Find-or-ask sits at the top of the content. Today is
+  switch and your picture with your name (your menu: Your profile, Back office, Log out). Find-or-ask sits at the top of the content. Today is
   two columns: the state headline and the cards on the left; on the right the outlook and put away, which
   stay put. An opened card slides in over them as a side sheet.
 - Mail, Papers and Money use the same two columns: the list on the left, the open item on the right.
@@ -285,8 +285,9 @@ them, and is put back as a whole, not one by one. The receipt is the same list t
 
 ## 6. The Back office
 Opened from your menu (the avatar: top right on the phone, bottom of the rail on desktop), labelled "Back
-office". It is the only entry there besides logging out: Settings is a section inside the Back office, not a
-menu item of its own, and the rail has no Back office item. A plain, denser part of the app for when you want to see or
+office". The menu also holds "Your profile", a plain page of its own at `/profile` (your name and picture, your
+password, your passkeys, Log out), and "Log out":
+Settings is a section inside the Back office, not a menu item of its own, and the rail has no Back office item. A plain, denser part of the app for when you want to see or
 change how autodo works. It uses the same ink and type on `sheet` white instead of coloured paper, so you
 can tell you have left the daily app.
 
@@ -299,7 +300,6 @@ can tell you have left the daily app.
 | Areas | Each area with its paper and what it is about (earlier versions kept); add, rename, make default, remove an empty one |
 | Privacy | What is sent to AI services, and how much it costs |
 | This installation | Name, network, certificate, system status, version, who can log in (picture or initial, passkeys), changes made here |
-| Your profile | Your name and picture, your password, your passkeys (added, last used, Remove, add one on this device), Log out |
 | Settings | Section 7 |
 
 **What I may do** has one setting on top, "How much I do on my own", with three positions: I always ask first (asks

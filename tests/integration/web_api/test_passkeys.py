@@ -301,6 +301,7 @@ def test_adding_a_picture(named: Site) -> None:
     assert stored
     assert all(not named.instance.backend.get(n).startswith(b"RIFF") for n in stored)
     assert client.get("/api/office/profile").json()["picture"] is True
+    assert client.get("/api/shell").json()["picture"] is True
     logins = {x["name"]: x for x in client.get("/api/office/installation").json()["logins"]}
     assert logins["alex"]["picture"] is True
     assert ("user:alex", "picture-set") in events(named)

@@ -24,6 +24,7 @@ def shell(user: _deps.User, instance: Inst) -> Shell:
         {
             "user": user,
             "name": instance.setting_store.get(user, "you.name"),
+            "picture": instance.profile.has_picture(user),
             "language": instance.language(),
             "theme": instance.theme(user),
             "areas": [

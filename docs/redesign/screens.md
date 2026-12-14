@@ -27,8 +27,9 @@ These came out of the owner's feedback and apply everywhere.
   three. Top left on the phone, above the name in the rail. Picking an area changes the paper colour of the
   whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
   cards, receipt lines, rows in Mail, Papers and Money, accounts, and results in Find.
-- **Your menu.** The avatar (top right on the phone, bottom of the rail) opens a menu with "Back office" and
-  "Log out". Nothing else leads to the Back office, and Settings is inside it.
+- **Your menu.** The avatar (top right on the phone, bottom of the rail next to your name) shows your picture,
+  or your initial without one. It opens a menu with "Your profile", "Back office" and "Log out". Nothing else
+  leads to the Back office, and Settings is inside it.
 - **Night shift** is the dark version of every screen; every colour comes from the same six values.
 
 ## 1. Today
@@ -172,7 +173,7 @@ Replaces Search, quick jump, the chat panel, Conversations and the Assistant pag
 Replaces the Assistant page and its sub-pages, Settings home, and System status. Plain off-white, thin ink
 rules, no coloured paper, no rail: you can see you left the daily app. "Back to Today" top right.
 
-On a phone the home is a list of nine sections, each with one sentence of state. On a wide screen the
+On a phone the home is a list of eight sections, each with one sentence of state. On a wide screen the
 sections are a plain menu on the left.
 
 **What I did** ![](screens/backoffice-did-wide.png)
@@ -257,6 +258,13 @@ sections are a plain menu on the left.
   a report for whoever helps.
 
 **Settings** is the last section; see the next screen.
+
+**Your profile** is not a section: it is a page of its own at `/profile`, opened from your menu and from This
+installation, in the same plain look with "Back to Today". It holds your name and picture, your password, your
+passkeys and Log out.
+
+**Groups and rows.** Every list in the Back office and in Your profile is groups of rows: the group's name in mono
+capitals above one ink line, a thin line between rows, and no line under the last row.
 
 ## 9. Settings
 ![Settings, the short list](screens/settings-short-phone.png) ![All settings](screens/settings-all-wide.png) ![Settings as text](screens/settings-text-wide.png)

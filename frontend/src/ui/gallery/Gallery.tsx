@@ -169,6 +169,8 @@ function Pieces({ theme }: { theme: string }) {
         <Avatar big name="Sam" />
         <Avatar name="Alex" picture={DRAWN_PICTURE} />
         <Avatar name="Sam" />
+        <Avatar small name="Alex" picture={DRAWN_PICTURE} />
+        <Avatar small name="Sam" />
       </div>
 
       <Label>Paper swatches</Label>
