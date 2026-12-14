@@ -163,7 +163,7 @@ One model of the user's choice does every AI task. A service is added in Connect
 - **Anthropic**: a key only. Anthropic does not let third-party apps offer sign-in with a Claude subscription, and
   its linked billing needs the developer's own back end, which P1 rules out. The model list
   (`GET /v1/models`) has no prices, so a shipped price list fills them in.
-- **OpenAI**: a key; "Sign in with ChatGPT" for local apps is a spike (#279).
+- **OpenAI**: a guided key, as for Anthropic; Sign in with ChatGPT is not offered (ADR 0020).
 - **Laptops without a discrete GPU** can run small models (3 to 8B, Q4) through Vulkan or the CPU. Garbage output
   from 3B+ models on an Arrow Lake iGPU has been reported ([llama.cpp #19327][lcpp-bug]); the developer eval
   harness catches it. Batch jobs such as hourly mail triage don't need interactive speed.
