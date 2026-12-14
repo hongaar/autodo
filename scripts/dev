@@ -116,7 +116,7 @@ case "$command" in
     compose logs -f app
     ;;
   web)
-    # On the host, like `scripts/ui preview`: the dev stack mounts src/, so a rebuild there is served at once.
+    # On the host, like `scripts/ui preview`: the dev stack mounts backend/, so a rebuild there is served at once.
     cd "$REPO_ROOT/frontend"
     [[ -d node_modules ]] || npm ci
     if [[ "${1:-}" == "--watch" ]]; then

@@ -9,8 +9,8 @@
 !package.json
 !package-lock.json
 !.pre-commit-config.yaml
-!src/
+!backend/
 !frontend/
 frontend/node_modules
-src/autodo/adapters/web/built
+backend/autodo/adapters/web/built
 **/__pycache__

@@ -42,7 +42,7 @@ jobs:
 
       - id: version
         env:
-          PYTHONPATH: src
+          PYTHONPATH: backend
         run: |
           version=$(python3 -m tools.release version)
           echo "version=${version}" >> "$GITHUB_OUTPUT"
@@ -204,7 +204,7 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
 
       - env:
-          PYTHONPATH: src
+          PYTHONPATH: backend
         run: |
           tags=()
           for tag in $(python3 -m tools.release channel-tags "$VERSION"); do
@@ -213,7 +213,7 @@ jobs:
           docker buildx imagetools create "${tags[@]}" "${IMAGE}@${DIGEST}"
 
       - env:
-          PYTHONPATH: src
+          PYTHONPATH: backend
         run: |
           python3 -m tools.release notes "$VERSION" > notes.md
           python3 -m tools.release release-json "$VERSION" "$DIGEST" > release.json

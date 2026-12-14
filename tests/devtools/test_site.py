@@ -517,7 +517,11 @@ def test_workflow_contract() -> None:
         ("if: github.ref == 'refs/heads/main'", "if: true", "refs/heads/main"),
         ("    branches: [main]\n", "    branches: [main, next]\n", "push filter branches"),
         ("    branches: [main]\n", "", "push filter branches"),
-        ('      - "site/**"\n', '      - "site/**"\n      - "src/**"\n', "push filter path src/**"),
+        (
+            '      - "site/**"\n',
+            '      - "site/**"\n      - "backend/**"\n',
+            "push filter path backend/**",
+        ),
         ("    paths:\n", "    tags: [v*]\n    paths:\n", "push filter tags"),
         ("          rm -rf launcher\n", "", "launcher step"),
     ],

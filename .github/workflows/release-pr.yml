@@ -42,5 +42,5 @@ jobs:
 
       - env:
           GH_TOKEN: ${{ github.token }}
-          PYTHONPATH: src
+          PYTHONPATH: backend
         run: python3 -m tools.release sync-prs

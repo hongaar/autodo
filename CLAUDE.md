@@ -201,7 +201,7 @@ README). Use `OPENSPEC_TELEMETRY=0`.
 - `docs/`: constitution, architecture, integrations, roadmap, ADRs, runbooks
 - `openspec/`: `config.yaml` (artifact rules), `specs/` (living), `changes/` (proposals). Archiving a change
   updates the living specs; then delete its folder under `openspec/changes/archive/` in the same PR (ADR 0014)
-- `src/autodo/{core,ports,adapters}`: core and ports never import adapters (P6, enforced by import-linter).
+- `backend/autodo/{core,ports,adapters}`: core and ports never import adapters (P6, enforced by import-linter).
 - `tools/{spec_trace,guardrails,gate}`: project infrastructure, not shipped with the app
 - `tests/{unit,contract,integration,e2e,devtools,fixtures/synthetic}`
 

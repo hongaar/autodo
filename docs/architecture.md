@@ -89,7 +89,7 @@ folder, a bank API.
   - Autonomy is set per scope and tool.
   - Every action is in the action log with its reason and an undo.
   - Approvals, edits and undos feed memory and model scores.
-  - One executor (`AssistantService.request`, `src/autodo/assistant.py`) runs every acting tool. It reads the
+  - One executor (`AssistantService.request`, `backend/autodo/assistant.py`) runs every acting tool. It reads the
     effective level, records the action, and either stops (`off`), records a proposal (`suggest`) or runs the
     tool inside a savepoint of the same transaction (`act_with_undo`, `act`). A failing tool rolls back to the
     savepoint and leaves a `failed` action. State changes are compare-and-set, so a proposal is decided once.
@@ -108,7 +108,7 @@ folder, a bank API.
 
 ## Ports and adapters (P6)
 
-Ports live in `src/autodo/ports/` and adapters in `src/autodo/adapters/`. Each port has a shared contract
+Ports live in `backend/autodo/ports/` and adapters in `backend/autodo/adapters/`. Each port has a shared contract
 suite in `tests/contract/`, and an import-linter rule forbids `core` and `ports` from importing `adapters`.
 
 | Port | Adapters (planned) |

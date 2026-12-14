@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(REPO), str(REPO / "src")]
+sys.path[:0] = [str(REPO), str(REPO / "backend")]
 
 from autodo.adapters.container.layout import (  # noqa: E402
     CONTAINER_ENV,
@@ -142,7 +142,7 @@ def run(args: list[str]) -> int:
         ROUTES_ENV: str(box / "route"),
         MOUNT_ROOT_ENV: str(box / "mnt"),
         CONTAINER_ENV: "1",
-        "PYTHONPATH": str(REPO / "src"),
+        "PYTHONPATH": str(REPO / "backend"),
     }
     command = [sys.executable, "-c", ENTRY.format(version=VERSIONS[image]), "run", "--port", port]
     shell = f'{" ".join(map(_quote, command))} > "$1/log" 2>&1; echo $? > "$1/exit"'

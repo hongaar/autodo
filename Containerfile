@@ -68,7 +68,7 @@ USER dev
 WORKDIR /workspace
 
 # Layers are ordered from rarely to often changed, so the CI layer cache (type=gha) stays warm: only the last
-# layer depends on src/ and README.md.
+# layer depends on backend/ and README.md.
 
 # Node packages (the pinned OpenSpec) live outside the mounted repository.
 COPY --chown=dev:dev package.json package-lock.json /opt/node/
@@ -98,10 +98,10 @@ USER dev
 COPY --chown=dev:dev .pre-commit-config.yaml /workspace/
 RUN git init -q /workspace && uv run --frozen --no-sync pre-commit install-hooks && rm -rf /workspace/.git
 
-# An editable install of the project that points at /workspace/src. The source is copied only to build the
+# An editable install of the project that points at /workspace/backend. The source is copied only to build the
 # install and is shadowed by the bind-mounted repository at run time.
 COPY --chown=dev:dev README.md LICENSE /workspace/
-COPY --chown=dev:dev src /workspace/src
+COPY --chown=dev:dev backend /workspace/backend
 RUN uv sync --frozen && find /workspace -mindepth 1 -delete
 
 ENV UV_OFFLINE=1 \
@@ -129,8 +129,8 @@ WORKDIR /build
 COPY pyproject.toml uv.lock /build/
 RUN uv sync --frozen --no-dev --no-install-project
 COPY README.md LICENSE /build/
-COPY src /build/src
-COPY --from=frontend /build/src/autodo/adapters/web/built /build/src/autodo/adapters/web/built
+COPY backend /build/backend
+COPY --from=frontend /build/backend/autodo/adapters/web/built /build/backend/autodo/adapters/web/built
 RUN uv sync --frozen --no-dev --no-editable
 
 # The production image (spec CTR-009). One container, one process tree under tini (ADR 0005).

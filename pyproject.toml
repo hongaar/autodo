@@ -41,6 +41,9 @@ build-backend = "uv_build"
 [tool.uv]
 package = true
 
+[tool.uv.build-backend]
+module-root = "backend"
+
 # The name finder's pipelines (RED-009, ADR 0020) are released as wheels on GitHub, not on PyPI.
 [tool.uv.sources]
 nl-core-news-md = { url = "https://github.com/explosion/spacy-models/releases/download/nl_core_news_md-3.8.0/nl_core_news_md-3.8.0-py3-none-any.whl" }
@@ -60,6 +63,8 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+# The backend package is first-party for import sorting.
+src = [".", "backend"]
 # docs/redesign/prototype is the throwaway generator of the design prototype, not project code
 extend-exclude = ["node_modules", ".agents", "docs/redesign/prototype"]
 
@@ -69,16 +74,17 @@ ignore = ["S603", "S607"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
-"src/autodo/adapters/web/texts.py" = ["E501"]
-"src/autodo/adapters/web/texts_parts/**" = ["E501"]
+"backend/autodo/adapters/web/texts.py" = ["E501"]
+"backend/autodo/adapters/web/texts_parts/**" = ["E501"]
 
 # ── pyright ─────────────────────────────────────────────────────────────
 [tool.pyright]
-include = ["src", "tools", "tests"]
+include = ["backend", "tools", "tests"]
+extraPaths = ["backend"]
 exclude = ["node_modules", ".venv", ".agents", "docs/redesign/prototype"]
 pythonVersion = "3.13"
 typeCheckingMode = "standard"
-strict = ["src/autodo", "tools"]
+strict = ["backend/autodo", "tools"]
 
 # ── import-linter (constitution P6) ─────────────────────────────────────
 [tool.importlinter]

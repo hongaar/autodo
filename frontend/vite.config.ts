@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 // Built into the Python web adapter, which serves it at the root. Built files are not committed.
-const outDir = fileURLToPath(new URL("../src/autodo/adapters/web/built", import.meta.url));
+const outDir = fileURLToPath(new URL("../backend/autodo/adapters/web/built", import.meta.url));
 
 // `scripts/ui preview` sets AUTODO_API to the instance it seeded (DEV-004).
 const api = process.env.AUTODO_API ?? "https://localhost:8443";

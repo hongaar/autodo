@@ -86,7 +86,7 @@ scripts/smoke                              # smoke-test a built runtime image (a
 VS Code and other devcontainer clients can use `.devcontainer/devcontainer.json`, which builds the same image.
 
 ## Dev loop: the real image with hot reload
-`compose.dev.yaml` runs the production `runtime` image with `src/` mounted read-only and uvicorn's reload on
+`compose.dev.yaml` runs the production `runtime` image with `backend/` mounted read-only and uvicorn's reload on
 (spec `platform/dev-loop`). It has its own dev `/state` volume, so set it up once with the printed token.
 ```bash
 scripts/dev up                             # build, start, wait until healthy, print the URL and the setup token
