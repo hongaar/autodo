@@ -64,7 +64,7 @@ class Component extends DCLogic {
     this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null, removed: [...(s.removed || []), s.open], removedNote: { id: s.open, text: 'Removed ' + p.title + '.' } }));
   }
   undoRemove() { const s = this.cur(); if (!s.removedNote) return; this.put({ removed: (s.removed || []).filter((x) => x !== s.removedNote.id), removedNote: null }); }
-  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveArea: null, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, problems: false, answered: {}, inboxNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveArea: null, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, problems: false, answered: {}, asking: null, inboxNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null })); }
@@ -130,7 +130,7 @@ class Component extends DCLogic {
     const k = s.problems ? this.inboxProblems().filter(inArea).filter((r) => !(s.answered || {})[r.id]).length : 0;
     return k ? (k === 1 ? ' 1 file from your Inbox folder needs a look.' : ' ' + k + ' files from your Inbox folder need a look.') : ' Everything is filed.';
   }
-  // Check asks the one question: is this the right area? Yes keeps it there, another area moves it (SCP-006.b).
+  // Check asks the one question: is this the right area? Yes keeps it there, another area moves it (ARC-027).
   // No moves the paper to that area and keeps its folder, as Move does (ARC-027); Undo puts it back.
   answer(r, area) {
     const s = this.cur();
@@ -138,7 +138,7 @@ class Component extends DCLogic {
     const where = paper.folder + (paper.sub ? ', ' + paper.sub : '');
     const moved = area === r.area ? s.moved : { ...(s.moved || {}), [paper.id]: { area, folder: paper.folder, sub: paper.sub } };
     const text = area === r.area ? 'Kept ' + r.name + ' in ' + area + '.' : 'Moved ' + r.name + ' to ' + area + ', ' + where + '.';
-    this.put({ moved, answered: { ...(s.answered || {}), [r.id]: area }, inboxNote: { id: r.id, paper: paper.id, text } });
+    this.put({ moved, asking: null, answered: { ...(s.answered || {}), [r.id]: area }, inboxNote: { id: r.id, paper: paper.id, text } });
   }
   unanswer() {
     const s = this.cur();
@@ -152,7 +152,11 @@ class Component extends DCLogic {
     return {
       hasInbox: rows.length > 0 || !!s.inboxNote,
       inboxRows: rows.map((r) => ({ name: r.name, stamp: r.stamp, text: r.text, meta: r.area, hasOpen: !!r.paper, open: () => this.put({ open: r.paper, closing: false, moving: false, movedNote: null }),
-        hasChoices: !!r.ask, choices: r.ask ? ['Household', 'Business'].map((a) => ({ label: a === r.area ? 'Yes, ' + a : 'No, ' + a, pick: () => this.answer(r, a) })) : [] })),
+        // Yes is the primary answer; another area is picked the way an opened mail moves (MTR-029), at once.
+        hasChoices: !!r.ask, yesLabel: 'Yes, ' + r.area, yes: () => this.answer(r, r.area),
+        notAsking: !!r.ask && s.asking !== r.id, isAsking: !!r.ask && s.asking === r.id,
+        startAsk: () => this.put({ asking: r.id }), cancelAsk: () => this.put({ asking: null }),
+        areas: ['Household', 'Business'].filter((a) => a !== r.area).map((a) => ({ label: a, strong: ({ Household: '#2FC27D', Business: '#4A9DFF' })[a], pick: () => this.answer(r, a) })) })),
       hasInboxNote: !!s.inboxNote, inboxNote: s.inboxNote ? s.inboxNote.text : '', undoInbox: () => this.unanswer()
     };
   }

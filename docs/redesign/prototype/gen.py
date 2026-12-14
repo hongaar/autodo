@@ -797,12 +797,24 @@ def papershome(px, cols):
                   <span style="flex: none; {STAMP}">{{{{row.stamp}}}}</span>
                 </span>
                 <span style="font-size: {px-1}px; line-height: 1.38">{{{{row.text}}}}</span>
-                <sc-if value="{{{{row.hasChoices}}}}" hint-placeholder-val="{{{{false}}}}">
+                <sc-if value="{{{{row.notAsking}}}}" hint-placeholder-val="{{{{false}}}}">
                   <span style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px">
-                    <sc-for list="{{{{row.choices}}}}" as="c" hint-placeholder-count="2">
-                      <button onClick="{{{{c.pick}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{c.label}}}}</button>
-                    </sc-for>
+                    <button onClick="{{{{row.yes}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{row.yesLabel}}}}</button>
+                    <button class="h-ink" onClick="{{{{row.startAsk}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">Move to another area</button>
                   </span>
+                </sc-if>
+                <sc-if value="{{{{row.isAsking}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div class="fold a-unfold"><div>
+                    <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 14px; padding: 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 8px">
+                      <div style="{M}">Move it to</div>
+                      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+                        <sc-for list="{{{{row.areas}}}}" as="a" hint-placeholder-count="1">
+                          <button class="h-ink" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{a.strong}}}}"></span>{{{{a.label}}}}</button>
+                        </sc-for>
+                        <button onClick="{{{{row.cancelAsk}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+                      </div>
+                    </div>
+                  </div></div>
                 </sc-if>
                 <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
                   <span style="{M}; font-size: 11px; padding-top: 2px">{{{{row.meta}}}}</span>
