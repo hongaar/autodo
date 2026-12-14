@@ -30,7 +30,7 @@ class Component extends DCLogic {
   }
   cur() {
     const sit = this.props.situation ?? 'Mostly clear';
-    return (this.state && this.state.sit === sit && this.state._view === this.props.view) ? this.state : { sit, gone: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, laterFor: null, change: false, mode: 'Only clear requests', rule: '', lines: [], ...__STATE__, _view: this.props.view };
+    return (this.state && this.state.sit === sit && this.state._view === this.props.view) ? this.state : { sit, gone: {}, ev: {}, notes: [], area: 'Everything', more: false, menu: false, open: null, copied: null, leaving: null, noteLeaving: null, fresh: {}, closing: false, opening: false, flash: false, laterFor: null, change: false, mode: 'Only clear requests', rule: '', lines: [], ...__STATE__, _view: this.props.view };
   }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
@@ -119,7 +119,7 @@ class Component extends DCLogic {
     const cards = shown.map((c, i) => {
       const leaving = !!s.leaving && s.leaving.id === c.id;
       const task = c.kind === 'task';
-      return {
+    return {
         title: c.title, why: c.why, strip: s.area === 'Everything' && c.area ? strong[c.area] : 'transparent', whyColor: c.due <= 0 && c.id !== 'fog' ? stamp : ink,
         cls: leaving ? 'a-fold' : (s.fresh['card:' + c.id] || (s.fresh.more && i >= 3)) ? 'a-unfold' : '',
         leaving, stampWord: leaving ? s.leaving.stamp : '', ring: s.open === c.id && !s.closing ? ink : 'transparent',
@@ -135,9 +135,18 @@ class Component extends DCLogic {
         answers: (c.answers || []).map((label) => ({ label, pick: () => this.remove(c.id, 'Noted', label + ". I'll remember that for Bakker Dakwerken.") }))
       };
     });
+    // Today's events (EVT): in time order, a Maybe with Keep and Not right (#356).
+    const ev = s.ev || {};
+    const todayEvents = [
+      { id: 'delivery', area: 'Household', when: '13:00–17:00', title: 'Washing machine delivery', where: 'home', maybe: true },
+      { id: 'evening', area: 'Household', when: '16:00', title: "Parents' evening", where: 'De Regenboog' }
+    ].filter((e) => ev[e.id] !== 'gone' && (s.area === 'Everything' || e.area === s.area));
     const open = s.open ? all[s.open] : null;
     const inOut = (a, b) => s.closing ? b : s.opening ? a : '';
     return {
+      hasTodayEvents: todayEvents.length > 0,
+      todayEvents: todayEvents.map((e) => ({ ...e, maybe: e.maybe && ev[e.id] !== 'kept', edge: e.maybe && ev[e.id] !== 'kept' ? 'dashed' : 'solid', strip: s.area === 'Everything' ? strong[e.area] : ink,
+        keep: () => this.put({ ev: { ...ev, [e.id]: 'kept' } }), wrong: () => this.put({ ev: { ...ev, [e.id]: 'gone' } }) })),
       paper, sheet, ink, stamp, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
       headline, sub: subs[headline], headCls: s.flash ? 'a-sweep' : '', subCls: s.flash ? 'a-in' : '', cards,
       hasMore: !s.more && inArea.length > 3, moreLabel: 'and ' + (inArea.length - 3) + ' more', showMore: () => { this.put({ more: true, fresh: { more: true } }); this.after(800, () => this.put({ fresh: {} })); },
