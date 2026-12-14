@@ -8,6 +8,7 @@ from typing import Literal
 
 from autodo.adapters.web.api.contracts import Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import Link
+from autodo.adapters.web.api.contracts.today import Card
 
 PaymentState = Literal["matched", "needs_you", "no_paper_needed", "no_paper_yet"]
 """``matched``: a confirmed pays link; ``needs_you``: a card on Today is about it;
@@ -117,6 +118,8 @@ class PaymentDetail(Model):
     papers: list[PaidPaper]
     folder: str | None
     """Where it was put: the folder of the first document it pays, in that document's area."""
+    asks: list[Card]
+    """The questions on Today about it, as cards, answered right on the payment (LED-023.a)."""
 
 
 ENDPOINTS = [

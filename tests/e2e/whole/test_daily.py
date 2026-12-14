@@ -146,9 +146,8 @@ def test_a_paper_opened_and_corrected(world: World) -> None:
     expect(opened).to_contain_text("142.10")
     expect(opened.get_by_role("link", name="Your bill for November")).to_be_visible()
     expect(opened).to_contain_text("Household, Bills, Energy. It is matched to the direct debit")
-    amount = opened.locator("dd").filter(has_text="142.10")
-    amount.get_by_role("button", name="Correct").click()
-    field = opened.get_by_role("textbox").first
+    opened.get_by_role("button", name="Correct: Amount").click()
+    field = opened.get_by_role("textbox", name="The right amount")
     field.fill("124.10")
     field.press("Enter")
     expect(opened).to_contain_text("124.10")
@@ -314,11 +313,12 @@ def test_a_word_finds_in_every_group(world: World) -> None:
     expect(link).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
     refused: list[str] = []
     page.on("console", lambda m: refused.append(m.text) if "frame-ancestors" in m.text else None)
-    with page.expect_response(re.compile(r"/api/papers/\d+/file$")) as shown:
-        link.click()
+    link.click()
     expect(page).to_have_url(re.compile(r"/papers\?paper=\d+$"))
     paper = page.get_by_role("region", name="Eneco, bill for November")
     expect(paper).to_be_visible()
+    with page.expect_response(re.compile(r"/api/papers/\d+/file$")) as shown:
+        paper.get_by_role("button", name="Open the original").click()
     assert (
         shown.value.ok
         and "frame-ancestors 'self'" in shown.value.headers["content-security-policy"]

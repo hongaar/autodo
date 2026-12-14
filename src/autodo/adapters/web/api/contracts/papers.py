@@ -8,6 +8,7 @@ from typing import Literal
 
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model
 from autodo.adapters.web.api.contracts._common import Fact, Link, WhereAndWhy
+from autodo.adapters.web.api.contracts.today import Card
 
 
 class PapersQuery(Model):
@@ -103,6 +104,8 @@ class PaperDetail(Model):
     corrected: list[ReadKey]
     """The keys of ``read`` a user corrected (ARC-021)."""
     linked: list[Link]
+    todos: list[Card]
+    """The open todos that follow it up, as Today cards, done right on the paper (ARC-030.a)."""
     where: WhereAndWhy
     keep_until: date | None
     """For a business record still kept, until when: it can't be removed before (ARC-012)."""

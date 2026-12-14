@@ -116,6 +116,36 @@ def _refused(exc: Exception) -> ApiError:
     return ApiError(422, "invalid", {"card": "refused"})
 
 
+def cards(instance: Instance, ids: list[str]) -> list[Card]:
+    """The cards with these ids that still wait, in that order; gone ones left out."""
+    found: list[Card] = []
+    for card_id in ids:
+        try:
+            found.append(card_of(instance.today.card(card_id)))
+        except CardGone:
+            continue
+    return found
+
+
+def todos_following(instance: Instance, item_id: int) -> list[Card]:
+    """The cards of the open todos that follow an item up, put off or not (MTR-030.a, ARC-030.a)."""
+    return cards(
+        instance, [f"todo:{t.item_id}" for t in instance.todos.following(item_id) if not t.closed]
+    )
+
+
+def asking_about(instance: Instance, item_id: int) -> list[Card]:
+    """The question cards on Today about an item: a question, or a match to confirm (LED-023.a)."""
+    ids = [f"question:{q.id}" for q in instance.chat.questions() if q.item_id == item_id]
+    with instance.store.session() as session:
+        ids += [
+            f"link:{link.id}"
+            for link in session.proposed_links()
+            if item_id in (link.from_item, link.to_item)
+        ]
+    return cards(instance, ids)
+
+
 @router.get("/today", response_model=Today)
 def today(_user: _deps.User, instance: Inst, web: WebApp, areas: _deps.AreaFilter) -> Today:
     return _today(instance.today.report(areas, _health(web)))

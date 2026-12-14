@@ -21,7 +21,9 @@ from autodo.archive import FileSource
 from autodo.core.assistant.links import CONFIRMED
 from autodo.core.jobs import JobStatus
 from autodo.core.reconciliation import PAYS
+from autodo.core.todos.rules import FOLLOWS_UP
 from autodo.ports.scopes import Outcome
+from autodo.ports.todos import TodoState
 from tests.fixtures.folders import folder_id
 from tests.fixtures.inbox import Inboxed, inboxed
 from tests.fixtures.site import ORIGIN, make_site
@@ -290,6 +292,26 @@ def test_a_paper_opened_and_corrected(p: P) -> None:
         f"/api/papers/{doc.item_id}/read/colour", json={"value": "red"}, headers={"Origin": ORIGIN}
     )
     assert refused.status_code == 422
+
+
+@pytest.mark.spec("ARC-030.a")
+def test_a_papers_todos_come_with_it(p: P) -> None:
+    instance = p.instance
+    p.folder(p.i.household, "Bills/Health")
+    paper = p.paper(p.i.household, "Dentist, bill 2026-1187", "Bills/Health", "2026-11-12")
+    open_one = instance.todos.add("alex", p.i.household, "Pay the dentist", due="2026-12-09")
+    done_one = instance.todos.add("alex", p.i.household, "File the dentist bill")
+    at = instance.attribution("alex")
+    with instance.store.session() as session:
+        for todo in (open_one, done_one):
+            session.add_link(todo, paper, FOLLOWS_UP, 1000, CONFIRMED, at)
+    instance.todos.set_state("alex", done_one, TodoState.DONE)
+
+    opened = p.get(f"/papers/{paper}")
+
+    assert [(c["id"], c["title"]) for c in opened["todos"]] == [
+        (f"todo:{open_one}", "Pay the dentist")
+    ]
 
 
 @pytest.mark.spec("WEB-003.c")

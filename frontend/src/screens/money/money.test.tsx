@@ -75,3 +75,17 @@ test("before any bank statement, Money says how to give me one", async () => {
     for (const [i, list] of lists.entries()) list.push(...(saved[i] ?? []));
   }
 });
+
+spec(["LED-023.b"], "a payment's question, answered on the payment", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/money/bakker" />);
+  const opened = await screen.findByRole("region", { name: "Bakker Dakwerken" });
+  const question = await within(opened).findByRole("region", { name: "A question for you" });
+  expect(within(question).getByText("€240 to Bakker Dakwerken. Home or business?")).toBeInTheDocument();
+  await user.click(within(question).getByRole("button", { name: "Business" }));
+  expect(await within(question).findByText("Business. I'll remember that.")).toBeInTheDocument();
+  expect(within(question).getByRole("button", { name: "Undo" })).toBeInTheDocument();
+  expect(within(opened).getByText("What the bank says")).toBeInTheDocument();
+  expect(within(opened).getByText("Gutter repair, invoice 1182")).toBeInTheDocument();
+});

@@ -17,14 +17,9 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow, Tag } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
 import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/Side";
-import type { StampWord } from "../../ui/Stamp";
 import { Title } from "../../ui/Type";
 import { Waiting } from "../../ui/Waiting";
-import { api as today } from "../today/api";
-import { CardView, type Presses, useTitle } from "../today/CardView";
-import type { Card as TodayCard } from "../today/contract";
-import type { Until } from "../today/Later";
-import { OpenedCard } from "../today/OpenedCard";
+import { SheetCards, useSheetCards } from "../today/SheetCards";
 import { type Endpoints, endpoints, type MailRow } from "./contract";
 import styles from "./Mail.module.css";
 
@@ -170,62 +165,6 @@ function MoveArea({
 type Kind = "action" | "fyi" | "noise";
 const KINDS: Kind[] = ["action", "fyi", "noise"];
 
-interface TodoLine {
-  card: TodayCard;
-  stamp: StampWord;
-  text: string;
-}
-
-/** A mail's todos (MTR-030.a): each a card with `Show me how`, its done words and `Tomorrow`, as on
- * Today; a press leaves a line with Undo. */
-function useTodoPresses(reload: () => void, openTodo: (card: TodayCard) => void) {
-  const t = useT();
-  const titleOf = useTitle();
-  const [lines, setLines] = useState<TodoLine[]>([]);
-  const [failed, setFailed] = useState(false);
-  const press = async (card: TodayCard, call: () => Promise<unknown>, stamp: StampWord, text: string) => {
-    setFailed(false);
-    try {
-      await call();
-      setLines((now) => [...now.filter((l) => l.card.id !== card.id), { card, stamp, text }]);
-      reload();
-    } catch {
-      setFailed(true);
-    }
-  };
-  const presses: Presses = {
-    open: openTodo,
-    done: (card) =>
-      void press(
-        card,
-        () => today.call("today.done", { params: { card: card.id } }),
-        card.stamp,
-        t("today.line.done", { title: titleOf(card) }),
-      ),
-    answer: () => {},
-    later: (card, until: Until) =>
-      void press(
-        card,
-        () => today.call("today.later", { params: { card: card.id }, body: { until } }),
-        "later",
-        t(`later.${until}`, { title: titleOf(card).toLowerCase() }),
-      ),
-  };
-  const drop = (card: TodayCard) =>
-    void press(
-      card,
-      () => today.call("today.not_for_me", { params: { card: card.id } }),
-      "done",
-      t("today.line.dropped"),
-    );
-  const undo = async (line: TodoLine) => {
-    await today.call("today.undo", { params: { card: line.card.id } });
-    setLines((now) => now.filter((l) => l !== line));
-    reload();
-  };
-  return { presses, drop, lines, undo, failed };
-}
-
 function OpenedMail({
   id,
   onClose,
@@ -242,13 +181,12 @@ function OpenedMail({
   const shell = useShell();
   const { data, error, reload } = useAnswer(() => api.call("mail.get", { params: { mail: id } }), [id]);
   const [refused, setRefused] = useState<string>();
-  const [todo, setTodo] = useState<string>();
   const [answered, setAnswered] = useState<Kind>();
   const changed = () => {
     reload();
     onMoved();
   };
-  const todos = useTodoPresses(changed, (card) => setTodo(card.id));
+  const todos = useSheetCards(changed);
   if (error) {
     return (
       <Opened title={t("place.mail")} onClose={onClose}>
@@ -264,29 +202,8 @@ function OpenedMail({
     );
   }
   const subject = data.subject.replace(/^Re: /, "");
-  if (todo) {
-    const back = () => setTodo(undefined);
-    const after = (act: (card: TodayCard) => void) => (card: TodayCard) => {
-      act(card);
-      back();
-    };
-    return (
-      <OpenedCard
-        id={todo}
-        onClose={onClose}
-        back={{ label: subject, onBack: back }}
-        presses={{
-          ...todos.presses,
-          done: after(todos.presses.done),
-          later: (card, until) => {
-            todos.presses.later(card, until);
-            back();
-          },
-        }}
-        onDrop={after(todos.drop)}
-      />
-    );
-  }
+  const opened = todos.openedCard(subject, onClose);
+  if (opened) return opened;
   const area = shell.several ? shell.areaById(data.row.area)?.name : undefined;
   const meta = [data.row.sender, day(data.row.at, language), area].filter(Boolean).join(" · ");
   const reply = `mailto:${data.address}?subject=${encodeURIComponent(data.subject)}`;
@@ -327,7 +244,6 @@ function OpenedMail({
       : []),
     { key: "answer", icon: "arrow-bend-up-left", label: t("side.answer"), href: reply },
   ];
-  const today = new Date().toISOString().slice(0, 10);
   return (
     <Opened
       title={subject}
@@ -348,34 +264,13 @@ function OpenedMail({
     >
       {refused && <p role="alert">{t(`error.${refused}`)}</p>}
       {data.in_short && <InShort>{data.in_short}</InShort>}
-      {(data.todos.length > 0 || todos.lines.length > 0) && (
-        <Section
-          icon="check-circle"
-          label={data.todos.length > 1 ? t("side.todos", { count: data.todos.length }) : t("side.todo")}
-          data-mail-todos
-        >
-          {data.todos.map((card) => (
-            <CardView
-              key={card.id}
-              card={card}
-              today={today}
-              current={false}
-              leaving={undefined}
-              stillFails={false}
-              presses={todos.presses}
-            />
-          ))}
-          {todos.lines.map((line) => (
-            <DoneLine
-              key={line.card.id}
-              stamp={line.stamp}
-              text={line.text}
-              onUndo={() => void todos.undo(line)}
-            />
-          ))}
-          {todos.failed && <p role="alert">{t("error.failed")}</p>}
-        </Section>
-      )}
+      <SheetCards
+        cards={data.todos}
+        sheet={todos}
+        icon="check-circle"
+        label={data.todos.length > 1 ? t("side.todos", { count: data.todos.length }) : t("side.todo")}
+        data-mail-todos
+      />
       {(data.asks_kind || answered) && (
         <Section icon="question" label={t("side.question")} data-mail-question>
           {answered ? (

@@ -7,12 +7,15 @@ import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
+import type { IconName } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
+import { Related, Section } from "../../ui/Side";
 import { Stamp } from "../../ui/Stamp";
 import { Swatch } from "../../ui/Swatch";
 import { Label, Prose, Title } from "../../ui/Type";
+import { SheetCards, useSheetCards } from "../today/SheetCards";
 import {
   type Added,
   type Endpoints,
@@ -28,6 +31,7 @@ import styles from "./Papers.module.css";
 const api = client<Endpoints>(endpoints);
 const POLL_MS = 1000;
 const ALL = "all";
+const PLACE_ICON: Record<string, IconName> = { mail: "envelope-simple", money: "coins", papers: "file-text" };
 
 /** The year in the address: `?year=all` for all years, none for the current year (ARC-018). */
 function useYear(years: string[] | undefined): [string | null, (year: string | null) => void] {
@@ -484,66 +488,128 @@ function kindCode(t: ReturnType<typeof useT>, words: string): string {
   return KINDS.find((code) => t(`papers.kind.${code}`).toLowerCase() === typed) ?? typed;
 }
 
-function ReadLine({
-  paper,
-  fact,
-  onSaved,
-}: {
-  paper: PaperDetail;
-  fact: PaperDetail["read"][number];
-  onSaved: (d: PaperDetail) => void;
-}) {
+type ReadFact = PaperDetail["read"][number];
+
+/** Words with ``{name}`` holes, each hole filled with a node: a sentence whose values can be pressed. */
+function fill(text: string, nodes: Record<string, ReactNode>): ReactNode[] {
+  return text.split(/\{(\w+)\}/).map((part, i) => (i % 2 === 1 ? (nodes[part] ?? part) : part));
+}
+
+/**
+ * In short (ARC-030), drawn as the paper itself: who it is from, its kind, date and amount, read from it.
+ * Pressing a value corrects it (ARC-021); `Open the original` shows the file in its frame (WEB-003.c).
+ */
+function PaperShort({ paper, onSaved }: { paper: PaperDetail; onSaved: (d: PaperDetail) => void }) {
   const t = useT();
+  const [editing, setEditing] = useState<ReadFact>();
+  const [original, setOriginal] = useState(false);
+  const [value, setValue] = useState("");
+  const read = Object.fromEntries(paper.read.map((f) => [f.key, f])) as Record<string, ReadFact | undefined>;
   // A paper's kind is a code; it is shown, and corrected, in the page's words (LNG-002.e).
-  const kind = fact.key === "type";
-  const shown = kind ? kindWord(t, fact.value) : fact.value;
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(shown);
-  const what = t(`papers.read.${fact.key}`);
-  const corrected = paper.corrected.includes(fact.key as PaperDetail["corrected"][number]);
+  const shown = (fact: ReadFact) => (fact.key === "type" ? kindWord(t, fact.value) : fact.value);
+  const value_ = (key: string, className?: string) => {
+    const fact = read[key];
+    if (!fact) return null;
+    const corrected = paper.corrected.includes(key as PaperDetail["corrected"][number]);
+    return (
+      <button
+        type="button"
+        key={key}
+        className={`${styles.value} ${className ?? ""}`}
+        data-read={key}
+        aria-label={`${t("papers.correct")}: ${t(`papers.read.${key}`)}, ${shown(fact)}${corrected ? ` · ${t("papers.corrected")}` : ""}`}
+        onClick={() => {
+          setEditing(fact);
+          setValue(shown(fact));
+        }}
+      >
+        {shown(fact)}
+        {corrected && <span className={styles.corrected}> · {t("papers.corrected")}</span>}
+      </button>
+    );
+  };
+  const kind = read.type ? value_("type") : t("papers.short.paper");
+  const sentence = [
+    read.who ? t("papers.short.from") : "{kind}",
+    read.date ? t("papers.short.dated") : "",
+    ".",
+    read.end_date ? t("papers.short.ends") : "",
+  ].join("");
+  const save = async (fact: ReadFact) => {
+    const saved = await api.call("papers.correct", {
+      params: { paper: paper.row.id, key: fact.key },
+      body: { value: fact.key === "type" ? kindCode(t, value) : value },
+    });
+    setEditing(undefined);
+    onSaved(saved);
+  };
   return (
-    <div className={styles.fact} data-read={fact.key}>
-      <dt>{what}</dt>
-      <dd>
-        {editing ? (
+    <Section icon="sparkle" label={t("side.in_short")} data-in-short>
+      <div className={styles.shortPanel}>
+        <div className={styles.shortPage} role="group" aria-label={t("papers.short.label")}>
+          <span className={styles.shortTop}>
+            <span className={styles.shortFrom}>{read.who ? value_("who") : paper.row.title}</span>
+            {read.who && <span className={styles.meta}>{paper.row.title}</span>}
+          </span>
+          <span aria-hidden="true" className={styles.shortRule} />
+          {paper.read.length > 0 ? (
+            <span className={styles.shortText}>
+              {fill(sentence, {
+                kind,
+                who: value_("who"),
+                date: value_("date"),
+                end: value_("end_date"),
+              })}
+            </span>
+          ) : (
+            <span className={styles.shortText}>{t("papers.not_read")}</span>
+          )}
+          {read.amount && value_("amount", styles.shortBig)}
+        </div>
+        {editing && (
           <form
             className={styles.correct}
-            onSubmit={async (event) => {
+            onSubmit={(event) => {
               event.preventDefault();
-              const saved = await api.call("papers.correct", {
-                params: { paper: paper.row.id, key: fact.key },
-                body: { value: kind ? kindCode(t, value) : value },
-              });
-              setEditing(false);
-              onSaved(saved);
+              void save(editing);
             }}
           >
             <input
               value={value}
               onChange={(event) => setValue(event.currentTarget.value)}
-              aria-label={t("papers.correct_label", {
-                what: what.toLowerCase(),
-              })}
+              aria-label={t("papers.correct_label", { what: t(`papers.read.${editing.key}`).toLowerCase() })}
             />
             <Button kind="act" type="submit">
               {t("action.save")}
             </Button>
-          </form>
-        ) : (
-          <>
-            <span>{shown}</span>
-            {corrected && <span className={styles.meta}> · {t("papers.corrected")}</span>}{" "}
-            <Button
-              kind="plain"
-              onClick={() => setEditing(true)}
-              aria-label={`${t("papers.correct")}: ${what}`}
-            >
-              {t("papers.correct")}
+            <Button kind="plain" onClick={() => setEditing(undefined)}>
+              {t("action.cancel")}
             </Button>
-          </>
+          </form>
         )}
-      </dd>
-    </div>
+        <Button
+          kind="plain"
+          className={styles.original}
+          aria-expanded={original}
+          onClick={() => setOriginal(!original)}
+        >
+          {original ? t("papers.close_original") : t("papers.open_original")}
+        </Button>
+        {original && (
+          <div className={styles.originalView}>
+            {paper.kind === "image" ? (
+              <img src={paper.file} alt={paper.row.title} className={styles.pageView} />
+            ) : paper.kind === "pdf" ? (
+              <iframe src={paper.file} title={paper.row.title} className={styles.pageView} />
+            ) : null}
+            <a href={paper.file} target="_blank" rel="noreferrer">
+              {t("papers.new_tab")}
+              <span aria-hidden="true"> ↗</span>
+            </a>
+          </div>
+        )}
+      </div>
+    </Section>
   );
 }
 
@@ -770,6 +836,10 @@ function Paper({
   const [paper, setPaper] = useState<PaperDetail>();
   const [moving, setMoving] = useState(false);
   const [moved, setMoved] = useState<Moved>();
+  const todos = useSheetCards(() => {
+    found.reload();
+    onChanged();
+  });
   useEffect(() => {
     setPaper(found.data);
     setMoving(false);
@@ -781,6 +851,8 @@ function Paper({
     setSearch(next);
   };
   if (!paper) return null;
+  const openedTodo = todos.openedCard(paper.row.title, close);
+  if (openedTodo) return openedTodo;
   return (
     <Opened
       title={paper.row.title}
@@ -794,97 +866,82 @@ function Paper({
       onClose={close}
       reading
     >
-      <Label>{t("papers.the_page")}</Label>
-      <Sheet className={styles.page}>
-        {paper.kind === "image" ? (
-          <img src={paper.file} alt={paper.row.title} className={styles.pageView} />
-        ) : paper.kind === "pdf" ? (
-          <iframe src={paper.file} title={paper.row.title} className={styles.pageView} />
-        ) : null}
-        <a href={paper.file} target="_blank" rel="noreferrer">
-          {t("papers.open_page")}
-        </a>
-      </Sheet>
-      <Label>{t("section.what_i_read")}</Label>
-      {paper.read.length ? (
-        <dl className={styles.facts}>
-          {paper.read.map((fact) => (
-            <ReadLine key={fact.key} paper={paper} fact={fact} onSaved={setPaper} />
-          ))}
-        </dl>
-      ) : (
-        <p>{t("papers.not_read")}</p>
-      )}
-      {paper.linked.length > 0 && (
-        <>
-          <Label>{t("papers.linked")}</Label>
-          <ul className={styles.links}>
-            {paper.linked.map((link) => (
-              <li key={`${link.place}-${link.id}`}>
-                <Link to={placePath(link.place, link.id)}>{link.title}</Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <Label>{t("papers.where")}</Label>
-      <p data-where>
-        <strong>{paper.where.where}.</strong> {paper.where.why}
-      </p>
-      {moved && (
-        <DoneLine
-          stamp="filed"
-          text={t("papers.moved", {
-            where: [moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""), said(moved.to)]
-              .filter(Boolean)
-              .join(", "),
-          })}
-          onUndo={async () => {
-            const back = await api.call("papers.move", {
-              params: { paper: paper.row.id },
-              body: { folder: moved.from, area: moved.fromArea, back: true },
-            });
-            setPaper(back.paper);
-            setMoved(undefined);
-            onChanged();
-          }}
-        />
-      )}
-      {moving ? (
-        <MovePicker
-          paper={paper}
-          onCancel={() => setMoving(false)}
-          onMoved={(done, after) => {
-            setPaper(after);
-            setMoving(false);
-            setMoved(done);
-            onChanged();
-          }}
-        />
-      ) : (
-        <div className={styles.paperActions}>
-          <Button kind="plain" className={styles.outline} onClick={() => setMoving(true)} data-move-start>
-            {t("papers.move")}
-          </Button>
-          {paper.keep_until === null && (
-            <Button
-              kind="plain"
-              onClick={async () => {
-                const removed = await api.call("papers.remove", { params: { paper: paper.row.id } });
-                onRemoved(removed.action, paper.row.title);
-                close();
-              }}
-            >
-              {t("papers.remove")}
-            </Button>
-          )}
-        </div>
-      )}
-      {!moving && paper.keep_until !== null && (
-        <p className={styles.kept} data-kept>
-          {t("papers.kept_until", { date: longDay(paper.keep_until, language) })}
+      <PaperShort paper={paper} onSaved={setPaper} />
+      <SheetCards
+        cards={paper.todos}
+        sheet={todos}
+        icon="check-circle"
+        label={paper.todos.length > 1 ? t("side.todos", { count: paper.todos.length }) : t("side.todo")}
+        data-paper-todos
+      />
+      <Related
+        items={paper.linked.map((link) => ({
+          key: `${link.place}-${link.id}`,
+          icon: PLACE_ICON[link.place] ?? "file-text",
+          label: link.title,
+          where: t(`place.${link.place}`),
+          to: placePath(link.place, link.id),
+        }))}
+      />
+      <Section icon="folder-simple" label={t("side.where")} data-where>
+        <p className={styles.whereLine}>
+          <strong>{paper.where.where}.</strong> {paper.where.why}
         </p>
-      )}
+        {moved && (
+          <DoneLine
+            stamp="filed"
+            text={t("papers.moved", {
+              where: [moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""), said(moved.to)]
+                .filter(Boolean)
+                .join(", "),
+            })}
+            onUndo={async () => {
+              const back = await api.call("papers.move", {
+                params: { paper: paper.row.id },
+                body: { folder: moved.from, area: moved.fromArea, back: true },
+              });
+              setPaper(back.paper);
+              setMoved(undefined);
+              onChanged();
+            }}
+          />
+        )}
+        {moving ? (
+          <MovePicker
+            paper={paper}
+            onCancel={() => setMoving(false)}
+            onMoved={(done, after) => {
+              setPaper(after);
+              setMoving(false);
+              setMoved(done);
+              onChanged();
+            }}
+          />
+        ) : (
+          <div className={styles.paperActions}>
+            <Button kind="plain" className={styles.outline} onClick={() => setMoving(true)} data-move-start>
+              {t("papers.move")}
+            </Button>
+            {paper.keep_until === null && (
+              <Button
+                kind="plain"
+                onClick={async () => {
+                  const removed = await api.call("papers.remove", { params: { paper: paper.row.id } });
+                  onRemoved(removed.action, paper.row.title);
+                  close();
+                }}
+              >
+                {t("papers.remove")}
+              </Button>
+            )}
+          </div>
+        )}
+        {!moving && paper.keep_until !== null && (
+          <p className={styles.kept} data-kept>
+            {t("papers.kept_until", { date: longDay(paper.keep_until, language) })}
+          </p>
+        )}
+      </Section>
     </Opened>
   );
 }

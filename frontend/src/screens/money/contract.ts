@@ -14,6 +14,20 @@ export interface Account {
   on: string | null;
 }
 
+export interface Answer {
+  /** ``yes`` and ``no`` for a proposal, a link or a possible duplicate; otherwise the label. */
+  id: string;
+  /** The person's words from the data ("Home", "Business"); ``None``: the frontend names ``answer.<id>``. */
+  label: string | null;
+}
+
+/** What a question card asks about two things; the frontend writes the question in the page's language (``today.ask.<kind>``). */
+export interface Ask {
+  kind: "belongs_with" | "same";
+  one: string;
+  other: string;
+}
+
 /** What the bank says, as imported (LED-011). */
 export interface BankSays {
   description: string;
@@ -31,6 +45,49 @@ export interface Behind {
   link: Link | null;
   /** For ``worth``: the account's ``id``, as in ``accounts``. */
   account: string | null;
+}
+
+export interface Card {
+  /** ``<kind>:<item id>``, e.g. ``todo:12`` (design D3). */
+  id: string;
+  area: number | null;
+  kind: "do" | "question";
+  /** A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again. */
+  problem: boolean;
+  /** For a problem: the name in ``cause``; for a proposed action: its kind in ``proposal``; for a question about two things: the first of them. The frontend writes the sentence for each. */
+  title: string;
+  /** One line of why or when, as autodo wrote it; ``None``: the frontend writes one from ``due`` or ``since``. */
+  why: string | null;
+  due: string | null;
+  /** For a problem: since when. */
+  since: string | null;
+  /** The words of the button that opens it ("How to sign"); ``None``: plain words from the frontend (BRF-010). */
+  open_label: string | null;
+  /** The done words, in the card's own words ("I've paid it"): second on the card, first on the opened card. */
+  done_label: string | null;
+  answers: Answer[];
+  stamp: "done" | "paid" | "filed" | "put_away" | "put_back" | "later" | "noted" | "fixed" | "connected" | "saved";
+  can_later: boolean;
+  can_drop: boolean;
+  goes_to: GoesTo | null;
+  /** For a problem: the Back office section where it is fixed. */
+  fix: "connections" | "installation" | null;
+  cause: Cause | null;
+  proposal: Proposal | null;
+  asks: Ask | null;
+}
+
+/** What a problem card is about (BRF-015); the frontend writes the sentence and the next step in the page's language. */
+export interface Cause {
+  kind: "mailbox" | "model" | "job" | "check" | "newest";
+  /** The job or check, the mailbox's address, the AI service's or the other computer's name. */
+  name: string;
+}
+
+/** A card that opens another place instead of its own sheet (a mail to look at). */
+export interface GoesTo {
+  place: "mail" | "papers" | "money";
+  id: string;
 }
 
 /** A link to another thing in the app. */
@@ -70,6 +127,8 @@ export interface PaymentDetail {
   papers: PaidPaper[];
   /** Where it was put: the folder of the first document it pays, in that document's area. */
   folder: string | null;
+  /** The questions on Today about it, as cards, answered right on the payment (LED-023.a). */
+  asks: Card[];
 }
 
 export interface PaymentRow {
@@ -100,6 +159,14 @@ export interface PaymentsQuery {
   account?: string | null;
   /** Where the page starts: ``next`` of the page before. */
   offset?: number;
+}
+
+/** What a proposed action's card asks (BRF-018); the frontend writes the question in the page's language. */
+export interface Proposal {
+  /** The kind of action's name code, e.g. ``make_card``. */
+  code: string;
+  /** What it is about, e.g. ``{"title": "Pay the rent"}``. */
+  facts: Record<string, string>;
 }
 
 export interface Sentence {

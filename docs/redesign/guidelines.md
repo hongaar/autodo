@@ -114,7 +114,11 @@ Related, Where I put it, and "Change how this works".
   frame in the device's sans; a todo or a question on its own card; Related as rows, each with its icon, its
   name underlined, where it lives in small mono, then › inside the app or ↗ outside it.
 - A mail's todos sit on the mail, each a todo card with "Show me how →", the done words and "Tomorrow".
-  "Show me how" opens the todo in the same sheet, with the mail's subject as the way back.
+  "Show me how" opens the todo in the same sheet, with the mail's subject as the way back. A paper's todos
+  sit on the paper the same way, and a payment's question on the payment.
+- A paper's In short is drawn as the paper itself, slightly turned on a panel: who it is from, one sentence,
+  and its amount in yellow. Each value read from it is pressable, to correct it. "Open the original" under it
+  shows the file in the sheet.
 
 A thing to do without a known place is not ready to be a card: autodo asks where, once, as a question.
 

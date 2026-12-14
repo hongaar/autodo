@@ -267,6 +267,24 @@ def test_the_world_through_the_api(client: TestClient) -> None:
     assert client.get("/api/money/payments/999999").status_code == 404
 
 
+@pytest.mark.spec("LED-023.a")
+def test_a_payments_question_comes_with_it(client: TestClient) -> None:
+    rows = contract.MoneyHome.model_validate(client.get("/api/money").json()).payments.rows
+    asked = next(r for r in rows if r.state == "needs_you")
+    matched = next(r for r in rows if r.state == "matched")
+
+    opened = contract.PaymentDetail.model_validate(
+        client.get(f"/api/money/payments/{asked.id}").json()
+    )
+    plain = contract.PaymentDetail.model_validate(
+        client.get(f"/api/money/payments/{matched.id}").json()
+    )
+
+    assert [c.kind for c in opened.asks] == ["question"]
+    assert opened.asks[0].answers and asked.who and asked.who in opened.asks[0].title
+    assert plain.asks == []
+
+
 @pytest.mark.spec("LED-021.a")
 def test_read_only(client: TestClient) -> None:
     assert {e.method for e in contract.ENDPOINTS} == {"GET"}

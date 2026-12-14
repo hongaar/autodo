@@ -1,6 +1,7 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
+import { worldCard } from "../today/mock";
 import type {
   Added,
   Endpoints,
@@ -72,13 +73,24 @@ function count(
   return years.reduce((sum, y) => sum + sides.reduce((s, i) => s + (folder.counts[y][i] ?? 0), 0), 0);
 }
 
+/** The world's fact names as the API's read keys, and a folder's papers as a kind. */
+const READ_KEY: Record<string, string> = { Who: "who", Amount: "amount", Dated: "date", Ends: "end_date" };
+const KIND_OF: Record<string, string> = {
+  Bills: "invoice",
+  Receipts: "receipt",
+  Contracts: "contract",
+  Invoices: "invoice",
+  Letters: "letter",
+};
+
 function detail(p: Paper): PaperDetail {
-  const read = p.facts.map(([k, value]) => ({
-    key: k === "Amount" ? "amount" : k === "Who" ? "who" : key(k),
-    value,
-    word: null,
-    day: null,
-  }));
+  const kind = KIND_OF[p.folder];
+  const read = [
+    ...(kind ? [{ key: "type", value: kind, word: null, day: null }] : []),
+    ...p.facts
+      .filter(([k]) => k in READ_KEY)
+      .map(([k, value]) => ({ key: READ_KEY[k] ?? k, value, word: null, day: null })),
+  ];
   return {
     row: row(p),
     file: `/api/papers/${p.id}/file`,
@@ -86,6 +98,7 @@ function detail(p: Paper): PaperDetail {
     read,
     corrected: [],
     linked: p.links,
+    todos: p.card ? [worldCard(p.card)].filter((c) => c !== null) : [],
     where: { where: p.where, why: p.why, labels: [], moved_to: null },
     keep_until: KEPT.has(p.folder) ? "2033-12-31" : null,
     folders: choices,

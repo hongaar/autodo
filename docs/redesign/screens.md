@@ -127,8 +127,10 @@ Replaces Documents and the archive browser.
 - A folder can hold subfolders, shown as outlined tiles; the back link names the parent ("‹ Bills").
 - With nothing filed yet, the summary says "No papers yet." and one sheet under "Add a paper" says that papers
   from mail land here by themselves and that I make the folders; no folders or year switch.
-- An opened paper shows the page, "What I read in it" (amount, dates, who; correctable), "Linked to" (mail,
-  payment) and "Where I put it, and why".
+- An opened paper starts with In short drawn as the paper itself: who it is from, a sentence of its kind and
+  date ("Invoice from Eneco, dated 1 Dec 2026."), and its amount in yellow. Pressing a value corrects it.
+  "Open the original" under it shows the file in the sheet. Then its todos, each a todo card done right there,
+  Related (the mail, the payments) and "Where I put it, and why".
 - Under "Where I put it, and why": "Move" and "Remove". With more than one area, "Move" starts with the areas
   as small tinted pills, the paper's own chosen; picking another says "In Business, put it in" and can move it
   at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
@@ -147,8 +149,9 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
   what you have all together. The business ones show only when Business is in view.
 - Accounts: pressing one filters the payments. Under them: "I can only look. I can't pay or move money."
 - "In and out": rows with who, date, what it was matched to, amount. "On Today" when it has a card.
-- An opened payment shows the amount, its state (Matched, Needs you, No paper needed), "What the bank says"
-  and "Where I put it".
+- An opened payment shows the amount, its state (Matched, Needs you, No paper needed), In short why, the
+  question about it, answered right there, "What the bank says", Related (the papers it pays) and "Where I put
+  it".
 - Before any bank statement, one sheet replaces the rest: "I haven't read a bank statement yet, so I can't tell
   you about your money.", how to give me one (a statement file, MT940 or CAMT.053, put in Papers) and an ink
   button "Add a statement in Papers".

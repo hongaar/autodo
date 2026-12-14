@@ -1,6 +1,7 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
+import { worldCard } from "../today/mock";
 import type { Behind, Endpoints, PaymentRow, Payments, Sentence } from "./contract";
 
 type WorldPayment = (typeof world.payments)[number];
@@ -115,6 +116,7 @@ export const mock: Mocks<Endpoints> = {
       bank: { description: p.says, counterparty: p.who, booked: p.day, account: account?.last4 ?? "" },
       papers: found ? [{ paper: { place: "papers", id: found.id, title: found.title }, how: "unique" }] : [],
       folder: found ? `${found.folder} / ${found.sub}` : null,
+      asks: p.card ? [worldCard(p.card)].filter((c) => c !== null) : [],
     };
   },
 };

@@ -33,7 +33,7 @@
   "money.state.no_paper_needed": "No paper needed",
   "money.state.no_paper_yet": "No paper yet",
   "money.why.matched": "I matched it to {title}.",
-  "money.why.needs_you": "I couldn't tell where this belongs. There is a card on Today that asks you.",
+  "money.why.needs_you": "I couldn't tell where this belongs, so I ask you below. Your answer puts it in the right books.",
   "money.why.no_paper_needed": "No paper needed: I don't keep receipts for this area's VAT.",
   "money.why.no_paper_yet": "I haven't found the paper for this yet. It counts for the VAT return when I do.",
   "money.how.unique": "The same amount, the same name, and nothing else fits.",

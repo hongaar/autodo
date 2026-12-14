@@ -24,7 +24,7 @@ def test_into_a_folder_and_back(app: App, browser: Browser) -> None:
     expect(back).to_contain_text("Bills")
     page.get_by_role("button", name="Eneco, bill for November").click()
     opened = page.get_by_role("region", name="Eneco, bill for November")
-    expect(opened.get_by_text("What I read in it")).to_be_visible()
+    expect(opened.get_by_role("group", name="The paper, in short")).to_be_visible()
     expect(opened.locator("[data-where]")).to_contain_text("Household, Bills, Energy")
     opened.get_by_role("button", name="Close").click()
     expect(opened).to_have_count(0)
