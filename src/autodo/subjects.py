@@ -79,7 +79,7 @@ class SubjectRow:
     subject: Subject
     scope: str
     recent: bool
-    """Created by the assistant in the last 7 days (SBJ-007)."""
+    """Created by the assistant in the last 7 days."""
     duplicate_of: str | None
 
 
@@ -582,7 +582,7 @@ class SubjectService:
             "link.remove", start.scope_id, {"link_id": link_id}, actor=f"user:{by}"
         )
 
-    # ── pages (LNK-004, SBJ-007) ────────────────────────────────────────────
+    # ── pages ───────────────────────────────────────────────────────────────
     def item_page(self, item_id: int) -> ItemPage:
         names = {s.id: s.name for s in self.instance.scopes.scopes()}
         with self._session() as session:

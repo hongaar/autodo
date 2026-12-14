@@ -28,7 +28,7 @@ class Document:
     model: str | None
     created_at: datetime
     folder_id: int | None = None
-    """The folder it sits in; ``None`` is the scope's root, ``Unsorted`` (ARC-006)."""
+    """The folder it sits in; ``None`` is the scope's root, ``Unsorted`` (ARC-023)."""
     ocr_sha: str | None = None
     """The OCRed PDF, a second object next to the original (ARC-010)."""
 
@@ -53,7 +53,7 @@ class DocumentFields:
 
 @dataclass(frozen=True, slots=True)
 class Folder:
-    """A folder of a scope's archive (ARC-006); a subject folder has no name of its own."""
+    """A folder of a scope's archive (ARC-023); a subject folder has no name of its own."""
 
     id: int
     scope_id: int

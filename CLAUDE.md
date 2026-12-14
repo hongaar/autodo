@@ -141,9 +141,9 @@ in its own thread, records the answer on its PR, and applies a full-lane proposa
 there, recorded as `Owner approval, given in the project thread:`.
 
 ## Spec conventions (ADR 0001)
-- `### Requirement: ING-003 Re-import is idempotent`, then `#### Scenario: ING-003.a Same file dropped twice`
+- `### Requirement: LED-010 Idempotent import`, then `#### Scenario: LED-010.a The same file twice`
   with `- **WHEN** …` / `- **THEN** … SHALL …`.
-- Each scenario needs at least one test tagged `@pytest.mark.spec("ING-003.a")`. One test may cover several IDs.
+- Each scenario needs at least one test tagged `@pytest.mark.spec("LED-010.a")`. One test may cover several IDs.
   All tests are pytest tests, including UI tests (pytest-playwright).
 - Tags must be **literal strings** in the decorator. `spec_trace` reads them statically from the source.
 - IDs are never reused or renumbered.

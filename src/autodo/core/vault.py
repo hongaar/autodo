@@ -427,7 +427,7 @@ class Vault:
         self._dummy = wrap("dummy", "dummy", None, b"dummy", secrets.token_bytes(KEY_BYTES), kdf)
 
     def on_change(self, listener: HeaderListener) -> None:
-        """Call ``listener`` with the new header after every slot change (BAK-008)."""
+        """Call ``listener`` with the new header after every slot change (VLT-001)."""
         self._listeners.append(listener)
 
     def exists(self) -> bool:

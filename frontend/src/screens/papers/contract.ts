@@ -22,6 +22,11 @@ export interface Correction {
   value: string;
 }
 
+/** The answer of a change that returns nothing else. */
+export interface Done {
+  ok: true;
+}
+
 /** One line of a small table: what autodo read or knows. */
 export interface Fact {
   /** The key as autodo wrote it; ``word`` names it in the page's language when it is fixed. */
@@ -31,6 +36,17 @@ export interface Fact {
   word: "from" | "due" | "date" | "amount" | "folder" | "says" | "matched_to" | "paper" | null;
   /** A date value, for the frontend to write in the page's language. */
   day: string | null;
+}
+
+/** A folder of the paper's area it can be moved to (ARC-025), listed depth first. */
+export interface FolderChoice {
+  /** ``Bills / Energy``. */
+  path: string;
+  name: string;
+  /** The path of the folder it sits in; none at the top. */
+  parent: string | null;
+  /** A new folder may go inside it (folders are at most 3 deep). */
+  roomy: boolean;
 }
 
 export interface FolderParent {
@@ -65,6 +81,19 @@ export interface Link {
   title: string;
 }
 
+export interface Move {
+  /** ``Bills / Energy``: an existing folder of its area, or one new folder inside one. */
+  folder: string;
+  /** Undo a move: the folder is made again if the move tidied it away (ARC-023). */
+  back?: boolean;
+}
+
+export interface Moved {
+  /** The folder it was in, ``Bills / Energy``, to move it back with ``back``. */
+  came_from: string;
+  paper: PaperDetail;
+}
+
 export interface PaperDetail {
   row: PaperRow;
   /** The address of the page or PDF under ``/api/papers/{paper}/file``. */
@@ -76,6 +105,10 @@ export interface PaperDetail {
   corrected: ("type" | "who" | "amount" | "date" | "end_date" | "title")[];
   linked: Link[];
   where: WhereAndWhy;
+  /** For a business record still kept, until when: it can't be removed before (ARC-012). */
+  keep_until: string | null;
+  /** Where it can be moved (ARC-025). */
+  folders: FolderChoice[];
 }
 
 export interface PaperRow {
@@ -100,6 +133,11 @@ export interface PapersQuery {
   area?: number | null;
   /** ``"2026"``, ``"2025"``, ``"older"``; none for all years (ARC-018). */
   year?: string | null;
+}
+
+export interface Removed {
+  /** The removal in the action log, to undo it (ARC-025). */
+  action: string;
 }
 
 /** Where autodo put a thing, and why, in its own words. */
@@ -144,6 +182,24 @@ export interface Endpoints {
     body: Correction;
     answer: PaperDetail;
   };
+  "papers.move": {
+    params: { paper: string | number };
+    query: undefined;
+    body: Move;
+    answer: Moved;
+  };
+  "papers.remove": {
+    params: { paper: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Removed;
+  };
+  "papers.undo_remove": {
+    params: { action: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
   "papers.add": {
     params: undefined;
     query: AddQuery;
@@ -164,6 +220,9 @@ export const endpoints = {
   "papers.get": { method: "GET", path: "/papers/{paper}" },
   "papers.file": { method: "GET", path: "/papers/{paper}/file" },
   "papers.correct": { method: "PUT", path: "/papers/{paper}/read/{key}" },
+  "papers.move": { method: "PUT", path: "/papers/{paper}/folder" },
+  "papers.remove": { method: "DELETE", path: "/papers/{paper}" },
+  "papers.undo_remove": { method: "POST", path: "/papers/removed/{action}/undo" },
   "papers.add": { method: "POST", path: "/papers" },
   "papers.added": { method: "GET", path: "/papers/added/{paper}" },
 } as const;

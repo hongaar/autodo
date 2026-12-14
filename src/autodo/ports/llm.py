@@ -90,7 +90,7 @@ class ProviderFailure(Exception):
 
 
 class Unreachable(ProviderFailure):
-    """Connection refused, timeout, ``5xx`` or ``429`` (LLM-005)."""
+    """Connection refused, timeout, ``5xx`` or ``429`` (LLM-006)."""
 
 
 class HostRefused(ProviderFailure):

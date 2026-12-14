@@ -1,7 +1,7 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
-import type { Added, Endpoints, FolderTile, PaperDetail, PaperRow } from "./contract";
+import type { Added, Endpoints, FolderChoice, FolderTile, PaperDetail, PaperRow } from "./contract";
 
 type Paper = (typeof world.papers)[number];
 type Year = "2026" | "2025" | "older";
@@ -13,16 +13,27 @@ function fact(p: Paper): string | null {
   return found ? found[1] : null;
 }
 
+/** Where a paper was moved to in this session, by id (ARC-025). */
+const moved: Record<string, string> = {};
+const removed = new Set<string>();
+/** The world's business records: kept seven years, so no Remove (ARC-012). */
+const KEPT = new Set(["Bills", "Receipts", "Invoices", "Tax"]);
+
 function row(p: Paper): PaperRow {
   return {
     id: p.id,
     area: areaId(p.area),
     title: p.title,
     day: p.day,
-    folder: `${p.folder} / ${p.sub}`,
+    folder: moved[p.id] ?? `${p.folder} / ${p.sub}`,
     fact: fact(p),
   };
 }
+
+const choices: FolderChoice[] = world.folders.flatMap((f) => [
+  { path: f.name, name: f.name, parent: null, roomy: true },
+  ...f.subs.map((sub) => ({ path: `${f.name} / ${sub}`, name: sub, parent: f.name, roomy: true })),
+]);
 
 function inYear(p: Paper, year: string | null | undefined): boolean {
   if (!year) return true;
@@ -57,7 +68,15 @@ function detail(p: Paper): PaperDetail {
     corrected: [],
     linked: p.links,
     where: { where: p.where, why: p.why, labels: [], moved_to: null },
+    keep_until: KEPT.has(p.folder) ? "2033-12-31" : null,
+    folders: choices,
   };
+}
+
+function paperOf(id: unknown): Paper {
+  const p = world.papers.find((x) => x.id === id) ?? world.papers[0];
+  if (!p) throw new Error("the world has no papers");
+  return p;
 }
 
 let added: Added | null = null;
@@ -71,7 +90,9 @@ export const mock: Mocks<Endpoints> = {
       name: f.name,
       count: count(f, query?.year, query?.area),
     })),
-    just_in: world.papers.filter((p) => p.fresh && inArea(p.area, query?.area)).map(row),
+    just_in: world.papers
+      .filter((p) => p.fresh && !removed.has(p.id) && inArea(p.area, query?.area))
+      .map(row),
   }),
   "papers.folder": ({ params, query }) => {
     const [top, sub] = String(params.folder).split("/");
@@ -121,6 +142,20 @@ export const mock: Mocks<Endpoints> = {
       read: found.read.map((f) => ({ ...f, value: fixed[f.key] ?? f.value })),
       corrected: Object.keys(fixed) as PaperDetail["corrected"],
     };
+  },
+  "papers.move": ({ params, body }) => {
+    const p = paperOf(params.paper);
+    const cameFrom = row(p).folder;
+    moved[p.id] = body.folder;
+    return { came_from: cameFrom, paper: detail(p) };
+  },
+  "papers.remove": ({ params }) => {
+    removed.add(String(params.paper));
+    return { action: String(params.paper) };
+  },
+  "papers.undo_remove": ({ params }) => {
+    removed.delete(String(params.action));
+    return { ok: true as const };
   },
   "papers.add": ({ query }) => {
     added = { id: "new", state: "reading", area: query?.area ?? 1, folder: null, paper: null, error: null };

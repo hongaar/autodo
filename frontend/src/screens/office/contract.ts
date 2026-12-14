@@ -494,7 +494,7 @@ export interface OlderAsk {
 
 export interface OlderConfirm {
   days: number;
-  /** Also tidy these (MTR-007). */
+  /** Also tidy these (MTR-005). */
   tidy?: boolean;
 }
 

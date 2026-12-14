@@ -1,5 +1,5 @@
-"""Today in a real browser against the synthetic world (redesign-today): the one happy path of
-the push. Needs the built frontend: `npm run build` in frontend/ (the gate builds it)."""
+"""Today in a real browser against the synthetic world (redesign-today): the one happy
+path. Needs the built frontend: `npm run build` in frontend/ (the gate builds it)."""
 
 from __future__ import annotations
 

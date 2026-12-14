@@ -1,4 +1,5 @@
-"""Content and file-type lint that keeps real data out of the repo (specs GRD-001 to GRD-004)."""
+"""Content and file-type lint that keeps real data out of the repo (specs GRD-001 to GRD-004), and
+citations of requirement IDs that no spec has (spec_ids)."""
 
 from __future__ import annotations
 
@@ -8,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from autodo.core.llm.identifiers import IBAN_LENGTHS, bsn_is_valid, iban_is_valid
+from tools.guardrails.spec_ids import KnownIds, applies_to, load_known, unknown_citations
 
 SYNTHETIC_DIR = "tests/fixtures/synthetic/"
 
@@ -146,8 +148,8 @@ def check_text(rel: str, text: str) -> list[Violation]:
     return violations
 
 
-def check_file(root: Path, rel: str) -> list[Violation]:
-    """Apply all rules (type, size, content) to one repository file."""
+def check_file(root: Path, rel: str, known: KnownIds | None = None) -> list[Violation]:
+    """Apply all rules (type, size, content, cited IDs) to one repository file."""
     path = root / rel
     if not path.is_file():
         return []
@@ -167,7 +169,13 @@ def check_file(root: Path, rel: str) -> list[Violation]:
     data = path.read_bytes()
     if b"\0" in data[:8192]:
         return violations
-    violations.extend(check_text(rel, data.decode("utf-8", errors="replace")))
+    text = data.decode("utf-8", errors="replace")
+    violations.extend(check_text(rel, text))
+    if known is not None and applies_to(rel):
+        violations.extend(
+            Violation(rel, lineno, "spec-id", f"{cited} is in no spec and no active change")
+            for lineno, cited in unknown_citations(text, known)
+        )
     return violations
 
 
@@ -183,7 +191,8 @@ def tracked_files(root: Path) -> list[str]:
 
 def check_paths(root: Path, paths: list[str] | None = None) -> list[Violation]:
     files = paths if paths else tracked_files(root)
+    known = load_known(root)
     violations: list[Violation] = []
     for rel in files:
-        violations.extend(check_file(root, Path(rel).as_posix()))
+        violations.extend(check_file(root, Path(rel).as_posix(), known))
     return violations

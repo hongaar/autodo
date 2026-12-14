@@ -1,7 +1,7 @@
 # autodo redesign: the screens
 
-What the approved prototype shows, screen by screen, for whoever writes the specs and builds the slices. The
-concept, voice and look are in [guidelines.md](guidelines.md); the build order is in [plan.md](plan.md). The
+What the approved prototype shows, screen by screen, for whoever writes the specs and builds the screens. The
+concept, voice and look are in [guidelines.md](guidelines.md). The
 prototype itself is a private canvas, so the pictures here (in `screens/`) and the generator in `prototype/`
 are the record. Where this file and a picture disagree, this file wins; where it is silent, the guidelines
 decide.
@@ -110,6 +110,12 @@ Replaces Documents and the archive browser.
   from mail land here by themselves and that I make the folders; no folders or year switch.
 - An opened paper shows the page, "What I read in it" (amount, dates, who; correctable), "Linked to" (mail,
   payment) and "Where I put it, and why".
+- Under "Where I put it, and why": "Move" and "Remove". "Move it to" lists the area's folders, each with its
+  subfolders on a second line and "Now here" where the paper sits; pressing one steps into it: "‹ All folders",
+  its name, "Straight in Bills", its subfolders to pick, and "+ New folder in Bills". "Move to Bills, Water"
+  moves it and leaves a "Filed" line with Undo. "Remove" closes the paper and leaves a "Removed" line with Undo
+  above the list. A bill, receipt or statement shows instead until when it is kept. People never make, rename
+  or remove folders: filing makes them, and one left empty goes away by itself.
 
 ## 6. Money
 ![Money on a phone](screens/money-phone.png) ![Money on a wide screen](screens/money-wide.png)
@@ -291,8 +297,8 @@ follow the site's spec (WWW).
 - `scripts/site preview` shows the site locally and builds it again on every page load.
 
 ## What the prototype does not decide
-- The Dutch wording, including the weather words. Check them with the owner in the voice slice.
+- The Dutch wording, including the weather words. Check them with the owner.
 - The real list of kinds of action and which of them count as "less sure". The prototype's list is an example.
 - The real list of settings. The prototype has 24 made-up ones.
-- "Earlier" and "and N more" lists, "Put it somewhere else", "Fix it" and "Not right? Tell me" are shown as
+- "Earlier" and "and N more" lists, "Put it somewhere else" on a payment, "Fix it" and "Not right? Tell me" are shown as
   links that lead nowhere.

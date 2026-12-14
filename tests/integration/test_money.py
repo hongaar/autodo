@@ -18,6 +18,7 @@ from autodo.adapters.web.api.contracts import money as contract
 from autodo.adapters.web.app import create_web_app
 from autodo.core.vat import Length, period_of
 from autodo.money import MoneyView, due_day
+from tests.fixtures.folders import make_folders
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.reconcile import Rec
 from tests.fixtures.site import ORIGIN, make_site
@@ -199,9 +200,8 @@ def test_the_newest_first(vat: Vat) -> None:
 def test_opened(vat: Vat) -> None:
     rec = vat.rec
     bill = rec.invoice("Example Energy", "142.10", "2026-12-01")
-    folder = rec.instance.archive.create_folder("alex", rec.household, None, "Bills")
-    energy = rec.instance.archive.create_folder("alex", rec.household, folder, "Energy")
-    rec.instance.archive.move("alex", bill, energy)
+    make_folders(rec.instance, rec.household, "Bills / Energy")
+    rec.instance.archive.move("alex", bill, "Bills / Energy")
     iban = fake_iban()
     (paid,) = statement(
         rec,

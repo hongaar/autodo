@@ -51,7 +51,7 @@ class AccountImport:
 
 @dataclass(frozen=True, slots=True)
 class Imported:
-    """What one import did, per account (LED-013.a)."""
+    """What one import did, per account (LED-010)."""
 
     action_id: int | None
     accounts: tuple[AccountImport, ...]
@@ -130,7 +130,7 @@ class LedgerService:
             return False
         return True
 
-    # ── importing (LED-013.a, MTR-014) ──────────────────────────────────────
+    # ── importing (LED-010, MTR-014) ────────────────────────────────────────
     def upload(self, by: str, scope_id: int, filename: str, data: bytes) -> Imported:
         """A user's upload: checked first, so a refused file stores nothing (LED-012.b)."""
         self.read(data)
@@ -333,7 +333,7 @@ class LedgerService:
             if account is not None and account.transactions == 0:
                 session.delete_bank_account(account.id, call.at.at)
 
-    # ── the pages (LED-011, LED-013) ────────────────────────────────────────
+    # ── the pages (LED-011) ─────────────────────────────────────────────────
     def accounts(self, scope_ids: list[int] | None = None) -> list[Account]:
         with self._session() as session:
             return session.bank_accounts(scope_ids)

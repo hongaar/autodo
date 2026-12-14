@@ -235,7 +235,7 @@ class FindService:
 
     @staticmethod
     def _folder(session: SqliteSession, folder_id: int | None) -> str:
-        """A paper's folder as ``Bills, Energy``; ``Unsorted`` at the area's root (ARC-006)."""
+        """A paper's folder as ``Bills, Energy``; ``Unsorted`` at the area's root (ARC-023)."""
         names: list[str] = []
         while folder_id is not None:
             folder = session.get_folder(folder_id)

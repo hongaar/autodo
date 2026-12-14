@@ -55,7 +55,7 @@ class DeadlineService:
     def today(self) -> date:
         return self.instance.clock().date()
 
-    # ── reading (TSK-001, TSK-002) ──────────────────────────────────────────
+    # ── reading (TSK-001) ───────────────────────────────────────────────────
     def _values(self, session: SqliteSession) -> list[KeyedValue]:
         facts = session.keyed_facts()
         subjects = {s.item_id: s for s in session.subjects()}
@@ -95,7 +95,7 @@ class DeadlineService:
         return [d for d in found if d.scope_id in scope_ids]
 
     def open_todos(self) -> dict[int, Todo]:
-        """The open todo that follows up each fact, by fact (TSK-002, BRF-004, CAL-003)."""
+        """The open todo that follows up each fact, by fact (TSK-003, CAL-003)."""
         found: dict[int, Todo] = {}
         with self._session() as session:
             todos = {t.item_id: t for t in session.todos() if t.state is TodoState.OPEN}

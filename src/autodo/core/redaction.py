@@ -1,4 +1,4 @@
-"""Secret values never reach output (spec SEC-001.c).
+"""Secret values never reach output (constitution P2).
 
 Every secret read in this process is registered here; :func:`redact` and the logging filter
 replace each registered value with ``[secret]``.

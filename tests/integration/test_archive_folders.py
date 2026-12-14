@@ -21,7 +21,8 @@ from autodo.ports.archive import Document
 from autodo.ports.assistant import State
 from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
-from tests.fixtures.followups import at, episodes, events, invoice_pdf
+from tests.fixtures.folders import make_folders
+from tests.fixtures.followups import at, episodes, invoice_pdf
 from tests.fixtures.ocr import FakeOcr, scan
 from tests.fixtures.site import make_site
 from tests.fixtures.synthetic.pdf import pdf
@@ -54,12 +55,7 @@ def folder(s: ArchiveSite, path: str, scope: int | None = None) -> int:
 
 
 def make(s: ArchiveSite, *paths: str) -> None:
-    """Folders made by ``alex``, each path's parent first."""
-    archive = s.t.instance.archive
-    for path in paths:
-        *parent, name = [p.strip() for p in path.split("/")]
-        above = folder(s, " / ".join(parent)) if parent else None
-        archive.create_folder("alex", s.t.household, above, name)
+    make_folders(s.t.instance, s.t.household, *paths)
 
 
 def paths(s: ArchiveSite, scope: int | None = None) -> list[str]:
@@ -106,32 +102,43 @@ def titles(s: ArchiveSite, superseded: bool = False) -> list[str]:
     return sorted(d.title for d in listed.documents)
 
 
-# ── folders (ARC-006) ───────────────────────────────────────────────────────
-@pytest.mark.spec("ARC-006.a")
-def test_users_manage_folders(s: ArchiveSite) -> None:
+# ── folders (ARC-023) ───────────────────────────────────────────────────────
+@pytest.mark.spec("ARC-023.a")
+def test_a_move_empties_a_folder(s: ArchiveSite) -> None:
+    make(s, "Insurance / Travel", "Housing")
+    policy = {"type": "policy", "title": "Travel insurance", "folder": "Insurance / Travel"}
+    found = s.file("Policy", "policy.pdf", pdf("Travel insurance"), policy)
     archive = s.t.instance.archive
-    archive.create_folder("alex", s.t.household, None, "Insurance")
-    archive.create_folder("alex", s.t.household, folder(s, "Insurance"), "Car")
-    archive.rename_folder("alex", folder(s, "Insurance / Car"), "Vehicles")
-    assert paths(s) == ["Insurance", "Insurance / Vehicles"]
-    changes = events(s.t.instance, "folder")
-    assert [e.actor for e in changes] == ["user:alex"] * 3
-    assert sorted(((e.code, e.facts) for e in changes), key=str) == [
-        ("folder.created", {"path": "Insurance / Car"}),
-        ("folder.created", {"path": "Insurance"}),
-        ("folder.renamed", {"old": "Insurance / Car", "path": "Insurance / Vehicles"}),
-    ]
+    came_from = archive.move("alex", found.item_id, "Housing")
+    assert path_of(s, found) == "Housing"
+    assert paths(s) == ["Housing"]
+    archive.move("alex", found.item_id, came_from, back=True)
+    assert path_of(s, found) == "Insurance / Travel"
+    assert paths(s) == ["Insurance", "Insurance / Travel"]
 
 
-@pytest.mark.spec("ARC-006.b")
-def test_a_folder_that_holds_anything_is_not_removed(s: ArchiveSite) -> None:
+@pytest.mark.spec("ARC-023.b")
+def test_a_folder_that_still_holds_something_stays(s: ArchiveSite) -> None:
     make(s, "Insurance")
-    s.t.fields["policy.pdf"] = {"type": "policy", "title": "Home insurance", "folder": "Insurance"}
-    found = s.file("Policy", "policy.pdf", pdf("Home insurance"), s.t.fields["policy.pdf"])
-    assert path_of(s, found) == "Insurance"
-    with pytest.raises(ActionRefused, match="holds 1 document"):
-        s.t.instance.archive.remove_folder("alex", folder(s, "Insurance"))
+    for title in ("Home insurance", "Car insurance"):
+        fields = {"type": "policy", "title": title, "folder": "Insurance"}
+        s.file(title, f"{title[:3].lower()}.pdf", pdf(title), fields)
+    home = next(d for d in s.t.instance.archive.listing().documents if d.title == "Home insurance")
+    s.t.instance.archive.remove("alex", home.item_id)
     assert paths(s) == ["Insurance"]
+    assert titles(s) == ["Car insurance"]
+
+
+@pytest.mark.spec("ARC-025.d")
+def test_a_move_to_no_possible_place_is_refused(s: ArchiveSite) -> None:
+    make(s, "Insurance / Travel / Europe", "Housing")
+    policy = {"type": "policy", "title": "Home insurance", "folder": "Housing"}
+    found = s.file("Policy", "policy.pdf", pdf("Home insurance"), policy)
+    archive = s.t.instance.archive
+    for wrong in ("Insurance / Travel / Europe / Spain", "Pets / Dogs"):
+        with pytest.raises(ActionRefused):
+            archive.move("alex", found.item_id, wrong)
+    assert path_of(s, found) == "Housing"
 
 
 # ── bootstrap (ARC-007) ─────────────────────────────────────────────────────
@@ -200,7 +207,7 @@ def test_moving_a_document_is_a_correction(s: ArchiveSite) -> None:
     policy = {"type": "policy", "title": "Home insurance", "folder": "Insurance"}
     found = s.file("Policy", "policy.pdf", pdf("Home insurance"), policy)
     assert found.call_id is not None
-    s.t.instance.archive.move("alex", found.item_id, folder(s, "Housing"))
+    s.t.instance.archive.move("alex", found.item_id, "Housing")
     assert path_of(s, found) == "Housing"
     mine = [e for e in episodes(s.t.instance, s.t.household) if e.item_id == found.item_id]
     assert [e.outcome for e in mine] == [Outcome.CORRECTED]
@@ -258,8 +265,12 @@ def _file_about(s: ArchiveSite, subject_id: int, fields: dict[str, Any]) -> Docu
 def test_a_document_about_a_subject_goes_to_its_folder(s: ArchiveSite) -> None:
     car = _car(s)
     found = _file_about(s, car, {"type": "policy", "title": "Car insurance", "folder": "Insurance"})
-    rows = s.t.instance.archive.folder_rows(s.t.household)
-    assert [(r.path, r.subject_id, r.parent_id) for r in rows] == [("Family car", car, None)]
+    tree = s.t.instance.archive.tree(s.t.household)
+    rows = [
+        (tree.path(i), tree.folders[i].subject_id, tree.folders[i].parent_id)
+        for i in tree.ordered()
+    ]
+    assert rows == [("Family car", car, None)]
     assert path_of(s, found) == "Family car"
     assert links(s, found.item_id, ABOUT) == [car]
 
@@ -270,8 +281,7 @@ def test_a_subject_folder_follows_a_merge(s: ArchiveSite) -> None:
     _file_about(s, car, {"type": "policy", "title": "Car insurance"})
     blue = _car(s, "Blue car")
     s.t.instance.subjects.merge("alex", car, blue)
-    rows = s.t.instance.archive.folder_rows(s.t.household)
-    assert [r.path for r in rows] == ["Blue car"]
+    assert paths(s) == ["Blue car"]
 
 
 # ── OCR (ARC-010, MTR-011.c) ────────────────────────────────────────────────
@@ -326,8 +336,8 @@ def test_an_image_attachment_is_filed_with_its_ocr_text(s: ArchiveSite) -> None:
     assert "Example Bakery" in s.t.file_requests[-1]["file"]["text"]
 
 
-# ── supersedes (ARC-011) ────────────────────────────────────────────────────
-@pytest.mark.spec("ARC-011.a")
+# ── supersedes (ARC-024) ────────────────────────────────────────────────────
+@pytest.mark.spec("ARC-024.a")
 def test_a_renewed_contract_supersedes_the_old_one(s: ArchiveSite) -> None:
     s.site.clock.now = at("2027-01-15")
     old_fields = {
@@ -364,23 +374,13 @@ def _pair(s: ArchiveSite) -> tuple[Document, Document]:
     return old, new
 
 
-@pytest.mark.spec("ARC-011.c")
+@pytest.mark.spec("ARC-024.b")
 def test_superseded_documents_are_hidden(s: ArchiveSite) -> None:
     old, new = _pair(s)
     assert titles(s) == ["Rules 2027"]
     assert titles(s, superseded=True) == ["Rules 2026", "Rules 2027"]
     assert s.t.instance.archive.listing(superseded=True).superseded == {old.item_id}
     assert new.item_id != old.item_id
-
-
-@pytest.mark.spec("ARC-011.b")
-def test_a_user_clears_a_supersedes_link(s: ArchiveSite) -> None:
-    old, new = _pair(s)
-    s.t.instance.archive.set_supersedes("alex", new.item_id, None)
-    assert links(s, new.item_id, SUPERSEDES) == []
-    assert s.t.instance.archive.view(old.item_id).successor is None
-    assert s.t.instance.archive.view(new.item_id).predecessors == ()
-    assert titles(s) == ["Rules 2026", "Rules 2027"]
 
 
 # ── retention (ARC-012) ─────────────────────────────────────────────────────

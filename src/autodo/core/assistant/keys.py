@@ -33,7 +33,7 @@ class FactKey:
     identifying: bool = False
     redacted: bool = False
     lead_days: int | None = None
-    """The deadline rule: the date is due this many days ahead (BRF-004); ``None`` for none."""
+    """The deadline rule: the date is due this many days ahead (TSK-003); ``None`` for none."""
     module: str = "core"
     label: str | None = None
     """A name for people to read, 1 to 60 characters (SBJ-002), used in deadline todos (TSK-004)."""

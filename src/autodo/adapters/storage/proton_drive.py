@@ -275,8 +275,8 @@ class ProtonDrive:
         return f"{ROOT}/{PARENT}/{vault_id}"
 
     def inbox_folder(self, papers: str) -> str:
-        """The inbox folder in a papers folder, as the user sees it in Proton Drive (STO-016,
-        INB-006.b)."""
+        """The inbox folder in a papers folder, as the user sees it in Proton Drive
+        (STO-016)."""
         return f"/{PARENT}/{papers}/{INBOX_FOLDER}"
 
     def start_sign_in(self) -> ProtonSignIn:

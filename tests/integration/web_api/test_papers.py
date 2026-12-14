@@ -21,11 +21,13 @@ from autodo.archive import FileSource
 from autodo.core.assistant.links import CONFIRMED
 from autodo.core.reconciliation import PAYS
 from autodo.ports.scopes import Outcome
+from tests.fixtures.folders import folder_id
 from tests.fixtures.inbox import Inboxed, inboxed
 from tests.fixtures.site import ORIGIN, make_site
 from tests.fixtures.synthetic.pdf import pdf
 
 PDF = "application/pdf"
+H = {"Origin": ORIGIN}
 
 
 @dataclasses.dataclass
@@ -41,16 +43,7 @@ class P:
         self.i.rig.claimed.clock.now = datetime.fromisoformat(f"{day}T09:00:00").replace(tzinfo=UTC)
 
     def folder(self, scope: int, path: str) -> int:
-        archive = self.instance.archive
-        parent: int | None = None
-        for name in path.split("/"):
-            tree = archive.tree(scope)
-            found = tree.sibling(parent, name)
-            parent = (
-                found if found is not None else archive.create_folder("alex", scope, parent, name)
-            )
-        assert parent is not None
-        return parent
+        return folder_id(self.instance, scope, path)
 
     def paper(
         self, scope: int, title: str, folder: str, dated: str | None = None, **more: Any
@@ -312,3 +305,57 @@ def test_only_autodo_may_frame_a_paper(p: P) -> None:
     other = p.client.get(f"/api/papers/{paper}")
     assert "frame-ancestors 'none'" in other.headers["content-security-policy"]
     assert other.headers["x-frame-options"] == "DENY"
+
+
+# ── ARC-025 moving and removing a paper ──────────────────────────────────────────
+@pytest.mark.spec("ARC-025.a")
+def test_the_api_moves_a_paper_into_a_new_folder_and_back(p: P) -> None:
+    p.folder(p.i.household, "Bills/Energy")
+    paper = p.paper(p.i.household, "Eneco, bill for November", "Bills/Energy", "2026-12-01")
+    opened = p.get(f"/papers/{paper}")
+    assert {(f["path"], f["parent"], f["roomy"]) for f in opened["folders"]} == {
+        ("Bills", None, True),
+        ("Bills / Energy", "Bills", True),
+    }
+    moved = p.client.put(f"/api/papers/{paper}/folder", json={"folder": "Bills / Water"}, headers=H)
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["came_from"] == "Bills / Energy"
+    assert moved.json()["paper"]["row"]["folder"] == "Bills / Water"
+    assert p.instance.archive.tree(p.i.household).find("Bills / Energy") is None
+    with p.instance.store.session() as session:
+        episodes = session.episodes([p.i.household], 0, 50)
+    assert [e.outcome for e in episodes if e.item_id == paper] == [Outcome.CORRECTED]
+    back = p.client.put(
+        f"/api/papers/{paper}/folder", json={"folder": "Bills / Energy", "back": True}, headers=H
+    )
+    assert back.json()["paper"]["row"]["folder"] == "Bills / Energy"
+
+
+@pytest.mark.spec("ARC-025.b")
+def test_the_api_removes_a_letter_and_undoes_it(p: P) -> None:
+    paper = p.paper(p.i.household, "Road works", "Letters", "2026-12-01", type="letter")
+    assert p.get(f"/papers/{paper}")["keep_until"] is None
+    removed = p.client.delete(f"/api/papers/{paper}", headers=H)
+    assert removed.status_code == 200, removed.text
+    assert p.client.get(f"/api/papers/{paper}").status_code == 404
+    assert p.instance.archive.tree(p.i.household).find("Letters") is None
+    undone = p.client.post(f"/api/papers/removed/{removed.json()['action']}/undo", headers=H)
+    assert undone.status_code == 200, undone.text
+    assert p.get(f"/papers/{paper}")["row"]["folder"] == "Letters"
+
+
+@pytest.mark.spec("ARC-025.c")
+def test_a_business_record_says_until_when_it_is_kept(p: P) -> None:
+    paper = p.paper(p.i.household, "Eneco, bill for November", "Bills", "2026-12-01")
+    assert p.get(f"/papers/{paper}")["keep_until"] == "2033-12-31"
+    refused = p.client.delete(f"/api/papers/{paper}", headers=H)
+    assert refused.status_code == 409
+    assert p.get(f"/papers/{paper}")["row"]["folder"] == "Bills"
+
+
+@pytest.mark.spec("ARC-025.d")
+def test_the_api_refuses_a_move_to_no_possible_place(p: P) -> None:
+    paper = p.paper(p.i.household, "Eneco, bill for November", "Bills", "2026-12-01")
+    wrong = p.client.put(f"/api/papers/{paper}/folder", json={"folder": "Pets / Dogs"}, headers=H)
+    assert wrong.status_code == 422
+    assert p.get(f"/papers/{paper}")["row"]["folder"] == "Bills"

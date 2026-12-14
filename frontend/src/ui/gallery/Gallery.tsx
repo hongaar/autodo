@@ -30,6 +30,7 @@ const STAMPS: StampWord[] = [
   "fixed",
   "connected",
   "saved",
+  "removed",
   "changed",
   "moved",
   "put_together",

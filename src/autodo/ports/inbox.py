@@ -11,7 +11,7 @@ CLOUD_FOLDER = "cloud folder"
 
 
 class InboxState(StrEnum):
-    """What became of an inbox file (INB-006)."""
+    """What became of an inbox file (INB-005, INB-007)."""
 
     WAITING = "waiting"
     FILED = "filed"

@@ -116,7 +116,7 @@ def check_registration(
             require_user_verification=True,
         )
     except (WebAuthnException, ValueError, KeyError, TypeError) as exc:
-        raise Refused(type(exc).__name__) from None
+        raise Refused(f"{type(exc).__name__}: {exc}") from None
     return Registered(found.credential_id, found.credential_public_key, found.sign_count)
 
 
@@ -141,5 +141,5 @@ def check_assertion(
             require_user_verification=True,
         )
     except (WebAuthnException, ValueError, KeyError, TypeError) as exc:
-        raise Refused(type(exc).__name__) from None
+        raise Refused(f"{type(exc).__name__}: {exc}") from None
     return found.new_sign_count

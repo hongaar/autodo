@@ -300,18 +300,6 @@
       },
       "text": "da0835dc9f1446dd"
     },
-    "ARC-006.a": {
-      "tests": {
-        "tests/integration/test_archive_folders.py::test_users_manage_folders": "48ed5384e05f18d5"
-      },
-      "text": "5f4376adb50bcee3"
-    },
-    "ARC-006.b": {
-      "tests": {
-        "tests/integration/test_archive_folders.py::test_a_folder_that_holds_anything_is_not_removed": "8a2c4d689a3d5cb8"
-      },
-      "text": "c25c1c072aa787ae"
-    },
     "ARC-007.a": {
       "tests": {
         "tests/integration/test_archive_folders.py::test_bootstrap_in_an_empty_scope": "3fc08e2968774d9a"
@@ -338,19 +326,19 @@
     },
     "ARC-008.c": {
       "tests": {
-        "tests/integration/test_archive_folders.py::test_moving_a_document_is_a_correction": "d4c8427c57be4d28"
+        "tests/integration/test_archive_folders.py::test_moving_a_document_is_a_correction": "e63f4ba6f1a7e6ce"
       },
       "text": "a08a511472e02d1e"
     },
     "ARC-009.a": {
       "tests": {
-        "tests/integration/test_archive_folders.py::test_a_document_about_a_subject_goes_to_its_folder": "07023fa57247cc44"
+        "tests/integration/test_archive_folders.py::test_a_document_about_a_subject_goes_to_its_folder": "20a37a450f1369d7"
       },
       "text": "949a1463cb2093a8"
     },
     "ARC-009.b": {
       "tests": {
-        "tests/integration/test_archive_folders.py::test_a_subject_folder_follows_a_merge": "17f468b75e42bd19"
+        "tests/integration/test_archive_folders.py::test_a_subject_folder_follows_a_merge": "ca51eecd2b905bc5"
       },
       "text": "ea996e9f590eafab"
     },
@@ -371,24 +359,6 @@
         "tests/integration/test_archive_folders.py::test_ocr_failure_files_without_text": "4efb855952e78902"
       },
       "text": "d5da7f308e6a6724"
-    },
-    "ARC-011.a": {
-      "tests": {
-        "tests/integration/test_archive_folders.py::test_a_renewed_contract_supersedes_the_old_one": "9fbc932381e60228"
-      },
-      "text": "43fdd31a99faf25c"
-    },
-    "ARC-011.b": {
-      "tests": {
-        "tests/integration/test_archive_folders.py::test_a_user_clears_a_supersedes_link": "8bce0ef8674c858a"
-      },
-      "text": "4a45c34ae9e16819"
-    },
-    "ARC-011.c": {
-      "tests": {
-        "tests/integration/test_archive_folders.py::test_superseded_documents_are_hidden": "dcb6af7b628947a7"
-      },
-      "text": "e7882b5935383571"
     },
     "ARC-012.a": {
       "tests": {
@@ -434,7 +404,7 @@
     },
     "ARC-014.b": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_the_copy_follows_the_archive": "d91d27dbf8c689a7"
+        "tests/integration/test_paper_copy.py::test_the_copy_follows_the_archive": "bd8eaebbcde486af"
       },
       "text": "be426369d2fe28eb"
     },
@@ -534,6 +504,58 @@
         "tests/e2e/test_papers_browser.py::test_into_a_folder_and_back": "e9f01380ce95e163"
       },
       "text": "7d3f8d26b6cdfd08"
+    },
+    "ARC-023.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_move_empties_a_folder": "c171e2a00f779f81"
+      },
+      "text": "7b154455c793736f"
+    },
+    "ARC-023.b": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_folder_that_still_holds_something_stays": "2cbb0592ec640ead"
+      },
+      "text": "dba29bcc66e8b38f"
+    },
+    "ARC-024.a": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_renewed_contract_supersedes_the_old_one": "9fbc932381e60228"
+      },
+      "text": "affeb4766ebb0a80"
+    },
+    "ARC-024.b": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_superseded_documents_are_hidden": "dcb6af7b628947a7"
+      },
+      "text": "e127fe10fdf5e118"
+    },
+    "ARC-025.a": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_into_a_new_folder": "19bb33bb1e7350da",
+        "tests/integration/web_api/test_papers.py::test_the_api_moves_a_paper_into_a_new_folder_and_back": "0876ece2cda28114"
+      },
+      "text": "8baddcf147ba6c1f"
+    },
+    "ARC-025.b": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_paper_removed_and_put_back": "3eae741dbb9dfdf2",
+        "tests/integration/web_api/test_papers.py::test_the_api_removes_a_letter_and_undoes_it": "58f95b382ac34419"
+      },
+      "text": "e109983b631bf914"
+    },
+    "ARC-025.c": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_bill_says_until_when_it_is_kept": "558782d47b026cbf",
+        "tests/integration/web_api/test_papers.py::test_a_business_record_says_until_when_it_is_kept": "6f4fbfdf7f342152"
+      },
+      "text": "a02b95379d5ddae5"
+    },
+    "ARC-025.d": {
+      "tests": {
+        "tests/integration/test_archive_folders.py::test_a_move_to_no_possible_place_is_refused": "2f52b9559352950c",
+        "tests/integration/web_api/test_papers.py::test_the_api_refuses_a_move_to_no_possible_place": "c781e92c2e8692de"
+      },
+      "text": "87630068e380de90"
     },
     "AUT-001.a": {
       "tests": {
@@ -3557,7 +3579,7 @@
     "LED-020.a": {
       "tests": {
         "tests/e2e/whole/test_daily.py::test_business_money_accounts_and_a_payment": "9b5d83aef56fe09d",
-        "tests/integration/test_money.py::test_opened": "1c35d9667b62b9c2"
+        "tests/integration/test_money.py::test_opened": "070e337c2174a1c8"
       },
       "text": "06020ccd31b71e26"
     },

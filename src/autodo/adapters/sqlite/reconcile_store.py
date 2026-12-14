@@ -119,7 +119,7 @@ class ReconcileStoreMixin:
             for m in (r._mapping for r in rows)  # pyright: ignore[reportPrivateUsage]
         ]
 
-    # ── pays links (REC-004 to REC-008) ─────────────────────────────────────
+    # ── pays links (REC-001 to REC-006) ─────────────────────────────────────
     def pays_links(
         self,
         transactions: list[int] | None = None,
@@ -201,7 +201,7 @@ class ReconcileStoreMixin:
         )
         return [int(r[0]) for r in rows]
 
-    # ── dismissed pairs (REC-008) ───────────────────────────────────────────
+    # ── dismissed pairs (REC-003) ───────────────────────────────────────────
     def dismissed_pairs(self, scope_id: int) -> set[tuple[int, int]]:
         r = t.reconciliation_dismissed.c
         rows = self.c.execute(

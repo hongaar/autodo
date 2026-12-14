@@ -1,6 +1,6 @@
 """Chat: conversations, the tool loop, waiting, onboarding, questions and votes.
 
-CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-006.a/b, LLM-007.d. The chat service's
+CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-006.a/b. The chat service's
 events, stop, progress, onboarding and per-conversation models have no screen in the app; they are
 tested here untagged.
 """

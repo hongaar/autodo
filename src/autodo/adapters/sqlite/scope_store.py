@@ -487,7 +487,7 @@ class ScopeStoreMixin:
         return self._facts(*where)
 
     def keyed_facts(self) -> list[Fact]:
-        """Every current fact with a well-known key (BRF-004, SBJ-005, SBJ-009)."""
+        """Every current fact with a well-known key (TSK-001, SBJ-005, SBJ-009)."""
         f = t.memory_fact
         return self._facts(f.c.fact_key.is_not(None), f.c.replaced_by.is_(None))
 

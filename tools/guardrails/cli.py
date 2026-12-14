@@ -15,7 +15,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="guardrails", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     sub = parser.add_subparsers(dest="command", required=True)
-    check = sub.add_parser("check", help="lint files for data leaks (default: all tracked files)")
+    check = sub.add_parser(
+        "check",
+        help="lint files for data leaks and unknown requirement IDs (default: all tracked files)",
+    )
     check.add_argument("files", nargs="*")
     sub.add_parser("selfcheck", help="verify deny rules, pre-commit hooks and CI workflow")
     args = parser.parse_args(argv)

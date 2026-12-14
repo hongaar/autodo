@@ -14,6 +14,7 @@ from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.archive.fields import FILE, fields_dict
+from autodo.core.archive.folders import Tree
 from autodo.core.objects import ObjectStore
 from autodo.ports.archive import DocumentFields
 from autodo.ports.assistant import ASSISTANT
@@ -44,11 +45,15 @@ def _amount(text: str) -> str:
 
 
 def _folder(instance: Instance, login: str, area: int, names: list[str]) -> None:
-    archive = instance.archive
-    parent: int | None = None
-    for name in names:
-        found = archive.tree(area).sibling(parent, name)
-        parent = found if found is not None else archive.create_folder(login, area, parent, name)
+    """The world's folders, as filing would have made them over the years (ARC-023)."""
+    at = instance.attribution(f"user:{login}")
+    with instance.store.session() as session:
+        parent: int | None = None
+        for name in names:
+            found = Tree(session.folders(area), {}).sibling(parent, name)
+            parent = (
+                found if found is not None else session.add_folder(area, parent, name, None, at)
+            )
 
 
 def _vat(found: tuple[str, int, int]) -> dict[str, Any]:

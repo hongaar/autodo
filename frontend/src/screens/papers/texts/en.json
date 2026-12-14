@@ -45,5 +45,19 @@
   "papers.kind.statement": "Statement",
   "papers.kind.policy": "Policy",
   "papers.kind.letter": "Letter",
-  "papers.kind.other": "Other"
+  "papers.kind.other": "Other",
+  "papers.move": "Move",
+  "papers.remove": "Remove",
+  "papers.move_to": "Move it to",
+  "papers.now_here": "Now here",
+  "papers.every_folder": "All folders",
+  "papers.inside": "Inside {name}",
+  "papers.straight_in": "Straight in {name}",
+  "papers.new_folder_in": "New folder in {name}",
+  "papers.new_folder_name": "A name",
+  "papers.move_here": "Move to {where}",
+  "papers.moved": "Moved to {where}.",
+  "papers.move_refused": "I can't put it there. Pick another folder.",
+  "papers.removed": "Removed {title}.",
+  "papers.kept_until": "Kept until {date}: bills, receipts and statements stay seven years, so Remove comes back then."
 }

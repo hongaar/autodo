@@ -14,10 +14,11 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any, Literal
 
-from autodo.archive import ActionRefused
+from autodo.archive import REMOVE, ActionRefused
 from autodo.core.archive import papers as rules
 from autodo.core.archive.fields import FILE, fields_dict
-from autodo.core.archive.folders import SEP, Tree
+from autodo.core.archive.folders import DEPTH_MAX, SEP, Tree
+from autodo.core.archive.retention import kept
 from autodo.core.assistant.links import CONFIRMED
 from autodo.core.reconciliation import PAYS
 from autodo.ports.archive import Document, DocumentFields
@@ -54,6 +55,18 @@ class Opened:
     """The keys of :data:`READ_KEYS` a user changed."""
     linked: list[Linked]
     why: str
+    keep_until: date | None
+    """For a business record still kept, until when (ARC-012)."""
+    folders: list[Choice]
+    """Where it can be moved, depth first (ARC-025)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    path: str
+    name: str
+    parent: str | None
+    roomy: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +98,7 @@ class PapersService:
         return {s.id: s.id for s in self.instance.scopes.scopes()}
 
     def shelves(self, area: int | None) -> list[rules.Shelf]:
-        """Each area in view with its tree and its papers, superseded ones left out (ARC-011.c)."""
+        """Each area in view with its tree and its papers, superseded ones left out (ARC-024.b)."""
         archive = self.instance.archive
         top = self._top()
         wanted = [a for a in self._areas() if area is None or a == area]
@@ -130,7 +143,26 @@ class PapersService:
             corrected,
             linked,
             filing.reason if filing is not None else "",
+            kept(doc, self.today()),
+            _choices(tree),
         )
+
+    # ── moving and removing (ARC-025) ───────────────────────────────────────
+    def move(self, by: str, item_id: int, folder: str, back: bool) -> str:
+        return self.instance.archive.move(by, item_id, folder, back=back)
+
+    def remove(self, by: str, item_id: int) -> int:
+        """Remove a paper through ``archive.remove``; refused for a business record still kept."""
+        action = self.instance.archive.remove(by, item_id)
+        if action is None:
+            raise ActionRefused("the paper was not removed")
+        return action
+
+    def undo_remove(self, by: str, action_id: int) -> None:
+        action = self.instance.assistant.action(action_id)
+        if action.tool != REMOVE:
+            raise ActionRefused("that is not a removal")
+        self.instance.assistant.undo(by, action_id)
 
     def _linked(self, session: SqliteSession, doc: Document) -> list[Linked]:
         found: list[Linked] = []
@@ -200,6 +232,18 @@ class PapersService:
             return Added(item_id, "filed", self.area_of(row.scope_id))
         error = "needs_review" if row.state == InboxState.NEEDS_REVIEW else "failed"
         return Added(item_id, "failed", self.area_of(row.scope_id), error=error)
+
+
+def _choices(tree: Tree) -> list[Choice]:
+    return [
+        Choice(
+            tree.path(i),
+            tree.name(i),
+            tree.path(p) if (p := tree.folders[i].parent_id) is not None else None,
+            tree.depth(i) < DEPTH_MAX,
+        )
+        for i in tree.ordered()
+    ]
 
 
 def where(opened: Opened) -> str:

@@ -1,4 +1,4 @@
-"""Consistent, still-encrypted database copies and their facts (spec BAK-002, BAK-005)."""
+"""Consistent, still-encrypted database copies and their facts (spec STO-010)."""
 
 from __future__ import annotations
 

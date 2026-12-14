@@ -16,6 +16,7 @@ from autodo.paper_copy import CONFIRM_UNENCRYPTED, JOB, CopyRefused
 from tests.fixtures.areas import area
 from tests.fixtures.cloud import FakeProton, drivers
 from tests.fixtures.fake_drive import FakeGoogle
+from tests.fixtures.folders import make_folders
 from tests.fixtures.followups import events
 from tests.fixtures.inbox import Inboxed
 from tests.fixtures.llm import make_rig
@@ -55,10 +56,7 @@ def c(tmp_path: Path) -> Iterator[C]:
     made = Inboxed(rig, proton, google, household, bv)
     rig.model("local-a", made.answer)
     rig.add("local-a", "local")
-    archive = rig.instance.archive
-    bills = archive.create_folder("alex", household, None, "Bills")
-    archive.create_folder("alex", household, bills, "Energy")
-    archive.create_folder("alex", household, None, "Contracts")
+    make_folders(rig.instance, household, "Bills / Energy", "Contracts")
     try:
         yield C(made, papers)
     finally:
@@ -90,8 +88,7 @@ def test_the_copy_follows_the_archive(c: C) -> None:
     c.on()
     c.run()
     archive = c.i.instance.archive
-    contracts = archive.tree(c.i.household).find("Contracts")
-    archive.move("alex", doc, contracts)
+    archive.move("alex", doc, "Contracts")
     c.run()
     assert c.files() == ["Household/Contracts/Eneco November.pdf"]
     assert not (c.papers / "Household/Bills").exists()

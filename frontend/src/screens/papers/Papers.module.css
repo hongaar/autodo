@@ -244,3 +244,134 @@
   font-weight: 500;
   line-height: 1.35;
 }
+
+/* Move and Remove on an opened paper (ARC-025) */
+.paperActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.outline {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.kept {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.move {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sheet);
+}
+
+.moveHead {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.moveBack {
+  align-self: flex-start;
+}
+
+.moveTitle {
+  margin: 0;
+  font-weight: 600;
+  font-size: 20px;
+}
+
+.moveList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moveList > li {
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.moveChoice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.moveRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-grow: 1;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.moveRow input {
+  accent-color: var(--ink);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.moveName {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.moveInside {
+  font-size: 14px;
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.moveNew {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 4px 4px;
+}
+
+.moveNew input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.moveActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

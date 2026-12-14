@@ -819,7 +819,7 @@ class MailService:
                 if advance:
                     session.set_last_uid(c.id, mailbox, meta.uid)
 
-    # ── reading mail (MIN-007, MIN-008) ─────────────────────────────────────
+    # ── reading mail (MIN-008, MIN-014) ─────────────────────────────────────
     def mails(
         self,
         scope_id: int | None,
@@ -968,7 +968,7 @@ class MailService:
             raise ActionRefused("there is no such attachment")
         return found
 
-    # ── health (HLT-010, BRF-003) ───────────────────────────────────────────
+    # ── health (HLT-010) ────────────────────────────────────────────────────
     def health_rows(self) -> list[HealthRow]:
         now = self._now()
         with self._session() as session:
@@ -1540,7 +1540,7 @@ class MailService:
         session.save_triage(dataclasses.replace(found, corrected=True))
         session.delete_waiting_for_item(item_id)
 
-    # ── correcting the category (MTR-007, MTR-008) ──────────────────────────
+    # ── correcting the category (MTR-008) ───────────────────────────────────
     def set_category(self, by: str, item_id: int, category: str) -> None:
         """A user sets a mail's category: an episode, an example, and new proposals (MTR-008)."""
         if category not in tr.CATEGORIES:
@@ -1612,7 +1612,7 @@ class MailService:
         self._tidy(run, item_id, self.instance.scopes.item(item_id).scope_id, found)
 
     def decide_all(self, by: str, item_id: int, approve: bool) -> int:
-        """Approve or reject every pending proposal of a mail (MTR-007.b)."""
+        """Approve or reject every pending proposal of a mail (MTR-008)."""
         with self._session() as session:
             action_ids = session.mail_action_ids(item_id)
         assistant = self.instance.assistant
@@ -1629,11 +1629,11 @@ class MailService:
 
     # ── the mailbox tools (MBX-002 to MBX-007) ──────────────────────────────
     def sorter(self) -> MailSorter:
-        """How the tuning page sees triaged mail (TUN-007, MTR-015)."""
+        """How tuning reads triaged mail (MTR-015)."""
         return MailSorter(self)
 
     def todo_sorter(self) -> TodoSorter:
-        """How the tuning page sees action mail and its todos (TUN-019, MTR-016)."""
+        """How tuning reads action mail and its todos (TUN-019, MTR-016)."""
         return TodoSorter(self)
 
     def module(self) -> Module:
@@ -1951,7 +1951,7 @@ class MailService:
 
 
 class MailSorter:
-    """Triaged mail for the tuning of ``mail.triage`` (TUN-007)."""
+    """Triaged mail for the tuning of ``mail.triage`` (MTR-015)."""
 
     def __init__(self, mail: MailService) -> None:
         self.mail = mail

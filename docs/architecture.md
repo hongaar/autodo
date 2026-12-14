@@ -96,7 +96,7 @@ folder, a bank API.
   - Actions a user starts are applied directly with the user as actor. Irreversible tools stay at `suggest`
     or `off`.
   - Kept actions lead to an `autonomy.raise` proposal; repeated undos lower the level, audited as the
-    assistant. Local answers the user keeps agreeing with pause the cloud escalation of a workload (LLM-012).
+    assistant.
   - Chat (`chat.respond`) sends the offered tools as data in its request; the model answers with a reply and
     tool calls, and the app runs them through the executor (at most 4 requests per message).
 - **UI** ([ADR 0018](adr/0018-dedicated-frontend.md), [ui.md](ui.md)): a React app in `frontend/`, built to

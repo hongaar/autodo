@@ -21,8 +21,6 @@ concurrency:
 
 jobs:
   gate:
-    # Pull requests into the redesign branch get the push checks instead (redesign.yml, docs/redesign/push.md).
-    if: github.base_ref != 'redesign'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -62,7 +60,7 @@ jobs:
       # Every gate runs inside the dev container (ADR 0005, spec GRD-009), which mounts the repository only.
       - run: scripts/dev gate
 
-  # The production image (spec CTR-001): build the runtime stage and smoke-test it the way a user runs it
+  # The production image (spec CTR-009): build the runtime stage and smoke-test it the way a user runs it
   # (design 10 of container-runtime). The spec scenarios are covered by pytest in the gate; this job proves
   # the image itself starts, turns healthy, serves /healthz over its own CA and stops cleanly.
   image-smoke:

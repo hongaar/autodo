@@ -181,7 +181,7 @@ class LedgerStoreMixin:
         )
 
     def accounts_from(self, source_item: int) -> list[int]:
-        """The accounts whose statements were imported from ``source_item`` (INB-006)."""
+        """The accounts whose statements were imported from ``source_item`` (LED-011)."""
         s = t.bank_statement
         query = (
             select(s.c.account_id)
