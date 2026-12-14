@@ -198,6 +198,15 @@ def test_channel_tags_and_the_previous_release() -> None:
     assert previous_release(Version.parse("1.0.0"), tags) is None
 
 
+@pytest.mark.spec("REL-006.d")
+def test_no_upgrade_test_from_a_release_candidate_before_1_0_0() -> None:
+    tags = ["v1.0.0-rc.6", "v1.0.0-rc.7", "v1.0.0", "v1.1.0-rc.1"]
+    assert previous_release(Version.parse("1.0.0-rc.8"), tags) is None
+    assert previous_release(Version.parse("1.0.0"), tags) is None
+    assert previous_release(Version.parse("1.1.0"), tags) == Version.parse("1.1.0-rc.1")
+    assert previous_release(Version.parse("1.0.1"), tags) == Version.parse("1.0.0")
+
+
 @pytest.mark.spec("REL-001.c")
 def test_the_image_label_comes_from_the_workflow_version(tmp_path: Path) -> None:
     assert check_version_label((REPO_ROOT / "Containerfile").read_text(encoding="utf-8")) == []

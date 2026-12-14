@@ -18,7 +18,7 @@ REL-015).
 - ``version``: print the version in ``pyproject.toml``.
 - ``channel <version>``: print its channel (``stable`` or ``next``).
 - ``channel-tags <version>``: print the image tags a release gets, one per line.
-- ``previous <version>``: print the newest released version before it (empty when there is none).
+- ``previous <version>``: print the release to upgrade-test from (empty when there is none).
 """
 
 from __future__ import annotations
@@ -289,10 +289,16 @@ def channel_tags(version: Version) -> list[str]:
     ]
 
 
+_FIRST_STABLE = Version(1, 0, 0)
+
+
 def previous_release(version: Version, tags: Sequence[str]) -> Version | None:
-    """The newest release before ``version``, from the ``v<version>`` git tags (REL-006)."""
+    """The newest release from ``1.0.0`` on before ``version``, from the ``v<version>`` git tags.
+
+    Release candidates before ``1.0.0`` have no upgrade path, so none of them is ever picked (REL-006).
+    """
     released = [parse_or_none(tag.removeprefix("v")) for tag in tags if tag.startswith("v")]
-    older = [v for v in released if v is not None and v < version]
+    older = [v for v in released if v is not None and _FIRST_STABLE <= v < version]
     return max(older, default=None)
 
 

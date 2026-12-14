@@ -124,7 +124,7 @@ jobs:
           PREVIOUS: ${{ needs.detect.outputs.previous }}
         run: |
           if [ -z "$PREVIOUS" ]; then
-            echo "::notice::upgrade test skipped: no earlier release exists"
+            echo "::notice::upgrade test skipped: no earlier release at or after 1.0.0 exists"
             exit 0
           fi
           scripts/upgrade-test "${IMAGE}:${PREVIOUS}" autodo:candidate
