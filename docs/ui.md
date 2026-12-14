@@ -182,8 +182,9 @@ flashes. The daily screens are Today, Mail, Papers, Money and Find or ask; the B
 Settings (`/settings`) open from your menu.
 
 **Navigation.** Four places: Today (the house), Mail, Papers and Money. On a phone they are the bottom bar with
-the find field; from 900px wide they are the blue rail, with the find field on top of the page. Your menu (the
-avatar, or your name at the foot of the rail) holds Back office and Log out. Areas are a flat list: from a second
+the find field; from 900px wide they are the blue rail, with the find field on top of the page. Your menu (your
+picture or initial: top right on a phone, with your name at the foot of the rail) holds Your profile, Back office
+and Log out. Areas are a flat list: from a second
 area on, the area switch shows the area in view and offers All areas and each area. The page's paper takes the
 area's stock (mint, sky, butter or lilac; pink for All areas), every list is narrowed to it, and the choice is
 remembered. In All areas each card and row has its area's left edge, named for screen readers. Things open in a
@@ -216,7 +217,7 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | `Fold` | Something that folds open or shut at its real height (a card leaving, its line, Undo) |
 | `FindField` | The find field, scoped to the place it sits in |
 | `Swatch` | A small square of an area's paper, beside each paper choice and on an area's row in Back office, Areas |
-| `Avatar` | A person's round picture, or their initial in an ink circle; `big` (72 px) at the top of Your profile, 44 px in a list |
+| `Avatar` | A person's round picture, or their initial in an ink circle; `big` (72 px) at the top of Your profile, 44 px in a list and on the phone's menu button, `small` (32 px) next to your name in the rail |
 
 **Four copies of one design, kept in sync.** How the app looks and moves lives in four places, and a change to
 one is a change to all of them, in the same pull request where it can be:

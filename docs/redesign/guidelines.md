@@ -271,7 +271,7 @@ Hover never changes size or position, so nothing under the pointer moves.
   (the receipt) has one.
   Today is where the app opens and where the wordmark leads.
 - On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, and at the bottom the area
-  switch and your name (the menu with Back office). Find-or-ask sits at the top of the content. Today is
+  switch and your picture with your name (your menu: Your profile, Back office, Log out). Find-or-ask sits at the top of the content. Today is
   two columns: the state headline and the cards on the left; on the right the outlook and put away, which
   stay put. An opened card slides in over them as a side sheet.
 - Mail, Papers and Money use the same two columns: the list on the left, the open item on the right.
@@ -284,8 +284,8 @@ them, and is put back as a whole, not one by one. The receipt is the same list t
 
 ## 6. The Back office
 Opened from your menu (the avatar: top right on the phone, bottom of the rail on desktop), labelled "Back
-office". It is the only entry there besides logging out: Settings is a section inside the Back office, not a
-menu item of its own, and the rail has no Back office item. A plain, denser part of the app for when you want to see or
+office". The menu also holds "Your profile", which opens that section of the Back office, and "Log out":
+Settings is a section inside the Back office, not a menu item of its own, and the rail has no Back office item. A plain, denser part of the app for when you want to see or
 change how autodo works. It uses the same ink and type on `sheet` white instead of coloured paper, so you
 can tell you have left the daily app.
 

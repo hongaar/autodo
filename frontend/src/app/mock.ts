@@ -35,12 +35,22 @@ const startAreas = (): MockArea[] =>
   }));
 
 /** The shell's mock answers: Alex with Household and Business, as the seed makes them. */
-const state = { area: null as number | null, areas: startAreas(), onlyHousehold: false };
+const state = { area: null as number | null, areas: startAreas(), onlyHousehold: false, picture: true };
 
 export function resetShellMock(): void {
   state.area = null;
   state.areas = startAreas();
   state.onlyHousehold = false;
+  state.picture = true;
+}
+
+/** Whether Alex has a picture: the shell and Your profile read the same answer. */
+export function mockPicture(): boolean {
+  return state.picture;
+}
+
+export function setMockPicture(picture: boolean): void {
+  state.picture = picture;
 }
 
 /** Answer as a fresh instance would: the one default area, `Household` (UIX-026.d). */
@@ -64,6 +74,7 @@ export const mock: Mocks<Endpoints> = {
   "shell.get": () => ({
     user: world.user.login,
     name: world.user.name,
+    picture: state.picture,
     language: "en",
     theme: null,
     areas: mockAreas().map((a) => ({ id: a.id, name: a.name, stock: a.stock })),

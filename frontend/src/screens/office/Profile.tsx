@@ -3,6 +3,7 @@ import { ApiError } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { logOut } from "../../app/Menus";
 import { createPasskey, deviceLabel, passkeysWork } from "../../app/passkeys";
+import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
@@ -20,6 +21,7 @@ export function Profile() {
   const t = useT();
   const f = useFormat();
   const answer = useAnswer(() => api.call("office.profile"), []);
+  const { refresh } = useShell();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [version, setVersion] = useState(0);
   const [stamp, setStamp] = useState<"name" | "password">();
@@ -30,11 +32,13 @@ export function Profile() {
     setSheet(null);
     if (what) setStamp(what);
     answer.reload();
+    if (what === "name") refresh();
   };
   const removePicture = async () => {
     await api.call("office.remove_picture");
     setVersion((v) => v + 1);
     answer.reload();
+    refresh();
   };
   const remove = async (passkey: string) => {
     await api.call("office.remove_passkey", { params: { passkey } });
@@ -151,6 +155,7 @@ export function Profile() {
               onDone={() => {
                 setVersion((v) => v + 1);
                 done();
+                refresh();
               }}
             />
           )}

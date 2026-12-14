@@ -69,12 +69,12 @@ spec(["UIX-026.c"], "the area in view is remembered", async () => {
   await waitFor(() => expect(document.documentElement.dataset.stock).toBe("mint"));
 });
 
-spec(["UIX-027.a"], "your menu holds Back office and Log out", async () => {
+spec(["UIX-027.a"], "your menu holds Your profile, Back office and Log out", async () => {
   render(<TestApp at="/" />);
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Your menu" }));
   const items = within(screen.getByRole("menu", { name: "Your menu" })).getAllByRole("menuitem");
-  expect(items.map((i) => i.textContent)).toEqual(["Back office", "Log out"]);
+  expect(items.map((i) => i.textContent)).toEqual(["Your profile", "Back office", "Log out"]);
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Your menu" })).toHaveFocus();
@@ -82,6 +82,35 @@ spec(["UIX-027.a"], "your menu holds Back office and Log out", async () => {
   await user.click(screen.getByRole("menuitem", { name: "Back office" }));
   expect(await screen.findByRole("heading", { name: "Back office" })).toBeInTheDocument();
   expect(screen.queryByRole("navigation", { name: "Places" })).not.toBeInTheDocument();
+});
+
+spec(["UIX-027.a"], "Your profile in your menu opens Your profile", async () => {
+  render(<TestApp at="/" />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Your menu" }));
+  await user.click(screen.getByRole("menuitem", { name: "Your profile" }));
+  expect(await screen.findByRole("button", { name: "Remove the picture" })).toBeInTheDocument();
+});
+
+spec(["UIX-027.c"], "your picture on the rail and the phone, your initial once it is removed", async () => {
+  const phone = render(<TestApp at="/" />);
+  const button = await screen.findByRole("button", { name: "Your menu" });
+  await waitFor(() =>
+    expect(button.querySelector("[data-avatar]")).toHaveAttribute("data-avatar", "picture"),
+  );
+  phone.unmount();
+  setWide(true);
+  render(<TestApp at="/" />);
+  const user = userEvent.setup();
+  const rail = async () =>
+    (await screen.findByRole("button", { name: /Your menu/ })).querySelector("[data-avatar]");
+  await waitFor(async () => expect(await rail()).toHaveAttribute("data-avatar", "picture"));
+  await user.click(await screen.findByRole("button", { name: /Your menu/ }));
+  await user.click(screen.getByRole("menuitem", { name: "Your profile" }));
+  await user.click(await screen.findByRole("button", { name: "Remove the picture" }));
+  await user.click(screen.getByRole("link", { name: /Back to Today/ }));
+  await waitFor(async () => expect(await rail()).toHaveAttribute("data-avatar", "initial"));
+  expect(await rail()).toHaveTextContent("A");
 });
 
 test("the phone has four tabs and the find field; Today is the house", async () => {

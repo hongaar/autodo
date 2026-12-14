@@ -227,6 +227,7 @@ def test_the_shell_knows_alex(site: Site, built: Path, app: Any) -> None:
     assert first == {
         "user": "alex",
         "name": "alex",
+        "picture": False,
         "language": "en",
         "theme": None,
         "areas": [

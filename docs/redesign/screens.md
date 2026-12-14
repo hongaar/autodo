@@ -27,8 +27,9 @@ These came out of the owner's feedback and apply everywhere.
   three. Top left on the phone, above the name in the rail. Picking an area changes the paper colour of the
   whole page. In "All areas" every card and row that belongs to one area has a coloured left edge for it: Today
   cards, receipt lines, rows in Mail, Papers and Money, accounts, and results in Find.
-- **Your menu.** The avatar (top right on the phone, bottom of the rail) opens a menu with "Back office" and
-  "Log out". Nothing else leads to the Back office, and Settings is inside it.
+- **Your menu.** The avatar (top right on the phone, bottom of the rail next to your name) shows your picture,
+  or your initial without one. It opens a menu with "Your profile", "Back office" and "Log out". Nothing else
+  leads to the Back office, and Settings is inside it.
 - **Night shift** is the dark version of every screen; every colour comes from the same six values.
 
 ## 1. Today

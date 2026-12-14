@@ -250,6 +250,8 @@ def bottombar(cur=None, find='Find anything, or ask'):
       <input type="text" placeholder="{find}" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
     </label>
   </div>"""
+# Your picture (the drawn stand-in, as in Your profile): the rail foot and the phone's menu button (UIX-027).
+FACE='<svg aria-hidden="true" viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="#F4B183"/><circle cx="32" cy="25" r="12" fill="#7A3E1D"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#2E6F6A"/></svg>'
 FONT="font-family: Fraunces, Georgia, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1"
 phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
@@ -258,10 +260,11 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
         <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: {{{{area.bg}}}}; color: {{{{area.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 12px; min-height: 36px; {M}; transition: background-color .3s, color .3s, transform .12s">{{{{area.label}}}}</button>
       </sc-for>
     </div>
-    <button onClick="{{{{toggleMenu}}}}" aria-label="Your menu" aria-expanded="{{{{menuOpen}}}}" style="width: 40px; height: 40px; border-radius: 999px; border: 0; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px">A</button>
+    <button onClick="{{{{toggleMenu}}}}" aria-label="Your menu" aria-expanded="{{{{menuOpen}}}}" style="width: 40px; height: 40px; border-radius: 999px; border: 0; padding: 0; overflow: hidden; display: flex">{FACE}</button>
   </div>
   <sc-if value="{{{{menuOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div class="a-in" style="position: absolute; right: 20px; top: 60px; z-index: 5; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
+      <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
       <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
       <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
     </div>
@@ -312,8 +315,9 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
     </div>
     <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
       <details style="position: relative">
-        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</summary>
+        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; overflow: hidden; flex: 0 0 auto; display: flex">{FACE}</span>Alex</summary>
         <div class="a-in" style="position: absolute; left: 0; bottom: 100%; margin-bottom: 6px; z-index: 6; min-width: 190px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column">
+          <a href="BackOfficeMeWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
           <a href="BackOfficeWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
           <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
         </div>
@@ -430,8 +434,9 @@ def rail(today_href, cur='Today'):
     <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
       <div style="padding: 0 6px 6px">{areapick("inherit", "left: 4px; bottom: 100%")}</div>
       <details style="position: relative">
-        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</summary>
+        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; overflow: hidden; flex: 0 0 auto; display: flex">{FACE}</span>Alex</summary>
         <div class="a-in" style="position: absolute; left: 0; bottom: 100%; margin-bottom: 6px; z-index: 6; min-width: 190px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column">
+          <a href="BackOfficeMeWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
           <a href="BackOfficeWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
           <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
         </div>
