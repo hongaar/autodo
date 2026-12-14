@@ -1502,10 +1502,9 @@ def urlrow(url, click, label):
           <span style="flex-grow: 1; min-width: 0; font-family: 'DM Mono', monospace; font-size: 12px; overflow-wrap: anywhere">{{{{{url}}}}}</span>
           <button onClick="{{{{{click}}}}}" style="flex: none; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px">{{{{{label}}}}}</button>
         </div>"""
-def feedlink(short=False):
-    """The way to the feed, at the top of the Calendar: it says whether the public link is on (CAL-005)."""
-    label = "" if short else '<span>Calendar app link</span>'
-    return f"""<button class="h-pill" onClick="{{{{openFeed}}}}" aria-label="Calendar app link: {{{{feedState}}}}" style="display: flex; align-items: center; gap: 8px; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 12px; min-height: 44px; font-weight: 600; font-size: 15px">{ico(I_FEED, 17)}{label}<span style="display: flex; align-items: center; gap: 5px; {M}; font-size: 10px; font-weight: 400"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 999px; border: 2px solid {{{{ink}}}}; background: {{{{feedDot}}}}"></span>{{{{feedState}}}}</span></button>"""
+def feedlink(px=16):
+    """The way to the feed, at the top of the Calendar: a plain link that opens it in the side sheet (CAL-001)."""
+    return f"""<button onClick="{{{{openFeed}}}}" style="display: flex; align-items: center; gap: 6px; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 2px; min-height: 44px; font-size: {px}px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap">{ico(I_FEED, 16)}Calendar app link</button>"""
 def feedblock(px):
     """In your own calendar app: the feed at home, and the public feed for Proton and Google Calendar (CAL)."""
     return f"""<section aria-label="In your own calendar app" style="display: flex; flex-direction: column; gap: 10px">
@@ -1601,8 +1600,8 @@ cphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     </div>
   </sc-if>
   <div style="padding: 8px 20px 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
-    <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Calendar</h1>
-    <div style="display: flex; gap: 6px; align-items: center">{feedlink(True)}<button aria-label="New event" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; width: 44px; height: 44px; font-weight: 600; font-size: 24px; line-height: 1">+</button></div>
+    <h1 style="margin: 0; font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: -0.02em">Calendar</h1>
+    <div style="display: flex; gap: 4px; align-items: center">{feedlink(14)}<button aria-label="New event" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; width: 44px; height: 44px; font-weight: 600; font-size: 24px; line-height: 1">+</button></div>
   </div>
   <div style="padding: 6px 12px 0">{weekhead(False)}</div>
   <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 18px">

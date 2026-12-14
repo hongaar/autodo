@@ -153,7 +153,7 @@ class Component extends DCLogic {
       finishDue: () => { if (!due) return; this.say(due.id, due.title + '. Done.', 'Done'); this.close(); },
       dueIsVat: !!(due && due.kind === 'VAT'),
       // In your own calendar app (CAL-001): the feed, and the public feed for Proton and Google Calendar.
-      openFeed: () => this.put({ feed: true, open: null, closing: false }), feedState: s.feedOn ? 'Public link on' : 'Home only', feedDot: s.feedOn ? '#2FC27D' : 'transparent',
+      openFeed: () => this.put({ feed: true, open: null, closing: false }),
       feedOn: s.feedOn, feedOff: !s.feedOn, toggleFeed: () => this.put({ feedOn: !s.feedOn }),
       feedSwitchBg: s.feedOn ? ink : 'transparent', feedKnob: s.feedOn ? '22px' : '2px', feedKnobBg: s.feedOn ? paper : ink,
       plainTitles: s.plainTitles, togglePlain: () => this.put({ plainTitles: !s.plainTitles }),

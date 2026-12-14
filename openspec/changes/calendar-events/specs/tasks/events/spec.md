@@ -95,10 +95,10 @@ The Calendar SHALL be a page at `/calendar`, reached from Today (BRF-020) and th
 - **WHEN** `alex` opens `/calendar` at 390×844
 - **THEN** the seven days SHALL be stacked as a list, the top row SHALL hold the area switch and your menu as on Today, and the bottom bar SHALL still have its four tabs
 
-#### Scenario: EVT-007.e The calendar app link says if the public link is on
-- **GIVEN** `alex`'s feed is on and the public feed is off
-- **WHEN** `alex` opens `/calendar` and presses the calendar app link
-- **THEN** the link SHALL say `Home only`, and the side sheet SHALL show the feed URL with Copy
+#### Scenario: EVT-007.e The calendar app link
+- **GIVEN** `alex`'s feed is on
+- **WHEN** `alex` opens `/calendar` and presses the link `Calendar app link` at the top
+- **THEN** the side sheet SHALL show the feed URL with Copy, and the week SHALL stay in view
 
 #### Scenario: EVT-007.c A Maybe on the Calendar
 - **GIVEN** the proposed event `Washing machine delivery`
