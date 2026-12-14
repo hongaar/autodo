@@ -358,6 +358,7 @@ def test_kept_on_this_computer_only(app: TestClient) -> None:
         "papers": {
             "place": "nowhere", "folder": None, "inbox": None, "here": False, "choices": [],
         },
+        "sharing": None,
     }  # fmt: skip
 
 

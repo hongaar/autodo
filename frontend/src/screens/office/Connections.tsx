@@ -11,6 +11,7 @@ import type { Added, CloudService, NewMailbox, Papers, Preset } from "./contract
 import { MailboxSheet, type MailboxView } from "./Mailbox";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
+import { OtherDataSheet, type ShareSheet, SharingRow, SharingSheet } from "./Sharing";
 
 /** The sheet that is open: adding a mailbox or its details, adding cloud storage or changing one, choosing
  * where the backup goes, or one of the AI sheets. */
@@ -21,6 +22,8 @@ type Sheet =
   | { drive: string }
   | { backup: true }
   | { papers: true }
+  | { other: string }
+  | ShareSheet
   | AiSheet
   | null;
 
@@ -262,6 +265,14 @@ export function Connections({ onChange }: { onChange: () => void }) {
                 )
               }
             />
+            {c.storage.sharing && (
+              <SharingRow
+                sharing={c.storage.sharing}
+                drive={c.storage.cloud ?? ""}
+                open={setSheet}
+                onDone={done}
+              />
+            )}
           </Group>
           <p className={styles.foot}>{t("connections.foot")}</p>
         </>
@@ -304,7 +315,20 @@ export function Connections({ onChange }: { onChange: () => void }) {
           papers={c.storage.papers.place === sheet.drive}
           onClose={close}
           onDone={done}
+          onOther={() => setSheet({ other: sheet.drive })}
         />
+      )}
+      {sheet && "share" in sheet && c?.storage.sharing && (
+        <SharingSheet
+          sheet={sheet}
+          sharing={c.storage.sharing}
+          drive={c.storage.cloud ?? ""}
+          onClose={close}
+          onDone={done}
+        />
+      )}
+      {sheet && "other" in sheet && c && (
+        <OtherDataView service={c.storage.services.find((d) => d.id === sheet.other)} onClose={close} />
       )}
       {sheet && "backup" in sheet && c && (
         <Backup
@@ -478,12 +502,14 @@ function Drive({
   papers,
   onClose,
   onDone,
+  onOther,
 }: {
   service: CloudService | undefined;
   backup: boolean;
   papers: boolean;
   onClose: () => void;
   onDone: () => void;
+  onOther: () => void;
 }) {
   const t = useT();
   const [asking, setAsking] = useState(false);
@@ -551,6 +577,7 @@ function Drive({
               <Button kind="act" type="submit">
                 {t("action.save")}
               </Button>
+              <TextButton onClick={onOther}>{t("share.other_title", { label: service.label })}</TextButton>
               <TextButton onClick={() => setAsking(true)}>
                 {t("drive.disconnect.ask", { label: service.label })}
               </TextButton>
@@ -757,4 +784,8 @@ function Backup({
       </div>
     </Opened>
   );
+}
+
+function OtherDataView({ service, onClose }: { service: CloudService | undefined; onClose: () => void }) {
+  return service ? <OtherDataSheet service={service} onClose={onClose} /> : null;
 }

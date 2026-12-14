@@ -289,6 +289,37 @@ class Papers(Model):
     """The connected services that can keep the papers."""
 
 
+class SharingVersion(Model):
+    """One version of the data while there are two (SHR-008, SHR-013), or one set aside."""
+
+    stem: str
+    machine: str
+    user: str
+    at: datetime
+    """When its newest copy was made."""
+    papers: int
+    mails: int
+    payments: int
+
+
+class Sharing(Model):
+    """Who makes the changes (SHR-012, SHR-013); absent while no other computer uses the data."""
+
+    state: Literal[
+        "here", "asked", "reader", "asking", "lapsed", "holder_gone", "claiming", "two_versions"
+    ]
+    """``here``: this computer makes the changes; ``asked``: and another asks for them; ``reader``,
+    ``asking`` (this reader asked), ``lapsed`` (the request ran out), ``holder_gone`` (not seen
+    for the time to live), ``claiming`` (taking over), ``two_versions`` (SHR-008)."""
+    who: str | None
+    """The user who makes the changes elsewhere, or who asks for them."""
+    machine: str | None
+    since: datetime | None
+    seen: datetime | None
+    versions: list[SharingVersion]
+    set_aside: list[SharingVersion]
+
+
 class Storage(Model):
     where: Literal["this_computer", "cloud"]
     cloud: str | None
@@ -303,6 +334,7 @@ class Storage(Model):
     backup: str | None
     """The id of the service the backup goes to."""
     papers: Papers
+    sharing: Sharing | None
 
 
 class Connections(Model):
@@ -551,6 +583,40 @@ class FolderName(Model):
     """A service's papers folder name (STO-017.c)."""
 
     name: str
+
+
+class TakeOver(Model):
+    """Taking over from a computer not seen for the time to live, after being told (SHR-006)."""
+
+    confirm: bool = False
+
+
+class VersionPick(Model):
+    stem: str
+
+
+class OtherData(Model):
+    """Another autodo's data in a cloud account (SHR-014), by its login names."""
+
+    id: str
+    users: list[str]
+
+
+class OtherDataList(Model):
+    vaults: list[OtherData]
+    unsaved: bool
+    """Changes made here are in no cloud copy yet (SHR-011.b)."""
+    synced_at: datetime | None
+    """The last copy that holds them; ``None`` when there never was one."""
+
+
+class Replacement(Model):
+    """Replace this computer's data with ``vault`` (SHR-011, SHR-014)."""
+
+    vault: str
+    user: str
+    password: str
+    acknowledge: bool = False
 
 
 class BackupChoice(Model):
@@ -829,6 +895,22 @@ ENDPOINTS = [
         body=FolderName,
     ),
     Endpoint("office.disconnect_storage", "DELETE", "/office/connections/storage/{driver}", Done),
+    Endpoint("office.ask_lease", "POST", "/office/sharing/ask", Done),
+    Endpoint("office.withdraw_ask", "DELETE", "/office/sharing/ask", Done),
+    Endpoint("office.hand_over", "POST", "/office/sharing/hand_over", Done),
+    Endpoint("office.take_over", "POST", "/office/sharing/take_over", Done, body=TakeOver),
+    Endpoint("office.choose_version", "POST", "/office/sharing/choose", Done, body=VersionPick),
+    Endpoint(
+        "office.delete_set_aside",
+        "POST",
+        "/office/sharing/set_aside/delete",
+        Done,
+        body=VersionPick,
+    ),
+    Endpoint("office.other_data", "GET", "/office/sharing/other/{driver}", OtherDataList),
+    Endpoint(
+        "office.replace_data", "POST", "/office/sharing/other/{driver}", Done, body=Replacement
+    ),
     Endpoint("office.connection", "GET", "/office/connections/{connection}", Editable),
     Endpoint(
         "office.change", "PUT", "/office/connections/{connection}", Checked, body=ConnectionChange
