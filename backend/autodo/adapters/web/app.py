@@ -6,7 +6,9 @@ downloads, and the calendar feed. Every other ``GET`` is the app's entry page (a
 
 from __future__ import annotations
 
+import logging
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -24,8 +26,11 @@ from autodo.core.health import HealthReport
 from autodo.instance import Instance, Locked
 from autodo.ports.hostservices import HostProbe
 
+log = logging.getLogger(__name__)
 HERE = Path(__file__).parent
 HEALTH_MAX_AGE = timedelta(minutes=5)
+SLOW_REQUEST_S = 1.0
+"""A request that takes this long or longer is logged with its time."""
 COOKIE = "__Host-autodo_session"
 UNCLAIMED_PATHS = (
     "/setup",
@@ -98,19 +103,24 @@ class Web:
         return self.context.instance
 
     def health_report(self, fresh: bool) -> HealthReport | None:
-        """With ``fresh``, or before the first report, the checks run now. Otherwise the latest
-        report answers at once; when it is 5 minutes old or more, the checks run again in the
-        background for the next ask."""
+        """With ``fresh`` the checks run now. Otherwise the latest report answers at once, and
+        ``None`` before there is one (HLT-014.c); with no report yet, or one 5 minutes old or
+        more, the checks run in the background for the next ask."""
         context = self.context
         health = context.health
         if health is None:
             return None
-        cached = self.latest_health[0] if self.latest_health else None
-        if fresh or cached is None:
+        if fresh:
             return self._check(health)
-        if context.clock() - cached.ran_at >= HEALTH_MAX_AGE and self._checking.acquire(False):
+        cached = self.latest_health[0] if self.latest_health else None
+        stale = cached is None or context.clock() - cached.ran_at >= HEALTH_MAX_AGE
+        if stale and self._checking.acquire(False):
             context.start_job(lambda: self._check_in_background(health))
-        return cached
+        return self.latest_health[0] if self.latest_health else None
+
+    def check_soon(self) -> None:
+        """Start the first checks in the background, so they are in by the first ask (HLT-014.c)."""
+        self.health_report(False)
 
     def _check(self, health: Callable[[], HealthReport]) -> HealthReport:
         report = health()
@@ -143,6 +153,17 @@ def create_web_app(context: WebContext) -> FastAPI:
     web = Web(context)
     instance = context.instance
     runtime = context.runtime
+    instance.on_unlock(web.check_soon)
+
+    @app.middleware("http")
+    async def timing(request: Request, call_next: CallNext) -> Response:  # pyright: ignore[reportUnusedFunction]
+        """A request that takes a second or more says so in the log, with how long it took."""
+        started = time.monotonic()
+        response = await call_next(request)
+        took = time.monotonic() - started
+        if took >= SLOW_REQUEST_S:
+            log.info("slow request: %s %s took %.1f s", request.method, request.url.path, took)
+        return response
 
     # Starlette runs the last-added middleware first: LAN gate, then WEB-002/WEB-004, then setup.
     @app.middleware("http")

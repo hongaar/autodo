@@ -809,13 +809,14 @@ def test_this_computer_answers_without_the_checks(site: Site, tmp_path: Path) ->
 
     site.health = report
     app = client(site, tmp_path)
+    at_login = len(ran)  # the checks the unlock started (HLT-014.c)
     computer = app.get("/api/office/installation").json()
     assert computer["name"] and computer["logins"] and "health" not in computer
-    assert ran == []
+    assert len(ran) == at_login
     assert [h["check"] for h in app.get("/api/office/installation/health").json()["health"]] == [
         "storage"
     ]
-    assert len(ran) == 1
+    assert len(ran) == at_login + 1
 
 
 @pytest.mark.spec("HLT-014.b")
@@ -833,8 +834,8 @@ def test_today_answers_from_the_latest_report(site: Site, tmp_path: Path) -> Non
     app = log_in(
         site, TestClient(create_web_app(context), base_url=ORIGIN, client=("127.0.0.1", 1))
     )
-    assert problems(app) == {}
-    assert len(ran) == 1  # the first report, before there is one
+    later.pop()()  # the first checks, started at the unlock
+    assert len(ran) == 1
     site.clock.advance(minutes=10)
     disk[0] = Status.FAIL
     assert problems(app) == {}  # the report of 10 minutes ago answers
@@ -843,6 +844,29 @@ def test_today_answers_from_the_latest_report(site: Site, tmp_path: Path) -> Non
     assert len(later) == 1
     later.pop()()
     assert problems(app) == {"problem:check:disk-space": "installation"}
+
+
+@pytest.mark.spec("HLT-014.c")
+def test_today_right_after_login(site: Site, tmp_path: Path) -> None:
+    ran: list[datetime] = []
+    later: list[Callable[[], object]] = []
+
+    def report() -> HealthReport:
+        ran.append(site.clock())
+        return HealthReport((low_disk(Status.FAIL),), site.clock())
+
+    site.health = report
+    context = dataclasses.replace(site.context(), start_job=later.append)
+    app = log_in(
+        site, TestClient(create_web_app(context), base_url=ORIGIN, client=("127.0.0.1", 1))
+    )
+    assert len(later) == 1 and ran == []  # the unlock started the checks in the background
+    assert problems(app) == {}  # Today answers without waiting for them
+    assert problems(app) == {}
+    assert len(later) == 1  # and asks for no second run while they go
+    later.pop()()
+    assert problems(app) == {"problem:check:disk-space": "installation"}
+    assert len(ran) == 1
 
 
 def record(site: Site, job: str, status: JobStatus, message: str = "") -> None:
