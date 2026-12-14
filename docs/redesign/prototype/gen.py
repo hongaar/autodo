@@ -650,12 +650,11 @@ def mailbody(panel, today):
           <div class="fold a-unfold"><div>
             <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 14px 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 10px">
               <div style="{M}">Move it to</div>
-              {areaswitch("mailAreas", "Area")}
               <p style="margin: 0; font-size: 14px; line-height: 1.42; opacity: .85">{{{{mailCarry}}}}</p>
               <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 2px">
-                <sc-if value="{{{{canMailMove}}}}" hint-placeholder-val="{{{{false}}}}">
-                  <button class="h-ink" onClick="{{{{doMailMove}}}}" style="background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{mailMoveLabel}}}}</button>
-                </sc-if>
+                <sc-for list="{{{{mailAreas}}}}" as="a" hint-placeholder-count="1">
+                  <button class="h-ink" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{a.strong}}}}"></span>{{{{a.label}}}}</button>
+                </sc-for>
                 <button onClick="{{{{cancelMailMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
               </div>
             </div>
@@ -734,7 +733,7 @@ mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","None"],"default":"Proton Mail"}'
 MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("Put away", {"tab": "Put away"}),
         ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with a card on Today", {"open": "beer"}),
-        ("Moving a mail to another area", {"open": "ns", "tab": "For reading", "mailMoving": True, "mailTo": "Business"})]
+        ("Moving a mail to another area", {"open": "ns", "tab": "For reading", "mailMoving": True})]
 board("Mail", "Mail", "Mail", mphone, 390, 844, mailjs, MPROPS, MAIL)
 board("MailWide", "Mail, wide", "Mail", mwide, 1280, 860, mailjs, MPROPS, MAIL)
 

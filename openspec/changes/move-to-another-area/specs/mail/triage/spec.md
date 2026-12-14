@@ -9,9 +9,9 @@ The Mail API SHALL move a mail to another area (SCP-006), undoable. Its pending 
 - **THEN** the two pending proposals SHALL be `rejected`, proposals for the label `Example BV`, mark read and the move to the completed folder SHALL be pending in `Example BV`, and the applied label `Household` SHALL stay
 
 ### Requirement: MTR-029 Move to another area, from the opened mail
-With more than one area, an opened mail SHALL offer `Move to another area`: the other areas to pick from, a line naming what goes along (SCP-016), and after the move a done line with `Undo`.
+With more than one area, an opened mail SHALL offer `Move to another area`: a line naming what goes along (SCP-016) and a button per other area that moves it at once, then a done line with `Undo`.
 
 #### Scenario: MTR-029.a Moving from the opened mail, and undoing it
 - **GIVEN** the areas `Household` and `Business`, and the mail `Your travel summary for November` in `Household` with its attachment filed as a paper
-- **WHEN** `alex` opens it, presses `Move to another area`, picks `Business`, moves it, and then presses `Undo`
+- **WHEN** `alex` opens it, presses `Move to another area`, then `Business`, and then `Undo`
 - **THEN** the screen SHALL first show `Moved to Business, with its paper.` and the mail and its paper SHALL belong to `Business`, and after `Undo` both SHALL belong to `Household` again
