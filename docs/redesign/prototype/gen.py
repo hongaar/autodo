@@ -584,6 +584,20 @@ def maillist(px, receipt):
       </div>
     </div>"""
 OUTS=OUT.replace('width="16" height="16"','width="13" height="13"')
+STAMP="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{stamp}}; border: 2px solid {{stamp}}; border-radius: 6px; padding: 2px 6px"
+def areaswitch(lst, label):
+    """The areas as radio chips: where a paper or a mail goes (#322)."""
+    return f"""<div role="radiogroup" aria-label="{label}" style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <sc-for list="{{{{{lst}}}}}" as="a" hint-placeholder-count="2">
+                    <button role="radio" aria-checked="{{{{a.on}}}}" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{a.bg}}}}; color: {{{{a.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 8px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{a.strong}}}}"></span>{{{{a.label}}}}</button>
+                  </sc-for>
+                </div>"""
+def doneline(word, text, undo):
+    return f"""<div style="display: flex; align-items: center; gap: 10px; padding: 4px 0">
+            <span class="a-thump" style="flex: none; {STAMP}">{word}</span>
+            <span style="font-size: 15px; line-height: 1.35; flex-grow: 1; min-width: 0">{{{{{text}}}}}</span>
+            <button onClick="{{{{{undo}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
+          </div>"""
 def mailbody(panel, today):
     return f"""<div style="display: flex; flex-direction: column; gap: 6px">
         <div style="{M}">{{{{openFrom}}}} · {{{{openDate}}}} · {{{{openArea}}}}</div>
@@ -625,8 +639,28 @@ def mailbody(panel, today):
         <div style="display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px">
           <sc-if value="{{{{hasWebmail}}}}" hint-placeholder-val="{{{{true}}}}"><a href="#" style="padding: 10px 0; display: inline-flex; gap: 4px; align-items: center">{{{{openWebmail}}}}{OUT}</a></sc-if>
           <a href="#" style="padding: 10px 0; display: inline-flex; gap: 4px; align-items: center">Answer in your mail app{OUT}</a>
-          <a href="#" style="padding: 10px 0">Put it somewhere else</a>
         </div>
+        <sc-if value="{{{{hasMailMoved}}}}" hint-placeholder-val="{{{{false}}}}">
+          {doneline("Moved", "mailMovedNote", "undoMailMove")}
+        </sc-if>
+        <sc-if value="{{{{mailNotMoving}}}}" hint-placeholder-val="{{{{true}}}}">
+          <button class="h-ink" onClick="{{{{startMailMove}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 16px; margin-top: 6px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">Move to another area</button>
+        </sc-if>
+        <sc-if value="{{{{mailMoving}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div class="fold a-unfold"><div>
+            <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 14px 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 10px">
+              <div style="{M}">Move it to</div>
+              {areaswitch("mailAreas", "Area")}
+              <p style="margin: 0; font-size: 14px; line-height: 1.42; opacity: .85">{{{{mailCarry}}}}</p>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 2px">
+                <sc-if value="{{{{canMailMove}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <button class="h-ink" onClick="{{{{doMailMove}}}}" style="background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{mailMoveLabel}}}}</button>
+                </sc-if>
+                <button onClick="{{{{cancelMailMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+              </div>
+            </div>
+          </div></div>
+        </sc-if>
       </div>"""
 def mailbar():
     return f"""<sc-if value="{{{{openCanAway}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -699,14 +733,14 @@ mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","None"],"default":"Proton Mail"}'
 MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("Put away", {"tab": "Put away"}),
-        ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with a card on Today", {"open": "beer"})]
+        ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with a card on Today", {"open": "beer"}),
+        ("Moving a mail to another area", {"open": "ns", "tab": "For reading", "mailMoving": True, "mailTo": "Business"})]
 board("Mail", "Mail", "Mail", mphone, 390, 844, mailjs, MPROPS, MAIL)
 board("MailWide", "Mail, wide", "Mail", mwide, 1280, 860, mailjs, MPROPS, MAIL)
 
 # ---------------------------------------------------------------- papers
 papersjs=open("papers.js").read()
 PLUS='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>'
-STAMP="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{stamp}}; border: 2px solid {{stamp}}; border-radius: 6px; padding: 2px 6px"
 def paperrows(lst, px):
     return f"""<sc-for list="{{{{{lst}}}}}" as="row" hint-placeholder-count="3">
           <button class="h-row" onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{row.strip}}}}; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
@@ -814,12 +848,6 @@ def papershome(px, cols):
         </sc-if>
       </div>
     </sc-if>"""
-def doneline(word, text, undo):
-    return f"""<div style="display: flex; align-items: center; gap: 10px; padding: 4px 0">
-            <span class="a-thump" style="flex: none; {STAMP}">{word}</span>
-            <span style="font-size: 15px; line-height: 1.35; flex-grow: 1; min-width: 0">{{{{{text}}}}}</span>
-            <button onClick="{{{{{undo}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
-          </div>"""
 def paperbody(panel, today):
     mail=today.replace("Today","Mail")
     return f"""<div style="display: flex; flex-direction: column; gap: 6px">
@@ -877,8 +905,15 @@ def paperbody(panel, today):
         <sc-if value="{{{{isMoving}}}}" hint-placeholder-val="{{{{false}}}}">
           <div class="fold a-unfold"><div>
             <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 14px 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 10px">
+              <sc-if value="{{{{hasAreas}}}}" hint-placeholder-val="{{{{true}}}}">
+                <div style="{M}">Area</div>
+                {areaswitch("moveAreas", "Area")}
+                <sc-if value="{{{{hasCarry}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <p style="margin: 0; font-size: 14px; line-height: 1.42; opacity: .85">{{{{moveCarry}}}}</p>
+                </sc-if>
+              </sc-if>
               <sc-if value="{{{{atTop}}}}" hint-placeholder-val="{{{{true}}}}">
-                <div style="{M}">Move it to</div>
+                <div style="{M}">{{{{moveHead}}}}</div>
                 <div style="display: flex; flex-direction: column">
                   <sc-for list="{{{{moveTops}}}}" as="f" hint-placeholder-count="5">
                     <button class="h-row" onClick="{{{{f.open}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: transparent; color: {{{{ink}}}}; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding: 10px 4px; min-height: 52px; font-family: inherit">
@@ -975,6 +1010,7 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </sc-if>
 </div>"""
 PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("Moving a paper", {"open": "eneco", "moving": True, "moveTo": "Bills", "moveSub": "Telecom"}),
+          ("Moving a paper to another area", {"open": "linde", "moving": True, "moveArea": "Business"}),
           ("A paper you can remove", {"open": "trip"}), ("A paper added", {"added": 2}),
           ("Nothing filed yet", {"empty": True})]
 board("Papers", "Papers", "Papers", pphone, 390, 844, papersjs, RPROPS, PAPERS)

@@ -16,10 +16,29 @@ class Component extends DCLogic {
       { id: 'druk', tab: 'Put away', area: 'Business', from: 'Drukwerkdeal', date: '8 Dec', subject: 'Your order is on its way', short: 'The flyers were sent. Receipt of € 121,00 filed under Costs.', attach: ['Receipt-DD-7731.pdf, in Papers'], filed: 'Business, Costs. The receipt is matched to the card payment.', body: ['Your order has been handed to the courier. Your receipt is attached.'] }
     ];
   }
-  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  // A mail moved to another area takes its papers and its todo along (#322).
+  moved(m) {
+    const to = (this.cur().mailMoved || {})[m.id];
+    return to ? { ...m, area: to, filed: to + '. You moved it here, so I put mail like it here too.' } : m;
+  }
+  mailMove() {
+    const s = this.cur();
+    const m = this.moved(this.mails().find((x) => x.id === s.open));
+    if (!s.mailTo || s.mailTo === m.area) return;
+    const along = [m.attach.length ? (m.attach.length === 1 ? 'its paper' : 'its papers') : '', m.card ? 'its todo' : ''].filter(Boolean).join(' and ');
+    this.put({ mailMoving: false, mailTo: null, mailMoved: { ...(s.mailMoved || {}), [m.id]: s.mailTo }, mailMovedNote: { id: m.id, text: 'Moved to ' + s.mailTo + (along ? ', with ' + along : '') + '.' } });
+  }
+  undoMailMove() {
+    const s = this.cur();
+    if (!s.mailMovedNote) return;
+    const mailMoved = { ...(s.mailMoved || {}) };
+    delete mailMoved[s.mailMovedNote.id];
+    this.put({ mailMoved, mailMovedNote: null });
+  }
+  cur() { return { area: 'Everything', tab: 'Needs you', open: null, closing: false, away: {}, leaving: null, notes: [], fresh: null, flip: 0, mailMoving: false, mailTo: null, mailMoved: {}, mailMovedNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
-  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
+  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, mailMoving: false, mailMovedNote: null })); }
   putAway(m) {
     this.put({ open: null, closing: false, leaving: m.id, fresh: null });
     this.after(460, () => { const c = this.cur(); this.put({ leaving: null, away: { ...c.away, [m.id]: true }, notes: [{ id: m.id, text: m.from + ': ' + m.subject + '.' }, ...c.notes], fresh: m.id }); });
@@ -42,14 +61,16 @@ class Component extends DCLogic {
     const ink = night ? '#FFDDE4' : '#1F2DBA';
     const stamp = night ? '#FF9A90' : '#C2271D';
     const tabOf = (m) => (s.away[m.id] ? 'Put away' : m.tab);
-    const inArea = this.mails().filter((m) => s.area === 'Everything' || m.area === s.area);
+    const inArea = this.mails().map((m) => this.moved(m)).filter((m) => s.area === 'Everything' || m.area === s.area);
     const n = (t) => inArea.filter((m) => tabOf(m) === t).length;
     const needs = n('Needs you'), reading = n('For reading');
-    const open = s.open ? this.mails().find((m) => m.id === s.open) : null;
+    const open = s.open ? this.moved(this.mails().find((m) => m.id === s.open)) : null;
+    const parts = open ? [open.attach.length ? (open.attach.length === 1 ? 'its paper' : 'its papers') : '', open.card ? 'its todo' : ''].filter(Boolean) : [];
+    const carry = parts.length ? parts.join(' and ').replace(/^i/, 'I') + (parts.length === 1 && parts[0] !== 'its papers' ? ' goes' : ' go') + ' along, to the same folder. ' : '';
     const rows = inArea.filter((m) => tabOf(m) === s.tab).map((m, i) => ({
       strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), from: m.from, date: m.date, short: m.short || m.subject, meta: m.area, hasCard: !!m.card && s.tab === 'Needs you',
       cls: s.leaving === m.id ? 'fold a-fold-now' : 'fold', ring: s.open === m.id ? ink : 'transparent',
-      open: () => this.put({ open: m.id, closing: false, fresh: null })
+      open: () => this.put({ open: m.id, closing: false, fresh: null, mailMoving: false, mailMovedNote: null })
     }));
     const tab = (label, count) => ({ label, count, on: s.tab === label, bg: s.tab === label ? ink : 'transparent', fg: s.tab === label ? paper : ink, pick: () => this.put({ tab: label, fresh: null, flip: s.flip + 1 }) });
     const plural = (k, one, many) => (k === 1 ? one : many);
@@ -68,7 +89,14 @@ class Component extends DCLogic {
       webmail, hasWebmail: webmail !== 'None', openWebmail: 'Open in ' + webmail, openAttach: open ? open.attach.map((label) => ({ label })) : [], openHasAttach: open ? open.attach.length > 0 : false,
       openFiled: open ? open.filed : '', openHasCard: open ? !!open.card && !s.away[open.id] : false, openCard: open ? (open.card || '') : '',
       openCanAway: open ? tabOf(open) === 'For reading' : false, openIsAway: open ? tabOf(open) === 'Put away' : false,
-      openPutAway: () => open && this.putAway(open)
+      openPutAway: () => open && this.putAway(open),
+      mailNotMoving: !!open && !s.mailMoving, mailMoving: !!open && !!s.mailMoving,
+      startMailMove: () => this.put({ mailMoving: true, mailTo: null, mailMovedNote: null }),
+      cancelMailMove: () => this.put({ mailMoving: false, mailTo: null }),
+      mailAreas: open ? ['Household', 'Business'].filter((a) => a !== open.area).map((a) => ({ label: a, strong: ({ Household: '#2FC27D', Business: '#4A9DFF' })[a], on: s.mailTo === a, bg: s.mailTo === a ? ink : 'transparent', fg: s.mailTo === a ? paper : ink, pick: () => this.put({ mailTo: a }) })) : [],
+      mailCarry: open ? carry + 'I learn from it: mail like this goes there next time.' : '',
+      canMailMove: !!open && !!s.mailTo && s.mailTo !== open.area, mailMoveLabel: 'Move to ' + (s.mailTo || ''), doMailMove: () => this.mailMove(),
+      hasMailMoved: !!open && !!s.mailMovedNote && s.mailMovedNote.id === open.id, mailMovedNote: s.mailMovedNote ? s.mailMovedNote.text : '', undoMailMove: () => this.undoMailMove()
     };
   }
 }

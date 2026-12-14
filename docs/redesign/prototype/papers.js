@@ -32,15 +32,21 @@ class Component extends DCLogic {
     const s = this.cur();
     return this.papers().filter((p) => !(s.removed || []).includes(p.id)).map((p) => {
       const m = (s.moved || {})[p.id];
-      return m ? { ...p, folder: m.folder, sub: m.sub, filed: p.area + ', ' + m.folder + (m.sub ? ', ' + m.sub : '') + '. You moved it here, so I file papers like it here too.' } : p;
+      return m ? { ...p, area: m.area, folder: m.folder, sub: m.sub, filed: m.area + ', ' + m.folder + (m.sub ? ', ' + m.sub : '') + '. You moved it here, so I file papers like it here too.' } : p;
     });
   }
+  // Moving to another area keeps the folder unless another is picked; its todo goes along (#322).
   move() {
     const s = this.cur();
+    const open = this.all().find((p) => p.id === s.open);
+    const area = s.moveArea || open.area;
+    const other = area !== open.area;
     const fresh = (s.newName || '').trim();
-    const sub = s.newOpen ? fresh : s.moveSub;
-    if (s.newOpen && !fresh) return;
-    this.put({ moving: false, newOpen: false, moved: { ...(s.moved || {}), [s.open]: { folder: s.moveTo, sub } }, movedNote: 'Moved to ' + s.moveTo + (sub ? ', ' + sub : '') + '.', newName: '' });
+    if (s.moveTo && s.newOpen && !fresh) return;
+    const folder = s.moveTo || open.folder;
+    const sub = s.moveTo ? (s.newOpen ? fresh : s.moveSub) : open.sub;
+    const along = other && open.card ? ', with its todo' : '';
+    this.put({ moving: false, newOpen: false, moved: { ...(s.moved || {}), [s.open]: { area, folder, sub } }, movedNote: 'Moved to ' + (other ? area + ', ' : '') + folder + (sub ? ', ' + sub : '') + along + '.', newName: '', moveArea: null });
   }
   undoMove() { const s = this.cur(); const moved = { ...(s.moved || {}) }; delete moved[s.open]; this.put({ moved, movedNote: null }); }
   remove() {
@@ -50,7 +56,7 @@ class Component extends DCLogic {
     this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null, removed: [...(s.removed || []), s.open], removedNote: { id: s.open, text: 'Removed ' + p.title + '.' } }));
   }
   undoRemove() { const s = this.cur(); if (!s.removedNote) return; this.put({ removed: (s.removed || []).filter((x) => x !== s.removedNote.id), removedNote: null }); }
-  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveArea: null, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null })); }
@@ -113,26 +119,33 @@ class Component extends DCLogic {
   }
   moving(s, open, ink, paper) {
     const keep = open ? this.keeps()[open.id] : null;
-    const side = open && open.area === 'Business' ? 1 : 0;
+    const area = open ? s.moveArea || open.area : null;
+    const other = !!open && area !== open.area;
+    const side = area === 'Business' ? 1 : 0;
     const tops = open ? this.folders().filter((f) => f.n['2026'][side] + f.n['2025'][side] > 0) : [];
     const to = s.moveTo ? this.folders().find((f) => f.name === s.moveTo) : null;
     const typed = (s.newName || '').trim();
+    const same = (folder, sub) => !other && open.folder === folder && (open.sub || null) === (sub || null);
     const row = (label, on, here, pick) => ({ label, here: here ? 'Now here' : '', isHere: here, on, mark: on ? ink : 'transparent', bg: on ? paper : 'transparent', pick });
     return {
       notMoving: !!open && !s.moving, isMoving: !!open && s.moving,
-      startMove: () => this.put({ moving: true, moveTo: null, moveSub: null, newName: '', newOpen: false, movedNote: null }),
+      startMove: () => this.put({ moving: true, moveArea: null, moveTo: null, moveSub: null, newName: '', newOpen: false, movedNote: null }),
       cancelMove: () => this.put({ moving: false, newName: '', newOpen: false }),
       canRemove: !!open && !keep, removePaper: () => this.remove(),
       hasKeep: !!keep, keepLine: keep ? 'Kept until ' + keep + ': bills, receipts and statements stay seven years, so Remove comes back then.' : '',
       atTop: !to, inTop: !!to,
-      moveTops: tops.map((f) => ({ name: f.name, inside: f.subs.map(([n]) => n).join(', '), here: open && open.folder === f.name ? 'Now here' : '', isHere: !!open && open.folder === f.name, open: () => this.put({ moveTo: f.name, moveSub: open.folder === f.name ? open.sub : null, newName: '', newOpen: false }) })),
+      hasAreas: !!open,
+      moveAreas: ['Household', 'Business'].map((name) => ({ label: name, strong: ({ Household: '#2FC27D', Business: '#4A9DFF' })[name], on: area === name, bg: area === name ? ink : 'transparent', fg: area === name ? paper : ink, pick: () => this.put({ moveArea: name, moveTo: null, moveSub: null, newName: '', newOpen: false }) })),
+      moveHead: other ? 'In ' + area + ', put it in' : 'Move it to',
+      hasCarry: other && !!open.card, moveCarry: open && open.card ? 'Its todo, ' + open.card + ', goes along to ' + area + '.' : '',
+      moveTops: tops.map((f) => ({ name: f.name, inside: f.subs.map(([n]) => n).join(', '), here: !other && open.folder === f.name ? 'Now here' : '', isHere: !other && open.folder === f.name, open: () => this.put({ moveTo: f.name, moveSub: !other && open.folder === f.name ? open.sub : null, newName: '', newOpen: false }) })),
       moveFolder: to ? to.name : '', backToAll: () => this.put({ moveTo: null, moveSub: null, newName: '', newOpen: false }),
-      moveSubs: to ? [row('Straight in ' + to.name, !s.moveSub && !s.newOpen, open.folder === to.name && !open.sub, () => this.put({ moveSub: null, newOpen: false, newName: '' })),
-        ...to.subs.map(([name]) => row(name, s.moveSub === name && !s.newOpen, open.folder === to.name && open.sub === name, () => this.put({ moveSub: name, newOpen: false, newName: '' })))] : [],
+      moveSubs: to ? [row('Straight in ' + to.name, !s.moveSub && !s.newOpen, same(to.name, null), () => this.put({ moveSub: null, newOpen: false, newName: '' })),
+        ...to.subs.map(([name]) => row(name, s.moveSub === name && !s.newOpen, same(to.name, name), () => this.put({ moveSub: name, newOpen: false, newName: '' })))] : [],
       newClosed: !!to && !s.newOpen, newIsOpen: !!to && !!s.newOpen, openNew: () => this.put({ newOpen: true, moveSub: null }),
       newLabel: to ? 'New folder in ' + to.name : '', newName: s.newName || '', typeNew: (e) => this.put({ newName: e.target.value }),
-      canMove: !!to && (!s.newOpen || !!typed) && !(open.folder === to.name && (open.sub || null) === (s.newOpen ? typed : s.moveSub)),
-      moveLabel: to ? 'Move to ' + to.name + (s.newOpen ? (typed ? ', ' + typed : '') : s.moveSub ? ', ' + s.moveSub : '') : 'Move',
+      canMove: to ? (!s.newOpen || !!typed) && !same(to.name, s.newOpen ? typed : s.moveSub) : other,
+      moveLabel: 'Move to ' + (other ? area + ', ' : '') + (to ? to.name + (s.newOpen ? (typed ? ', ' + typed : '') : s.moveSub ? ', ' + s.moveSub : '') : open ? open.folder + (open.sub ? ', ' + open.sub : '') : ''),
       doMove: () => this.move(),
       hasMoved: !!s.movedNote && !!open, movedNote: s.movedNote || '', undoMove: () => this.undoMove(),
       hasRemoved: !!s.removedNote && !open, removedNote: s.removedNote ? s.removedNote.text : '', undoRemove: () => this.undoRemove()
