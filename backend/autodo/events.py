@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.links import CONFIRMED, LinkRejected, LinkType
@@ -19,7 +20,7 @@ from autodo.core.events.extract import CANCELLED, MOVED, Found
 from autodo.core.events.rules import CHANGE, CREATE, EVENT_KIND, REMOVE, EventRejected
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import FOLLOWS_UP
-from autodo.ports.events import Event, EventState, EventValues, When
+from autodo.ports.events import SHOWN, Event, EventState, EventValues, When
 from autodo.ports.scopes import Outcome
 from autodo.scopes import ActionRefused
 from autodo.settings.region import time_zone
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
     from autodo.assistant import Requested
     from autodo.instance import Instance
+    from autodo.today import Coming, View
 
 DESCRIPTION = "Events: what happens when, from mail and papers or added by hand, on the Calendar."
 USER = "user"
@@ -42,7 +44,7 @@ WHEN_SCHEMA: dict[str, Any] = {
 
 
 def _refuse(exc: EventRejected) -> ActionRefused:
-    return ActionRefused(str(exc), "invalid")
+    return ActionRefused(str(exc), exc.code, exc.field)
 
 
 def _clock(when: When) -> tuple[str, str | None, str | None]:
@@ -148,9 +150,33 @@ class EventService:
                 if link.type == FOLLOWS_UP and link.from_item == item_id
             ]
 
+    def week(self, view: View, monday: date) -> list[WeekDay]:
+        """One ISO week of the area in view: the shown events and what is due (EVT-006)."""
+        sunday = monday + timedelta(days=6)
+        with self._session() as session:
+            found = session.calendar_events(monday, sunday, states=list(SHOWN))
+        due = self.instance.today.due(view, monday, sunday)
+        days: list[WeekDay] = []
+        for n in range(7):
+            day = monday + timedelta(days=n)
+            days.append(
+                WeekDay(
+                    day,
+                    [e for e in found if e.when.day == day and view.keeps(e.scope_id)],
+                    [c for c in due if c.day == day],
+                )
+            )
+        return days
+
     # ── users' changes, each a tool call as the user (EVT-002, EVT-009) ─────
     def _as_user(self, by: str, tool: str, scope_id: int, inputs: Mapping[str, Any]) -> Requested:
         return self.instance.assistant.request(tool, scope_id, inputs, actor=f"user:{by}")
+
+    def last_action(self, item_id: int) -> int | None:
+        """The newest action on an event, for Undo."""
+        with self._session() as session:
+            found = session.actions(item_id=item_id, limit=50)
+        return max((a.id for a in found), default=None)
 
     def add(
         self,
@@ -162,6 +188,7 @@ class EventService:
         end: str | None = None,
         place: str | None = None,
     ) -> int:
+        self.check(title, day, start, end, place)
         inputs: dict[str, Any] = {"title": title, "day": day}
         inputs |= {k: v for k, v in (("start", start), ("end", end), ("place", place)) if v}
         done = self._as_user(by, CREATE, scope_id, inputs)
@@ -500,3 +527,12 @@ class Source:
     threshold_pm: int
     todos: tuple[int | None, ...] = ()
     """The todos made from the same answer, in its order, for an event's ``todo`` (MTR-031.c)."""
+
+
+@dataclass(frozen=True, slots=True)
+class WeekDay:
+    """One day of a week on the Calendar (EVT-006)."""
+
+    day: date
+    events: list[Event]
+    due: list[Coming]

@@ -18,29 +18,35 @@ CLOCK = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
 
 class EventRejected(Exception):
-    """An event that breaks EVT-001 or EVT-010. The message is user-facing."""
+    """An event that breaks EVT-001 or EVT-010. The message is user-facing; ``field`` names the
+    value and ``code`` why, for a screen that holds its own sentences."""
+
+    def __init__(self, message: str, field: str = "event", code: str = "invalid") -> None:
+        super().__init__(message)
+        self.field = field
+        self.code = code
 
 
 def zone(name: str) -> ZoneInfo:
     try:
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError):
-        raise EventRejected(f"there is no time zone {name}") from None
+        raise EventRejected(f"there is no time zone {name}", "time_zone") from None
 
 
 def check_title(raw: str) -> str:
     title = " ".join(raw.split())
     if not title:
-        raise EventRejected("an event needs a title")
+        raise EventRejected("an event needs a title", "title", "missing")
     if len(title) > TITLE_MAX:
-        raise EventRejected(f"a title has at most {TITLE_MAX} characters")
+        raise EventRejected(f"a title has at most {TITLE_MAX} characters", "title", "too_long")
     return title
 
 
 def check_place(raw: str | None) -> str | None:
     place = " ".join((raw or "").split())
     if len(place) > PLACE_MAX:
-        raise EventRejected(f"a place has at most {PLACE_MAX} characters")
+        raise EventRejected(f"a place has at most {PLACE_MAX} characters", "place", "too_long")
     return place or None
 
 
@@ -48,10 +54,10 @@ def parse_day(raw: str) -> date:
     try:
         return date.fromisoformat(raw.strip())
     except ValueError:
-        raise EventRejected("a date looks like 2026-12-09") from None
+        raise EventRejected("a date looks like 2026-12-09", "day") from None
 
 
-def _moment(raw: str, day: date, tz: ZoneInfo) -> datetime:
+def _moment(raw: str, day: date, tz: ZoneInfo, field: str) -> datetime:
     """``16:00`` on ``day``, or a whole local time ``2026-12-10T09:00``, in ``tz``."""
     text = raw.strip()
     clock = CLOCK.match(text)
@@ -61,7 +67,7 @@ def _moment(raw: str, day: date, tz: ZoneInfo) -> datetime:
         try:
             local = datetime.fromisoformat(text)
         except ValueError:
-            raise EventRejected("a time looks like 16:00") from None
+            raise EventRejected("a time looks like 16:00", field) from None
         if local.tzinfo is not None:
             return local.astimezone(tz)
     return local.replace(tzinfo=tz)
@@ -73,12 +79,12 @@ def check_when(day: str, start: str | None, end: str | None, zone_name: str) -> 
     tz = zone(zone_name)
     if not (start or "").strip():
         if (end or "").strip():
-            raise EventRejected("an event with an end time needs a start time")
+            raise EventRejected("an event with an end time needs a start time", "start", "missing")
         return When(on, zone=zone_name)
-    starts = _moment(str(start), on, tz)
-    ends = _moment(str(end), on, tz) if (end or "").strip() else starts + timedelta(hours=1)
+    starts = _moment(str(start), on, tz, "start")
+    ends = _moment(str(end), on, tz, "end") if (end or "").strip() else starts + timedelta(hours=1)
     if ends <= starts:
-        raise EventRejected("an event ends after it starts")
+        raise EventRejected("an event ends after it starts", "end", "too_small")
     return When(starts.date(), starts, ends, zone_name)
 
 
@@ -102,7 +108,7 @@ def week_of(year: int, week: int) -> date:
     try:
         return date.fromisocalendar(year, week, 1)
     except ValueError:
-        raise EventRejected("there is no such week") from None
+        raise EventRejected("there is no such week", "week") from None
 
 
 MATCH_DAYS = 14

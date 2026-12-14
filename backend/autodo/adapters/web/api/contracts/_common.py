@@ -139,3 +139,26 @@ class FromMail(Model):
     body: list[Block]
     """The mail for reading, never HTML (MIN-014)."""
     webmail: Webmail | None
+
+
+EventState = Literal["planned", "proposed", "cancelled"]
+"""An event as the Calendar and Today show it; ``proposed`` is a Maybe (EVT-004)."""
+
+
+class EventLine(Model):
+    """One event on the Calendar or on Today (EVT-006, BRF-020)."""
+
+    id: str
+    title: str
+    day: date
+    all_day: bool
+    start: str | None
+    """The local start, ``16:00``, in the event's own time zone; ``None`` all day."""
+    end: str | None
+    end_day: date | None
+    """The day it ends, when that is a later day."""
+    place: str | None
+    state: EventState
+    area: int | None
+    link: Link | None
+    """The mail or paper it came from."""

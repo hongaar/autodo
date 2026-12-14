@@ -1,0 +1,292 @@
+"""The Calendar's endpoints (EVT-006 to EVT-012, CAL-001): one read of a week, and one call per
+change that answers with the week as it is now. The rules are in the events service."""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+
+from autodo.adapters.web.api import _deps
+from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api._events import event_line, sources
+from autodo.adapters.web.api._mailtext import from_mail
+from autodo.adapters.web.api.contracts.calendar import (
+    Changed,
+    Event,
+    EventChange,
+    Feed,
+    FeedUrl,
+    NewEvent,
+    Week,
+)
+from autodo.calendar_feed import FeedStatus
+from autodo.core.assistant.tools import InvalidInput
+from autodo.core.events.rules import monday, week_of
+from autodo.instance import Instance
+from autodo.scopes import ActionRefused
+
+router = APIRouter()
+Inst = Annotated[Instance, Depends(_deps.instance)]
+ISO_WEEK = re.compile(r"^(\d{4})-W(\d{1,2})$")
+
+
+def _monday(instance: Instance, week: str | None) -> date:
+    if not week:
+        return monday(instance.clock().date())
+    found = ISO_WEEK.match(week)
+    if found is None:
+        raise ApiError(422, "invalid", {"week": "invalid"})
+    try:
+        return week_of(int(found[1]), int(found[2]))
+    except ValueError:
+        raise ApiError(422, "invalid", {"week": "invalid"}) from None
+
+
+def _week(instance: Instance, areas: _deps.Areas, first: date) -> Week:
+    year, number, _ = first.isocalendar()
+    days = instance.events.week(areas, first)
+    return Week.model_validate(
+        {
+            "year": year,
+            "number": number,
+            "first": first,
+            "last": days[-1].day,
+            "today": instance.clock().date(),
+            "time_zone": instance.events.zone(),
+            "days": [
+                {
+                    "day": d.day,
+                    "events": [event_line(instance, e, areas) for e in d.events],
+                    "due": [
+                        {
+                            "day": c.day,
+                            "kind": c.kind,
+                            "title": c.title,
+                            "what": c.what,
+                            "key": c.key,
+                            "area": c.area,
+                            "card": f"todo:{c.item_id}" if c.kind == "todo" else None,
+                            "subject": str(c.item_id)
+                            if c.kind == "deadline" and c.item_id is not None
+                            else None,
+                            "vat": None
+                            if c.vat_minor is None
+                            else {"minor": c.vat_minor, "currency": "EUR"},
+                            "link": None
+                            if c.link is None
+                            else {"place": c.link[0], "id": str(c.link[1]), "title": c.link[2]},
+                        }
+                        for c in d.due
+                    ],
+                }
+                for d in days
+            ],
+        }
+    )
+
+
+def _refused(exc: ActionRefused) -> ApiError:
+    if exc.code == "not_found":
+        return ApiError(404, "not_found")
+    return ApiError(422, "invalid", {exc.field or "event": exc.code})
+
+
+def _event_id(instance: Instance, event: str) -> int:
+    try:
+        return instance.events.event(int(event)).item_id
+    except (ValueError, ActionRefused):
+        raise ApiError(404, "not_found") from None
+
+
+def _changed(
+    instance: Instance,
+    areas: _deps.Areas,
+    first: date,
+    action: int | None,
+    event: int | None,
+    follow: bool = False,
+) -> Changed:
+    """The week as it is now; with ``follow``, the week the event is in (EVT-009.a)."""
+    if follow and event is not None:
+        first = monday(instance.events.event(event).when.day)
+    return Changed(
+        week=_week(instance, areas, first),
+        action=None if action is None else str(action),
+        event=None if event is None else str(event),
+    )
+
+
+@router.get("/calendar", response_model=Week)
+def week(
+    _user: _deps.User, instance: Inst, areas: _deps.AreaFilter, week: str | None = None
+) -> Week:
+    return _week(instance, areas, _monday(instance, week))
+
+
+@router.get("/calendar/feed", response_model=Feed)
+def feed(user: _deps.User, instance: Inst) -> Feed:
+    return _feed(instance.calendar.status(user))
+
+
+def _feed(status: FeedStatus) -> Feed:
+    return Feed(
+        on=status.on,
+        last_fetch_at=status.last_fetch_at,
+        last_fetch_client=status.last_fetch_client,
+        areas=status.scope_ids,
+    )
+
+
+@router.post("/calendar/feed/new", response_model=FeedUrl)
+def feed_new(request: Request, user: _deps.User, instance: Inst) -> FeedUrl:
+    """A new calendar app link, shown once (CAL-001)."""
+    token = instance.calendar.new_url(user)
+    base = str(request.base_url).rstrip("/").removesuffix("/api")
+    return FeedUrl(url=f"{base}/calendar/{token}.ics", feed=_feed(instance.calendar.status(user)))
+
+
+@router.post("/calendar/feed/off", response_model=Feed)
+def feed_off(user: _deps.User, instance: Inst) -> Feed:
+    instance.calendar.turn_off(user)
+    return _feed(instance.calendar.status(user))
+
+
+@router.get("/calendar/events/{event}", response_model=Event)
+def event(event: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Event:
+    found = instance.events.event(_event_id(instance, event))
+    links = sources(instance, found.item_id)
+    mail = next((from_mail(instance, int(s.id)) for s in links if s.place == "mail"), None)
+    return Event(
+        event=event_line(instance, found, areas),
+        time_zone=found.when.zone,
+        sources=links,
+        mail=mail,
+    )
+
+
+@router.post("/calendar/events", response_model=Changed)
+def add(
+    new: NewEvent,
+    user: _deps.User,
+    instance: Inst,
+    areas: _deps.AreaFilter,
+    week: str | None = None,
+) -> Changed:
+    """A new event by hand, as the user (EVT-009)."""
+    area = new.area if new.area is not None else areas.chosen
+    if area is None:
+        area = instance.scopes.default_area().id
+    if area not in areas.ids:
+        raise ApiError(422, "invalid", {"area": "unknown"})
+    try:
+        item_id = instance.events.add(
+            user, area, new.title, new.day.isoformat(), new.start, new.end, new.place
+        )
+    except ActionRefused as exc:
+        raise _refused(exc) from None
+    action = instance.events.last_action(item_id)
+    return _changed(instance, areas, _monday(instance, week), action, item_id, follow=True)
+
+
+@router.post("/calendar/events/{event}", response_model=Changed)
+def change(
+    event: str,
+    what: EventChange,
+    user: _deps.User,
+    instance: Inst,
+    areas: _deps.AreaFilter,
+    week: str | None = None,
+) -> Changed:
+    item_id = _event_id(instance, event)
+    given = what.model_dump(exclude_none=True)
+    if "day" in given:
+        given["day"] = given["day"].isoformat()
+    if given.get("area") is not None and given["area"] not in areas.ids:
+        raise ApiError(422, "invalid", {"area": "unknown"})
+    try:
+        action = instance.events.change(user, item_id, **given)
+    except ActionRefused as exc:
+        raise _refused(exc) from None
+    except InvalidInput:
+        raise ApiError(422, "invalid", {"event": "invalid"}) from None
+    return _changed(instance, areas, _monday(instance, week), action, item_id, follow=True)
+
+
+def _press(
+    instance: Instance, areas: _deps.Areas, week: str | None, item_id: int, press: str, user: str
+) -> Changed:
+    events = instance.events
+    presses = {
+        "keep": events.keep,
+        "not_right": events.not_right,
+        "cancel": events.cancel,
+        "remove": events.remove,
+    }
+    try:
+        action = presses[press](user, item_id)
+    except ActionRefused as exc:
+        raise _refused(exc) from None
+    return _changed(instance, areas, _monday(instance, week), action, item_id)
+
+
+@router.post("/calendar/events/{event}/keep", response_model=Changed)
+def keep(
+    event: str, user: _deps.User, instance: Inst, areas: _deps.AreaFilter, week: str | None = None
+) -> Changed:
+    """Keep a Maybe (EVT-004.b)."""
+    return _press(instance, areas, week, _event_id(instance, event), "keep", user)
+
+
+@router.post("/calendar/events/{event}/not-right", response_model=Changed)
+def not_right(
+    event: str, user: _deps.User, instance: Inst, areas: _deps.AreaFilter, week: str | None = None
+) -> Changed:
+    """Not right on a Maybe (EVT-004.c)."""
+    return _press(instance, areas, week, _event_id(instance, event), "not_right", user)
+
+
+@router.post("/calendar/events/{event}/cancel", response_model=Changed)
+def cancel(
+    event: str, user: _deps.User, instance: Inst, areas: _deps.AreaFilter, week: str | None = None
+) -> Changed:
+    return _press(instance, areas, week, _event_id(instance, event), "cancel", user)
+
+
+@router.post("/calendar/events/{event}/remove", response_model=Changed)
+def remove(
+    event: str, user: _deps.User, instance: Inst, areas: _deps.AreaFilter, week: str | None = None
+) -> Changed:
+    return _press(instance, areas, week, _event_id(instance, event), "remove", user)
+
+
+@router.post("/calendar/undo/{action}", response_model=Changed)
+def undo(
+    action: str,
+    user: _deps.User,
+    instance: Inst,
+    areas: _deps.AreaFilter,
+    week: str | None = None,
+) -> Changed:
+    """Undo a change made on the Calendar (EVT-002, EVT-008.b)."""
+    try:
+        action_id = int(action)
+        found = instance.assistant.action(action_id)
+    except (ValueError, ActionRefused):
+        raise ApiError(404, "not_found") from None
+    if not found.tool.startswith("event."):
+        raise ApiError(404, "not_found")
+    try:
+        instance.assistant.undo(user, action_id)
+    except ActionRefused:
+        raise ApiError(409, "conflict") from None
+    event_id = (found.result or {}).get("event_id")
+    return _changed(
+        instance,
+        areas,
+        _monday(instance, week),
+        None,
+        event_id if isinstance(event_id, int) else None,
+    )
