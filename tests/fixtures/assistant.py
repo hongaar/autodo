@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from autodo.assistant import AssistantService, Requested
+from autodo.assistant import ActionView, AssistantService, Requested
 from autodo.ports.assistant import Action
 from autodo.ports.scopes import Scope
 from tests.fixtures.areas import area
@@ -42,3 +42,9 @@ def action(rig: Rig, action_id: int | None) -> Action:
 def setting(rig: Rig, key: str) -> str | None:
     with rig.instance.store.session() as session:
         return session.get_setting(key)
+
+
+def actions(rig: Rig, **where: Any) -> list[ActionView]:
+    """The action log, newest first, as the assistant describes it."""
+    with rig.instance.store.session() as session:
+        return svc(rig).views(session.actions(**where))

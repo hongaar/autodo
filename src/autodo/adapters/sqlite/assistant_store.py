@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Connection, Row, delete, func, insert, or_, select, update
+from sqlalchemy import Connection, Row, delete, insert, or_, select, update
 
 from autodo.adapters.sqlite import tables as t
 from autodo.ports.assistant import (
@@ -14,7 +14,6 @@ from autodo.ports.assistant import (
     AutonomySetting,
     ChatMessage,
     Conversation,
-    Feedback,
     Link,
     NewAction,
     Question,
@@ -108,7 +107,6 @@ def _message(row: Row[Any]) -> ChatMessage:
         str(m["text"]),
         m["call_id"],
         tuple(json.loads(m["tool_events"])),
-        m["vote"],
         str(m["state"]),
         m["waiting_reason"],
         _dt(m["at"]),
@@ -287,17 +285,6 @@ class AssistantStoreMixin:
             .limit(limit)
         )
         return [_action(r) for r in rows]
-
-    def count_actions(
-        self,
-        scope_ids: list[int] | None = None,
-        tool: str | None = None,
-        states: list[State] | None = None,
-    ) -> int:
-        where = self._action_filter(scope_ids, tool, states)
-        return int(
-            self.c.execute(select(func.count()).select_from(t.action).where(*where)).scalar_one()
-        )
 
     # ── links ───────────────────────────────────────────────────────────────
     def add_link(
@@ -582,11 +569,6 @@ class AssistantStoreMixin:
             .values(state=state, waiting_reason=waiting_reason)
         )
 
-    def set_vote(self, message_id: int, vote: str) -> None:
-        self.c.execute(
-            update(t.chat_message).where(t.chat_message.c.id == message_id).values(vote=vote)
-        )
-
     def add_question(
         self,
         scope_id: int,
@@ -644,21 +626,3 @@ class AssistantStoreMixin:
             )
         )
         return previous
-
-    # ── feedback (MSC-006) ──────────────────────────────────────────────────
-    def set_feedback(self, call_id: str, user: str, outcome: str, at: datetime) -> None:
-        f = t.model_feedback
-        self.c.execute(delete(f).where(f.c.call_id == call_id, f.c.user_name == user))
-        self.c.execute(
-            f.insert().values(call_id=call_id, user_name=user, outcome=outcome, at=_ts(at))
-        )
-
-    def feedback(self, since: datetime | None = None) -> list[Feedback]:
-        f = t.model_feedback
-        query = select(f).order_by(f.c.at, f.c.call_id)
-        if since is not None:
-            query = query.where(f.c.at >= _ts(since))
-        return [
-            Feedback(str(r.call_id), str(r.user_name), str(r.outcome), _dt(str(r.at)))
-            for r in self.c.execute(query)
-        ]

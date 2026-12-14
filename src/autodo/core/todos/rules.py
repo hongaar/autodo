@@ -27,7 +27,7 @@ DISMISS_REASONS: dict[str, str] = {
 }
 """Why a user may dismiss a todo (TDO-009)."""
 NO_FAULT = frozenset({HANDLED, DUPLICATE})
-"""Dismissals that are not the model's error: no feedback, no example (TDO-005, MTR-017)."""
+"""Dismissals that are not the model's error: no example (TDO-009, MTR-017)."""
 
 
 def stands(todo: Todo) -> bool:

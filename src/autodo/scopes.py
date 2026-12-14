@@ -465,9 +465,6 @@ class ScopeService:
                     Outcome.CORRECTED,
                     at,
                 )
-            if found.placed_by == ASSISTANT and found.call_id:
-                # The user's correction is feedback and a personal eval case (MSC-006, MSC-007).
-                session.set_feedback(found.call_id, by, "disagree", at.at)
 
     def assign(self, actor: str, kind: str, title: str, text: str, default_scope: int) -> Item:
         """Store an item in ``default_scope``, then let ``scope.assign`` place it (SCP-007)."""

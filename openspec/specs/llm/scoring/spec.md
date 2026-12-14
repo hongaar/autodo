@@ -15,14 +15,6 @@ A developer SHALL be able to run a workload's eval set against a model endpoint 
 - **WHEN** a developer runs the harness for `mail.triage` with that server's URL and a model id
 - **THEN** it SHALL print the case count, accuracy, schema-valid rate and median latency, and it SHALL exit with an error without contacting anything when no endpoint is given
 
-### Requirement: MSC-006 User feedback is recorded against the model
-A user's approval, edit, rejection or undo of an action from a workload call (ACT-007), correction of a placed item (SCP-006.b), or vote on a chat reply (CHT-007) SHALL be recorded against the call (MSC-010), and so its model: `agree` for an unedited approval or a thumbs up, `disagree` otherwise. Only the last outcome per call and user SHALL count. No input or output text SHALL be stored with it.
-
-#### Scenario: MSC-006.a Approvals and undos
-- **GIVEN** two actions that came from calls answered by the same local model on `scope.assign`
-- **WHEN** a user approves the first unchanged and undoes the second
-- **THEN** the agreement of that model on `scope.assign` SHALL count one agreement out of two outcomes
-
 ### Requirement: MSC-008 Eval cases with known values
 An eval case MAY list known values (RED-005). The developer harness (MSC-005) SHALL run such a case twice, once with those values as known values and once without, and SHALL count it as correct only when both answers match.
 

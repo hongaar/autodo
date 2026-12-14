@@ -117,6 +117,7 @@ class Triaged:
         tidy_fields: TidyFields | None = None,
         sent: bool = False,
         name: str = "imap-test",
+        webmail: str = "",
     ) -> MailConnectionRecord:
         """Add a connection, turn tidying on if asked, and record each mailbox's start."""
         mail = self.instance.mail
@@ -131,6 +132,7 @@ class Triaged:
             str(self.household),
             sent,
             tidy_fields,
+            webmail,
         )
         if tidy:
             f = added

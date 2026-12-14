@@ -67,7 +67,6 @@ ACTION_IS: dict[State, str] = {
 """Why an action can't be decided or undone, one sentence per state, so each has its own Dutch
 text (#157)."""
 OFF = "off"
-AGREE, DISAGREE = "agree", "disagree"
 LOCKED = "locked"
 """Refusal to change a kind that always asks, or the row for money (AUT-010.c, AUT-012.b)."""
 GONE = "gone"
@@ -616,7 +615,7 @@ class AssistantService:
         )
         return Requested(State.APPLIED.value, action_id, result)
 
-    # ── decisions (ACT-002, ACT-003, ACT-005, ACT-007) ──────────────────────
+    # ── decisions (ACT-002, ACT-003, ACT-005, ACT-014) ──────────────────────
     @staticmethod
     def _not_open(action: Action) -> str:
         if action.state in (State.APPLIED, State.APPROVED, State.UNDONE):
@@ -665,7 +664,7 @@ class AssistantService:
             call = Call(tool.name, chosen, action.scope_id, actor, session, at)
             done = self._run(session, tool, action_id, call, reraise=False)
             outcome = Outcome.CORRECTED if edited else Outcome.APPROVED
-            self._learn(session, action, outcome, by, at, chosen if edited else None)
+            self._learn(session, action, outcome, at)
         self._after_decision(tool, action.scope_id)
         self._follow(tool, Call(tool.name, chosen, action.scope_id, ASSISTANT, None, at), done)
         return done
@@ -692,7 +691,7 @@ class AssistantService:
                 {"tool": self._code(action.tool), "action": action_id},
                 str(action_id),
             )
-            self._learn(session, action, Outcome.REJECTED, by, at)
+            self._learn(session, action, Outcome.REJECTED, at)
 
     def undo(self, by: str, action_id: int) -> None:
         """Run a tool's inverse with the action's result (ACT-005)."""
@@ -728,7 +727,7 @@ class AssistantService:
                     {"tool": tool.name_code, "action": action_id},
                     str(action_id),
                 )
-                self._learn(session, action, Outcome.UNDONE, by, at)
+                self._learn(session, action, Outcome.UNDONE, at)
         if error is not None:
             raise ActionRefused(error)
         self._after_undo(tool, action.scope_id)
@@ -780,7 +779,7 @@ class AssistantService:
                         {"tool": self._code(action.tool), "action": action.id},
                         str(action.id),
                     )
-                    self._learn(session, action, Outcome.UNDONE, by, at)
+                    self._learn(session, action, Outcome.UNDONE, at)
         if error is not None:
             raise ActionRefused(error)
         for tool_name, scope_id in dict.fromkeys((a.tool, a.scope_id) for a in actions):
@@ -896,11 +895,9 @@ class AssistantService:
         session: SqliteSession,
         action: Action,
         outcome: Outcome,
-        by: str,
         at: Attribution,
-        corrected: Mapping[str, Any] | None = None,
     ) -> None:
-        """An episode and model feedback for a decision on the assistant's action (ACT-007)."""
+        """An episode for a decision on the assistant's action (ACT-014)."""
         if action.actor != ASSISTANT:
             return
         session.add_episode(
@@ -912,9 +909,6 @@ class AssistantService:
             outcome,
             at,
         )
-        verdict = AGREE if outcome is Outcome.APPROVED else DISAGREE
-        for call_id in action.call_ids:
-            session.set_feedback(call_id, by, verdict, at.at)
 
     # ── more and less autonomy (AUT-006, AUT-007) ───────────────────────────
     def _last_change(self, tool: str, scope_id: int) -> datetime | None:
@@ -1108,7 +1102,7 @@ class AssistantService:
             always_ask=True,
         )
 
-    # ── pages (ACT-003, ACT-004, ACT-006) ───────────────────────────────────
+    # ── action views (ACT-003, ACT-005) ─────────────────────────────────────
     def views(self, actions: list[Action]) -> list[ActionView]:
         names = {s.id: s.name for s in self.instance.scopes.scopes()}
         out: list[ActionView] = []
@@ -1121,29 +1115,6 @@ class AssistantService:
                 )
             )
         return out
-
-    def list_actions(
-        self,
-        scope_id: int | None = None,
-        tool: str | None = None,
-        states: list[State] | None = None,
-        page: int = 0,
-        size: int = 50,
-    ) -> tuple[list[ActionView], int]:
-        ids = None if scope_id is None else [scope_id]
-        with self._session() as session:
-            found = session.actions(
-                scope_ids=ids, tool=tool or None, states=states, offset=page * size, limit=size
-            )
-            total = session.count_actions(scope_ids=ids, tool=tool or None, states=states)
-        return self.views(found), total
-
-    def waiting_count(self) -> int:
-        """Proposals waiting for a user, for the sidebar's `Waiting for you` (UIX-002)."""
-        with self._session() as session:
-            return session.count_actions(
-                scope_ids=None, tool=None, states=[State.PROPOSED, State.STALE]
-            )
 
 
 __all__ = [

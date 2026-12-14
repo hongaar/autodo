@@ -168,8 +168,8 @@ sections are a plain menu on the left.
 
 **Connections** ![](screens/backoffice-connections-wide.png)
 - Mailboxes, bank, AI, AI services, cloud storage, papers and backups. Each row has a state word (Fine, Needs
-  you, On, Off) and at most one yellow action ("Sign in again", "Make one now", "Try again", "Add cloud storage",
-  "Choose where"). Passwords and keys are never shown.
+  you, On, Off) and at most one yellow action ("Sign in again", "Check the certificate", "Make one now", "Try again",
+  "Add cloud storage", "Choose where"). Passwords and keys are never shown.
 - Cloud storage works like AI services: each connected service (Proton Drive, Google Drive) with its account and
   "Change" (which holds "Disconnect", asking first and deleting nothing there), then "Add cloud storage". The
   backup row is always there: "Backup, to your Google Drive" with "Make one now" and "Change" (any connected
@@ -187,9 +187,14 @@ sections are a plain menu on the left.
 - Every form opens in the side sheet, never inside a row, so rows never shift: choosing a model (grouped by
   service, with prices), a service's own models, adding a service (OpenRouter sign-in, a guided key with the
   provider's key page and a spend-limit tip, LM Studio or Ollama found here), a new key, a typed price, a
-  mailbox's "Change" (an empty password keeps the stored one), adding cloud storage (a sign-in, then
+  mailbox's "Change" (its details, below), adding cloud storage (a sign-in, then
   "Connecting…" while it is set up), a cloud service's "Change" (its papers folder name and "Disconnect"), where
   the backup goes, and where papers are kept.
+- A mailbox's "Change" opens its details, each change saved straight away: the sign-in ("Change the sign-in";
+  an empty password keeps the stored one), the certificate for a self-signed server (its fingerprint, "Trust
+  it"), "Tidy this mailbox" (a switch, and its settings: labels, the folder for done mail) and "Bring in older
+  mail" (count first, then bring them in). Adding a mailbox whose server shows a self-signed certificate opens
+  "Trust this certificate?" straight away. The web mail link follows the mailbox's preset and is no setting.
 - A group with nothing in it says so in one line. An empty Bank says a statement file put in Papers is read, and
   that connecting a bank directly comes later.
 

@@ -70,8 +70,8 @@ def w(tmp_path: Path) -> Iterator[World]:
 
 
 def actions(w: World, tool: str) -> list[Any]:
-    views, _ = w.instance.assistant.list_actions(tool=tool)
-    return [v.action for v in views]
+    with w.instance.store.session() as session:
+        return session.actions(tool=tool)
 
 
 # ── deadlines (TSK-001, TSK-002) ────────────────────────────────────────────

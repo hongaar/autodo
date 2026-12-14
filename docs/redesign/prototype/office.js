@@ -22,7 +22,7 @@ class Component extends DCLogic {
       { id: 'did', name: 'What I did', state: '38 things since yesterday. Nothing was put back.' },
       { id: 'may', name: 'What I may do', state: '' },
       { id: 'know', name: 'What I know', state: '212 facts and 18 rules. 2 learned this week.' },
-      { id: 'conn', name: 'Connections', state: '2 mailboxes, 2 AI services, backup made at 03:00. One mailbox needs you.' },
+      { id: 'conn', name: 'Connections', state: '3 mailboxes, 2 AI services, backup made at 03:00. Two mailboxes need you.' },
       { id: 'areas', name: 'Areas', state: 'Household and Business. Household is the default.' },
       { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are masked first.' },
       { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. Up to date. 2 people can log in.' },
@@ -108,8 +108,11 @@ class Component extends DCLogic {
       const field = (k, label, value, hint, type) => ({ label, hint: hint || '', type: type || 'text', value: F('v:' + k) ?? value, edit: (e) => setF('v:' + k, e.target.value) });
       const saved = (id) => (F('saved:' + id) ? { stampText: 'Saved' } : {});
       const boxes = [
-        { id: 'c1', title: 'alex@example.com', line: 'Gmail · Household', server: 'imap.gmail.com', extra: { meta: 'Read 4 minutes ago', status: 'Fine' } },
-        { id: 'c2', title: 'studio@example.com', line: 'Outlook · Business', server: 'outlook.office365.com', extra: { meta: fixed ? 'Read just now' : 'Last read 2 days ago', ...(fixed ? { stampText: 'Connected' } : F('signin') === 'busy' ? { status: 'Waiting for you to sign in…', busy: true } : { status: 'Needs you', warn: true, actLabel: 'Sign in again', act: work('signin', 1600) }) } }
+        { id: 'c1', title: 'alex@example.com', line: 'Gmail · Household', server: 'imap.gmail.com', port: '993', webmail: 'Gmail', done: 'All Mail', extra: { meta: 'Read 4 minutes ago', status: 'Fine' } },
+        { id: 'c2', title: 'studio@example.com', line: 'Outlook · Business', server: 'outlook.office365.com', port: '993', webmail: '', done: '', extra: { meta: fixed ? 'Read just now' : 'Last read 2 days ago', ...(fixed ? { stampText: 'Connected' } : F('signin') === 'busy' ? { status: 'Waiting for you to sign in…', busy: true } : { status: 'Needs you', warn: true, actLabel: 'Sign in again', act: work('signin', 1600) }) } }
+,
+        { id: 'cp', title: 'home@example.com', line: 'Proton Mail · Household', server: '127.0.0.1', port: '1143', webmail: 'Proton Mail', done: 'Archive', self: true,
+          extra: { meta: F('cert:cp') === 'done' ? 'Read just now' : 'Not read yet', ...(F('cert:cp') === 'done' ? { stampText: 'Connected' } : F('cert:cp') === 'busy' ? { status: 'Signing in…', busy: true } : { status: 'Needs you', warn: true, actLabel: 'Check the certificate', act: () => this.put({ sheet: 'cert:cp' }) }) } }
       ];
       const { SV, MS, has, model, emb, embOn, ner, online, where } = this.ai(s.f);
       const svcs = Object.keys(SV).filter(has);
@@ -169,7 +172,63 @@ class Component extends DCLogic {
       };
       const sheetFor = (k) => {
         const b = boxes.find((x) => 'ch:' + x.id === k);
-        if (b) return { title: 'Change ' + b.title, fields: [field(b.id + 'u', 'User name', b.title), field(b.id + 'p', 'Password', '', 'Leave empty to keep it', 'password'), field(b.id + 'h', 'Server', b.server), field(b.id + 'o', 'Port', '993')], buttons: [{ label: 'Save', go: save(b.id), primary: true }] };
+        const box = (k, pre) => boxes.find((x) => pre + x.id === k);
+        const back = (id) => ({ label: 'Back', go: open('ch:' + id) });
+        const saveTo = (id, key) => () => this.put({ sheet: 'ch:' + id, f: { ...this.cur().f, [key]: true } });
+        if (b) {
+          // A mailbox's details (CFG-011.e): each row saves on its own, so the sheet has no Save button.
+          const id = b.id, tidy = F('tidy:' + id), older = F('back:' + id), trusted = b.self && F('cert:' + id) === 'done';
+          const fp = '4F:9A:31:C2:7E:05:D8:B6';
+          const tidyRow = R({ id: 't-' + id, title: 'Tidy this mailbox',
+            ...(tidy === 'busy' ? { line: 'Looking on ' + b.server + ' for the folder done mail goes to…', status: 'Checking…', busy: true }
+              : tidy === 'on' ? { line: 'When a mail is done I move it to ' + (b.done || 'Done') + ', and I label it in your mailbox too. You can put anything back from the receipt.', status: 'On', ...(F('tidyNew:' + id) ? { stampText: 'Turned on' } : {}), links: [B('Its settings', open('tidy:' + id)), B('Turn off', () => setF('tidy:' + id, null))] }
+              : tidy === 'no' ? { line: b.server + ' has no folder marked for done mail. Name the folder to use in its settings, then turn it on.', status: 'Off', warn: true, links: [B('Its settings', open('tidy:' + id))] }
+              : { line: 'Off. I sort your mail here in autodo, and leave your mailbox as it is.', status: 'Off', links: [B('Turn on', () => { setF('tidy:' + id, 'busy'); setTimeout(() => this.put({ f: { ...this.cur().f, ['tidy:' + id]: b.done ? 'on' : 'no', ['tidyNew:' + id]: true } }), 1400); }), B('Its settings', open('tidy:' + id))] }) });
+          const olderRow = R({ id: 'b-' + id, title: 'Older mail',
+            ...(older === 'done' ? { line: 'Bringing in 312 mails from the last 30 days. They show up in Mail within the hour.', stampText: 'Started' }
+              : { line: 'I read mail from 3 December on, the day you added this mailbox.', links: [B('Bring in older mail', open('back:' + id))] }) });
+          return { title: b.title, lines: [b.line + '. Each change here is saved straight away.'],
+            groups: [
+              { name: 'Signing in', rows: [
+                R({ id: 'l-' + id, title: b.title + ' on ' + b.server, line: 'Port ' + b.port + '. The password is kept locked, and I never show it.', ...(F('login:' + id) ? { stampText: 'Saved' } : {}), links: [B('Change the sign-in', open('login:' + id))] }),
+                ...(b.self ? [R({ id: 'f-' + id, title: 'The certificate', line: trusted ? 'Trusted by you just now. If it changes, I stop and ask you again before I sign in.' : 'Not trusted yet. I sign in only once you trust it.', mono: fp + '…', shown: true, ...(trusted ? { status: 'Trusted' } : { status: 'Needs you', warn: true, actLabel: 'Check the certificate', act: open('cert:' + id) }) })] : [])
+              ] },
+              { name: 'In your mailbox', rows: [tidyRow, olderRow] }
+            ], buttons: [] };
+        }
+        const lb = box(k, 'login:');
+        if (lb) return { title: 'Change the sign-in for ' + lb.title, lines: ['I check the new sign-in straight away.'],
+          fields: [field(lb.id + 'u', 'User name', lb.title), field(lb.id + 'p', 'Password', '', 'Leave empty to keep it', 'password'), field(lb.id + 'h', 'Server', lb.server), field(lb.id + 'o', 'Port', lb.port)],
+          buttons: [{ label: 'Save', go: saveTo(lb.id, 'login:' + lb.id), primary: true }], back: back(lb.id) };
+        const cb = box(k, 'cert:');
+        if (cb) {
+          const id = cb.id;
+          return F('cert:' + id) === 'busy'
+            ? { title: 'Trust this certificate?', lines: ['Signing in to ' + cb.server + '…'], buttons: [] }
+            : { title: 'Trust this certificate?', lines: ['The mail server at ' + cb.server + ' shows a certificate that no public authority signed. Proton Bridge makes its own like that, so this is what you expect when it runs on your computer.', 'Once you trust it, I sign in only to a server that shows this exact certificate. If it changes, I stop and ask you again.'],
+              groups: [{ name: '', rows: [R({ id: 'fp-' + id, title: 'Its fingerprint', line: 'Shown by the server just now.', mono: '4F:9A:31:C2:7E:05:D8:B6:0A:11:93:5C:E2:47:BF:68:2D:90:C4:7A:13:E8:56:0B:F1:3D:A9:62:84:CE:07:5B', shown: true })] }],
+              buttons: [{ label: 'Trust it', primary: true, go: () => { setF('cert:' + id, 'busy'); setTimeout(() => this.put({ sheet: null, f: { ...this.cur().f, ['cert:' + id]: 'done' } }), 1400); } }, { label: 'Not now', go: shut }] };
+        }
+        const tb = box(k, 'tidy:');
+        if (tb) {
+          const id = tb.id, mode = F('lm:' + id) ?? (tb.webmail === 'Gmail' || tb.self ? 'labels' : 'keywords');
+          return { title: 'Tidying ' + tb.title, lines: ['How I tidy your mailbox when Tidy this mailbox is on. The presets fill this in; change it only if your server differs.'],
+            groups: [{ name: 'Labels', rows: [['labels', 'As label folders', 'Gmail and Proton Mail show labels as folders.'], ['keywords', 'As keywords', 'Most other mail servers.'], ['off', 'No labels', 'I only move done mail.']]
+              .map(([v, t, l]) => R({ id: 'lm-' + id + v, title: t, line: l, ...(mode === v ? { status: 'In use' } : { actLabel: 'Use this', act: () => setF('lm:' + id, v) }) })) }],
+            fields: [field('tp-' + id, 'Labels go under', tb.self ? 'Labels/' : ''), field('td-' + id, 'Done mail goes to', tb.done || '', 'A folder name, or empty for the one your server marks'), field('tf-' + id, 'Folders go under', tb.self ? 'Folders/' : ''), field('tn-' + id, 'Mail that is noise goes to', 'Noise')],
+            buttons: [{ label: 'Save', go: saveTo(id, 'tidySaved:' + id), primary: true }], back: back(id) };
+        }
+        const ob = box(k, 'back:');
+        if (ob) {
+          const id = ob.id, st = F('count:' + id), also = !!F('also:' + id), tidyOn = F('tidy:' + id) === 'on';
+          if (st === 'busy') return { title: 'Bring in older mail', lines: ['Counting on ' + ob.server + '… I only look, nothing is imported yet.'], buttons: [] };
+          if (st === 'done') return { title: 'Bring in older mail', lines: ['312 mails from the last 30 days, 48 MB together: 287 in Inbox and 25 in Sent.', 'I read and sort them like new mail, a few at a time, so it may take an hour.'],
+            groups: [{ name: '', rows: [R({ id: 'al-' + id, title: 'Also tidy these', line: tidyOn ? (also ? 'I move and label these in your mailbox too.' : 'Off. These stay in your mailbox as they are.') : 'Turn on Tidy this mailbox first.', status: also && tidyOn ? 'On' : 'Off', links: tidyOn ? [B(also ? 'Turn off' : 'Turn on', () => setF('also:' + id, !also))] : [] })] }],
+            buttons: [{ label: 'Bring them in', primary: true, go: () => this.put({ sheet: 'ch:' + id, f: { ...this.cur().f, ['back:' + id]: 'done', ['count:' + id]: null } }) }, { label: 'Count again', go: () => setF('count:' + id, null) }], back: back(id) };
+          return { title: 'Bring in older mail', lines: ['How far back? Up to a year. I count them first, and import nothing until you say so.'],
+            fields: [field('days-' + id, 'Days back', '30')],
+            buttons: [{ label: 'Count them', primary: true, go: () => { setF('count:' + id, 'busy'); setTimeout(() => setF('count:' + id, 'done'), 1400); } }], back: back(id) };
+        }
         if (k === 'model' || k === 'emb') {
           const search = k === 'emb', cur = search ? (embOn ? emb : null) : model;
           const groups = svcs.map((v) => ({ name: svcName(v), rows: MS.filter((m) => m.svc === v && !!m.search === search).map((m) => choice(k, m, cur && cur.id === m.id)) })).filter((g) => g.rows.length);
@@ -215,7 +274,7 @@ class Component extends DCLogic {
           const p = { proton: ['Proton Mail', '127.0.0.1', '1143', 'Proton Bridge shows the password to use.'], gmail: ['Gmail', 'imap.gmail.com', '993', 'An app password from your Google account.'], other: ['Another mail server', '', '993', ''] }[k.slice(8)];
           return { title: 'Add a mailbox: ' + p[0], lines: ['I only read. I never send or delete without asking you.'],
             fields: [field('new-a', 'Address', ''), field('new-p', 'Password', '', p[3], 'password'), field('new-h', 'Server', p[1]), field('new-o', 'Port', p[2])],
-            buttons: [{ label: 'Add it', primary: true, go: save('new') }, { label: 'Back', go: open('addmail') }] };
+            buttons: [{ label: 'Add it', primary: true, go: k === 'addmail:proton' ? open('cert:cp') : save('new') }, { label: 'Back', go: open('addmail') }] };
         }
         if (k === 'cloud') {
           return { title: 'Add cloud storage', lines: ['Online storage of yours where I can keep the backup and your papers. You sign in there yourself, and I only use folders of my own there.'],
@@ -537,7 +596,7 @@ class Component extends DCLogic {
     const nChanged = free.filter((k) => s.ov[k.id] && s.ov[k.id] !== base(k)).length;
     const mayState = dials[s.dial] + '. ' + nDo + ' kinds I do on my own, for ' + (free.length - nDo) + ' I ask first, ' + nLock + ' are fixed.';
     const A = this.ai(s.f);
-    const aiState = { conn: '2 mailboxes, ' + (A.model ? A.model.name + ' for AI' : 'no AI model yet') + ', backup made at 03:00. One mailbox needs you.',
+    const aiState = { conn: '3 mailboxes, ' + (A.model ? A.model.name + ' for AI' : 'no AI model yet') + ', backup made at 03:00. Two mailboxes need you.',
       priv: '€ 3,12 spent on AI this month. ' + (!A.online ? 'Nothing leaves this computer.' : A.ner ? 'Names and numbers are hidden first.' : 'Names are sent as they are.') };
     const sec = this.sections().map((x) => ({ ...x, state: x.id === 'may' ? mayState : aiState[x.id] || x.state }));
     const cur = sec.find((x) => x.id === s.sec);
