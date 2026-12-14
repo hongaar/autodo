@@ -1,4 +1,4 @@
-"""Fact and rule texts, and when a fact is sensitive (MEM-001, MEM-002, MEM-004, design D8)."""
+"""Fact and rule texts, and when a fact is sensitive (MEM-002, MEM-004, MEM-008, design D8)."""
 
 from __future__ import annotations
 

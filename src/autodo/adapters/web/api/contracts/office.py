@@ -467,7 +467,7 @@ class OlderCount(Model):
 class OlderConfirm(Model):
     days: int
     tidy: bool = False
-    """Also tidy these (MTR-007)."""
+    """Also tidy these (MTR-005)."""
 
 
 # ── AI services and models (CFG-011.i to .k, CON-021 to CON-020) ─────────────────

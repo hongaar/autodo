@@ -1,4 +1,4 @@
-"""Serving the app at the root (API-001, UIX-022, UIX-023).
+"""Serving the app at the root (API-007, UIX-022, UIX-023).
 
 ``npm run build`` in ``frontend/`` writes the app into ``built/``. A built file is served as it
 is; any other path is the entry page, so a reload on a screen's address opens that screen. The

@@ -1,7 +1,7 @@
 """Scopes and memory on an instance: the composition root for ``core/scopes`` and ``core/memory``.
 
 It binds them to the instance's store, the LLM gateway and the audit log, validates what users
-submit, and records episodes (SCP, MEM, RED-008; scopes-and-memory design D1).
+submit, and records episodes (SCP, MEM; scopes-and-memory design D1).
 """
 
 from __future__ import annotations
@@ -280,7 +280,7 @@ class ScopeService:
             session.remove_scope(scope_id)
             session.add_event(at, "scope", "area.removed", {"area": old.name}, old.name)
 
-    # ── charter (SCP-003, SCP-008) ──────────────────────────────────────────
+    # ── charter (SCP-003) ───────────────────────────────────────────────────
     def charter_versions(self, scope_id: int) -> list[CharterVersion]:
         with self._session() as session:
             return session.charters(scope_id)
@@ -313,7 +313,7 @@ class ScopeService:
             )
 
     def draft_charter(self, by: str, scope_id: int, answers: Mapping[str, str]) -> Draft:
-        """Ask ``scope.draft_charter`` for a draft; nothing is stored (SCP-008, design D7)."""
+        """Ask ``scope.draft_charter`` for a draft; nothing is stored (design D7)."""
         found = self.scope(scope_id)
         data = {
             "scope_name": found.name,
@@ -511,7 +511,7 @@ class ScopeService:
                 session.set_item_call(item_id, call_id)
         return Placement(target, review, waiting)
 
-    # ── facts and rules (MEM-001, MEM-002, MEM-004, MEM-013) ────────────────
+    # ── facts and rules (MEM-002, MEM-004, MEM-008, MEM-013) ────────────────
     def add_fact(
         self,
         by: str,
@@ -748,7 +748,7 @@ class ScopeService:
     def accept(self, by: str, proposal_id: int) -> None:
         self.instance.assistant.approve(by, self._proposal_action(proposal_id))
 
-    # ── the memory.change and scope.set_charter tools (MEM-007, CHT-005) ────
+    # ── the memory.change and scope.set_charter tools (MEM-007) ─────────────
     def _apply_proposal(self, call: Call) -> dict[str, Any]:
         session: SqliteSession = call.session
         p = session.get_proposal(int(call.inputs["proposal_id"]))

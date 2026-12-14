@@ -18,7 +18,7 @@ def _forget(keys: tuple[str, ...]):
 
 
 def _off_forgets(ctx: Ctx, value: Value) -> None:
-    if value is not True:  # REL-020.c: forget what was found
+    if value is not True:  # REL-019: forget what was found
         _forget(RESULT_KEYS)(ctx, value)
 
 

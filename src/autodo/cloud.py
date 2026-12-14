@@ -353,7 +353,7 @@ class CloudService:
         facts = {"service": self.label_of(name), "folder": cleaned}
         self.instance.record(f"user:{by}", "setting", "cloud.papers_folder", facts)
 
-    # ── connecting (STO-005, STO-006) ───────────────────────────────────────
+    # ── connecting (STO-006) ────────────────────────────────────────────────
     def start(self, driver_name: str, by: str) -> SignInPrompt:
         driver = self.drivers.get(driver_name)
         if driver is None:

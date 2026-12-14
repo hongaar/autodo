@@ -247,7 +247,7 @@ def cleanup(
     return Cleanup(tuple(old), tuple(unlisted))
 
 
-# ── staleness (STO-005.b, STO-012, JOB-004) ─────────────────────────────────
+# ── staleness (STO-012, JOB-004) ────────────────────────────────────────────
 @dataclass(frozen=True)
 class Warning:
     kind: str

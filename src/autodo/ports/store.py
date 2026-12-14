@@ -29,7 +29,7 @@ class UserRecord:
     theme: str | None = None
     """``light``, ``dark`` or ``None`` to match the device (UIX-006)."""
     last_seen_version: str | None = None
-    """The release whose What's new the user last saw; ``None`` from before REL-008."""
+    """The release whose What's new the user last saw; ``None`` before the first."""
     area_id: int | None = None
     """The area in view in the app, ``None`` for All areas (API-006)."""
 
@@ -235,7 +235,7 @@ class Session(JobSession, Protocol):
     def set_user_area(self, name: str, area_id: int | None) -> None: ...
     def set_last_seen_version(self, name: str, version: str) -> None: ...
 
-    # audit log (USR-007)
+    # audit log (USR-006)
     def add_event(
         self,
         by: Attribution,

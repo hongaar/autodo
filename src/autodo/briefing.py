@@ -32,7 +32,7 @@ EVENTS = 1000
 class ScopeActions:
     scope: str
     undoable: list[ActionView]
-    """``act_with_undo`` actions, each with Undo (BRF-002)."""
+    """``act_with_undo`` actions, each with Undo (BRF-011)."""
     others: int
     """Other applied actions, counted and linked to the action log."""
 
@@ -52,7 +52,7 @@ class DeadlineRow:
 
 @dataclass(frozen=True, slots=True)
 class TodoRow:
-    """An open todo whose lead time has started (BRF-004, TDO-006)."""
+    """An open todo whose lead time has started (TDO-006)."""
 
     todo: Todo
     scope: str
@@ -76,7 +76,7 @@ class Briefing:
 
     @property
     def upcoming(self) -> list[DeadlineRow | TodoRow]:
-        """Deadlines and due todos together, by date (BRF-004)."""
+        """Deadlines and due todos together, by date (BRF-013)."""
         rows: list[DeadlineRow | TodoRow] = [*self.deadlines, *self.todos]
         return sorted(rows, key=_due)
 
@@ -104,7 +104,7 @@ class BriefingService:
         self.instance = instance
 
     def _deadlines(self, names: dict[int, str]) -> list[DeadlineRow]:
-        """Deadlines that came up; one with an open todo is listed as that todo (BRF-004.c)."""
+        """Deadlines that came up; one with an open todo is listed as that todo (TSK-003)."""
         with_todo = self.instance.deadlines.open_todos()
         return [
             DeadlineRow(d, names.get(d.scope_id, "?"))
@@ -113,7 +113,7 @@ class BriefingService:
         ]
 
     def visit(self, user: str) -> Briefing:
-        """Build the briefing of ``user`` and record the visit (BRF-001, BRF-002)."""
+        """Build the briefing of ``user`` and record the visit (BRF-006)."""
         instance = self.instance
         now = instance.clock()
         with instance.store.session() as session:

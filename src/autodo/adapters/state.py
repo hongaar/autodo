@@ -1,7 +1,7 @@
 """What an instance keeps in ``/state`` outside the vault (design D1).
 
 - ``instance.json``: the instance id, LAN access, certificate host names and the storage backend.
-  Written atomically, and only by the UI (CFG-003, STO-004).
+  Written atomically, and only by the UI (CFG-013, STO-004).
 - ``lockout.json``: failed setup, login and recovery attempts per key (USR-004.c, VLT-005.b).
 """
 

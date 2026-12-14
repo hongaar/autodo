@@ -508,7 +508,7 @@ def know(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Know:
 def remember(
     body: Remember, user: _deps.User, instance: Inst, areas: _deps.AreaFilter
 ) -> KnownItem:
-    """Tell me something to remember: a fact with the source ``user`` (CFG-010.c, MEM-001).
+    """Tell me something to remember: a fact with the source ``user`` (CFG-010.c, MEM-008).
 
     With All areas chosen and no area given, it goes to the default area (SCP-011).
     """
@@ -1338,7 +1338,7 @@ def remove(connection: str, user: _deps.User, instance: Inst) -> Done:
 
 @router.post("/connections/backup", response_model=Done)
 def backup(user: _deps.User, instance: Inst, web: WebApp) -> Done:
-    """Make one now: the sync to cloud storage, started by the user (JOB-005)."""
+    """Make one now: the sync to cloud storage, started by the user."""
     if not instance.cloud.connected():
         raise ApiError(409, "no_cloud")
     web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))

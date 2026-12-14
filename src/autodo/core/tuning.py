@@ -1,7 +1,7 @@
 """Tuning how a sorting workload decides, per area (TUN, change ``tuning``).
 
 A workload opts in by declaring a :class:`Tunable`: a sort, which picks one value of a field, or
-an extraction, which returns a list (TUN-001, TUN-015). This module holds what does not need a
+an extraction, which returns a list (TUN-001, TUN-019). This module holds what does not need a
 store: the stops and their bars (TUN-003), the fixed sentence of each stop and choice option
 (TUN-012, TUN-018), settling an answer against its bar, and choosing the examples a request
 carries (TUN-005). No workload name is special-cased here.
@@ -61,7 +61,7 @@ class Slider:
 
 SORT, EXTRACTION = "sort", "extraction"
 NONE = "None"
-"""An extraction example's value when no entry stands (TUN-015)."""
+"""An extraction example's value when no entry stands (TUN-019)."""
 JOIN = "; "
 """How an extraction example joins the entries that stand."""
 
@@ -151,7 +151,7 @@ def sentences(
 
 
 def joined(entries: Sequence[str]) -> str:
-    """An extraction's entries as an example's value, or ``None`` (TUN-015)."""
+    """An extraction's entries as an example's value, or ``None`` (TUN-019)."""
     return JOIN.join(entries) if entries else NONE
 
 

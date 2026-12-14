@@ -1,4 +1,4 @@
-"""The scope workloads: ``scope.assign`` (SCP-007) and ``scope.draft_charter`` (SCP-008)."""
+"""The scope workloads: ``scope.assign`` (SCP-007) and ``scope.draft_charter`` (SCP-003)."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ INTERVIEW = (
     ("people", "Who is involved, and in what role?"),
     ("counterparties", "Which counterparties matter (accountant, bank, suppliers, schools)?"),
 )
-"""The onboarding questions (SCP-008, design D7)."""
+"""The onboarding questions (design D7)."""
 
 SCOPE_DRAFT_CHARTER = Workload(
     name="scope.draft_charter",

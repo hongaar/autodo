@@ -1,4 +1,4 @@
-"""What's new after an upgrade, from the changelog bundled in the image (spec REL-008).
+"""What's new after an upgrade, from the changelog bundled in the image.
 
 The image ships ``CHANGELOG.md`` at ``/usr/share/doc/autodo/``; ``AUTODO_CHANGELOG`` points
 elsewhere, and a source checkout falls back to the repository's own file. Nothing is fetched.
@@ -53,12 +53,12 @@ def _release(section: Section) -> Release:
 
 
 def releases(changelog: str) -> list[Release]:
-    """Every release in the changelog, newest first (REL-008.d)."""
+    """Every release in the changelog, newest first."""
     return [_release(s) for s in sections(changelog)]
 
 
 def unseen(changelog: str, seen: str | None, running: str) -> list[Release]:
-    """The releases newer than ``seen``, up to ``running`` (REL-008.a, REL-008.c)."""
+    """The releases newer than ``seen``, up to ``running``."""
     current = parse_or_none(running)
     if current is None:
         return []

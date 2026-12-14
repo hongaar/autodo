@@ -271,5 +271,5 @@ class AssistantSession(Protocol):
         self, question_id: int, state: str, conversation_id: int | None, answer: str | None = None
     ) -> None: ...
 
-    # the briefing (BRF-002)
+    # the briefing
     def visit_briefing(self, user: str, at: datetime) -> datetime | None: ...

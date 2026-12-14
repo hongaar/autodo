@@ -71,7 +71,7 @@ def manifest(instance: Instance, cloud: dict[str, bytes]) -> Manifest:
     return Manifest.from_json(text.decode())
 
 
-# ── connecting (STO-004, STO-005, STO-006) ──────────────────────────────────
+# ── connecting (STO-004, STO-006) ───────────────────────────────────────────
 @pytest.mark.spec("STO-006.a", "STO-004.a")
 def test_connecting_creates_the_folder_and_stores_settings(
     cloudy: Claimed, google: FakeGoogle

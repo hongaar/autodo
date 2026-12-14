@@ -595,8 +595,8 @@ class MailStoreMixin:
     def triaged_recently(
         self, scope_id: int, limit: int, extracted: str | None = None
     ) -> list[int]:
-        """Mail in the scope with a category, most recently triaged first (TUN-007); with
-        ``extracted``, only mail whose todos were extracted to that state (TUN-015)."""
+        """Mail in the scope with a category, most recently triaged first (MTR-015); with
+        ``extracted``, only mail whose todos were extracted to that state (MTR-016)."""
         tr_, i = t.mail_triage, t.item
         where = [i.c.scope_id == scope_id, i.c.deleted_at.is_(None), tr_.c.category.is_not(None)]
         if extracted is not None:

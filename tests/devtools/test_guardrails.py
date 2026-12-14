@@ -21,6 +21,7 @@ from tools.guardrails.lint import (
     Violation,
     bsn_is_valid,
     check_file,
+    check_paths,
     check_text,
     iban_is_valid,
 )
@@ -573,8 +574,68 @@ def test_missing_definition_is_reported(dev_root: Path, rel: str) -> None:
 
 def test_lint_runs_clean_on_repository() -> None:
     """Not a spec scenario: guards against the repo itself regressing."""
-    from tools.guardrails.lint import check_paths
-
     if shutil.which("git") is None:
         pytest.skip("git not available")
     assert [str(v) for v in check_paths(REPO_ROOT)] == []
+
+
+SPEC = """# Example
+
+## Requirements
+
+### Requirement: ABC-002 Example requirement
+The example SHALL work.
+
+#### Scenario: ABC-002.a First case
+- **WHEN** it runs
+- **THEN** it SHALL work
+"""
+
+
+def spec_repo(tmp_path: Path, code: str) -> Path:
+    (tmp_path / "openspec" / "specs" / "example").mkdir(parents=True)
+    (tmp_path / "openspec" / "specs" / "example" / "spec.md").write_text(SPEC)
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "thing.py").write_text(code)
+    return tmp_path
+
+
+def test_citing_a_living_id_is_accepted(tmp_path: Path) -> None:
+    root = spec_repo(
+        tmp_path, '"""It works (ABC-002, ABC-002.a); AES-256 and XYZ-001 are not IDs."""\n'
+    )
+
+    assert check_paths(root, ["src/thing.py"]) == []
+
+
+def test_citing_an_id_no_spec_has_is_rejected(tmp_path: Path) -> None:
+    unused = "-".join(("SEC", "001"))  # built here, so the repository itself stays clean
+    root = spec_repo(
+        tmp_path, f"# ABC-001 is gone, ABC-002.z never was, {unused} is not used again\n"
+    )
+
+    violations = check_paths(root, ["src/thing.py"])
+
+    assert rules(violations) == ["spec-id", "spec-id", "spec-id"]
+    assert [str(v).split(": ")[-1].split()[0] for v in violations] == [
+        "ABC-001",
+        "ABC-002.z",
+        unused,
+    ]
+
+
+def test_an_active_change_makes_its_ids_citable(tmp_path: Path) -> None:
+    root = spec_repo(tmp_path, "# ABC-003.a comes with the change\n")
+    delta = root / "openspec" / "changes" / "more" / "specs" / "example"
+    delta.mkdir(parents=True)
+    added = SPEC.replace("## Requirements", "## ADDED Requirements").replace("ABC-002", "ABC-003")
+    (delta / "spec.md").write_text(added)
+
+    assert check_paths(root, ["src/thing.py"]) == []
+
+
+def test_release_notes_may_cite_old_ids(tmp_path: Path) -> None:
+    root = spec_repo(tmp_path, "")
+    (root / "CHANGELOG.md").write_text("- ABC-001 was removed\n")
+
+    assert check_paths(root, ["CHANGELOG.md"]) == []

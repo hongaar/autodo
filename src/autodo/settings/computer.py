@@ -1,4 +1,4 @@
-"""This installation: its name, LAN access and host names (USR-008, CFG-003)."""
+"""This installation: its name, LAN access and host names (USR-008, CFG-013)."""
 
 from __future__ import annotations
 

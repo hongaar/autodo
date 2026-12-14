@@ -128,7 +128,7 @@ def test_a_failed_check_keeps_the_earlier_result(
     assert rc.instance.job_intervals()[JOB] == timedelta(hours=24)
 
 
-# ── the notice (REL-020) ────────────────────────────────────────────────────
+# ── the notice (REL-022) ────────────────────────────────────────────────────
 def test_dismissed_per_user_and_version(rc: Rc) -> None:
     check = rc.instance.release_check
     check.set_enabled("alex", True)

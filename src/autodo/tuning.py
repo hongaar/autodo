@@ -3,8 +3,8 @@
 A module whose workload declares a :class:`~autodo.core.tuning.Tunable` registers a
 :class:`Sorter` here, which knows its items: the recent ones, how to correct one, and the request
 input of one. This service keeps the settings (TUN-017), the examples (TUN-004 to TUN-006), the
-labelling list (TUN-007), guidance lines (TUN-010), choice settings (TUN-018) and previews (TUN-008,
-TUN-013, TUN-016). An extraction's sorter is also an :class:`Extractor` (TUN-015).
+labelling list (TUN-004), guidance lines (TUN-010), choice settings (TUN-018) and previews (TUN-008,
+TUN-013, TUN-016). An extraction's sorter is also an :class:`Extractor` (TUN-019).
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ DISMISSED, DONE = "dismissed", "done"
 @dataclass(frozen=True, slots=True)
 class Entry:
     """One entry an extraction made for an item, with its state (``open``, ``done`` or
-    ``dismissed``) and whether it stands as what the user wanted (TUN-015)."""
+    ``dismissed``) and whether it stands as what the user wanted (TUN-019)."""
 
     title: str
     state: str
@@ -80,7 +80,7 @@ class Sorter(Protocol):
 
 @runtime_checkable
 class Extractor(Sorter, Protocol):
-    """The sorter of an extraction, which also knows what its choices do (TUN-015, TUN-016)."""
+    """The sorter of an extraction, which also knows what its choices do (TUN-016, TUN-019)."""
 
     def asks(self, options: Mapping[str, str]) -> bool:
         """Whether a request is made at all with these options."""
@@ -387,7 +387,7 @@ class TuningService:
         chosen = self.stops(scope_id, workload) if stops is None else stops
         return tu.settle(tunable, chosen, value, confidence_pm, threshold_pm)
 
-    # ── labelling (TUN-007) ─────────────────────────────────────────────────
+    # ── labelling (TUN-004) ─────────────────────────────────────────────────
     def sorter(self, workload: str) -> Sorter:
         self.workload(workload)
         self.instance.assistant  # noqa: B018 - building it registers the modules' sorters
@@ -400,7 +400,7 @@ class TuningService:
         return self.sorter(workload).recent(scope_id, limit)
 
     def right(self, by: str, workload: str, item_id: int) -> None:
-        """``Right``: the item's current value becomes an example, without an episode (TUN-007)."""
+        """``Right``: the item's current value becomes an example, without an episode (TUN-004)."""
         sorter = self.sorter(workload)
         found = sorter.request(item_id)
         current = sorter.sorted(item_id)
@@ -410,7 +410,7 @@ class TuningService:
         self.remember(f"user:{by}", scope_id, workload, item_id, data, current.value)
 
     def change(self, by: str, workload: str, item_id: int, value: str) -> None:
-        """Another value, or ``None needed`` for an extraction (TUN-007, TUN-015)."""
+        """Another value, or ``None needed`` for an extraction (TUN-004, TUN-019)."""
         _, tunable = self.workload(workload)
         if tunable.extraction:
             if value != tu.NONE:
@@ -421,7 +421,7 @@ class TuningService:
 
     def relearn(self, actor: str, workload: str, item_id: int) -> None:
         """Store the example of what stands for an item now, after a correction made elsewhere
-        (TUN-004, TUN-015)."""
+        (TUN-004, TUN-019)."""
         sorter = self.sorter(workload)
         found = sorter.request(item_id)
         current = sorter.sorted(item_id)

@@ -1,5 +1,5 @@
 """Settings in the app, one happy path through the three views against the real store
-(settings-store, push.md: one happy-path test per screen). Synthetic world only."""
+(settings-store: one happy-path test per screen). Synthetic world only."""
 
 from __future__ import annotations
 

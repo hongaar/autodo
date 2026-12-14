@@ -1,4 +1,4 @@
-"""Versions, channels and the changelog (spec REL-002, REL-005.c, REL-008). Pure: no I/O.
+"""Versions, channels and the changelog (spec REL-002, REL-005.c, REL-015). Pure: no I/O.
 
 A release version is SemVer ``X.Y.Z`` (channel ``stable``) or ``X.Y.Z-rc.N`` with ``N >= 1``
 (channel ``next``). ``0.0.0`` means "not released". The changelog is Markdown with one
@@ -120,7 +120,7 @@ def section_for(changelog: str, version: Version) -> Section | None:
 
 
 def newer_than(changelog: str, seen: Version, running: Version) -> list[Section]:
-    """The sections a user hasn't seen: newer than ``seen``, up to ``running`` (REL-008.a)."""
+    """The sections a user hasn't seen: newer than ``seen``, up to ``running``."""
     return [s for s in sections(changelog) if seen < s.version <= running]
 
 

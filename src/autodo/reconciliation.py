@@ -6,7 +6,7 @@ there are any, requests ``reconciliation.match``: one undoable action that links
 proposed, and lets the matcher ``reconciliation.unique`` confirm a pair that is the only candidate
 on both ends with agreeing counterparty names (REC-004, REC-005). Payment status is read from the
 confirmed links of live transactions (REC-006). Users confirm, dismiss and link by hand on the
-pages (REC-007 to REC-009). Nothing here moves money (P3) or calls a model.
+pages (REC-006, REC-009). Nothing here moves money (P3) or calls a model.
 """
 
 from __future__ import annotations
@@ -60,7 +60,7 @@ class Proposal:
 
 @dataclass(frozen=True, slots=True)
 class Payments:
-    """One document's payment status and the transactions that pay it (REC-006, REC-007)."""
+    """One document's payment status and the transactions that pay it (REC-006)."""
 
     status: Status | None
     """``None`` for a document that is not an invoice or receipt with an amount."""
@@ -69,7 +69,7 @@ class Payments:
 
 @dataclass(frozen=True, slots=True)
 class Paid:
-    """What one transaction pays, what is proposed, and what it may be linked to (REC-007)."""
+    """What one transaction pays, what is proposed, and what it may be linked to (REC-009)."""
 
     confirmed: tuple[tuple[PaysLink, Document], ...]
     proposed: tuple[tuple[PaysLink, Document], ...]
@@ -78,7 +78,7 @@ class Paid:
 
 @dataclass(frozen=True, slots=True)
 class Review:
-    """The reconciliation page of a scope (REC-008)."""
+    """The reconciliation page of a scope."""
 
     proposals: tuple[Proposal, ...]
     unpaid: tuple[tuple[Document, Status], ...]
@@ -127,7 +127,7 @@ class ReconciliationService:
         with self.instance.store.session() as session:
             yield session
 
-    # ── the module (REC-001, REC-004, REC-005, REC-008) ─────────────────────
+    # ── the module (REC-001, REC-004, REC-005) ──────────────────────────────
     def module(self) -> Module:
         pays = LinkType(
             PAYS,
@@ -200,7 +200,7 @@ class ReconciliationService:
                 return pair.confirmed
         return False
 
-    # ── the tools (REC-004, REC-008) ────────────────────────────────────────
+    # ── the tools (REC-004) ─────────────────────────────────────────────────
     def _match_tool(self) -> Tool:
         ids = {"type": "array", "items": {"type": "integer"}, "maxItems": 10000}
         return Tool(
@@ -364,7 +364,7 @@ class ReconciliationService:
         )
 
     def find_matches(self, by: str, scope_id: int) -> int:
-        """A user's run over a whole scope; the number of links made (REC-008)."""
+        """A user's run over a whole scope; the number of links made."""
         self.instance.scopes.scope(scope_id)
         with self._session() as session:
             if not self._new_pairs(session, scope_id):
@@ -372,7 +372,7 @@ class ReconciliationService:
         done = self.instance.assistant.request(MATCH, scope_id, {}, actor=f"user:{by}")
         return len(_ints((done.result or {}).get("links")) or [])
 
-    # ── users' decisions (REC-008, REC-009) ─────────────────────────────────
+    # ── users' decisions (REC-009) ──────────────────────────────────────────
     def _proposed(self, link_id: int) -> tuple[Link, int]:
         with self._session() as session:
             link = session.get_link(link_id)
@@ -395,7 +395,7 @@ class ReconciliationService:
         """A user's own pays link, confirmed, across scopes too (REC-009)."""
         return self.instance.subjects.link(f"user:{by}", transaction_id, document_id, PAYS)
 
-    # ── what the pages show (REC-006, REC-007, REC-008) ─────────────────────
+    # ── what the pages show (REC-006) ───────────────────────────────────────
     def statuses(self, documents: Sequence[Document]) -> dict[int, Status]:
         payable = [d for d in documents if d.doc_type in PAYABLE and d.amount_minor is not None]
         with self._session() as session:

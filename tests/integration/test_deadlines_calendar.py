@@ -74,7 +74,7 @@ def actions(w: World, tool: str) -> list[Any]:
         return session.actions(tool=tool)
 
 
-# ── deadlines (TSK-001, TSK-002) ────────────────────────────────────────────
+# ── deadlines (TSK-001) ─────────────────────────────────────────────────────
 @pytest.mark.spec("TSK-001.a")
 def test_states_of_deadlines(w: World) -> None:
     household = w.scope("Household")

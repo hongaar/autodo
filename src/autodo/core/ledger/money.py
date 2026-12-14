@@ -41,7 +41,7 @@ _GROUPED = re.compile(r"^[+-]?\d{1,3}(?:\.\d{3}){2,}%?$")
 
 def plain_decimal(text: str, decimal_comma: bool) -> str:
     """Typed text as a plain decimal with a point, for the parsers here and in the other modules
-    (LNG-007). With ``decimal_comma`` (a Dutch instance), ``1.234,56`` becomes ``1234.56``, while
+    (LED-016). With ``decimal_comma`` (a Dutch instance), ``1.234,56`` becomes ``1234.56``, while
     ``1234.56`` and a lone dot as in ``1.234`` stay as they are: a single dot is a decimal point,
     never a guess at thousands. Text that fits no pattern is returned unchanged, so the parser
     refuses it.

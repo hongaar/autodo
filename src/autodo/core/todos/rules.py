@@ -1,4 +1,4 @@
-"""What a todo may hold and how todos are ordered (TDO-001, TDO-002, TDO-006, TDO-007, BRF-004)."""
+"""What a todo may hold and how todos are ordered (TDO-001, TDO-002, TDO-006, TDO-007)."""
 
 from __future__ import annotations
 
@@ -27,12 +27,12 @@ DISMISS_REASONS: dict[str, str] = {
 }
 """Why a user may dismiss a todo (TDO-009)."""
 NO_FAULT = frozenset({HANDLED, DUPLICATE})
-"""Dismissals that are not the model's error: no example (TDO-009, MTR-017)."""
+"""Dismissals that are not the model's error: no example (TDO-009, MTR-025)."""
 
 
 def stands(todo: Todo) -> bool:
     """Whether a todo stands as what its user wanted: not dismissed, or dismissed for a reason
-    that is not the model's error (MTR-017)."""
+    that is not the model's error (MTR-025)."""
     return todo.state is not TodoState.DISMISSED or todo.dismiss_reason in NO_FAULT
 
 
@@ -142,7 +142,7 @@ def overdue(todo: Todo, today: date) -> bool:
 
 
 def due_soon(todos: Iterable[Todo], today: date) -> list[Todo]:
-    """Open todos whose lead time has started, or that are overdue, by date (BRF-004.b)."""
+    """Open todos whose lead time has started, or that are overdue, by date."""
     found: list[Todo] = []
     for todo in open_order(todos):
         up = comes_up(todo)

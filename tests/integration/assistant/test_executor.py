@@ -1,7 +1,7 @@
 """Tools, the executor, autonomy and the action log.
 
 AUT-001.b/c, AUT-002.a, AUT-013.a/b (service), AUT-004.a/b, AUT-005.a,
-ACT-001.a/b, ACT-002.a/b, ACT-003.a-d, ACT-005.a-c, ACT-006.a, ACT-014.a.
+ACT-001.a/b, ACT-002.a/b, ACT-003.a-d, ACT-005.a-c, ACT-014.a.
 """
 
 from __future__ import annotations
@@ -424,7 +424,7 @@ def test_a_failing_inverse(rig: Rig) -> None:
     assert setting(rig, "example.stamp") == "on"
 
 
-# ── ACT-006 ─────────────────────────────────────────────────────────────────
+# ── the log ─────────────────────────────────────────────────────────────────
 def test_filtering_the_log(rig: Rig) -> None:
     household = scope(rig)
     bv = scope(rig, "Example BV")

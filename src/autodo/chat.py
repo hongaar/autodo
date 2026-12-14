@@ -45,7 +45,7 @@ DONE, PENDING, WAITING = "done", "pending", "waiting"
 
 @dataclass(frozen=True, slots=True)
 class Event:
-    """One server-sent event of an answer (CHT-004): ``tool``, ``reply``, ``waiting``, ``end``."""
+    """One server-sent event of an answer (CHT-021): ``tool``, ``reply``, ``waiting``, ``end``."""
 
     kind: str
     data: dict[str, Any] = field(default_factory=dict[str, Any])
@@ -62,7 +62,7 @@ class ConversationView:
 
     @property
     def retry(self) -> ChatMessage | None:
-        """The user's message that waited, offered to send again (CHT-004.b)."""
+        """The user's message that waited, offered to send again (CHT-021)."""
         last = self.messages[-1] if self.messages else None
         return last if last is not None and last.state == WAITING else None
 
@@ -86,7 +86,7 @@ def told(found: Conversation, message_id: int) -> tuple[list[int], bool]:
 
 
 def summarize(result: object) -> str:
-    """A read tool's result in one line: how many it found, else ``done`` (CHT-011)."""
+    """A read tool's result in one line: how many it found, else ``done`` (CHT-003)."""
     if isinstance(result, list):
         return f"{len(cast('list[Any]', result))} found"
     if isinstance(result, dict):
@@ -176,7 +176,7 @@ class ChatService:
         with self._session() as session:
             session.set_message_state(waiting.id, PENDING, None)
 
-    # ── answering (CHT-002 to CHT-004) ──────────────────────────────────────
+    # ── answering (CHT-002, CHT-003) ────────────────────────────────────────
     def offered(self, scope_id: int) -> list[dict[str, Any]]:
         """Read tools and the acting tools not ``off`` in the scope (CHT-002.b)."""
         assistant = self.instance.assistant
@@ -209,13 +209,13 @@ class ChatService:
         return list(reversed(chosen))
 
     def respond(self, user: str, conversation_id: int) -> Iterator[Event]:
-        """Answer the conversation's pending message, as events (CHT-003, CHT-004)."""
+        """Answer the conversation's pending message, as events (CHT-003, CHT-021)."""
         events: list[Event] = []
         self.work(user, conversation_id, events.append)
         yield from events
 
     def work(self, user: str, conversation_id: int, emit: Emit) -> None:
-        """Answer the pending message, telling ``emit`` each event as it happens (CHT-010)."""
+        """Answer the pending message, telling ``emit`` each event as it happens (CHT-021)."""
         found = self.conversation(conversation_id)
         if found.user != user:
             raise ActionRefused("this conversation belongs to someone else")
@@ -232,7 +232,7 @@ class ChatService:
             return
         self._answer(found, messages, pending[-1], emit)
 
-    # ── stop (CHT-010) ──────────────────────────────────────────────────────
+    # ── stop ────────────────────────────────────────────────────────────────
     def stop(self, user: str, conversation_id: int) -> None:
         """End the running answer before its next model request or tool call."""
         if self.conversation(conversation_id).user != user:
@@ -378,7 +378,7 @@ class ChatService:
         call_id: str,
         found: Conversation,
     ) -> dict[str, Any]:
-        """Run one tool call; its event with a one-line ``summary`` (CHT-003, CHT-011)."""
+        """Run one tool call; its event with a one-line ``summary`` (CHT-003)."""
         assistant = self.instance.assistant
         asked = cast("dict[str, Any]", call) if isinstance(call, dict) else {}
         name = str(asked.get("tool", ""))
@@ -408,9 +408,9 @@ class ChatService:
             event["summary"] = str(exc)
         return event
 
-    # ── onboarding (CHT-005) ────────────────────────────────────────────────
+    # ── onboarding ──────────────────────────────────────────────────────────
     def start_onboarding(self, user: str, scope_id: int) -> int:
-        """A conversation that asks the SCP-008 questions one at a time (CHT-005)."""
+        """A conversation that asks the onboarding questions one at a time."""
         scope = self.instance.scopes.scope(scope_id)
         conversation_id = self.start(user, scope_id, f"Onboarding {scope.name}", ONBOARDING)
         with self._session() as session:
@@ -564,7 +564,7 @@ class ChatService:
 MIN_ANSWERS, MAX_ANSWERS = 2, 4
 
 
-# ── answers in the background (CHT-010, design D3) ─────────────────────────
+# ── answers in the background (CHT-021, design D3) ──────────────────────────
 KEEP_FINISHED_S = 300.0
 """How long a finished run's events stay available to a stream that comes back."""
 
@@ -607,7 +607,7 @@ class Run:
 
 
 class ChatRunner:
-    """Runs answers on worker threads, at most one per conversation (CHT-010)."""
+    """Runs answers on worker threads, at most one per conversation (CHT-021)."""
 
     def __init__(self, chat: ChatService, workers: int = 2) -> None:
         self.chat = chat

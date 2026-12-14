@@ -1,5 +1,5 @@
-"""The whole app in a real browser against the synthetic world (docs/redesign/push.md §5): every
-scenario of the new screens that a person can see, one module per screen. Each test gets a fresh
+"""The whole app in a real browser against the synthetic world: every
+scenario of the screens that a person can see, one module per screen. Each test gets a fresh
 instance seeded with the world; a test that needs more arranges it on that instance first.
 Needs the built frontend: `npm run build` in frontend/ (the gate builds it)."""
 

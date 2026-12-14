@@ -38,7 +38,7 @@ class JobRun:
     actor: str
     instance_id: str
     started_by: str | None
-    """The user who started the run by hand (JOB-005), or ``None`` for the scheduler."""
+    """The user who started the run by hand, or ``None`` for the scheduler."""
     started_at: datetime
     finished_at: datetime | None
     status: JobStatus
