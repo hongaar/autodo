@@ -22,6 +22,9 @@ class Shell(Model):
     picture: bool
     """Whether the user has a picture (USR-011), served by ``office.picture_of``."""
     language: Literal["en", "nl"]
+    """The instance's ``region.language`` (LNG-001)."""
+    time_format: Literal["24h", "12h"]
+    """The instance's ``region.time_format`` (LNG-012)."""
     theme: Literal["light", "dark"] | None
     """``None`` follows the device (UIX-006)."""
     text_size: Literal["normal", "large"]

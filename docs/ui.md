@@ -101,7 +101,7 @@ LNG-010), and refuses a key a screen passes to `t()` that no catalogue has (LNG-
 Dates, numbers and amounts are written by the frontend for the page's language: `8 december 2026`, `14:05`,
 `€ 1.234,56`. The backend sends data and stable codes (a stamp's code, a fact's `word`, a refusal's `code`),
 never sentences, except text autodo writes itself (a card's explanation, an answer); such text carries
-`data-autodo-wrote`. The language is the instance's (`you.language`); before setting up, the browser's.
+`data-autodo-wrote`. The language is the instance's (`region.language`); before setting up, the browser's.
 
 ### Dutch tone
 - Informal *je* and *jouw*, never *u*. Short sentences, as in English.

@@ -25,6 +25,7 @@ SECTIONS = [
     "What I know",
     "Connections",
     "Areas",
+    "Regional settings",
     "Privacy",
     "This installation",
     "Settings",
@@ -32,7 +33,9 @@ SECTIONS = [
 
 
 def section(page: Page, name: str) -> None:
-    page.get_by_role("navigation", name="Sections").get_by_role("link", name=name).click()
+    page.get_by_role("navigation", name="Sections").get_by_role(
+        "link", name=name, exact=True
+    ).click()
 
 
 @pytest.mark.spec("CFG-007.a", "CFG-007.b")
@@ -372,25 +375,61 @@ def test_this_installation_shows_before_its_checks(world: World) -> None:
 
 
 # ── Settings ─────────────────────────────────────────────────────────────────────
-@pytest.mark.spec("CFG-016.a", "CFG-016.c")
-def test_the_short_list(world: World) -> None:
-    page = world.open("/settings")
-    for group in ("You", "Trust", "Look", "Cost"):
-        expect(page.get_by_role("region", name=group)).to_be_visible()
-    expect(page.get_by_role("region", name="Today")).to_have_count(0)
+@pytest.mark.spec("CFG-039.a")
+def test_your_look_in_your_profile(world: World) -> None:
+    page = world.open("/profile")
     night = page.get_by_role("radiogroup", name="Night shift")
     expect(night.get_by_role("radio", name="Follow this device")).to_be_checked()
     night.get_by_role("radio", name="Always").click()
     expect(night.get_by_role("radio", name="Always")).to_be_checked()
+    page.get_by_role("radiogroup", name="Text size").get_by_role("radio", name="Large").click()
+    expect(page.locator("html")).to_have_attribute("data-text", "large")
     expect(page.get_by_role("button", name="Save")).to_have_count(0)
     assert world.instance.setting_store.get("alex", "look.night_shift") == "always"
+    assert world.instance.setting_store.get("alex", "look.text_size") == "large"
+    assert world.instance.setting_store.get("sam", "look.night_shift") == "follow_device"
+
+
+@pytest.mark.spec("CFG-037.a", "CFG-037.b", "LNG-012.a")
+def test_regional_settings(world: World) -> None:
+    page = world.open("/office/region")
+    expect(page.get_by_role("heading", name="Regional settings")).to_be_visible()
+    page.get_by_role("radiogroup", name="Time format").get_by_role("radio", name="12-hour").click()
+    expect(
+        page.get_by_role("radiogroup", name="Time format").get_by_role("radio", name="12-hour")
+    ).to_be_checked()
+    assert world.instance.setting_store.get("alex", "region.time_format") == "12h"
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{world.url}/office")
+    expect(
+        page.get_by_text("English, 12-hour time. For everyone on this computer.")
+    ).to_be_visible()
+    page.set_viewport_size({"width": 1280, "height": 860})
+    page.goto(f"{world.url}/office/region")
+    page.get_by_role("radiogroup", name="Language").get_by_role("radio", name="Nederlands").click()
+    expect(page.locator("html")).to_have_attribute("lang", "nl")
+    expect(page.get_by_role("heading", name="Regio-instellingen")).to_be_visible()
+    assert world.instance.language() == "nl"
+
+
+@pytest.mark.spec("CFG-038.a")
+def test_what_ai_may_cost(world: World) -> None:
+    world.instance.setting_store.set("alex", "ai.monthly_limit", "10.00")
+    page = world.open("/office/connections")
+    cost = page.locator("[data-row=cost]")
+    expect(cost).to_contain_text("spent this month")
+    cost.get_by_role("button", name="Change the limit").click()
+    page.get_by_role("textbox", name="Most per month").fill("15")
+    page.get_by_role("button", name="Save").click()
+    expect(cost).to_contain_text("15.00")
+    assert str(world.instance.setting_store.get("alex", "ai.monthly_limit")) == "15.00"
 
 
 @pytest.mark.spec("UIX-030.c")
 def test_the_look_stays_after_a_reload(world: World) -> None:
-    page = world.open("/settings")
+    page = world.open("/profile")
     page.get_by_role("radiogroup", name="Night shift").get_by_role("radio", name="Always").click()
-    page.get_by_role("radiogroup", name="Text size").get_by_role("radio", name="large").click()
+    page.get_by_role("radiogroup", name="Text size").get_by_role("radio", name="Large").click()
     html = page.locator("html")
     expect(html).to_have_attribute("data-text", "large")
     page.reload()
@@ -403,27 +442,31 @@ def test_the_look_stays_after_a_reload(world: World) -> None:
         body = re.sub(r"<html[^>]*>", '<html lang="en">', found.text(), count=1)
         route.fulfill(response=found, body=body)
 
-    page.route(re.compile(r"/settings$"), bare)
+    page.route(re.compile(r"/profile$"), bare)
     page.reload()
     expect(html).to_have_attribute("data-theme", "dark")
     expect(html).to_have_attribute("data-text", "large")
 
 
-@pytest.mark.spec("CFG-016.d")
-def test_no_area_paper_in_settings(world: World) -> None:
+@pytest.mark.spec("CFG-017.d", "CFG-017.e")
+def test_the_table_is_the_page(world: World) -> None:
     page = world.open("/settings")
     expect(page.get_by_role("radiogroup", name="Night shift")).to_be_visible()
-    expect(page.get_by_role("region", name="Areas")).to_have_count(0)
-    expect(page.get_by_text(re.compile(r"\bis on\b"))).to_have_count(0)
-    page.goto(f"{world.url}/settings/all")
-    expect(page.get_by_text("mail.check_minutes", exact=True)).to_be_visible()
-    expect(page.get_by_text(re.compile(r"^areas\."))).to_have_count(0)
-    expect(page.get_by_text(re.compile("^Paper for"))).to_have_count(0)
+    expect(page.get_by_role("radio", name="The short list")).to_have_count(0)
+    for key in ("look.night_shift", "region.language", "ai.monthly_limit"):
+        expect(page.locator(f"[data-row='{key}']")).to_be_visible()
+    expect(page.locator("[data-row^='areas.']")).to_have_count(0)
+    look = page.get_by_role("region", name="Look")
+    line = look.locator("h2").first.bounding_box()
+    row = look.locator("[data-row='look.night_shift']").bounding_box()
+    assert line and row
+    assert abs(row["x"] - line["x"]) < 1
+    assert abs((row["x"] + row["width"]) - (line["x"] + line["width"])) < 1
 
 
 @pytest.mark.spec("CFG-017.a", "CFG-017.b", "CFG-017.c")
 def test_all_settings(world: World) -> None:
-    page = world.open("/settings/all")
+    page = world.open("/settings")
     search = page.get_by_role("searchbox", name="Search settings")
     search.fill("minutes")
     expect(page.get_by_text("mail.check_minutes", exact=True)).to_be_visible()
@@ -431,7 +474,7 @@ def test_all_settings(world: World) -> None:
     changed = page.get_by_role("button", name=re.compile(r"^Changed only \(\d+\)$"))
     count = int(re.findall(r"\d+", changed.inner_text())[0])
     page.get_by_role("radiogroup", name="Things move when they change").get_by_role(
-        "radio", name="off"
+        "radio", name="Off"
     ).click()
     expect(page.get_by_role("button", name=f"Changed only ({count + 1})")).to_be_visible()
     changed.click()
@@ -439,11 +482,11 @@ def test_all_settings(world: World) -> None:
     expect(page.get_by_role("button", name=f"Changed only ({count})")).to_be_visible()
     page.get_by_role("button", name=f"Changed only ({count})").click()
     page.get_by_role("radiogroup", name="Things move when they change").get_by_role(
-        "radio", name="off"
+        "radio", name="Off"
     ).click()
-    page.get_by_role("radio", name="The short list").click()
+    page.goto(f"{world.url}/profile")
     motion = page.get_by_role("radiogroup", name="Things move when they change")
-    expect(motion.get_by_role("radio", name="off")).to_be_checked()
+    expect(motion.get_by_role("radio", name="Off")).to_be_checked()
     page.goto(f"{world.url}/settings/text")
     expect(page.get_by_role("textbox").first).to_contain_text("look.motion = off")
 

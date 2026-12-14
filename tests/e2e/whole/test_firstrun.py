@@ -151,7 +151,7 @@ def test_a_name_is_needed_and_the_language_follows(fresh: Fresh) -> None:
     page.get_by_role("radio", name="Nederlands").click()
     page.get_by_role("button", name="Next").click()
     expect(page.get_by_role("heading", name="Welke mail zal ik lezen?")).to_be_visible()
-    assert fresh.site.instance.setting_store.get("alex", "you.language") == "nl"
+    assert fresh.site.instance.setting_store.get("alex", "region.language") == "nl"
 
 
 @pytest.mark.spec("WEB-003.b")

@@ -15,6 +15,7 @@ import { May, mayState } from "./May";
 import styles from "./Office.module.css";
 import { Privacy } from "./Privacy";
 import { api, useFormat } from "./parts";
+import { Region } from "./Region";
 
 const settingsApi = client<SettingsEndpoints>(settingsEndpoints);
 
@@ -24,6 +25,7 @@ export const SECTIONS = [
   "know",
   "connections",
   "areas",
+  "region",
   "privacy",
   "installation",
   "settings",
@@ -39,6 +41,7 @@ function stateLines(
   home: Home | undefined,
   may: string | undefined,
   changed: number | undefined,
+  region: { language: string; time_format: string } | undefined,
 ) {
   const lines: Partial<Record<Section, string>> = {};
   if (home) {
@@ -87,6 +90,11 @@ function stateLines(
       .join(" ");
   }
   if (may) lines.may = may;
+  if (region)
+    lines.region = t("office.state.region", {
+      language: t(`region.language.${region.language}`),
+      time: t(`region.time_format.${region.time_format}`),
+    });
   if (changed !== undefined) {
     lines.settings = changed
       ? t("office.state.settings", { count: changed })
@@ -140,6 +148,8 @@ function Body({ section, changed }: { section: Section; changed: () => void }): 
       return <Connections onChange={changed} />;
     case "areas":
       return <Areas onChange={changed} />;
+    case "region":
+      return <Region />;
     case "privacy":
       return <Privacy />;
     case "installation":
@@ -169,7 +179,11 @@ export function OfficeFrame({
   const may = useAnswer(() => api.call("office.may"), [round]);
   const settings = useAnswer(() => settingsApi.call("settings.list"), [round]);
   const differ = settings.data?.settings.filter((s) => s.value !== s.default).length;
-  const lines = stateLines(t, f, home.data, may.data ? mayState(t, may.data) : undefined, differ);
+  const value = (key: string) => String(settings.data?.settings.find((s) => s.key === key)?.value ?? "");
+  const region = settings.data
+    ? { language: value("region.language"), time_format: value("region.time_format") }
+    : undefined;
+  const lines = stateLines(t, f, home.data, may.data ? mayState(t, may.data) : undefined, differ, region);
   return (
     <div className={styles.office} data-office data-plain>
       <header className={styles.top}>

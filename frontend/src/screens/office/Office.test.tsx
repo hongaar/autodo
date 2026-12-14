@@ -6,13 +6,19 @@ import { type Endpoints as ShellEndpoints, endpoints as shellEndpoints } from ".
 import { withoutPasskeys, withPasskeys } from "../../test/passkeys";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
+import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
+import { resetSettingsMock } from "../settings/mock";
 import { type Endpoints, endpoints } from "./contract";
 import { nothingConnected, releaseCheckOff, resetOfficeMock, shared } from "./mock";
 
 const api = client<Endpoints>(endpoints);
 const shell = client<ShellEndpoints>(shellEndpoints);
+const settingsApi = client<SettingsEndpoints>(settingsEndpoints);
 
-afterEach(() => resetOfficeMock());
+afterEach(() => {
+  resetOfficeMock();
+  resetSettingsMock();
+});
 
 async function findRow(id: string): Promise<HTMLElement> {
   await waitFor(() => row(id));
@@ -39,6 +45,7 @@ spec(["CFG-007.b"], "plain and apart from the daily app, on a phone and wide", a
     "What I know",
     "Connections",
     "Areas",
+    "Regional settings",
     "Privacy",
     "This installation",
     "Settings",
@@ -793,4 +800,63 @@ spec(["CFG-033.d"], "picking a paper shows in the area switch at once", async ()
   await waitFor(() => expect(row("paper-lilac")).toHaveTextContent("In use"));
   const answer = await shell.call("shell.get");
   expect(answer.areas.find((a) => a.name === "Business")?.stock).toBe("lilac");
+});
+
+spec(
+  ["CFG-037.a", "CFG-037.b"],
+  "Regional settings: the language and the time format for everyone",
+  async () => {
+    setWide(true);
+    const user = userEvent.setup();
+    render(<TestApp at="/office/region" />);
+    expect(await screen.findByRole("heading", { name: "Regional settings" })).toBeInTheDocument();
+    const entry = document.querySelector('[data-section="region"]') as HTMLElement;
+    expect(entry).toBeInTheDocument();
+    const time = await screen.findByRole("radiogroup", { name: "Time format" });
+    await user.click(within(time).getByRole("radio", { name: "12-hour" }));
+    await waitFor(() =>
+      expect(within(time).getByRole("radio", { name: "12-hour" })).toHaveAttribute("aria-checked", "true"),
+    );
+    const language = screen.getByRole("radiogroup", { name: "Language" });
+    await user.click(within(language).getByRole("radio", { name: "Nederlands" }));
+    await waitFor(() => expect(document.documentElement.lang).toBe("nl"));
+    expect(await screen.findByRole("heading", { name: "Regio-instellingen" })).toBeInTheDocument();
+    setWide(false);
+  },
+);
+
+spec(["CFG-038.a"], "Connections: what AI may cost, and changing the limit", async () => {
+  setWide(true);
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const cost = await findRow("cost");
+  expect(cost).toHaveTextContent("€3.12 of €10.00 spent this month");
+  await user.click(within(cost).getByRole("button", { name: "Change the limit" }));
+  const limit = await screen.findByRole("textbox", { name: "Most per month" });
+  await user.clear(limit);
+  await user.type(limit, "15");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(row("cost")).toHaveTextContent("€3.12 of €15.00 spent this month"));
+  setWide(false);
+});
+
+spec(["CFG-039.a"], "Your profile: your look, applied at once", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/profile" />);
+  const night = await screen.findByRole("radiogroup", { name: "Night shift" });
+  await user.click(within(night).getByRole("radio", { name: "Always" }));
+  await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
+  const size = screen.getByRole("radiogroup", { name: "Text size" });
+  await user.click(within(size).getByRole("radio", { name: "Large" }));
+  await waitFor(() => expect(document.documentElement.dataset.text).toBe("large"));
+});
+
+spec(["LNG-012.a", "LNG-012.b"], "times follow the instance's time format", async () => {
+  const home = render(<TestApp at="/office" />);
+  const connections = await screen.findByText(/backup made at/);
+  expect(connections).toHaveTextContent("backup made at 03:00");
+  home.unmount();
+  await settingsApi.call("settings.set", { params: { key: "region.time_format" }, body: { value: "12h" } });
+  render(<TestApp at="/office" />);
+  expect(await screen.findByText(/backup made at 3:00\s?am/i)).toBeInTheDocument();
 });

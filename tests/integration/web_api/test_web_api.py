@@ -108,7 +108,7 @@ def test_existing_instances_stay_english(site: Site, built: Path) -> None:
     assert site.instance.settings.language == "en"
     assert client.get("/").text.startswith('<!doctype html>\n<html lang="en"')
     found = client.get("/api/settings").json()
-    (language,) = [s for s in found["settings"] if s["key"] == "you.language"]
+    (language,) = [s for s in found["settings"] if s["key"] == "region.language"]
     assert language["value"] == "en"
 
 
@@ -229,6 +229,7 @@ def test_the_shell_knows_alex(site: Site, built: Path, app: Any) -> None:
         "name": "alex",
         "picture": False,
         "language": "en",
+        "time_format": "24h",
         "theme": None,
         "text_size": "normal",
         "motion": True,

@@ -1740,7 +1740,7 @@ def section(px, receipt, settings):
       {rowsview(px)}
     </sc-if>
     <sc-if value="{{{{isSet}}}}" hint-placeholder-val="{{{{false}}}}">
-      <p style="margin: 0; font-size: {px}px; line-height: 1.42">A short list of sentences, and every setting in one table. <a href="{settings}">Open Settings</a></p>
+      <p style="margin: 0; font-size: {px}px; line-height: 1.42">Every setting in one table, raw. <a href="{settings}">Open Settings</a></p>
     </sc-if>"""
 ophone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
@@ -1864,7 +1864,7 @@ ME = [("Your profile", {}), ("Change your name", {"sheet": "name"}), ("Your pict
 board("Profile", "Your profile", "Your profile", profile_page(False), 390, 844, pjs, OPROPS, ME)
 board("ProfileWide", "Your profile, wide", "Your profile", profile_page(True), 1280, 860, pjsw, OPROPS, ME)
 
-# ---------------------------------------------------------------- settings: the short list, the table, as text
+# ---------------------------------------------------------------- settings: every setting, as the table and as text
 setjs=open("settings.js").read()
 PILL="border: 2px solid {{ink}}; border-radius: 999px; padding: 3px 11px; min-height: 34px; font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color .2s, color .2s"
 def control(v, px=16):
