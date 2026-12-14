@@ -656,6 +656,7 @@
   "older.refused": "Ik kon ze niet tellen. Kijk het aantal dagen na, 1 tot 365, en probeer het opnieuw.",
   "office.section.areas": "Gebieden",
   "office.state.areas": "{names}. {default} is het standaardgebied.",
+  "office.state.areas.none": "Nog geen gebieden.",
   "areas.intro": "Je gebieden houden de delen van je leven uit elkaar. Elk heeft zijn eigen papier, en wat je erover schrijft helpt me te bepalen waar mail en papieren heen gaan.",
   "areas.yours": "Je gebieden",
   "areas.no_charter": "Er staat nog niets over.",

@@ -24,6 +24,10 @@ class Shell(Model):
     language: Literal["en", "nl"]
     theme: Literal["light", "dark"] | None
     """``None`` follows the device (UIX-006)."""
+    text_size: Literal["normal", "large"]
+    """The user's ``look.text_size`` (UIX-030)."""
+    motion: bool
+    """The user's ``look.motion``: ``False`` keeps the page still (UIX-030)."""
     areas: list[Area]
     """The areas in the order of the scope tree."""
     area: int | None

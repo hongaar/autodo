@@ -230,6 +230,8 @@ def test_the_shell_knows_alex(site: Site, built: Path, app: Any) -> None:
         "picture": False,
         "language": "en",
         "theme": None,
+        "text_size": "normal",
+        "motion": True,
         "areas": [
             {"id": ids["Business"], "name": "Business", "stock": "sky"},
             {"id": ids["Household"], "name": "Household", "stock": "mint"},

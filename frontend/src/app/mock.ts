@@ -44,6 +44,13 @@ export function resetShellMock(): void {
   state.picture = true;
 }
 
+/** Alex's stored motion, which the shell puts on the page (UIX-030.c). Component tests keep it off. */
+let motion = true;
+
+export function mockMotion(on: boolean): void {
+  motion = on;
+}
+
 /** Whether Alex has a picture: the shell and Your profile read the same answer. */
 export function mockPicture(): boolean {
   return state.picture;
@@ -77,6 +84,8 @@ export const mock: Mocks<Endpoints> = {
     picture: state.picture,
     language: "en",
     theme: null,
+    text_size: "normal",
+    motion,
     areas: mockAreas().map((a) => ({ id: a.id, name: a.name, stock: a.stock })),
     area: state.area,
   }),

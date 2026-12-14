@@ -65,10 +65,12 @@ function stateLines(
     ]
       .filter(Boolean)
       .join(" ");
-    lines.areas = t("office.state.areas", {
-      names: new Intl.ListFormat(f.locale, { type: "conjunction" }).format(areas.names),
-      default: areas.default,
-    });
+    lines.areas = areas.default
+      ? t("office.state.areas", {
+          names: new Intl.ListFormat(f.locale, { type: "conjunction" }).format(areas.names),
+          default: areas.default,
+        })
+      : t("office.state.areas.none");
     lines.privacy = t(privacy.hide_names ? "office.state.privacy.on" : "office.state.privacy.off", {
       spent: f.money(privacy.spent),
     });
