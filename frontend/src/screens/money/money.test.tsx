@@ -35,7 +35,7 @@ spec(["LED-022.a"], "How so unfolds a figure, an account narrows the payments, a
   expect(document.querySelector("canvas, svg[role='img']")).toBeNull();
 });
 
-spec(["LED-021.a"], "Money says it can only look", async () => {
+spec(["LED-024.a"], "Money says it can only look", async () => {
   render(<TestApp at="/money" />);
   expect(await screen.findByText("I can only look. I can't pay or move money.")).toBeInTheDocument();
 });
@@ -89,3 +89,58 @@ spec(["LED-023.b"], "a payment's question, answered on the payment", async () =>
   expect(within(opened).getByText("What the bank says")).toBeInTheDocument();
   expect(within(opened).getByText("Gutter repair, invoice 1182")).toBeInTheDocument();
 });
+
+spec(
+  ["LED-025.a", "LED-025.c"],
+  "Confirm on the row matches the payment, and Undo takes it back",
+  async () => {
+    const user = userEvent.setup();
+    render(<TestApp at="/money" />);
+    const row = (await screen.findByText("Optiek Ziens")).closest("li") as HTMLElement;
+    expect(within(row).getByText(/Could be: Optiek Ziens, invoice 3391/)).toBeInTheDocument();
+    await user.click(within(row).getByRole("button", { name: "Confirm: Optiek Ziens, invoice 3391" }));
+    expect(await within(row).findByText("Matched with Optiek Ziens, invoice 3391.")).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: /^Confirm/ })).toBeNull();
+    await user.click(within(row).getByRole("button", { name: "Undo" }));
+    expect(await within(row).findByRole("button", { name: /^Confirm/ })).toBeInTheDocument();
+  },
+);
+
+spec(["LED-025.b"], "Not this in the sheet turns the paper down", async () => {
+  const user = userEvent.setup();
+  setWide(true);
+  render(<TestApp at="/money/ziens" />);
+  const opened = await screen.findByRole("region", { name: "Optiek Ziens" });
+  const maybe = await within(opened).findByRole("region", { name: "Could it be?" });
+  await user.click(within(maybe).getByRole("button", { name: "Not this: Optiek Ziens, invoice 3391" }));
+  expect(
+    await within(opened).findByText("Not Optiek Ziens, invoice 3391. I won't suggest it again."),
+  ).toBeInTheDocument();
+  await user.click(within(opened).getByRole("button", { name: "Undo" }));
+  expect(await within(opened).findByRole("region", { name: "Could it be?" })).toBeInTheDocument();
+});
+
+spec(
+  ["LED-026.a", "LED-026.b"],
+  "Link a paper lists likely papers, narrows by name and links one",
+  async () => {
+    const user = userEvent.setup();
+    setWide(true);
+    render(<TestApp at="/money/groen" />);
+    const opened = await screen.findByRole("region", { name: "Supermarkt Groen" });
+    await user.click(await within(opened).findByRole("button", { name: "Link a paper" }));
+    const picker = within(opened).getByRole("region", { name: "Link a paper" });
+    expect(
+      within(picker)
+        .getAllByRole("button")
+        .map((b) => b.querySelector("span")?.textContent),
+    ).toEqual(["Optiek Ziens, invoice 3391", "Tandartspraktijk Linde, bill 2026-1187", undefined]);
+    await user.type(within(picker).getByLabelText("Narrow by name"), "linde");
+    await user.click(await within(picker).findByRole("button", { name: /Tandartspraktijk Linde/ }));
+    expect(
+      await within(opened).findByText("Linked to Tandartspraktijk Linde, bill 2026-1187."),
+    ).toBeInTheDocument();
+    await user.click(within(opened).getByRole("button", { name: "Undo" }));
+    expect(await within(opened).findByRole("button", { name: "Link a paper" })).toBeInTheDocument();
+  },
+);

@@ -1,5 +1,6 @@
-"""Money in a few sentences, the accounts, in and out, and a payment opened (redesign-money,
-LED-016 to LED-021). Synthetic only: IBANs are made at runtime with the bank code ``FAKE``."""
+"""Money in a few sentences, the accounts, in and out, a payment opened, and its papers confirmed,
+turned down or linked (redesign-money, confirm-payment-matches, LED-016 to LED-026, REC-003.b).
+Synthetic only: IBANs are made at runtime with the bank code ``FAKE``."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from autodo.adapters.web.api.contracts import money as contract
 from autodo.adapters.web.app import create_web_app
 from autodo.core.vat import Length, period_of
 from autodo.money import MoneyView, due_day
+from autodo.reconciliation import Status
 from tests.fixtures.folders import make_folders
 from tests.fixtures.instance import PASSWORD
 from tests.fixtures.reconcile import Rec
@@ -230,7 +232,7 @@ def test_opened(vat: Vat) -> None:
     assert opened.folder == "Bills / Energy"
 
 
-# ── the API on the synthetic world (LED-016 to LED-021) ──────────────────────────
+# ── the API on the synthetic world (LED-016 to LED-024) ──────────────────────────
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     claimed = seeded(tmp_path / "state")
@@ -285,11 +287,196 @@ def test_a_payments_question_comes_with_it(client: TestClient) -> None:
     assert plain.asks == []
 
 
-@pytest.mark.spec("LED-021.a")
-def test_read_only(client: TestClient) -> None:
-    assert {e.method for e in contract.ENDPOINTS} == {"GET"}
+@pytest.mark.spec("LED-024.a")
+def test_money_never_pays(client: TestClient) -> None:
+    changes = {e.name for e in contract.ENDPOINTS if e.method != "GET"}
+    assert changes == {"money.confirm", "money.dismiss", "money.undo", "money.link"}
+    assert all(e.path.startswith("/money") for e in contract.ENDPOINTS)
     for method in ("post", "put", "delete", "patch"):
         answer = client.request(method.upper(), "/api/money", headers={"Origin": ORIGIN})
         assert answer.status_code == 405, method
     texts = (ROOT / "frontend/src/screens/money/texts/en.json").read_text(encoding="utf-8")
     assert "I can only look. I can't pay or move money." in texts
+
+
+# ── LED-019.b, LED-025, LED-026, REC-003.b: confirm, not this, link a paper ──────
+def proposed(rec: Rec, payment: int) -> list[int]:
+    """The documents proposed for a payment, by the proposed pays links' order."""
+    return [link.to_item for link in rec.links(payment) if link.state == "proposed"]
+
+
+@pytest.mark.spec("LED-019.b")
+def test_a_proposed_paper_comes_with_the_row(vat: Vat) -> None:
+    rec = vat.rec
+    linde = rec.invoice("Example Dentist", "86.40", "2026-12-01")
+    permit = rec.invoice("Example Town", "45.00", "2026-11-28")
+    fine = rec.invoice("Example Town", "45.00", "2026-12-02")
+    one, two = statement(
+        rec,
+        rec.household,
+        fake_iban(),
+        Entry("-86.40", booked="2026-12-07", counterparty="Linde"),
+        Entry("-45.00", booked="2026-12-06", counterparty="Example Town"),
+        n="p",
+    )
+
+    rows = {r.transaction.item_id: r for r in MoneyView(rec.instance).payments(None).rows}
+
+    assert [m.document.item_id for m in rows[one].maybe] == [linde]
+    assert rows[one].maybe[0].link_id in [link.id for link in rec.links(one)]
+    assert {m.document.item_id for m in rows[two].maybe} == {permit, fine}
+    assert rows[one].state == "needs_you" and rows[one].matched is None
+
+
+@pytest.fixture
+def api(vat: Vat) -> Iterator[tuple[Vat, TestClient]]:
+    site = make_site(vat.rec.instance, vat.rec.claimed.clock)
+    app = create_web_app(site.context())
+    test = TestClient(app, base_url=ORIGIN, client=("127.0.0.1", 50000), follow_redirects=False)
+    login = {"user": "alex", "password": PASSWORD, "next": ""}
+    assert (
+        test.post("/api/firstrun/login", json=login, headers={"Origin": ORIGIN}).status_code == 200
+    )
+    yield vat, test
+
+
+def press(test: TestClient, path: str, body: object | None = None) -> contract.Pressed:
+    answer = test.post(f"/api{path}", json=body, headers={"Origin": ORIGIN})
+    assert answer.status_code == 200, answer.text
+    return contract.Pressed.model_validate(answer.json())
+
+
+def undo(test: TestClient, token: str) -> None:
+    answer = test.post("/api/money/undo", json={"undo": token}, headers={"Origin": ORIGIN})
+    assert answer.status_code == 200, answer.text
+
+
+def detail(test: TestClient, payment: int) -> contract.PaymentDetail:
+    return contract.PaymentDetail.model_validate(test.get(f"/api/money/payments/{payment}").json())
+
+
+@pytest.mark.spec("LED-025.a")
+def test_confirm(api: tuple[Vat, TestClient]) -> None:
+    vat, test = api
+    rec = vat.rec
+    invoice = rec.invoice("Example Dentist", "86.40", "2026-12-01")
+    (payment,) = statement(
+        rec, rec.household, fake_iban(), Entry("-86.40", booked="2026-12-07", counterparty="Linde")
+    )
+    row = detail(test, payment).row
+    assert [m.paper.id for m in row.maybe] == [str(invoice)]
+
+    pressed = press(test, f"/money/matches/{row.maybe[0].link}/confirm")
+
+    after = detail(test, payment)
+    assert after.row.state == "matched" and after.row.matched and after.row.maybe == []
+    assert [p.paper.id for p in after.papers] == [str(invoice)]
+    document = rec.instance.archive.document(invoice)
+    assert document is not None
+    assert rec.instance.reconciliation.payments(document).status is Status.PAID
+    assert pressed.undo == f"confirm:{row.maybe[0].link}"
+
+
+@pytest.mark.spec("LED-025.b", "REC-003.b")
+def test_not_this(api: tuple[Vat, TestClient]) -> None:
+    vat, test = api
+    rec = vat.rec
+    permit = rec.invoice("Example Town", "45.00", "2026-11-28")
+    fine = rec.invoice("Example Town", "45.00", "2026-12-02")
+    (payment,) = statement(
+        rec, rec.household, fake_iban(), Entry("-45.00", booked="2026-12-06", counterparty="Town")
+    )
+    first = next(m for m in detail(test, payment).row.maybe if m.paper.id == str(permit))
+
+    press(test, f"/money/matches/{first.link}/dismiss")
+
+    assert [m.paper.id for m in detail(test, payment).row.maybe] == [str(fine)]
+    rec.instance.reconciliation.find_matches("alex", rec.household)
+    assert proposed(rec, payment) == [fine]
+
+    # No on Today's card dismisses the same way (REC-003.b).
+    (link,) = [x for x in rec.links(payment) if x.state == "proposed"]
+    rec.instance.today.answer("alex", f"link:{link.id}", "no")
+    assert proposed(rec, payment) == []
+    rec.instance.reconciliation.find_matches("alex", rec.household)
+    assert proposed(rec, payment) == []
+    rec.instance.today.undo("alex", f"link:{link.id}")
+    assert proposed(rec, payment) == [fine]
+
+
+@pytest.mark.spec("LED-025.c")
+def test_undo(api: tuple[Vat, TestClient]) -> None:
+    vat, test = api
+    rec = vat.rec
+    a = rec.invoice("Example Dentist", "86.40", "2026-12-01")
+    b = rec.invoice("Example Optician", "61.00", "2026-12-01")
+    confirmed, dismissed = statement(
+        rec,
+        rec.household,
+        fake_iban(),
+        Entry("-86.40", booked="2026-12-07", counterparty="Linde"),
+        Entry("-61.00", booked="2026-12-07", counterparty="Ziens"),
+    )
+    yes = press(test, f"/money/matches/{detail(test, confirmed).row.maybe[0].link}/confirm")
+    no = press(test, f"/money/matches/{detail(test, dismissed).row.maybe[0].link}/dismiss")
+    assert proposed(rec, confirmed) == [] and proposed(rec, dismissed) == []
+
+    undo(test, yes.undo)
+    undo(test, no.undo)
+
+    assert proposed(rec, confirmed) == [a] and proposed(rec, dismissed) == [b]
+    assert detail(test, confirmed).row.state == "needs_you"
+    bad = test.post("/api/money/undo", json={"undo": "dismiss:1"}, headers={"Origin": ORIGIN})
+    assert bad.status_code == 409
+
+
+@pytest.mark.spec("LED-026.a")
+def test_likely_papers_first(api: tuple[Vat, TestClient]) -> None:
+    vat, test = api
+    rec = vat.rec
+    same = rec.invoice("Example Shop", "349.00", "2026-12-04", scope=rec.bv)
+    receipt = rec.invoice("Example Hardware", "47.95", "2026-11-30", doc_type="receipt")
+    paid = rec.invoice("Example Shop", "349.00", "2026-10-01", scope=rec.bv)
+    rec.invoice("Example Shop", "349.00", "2026-12-04", scope=rec.bv, currency="USD")
+    (earlier,) = statement(
+        rec, rec.bv, fake_iban(), Entry("-349.00", booked="2026-10-02"), n="old", end="2026-10-31"
+    )
+    if paid not in [x.to_item for x in rec.links(earlier) if x.state == "confirmed"]:
+        for x in rec.links(earlier):
+            rec.instance.reconciliation.dismiss("alex", x.id)
+        rec.instance.reconciliation.link("alex", earlier, paid)
+    (payment,) = statement(rec, rec.bv, fake_iban(), Entry("-349.00", booked="2026-12-05"), n="new")
+    for x in rec.links(payment):
+        rec.instance.reconciliation.dismiss("alex", x.id)
+
+    offered = [c.paper.id for c in detail(test, payment).choices]
+    narrowed = contract.Choices.model_validate(
+        test.get(f"/api/money/payments/{payment}/papers", params={"narrow": "receipt"}).json()
+    )
+
+    assert offered[:2] == [str(same), str(receipt)] and str(paid) not in offered
+    assert len(offered) == 2
+    assert [c.paper.id for c in narrowed.choices] == [str(receipt)]
+    assert detail(test, payment).choices[0].same_amount
+
+
+@pytest.mark.spec("LED-026.b")
+def test_linked_with_undo(api: tuple[Vat, TestClient]) -> None:
+    vat, test = api
+    rec = vat.rec
+    (payment,) = statement(rec, rec.bv, fake_iban(), Entry("-349.00", booked="2026-12-05"))
+    invoice = rec.invoice("Example Shop", "349.00", "2026-12-04", scope=rec.bv)
+    for x in rec.links(payment):
+        rec.instance.reconciliation.dismiss("alex", x.id)
+    assert [c.paper.id for c in detail(test, payment).choices] == [str(invoice)]
+
+    pressed = press(test, f"/money/payments/{payment}/papers", {"paper": invoice})
+
+    after = detail(test, payment)
+    assert after.row.state == "matched" and after.choices == []
+    assert [p.how for p in after.papers] == ["by_hand"]
+    (link,) = [x for x in rec.links(payment) if x.state == "confirmed"]
+    assert link.created_by == "user:alex"
+    undo(test, pressed.undo)
+    assert [x for x in rec.links(payment) if x.state == "confirmed"] == []
+    assert detail(test, payment).row.state != "matched"

@@ -1,12 +1,13 @@
-"""Money (screens.md 6): up to four sentences, accounts, in and out, a payment opened. Read only:
-every endpoint is a ``GET`` (LED-021)."""
+"""Money (screens.md 6): up to four sentences, accounts, in and out, a payment opened. Money never
+pays (LED-024): the only changes are which papers a payment pays: confirm, not this, link a paper,
+and their undo (LED-025, LED-026)."""
 
 from __future__ import annotations
 
 from datetime import date
 from typing import Literal
 
-from autodo.adapters.web.api.contracts import Endpoint, Model, Money
+from autodo.adapters.web.api.contracts import Done, Endpoint, Model, Money
 from autodo.adapters.web.api.contracts._common import Link
 from autodo.adapters.web.api.contracts.today import Card
 
@@ -63,6 +64,27 @@ class Account(Model):
     on: date | None
 
 
+class Maybe(Model):
+    """A paper proposed for a payment (REC-005), to confirm or turn down (LED-025)."""
+
+    link: int
+    """The proposed pays link."""
+    paper: Link
+    day: date | None
+    amount: Money | None
+    area: int | None
+
+
+class Choice(Model):
+    """A paper a payment may be linked to (LED-026)."""
+
+    paper: Link
+    day: date | None
+    amount: Money | None
+    area: int | None
+    same_amount: bool
+
+
 class PaymentRow(Model):
     id: str
     account: str
@@ -74,6 +96,8 @@ class PaymentRow(Model):
     amount: Money
     state: PaymentState
     on_today: bool
+    maybe: list[Maybe]
+    """The papers proposed for it; the row offers Confirm and Not this when there is one."""
 
 
 class Payments(Model):
@@ -119,11 +143,45 @@ class PaymentDetail(Model):
     folder: str | None
     """Where it was put: the folder of the first document it pays, in that document's area."""
     asks: list[Card]
-    """The questions on Today about it, as cards, answered right on the payment (LED-023.a)."""
+    """The questions on Today about it, as cards, answered right on the payment (LED-023.a). A
+    proposed paper comes in ``row.maybe`` instead."""
+    choices: list[Choice]
+    """What Link a paper offers, when it pays no paper yet (LED-026)."""
+
+
+class ChoicesQuery(Model):
+    narrow: str = ""
+    """A part of a paper's title."""
+
+
+class Choices(Model):
+    choices: list[Choice]
+
+
+class LinkPaper(Model):
+    paper: int
+
+
+class Pressed(Model):
+    """What a press did, and how to undo it (LED-025, LED-026)."""
+
+    undo: str
+    """Hand it to ``money.undo`` to take the press back."""
+
+
+class Undo(Model):
+    undo: str
 
 
 ENDPOINTS = [
     Endpoint("money.home", "GET", "/money", MoneyHome, query=MoneyQuery),
     Endpoint("money.payments", "GET", "/money/payments", Payments, query=PaymentsQuery),
     Endpoint("money.get", "GET", "/money/payments/{payment}", PaymentDetail),
+    Endpoint(
+        "money.choices", "GET", "/money/payments/{payment}/papers", Choices, query=ChoicesQuery
+    ),
+    Endpoint("money.link", "POST", "/money/payments/{payment}/papers", Pressed, body=LinkPaper),
+    Endpoint("money.confirm", "POST", "/money/matches/{link}/confirm", Pressed),
+    Endpoint("money.dismiss", "POST", "/money/matches/{link}/dismiss", Pressed),
+    Endpoint("money.undo", "POST", "/money/undo", Done, body=Undo),
 ]

@@ -24,6 +24,7 @@ from autodo.core.generations import warnings as job_warnings
 from autodo.core.health import HealthReport, Status
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.mail.triage import MAIL_EXTRACT_ACTIONS, TODO_MODE
+from autodo.core.reconciliation import PAYS
 from autodo.core.todos.how import TODO_HOW, how_input
 from autodo.core.todos.rules import NOT_WANTED, TodoRejected, check_details, comes_up
 from autodo.core.tuning import address
@@ -745,6 +746,13 @@ class TodayService:
             self._remember(user, f"link:{link_id}", ANSWER, answer=YES)
             return
         with self.instance.store.session() as session:
+            link = session.get_link(link_id)
+        if link is not None and link.type == PAYS:
+            # No on a payment's match with a paper dismisses it for good (REC-003.b).
+            action = self.instance.reconciliation.dismiss(user, link_id)
+            self._remember(user, f"link:{link_id}", ANSWER, answer=NO, action=action)
+            return
+        with self.instance.store.session() as session:
             self._record(session, user, f"link:{link_id}", ANSWER, answer=NO)
             session.set_link_state(link_id, "rejected")
             session.add_event(
@@ -818,6 +826,8 @@ class TodayService:
             instance.chat.reopen(user, int(key))
         elif kind == "action" and press.press != LATER:
             self._undo_action(user, int(key))
+        elif kind == "link" and press.press != LATER and isinstance(press.data.get("action"), int):
+            instance.reconciliation.undismiss(user, int(press.data["action"]))
         elif kind == "link" and press.press != LATER:
             with instance.store.session() as session:
                 session.set_link_state(int(key), PROPOSED)
