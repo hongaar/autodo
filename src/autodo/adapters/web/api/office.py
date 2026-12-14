@@ -31,6 +31,7 @@ from autodo.adapters.web.api.contracts.office import (
     AreaView,
     Bank,
     Certificate,
+    CertificateTrust,
     Change,
     Changes,
     CharterView,
@@ -60,6 +61,7 @@ from autodo.adapters.web.api.contracts.office import (
     LevelChoice,
     Login,
     Mailbox,
+    MailCertificate,
     May,
     ModelChoice,
     ModelMark,
@@ -72,6 +74,10 @@ from autodo.adapters.web.api.contracts.office import (
     NewPasskey,
     NewService,
     OfferAnswer,
+    Older,
+    OlderAsk,
+    OlderConfirm,
+    OlderCount,
     PaperChoice,
     PasskeyOptions,
     PasskeyView,
@@ -98,6 +104,8 @@ from autodo.adapters.web.api.contracts.office import (
     Storage,
     Subject,
     Switch,
+    TidyChange,
+    Tidying,
     TrustChoice,
     Version,
 )
@@ -118,6 +126,7 @@ from autodo.passkeys import Passkey, PasskeyRefused
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
 from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
+from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.scopes import Source as MemorySource
 from autodo.profile import PICTURE_TYPE, ProfileRefused
 from autodo.scopes import ActionRefused as Refused
@@ -134,6 +143,7 @@ WebApp = Annotated["Web", Depends(_deps.web)]
 PAGE = 100
 SCAN = 1000
 REACHABLE = "reachable"
+CERTIFICATE_STATES = ("certificate not trusted", "certificate changed")
 SYNC_JOB = "sync"
 RELEASE_JOB = "release-check"
 DOCUMENT_SOURCE = "document:"
@@ -605,7 +615,9 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
                 name=c.name,
                 area=areas.area_of(c.scope_id),
                 state="fine" if c.state in (None, REACHABLE) else "needs_you",
-                action=None if c.state in (None, REACHABLE) else "sign_in",
+                action=None
+                if c.state in (None, REACHABLE)
+                else ("check_certificate" if c.state in CERTIFICATE_STATES else "sign_in"),
                 last_read=c.last_success_at,
             )
             for c in instance.mail.connections()
@@ -667,7 +679,7 @@ def add_mailbox(body: NewMailbox, user: _deps.User, instance: Inst) -> Added:
             str(area),
             False,
             MAIL_PRESET[body.preset].tidy(),
-            MAIL_PRESET[body.preset].webmail if body.webmail is None else body.webmail,
+            MAIL_PRESET[body.preset].webmail,
         )
     except (ActionRefused, MailRefused, ModelRefused):
         raise ApiError(422, "refused") from None
@@ -933,13 +945,40 @@ def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done
 
 @router.get("/connections/{connection}", response_model=Editable)
 def connection(connection: str, _user: _deps.User, instance: Inst) -> Editable:
-    """A mailbox as its Change sheet starts (CFG-011.e), without its password."""
+    """A mailbox's details sheet (CFG-034, CFG-011.e), without its password."""
     number = mailbox_of(connection)
     try:
         box = instance.mail.connection(number)
     except MailRefused:
         raise ApiError(404, "not_found") from None
-    return Editable(id=connection, name=box.name, host=box.host, port=box.port, username=box.user)
+    since, busy = instance.mail.older(number)
+    return Editable(
+        id=connection,
+        name=box.name,
+        host=box.host,
+        port=box.port,
+        username=box.user,
+        certificate=certificate_of(box),
+        tidy=Tidying(
+            on=box.tidy,
+            label_mode=box.label_mode,  # pyright: ignore[reportArgumentType]
+            label_prefix=box.label_prefix,
+            completed_folder=box.completed_folder,
+            folder_prefix=box.folder_prefix,
+            noise_folder=box.noise_folder,
+        ),
+        older=Older(since=since, bringing_in=busy),
+    )
+
+
+def certificate_of(box: MailConnectionRecord) -> MailCertificate | None:
+    """The certificate to trust while one is waiting, else the trusted one (CON-009)."""
+    if box.pending_cert is not None and box.state in CERTIFICATE_STATES:
+        state = "changed" if box.state == "certificate changed" else "not_trusted"
+        return MailCertificate(state=state, fingerprint=box.pending_cert.fingerprint)
+    if box.pinned:
+        return MailCertificate(state="trusted", fingerprint=box.pinned)
+    return None
 
 
 @router.put("/connections/{connection}", response_model=Checked)
@@ -969,6 +1008,56 @@ def check(connection: str, user: _deps.User, instance: Inst) -> Checked:
     except MailRefused:
         raise ApiError(404, "not_found") from None
     return Checked(state="fine" if ok else "needs_you")
+
+
+@router.post("/connections/{connection}/certificate", response_model=Checked)
+def trust_certificate(
+    connection: str, body: CertificateTrust, user: _deps.User, instance: Inst
+) -> Checked:
+    """Trust the certificate the sheet showed, then check the mailbox again (CON-009, CFG-034.a)."""
+    number = mailbox_of(connection)
+    try:
+        instance.mail.trust_certificate(user, number, body.fingerprint)
+        ok = instance.mail.test_connection(user, number).ok
+    except MailRefused:
+        raise ApiError(409, "conflict") from None
+    return Checked(state="fine" if ok else "needs_you")
+
+
+@router.put("/connections/{connection}/tidy", response_model=Done)
+def tidy(connection: str, body: TidyChange, user: _deps.User, instance: Inst) -> Done:
+    """Tidy this mailbox and its settings; turning it on checks the server (CON-012, CFG-034.b)."""
+    number = mailbox_of(connection)
+    try:
+        instance.mail.set_tidy(
+            user, number, body.on, body.label_mode, body.label_prefix, body.completed_folder,
+            body.folder_prefix, body.noise_folder,
+        )  # fmt: skip
+    except MailRefused as exc:
+        raise ApiError(422, "refused", {"tidy": str(exc)}) from None
+    return Done()
+
+
+@router.post("/connections/{connection}/older/count", response_model=OlderCount)
+def count_older(connection: str, body: OlderAsk, _user: _deps.User, instance: Inst) -> OlderCount:
+    """Count the mail of the last N days on the server; nothing is imported (MIN-006.a)."""
+    number = mailbox_of(connection)
+    try:
+        found = instance.mail.estimate(number, str(body.days))
+    except MailRefused as exc:
+        raise ApiError(422, "refused", {"days": str(exc)}) from None
+    return OlderCount(days=found.days, count=found.count, size=found.size)
+
+
+@router.post("/connections/{connection}/older", response_model=Done)
+def bring_in_older(connection: str, body: OlderConfirm, user: _deps.User, instance: Inst) -> Done:
+    """Confirm the backfill; the next sweeps bring the mail in (MIN-006.b, CFG-034.c)."""
+    number = mailbox_of(connection)
+    try:
+        instance.mail.confirm_backfill(user, number, str(body.days), body.tidy)
+    except MailRefused as exc:
+        raise ApiError(422, "refused", {"days": str(exc)}) from None
+    return Done()
 
 
 @router.delete("/connections/{connection}", response_model=Done)

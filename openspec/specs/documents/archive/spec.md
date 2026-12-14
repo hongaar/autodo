@@ -69,7 +69,7 @@ When a contract is filed with an end date, the `archive` module SHALL record the
 - **THEN** `Household` SHALL hold the fact `contract.end_date` `2027-03-01` with the document as source, the deadline SHALL be `upcoming`, and exactly one todo `Decide on renewal: Energy contract` due `2027-03-01` SHALL follow up the fact and the document
 
 ### Requirement: ARC-005 Listing documents and correcting fields
-The archive SHALL list a scope's documents by folder, newest first, filterable by type and by `finance candidate`. A user SHALL be able to correct a document's fields (ARC-021); editing fields extracted by a workload SHALL record an episode `corrected` and feedback `disagree` on the call (MSC-006).
+The archive SHALL list a scope's documents by folder, newest first, filterable by type and by `finance candidate`. A user SHALL be able to correct a document's fields (ARC-021); editing fields extracted by a workload SHALL record an episode `corrected` (MEM-003).
 
 #### Scenario: ARC-005.a Listing and filtering
 - **GIVEN** an invoice, a contract and a letter in `Household`
@@ -79,7 +79,7 @@ The archive SHALL list a scope's documents by folder, newest first, filterable b
 #### Scenario: ARC-005.b Correcting a field
 - **GIVEN** an invoice whose amount was extracted as `12345` `EUR`
 - **WHEN** `alex` sets the amount to `123.40`
-- **THEN** it SHALL hold `12340` `EUR`, its scope SHALL get an episode `corrected`, and the call SHALL record `disagree`
+- **THEN** it SHALL hold `12340` `EUR`, and its scope SHALL get an episode `corrected`
 
 ### Requirement: ARC-006 Folders
 Each scope SHALL have a tree of folders, at most 3 deep, with names of 1 to 80 characters unique among siblings ignoring case. Every document SHALL sit in one folder of its own scope, or in the scope's root, shown as `Unsorted`. The archive SHALL let users create, rename, move and remove folders. A folder that holds documents or folders SHALL NOT be removed.

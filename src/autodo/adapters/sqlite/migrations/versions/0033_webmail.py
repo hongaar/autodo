@@ -1,4 +1,4 @@
-"""A mailbox names its web mail (change ``readable-mail``, CON-016).
+"""A mailbox names its web mail (change ``readable-mail``, CON-022).
 
 Schema only: data from before a stable v1 is wiped on install, so nothing is converted.
 

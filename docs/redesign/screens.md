@@ -168,8 +168,8 @@ sections are a plain menu on the left.
 
 **Connections** ![](screens/backoffice-connections-wide.png)
 - Mailboxes, bank, AI, AI services, papers and backups. Each row has a state word (Fine, Needs you, On, Off) and
-  at most one yellow action ("Sign in again", "Make one now", "Try again", "Keep a copy in the cloud"). Passwords
-  and keys are never shown.
+  at most one yellow action ("Sign in again", "Check the certificate", "Make one now", "Try again", "Keep a copy
+  in the cloud"). Passwords and keys are never shown.
 - AI has three rows: the model I use ("Choose another model"), searching by meaning (On with its model, or Off
   with "Turn on") and hiding names and numbers (On or Off; turning it off asks first, naming where the text
   would go). AI services lists each service with "Its models", "Change the key" for a key, and "Remove", then
@@ -177,7 +177,12 @@ sections are a plain menu on the left.
 - Every form opens in the side sheet, never inside a row, so rows never shift: choosing a model (grouped by
   service, with prices), a service's own models, adding a service (OpenRouter sign-in, a guided key with the
   provider's key page and a spend-limit tip, LM Studio or Ollama found here), a new key, a typed price, a
-  mailbox's "Change" (an empty password keeps the stored one) and "Keep a copy in the cloud".
+  mailbox's "Change" and "Keep a copy in the cloud".
+- A mailbox's "Change" opens its details, each change saved straight away: the sign-in ("Change the sign-in";
+  an empty password keeps the stored one), the certificate for a self-signed server (its fingerprint, "Trust
+  it"), "Tidy this mailbox" (a switch, and its settings: labels, the folder for done mail) and "Bring in older
+  mail" (count first, then bring them in). Adding a mailbox whose server shows a self-signed certificate opens
+  "Trust this certificate?" straight away. The web mail link follows the mailbox's preset and is no setting.
 - A group with nothing in it says so in one line. An empty Bank says a statement file put in Papers is read, and
   that connecting a bank directly comes later.
 

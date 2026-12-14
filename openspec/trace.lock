@@ -2,13 +2,13 @@
   "scenarios": {
     "ACT-001.a": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_an_applied_action_is_recorded_in_full": "6c8c8cdd68452ff6"
+        "tests/integration/assistant/test_executor.py::test_an_applied_action_is_recorded_in_full": "c74619973b9df9c8"
       },
       "text": "d42da6ad84a7781e"
     },
     "ACT-001.b": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_no_reason_no_action": "59fcbfefdbd19eec"
+        "tests/integration/assistant/test_executor.py::test_no_reason_no_action": "6e0f64233303cc87"
       },
       "text": "56fac36cf0dedac3"
     },
@@ -26,7 +26,7 @@
     },
     "ACT-003.a": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_approving_applies": "c2fdf729cb32d5e2"
+        "tests/integration/assistant/test_executor.py::test_approving_applies": "9acf38055a6c2cb8"
       },
       "text": "1ca0bbb07de7a674"
     },
@@ -50,13 +50,13 @@
     },
     "ACT-005.a": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_undo_runs_the_inverse": "837fdd3bba0fdb0d"
+        "tests/integration/assistant/test_executor.py::test_undo_runs_the_inverse": "2f5bfca69120ba5d"
       },
       "text": "a5fa194640a2e658"
     },
     "ACT-005.b": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_nothing_to_undo_for_irreversible_actions": "17127cdea9a5f3ce"
+        "tests/integration/assistant/test_executor.py::test_nothing_to_undo_for_irreversible_actions": "993f7f86ed6e5e62"
       },
       "text": "d5118ee5903db942"
     },
@@ -65,12 +65,6 @@
         "tests/integration/assistant/test_executor.py::test_a_failing_inverse": "21144aad9bd89aa6"
       },
       "text": "f7da91d897551e72"
-    },
-    "ACT-007.a": {
-      "tests": {
-        "tests/integration/assistant/test_executor.py::test_an_undo_becomes_an_episode_and_feedback": "b5ce77b727738b55"
-      },
-      "text": "a4eeb5f09bf17d66"
     },
     "ACT-008.a": {
       "tests": {
@@ -88,7 +82,7 @@
       "tests": {
         "tests/integration/assistant/test_receipt.py::test_no_is_a_rejection": "24b33a3407cf7e8c"
       },
-      "text": "b2f3294cd4088abf"
+      "text": "b8b8417272d437a6"
     },
     "ACT-009.a": {
       "tests": {
@@ -155,6 +149,12 @@
         "tests/e2e/whole/test_office.py::test_put_back_in_what_i_did_and_on_the_receipt": "a693759375f8781f"
       },
       "text": "2d2ce77457e9b9c5"
+    },
+    "ACT-014.a": {
+      "tests": {
+        "tests/integration/assistant/test_executor.py::test_an_undo_becomes_an_episode": "f9956978124c8906"
+      },
+      "text": "67a853c2432ffb8c"
     },
     "API-002.a": {
       "tests": {
@@ -296,9 +296,9 @@
     },
     "ARC-005.b": {
       "tests": {
-        "tests/integration/test_archive.py::test_correcting_a_field": "b6624241d4ace509"
+        "tests/integration/test_archive.py::test_correcting_a_field": "26b28138c4284faf"
       },
-      "text": "0866c619e9dba84e"
+      "text": "da0835dc9f1446dd"
     },
     "ARC-006.a": {
       "tests": {
@@ -338,7 +338,7 @@
     },
     "ARC-008.c": {
       "tests": {
-        "tests/integration/test_archive_folders.py::test_moving_a_document_is_a_correction": "3f2a76c06cea7066"
+        "tests/integration/test_archive_folders.py::test_moving_a_document_is_a_correction": "d4c8427c57be4d28"
       },
       "text": "a08a511472e02d1e"
     },
@@ -530,7 +530,7 @@
     },
     "AUT-001.c": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_input_must_match_the_schema": "7f22339e31c88a0f"
+        "tests/integration/assistant/test_executor.py::test_input_must_match_the_schema": "91f06240e39c0a2a"
       },
       "text": "51b302e4004a827f"
     },
@@ -543,13 +543,13 @@
     },
     "AUT-004.a": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_off": "548541feab931937"
+        "tests/integration/assistant/test_executor.py::test_off": "f5a667cc59c9fc8f"
       },
       "text": "b9ec47d450b2dd3f"
     },
     "AUT-004.b": {
       "tests": {
-        "tests/integration/assistant/test_executor.py::test_suggest": "f1a2e2115534227d"
+        "tests/integration/assistant/test_executor.py::test_suggest": "0ddbb906aff43170"
       },
       "text": "a449222e405865b9"
     },
@@ -1085,7 +1085,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "8e4d3ffa55fca6e2",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "0b57edb4d027675e",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1157,15 +1157,15 @@
     },
     "CFG-011.e": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "ac8d788dc3a7db9c",
-        "tests/e2e/whole/test_office.py::test_changing_a_mailbox": "354da2a6c604aff4",
+        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "8dd61d588efaedbd",
+        "tests/e2e/whole/test_office.py::test_changing_a_mailbox": "888dabee4a6f7c11",
         "tests/integration/web_api/test_office.py::test_changing_a_mailbox": "b382cd97f9b5eebf"
       },
-      "text": "fab817983455ba5f"
+      "text": "c1458e12bcfc001b"
     },
     "CFG-011.f": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "ac8d788dc3a7db9c",
+        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "8dd61d588efaedbd",
         "tests/integration/web_api/test_office.py::test_a_refused_key_keeps_the_old_one": "cd05c69a59eb1bd8",
         "tests/integration/web_api/test_office.py::test_changing_an_ai_key": "f55fd2157efab710"
       },
@@ -1592,6 +1592,27 @@
       },
       "text": "ad2c2a976a07b2bf"
     },
+    "CFG-034.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::trusting a mailbox's certificate": "689a80269b7c3361",
+        "tests/integration/web_api/test_connections.py::test_a_certificate_to_trust": "4b2fe8fc092e6fe0"
+      },
+      "text": "485210e179660a22"
+    },
+    "CFG-034.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "40e7c2cc93dd6d8b",
+        "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
+      },
+      "text": "84c17b98b85bd217"
+    },
+    "CFG-034.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::counting older mail before bringing it in": "e2d3ee527c5b8cb8",
+        "tests/integration/web_api/test_connections.py::test_bringing_in_older_mail": "c79c7e0025033d8d"
+      },
+      "text": "d23515cd24bce7fb"
+    },
     "CHT-001.a": {
       "tests": {
         "tests/integration/assistant/test_chat.py::test_the_conversation_follows_the_scope": "f538743b880cdbd1"
@@ -1624,7 +1645,7 @@
     },
     "CHT-003.b": {
       "tests": {
-        "tests/integration/assistant/test_chat.py::test_acting_tools_follow_autonomy": "b4d1e4697ffcc9b9"
+        "tests/integration/assistant/test_chat.py::test_acting_tools_follow_autonomy": "6de321ab4b4601bf"
       },
       "text": "741cf0917a5798ef"
     },
@@ -1645,12 +1666,6 @@
         "tests/integration/assistant/test_chat.py::test_dismissing_a_question": "0fedee8eb3e62bd9"
       },
       "text": "b909de0786cf69df"
-    },
-    "CHT-007.a": {
-      "tests": {
-        "tests/integration/assistant/test_chat.py::test_a_thumbs_down": "5c6a943fd066a796"
-      },
-      "text": "a6ec9178c36040fa"
     },
     "CHT-015.a": {
       "tests": {
@@ -1939,18 +1954,6 @@
       },
       "text": "e043fe5d527b6962"
     },
-    "CON-016.a": {
-      "tests": {
-        "tests/integration/web_api/test_connections.py::test_presets_fill_in_the_web_mail": "a7646c49d1e8061b"
-      },
-      "text": "1f83ae8bc7e8ac46"
-    },
-    "CON-016.b": {
-      "tests": {
-        "tests/integration/web_api/test_connections.py::test_changing_the_web_mail": "7712c7a517ff692d"
-      },
-      "text": "9909930e7c524ac9"
-    },
     "CON-017.a": {
       "tests": {
         "tests/integration/web_api/test_connections.py::test_signing_in": "e5e1a3c2fa9085bd"
@@ -2052,6 +2055,18 @@
         "tests/integration/web_api/test_connections.py::test_a_refused_list": "3e5445c1e28cfb22"
       },
       "text": "0b70cbff5f406265"
+    },
+    "CON-022.a": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_presets_fill_in_the_web_mail": "a7646c49d1e8061b"
+      },
+      "text": "f92f748d1fc27660"
+    },
+    "CON-022.b": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_changing_a_mailbox_keeps_its_web_mail": "eaf9d2ecc4d83ff3"
+      },
+      "text": "89dbd9bda2ba8836"
     },
     "CTR-002.a": {
       "tests": {
@@ -3898,7 +3913,7 @@
     },
     "LNK-002.c": {
       "tests": {
-        "tests/integration/assistant/test_subjects.py::test_undoing_a_link": "0e90b850b033d3ff"
+        "tests/integration/assistant/test_subjects.py::test_undoing_a_link": "70654e387f0e6c0f"
       },
       "text": "c1400c75d501b672"
     },
@@ -4049,7 +4064,7 @@
     },
     "MEM-005.a": {
       "tests": {
-        "tests/integration/assistant/test_subjects.py::test_memory_change_waits_at_suggest": "57e327808ae97561",
+        "tests/integration/assistant/test_subjects.py::test_memory_change_waits_at_suggest": "b123158a7d2ba875",
         "tests/integration/scopes/test_memory.py::test_proposals_wait_for_a_user": "df914b962fd6b987"
       },
       "text": "541a59d8dce84731"
@@ -4080,7 +4095,7 @@
     },
     "MEM-007.d": {
       "tests": {
-        "tests/integration/assistant/test_subjects.py::test_under_act_proposals_are_applied_and_undoable": "c8a4a73653c7a0fd"
+        "tests/integration/assistant/test_subjects.py::test_under_act_proposals_are_applied_and_undoable": "6d1a43b654edef74"
       },
       "text": "ffe8a55294f2a6b6"
     },
@@ -4116,7 +4131,7 @@
     },
     "MEM-010.b": {
       "tests": {
-        "tests/integration/assistant/test_chat_subjects.py::test_sensitive_text_is_refused": "970e0e179825d789"
+        "tests/integration/assistant/test_chat_subjects.py::test_sensitive_text_is_refused": "eaaadc02b6bbef40"
       },
       "text": "7d2a9b35722f5677"
     },
@@ -4399,12 +4414,6 @@
       },
       "text": "eb233195a1eeb931"
     },
-    "MSC-006.a": {
-      "tests": {
-        "tests/integration/assistant/test_executor.py::test_approvals_and_undos_score_the_model": "fa10fc83e810d04b"
-      },
-      "text": "78ad5823a39210d5"
-    },
     "MSC-008.a": {
       "tests": {
         "tests/devtools/test_llm_eval_harness.py::test_a_case_with_known_values_runs_with_and_without_them": "e06e856c68e3e18b"
@@ -4510,9 +4519,9 @@
     "MTR-008.a": {
       "tests": {
         "tests/integration/test_mail_followups.py::test_a_corrected_category_is_an_episode": "690f500c93770d20",
-        "tests/integration/test_mail_triage.py::test_correcting_the_category": "30b5138f83daa865"
+        "tests/integration/test_mail_triage.py::test_correcting_the_category": "ba8fe798621bb1a8"
       },
-      "text": "a48372a88329ea71"
+      "text": "ed9e7e253f98ee72"
     },
     "MTR-009.a": {
       "tests": {
@@ -4570,9 +4579,9 @@
     },
     "MTR-013.a": {
       "tests": {
-        "tests/integration/test_mail_followups.py::test_moved_back_from_the_noise_folder": "3c6a92b33e074781"
+        "tests/integration/test_mail_followups.py::test_moved_back_from_the_noise_folder": "bd9e5fa1663dcee2"
       },
-      "text": "43728a46e82746ff"
+      "text": "613d81ee100df61f"
     },
     "MTR-014.a": {
       "tests": {
@@ -5472,7 +5481,7 @@
     },
     "SBJ-001.a": {
       "tests": {
-        "tests/integration/assistant/test_subjects.py::test_a_user_creates_a_subject": "fc7c176276abdc16"
+        "tests/integration/assistant/test_subjects.py::test_a_user_creates_a_subject": "8f60f10a6a3e9e7a"
       },
       "text": "cb48e3ca2b74ade0"
     },
@@ -5532,13 +5541,13 @@
     },
     "SBJ-006.b": {
       "tests": {
-        "tests/integration/assistant/test_subjects.py::test_undoing_a_merge": "847ff5af9718a422"
+        "tests/integration/assistant/test_subjects.py::test_undoing_a_merge": "7cb37d4e1783d0eb"
       },
       "text": "7f67320cd2f6971a"
     },
     "SBJ-006.c": {
       "tests": {
-        "tests/integration/assistant/test_subjects.py::test_moving_a_subject": "3a79827c00d7e4d5"
+        "tests/integration/assistant/test_subjects.py::test_moving_a_subject": "ff60c52e74b0b182"
       },
       "text": "216d8fb4ca5b1c53"
     },
@@ -6815,15 +6824,15 @@
     },
     "TDO-005.a": {
       "tests": {
-        "tests/integration/test_todos.py::test_dismissing_an_assistants_todo": "f60bcf6c4dd324dd"
+        "tests/integration/test_todos.py::test_dismissing_an_assistants_todo": "b112efee7977279c"
       },
-      "text": "1dc2220dc1de699c"
+      "text": "8f230fccbffa0977"
     },
     "TDO-005.b": {
       "tests": {
-        "tests/integration/test_todos.py::test_editing_an_assistants_todo": "0a5fb315327a033e"
+        "tests/integration/test_todos.py::test_editing_an_assistants_todo": "1a6287d5681e03bd"
       },
-      "text": "d25e6e479bd059f4"
+      "text": "0255b0ea2bf7f3ae"
     },
     "TDO-006.a": {
       "tests": {
@@ -6863,9 +6872,9 @@
     },
     "TDO-009.a": {
       "tests": {
-        "tests/integration/test_mail_todos.py::test_already_handled_teaches_nothing": "b2d519cd4eb25906"
+        "tests/integration/test_mail_todos.py::test_already_handled_teaches_nothing": "30ae6fa551d10768"
       },
-      "text": "9ef66a9d71dbda64"
+      "text": "a05cce496aeb6fab"
     },
     "TDO-010.a": {
       "tests": {
@@ -6973,9 +6982,9 @@
     },
     "TUN-004.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_a_correction_becomes_an_example": "d78621abe45695b0"
+        "tests/integration/test_tuning.py::test_a_correction_becomes_an_example": "dab344ed87078ee0"
       },
-      "text": "f6d3260976e4493e"
+      "text": "768d989ee5c03fb6"
     },
     "TUN-004.b": {
       "tests": {
@@ -7033,9 +7042,9 @@
     },
     "TUN-013.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_a_preview_changes_nothing": "e318aed3614f9cd0"
+        "tests/integration/test_tuning.py::test_a_preview_changes_nothing": "9df61fca9e551a3a"
       },
-      "text": "4d2804537be4c1fc"
+      "text": "979c5109a0e93dd4"
     },
     "TUN-016.a": {
       "tests": {

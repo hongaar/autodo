@@ -1,7 +1,7 @@
 """The assistant's records in the working database (assistant-core design D2 to D10).
 
 Actions, autonomy settings, links, subjects, conversations, questions, the briefing's visits,
-model feedback, kept call inputs and personal eval cases.
+kept call inputs and personal eval cases.
 """
 
 from __future__ import annotations
@@ -145,7 +145,6 @@ class ChatMessage:
     text: str
     call_id: str | None
     tool_events: tuple[dict[str, Any], ...]
-    vote: str | None
     state: str
     """``done``, ``pending`` (not answered yet) or ``waiting`` (the call waited)."""
     waiting_reason: str | None
@@ -169,15 +168,6 @@ class Question:
     """Fixed answers to pick from on Today (BRF-010, BRF-011), or none."""
     answer: str | None = None
     """The fixed answer it was closed with."""
-
-
-@dataclass(frozen=True, slots=True)
-class Feedback:
-    call_id: str
-    user: str
-    outcome: str
-    """``agree`` or ``disagree`` (MSC-006)."""
-    at: datetime
 
 
 class AssistantSession(Protocol):
@@ -214,12 +204,6 @@ class AssistantSession(Protocol):
         limit: int = 50,
         since: datetime | None = None,
     ) -> list[Action]: ...
-    def count_actions(
-        self,
-        scope_ids: list[int] | None = None,
-        tool: str | None = None,
-        states: list[State] | None = None,
-    ) -> int: ...
 
     # links (LNK)
     def add_link(
@@ -273,7 +257,6 @@ class AssistantSession(Protocol):
     def set_message_state(
         self, message_id: int, state: str, waiting_reason: str | None
     ) -> None: ...
-    def set_vote(self, message_id: int, vote: str) -> None: ...
     def add_question(
         self,
         scope_id: int,
@@ -290,7 +273,3 @@ class AssistantSession(Protocol):
 
     # the briefing
     def visit_briefing(self, user: str, at: datetime) -> datetime | None: ...
-
-    # feedback (MSC-006)
-    def set_feedback(self, call_id: str, user: str, outcome: str, at: datetime) -> None: ...
-    def feedback(self, since: datetime | None = None) -> list[Feedback]: ...

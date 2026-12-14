@@ -107,7 +107,6 @@ PDF = "application/pdf"
 _STATEMENT_TYPES = ("text/plain", "application/octet-stream")
 _STATEMENT_SUFFIXES = (".xml", ".053", ".sta", ".940", ".mt940", ".txt")
 """Attachments offered to the ledger as possible bank statements (MTR-014, ledger-mt940 D4)."""
-MOVED_BACK = "mail app"
 """Who disagreed when a mail is moved back in another mail app (MTR-013)."""
 _MAIL = {"mail": {"type": "integer"}}
 
@@ -154,7 +153,7 @@ class MailView:
     reading: tuple[reading.Block, ...] = ()
     """The mail for reading (MIN-014)."""
     webmail: str = ""
-    """Its connection's web mail (CON-016)."""
+    """Its connection's web mail (CON-022)."""
     account: str = ""
     """Its connection's user name."""
 
@@ -327,7 +326,7 @@ class MailService:
         webmail: str = "",
     ) -> MailConnectionRecord:
         """Add a connection; a preset may fill in its mailbox action settings (CON-011.d)
-        and its web mail (CON-016)."""
+        and its web mail (CON-022)."""
         fields = self._check(
             name, host, port, security, user, scope_id, sweep_sent, webmail=webmail
         )
@@ -376,9 +375,8 @@ class MailService:
         password: str,
         scope_id: str,
         sweep_sent: bool,
-        webmail: str | None = None,
     ) -> None:
-        """Change a connection; ``webmail`` ``None`` keeps the one it has (CON-016)."""
+        """Change a connection; its web mail stays the one its preset gave it (CON-022)."""
         old = self._editable(connection_id)
         fields = self._check(
             name,
@@ -389,7 +387,7 @@ class MailService:
             scope_id,
             sweep_sent,
             connection_id,
-            old.webmail if webmail is None else webmail,
+            old.webmail,
         )
         if password:
             secrets.register(password)
@@ -402,7 +400,6 @@ class MailService:
                 ("security", old.security.value, fields.security.value),
                 ("user", old.user, fields.user),
                 ("sent", old.sweep_sent, fields.sweep_sent),
-                ("webmail", old.webmail or "-", fields.webmail or "-"),
                 ("area", old.scope_id, fields.scope_id),
             )
             if before != after
@@ -533,6 +530,15 @@ class MailService:
     def _since(self, days: int) -> datetime:
         today = self._now().astimezone(UTC).date()
         return datetime(today.year, today.month, today.day, tzinfo=UTC) - timedelta(days=days)
+
+    def older(self, connection_id: int) -> tuple[datetime, int | None]:
+        """Where its mail starts, and the days of a confirmed backfill not brought in yet."""
+        c = self.connection(connection_id)
+        with self._session() as session:
+            boxes = session.mailboxes_of(c.id)
+        since = min((b.from_at for b in boxes), default=c.created_at)
+        busy = [b.backfill_days for b in boxes if b.backfill_days and not b.backfill_done]
+        return since, max(busy) if busy else None
 
     def estimate(self, connection_id: int, days_text: str) -> Estimate:
         c = self._editable(connection_id)
@@ -1533,14 +1539,12 @@ class MailService:
             Outcome.CORRECTED,
             at,
         )
-        if found.call_id is not None:
-            session.set_feedback(found.call_id, MOVED_BACK, "disagree", at.at)
         session.save_triage(dataclasses.replace(found, corrected=True))
         session.delete_waiting_for_item(item_id)
 
     # ── correcting the category (MTR-008) ───────────────────────────────────
     def set_category(self, by: str, item_id: int, category: str) -> None:
-        """A user sets a mail's category: feedback, an eval case, and new proposals (MTR-008)."""
+        """A user sets a mail's category: an episode, an example, and new proposals (MTR-008)."""
         if category not in tr.CATEGORIES:
             raise ActionRefused("choose noise, fyi, action or document")
         mail = self._record(item_id)
@@ -1573,8 +1577,6 @@ class MailService:
                 Outcome.CORRECTED,
                 at,
             )
-            if found.call_id is not None:
-                session.set_feedback(found.call_id, by, "disagree", at.at)
             session.save_triage(found)
             session.add_event(
                 at,

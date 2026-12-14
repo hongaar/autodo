@@ -1,4 +1,4 @@
-"""Assistant core: actions, autonomy, links, subjects, chat, questions, and feedback.
+"""Assistant core: actions, autonomy, links, subjects, chat and questions.
 
 (assistant-core, design D2 to D11). Pending memory proposals become proposed actions of the
 ``memory.change`` tool, so none is lost (design D10).
@@ -29,7 +29,6 @@ TABLES = (
     "chat_message",
     "question",
     "briefing_visit",
-    "model_feedback",
 )
 COLUMNS = (
     ("item", "call_id", sa.Text()),
@@ -135,7 +134,6 @@ def upgrade() -> None:
         sa.Column("text", sa.Text(), nullable=False),
         sa.Column("call_id", sa.Text()),
         sa.Column("tool_events", sa.Text(), nullable=False),
-        sa.Column("vote", sa.Text()),
         sa.Column("state", sa.Text(), nullable=False),
         sa.Column("waiting_reason", sa.Text()),
         sa.Column("at", sa.Text(), nullable=False),
@@ -160,15 +158,6 @@ def upgrade() -> None:
         sa.Column("user_name", sa.Text(), primary_key=True),
         sa.Column("previous_at", sa.Text()),
         sa.Column("last_at", sa.Text(), nullable=False),
-        sqlite_strict=True,
-    )
-    op.create_table(
-        "model_feedback",
-        sa.Column("call_id", sa.Text(), nullable=False),
-        sa.Column("user_name", sa.Text(), nullable=False),
-        sa.Column("outcome", sa.Text(), nullable=False),
-        sa.Column("at", sa.Text(), nullable=False),
-        sa.PrimaryKeyConstraint("call_id", "user_name"),
         sqlite_strict=True,
     )
     op.create_index("ix_action_state", "action", ["state"])

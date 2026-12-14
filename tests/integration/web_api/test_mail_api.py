@@ -169,11 +169,10 @@ def test_no_gist_no_gist_line(m: Mail) -> None:
 
 # ── MTR-026 opening a mail at its web mail ─────────────────────────────────
 def _webmail(m: Mail, webmail: str) -> None:
+    """The mailbox again, as its preset adds it with this web mail (CON-022)."""
     (c,) = m.t.instance.mail.connections()
-    m.t.instance.mail.update_connection(
-        "alex", c.id, c.name, c.host, str(c.port), c.security.value, c.user, "",
-        str(c.scope_id), c.sweep_sent, webmail,
-    )  # fmt: skip
+    m.t.instance.mail.remove_connection("alex", c.id)
+    m.t.add(tidy=False, name="imap-web", webmail=webmail)
 
 
 @pytest.mark.spec("MTR-026.a")

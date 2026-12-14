@@ -15,7 +15,7 @@ from autodo.core.jobs import JobStatus
 from autodo.ports.assistant import State
 from autodo.ports.scopes import Outcome
 from autodo.ports.todos import TodoState
-from tests.fixtures.followups import episodes, feedback, invoice_pdf
+from tests.fixtures.followups import episodes, invoice_pdf
 from tests.fixtures.imap_server import Message
 from tests.fixtures.triage import MARK_READ, MOVE, Triaged, triaged
 
@@ -185,7 +185,6 @@ def test_moved_back_from_the_noise_folder(t: Triaged) -> None:
     assert "Sale" in found[0].what
     triage = t.instance.mail.view(mail.item_id).triage
     assert triage is not None and triage.call_id is not None
-    assert feedback(t.instance, triage.call_id) == [("mail app", "disagree")]
     assert [a.id for a in t.actions("Sale")] == [a.id for a in before]
     assert len(t.triage_requests) == 1
     t.sweep()

@@ -2,7 +2,7 @@
 
 A todo is an item of kind ``todo``. Users add and change them on the todos pages; the assistant
 creates them through ``todo.create`` under the scope's autonomy (TDO-003). When a user dismisses
-or edits a todo that a workload proposed, that is a correction: an episode, model feedback and,
+or edits a todo that a workload proposed, that is a correction: an episode and,
 for an edit, a personal eval case (TDO-005). Other modules hear when a todo is closed or
 reopened, without this module knowing them (mail-followups design 4).
 """
@@ -340,7 +340,7 @@ class TodoService:
             )
             changed = (clean, when) != (found.title, found.due)
             if changed:
-                self._corrected(session, found, by, at, Outcome.CORRECTED, (clean, when))
+                self._corrected(session, found, at, Outcome.CORRECTED, (clean, when))
         if changed:
             self._teach(found, at)
 
@@ -367,7 +367,7 @@ class TodoService:
             facts = {"title": found.title, "reason": reason}
             session.add_event(at, "todo", f"todo.{state.value}", facts, str(item_id))
             if state is TodoState.DISMISSED:
-                self._corrected(session, found, by, at, Outcome.REJECTED, None, reason)
+                self._corrected(session, found, at, Outcome.REJECTED, None, reason)
         if state is TodoState.DISMISSED and reason not in NO_FAULT:
             self._teach(found, at)
         self._tell(item_id, state is not TodoState.OPEN)
@@ -491,7 +491,6 @@ class TodoService:
         self,
         session: SqliteSession,
         found: Todo,
-        by: str,
         at: Attribution,
         outcome: Outcome,
         edited: tuple[str, date | None] | None,
@@ -505,9 +504,6 @@ class TodoService:
         if reason:
             why = f"{why} as {DISMISS_REASONS[reason]}"
         session.add_episode(found.scope_id, found.item_id, what, why, outcome, at)
-        if found.call_id is None or reason in NO_FAULT:
-            return
-        session.set_feedback(found.call_id, by, "disagree", at.at)
 
     # ── the module and its tool (TDO-003) ───────────────────────────────────
     def module(self) -> Module:

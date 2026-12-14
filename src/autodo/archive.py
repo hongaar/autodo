@@ -1006,13 +1006,11 @@ class ArchiveService:
     def _correct(
         self,
         session: SqliteSession,
-        by: str,
         found: Document,
         what: str,
-        corrected: dict[str, Any],
         at: Attribution,
     ) -> None:
-        """A user's change to what a workload decided teaches it (MSC-006)."""
+        """A user's change to what a workload decided is an episode (ARC-005)."""
         if found.call_id is None:
             return
         session.add_episode(
@@ -1023,7 +1021,6 @@ class ArchiveService:
             Outcome.CORRECTED,
             at,
         )
-        session.set_feedback(found.call_id, by, "disagree", at.at)
 
     def move(self, by: str, item_id: int, folder_id: int | None) -> None:
         """Move a document to another folder of its scope; a correction (ARC-008.c)."""
@@ -1044,8 +1041,7 @@ class ArchiveService:
                 {"title": found.title, "path": path},
                 str(item_id),
             )
-            corrected = {**fields_dict(_fields(found)), "folder": path}
-            self._correct(session, by, found, "folder corrected by the user", corrected, at)
+            self._correct(session, found, "folder corrected by the user", at)
 
     def set_fields(self, by: str, item_id: int, form: Mapping[str, str]) -> None:
         found = self.document(item_id)
@@ -1070,7 +1066,7 @@ class ArchiveService:
                 {"title": found.title},
                 str(item_id),
             )
-            self._correct(session, by, found, "fields corrected by the user", fields_dict(new), at)
+            self._correct(session, found, "fields corrected by the user", at)
 
 
 def _fields(d: Document) -> DocumentFields:

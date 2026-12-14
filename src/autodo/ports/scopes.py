@@ -84,7 +84,7 @@ class Item:
     created_by: str
     deleted_at: datetime | None
     call_id: str | None = None
-    """The workload call that placed the item, if any (MSC-006)."""
+    """The workload call that placed the item, if any."""
 
 
 @dataclass(frozen=True, slots=True)

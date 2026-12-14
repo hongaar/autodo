@@ -25,7 +25,7 @@ _HOST = re.compile(
 
 
 WEBMAILS = ("", "proton", "gmail")
-"""The web mail a mailbox can name: none, Proton Mail or Gmail (CON-016)."""
+"""The web mail a mailbox can name: none, Proton Mail or Gmail (CON-022)."""
 
 
 class Rejected(Exception):
@@ -42,7 +42,7 @@ class ConnectionFields:
     scope_id: int
     sweep_sent: bool
     webmail: str = ""
-    """Where its mail can be opened on the web (CON-016): one of :data:`WEBMAILS`."""
+    """Where its mail can be opened on the web (CON-022): one of :data:`WEBMAILS`."""
 
 
 @dataclass(frozen=True, slots=True)

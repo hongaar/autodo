@@ -308,13 +308,16 @@ spec(["CFG-011.e", "CFG-011.f"], "changing a mailbox in its sheet, and a key", a
   render(<TestApp at="/office/connections" />);
   await screen.findByText("studio@example.com");
   await user.click(within(row("mail:2")).getByRole("button", { name: "Change" }));
-  const sheet = await screen.findByRole("region", { name: "Change studio@example.com" });
+  const details = await screen.findByRole("region", { name: "studio@example.com" });
+  await user.click(await within(details).findByRole("button", { name: "Change the sign-in" }));
+  const sheet = await screen.findByRole("region", { name: "Change the sign-in for studio@example.com" });
   expect(await within(sheet).findByLabelText("Server")).toHaveValue("imap.example.com");
   expect(within(sheet).getByLabelText("Port")).toHaveValue("993");
   expect(within(sheet).getByLabelText("Password")).toHaveValue("");
   expect(within(sheet).getByLabelText("Password")).toHaveAttribute("placeholder", "Leave empty to keep it");
   await user.click(within(sheet).getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.queryByRole("region", { name: /^Change/ })).not.toBeInTheDocument());
+  const back = await screen.findByRole("region", { name: "studio@example.com" });
+  expect(await within(back).findByRole("button", { name: "Change the sign-in" })).toBeInTheDocument();
 
   await user.click(within(row("ai:1")).getByRole("button", { name: "Change the key" }));
   const key = await screen.findByRole("region", { name: "Change the key for Anthropic" });
@@ -325,6 +328,56 @@ spec(["CFG-011.e", "CFG-011.f"], "changing a mailbox in its sheet, and a key", a
   await waitFor(() =>
     expect(screen.queryByRole("region", { name: /^Change the key/ })).not.toBeInTheDocument(),
   );
+});
+
+spec(["CFG-034.a"], "trusting a mailbox's certificate", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await screen.findByText("home@example.com");
+  await user.click(within(row("mail:3")).getByRole("button", { name: "Check the certificate" }));
+  const sheet = await screen.findByRole("region", { name: "Trust this certificate?" });
+  expect(within(sheet).getByText(/^4F:9A:31/)).toBeInTheDocument();
+  await user.click(within(sheet).getByRole("button", { name: "Trust it" }));
+  const details = await screen.findByRole("region", { name: "home@example.com" });
+  expect(await within(details).findByText("Trusted")).toBeInTheDocument();
+});
+
+spec(["CFG-034.b"], "tidying refused until the folder for done mail is named", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await screen.findByText("studio@example.com");
+  await user.click(within(row("mail:2")).getByRole("button", { name: "Change" }));
+  const details = await screen.findByRole("region", { name: "studio@example.com" });
+  await user.click(await within(details).findByRole("switch"));
+  expect(await within(details).findByText(/couldn't find the folder for done mail/)).toBeInTheDocument();
+  await user.click(within(details).getByRole("button", { name: "Its settings" }));
+  const settings = await screen.findByRole("region", { name: "Tidying studio@example.com" });
+  const done = within(settings).getByLabelText("Done mail goes to");
+  await user.clear(done);
+  await user.type(done, "Done");
+  await user.click(within(settings).getByRole("button", { name: "Save" }));
+  const again = await screen.findByRole("region", { name: "studio@example.com" });
+  await user.click(await within(again).findByRole("switch"));
+  await waitFor(() => expect(within(again).getByRole("switch")).toHaveAttribute("aria-checked", "true"));
+  expect(within(again).getByText(/move it to Done/)).toBeInTheDocument();
+});
+
+spec(["CFG-034.c"], "counting older mail before bringing it in", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await screen.findByText("alex@example.com");
+  await user.click(within(row("mail:1")).getByRole("button", { name: "Change" }));
+  const details = await screen.findByRole("region", { name: "alex@example.com" });
+  await user.click(await within(details).findByRole("button", { name: "Bring in older mail" }));
+  const sheet = await screen.findByRole("region", { name: "Bring in older mail" });
+  const days = within(sheet).getByLabelText("Days back");
+  await user.clear(days);
+  await user.type(days, "90");
+  await user.click(within(sheet).getByRole("button", { name: "Count them" }));
+  expect(await within(sheet).findByRole("status")).toHaveTextContent("312 mails from the last 90 days");
+  await user.click(within(sheet).getByRole("button", { name: "Bring them in" }));
+  const back = await screen.findByRole("region", { name: "alex@example.com" });
+  expect(await within(back).findByText(/Bringing in the mail of the last 90 days/)).toBeInTheDocument();
 });
 
 spec(["CFG-011.g", "STO-018.a"], "an empty bank group, and keeping a copy in the cloud", async () => {

@@ -21,7 +21,7 @@ from autodo.core.objects import ObjectStore, object_name
 from autodo.ports.archive import Document
 from autodo.ports.assistant import State
 from autodo.ports.scopes import Outcome
-from tests.fixtures.followups import at, episodes, feedback, invoice_pdf
+from tests.fixtures.followups import at, episodes, invoice_pdf
 from tests.fixtures.site import Site, make_site
 from tests.fixtures.synthetic.pdf import pdf
 from tests.fixtures.triage import Triaged, triaged
@@ -306,7 +306,6 @@ def test_correcting_a_field(s: ArchiveSite) -> None:
         e for e in episodes(s.t.instance, s.t.household) if e.item_id == found.item_id
     ]
     assert [e.outcome for e in found_episodes] == [Outcome.CORRECTED]
-    assert feedback(s.t.instance, found.call_id) == [("alex", "disagree")]
     assert s.t.instance.archive.content(found.item_id)[1] == invoice_pdf()
 
 

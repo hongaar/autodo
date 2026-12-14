@@ -35,7 +35,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `platform/settings-store` | SET | living | #203 (change `settings-store`) |
 | `llm/gateway` | LLM | living | 2, 4 (escalation pause) |
 | `llm/redaction` | RED | living | 2, 3 (scope overrides) |
-| `llm/scoring` | MSC | living | 2, 4 (feedback, agreement, personal eval cases) |
+| `llm/scoring` | MSC | living | 2, 4 (personal eval cases) |
 | `assistant/scopes` | SCP | living | 3 |
 | `assistant/memory` | MEM | living | 3, 4 (subject anchors, `memory.change` under autonomy) |
 | `assistant/tools-and-autonomy` | AUT | living | 4 |

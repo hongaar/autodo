@@ -1,7 +1,7 @@
 """Tools, the executor, autonomy and the action log.
 
 AUT-001.b/c, AUT-002.a, AUT-013.a/b (service), AUT-004.a/b, AUT-005.a,
-ACT-001.a/b, ACT-002.a/b, ACT-003.a-d, ACT-005.a-c, ACT-007.a, MSC-006.a.
+ACT-001.a/b, ACT-002.a/b, ACT-003.a-d, ACT-005.a-c, ACT-014.a.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from autodo.core.scopes.modules import Module
 from autodo.ports.assistant import ASSISTANT, State
 from autodo.ports.scopes import Outcome
 from autodo.scopes import ActionRefused
-from tests.fixtures.assistant import action, item, level, scope, setting, svc, tag
+from tests.fixtures.assistant import action, actions, item, level, scope, setting, svc, tag
 from tests.fixtures.llm import Rig
 from tests.fixtures.scopes import assigned, events, line
 from tests.fixtures.synthetic.assistant import REMOVED, runs, tag_of
@@ -80,7 +80,7 @@ def test_input_must_match_the_schema(rig: Rig) -> None:
         svc(rig).request(
             "example.tag", household.id, {"item_id": 1, "tag": 3}, "A reason to tag it."
         )
-    assert svc(rig).list_actions()[1] == 0
+    assert actions(rig) == []
     assert tag_runs(rig) == 0
 
 
@@ -135,7 +135,7 @@ def test_off(rig: Rig) -> None:
     done = tag(rig, household.id, letter)
     assert done.state == "off" and done.action_id is None
     assert tag_value(rig, letter) == ""
-    assert svc(rig).list_actions()[1] == 0
+    assert actions(rig) == []
 
 
 @pytest.mark.spec("AUT-004.b")
@@ -146,7 +146,7 @@ def test_suggest(rig: Rig) -> None:
     done = tag(rig, household.id, letter, reason="It is a bill.")
     assert done.state == "proposed"
     assert tag_value(rig, letter) == ""
-    [row], _ = svc(rig).list_actions(states=[State.PROPOSED])
+    [row] = actions(rig, states=[State.PROPOSED])
     assert row.action.reason == "It is a bill."
     assert row.action.state is State.PROPOSED
 
@@ -191,7 +191,7 @@ def _approve_tags(rig: Rig, scope_id: int, letter: int, n: int, edit_last: bool 
 
 
 def _raises(rig: Rig, scope_id: int) -> list[State]:
-    found, _ = svc(rig).list_actions(scope_id=scope_id, tool=RAISE_TOOL)
+    found = actions(rig, scope_ids=[scope_id], tool=RAISE_TOOL)
     return [v.action.state for v in found]
 
 
@@ -301,7 +301,7 @@ def test_an_applied_action_is_recorded_in_full(rig: Rig) -> None:
     assert a.reason == "The letter asks for a reply this week."
     assert (a.call_ids, a.context_items) == (("call-1",), (letter,))
     assert a.state is State.APPLIED
-    [view], _ = svc(rig).list_actions()
+    [view] = actions(rig)
     assert view.undoable
 
 
@@ -311,7 +311,7 @@ def test_no_reason_no_action(rig: Rig) -> None:
     letter = item(rig, household.id)
     with pytest.raises(ActionRefused, match="reason required"):
         tag(rig, household.id, letter, reason="  ")
-    assert svc(rig).list_actions()[1] == 0 and tag_value(rig, letter) == ""
+    assert actions(rig) == [] and tag_value(rig, letter) == ""
 
 
 # ── ACT-002 ─────────────────────────────────────────────────────────────────
@@ -352,7 +352,7 @@ def test_approving_applies(rig: Rig) -> None:
     a = action(rig, action_id)
     assert (a.state, a.decided_by) == (State.APPLIED, "user:alex")
     assert tag_value(rig, letter) == "urgent"
-    assert svc(rig).list_actions(states=[State.PROPOSED])[1] == 0
+    assert actions(rig, states=[State.PROPOSED]) == []
 
 
 @pytest.mark.spec("ACT-003.b")
@@ -398,7 +398,7 @@ def test_undo_runs_the_inverse(rig: Rig) -> None:
     a = action(rig, done.action_id)
     assert tag_value(rig, letter) == ""
     assert (a.state, a.undone_by) == (State.UNDONE, "user:alex")
-    [view], _ = svc(rig).list_actions()
+    [view] = actions(rig)
     assert not view.undoable
 
 
@@ -407,7 +407,7 @@ def test_nothing_to_undo_for_irreversible_actions(rig: Rig) -> None:
     household = scope(rig)
     done = svc(rig).request("example.send", household.id, {}, "Send the reply.")
     svc(rig).approve("alex", done.action_id or 0)
-    [view], _ = svc(rig).list_actions()
+    [view] = actions(rig)
     assert view.action.state is State.APPLIED and not view.undoable
     with pytest.raises(ActionRefused, match="cannot be undone"):
         svc(rig).undo("alex", done.action_id or 0)
@@ -435,14 +435,13 @@ def test_filtering_the_log(rig: Rig) -> None:
         svc(rig).undo("alex", undone)
         level(rig, s, "example.tag", "suggest")
         tag(rig, s, letter, "maybe")
-    found, total = svc(rig).list_actions(scope_id=household.id, states=[State.UNDONE])
-    assert total == 1
+    found = actions(rig, scope_ids=[household.id], states=[State.UNDONE])
     assert [(v.scope, v.action.state) for v in found] == [("Household", State.UNDONE)]
 
 
-# ── ACT-007, MSC-006 ────────────────────────────────────────────────────────
-@pytest.mark.spec("ACT-007.a")
-def test_an_undo_becomes_an_episode_and_feedback(rig: Rig) -> None:
+# ── ACT-014 ─────────────────────────────────────────────────────────────────
+@pytest.mark.spec("ACT-014.a")
+def test_an_undo_becomes_an_episode(rig: Rig) -> None:
     household = scope(rig)
     letter = item(rig, household.id)
     rig.model("local-a", assigned(household.id))
@@ -455,25 +454,3 @@ def test_an_undo_becomes_an_episode_and_feedback(rig: Rig) -> None:
     latest = view.episodes[0]
     assert latest.outcome is Outcome.UNDONE
     assert f"action {done.action_id}" in latest.what
-    [votes] = [v for (_, w), v in rig.llm.agreement().items() if w == "scope.assign"]
-    assert votes == (0, 1)
-
-
-@pytest.mark.spec("MSC-006.a")
-def test_approvals_and_undos_score_the_model(rig: Rig) -> None:
-    household = scope(rig)
-    letter = item(rig, household.id)
-    rig.model("local-a", assigned(household.id), assigned(household.id))
-    rig.add("local-a", "local")
-    calls = [
-        rig.instance.scopes.assign("user:alex", "document", f"L{i}", "A letter", household.id)
-        for i in range(2)
-    ]
-    level(rig, household.id, "example.tag", "suggest")
-    first = tag(rig, household.id, letter, call_ids=(calls[0].call_id or "",))
-    svc(rig).approve("alex", first.action_id or 0)
-    level(rig, household.id, "example.tag", "act")
-    second = tag(rig, household.id, letter, call_ids=(calls[1].call_id or "",))
-    svc(rig).undo("alex", second.action_id or 0)
-    [votes] = [v for (_, w), v in rig.llm.agreement().items() if w == "scope.assign"]
-    assert votes == (1, 2)
