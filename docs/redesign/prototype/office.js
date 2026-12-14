@@ -71,31 +71,89 @@ class Component extends DCLogic {
     }
     if (sec === 'know') {
       const tab = s.kt || 'People and things';
-      const people = [
-        { id: 'k1', title: 'Eneco', line: 'Energy supplier · Household', meta: '3 papers · 12 mails · 12 payments', detail: ['Sends a bill around the 1st of each month. It is paid by direct debit around the 8th.', 'The contract runs until 31 December 2026.'] },
-        { id: 'k2', title: 'Noor', line: 'Your daughter · Household', meta: '2 papers · 9 mails', detail: ['Goes to De Regenboog, group 6. Mail from the school is about her.', 'Swimming lessons are on Wednesday.'] },
-        { id: 'k3', title: 'Studio Vos', line: 'Client · Business', meta: '4 invoices · 7 mails · 4 payments', detail: ['Pays invoices within about 20 days.', 'Invoices to them carry 21% VAT.'] }
+      const open = (sheet) => () => this.put({ sheet });
+      const shut = () => this.put({ sheet: null });
+      const AREAS = ['Household', 'Business'];
+      // People and things (SBJ-006): "Same as…" puts two together, "Move to" changes the area; both undo here.
+      const people0 = [
+        { id: 'k1', title: 'Eneco', type: 'org', kind: 'Energy supplier', area: 'Household', meta: '3 papers · 12 mails · 12 payments', detail: ['Sends a bill around the 1st of each month. It is paid by direct debit around the 8th.', 'The contract runs until 31 December 2026.'] },
+        { id: 'k2', title: 'Noor', type: 'person', kind: 'Your daughter', area: 'Household', meta: '2 papers · 9 mails', detail: ['Goes to De Regenboog, group 6. Mail from the school is about her.', 'Swimming lessons are on Wednesday.'] },
+        { id: 'k2b', title: 'Noor', type: 'person', kind: 'Person', area: 'Household', meta: '1 mail', dup: 'k2', detail: ['Named in a mail from the swimming club.'] },
+        { id: 'k3', title: 'Studio Vos', type: 'org', kind: 'Client', area: 'Business', meta: '4 invoices · 7 mails · 4 payments', detail: ['Pays invoices within about 20 days.', 'Invoices to them carry 21% VAT.'] }
       ];
-      const rules = [
-        { id: 'k4', title: 'Mail from Eneco with a bill goes to Bills, Energy.', meta: 'You confirmed this on 3 November' },
-        { id: 'k5', title: 'Mail from the school gets a card on Today when it asks for a reply.', meta: 'I learned this after you did it 4 times' },
-        { id: 'k6', title: 'Payments from Studio Vos are Business.', meta: 'You told me on 12 October' },
-        { id: 'k7', title: 'Newsletters you have not opened in three months are put away unread.', meta: 'It came like this' }
+      const into = (p) => F('m:' + p.id), areaOf = (p) => F('a:' + p.id) || p.area;
+      const name = (id) => people0.find((p) => p.id === id).title;
+      const merge = (p, t) => () => this.put({ sheet: null, f: { ...this.cur().f, ['m:' + p.id]: t } });
+      const people = people0.map((p) => {
+        const gone = into(p), also = people0.filter((q) => into(q) === p.id).map((q) => q.title);
+        if (gone) return { id: p.id, title: p.title, line: 'Now one with ' + name(gone) + '. Everything I knew is there.', strike: 'line-through', op: 0.6, stampText: 'Put together', links: [B('Undo', () => setF('m:' + p.id, null))] };
+        const dupOpen = p.dup && !into(people0.find((q) => q.id === p.dup)) && !F('nd:' + p.id);
+        return { ...p, line: p.kind + ' · ' + areaOf(p) + (also.length ? ' · also called ' + also.join(', ') : ''),
+          ...(F('a:' + p.id) ? { stampText: 'Moved' } : {}),
+          ...(dupOpen ? { status: 'Maybe the same as ' + name(p.dup), actLabel: 'Same as ' + name(p.dup), act: merge(p, p.dup) } : {}),
+          links: [more(p.id, 'What I know'), B('Change', open('p:' + p.id)), ...(dupOpen ? [B('Not the same', () => setF('nd:' + p.id, true))] : [])] };
+      });
+      // Rules: your own, learned ones, and the examples I learned from what you did (TUN-006, now listed here).
+      const rules0 = [
+        { id: 'k4', title: 'Mail from Eneco with a bill goes to Bills, Energy.', from: 'You confirmed this on 3 November' },
+        { id: 'k5', title: 'Mail from the school gets a card on Today when it asks for a reply.', from: 'I learned this after you did it 4 times' },
+        { id: 'k6', title: 'Payments from Studio Vos are Business.', from: 'You told me on 12 October', area: 'Business' },
+        { id: 'k7', title: 'Mail from news@shop.example needs no todo.', from: 'You said so on a card on 5 December' },
+        { id: 'k11', title: 'No todo for mail like “Sale ends tonight” from news@shop.example.', from: 'Learned when you said “This isn’t for me” on 3 December', example: true },
+        { id: 'k12', title: 'No todo for mail like “Your parcel is on its way” from track@parcel.example.', from: 'Learned when you said “This isn’t for me” on 28 November', example: true }
       ];
-      const told = (s.told || []).map((t, i) => ({ id: 't' + i, title: t, meta: 'You told me just now', fresh: true }));
-      const facts = [...told,
-        { id: 'k8', title: 'The energy contract ends on 31 December 2026.', meta: 'From the paper "Eneco, contract 2026"' },
-        { id: 'k9', title: 'VAT is due at the end of January, April, July and October.', meta: 'You told me on 12 October' },
-        { id: 'k10', title: 'The parking permit has to be renewed every December.', meta: 'From the paper "Parking permit"' }
+      const told = (s.told || []).map((t, i) => ({ id: 't' + i, title: t, from: 'You told me just now', fresh: true }));
+      const facts0 = [...told,
+        { id: 'k8', title: 'The energy contract ends on 31 December 2026.', from: 'From the paper "Eneco, contract 2026"' },
+        { id: 'k9', title: 'VAT is due at the end of January, April, July and October.', from: 'You told me on 12 October', area: 'Business', pin: true },
+        { id: 'k10', title: 'The parking permit has to be renewed every December.', from: 'From the paper "Parking permit"' },
+        { id: 'k13', title: 'The spare key is with the neighbours at number 12.', from: 'You told me on 2 November', secret: true }
       ];
-      const tabs = { 'People and things': people, Rules: rules, Facts: facts };
+      // A fact or rule as it is now: what was saved in the sheet wins over the sample.
+      const now = (k) => ({ ...k, title: F('t:' + k.id) ?? k.title, pin: F('pin:' + k.id) ?? !!k.pin, secret: F('sec:' + k.id) ?? !!k.secret, area: F('a:' + k.id) || k.area || 'Household' });
+      const known = (k0) => {
+        const k = now(k0), g = gone(k.id, 'Forget this', 'Forgotten');
+        const meta = [k.from, k.area, ...(k.pin ? ['Always kept in mind'] : []), ...(k.secret ? ['Never sent to an AI'] : [])].join(' · ');
+        return R({ id: k.id, title: k.title, meta, ...g, stampText: g.stampText || (F('saved:' + k.id) ? 'Changed' : k.fresh ? 'Remembered' : ''),
+          links: [...(F('x:' + k.id) || k.example ? [] : [B('Change', open('k:' + k.id))]), ...g.links] });
+      };
+      const tabs = { 'People and things': people, Rules: rules0, Facts: facts0 };
+      const sheetFor = (key) => {
+        if (key.startsWith('p:')) {
+          const p = people0.find((x) => 'p:' + x.id === key), here = areaOf(p);
+          const others = people0.filter((q) => q.id !== p.id && q.type === p.type && !into(q) && areaOf(q) === here);
+          return { title: 'Change ' + p.title,
+            lines: ['Two names for one person or thing? Put them together: everything I know about both stays, and both names keep working. You can undo it in the list.'],
+            groups: [
+              { name: 'The same as', rows: others.map((q) => R({ id: 'sa-' + q.id, title: q.title, line: q.kind, actLabel: 'Same as ' + q.title, act: merge(p, q.id) })) },
+              { name: 'Area', rows: AREAS.map((a) => R({ id: 'ar-' + a, title: a, ...(a === here ? { status: 'Here' } : { actLabel: 'Move here', act: () => this.put({ sheet: null, f: { ...this.cur().f, ['a:' + p.id]: a } }) }) })) }
+            ],
+            foot: 'Moving takes what I know about ' + p.title + ' along. Papers and mail about them stay where they are.', buttons: [] };
+        }
+        const k = now([...rules0, ...facts0].find((x) => 'k:' + x.id === key)), isFact = facts0.some((x) => x.id === k.id);
+        const d = (n, v) => F('d:' + n) ?? v, setD = (n) => () => setF('d:' + n, !d(n, n === 'pin' ? k.pin : k.secret));
+        const area = F('d:area') || k.area;
+        const toggle = (n, title, line, on) => R({ id: 'tg-' + n, title, line, status: on ? 'On' : 'Off', links: [], actLabel: on ? 'Turn off' : 'Turn on', act: setD(n) });
+        const save = () => this.put({ sheet: null, f: { ...this.cur().f, ['t:' + k.id]: F('v:' + k.id) ?? k.title, ['pin:' + k.id]: d('pin', k.pin), ['sec:' + k.id]: d('sec', k.secret), ['a:' + k.id]: area, ['saved:' + k.id]: true, 'd:pin': undefined, 'd:sec': undefined, 'd:area': undefined } });
+        return { title: isFact ? 'Change this fact' : 'Change this rule',
+          fields: [{ label: isFact ? 'What I know' : 'The rule', long: true, hint: '', type: 'text', value: F('v:' + k.id) ?? k.title, edit: (e) => setF('v:' + k.id, e.target.value) }],
+          groups: [
+            { name: '', rows: [
+              toggle('pin', 'Always keep this in mind', 'I use it every time, even when there is little room.', d('pin', k.pin)),
+              ...(isFact ? [toggle('sec', 'Never send this to an AI', 'It stays here, for you. No AI model reads it, not even one on this computer.', d('sec', k.secret))] : [])
+            ] },
+            { name: 'Area', rows: AREAS.map((a) => R({ id: 'ka-' + a, title: a, ...(a === area ? { status: 'Here' } : { actLabel: 'Move here', act: () => setF('d:area', a) }) })) }
+          ],
+          buttons: [{ label: 'Save', primary: true, go: save }, { label: 'Cancel', go: shut }] };
+      };
       const tell = (s.tell || '').trim();
       const remember = () => { if (tell) this.put({ told: [tell, ...(s.told || [])], tell: '', kt: 'Facts' }); };
       return {
-        intro: 'What I have learned about your household and your business. Everything here says where it comes from, and you can make me forget any of it.',
+        intro: 'What I have learned about your household and your business. Everything here says where it comes from. You can change it, or make me forget it.',
         hasTell: true, tell: s.tell || '', typeTell: (e) => this.put({ tell: e.target.value }), tellKey: (e) => { if (e.key === 'Enter') remember(); }, remember, tellOp: tell ? 1 : 0.5,
         filters: [{ label: 'What', opts: Object.keys(tabs).map((l) => P(l + ' (' + tabs[l].length + ')', tab === l, () => this.put({ kt: l }))) }],
-        groups: [{ name: '', rows: tabs[tab].map((k) => { const g = gone(k.id, 'Forget this', 'Forgotten'); return R({ ...k, ...g, stampText: g.stampText || (k.fresh ? 'Remembered' : ''), links: [...(k.detail ? [more(k.id, 'What I know')] : []), ...g.links] }); }) }],
+        sheet: s.sheet ? sheetFor(s.sheet) : null, closeSheet: shut,
+        groups: [{ name: '', rows: tab === 'People and things' ? people.map((p) => R(p)) : tabs[tab].map(known) }],
         none: '', foot: []
       };
     }
