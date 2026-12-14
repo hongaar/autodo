@@ -77,8 +77,15 @@ class CloudDriver(Protocol):
         ...
 
 
-def inbox_folder(driver: CloudDriver, vault_id: str) -> str | None:
-    """Where a driver with the ``inbox`` ability keeps the inbox folder, as the user sees it in
-    their cloud storage; ``None`` for a driver without it (STO-016)."""
+def keeps_papers(driver: CloudDriver) -> bool:
+    """Whether a driver's folders have the ``papers`` ability (STO-017), known without opening
+    one, so choosing a place never waits for a running sync."""
+    return bool(getattr(driver, "papers", False))
+
+
+def inbox_folder(driver: CloudDriver, papers: str) -> str | None:
+    """Where a driver with the ``inbox`` ability keeps the inbox folder inside the papers folder
+    named ``papers``, as the user sees it in their cloud storage; ``None`` for a driver without
+    it (STO-016)."""
     method = getattr(driver, "inbox_folder", None)
-    return str(method(vault_id)) if callable(method) else None
+    return str(method(papers)) if callable(method) else None

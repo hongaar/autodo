@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import cast
 
 from autodo.core.auth import locked_until, recent_failures
+from autodo.ports.storage import PAPERS
 
 INSTANCE_FILE = "instance.json"
 LOCKOUT_FILE = "lockout.json"
@@ -79,12 +80,18 @@ class StorageSettings:
     path: Path
 
 
+PAPERS_FOLDER = PAPERS
+"""The papers folder's name until a user picks another (STO-017)."""
+
+
 @dataclass(frozen=True)
 class CloudSettings:
     """The connected cloud storage driver and the account to show (STO-004). Not secret."""
 
     driver: str
     account: str
+    papers: str = PAPERS_FOLDER
+    """The name of its papers folder (STO-017)."""
 
 
 @dataclass(frozen=True)
@@ -94,6 +101,9 @@ class InstanceSettings:
     lan: bool = False
     hostnames: tuple[str, ...] = field(default_factory=tuple[str, ...])
     cloud: CloudSettings | None = None
+    """The service the backup goes to, one of ``drives``, or none (STO-018, STO-019)."""
+    drives: tuple[CloudSettings, ...] = field(default_factory=tuple[CloudSettings, ...])
+    """Every connected cloud storage service, one per driver (STO-019)."""
     language: str = "en"
     """The instance language, ``en`` or ``nl`` (LNG-001); settings without one mean English."""
     written_by_version: str | None = None
@@ -110,6 +120,10 @@ class InstanceSettings:
         }
         if self.cloud is not None:
             body["cloud"] = {"driver": self.cloud.driver, "account": self.cloud.account}
+        if self.drives:
+            body["drives"] = [
+                {"driver": d.driver, "account": d.account, "papers": d.papers} for d in self.drives
+            ]
         if self.written_by_version is not None:
             body["written_by_version"] = self.written_by_version
         return (json.dumps(body, indent=2, sort_keys=True) + "\n").encode()
@@ -119,6 +133,7 @@ class InstanceSettings:
         body = cast(dict[str, object], json.loads(data))
         storage = cast(dict[str, object], body["storage"])
         cloud = cast(dict[str, object] | None, body.get("cloud"))
+        drives = cast(list[dict[str, object]], body.get("drives") or ([cloud] if cloud else []))
         return cls(
             instance_id=str(body["instance_id"]),
             storage=StorageSettings(str(storage["driver"]), Path(str(storage["path"]))),
@@ -128,6 +143,14 @@ class InstanceSettings:
                 CloudSettings(str(cloud["driver"]), str(cloud.get("account", "")))
                 if cloud
                 else None
+            ),
+            drives=tuple(
+                CloudSettings(
+                    str(d["driver"]),
+                    str(d.get("account", "")),
+                    str(d.get("papers") or PAPERS_FOLDER),
+                )
+                for d in drives
             ),
             language=str(body.get("language") or "en"),
             written_by_version=(

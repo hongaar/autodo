@@ -444,23 +444,42 @@
       },
       "text": "bbc87accd5bc9b54"
     },
+    "ARC-014.d": {
+      "tests": {
+        "tests/integration/test_paper_copy.py::test_papers_on_a_service_that_is_not_the_backup": "534e8200cdd6010f"
+      },
+      "text": "525f4f072c097d90"
+    },
     "ARC-015.a": {
       "tests": {
         "tests/integration/test_paper_copy.py::test_the_persons_own_files_are_left_alone": "36532530131a90cb"
       },
       "text": "9f94dd78c3df6463"
     },
+    "ARC-015.b": {
+      "tests": {
+        "tests/integration/test_paper_copy.py::test_an_area_named_inbox": "c05f685b7b50e972"
+      },
+      "text": "ee819c273b22dfc8"
+    },
     "ARC-016.a": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_picking_a_place_asks_for_confirmation": "5123b8ae121873d7"
+        "tests/integration/test_paper_copy.py::test_picking_a_place_asks_for_confirmation": "b21d144a5180d63e",
+        "tests/integration/web_api/test_office.py::test_where_papers_are_kept": "2993d7459c5ead5b"
       },
-      "text": "ed19e64db878e50c"
+      "text": "5926c2cfdc57564a"
     },
     "ARC-016.b": {
       "tests": {
         "tests/integration/test_paper_copy.py::test_turning_it_off_removes_what_autodo_wrote": "f4e42ef0930b6e0c"
       },
       "text": "aea71c4d15a8575a"
+    },
+    "ARC-016.c": {
+      "tests": {
+        "tests/integration/test_paper_copy.py::test_disconnecting_the_place": "22aba8b21a4d673d"
+      },
+      "text": "09c279a1c7ebd07c"
     },
     "ARC-017.a": {
       "tests": {
@@ -1144,9 +1163,9 @@
     },
     "CFG-011.c": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_papers_and_backups": "0fa6be54de0886ad"
+        "tests/integration/web_api/test_office.py::test_papers_and_backups": "64d7b01785eb2f69"
       },
-      "text": "804241ca8d9cb076"
+      "text": "45373e0edb2d7603"
     },
     "CFG-011.d": {
       "tests": {
@@ -1173,7 +1192,7 @@
     },
     "CFG-011.g": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::an empty bank group, and keeping a copy in the cloud": "f50bd6aeecb8de78"
+        "frontend/src/screens/office/Office.test.tsx::an empty bank group, no backup, and adding cloud storage": "c52f7b3b1c857e8a"
       },
       "text": "86e364d74c7f5c7b"
     },
@@ -1235,7 +1254,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "417e3580401f847c",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "1b67ddf33c1f89ed",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -1344,7 +1363,7 @@
     },
     "CFG-020.c": {
       "tests": {
-        "tests/integration/web_api/test_firstrun.py::test_existing_data": "34b910ea38a7887e"
+        "tests/integration/web_api/test_firstrun.py::test_existing_data": "d389434b2e15608a"
       },
       "text": "004dfd1c09b9c8c7"
     },
@@ -1458,7 +1477,7 @@
     "CFG-026.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the backup waits for the sign-in and shows the drive, or is skipped": "1163f6f1fe0c4105",
-        "tests/integration/web_api/test_firstrun.py::test_google_drive": "fa87dfb3a8dcdd4a"
+        "tests/integration/web_api/test_firstrun.py::test_google_drive": "f141d4ea8fb6b801"
       },
       "text": "3fafca740f8fd972"
     },
@@ -1511,7 +1530,7 @@
     "CFG-030.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the papers go to the drive after saying the copy is not locked": "bf62b6342c76a9e5",
-        "tests/integration/web_api/test_firstrun.py::test_papers_in_the_drive": "7f977bd551c0a4a9"
+        "tests/integration/web_api/test_firstrun.py::test_papers_in_the_drive": "f648558d85b022b6"
       },
       "text": "c5669e8784025f78"
     },
@@ -1601,7 +1620,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "40e7c2cc93dd6d8b",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "77bc524d4b5db737",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -2802,25 +2821,37 @@
       "tests": {
         "tests/integration/test_file_inbox.py::test_files_in_the_folder_are_picked_up": "3b47070c40e7c22c"
       },
-      "text": "6a5a2aa66cadf21a"
+      "text": "b7f420825e750c7c"
     },
     "INB-003.b": {
       "tests": {
         "tests/integration/test_file_inbox.py::test_known_files_and_the_archive_are_not_taken_again": "f77128efb7c37336"
       },
-      "text": "dbded7d87351d2d0"
+      "text": "6698a7f6677e359a"
     },
     "INB-003.c": {
       "tests": {
-        "tests/integration/test_file_inbox.py::test_no_folder_on_google_drive": "d93946a247d7c59e"
+        "tests/integration/test_file_inbox.py::test_no_folder_on_google_drive": "31736ad226ca50d5"
       },
-      "text": "4f862e917f6d6d7e"
+      "text": "de0e9f417403e989"
     },
     "INB-003.d": {
       "tests": {
         "tests/integration/test_file_inbox.py::test_no_sweep_without_a_default_scope": "d566d3f80354ae37"
       },
-      "text": "3849a295a10dd886"
+      "text": "9eb7e07d29329b62"
+    },
+    "INB-003.e": {
+      "tests": {
+        "tests/integration/test_paper_copy.py::test_the_inbox_folder_on_this_computer": "cabaedfb94c9d4b1"
+      },
+      "text": "f1c389b69051d5c3"
+    },
+    "INB-003.f": {
+      "tests": {
+        "tests/integration/test_file_inbox.py::test_no_folder_while_papers_stay_in_autodo": "7c4d7669eaca9cf6"
+      },
+      "text": "5c7bf0f9aca0da60"
     },
     "INB-004.a": {
       "tests": {
@@ -5979,7 +6010,8 @@
     },
     "SHR-004.b": {
       "tests": {
-        "tests/integration/test_sharing.py::test_a_reader_runs_no_other_job": "ac2542eacf53aee1"
+        "tests/integration/test_sharing.py::test_a_reader_runs_no_other_job": "ac2542eacf53aee1",
+        "tests/integration/web_api/test_sharing_screens.py::test_asking_and_handing_over": "67e3acc1ab690a28"
       },
       "text": "b3de70b4f740b19d"
     },
@@ -6081,6 +6113,56 @@
         "tests/integration/test_restore.py::test_only_another_vault_can_be_picked": "ef6b19f7ce8f1688"
       },
       "text": "15c66706b8d04c57"
+    },
+    "SHR-012.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a reader asks to take over, and withdraws": "b202bcd4a9657d60",
+        "frontend/src/screens/office/Office.test.tsx::the holder hands over to who asks": "cd1bdd284e410fd6",
+        "tests/integration/web_api/test_sharing_screens.py::test_asking_and_handing_over": "67e3acc1ab690a28"
+      },
+      "text": "793a5e9c8016c7fa"
+    },
+    "SHR-012.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::taking over asks first": "488d0f0dcda0b04c",
+        "tests/integration/web_api/test_sharing_screens.py::test_taking_over_asks_first": "f02848a865f71733"
+      },
+      "text": "a2e787f5311ad91c"
+    },
+    "SHR-012.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::no sharing row while no other computer uses the data": "f58766ae4e5db9aa",
+        "tests/integration/web_api/test_sharing_screens.py::test_alone": "a63439dd4efdd673"
+      },
+      "text": "c1ea95d279674fb2"
+    },
+    "SHR-013.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::choosing one of two versions, then deleting the other": "c931d926e4f23041",
+        "tests/integration/web_api/test_sharing_screens.py::test_two_versions": "bd1f1cffb91fe9fa"
+      },
+      "text": "f849d85f9df9bba3"
+    },
+    "SHR-013.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::choosing one of two versions, then deleting the other": "c931d926e4f23041",
+        "tests/integration/web_api/test_sharing_screens.py::test_two_versions": "bd1f1cffb91fe9fa"
+      },
+      "text": "12bae5073868b61d"
+    },
+    "SHR-014.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::using other data from a service, after naming unsaved changes": "b5b3df4dfec2f368",
+        "tests/integration/web_api/test_sharing_screens.py::test_replacing_from_the_sheet": "30418aad4aab889a"
+      },
+      "text": "691efe3105422cc0"
+    },
+    "SHR-014.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::using other data from a service, after naming unsaved changes": "b5b3df4dfec2f368",
+        "tests/integration/web_api/test_sharing_screens.py::test_unsaved_changes_need_the_acknowledgement": "881d4b51f4283857"
+      },
+      "text": "2dc3e0fc9f23c030"
     },
     "SMT-001.a": {
       "tests": {
@@ -6561,10 +6643,10 @@
     },
     "STO-004.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_kept_on_this_computer_only": "75acc9d8c13ab248",
-        "tests/integration/web_api/test_office.py::test_papers_and_backups": "0fa6be54de0886ad"
+        "tests/integration/web_api/test_office.py::test_kept_on_this_computer_only": "b867ef075a82bc12",
+        "tests/integration/web_api/test_office.py::test_papers_and_backups": "64d7b01785eb2f69"
       },
-      "text": "585193b92ab06440"
+      "text": "d036b61252f3a2e5"
     },
     "STO-006.a": {
       "tests": {
@@ -6732,15 +6814,15 @@
     },
     "STO-016.a": {
       "tests": {
-        "tests/contract/test_storage_contract.py::test_drivers_with_the_inbox_ability_pass": "ea67c33998dc9954"
+        "tests/contract/test_storage_contract.py::test_drivers_with_the_inbox_ability_pass": "1512add666bf9883"
       },
       "text": "f0afa2a6bec60fdc"
     },
     "STO-016.b": {
       "tests": {
-        "tests/contract/test_cloud_drivers.py::test_proton_inbox_takes_any_name_and_only_moves": "1770d744e70152a4"
+        "tests/contract/test_cloud_drivers.py::test_proton_inbox_takes_any_name_and_only_moves": "5715af7d3d3efe35"
       },
-      "text": "cd75eb85787e829a"
+      "text": "e496e243fbdee0e0"
     },
     "STO-017.a": {
       "tests": {
@@ -6750,29 +6832,76 @@
     },
     "STO-017.b": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_only_the_papers_folder_is_plain": "e1600f261d194558"
+        "tests/integration/test_paper_copy.py::test_only_the_papers_folder_is_plain": "d01d7605234ffd51"
       },
       "text": "39474ea3bddf3a9e"
     },
+    "STO-017.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::a cloud service's sheet names its papers folder": "364cf4f315794922",
+        "tests/integration/test_paper_copy.py::test_another_folder_name": "11ea0e8aa05b60d4",
+        "tests/integration/web_api/test_office.py::test_where_papers_are_kept": "2993d7459c5ead5b"
+      },
+      "text": "9857e8138a21b097"
+    },
     "STO-018.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::an empty bank group, and keeping a copy in the cloud": "f50bd6aeecb8de78",
-        "tests/integration/web_api/test_office.py::test_kept_on_this_computer_only": "75acc9d8c13ab248"
+        "frontend/src/screens/office/Office.test.tsx::an empty bank group, no backup, and adding cloud storage": "c52f7b3b1c857e8a",
+        "tests/e2e/whole/test_office.py::test_keeping_a_copy_in_the_cloud": "9300d3c3a9e14357",
+        "tests/integration/web_api/test_office.py::test_kept_on_this_computer_only": "b867ef075a82bc12"
       },
-      "text": "615d0091224d5f0d"
+      "text": "d8ee16270d38fe42"
     },
     "STO-018.b": {
       "tests": {
+        "tests/e2e/whole/test_office.py::test_disconnecting_from_its_sheet": "79023957dc31835d",
         "tests/integration/test_cloud_sync.py::test_disconnecting_keeps_the_cloud_copy": "a6a506dbbc8ee6a7"
       },
-      "text": "2b4202b2ce94604f"
+      "text": "f204d894d92544a0"
     },
     "STO-018.c": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_keeping_a_copy_in_the_cloud": "6cdde0fd9ac9b25c",
-        "tests/integration/web_api/test_office.py::test_keeping_a_copy_in_the_cloud_from_connections": "0a949e17221fcf47"
+        "tests/e2e/whole/test_office.py::test_keeping_a_copy_in_the_cloud": "9300d3c3a9e14357",
+        "tests/integration/web_api/test_office.py::test_keeping_a_copy_in_the_cloud_from_connections": "25253b1507f0269e"
       },
-      "text": "915be7bd7da76562"
+      "text": "5b8cf90c92946131"
+    },
+    "STO-018.d": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_choosing_where_the_backup_goes": "5aa8464fdabc6d11"
+      },
+      "text": "cc0a7bfbf1ab164a"
+    },
+    "STO-019.a": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_two_services_at_once": "7ff16231a4065613"
+      },
+      "text": "b1d9c6645864af72"
+    },
+    "STO-019.b": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_disconnecting_one_leaves_the_other": "e6719564b413a92d"
+      },
+      "text": "88489675d286d09c"
+    },
+    "STO-020.a": {
+      "tests": {
+        "tests/integration/test_cloud_sync.py::test_following_the_sign_in_does_not_wait": "b25dae9304f697a1"
+      },
+      "text": "3f0178383c21c71c"
+    },
+    "STO-021.a": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_choosing_where_papers_are_kept": "efcf55b4d078d3da"
+      },
+      "text": "854c64210d4c7ca4"
+    },
+    "STO-021.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::papers only in the app, and a folder on this computer": "38f0518ec3cfe3b1",
+        "tests/e2e/whole/test_office.py::test_a_folder_on_this_computer_needs_the_launcher": "89bccbd6fd5810dc"
+      },
+      "text": "f4aec51e8278cbed"
     },
     "TDO-001.a": {
       "tests": {

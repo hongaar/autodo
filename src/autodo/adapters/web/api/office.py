@@ -29,6 +29,7 @@ from autodo.adapters.web.api.contracts.office import (
     Areas,
     AreasState,
     AreaView,
+    BackupChoice,
     Bank,
     Certificate,
     CertificateTrust,
@@ -49,6 +50,7 @@ from autodo.adapters.web.api.contracts.office import (
     DidQuery,
     DidState,
     Editable,
+    FolderName,
     Health,
     Home,
     How,
@@ -78,7 +80,11 @@ from autodo.adapters.web.api.contracts.office import (
     OlderAsk,
     OlderConfirm,
     OlderCount,
+    OtherData,
+    OtherDataList,
     PaperChoice,
+    Papers,
+    PapersChoice,
     PasskeyOptions,
     PasskeyView,
     Password,
@@ -91,12 +97,15 @@ from autodo.adapters.web.api.contracts.office import (
     Profile,
     ProfileState,
     Remember,
+    Replacement,
     Said,
     SearchPick,
     Sent,
     ServiceHow,
     ServiceKey,
     ServiceModels,
+    Sharing,
+    SharingVersion,
     SignInCode,
     SignInStart,
     Source,
@@ -104,10 +113,15 @@ from autodo.adapters.web.api.contracts.office import (
     Storage,
     Subject,
     Switch,
+    TakeOver,
     TidyChange,
     Tidying,
     TrustChoice,
     Version,
+    VersionPick,
+)
+from autodo.adapters.web.api.contracts.office import (
+    CloudService as CloudServiceRow,
 )
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.assistant import LOCKED, NEVER, KindRow
@@ -122,14 +136,19 @@ from autodo.instance import ActionRefused, Instance
 from autodo.llm import ActionRefused as ModelRefused
 from autodo.llm import KeyRefused
 from autodo.mail import ActionRefused as MailRefused
+from autodo.paper_copy import CopyRefused
 from autodo.passkeys import Passkey, PasskeyRefused
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
+from autodo.ports.cloud import inbox_folder
 from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
 from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.scopes import Source as MemorySource
 from autodo.profile import PICTURE_TYPE, ProfileRefused
+from autodo.restore import RestoreFailed, unsaved
+from autodo.restore import Source as CloudSource
 from autodo.scopes import ActionRefused as Refused
+from autodo.sharing import LeaseRefused, Mode
 
 if TYPE_CHECKING:
     from autodo.adapters.web.app import Web
@@ -642,7 +661,13 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             cloud=cloud,
             backup_at=backup_at,
             state=storage_state,
-            action=("try_again" if sync_failed else "make_backup") if cloud else "connect",
+            action=("try_again" if sync_failed else "make_backup")
+            if cloud
+            else ("choose" if instance.cloud.services() else "connect"),
+            services=cloud_services(instance),
+            backup=None if not cloud else getattr(instance.cloud.settings(), "driver", None),
+            papers=papers_row(instance),
+            sharing=sharing_row(instance),
         ),
     )
 
@@ -906,40 +931,281 @@ def remove_service(service: str, user: _deps.User, instance: Inst) -> Done:
     return Done()
 
 
+def cloud_services(instance: Instance) -> list[CloudServiceRow]:
+    cloud = instance.cloud
+    return [
+        CloudServiceRow(
+            id=d.driver,
+            label=cloud.label_of(d.driver),
+            account=d.account,
+            papers_folder=d.papers,
+            inbox=d.driver in cloud.drivers
+            and inbox_folder(cloud.drivers[d.driver], d.papers) is not None,
+        )
+        for d in cloud.services()
+    ]
+
+
+def papers_row(instance: Instance) -> Papers:
+    """Where papers are kept, for the Papers and backups group (STO-021)."""
+    copy = instance.paper_copy
+    place = copy.place()
+    if place == "this_computer":
+        folder: str | None = copy.folder.papers_location()
+    elif place == "nowhere":
+        folder = None
+    else:
+        service = instance.cloud.service(place)
+        folder = None if service is None else service.papers
+    return Papers(
+        place=place,
+        folder=folder,
+        inbox=instance.inbox.location() if instance.unlocked else None,
+        here=copy.folder.mounted(),
+        choices=copy.places() if instance.unlocked else [],
+    )
+
+
 @router.get("/connections/storage", response_model=CloudSignIn)
 def storage(user: _deps.User, instance: Inst, web: WebApp) -> CloudSignIn:
-    """Keep a copy in the cloud (STO-018.c): the drivers, and the sign-in this user started,
-    followed here as in First run (STO-006). Once signed in, the first copy starts."""
+    """The Cloud storage group (STO-004.b, STO-019): the drivers, the connected services, and the
+    sign-in this user started, followed here as in First run (STO-006). The connect itself runs in
+    the background (STO-020); once it is done the first copy starts."""
     cloud = instance.cloud
     pending = cloud.pending()
     failed = False
     if pending is not None and pending.by == user:
         try:
-            if cloud.poll():
+            if cloud.poll() and cloud.connected():
                 web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))
         except CloudRefused:
             cloud.cancel()
             failed = True
     pending = cloud.pending()
-    prompt = pending.sign_in.prompt if pending is not None and pending.by == user else None
+    mine = pending is not None and pending.by == user
+    prompt = pending.sign_in.prompt if mine and pending is not None else None
+    found = cloud.settings()
     return CloudSignIn(
         connected=cloud.connected(),
         drivers=[CloudDriver(id=key, label=label) for key, label in cloud.choices()],
-        pending=None if prompt is None else CloudPrompt(url=prompt.url, code=prompt.code),
+        services=cloud_services(instance),
+        backup=found.driver if found is not None and cloud.connected() else None,
+        pending=None
+        if prompt is None or cloud.connecting()
+        else CloudPrompt(url=prompt.url, code=prompt.code),
+        connecting=mine and cloud.connecting(),
         failed=failed,
     )
 
 
 @router.post("/connections/storage", response_model=Done)
 def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done:
-    """Start the provider's sign-in (STO-006); ``GET /office/connections/storage`` follows it."""
+    """Start the provider's sign-in (STO-006); ``GET /office/connections/storage`` follows it.
+    A service already connected is refused (STO-019.a)."""
     cloud = instance.cloud
-    if cloud.connected():
+    if any(d.driver == body.driver for d in cloud.services()):
         raise ApiError(409, "conflict")
     try:
         cloud.start(body.driver, user)
     except CloudRefused:
         raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.put("/connections/storage/backup", response_model=Done)
+def backup_target(body: BackupChoice, user: _deps.User, instance: Inst, web: WebApp) -> Done:
+    """Send the backup to another connected service, or nowhere (STO-018.d)."""
+    cloud = instance.cloud
+    try:
+        cloud.set_backup(body.driver, user)
+    except CloudRefused:
+        raise ApiError(404, "not_found") from None
+    if cloud.connected():
+        web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))
+    return Done()
+
+
+@router.put("/connections/storage/papers", response_model=Done)
+def papers_place(body: PapersChoice, user: _deps.User, instance: Inst) -> Done:
+    """Where papers are kept (ARC-016, STO-021): a place needs ``confirm``. The ``paper-copy``
+    job is due at once and the scheduler runs it."""
+    try:
+        instance.paper_copy.set_place(user, body.place, confirm=body.confirm, remove=body.remove)
+    except CopyRefused as exc:
+        raise ApiError(422, exc.code) from None
+    return Done()
+
+
+@router.put("/connections/storage/{driver}/folder", response_model=Done)
+def papers_folder(driver: str, body: FolderName, user: _deps.User, instance: Inst) -> Done:
+    """Name a service's papers folder (STO-017.c)."""
+    cloud = instance.cloud
+    if cloud.service(driver) is None:
+        raise ApiError(404, "not_found")
+    try:
+        cloud.set_papers_folder(driver, body.name, user)
+    except CloudRefused:
+        raise ApiError(422, "invalid") from None
+    return Done()
+
+
+def _version(
+    stem: str, machine: str, user: str, at: datetime, rows: dict[str, int]
+) -> SharingVersion:
+    return SharingVersion(
+        stem=stem,
+        machine=machine,
+        user=user,
+        at=at,
+        papers=rows.get("document", 0),
+        mails=rows.get("mail_message", 0),
+        payments=rows.get("bank_transaction", 0),
+    )
+
+
+def sharing_row(instance: Instance) -> Sharing | None:
+    """Who makes the changes (SHR-012, SHR-013): only once another computer uses the data."""
+    if not instance.unlocked or not instance.cloud.connected():
+        return None
+    sharing = instance.sharing
+    if sharing.mode is Mode.FORKED:
+        versions = [
+            _version(b.stem, b.machine, b.user, b.created_at, b.row_counts)
+            for b in sharing.branches()
+        ]
+        return Sharing(
+            state="two_versions", who=None, machine=None, since=None, seen=None,
+            versions=versions, set_aside=[],
+        )  # fmt: skip
+    machines = {p.instance_id: p.machine for p in sharing.peers()}
+    aside = [
+        _version(a.stem, machines.get(a.instance_id, a.instance_id), "", a.created_at, a.row_counts)
+        for a in sharing.set_asides
+    ]
+    if not any(not p.this for p in sharing.peers()) and not aside:
+        return None
+
+    def row(state: str, who: str | None = None, machine: str | None = None,
+            since: datetime | None = None, seen: datetime | None = None) -> Sharing:  # fmt: skip
+        return Sharing(
+            state=state,  # type: ignore[arg-type]
+            who=who, machine=machine, since=since, seen=seen, versions=[], set_aside=aside,
+        )  # fmt: skip
+
+    if sharing.mode is Mode.HOLDER:
+        asking = sharing.handover_request()
+        if asking is None:
+            return row("here")
+        return row("asked", asking.handover_by or asking.user, asking.machine)
+    if sharing.mode is Mode.CLAIMING:
+        return row("claiming")
+    gone = sharing.stale_holder()
+    if gone is not None:
+        return row("holder_gone", gone.user, gone.machine, gone.claimed_at, gone.heartbeat)
+    holder = sharing.holder()
+    who, machine = (holder.user, holder.machine) if holder else (None, None)
+    since = (holder.claimed_at or holder.heartbeat) if holder else None
+    seen = holder.heartbeat if holder else None
+    if sharing.requested():
+        return row("asking", who, machine, since, seen)
+    if sharing.request_lapsed():
+        return row("lapsed", who, machine, since, seen)
+    return row("reader", who, machine, since, seen)
+
+
+def _lease(action: Callable[[], object]) -> Done:
+    try:
+        action()
+    except LeaseRefused:
+        raise ApiError(409, "conflict") from None
+    return Done()
+
+
+@router.post("/sharing/ask", response_model=Done)
+def ask_lease(user: _deps.User, instance: Inst) -> Done:
+    """Ask the computer that makes the changes to hand over (SHR-005, SHR-012)."""
+    return _lease(lambda: instance.sharing.request_handover(user))
+
+
+@router.delete("/sharing/ask", response_model=Done)
+def withdraw_ask(_user: _deps.User, instance: Inst) -> Done:
+    return _lease(instance.sharing.withdraw_request)
+
+
+@router.post("/sharing/hand_over", response_model=Done)
+def hand_over(user: _deps.User, instance: Inst) -> Done:
+    """Hand the changes over to the computer that asks (SHR-005.a)."""
+    return _lease(lambda: instance.sharing.hand_over(user))
+
+
+@router.post("/sharing/take_over", response_model=Done)
+def take_over(body: TakeOver, user: _deps.User, instance: Inst) -> Done:
+    """Take over from a computer not seen for the time to live, once confirmed (SHR-006)."""
+    if not body.confirm:
+        raise ApiError(422, "confirm")
+    return _lease(lambda: instance.sharing.take_over(user))
+
+
+@router.post("/sharing/choose", response_model=Done)
+def choose_version(body: VersionPick, user: _deps.User, instance: Inst) -> Done:
+    """Go on with one version; the other is set aside (SHR-008.b, SHR-013.a)."""
+    return _lease(lambda: instance.sharing.resolve(user, body.stem))
+
+
+@router.post("/sharing/set_aside/delete", response_model=Done)
+def delete_set_aside(body: VersionPick, user: _deps.User, instance: Inst) -> Done:
+    """Delete a set-aside version, on request (SHR-008.c, SHR-013.b)."""
+    return _lease(lambda: instance.sharing.delete_set_aside(user, body.stem))
+
+
+def _source(instance: Instance, driver: str) -> CloudSource:
+    cloud = instance.cloud
+    service = cloud.service(driver)
+    if service is None or driver not in cloud.drivers:
+        raise ApiError(404, "not_found")
+    return CloudSource(instance, cloud.drivers[driver], cloud.credentials(driver), service.account)
+
+
+@router.get("/sharing/other/{driver}", response_model=OtherDataList)
+def other_data(driver: str, _user: _deps.User, instance: Inst) -> OtherDataList:
+    """The account's other autodo data (SHR-011.d, SHR-014), and whether changes here are in no
+    cloud copy yet (SHR-011.b)."""
+    source = _source(instance, driver)
+    try:
+        found = source.vaults(exclude=instance.keys.vault_id)
+    except RestoreFailed:
+        raise ApiError(409, "unreachable") from None
+    run = instance.histories().get("sync")
+    last = None if run is None else run.last_success
+    return OtherDataList(
+        vaults=[OtherData(id=v, users=source.users(v)) for v in found],
+        unsaved=unsaved(instance) is not None,
+        synced_at=None if last is None else (last.finished_at or last.started_at),
+    )
+
+
+@router.post("/sharing/other/{driver}", response_model=Done)
+def replace_data(driver: str, body: Replacement, _user: _deps.User, instance: Inst) -> Done:
+    """Replace this computer's data with the chosen vault (SHR-011, SHR-014). The person logs in
+    to the new data afterwards."""
+    source = _source(instance, driver)
+    if unsaved(instance) is not None and not body.acknowledge:
+        raise ApiError(422, "unsaved")
+    try:
+        unlocked = source.unlock(body.vault, body.user, body.password)
+        source.commit_replace(unlocked, source.stage(unlocked))
+    except RestoreFailed:
+        raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.delete("/connections/storage/{driver}", response_model=Done)
+def disconnect_storage(driver: str, user: _deps.User, instance: Inst) -> Done:
+    """Forget one service's sign-in; nothing in its folder is deleted (STO-018.b, STO-019.b)."""
+    cloud = instance.cloud
+    if all(d.driver != driver for d in cloud.services()):
+        raise ApiError(404, "not_found")
+    cloud.disconnect(user, driver)
     return Done()
 
 

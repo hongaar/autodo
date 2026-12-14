@@ -42,6 +42,7 @@ from autodo.ports.cloud import (
 )
 from autodo.ports.storage import (
     INBOX,
+    INBOX_FOLDER,
     PAPERS,
     Capabilities,
     InboxEntry,
@@ -264,6 +265,8 @@ class ProtonDrive:
     name: str = DRIVER
     label: str = LABEL
     hosts: tuple[str, ...] = HOSTS
+    papers: bool = True
+    """Its folders can keep the readable copy of the papers (STO-017)."""
 
     def __init__(self, cli: ProtonCli | None = None) -> None:
         self.cli = cli or ProtonCli()
@@ -271,9 +274,10 @@ class ProtonDrive:
     def folder(self, vault_id: str) -> str:
         return f"{ROOT}/{PARENT}/{vault_id}"
 
-    def inbox_folder(self, vault_id: str) -> str:
-        """The inbox folder as the user sees it in Proton Drive (STO-016)."""
-        return f"/{PARENT}/{vault_id}/{INBOX}"
+    def inbox_folder(self, papers: str) -> str:
+        """The inbox folder in a papers folder, as the user sees it in Proton Drive
+        (STO-016)."""
+        return f"/{PARENT}/{papers}/{INBOX_FOLDER}"
 
     def start_sign_in(self) -> ProtonSignIn:
         if shutil.which(self.cli.executable) is None and not Path(self.cli.executable).is_file():
@@ -312,6 +316,7 @@ class ProtonDriveFolder:
         self.session = session
         self.save = save
         self.path = path
+        self.papers_name = PAPERS
         self._index: dict[str, int] | None = None
         self._lock = threading.RLock()
         if ensure:
@@ -352,8 +357,6 @@ class ProtonDriveFolder:
         vault = self.path.rsplit("/", 1)[1]
         if f"{vault}/" not in self._children(parent):
             self._run(["filesystem", "create-folder", parent, vault])
-        if f"{INBOX}/" not in self._children(self.path):
-            self._run(["filesystem", "create-folder", self.path, INBOX])
 
     def _names(self, refresh: bool = False) -> dict[str, int]:
         with self._lock:
@@ -413,12 +416,22 @@ class ProtonDriveFolder:
     # ── the inbox folder (STO-016) ──────────────────────────────────────────
     @property
     def _inbox(self) -> str:
-        return f"{self.path}/{INBOX}"
+        return f"{self._papers}/{INBOX_FOLDER}"
+
+    def _ensure_inbox(self) -> None:
+        """Make the papers folder and its inbox folder while the papers are kept here."""
+        with self._lock:
+            folder = f"{ROOT}/{PARENT}"
+            for part in (self.papers_name, INBOX_FOLDER):
+                if f"{part}/" not in self._children(folder):
+                    self._run(["filesystem", "create-folder", folder, part])
+                folder = f"{folder}/{part}"
 
     def inbox_location(self) -> str:
         return f"{self._inbox.removeprefix(ROOT)} in Proton Drive"
 
     def inbox_list(self) -> list[InboxEntry]:
+        self._ensure_inbox()
         found: list[InboxEntry] = []
         folders = [""]
         while folders:
@@ -458,7 +471,7 @@ class ProtonDriveFolder:
     # ── the readable copy of the papers (STO-017) ───────────────────────────
     @property
     def _papers(self) -> str:
-        return f"{ROOT}/{PARENT}/{PAPERS}"
+        return f"{ROOT}/{PARENT}/{self.papers_name}"
 
     def papers_location(self) -> str:
         return f"{self._papers.removeprefix(ROOT)} in Proton Drive"
@@ -481,7 +494,7 @@ class ProtonDriveFolder:
         *parts, name = path.split("/")
         with self._lock:
             folder = f"{ROOT}/{PARENT}"
-            for part in (PAPERS, *parts):
+            for part in (self.papers_name, *parts):
                 if f"{part}/" not in self._children(folder):
                     self._run(["filesystem", "create-folder", folder, part])
                 folder = f"{folder}/{part}"

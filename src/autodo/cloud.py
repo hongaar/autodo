@@ -22,7 +22,7 @@ import secrets
 import shutil
 import threading
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -51,14 +51,20 @@ from autodo.ports.cloud import (
     SignInFailed,
     SignInPrompt,
 )
-from autodo.ports.storage import ObjectMissing, StorageBackend, StorageError
+from autodo.ports.storage import (
+    InvalidFolderName,
+    ObjectMissing,
+    StorageBackend,
+    StorageError,
+    check_folder_name,
+)
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
 
 log = logging.getLogger(__name__)
 
-CREDENTIALS = "credentials.enc"
+CREDENTIALS = "credentials-{driver}.enc"
 CREDENTIALS_AAD = b"autodo/cloud-credentials/v1"
 NOT_CONNECTED = "no cloud storage is connected; connect it under Connections in the Back office"
 
@@ -157,11 +163,14 @@ class CloudRefused(Exception):
     """A cloud storage action that may not be done. The message is user-facing."""
 
 
-@dataclass(frozen=True)
+@dataclass
 class PendingSignIn:
     driver: str
     by: str
     sign_in: SignIn
+    connecting: threading.Thread | None = None
+    """Set once the provider approved: the connect runs on this thread (STO-020)."""
+    failed: str | None = None
 
 
 def default_drivers() -> dict[str, CloudDriver]:
@@ -178,20 +187,43 @@ class CloudService:
         self._pending: PendingSignIn | None = None
         self._lock = threading.RLock()
         self._backend: StorageBackend | None = None
+        self._others: dict[str, StorageBackend] = {}
+        """The other connected services, opened when their papers folder is used (STO-019)."""
         self._digests: dict[str, str] = {}
         """Object name → sha256 of its content. Objects are content-addressed, so this never
         goes stale; it saves decrypting every object on every sync."""
 
     # ── state ───────────────────────────────────────────────────────────────
+    def credentials_path(self, driver: str) -> Path:
+        """Each service's sign-in is sealed on its own (STO-019)."""
+        return self.instance.paths.root / "cloud" / CREDENTIALS.format(driver=driver)
+
     @property
     def credentials_file(self) -> Path:
-        return self.instance.paths.root / "cloud" / CREDENTIALS
+        """The sealed sign-in of the service the backup goes to."""
+        found = self.settings()
+        return self.credentials_path(found.driver if found is not None else "none")
 
     def settings(self) -> CloudSettings | None:
+        """The service the backup goes to, or ``None`` (STO-018)."""
         return self.instance.settings.cloud
 
     def connected(self) -> bool:
+        """Whether the backup goes to a connected service."""
         return self.settings() is not None and self.credentials_file.is_file()
+
+    def services(self) -> list[CloudSettings]:
+        """Every connected service, in the order they were connected (STO-019)."""
+        return [
+            d for d in self.instance.settings.drives if self.credentials_path(d.driver).is_file()
+        ]
+
+    def service(self, driver: str) -> CloudSettings | None:
+        return next((d for d in self.services() if d.driver == driver), None)
+
+    def label_of(self, driver: str) -> str:
+        found = self.drivers.get(driver)
+        return driver if found is None else found.label
 
     def driver(self) -> CloudDriver | None:
         found = self.settings()
@@ -211,19 +243,27 @@ class CloudService:
         return [(name, d.label) for name, d in self.drivers.items()]
 
     # ── credentials, sealed with the vault (STO-014, STO-015) ───────────────
-    def _seal(self, raw: bytes) -> None:
+    def _seal(self, raw: bytes, driver: str | None = None) -> None:
         _register(raw)
         nonce = secrets.token_bytes(12)
         blob = nonce + AESGCM(self.instance.keys.cloud).encrypt(nonce, raw, CREDENTIALS_AAD)
-        write_atomic(self.credentials_file, blob)
+        write_atomic(
+            self.credentials_file if driver is None else self.credentials_path(driver), blob
+        )
 
-    def credentials(self) -> bytes:
-        """The sealed sign-in, to list or open another vault folder of the account (SHR-011)."""
-        return self._unseal()
+    def _sealer(self, driver: str) -> Callable[[bytes], None]:
+        """Where a driver stores a refreshed sign-in: its own sealed file."""
+        return lambda raw: self._seal(raw, driver)
 
-    def _unseal(self) -> bytes:
+    def credentials(self, driver: str | None = None) -> bytes:
+        """The sealed sign-in, by default the backup's, to list or open another vault folder of
+        the account (SHR-011, SHR-014)."""
+        return self._unseal(driver)
+
+    def _unseal(self, driver: str | None = None) -> bytes:
         try:
-            blob = self.credentials_file.read_bytes()
+            path = self.credentials_file if driver is None else self.credentials_path(driver)
+            blob = path.read_bytes()
         except FileNotFoundError:
             raise JobFailed(NOT_CONNECTED) from None
         try:
@@ -238,24 +278,88 @@ class CloudService:
         with self._lock:
             if self._backend is not None:
                 return self._backend
-            driver = self.driver()
-            if driver is None or not self.connected():
+            found, driver = self.settings(), self.driver()
+            if found is None or driver is None or not self.connected():
                 raise JobFailed(NOT_CONNECTED)
             try:
-                self._backend = driver.open(self._unseal(), self.instance.keys.vault_id, self._seal)
+                self._backend = driver.open(
+                    self._unseal(), self.instance.keys.vault_id, self._sealer(found.driver)
+                )
             except SignInExpired as exc:
                 raise JobFailed(f"{exc} (Connections in the Back office)") from None
             except StorageError as exc:
                 raise JobFailed(str(exc)) from None
+            self._name_papers(self._backend, found.driver)
             return self._backend
+
+    def _name_papers(self, backend: object, driver: str) -> None:
+        found = self.service(driver)
+        if found is not None and hasattr(backend, "papers_name"):
+            backend.papers_name = found.papers  # type: ignore[attr-defined]
+
+    def backend_of(self, name: str) -> StorageBackend:
+        """Any connected service's folder, opened with its own sealed sign-in (STO-019): the
+        papers may be kept on a service the backup does not go to (ARC-014.d)."""
+        found = self.settings()
+        if found is not None and found.driver == name:
+            return self.backend()
+        with self._lock:
+            opened = self._others.get(name)
+            if opened is not None:
+                return opened
+            driver = self.drivers.get(name)
+            if driver is None or self.service(name) is None:
+                raise JobFailed(f"{self.label_of(name)} is not connected")
+            try:
+                opened = driver.open(
+                    self._unseal(name), self.instance.keys.vault_id, self._sealer(name)
+                )
+            except SignInExpired as exc:
+                raise JobFailed(f"{exc} (Connections in the Back office)") from None
+            except StorageError as exc:
+                raise JobFailed(str(exc)) from None
+            self._name_papers(opened, name)
+            self._others[name] = opened
+            return opened
+
+    def set_papers_folder(self, name: str, folder: str, by: str) -> None:
+        """Name a service's papers folder (STO-017.c). Google Drive renames its folder; on
+        another service a new folder is made, and nothing in the old one is deleted."""
+        found = self.service(name)
+        if found is None:
+            raise CloudRefused(f"{self.label_of(name)} is not connected")
+        try:
+            cleaned = check_folder_name(folder)
+        except InvalidFolderName:
+            raise CloudRefused("that folder name can't be used") from None
+        if cleaned == found.papers:
+            return
+        with self._lock:
+            drives = tuple(
+                replace(d, papers=cleaned) if d.driver == name else d
+                for d in self.instance.settings.drives
+            )
+            backup = self.settings()
+            self.instance.set_cloud(
+                replace(backup, papers=cleaned) if backup and backup.driver == name else backup,
+                drives,
+            )
+            for opened in (
+                self._backend if backup and backup.driver == name else None,
+                self._others.get(name),
+            ):
+                if opened is not None:
+                    self._name_papers(opened, name)
+        facts = {"service": self.label_of(name), "folder": cleaned}
+        self.instance.record(f"user:{by}", "setting", "cloud.papers_folder", facts)
 
     # ── connecting (STO-006) ────────────────────────────────────────────────
     def start(self, driver_name: str, by: str) -> SignInPrompt:
         driver = self.drivers.get(driver_name)
         if driver is None:
             raise CloudRefused("choose Proton Drive or Google Drive")
-        if self.connected():
-            raise CloudRefused("cloud storage is already connected; disconnect it first")
+        if any(d.driver == driver_name for d in self.services()):
+            raise CloudRefused(f"{driver.label} is already connected")
         with self._lock:
             self.cancel()
             try:
@@ -268,9 +372,17 @@ class CloudService:
     def pending(self) -> PendingSignIn | None:
         return self._pending
 
+    def connecting(self) -> bool:
+        """Whether the provider approved and the connect is still running (STO-020)."""
+        pending = self._pending
+        return pending is not None and pending.connecting is not None
+
     def cancel(self) -> None:
         with self._lock:
-            pending, self._pending = self._pending, None
+            pending = self._pending
+            if pending is not None and pending.connecting is not None:
+                return  # the provider approved; the connect finishes on its own
+            self._pending = None
         if pending is not None:
             try:
                 pending.sign_in.cancel()
@@ -278,13 +390,21 @@ class CloudService:
                 log.exception("cancelling a cloud sign-in failed")
 
     def poll(self) -> bool:
-        """``True`` once connected; ``False`` while waiting. Raises :class:`CloudRefused`."""
+        """``True`` once connected; ``False`` while waiting for the provider or while the connect
+        runs in the background (STO-020). Raises :class:`CloudRefused`."""
         with self._lock:
             pending = self._pending
             if pending is None:
-                if self.connected():
+                if self.services():
                     return True
                 raise CloudRefused("no sign-in is in progress; start again")
+            if pending.connecting is not None:
+                if pending.connecting.is_alive():
+                    return False
+                self._pending = None
+                if pending.failed is not None:
+                    raise CloudRefused(pending.failed)
+                return True
             try:
                 signed = pending.sign_in.poll()
             except SignInFailed as exc:
@@ -292,9 +412,19 @@ class CloudService:
                 raise CloudRefused(str(exc)) from None
             if signed is None:
                 return False
-            self._pending = None
-            self._connect(pending.driver, signed, pending.by)
-            return True
+
+            def run() -> None:
+                try:
+                    self._connect(pending.driver, signed, pending.by)
+                except CloudRefused as exc:
+                    pending.failed = str(exc)
+                except Exception:
+                    log.exception("connecting cloud storage failed")
+                    pending.failed = f"{self.label_of(pending.driver)} could not be connected"
+
+            pending.connecting = threading.Thread(target=run, name="cloud-connect", daemon=True)
+            pending.connecting.start()
+            return False
 
     def connect_signed(self, driver_name: str, signed: SignedIn, by: str) -> None:
         """Connect with a sign-in made earlier in the setup wizard (SHR-001.e)."""
@@ -303,20 +433,34 @@ class CloudService:
     def _connect(self, driver_name: str, signed: SignedIn, by: str) -> None:
         driver = self.drivers[driver_name]
         try:
-            backend = driver.open(signed.credentials, self.instance.keys.vault_id, self._seal)
+            backend = driver.open(
+                signed.credentials, self.instance.keys.vault_id, self._sealer(driver_name)
+            )
             backend.put(generations.VAULT_HEADER, self.instance.vault.header_bytes())
         except StorageError as exc:
             raise CloudRefused(f"{driver.label} could not be used: {exc}") from None
-        self._seal(signed.credentials)
-        self.instance.set_cloud(CloudSettings(driver_name, signed.account))
+        self._seal(signed.credentials, driver_name)
+        added = CloudSettings(driver_name, signed.account)
+        others = tuple(d for d in self.instance.settings.drives if d.driver != driver_name)
+        becomes_backup = not self.connected()
         with self._lock:
-            self._backend = backend
+            self.instance.set_cloud(added if becomes_backup else self.settings(), (*others, added))
+            if becomes_backup:
+                self._backend = backend
+                self._digests = {}
+            else:
+                self._others[driver_name] = backend
+            self._name_papers(backend, driver_name)
         self.instance.record(
             f"user:{by}",
             "setting",
             "cloud.connected",
             {"service": driver.label, "account": signed.account},
         )
+        if becomes_backup:
+            self._start_lease()
+
+    def _start_lease(self) -> None:
         # A lone instance holds the write lease at once (SHR-002, design D5).
         try:
             self.instance.sharing.ensure_started()
@@ -331,19 +475,57 @@ class CloudService:
             self._digests = {}
         self._seal(credentials)
 
-    def disconnect(self, by: str) -> None:
-        label = self.label() or "cloud storage"
+    def disconnect(self, by: str, driver: str | None = None) -> None:
+        """Forget one service's sign-in, by default the backup's; nothing in its folder is
+        deleted (STO-018.b, STO-019.b)."""
+        found = self.settings()
+        name = driver if driver is not None else (found.driver if found is not None else None)
+        if name is None:
+            return
+        label = self.label_of(name)
+        was_backup = found is not None and found.driver == name
         with self._lock:
-            self._backend = None
-            self.credentials_file.unlink(missing_ok=True)
-            self.instance.set_cloud(None)
-        self.instance.sharing.forget()
+            self.credentials_path(name).unlink(missing_ok=True)
+            self._others.pop(name, None)
+            rest = tuple(d for d in self.instance.settings.drives if d.driver != name)
+            if was_backup:
+                self._backend = None
+                self._digests = {}
+            self.instance.set_cloud(None if was_backup else found, rest)
+        if was_backup:
+            self.instance.sharing.forget()
         self.instance.record(
             f"user:{by}",
             "setting",
             "cloud.disconnected",
             {"service": label},
         )
+        if self.instance.unlocked:
+            self.instance.paper_copy.forget(name, by, label)
+
+    def set_backup(self, driver: str | None, by: str) -> None:
+        """Send the backup to another connected service, or nowhere (STO-018.d). The old
+        folder is left as it is."""
+        found = self.settings()
+        if (found.driver if found is not None else None) == driver:
+            return
+        target = None
+        if driver is not None:
+            target = next((d for d in self.services() if d.driver == driver), None)
+            if target is None:
+                raise CloudRefused(f"{self.label_of(driver)} is not connected")
+        with self._lock:
+            self._backend = None
+            self._digests = {}
+            self.instance.set_cloud(target)
+        self.instance.sharing.forget()
+        if target is None:
+            self.instance.record(f"user:{by}", "setting", "cloud.no_backup")
+        else:
+            facts = {"service": self.label_of(target.driver)}
+            self.instance.record(f"user:{by}", "setting", "cloud.backup_to", facts)
+        if target is not None:
+            self._start_lease()
 
     def skip(self, by: str) -> None:
         self.instance.record(f"user:{by}", "setting", "cloud.skipped")
