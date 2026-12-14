@@ -23,6 +23,14 @@ export interface Ask {
   other: string;
 }
 
+/** One block of a mail for reading (MIN-014): shown as text, never as HTML. */
+export interface Block {
+  kind: "heading" | "paragraph" | "item" | "quote" | "pair";
+  runs: Run[];
+  /** The label of a ``pair``; its runs are the value. */
+  label: string;
+}
+
 export interface Card {
   /** ``<kind>:<item id>``, e.g. ``todo:12`` (design D3). */
   id: string;
@@ -63,7 +71,10 @@ export interface CardDetail {
   go: GoThere | null;
   copy_values: Copyable[];
   draft: Draft | null;
+  /** The items it came from, under ``Related``; not the mail it shows (BRF-019). */
   sources: Link[];
+  /** The mail it follows up, shown inside it (BRF-019). */
+  mail: FromMail | null;
   /** ``True``: a todo without steps, which ``today.how`` writes (TDO-012). */
   writes_how: boolean;
   /** What ``Change how this works`` offers on the card (BRF-017); ``None`` for other cards. */
@@ -127,6 +138,20 @@ export interface Fact {
   day: string | null;
 }
 
+/** The mail a todo follows up, shown inside the todo (BRF-019). */
+export interface FromMail {
+  id: string;
+  /** The sender's name, or the site of the address. */
+  sender: string;
+  /** The reply address: ``Answer in your mail app`` starts a new message to it (``mailto:``). */
+  address: string;
+  at: string;
+  subject: string;
+  /** The mail for reading, never HTML (MIN-014). */
+  body: Block[];
+  webmail: Webmail | null;
+}
+
 export interface GoThere {
   url: string;
   label: string | null;
@@ -139,7 +164,7 @@ export interface GoesTo {
 }
 
 export interface Later {
-  until: "tomorrow" | "next_week";
+  until: "tomorrow" | "three_days" | "next_week";
 }
 
 /** A link to another thing in the app. */
@@ -192,6 +217,12 @@ export interface PutAway {
   noise: number;
 }
 
+/** Words, or a link's own words with its address. */
+export interface Run {
+  text: string;
+  href: string | null;
+}
+
 export interface Today {
   today: string;
   weather: "clear" | "mostly_clear" | "cloudy" | "rain" | "fog";
@@ -202,6 +233,12 @@ export interface Today {
   outlook: OutlookItem[];
   outlook_more: number;
   put_away: PutAway;
+}
+
+/** Where the mail opens on the web (MTR-026). */
+export interface Webmail {
+  name: "Proton Mail" | "Gmail";
+  url: string;
 }
 
 /** The answer of ``today.how``: the card as it is now, and whether steps were written. */

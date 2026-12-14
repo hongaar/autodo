@@ -6,7 +6,8 @@ from datetime import datetime
 from typing import Literal
 
 from autodo.adapters.web.api.contracts import Done, Endpoint, Model
-from autodo.adapters.web.api.contracts._common import WhereAndWhy
+from autodo.adapters.web.api.contracts._common import Block, Webmail, WhereAndWhy
+from autodo.adapters.web.api.contracts.today import Card
 
 Folder = Literal["needs_you", "for_reading", "put_away"]
 
@@ -44,29 +45,6 @@ class Attachment(Model):
     """The paper it became in Papers."""
 
 
-class Run(Model):
-    """Words, or a link's own words with its address."""
-
-    text: str
-    href: str | None = None
-
-
-class Block(Model):
-    """One block of a mail for reading (MIN-014): shown as text, never as HTML."""
-
-    kind: Literal["heading", "paragraph", "item", "quote", "pair"]
-    runs: list[Run]
-    label: str = ""
-    """The label of a ``pair``; its runs are the value."""
-
-
-class Webmail(Model):
-    """Where the mail opens on the web (MTR-026)."""
-
-    name: Literal["Proton Mail", "Gmail"]
-    url: str
-
-
 class MailDetail(Model):
     row: MailRow
     folder: Folder
@@ -76,11 +54,10 @@ class MailDetail(Model):
     """The reply's subject, ``Re: <subject>``."""
     in_short: str | None
     """The gist; ``None`` when triage gave none (MTR-022.b)."""
-    card: str | None
-    """The title of its card on Today."""
-    card_id: str | None
-    """The id of its todo's card, which ``Go to todo`` opens on Today (MTR-024.b); ``None``
-    when its card asks which kind of mail it is."""
+    todos: list[Card]
+    """The cards of the open todos that follow it up, shown on the mail (MTR-030.a)."""
+    asks_kind: bool
+    """Its card asks which kind of mail it is; ``mail.kind`` answers it (MTR-030.b)."""
     body: list[Block]
     """The mail for reading, never HTML (MIN-014)."""
     webmail: Webmail | None
@@ -89,6 +66,16 @@ class MailDetail(Model):
     where: WhereAndWhy | None
     can_put_away: bool
     """``False`` while the mail has a card: that happens on the card."""
+
+
+Kind = Literal["action", "fyi", "noise"]
+"""The answers to ``Which kind of mail is this?``: something to do, for reading, nothing."""
+
+
+class MailKind(Model):
+    """The answer to a mail's review question; it corrects the category (MTR-030.b, MTR-008)."""
+
+    kind: Kind
 
 
 class MoveArea(Model):
@@ -110,4 +97,5 @@ ENDPOINTS = [
     Endpoint("mail.put_away", "POST", "/mail/{mail}/put-away", Done),
     Endpoint("mail.undo", "POST", "/mail/{mail}/undo", Done),
     Endpoint("mail.move", "PUT", "/mail/{mail}/area", MovedArea, body=MoveArea),
+    Endpoint("mail.kind", "PUT", "/mail/{mail}/kind", Done, body=MailKind),
 ]

@@ -90,7 +90,7 @@ Cards SHALL be ordered fog first, then by due date with overdue first, then the 
 - **THEN** one line SHALL take the place of the cards, and no card SHALL be shown
 
 ### Requirement: BRF-010 One next step per card
-A `question` card SHALL show its answers as buttons that act right there. A `do` card SHALL show one button that opens it, named in its own words or `Open it`; a todo's card SHALL show its done button, in its own words or `It's done`, as the second action, next to it. Every card except a problem SHALL offer `Tomorrow`, with `Next week` reachable by holding it, resting the pointer on it, or keyboard focus.
+A `question` card SHALL show its answers as buttons that act right there. A `do` card SHALL show one button that opens it, named in its own words or `Show me how`; a todo's card SHALL show its done button, in its own words or `It's done`, as the second action, next to it. Every card except a problem SHALL offer `Tomorrow`, with `In three days` and `Next week` reachable by holding it, resting the pointer on it, or keyboard focus.
 
 #### Scenario: BRF-010.a A question is answered on the card
 - **GIVEN** the open question `€240 to Bakker Dakwerken. Home or business?` with the answers `Home` and `Business`
@@ -105,15 +105,15 @@ A `question` card SHALL show its answers as buttons that act right there. A `do`
 #### Scenario: BRF-010.c Next week without a mouse
 - **GIVEN** a card for an open todo
 - **WHEN** a user moves keyboard focus to its `Tomorrow`
-- **THEN** `Next week` SHALL be shown and reachable with the keyboard, and named to a screen reader
+- **THEN** `In three days` and `Next week` SHALL be shown and reachable with the keyboard, and named to a screen reader
 
 #### Scenario: BRF-010.d A plain todo opens too
 - **GIVEN** the open todo `Confirm the newsletter subscription` without open or done words
 - **WHEN** a user opens Today and presses `It's done` on its card
-- **THEN** its card SHALL have shown `Open it` first and `It's done` second, and the todo SHALL be `done`
+- **THEN** its card SHALL have shown `Show me how` first and `It's done` second, and the todo SHALL be `done`
 
 ### Requirement: BRF-011 Done, answered, put off or dropped, with Undo
-Done, an answer, `Tomorrow`, `Next week` and `This isn't for me` SHALL each change the thing behind the card, take the card off Today, and leave a stamped line where the cards end with Undo, which SHALL restore the thing and the card. Each SHALL be recorded with the user as actor. Done SHALL make a todo `done`; an answer SHALL close the question with it; `This isn't for me` SHALL dismiss a todo or reject a proposal.
+Done, an answer, `Tomorrow`, `In three days`, `Next week` and `This isn't for me` SHALL each change the thing behind the card, take the card off Today, and leave a stamped line where the cards end with Undo, which SHALL restore the thing and the card. Each SHALL be recorded with the user as actor. Done SHALL make a todo `done`; an answer SHALL close the question with it; `This isn't for me` SHALL dismiss a todo or reject a proposal.
 
 #### Scenario: BRF-011.a Done and undone
 - **GIVEN** the open todo `Pay the dentist bill` with the done words `I've paid it`
@@ -136,12 +136,12 @@ Done, an answer, `Tomorrow`, `Next week` and `This isn't for me` SHALL each chan
 - **THEN** the todo SHALL be dismissed with the reason `Not something to do` (TDO-009), recorded as a correction of the extraction, and a line SHALL offer Undo
 
 ### Requirement: BRF-012 A card, opened
-An opened card SHALL show, from the Today API: its kind and area, the title, the explanation, then `How to do it` (the steps, a go-there link, copyable details and a drafted text, where it has them), then the items it came from as links, the facts, and the actions: its done button, `Tomorrow`, `This isn't for me` and `Change how this works` (BRF-016). A drafted text SHALL open as a new message in the mail app; autodo SHALL NOT send, pay or sign anything.
+An opened card SHALL show, from the Today API: its kind, area and title beside the close button, then `In short` (the explanation), `How to do it` (steps, a go-there link, copyable details and a drafted text, where it has them), the mail it came from (BRF-019), the other items it came from under `Related`, and `Change how this works`; and the actions: its done button and `Tomorrow`. A drafted text SHALL open as a new message in the mail app; autodo SHALL NOT send, pay or sign anything.
 
 #### Scenario: BRF-012.a A bill card, opened
 - **GIVEN** the open todo `The dentist bill is due today`, following up a paper, with the copyable details `Amount € 86,40`, a generated `FAKE` IBAN and `Reference 2026-11-0412`
 - **WHEN** a user opens its card
-- **THEN** it SHALL show the explanation, the facts, the steps, each detail with Copy, the paper as a link, and the done button `I've paid it`
+- **THEN** it SHALL show the explanation under `In short`, the steps, each detail with Copy, the paper as a link under `Related`, and the done button `I've paid it`
 
 #### Scenario: BRF-012.b A draft opens in the mail app
 - **GIVEN** the open todo `Studio Vos has not paid invoice 2026-031` with a drafted reminder to `sanne@example.com`
@@ -213,7 +213,7 @@ about, not the sentence. While its check runs again, the done button SHALL say s
 - **THEN** until the answer is in, the button SHALL say it is checking and SHALL NOT take a second press
 
 ### Requirement: BRF-017 Change how this works, on the card
-`Change how this works` on an opened todo card SHALL show its choices on the card. For a todo from mail: its area's `Todos from mail` (MTR-016); `No more todos from <sender>`, a guidance line for `mail.extract_actions` (TUN-010); and `How I do this from now on`, the user's own line as a rule of the area (MEM-002). Each SHALL go through the Today API, be audited, and leave a line with Undo that restores what was there.
+`Change how this works` on an opened card SHALL show its choices on the card: first `This isn't for me` when the card can be dropped (BRF-011); for a todo from mail its area's `Todos from mail` (MTR-016), `No more todos from <sender>` (TUN-010) and `How I do this from now on`, a rule of the area (MEM-002). Each SHALL go through the Today API, be audited, and leave a line with Undo that restores what was there.
 
 #### Scenario: BRF-017.a Never for this area, and back
 - **GIVEN** the open todo `Confirm the newsletter subscription` made from a mail from `news@example.com` in `Household`, with `Todos from mail` at its default
@@ -230,6 +230,11 @@ about, not the sentence. While its check runs again, the done button SHALL say s
 - **WHEN** `alex` writes `Confirm newsletters only for shops I use` under `How I do this from now on` and saves it
 - **THEN** `Household` SHALL have that line as a rule with source `user`, and the next `todo.how` request in `Household` SHALL carry it
 
+#### Scenario: BRF-017.d This isn't for me, under Change how this works
+- **GIVEN** the open todo `Return the trip form`
+- **WHEN** a user opens its card
+- **THEN** `This isn't for me` SHALL NOT be shown until they open `Change how this works`, where it SHALL be the first choice, and pressing it SHALL drop the todo (BRF-011.d)
+
 ### Requirement: BRF-018 A proposal in the user's words
 The card of a proposed action (ACT-008) SHALL ask in the user's language whether autodo may do it, naming what it
 is about. The server SHALL send the kind of action and its facts, not the sentence.
@@ -238,3 +243,11 @@ is about. The server SHALL send the kind of action and its facts, not the senten
 - **GIVEN** the language `nl` and a proposal to add the todo `Pay the rent`
 - **WHEN** a user opens Today
 - **THEN** its card SHALL ask in Dutch whether to add the todo `Pay the rent`
+
+### Requirement: BRF-019 The mail inside its todo
+An opened todo that follows up a mail SHALL show that mail under `The mail it came from`: its sender, date and subject, and the first two blocks of its text with `Show the whole mail`. `Related` SHALL offer the mail on the web, where its mailbox names a web mail, and `Answer in your mail app`. It SHALL NOT link to the mail in Mail, and SHALL NOT list what autodo read in it.
+
+#### Scenario: BRF-019.a The mail it came from, inside the todo
+- **GIVEN** the open todo `Sign the daycare renewal`, following up the mail `Renewal 2027` from `De Kleine Beer` with three paragraphs
+- **WHEN** a user opens its card, and presses `Show the whole mail`
+- **THEN** it SHALL show the sender, the date, the subject and the first two paragraphs under `The mail it came from`, no link to that mail, and then all three paragraphs

@@ -19,13 +19,13 @@ interface Props {
 
 /**
  * An opened item (UIX-028): the whole screen on a phone with "‹ Back", a floating sheet on the right on a
- * wide screen, wider for something to read. Its address is in the URL, so the caller renders it for an address and closes it by
+ * wide screen, wider for something to read, its meta and title at the top beside the close button (#323). Its address is in the URL, so the caller renders it for an address and closes it by
  * going back. Escape closes it; focus returns to the element that opened it.
  */
 export function Opened({ title, meta, onClose, actions, reading = false, children }: Props) {
   const t = useT();
   const wide = useWide();
-  const heading = useRef<HTMLHeadingElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [closing, setClosing] = useState(false);
   /** Slide or sink out first, then close (prototype `close`: 0.24s). */
   const close = useCallback(() => {
@@ -34,7 +34,7 @@ export function Opened({ title, meta, onClose, actions, reading = false, childre
   }, [onClose]);
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    heading.current?.focus();
+    headingRef.current?.focus();
     return () => {
       if (opener?.isConnected) opener.focus();
     };
@@ -46,6 +46,11 @@ export function Opened({ title, meta, onClose, actions, reading = false, childre
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [close]);
+  const heading = (
+    <h2 id="opened-title" className={styles.title} tabIndex={-1} ref={headingRef}>
+      {title}
+    </h2>
+  );
   return (
     <section
       className={`${styles.opened} ${wide ? styles.side : styles.full} ${wide && reading ? styles.reading : ""} ${closing ? styles.closing : ""}`}
@@ -54,37 +59,47 @@ export function Opened({ title, meta, onClose, actions, reading = false, childre
       data-closing={closing || undefined}
     >
       <div className={styles.top}>
-        {meta && (
-          <p className={styles.meta} data-opened-meta>
-            {meta}
-          </p>
-        )}
         {wide ? (
-          <button type="button" className={styles.close} onClick={close} aria-label={t("action.close")}>
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 18 18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            >
-              <path d="M4 4l10 10M14 4L4 14" />
-            </svg>
-          </button>
+          <>
+            <div className={styles.head}>
+              {meta && (
+                <p className={styles.meta} data-opened-meta>
+                  {meta}
+                </p>
+              )}
+              {heading}
+            </div>
+            <button type="button" className={styles.close} onClick={close} aria-label={t("action.close")}>
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 18 18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              >
+                <path d="M4 4l10 10M14 4L4 14" />
+              </svg>
+            </button>
+          </>
         ) : (
-          <button type="button" className={styles.back} onClick={close}>
-            <span aria-hidden="true">‹ </span>
-            {t("action.back")}
-          </button>
+          <>
+            {meta && (
+              <p className={styles.meta} data-opened-meta>
+                {meta}
+              </p>
+            )}
+            <button type="button" className={styles.back} onClick={close}>
+              <span aria-hidden="true">‹ </span>
+              {t("action.back")}
+            </button>
+          </>
         )}
       </div>
       <div className={styles.body}>
-        <h2 id="opened-title" className={styles.title} tabIndex={-1} ref={heading}>
-          {title}
-        </h2>
+        {!wide && heading}
         {children}
       </div>
       {actions && <div className={styles.actions}>{actions}</div>}

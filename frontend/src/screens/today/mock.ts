@@ -1,7 +1,7 @@
 import { fact, type Mocks } from "../../app/mocks";
 import { type WorldCard, world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
-import type { Card, CardDetail, Endpoints, Today } from "./contract";
+import type { Card, CardDetail, Endpoints, FromMail, Today } from "./contract";
 
 /** What was pressed in the mock: cards that left Today, until they are undone. */
 const state = {
@@ -129,8 +129,31 @@ function leave(id: string, area: number | null | undefined) {
   return { today: today(area), done: true };
 }
 
+/** The mail a card follows up, from the world's mail (BRF-019). */
+function fromMail(c: WorldCard): FromMail | null {
+  const source = c.sources.find((s) => s.place === "mail");
+  const m = source && world.mail.find((x) => x.id === source.id);
+  if (!m) return null;
+  return {
+    id: m.id,
+    sender: m.from,
+    address: m.address,
+    at: m.at,
+    subject: m.subject,
+    body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),
+    webmail: { name: "Proton Mail", url: `https://mail.proton.me/u/0/all-mail/${m.id}` },
+  };
+}
+
+/** A card of the world as the Today API sends it, for another screen's mock (MTR-030.a). */
+export function worldCard(id: string): Card | null {
+  const c = cards().find((x) => x.id === id);
+  return c && !state.gone.has(c.id) ? card(c) : null;
+}
+
 function detail(c: WorldCard): CardDetail {
   const draft = c.copy.find(([key]) => key === "Draft");
+  const mail = fromMail(c);
   return {
     card: card(c),
     body: c.body,
@@ -139,7 +162,8 @@ function detail(c: WorldCard): CardDetail {
     go: c.go ? { url: c.go, label: null } : null,
     copy_values: c.copy.filter(([key]) => key !== "Draft").map(([key, value]) => ({ key, value })),
     draft: draft ? { to: c.draftTo ?? null, subject: c.title, body: draft[1] } : null,
-    sources: c.sources,
+    sources: c.sources.filter((s) => !(mail && s.place === "mail" && s.id === mail.id)),
+    mail,
     writes_how: c.kind === "task" && c.steps.length === 0,
     choices:
       c.kind === "task" ? { from_mail: senderOf(c) !== null, sender: senderOf(c), mode: state.mode } : null,

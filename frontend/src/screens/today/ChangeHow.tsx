@@ -25,16 +25,28 @@ function settingsPath(choices: Choices): string {
 }
 
 /**
- * "Change how this works" on a todo's card (BRF-017): the choices right on the card, each made
- * through the Today API and noted on a line with Undo.
+ * "Change how this works" on a card (BRF-017): the choices right on the card, each made through the
+ * Today API and noted on a line with Undo. `This isn't for me` comes first (BRF-017.d).
  */
-export function ChangeHow({ card, area, start }: { card: string; area: string | undefined; start: Choices }) {
+export function ChangeHow({
+  card,
+  area,
+  start,
+  onDrop,
+}: {
+  card: string;
+  area: string | undefined;
+  /** The choices of a todo; ``null`` for a card that has only ``This isn't for me``. */
+  start: Choices | null;
+  /** Drops the card (BRF-011.d), when it can be dropped. */
+  onDrop?: () => void;
+}) {
   const t = useT();
   const [choices, setChoices] = useState(start);
   const [lines, setLines] = useState<Line[]>([]);
   const [how, setHow] = useState("");
   const [failed, setFailed] = useState(false);
-  const sender = choices.sender ?? "";
+  const sender = choices?.sender ?? "";
   const where = area ?? "";
 
   const make = async (key: Line["key"], change: Change, text: string) => {
@@ -69,7 +81,15 @@ export function ChangeHow({ card, area, start }: { card: string; area: string | 
 
   return (
     <div className={styles.change} data-change>
-      {choices.from_mail && (
+      {onDrop && (
+        <section>
+          <Label>{t("side.this_todo")}</Label>
+          <Button kind="plain" onClick={onDrop}>
+            {t("reply.not_for_me")}
+          </Button>
+        </section>
+      )}
+      {choices?.from_mail && (
         <>
           <section>
             <Label>{t("today.change.mode", { area: where })}</Label>
@@ -104,34 +124,36 @@ export function ChangeHow({ card, area, start }: { card: string; area: string | 
           </section>
         </>
       )}
-      <section>
-        <Label>
-          <label htmlFor={`how-${card}`}>{t("today.change.how")}</label>
-        </Label>
-        <form
-          className={styles.tell}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void remember();
-          }}
-        >
-          <input
-            id={`how-${card}`}
-            className={styles.field}
-            value={how}
-            placeholder={t("today.change.how.placeholder")}
-            onChange={(event) => setHow(event.target.value)}
-          />
-          <Button type="submit" kind="act" disabled={!how.trim()}>
-            {t("today.change.remember")}
-          </Button>
-        </form>
-      </section>
+      {choices && (
+        <section>
+          <Label>
+            <label htmlFor={`how-${card}`}>{t("today.change.how")}</label>
+          </Label>
+          <form
+            className={styles.tell}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void remember();
+            }}
+          >
+            <input
+              id={`how-${card}`}
+              className={styles.field}
+              value={how}
+              placeholder={t("today.change.how.placeholder")}
+              onChange={(event) => setHow(event.target.value)}
+            />
+            <Button type="submit" kind="act" disabled={!how.trim()}>
+              {t("today.change.remember")}
+            </Button>
+          </form>
+        </section>
+      )}
       {failed && <p role="alert">{t("today.change.failed")}</p>}
       {lines.map((line) => (
         <DoneLine key={line.key} stamp="noted" text={line.text} onUndo={() => void undo(line)} />
       ))}
-      <Link to={settingsPath(choices)}>{t("today.change.settings")}</Link>
+      <Link to={choices ? settingsPath(choices) : "/office"}>{t("today.change.settings")}</Link>
     </div>
   );
 }

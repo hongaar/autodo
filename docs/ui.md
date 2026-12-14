@@ -62,7 +62,7 @@ Technical details.
 | proposal that can be undone | Done, and a line under Put away with Put it back |
 | proposal that needs the person | A question on Today, its answers as buttons ("Home", "Business") |
 | todo, deadline | A card on Today: a thing to do, with when and where |
-| snooze | Tomorrow; holding it gives Next week |
+| snooze | Tomorrow; holding it gives In three days and Next week |
 | dismiss | This isn't for me |
 | tuning | Change how this works |
 | undo | Undo right after; Put it back on the receipt |
@@ -212,7 +212,9 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
 | `FilterRow`, `Tag` | Pills to narrow a list (arrow keys move, one can be cleared); a plain tag |
 | `Headline`, `Title`, `Label`, `Prose` | Type by role |
-| `Opened` | A thing opened: full screen on a phone, side sheet on a wide screen; `reading` widens the sheet for a mail or paper |
+| `Opened` | A thing opened: full screen on a phone, side sheet on a wide screen with its meta and title beside the close button; `reading` widens the sheet for a mail or paper |
+| `Section`, `InShort`, `Related`, `MailText` (`ui/Side.tsx`) | The parts of a side sheet: a section with its icon and label above its box; autodo's summary on yellow; the rows of related things (› inside the app, ↗ outside); a mail's own text in its frame, with `fold` for "Show the whole mail" (guidelines "Side sheets") |
+| `Icon` | One icon per kind of thing, from Phosphor (MIT, in `ui/icons.ts`, the same files as the prototype's `icons/`), its light layer in the highlighter yellow |
 | `DoneLine` | What was done, with Undo |
 | `Fold` | Something that folds open or shut at its real height (a card leaving, its line, Undo) |
 | `Waiting` | The waiting mark while something loads, after 0.4s; `line` is a screen's own words beside it (guidelines §4 Motion) |

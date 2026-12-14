@@ -1,17 +1,29 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId } from "../../world/answers";
+import { worldCard } from "../today/mock";
 import type { Endpoints, MailRow } from "./contract";
 
 type WorldMail = (typeof world.mail)[number];
 
 /** Mail put away in this session, as the instance keeps it (MTR-023). */
 const away = new Set<string>();
+/** Mail that asks which kind of mail it is, and the answers given (MTR-030.b). */
+const asking = new Set<string>();
+export const kinds: Record<string, string> = {};
+
+/** Let a mail of the world ask which kind of mail it is, for a test. */
+export function askKind(id: string): void {
+  asking.add(id);
+}
+
 /** Mail moved to another area in this session, by id (MTR-028). */
 const areas: Record<string, number> = {};
 
 export function resetMailMock(): void {
   away.clear();
+  asking.clear();
+  for (const id of Object.keys(kinds)) delete kinds[id];
   for (const id of Object.keys(areas)) delete areas[id];
 }
 
@@ -66,8 +78,8 @@ export const mock: Mocks<Endpoints> = {
       address: m.address,
       subject: `Re: ${m.subject}`,
       in_short: m.short,
-      card: m.card === null ? null : (world.cards.find((c) => c.id === m.card)?.title ?? m.card),
-      card_id: m.card,
+      todos: m.card === null ? [] : [worldCard(m.card)].filter((c) => c !== null),
+      asks_kind: asking.has(m.id),
       body: m.body.map((text) => ({ kind: "paragraph" as const, runs: [{ text, href: null }], label: "" })),
       webmail: { name: "Proton Mail" as const, url: `https://mail.proton.me/u/0/all-mail/${m.id}` },
       attachments: m.attachments,
@@ -84,6 +96,11 @@ export const mock: Mocks<Endpoints> = {
     const from = areaOf(m) ?? body.area;
     areas[m.id] = body.area;
     return { came_from_area: from };
+  },
+  "mail.kind": ({ params, body }) => {
+    asking.delete(String(params.mail));
+    kinds[String(params.mail)] = body.kind;
+    return { ok: true };
   },
   "mail.undo": ({ params }) => {
     away.delete(String(params.mail));

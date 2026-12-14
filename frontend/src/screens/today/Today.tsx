@@ -268,7 +268,7 @@ export function Today() {
     later: (card, until: Until) =>
       void press(card, () => api.call("today.later", { params: { card: card.id }, query, body: { until } }), {
         stamp: "later",
-        text: t(until === "tomorrow" ? "later.tomorrow" : "later.next_week", { title: lower(titleOf(card)) }),
+        text: t(`later.${until}`, { title: lower(titleOf(card)) }),
         undo: true,
       }),
   };

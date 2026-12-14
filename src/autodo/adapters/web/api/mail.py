@@ -6,54 +6,43 @@ starts in the person's own mail app.
 
 from __future__ import annotations
 
-from email.utils import parseaddr
 from typing import Annotated
-from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api._mailtext import blocks, sender, webmail
 from autodo.adapters.web.api.contracts import Done
 from autodo.adapters.web.api.contracts._common import WhereAndWhy
 from autodo.adapters.web.api.contracts.mail import (
     Attachment,
-    Block,
     Counts,
     Folder,
     MailDetail,
+    MailKind,
     MailList,
     MailRow,
     MoveArea,
     MovedArea,
-    Run,
-    Webmail,
 )
-from autodo.core.mail import parse
+from autodo.adapters.web.api.contracts.today import Card
+from autodo.adapters.web.api.today import card_of
 from autodo.core.mail import triage as tr
-from autodo.find import sender_name
 from autodo.instance import Instance
 from autodo.mail import ActionRefused, MailView, ShelfRefused, Shelved
 from autodo.ports.assistant import State
+from autodo.today import CardGone
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
-PROTON = "https://mail.proton.me/u/0/all-mail/"
-"""A message in Proton Mail on the web, by its Proton id (``X-Pm-Internal-Id``, MTR-026.a)."""
-GMAIL = "https://mail.google.com/mail/"
-"""Gmail on the web; a message is found by its Message-ID (MTR-026.b)."""
-
-
-def _sender(raw: str) -> tuple[str, str]:
-    """The sender's name (or the site of the address) and the address."""
-    return sender_name(raw), parseaddr(raw)[1]
 
 
 def _row(found: Shelved, areas: _deps.Areas) -> MailRow:
     return MailRow(
         id=str(found.mail.item_id),
         area=areas.area_of(found.mail.scope_id),
-        sender=_sender(found.mail.sender)[0],
+        sender=sender(found.mail.sender)[0],
         at=found.at,
         summary=found.line,
         on_today=found.card is not None,
@@ -84,20 +73,17 @@ def _where(view: MailView) -> WhereAndWhy:
     )
 
 
-def _webmail(view: MailView, instance: Instance) -> Webmail | None:
-    """The address that opens the mail in its mailbox's web mail (MTR-026)."""
-    if view.webmail == "proton":
-        found = parse.header(instance.mail.raw(view.mail.item_id), "X-Pm-Internal-Id")
-        if found:
-            return Webmail(name="Proton Mail", url=PROTON + quote(found, safe=""))
-    elif view.webmail == "gmail" and view.mail.message_id:
-        message_id = view.mail.message_id.strip().removeprefix("<").removesuffix(">")
-        return Webmail(
-            name="Gmail",
-            url=f"{GMAIL}?authuser={quote(view.account, safe='')}"
-            f"#search/{quote('rfc822msgid:' + message_id, safe='')}",
-        )
-    return None
+def _todos(instance: Instance, item_id: int) -> list[Card]:
+    """The cards of the open todos that follow a mail up, put off or not (MTR-030.a)."""
+    found: list[Card] = []
+    for todo in instance.todos.following(item_id):
+        if todo.closed:
+            continue
+        try:
+            found.append(card_of(instance.today.card(f"todo:{todo.item_id}")))
+        except CardGone:
+            continue
+    return found
 
 
 @router.get("/mail", response_model=MailList)
@@ -128,16 +114,13 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
     return MailDetail(
         row=_row(found, areas),
         folder=found.folder,
-        address=_sender(found.mail.sender)[1],
+        address=sender(found.mail.sender)[1],
         subject=subject if subject.lower().startswith("re:") else f"Re: {subject}",
         in_short=view.triage.gist if view.triage and view.triage.gist else None,
-        card=found.card,
-        card_id=found.card_id,
-        body=[
-            Block(kind=b.kind, runs=[Run(text=r.text, href=r.href) for r in b.runs], label=b.label)
-            for b in view.reading
-        ],
-        webmail=_webmail(view, instance),
+        todos=_todos(instance, found.mail.item_id),
+        asks_kind=found.card is not None and found.card_id is None,
+        body=blocks(view),
+        webmail=webmail(view, instance),
         attachments=[
             Attachment(name=a.filename, paper=papers.get(a.filename))
             for a in view.attachments
@@ -175,4 +158,17 @@ def move(mail: str, body: MoveArea, user: _deps.User, instance: Inst) -> MovedAr
 def undo(mail: str, user: _deps.User, instance: Inst) -> Done:
     found = _shelved(instance, mail)
     instance.mail.take_back(user, found.mail.item_id)
+    return Done()
+
+
+@router.put("/mail/{mail}/kind", response_model=Done)
+def kind(mail: str, body: MailKind, user: _deps.User, instance: Inst) -> Done:
+    """Which kind of mail is this, answered on the mail: it corrects the category (MTR-030.b)."""
+    found = _shelved(instance, mail)
+    if found.card is None or found.card_id is not None:
+        raise ApiError(409, "refused")
+    try:
+        instance.mail.set_category(user, found.mail.item_id, body.kind)
+    except ActionRefused:
+        raise ApiError(409, "refused") from None
     return Done()

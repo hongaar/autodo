@@ -10,7 +10,7 @@ from typing import Literal
 
 Weather = Literal["clear", "mostly_clear", "cloudy", "rain", "fog"]
 Kind = Literal["do", "question"]
-Until = Literal["tomorrow", "next_week"]
+Until = Literal["tomorrow", "three_days", "next_week"]
 Place = Literal["mail", "papers", "money"]
 
 SHOWN = 3
@@ -145,9 +145,9 @@ def order(cards: Iterable[Card]) -> list[Card]:
 
 
 def back_at(now: datetime, until: Until) -> datetime:
-    """When a card put off at ``now`` comes back: 08:00 the next day, or on the same weekday a
-    week later (TDO-010)."""
-    days = 1 if until == "tomorrow" else 7
+    """When a card put off at ``now`` comes back: 08:00 the next day, three days later, or on the
+    same weekday a week later (TDO-010)."""
+    days = {"tomorrow": 1, "three_days": 3, "next_week": 7}[until]
     return datetime.combine(now.date() + timedelta(days=days), BACK_AT, tzinfo=now.tzinfo)
 
 

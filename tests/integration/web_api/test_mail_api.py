@@ -1,6 +1,6 @@
 """The Mail screen's API (redesign-mail): the gist, three folders, a mail opened, put away.
 
-MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c.
+MTR-020.a/b, MTR-021.a/b, MTR-022.a/b, MTR-023.a/b, MTR-026.a/b/c, MTR-030.a/b, BRF-019.a.
 Synthetic only: example.com senders.
 """
 
@@ -143,9 +143,11 @@ def test_opened_with_a_card_and_a_paper(m: Mail) -> None:
     assert answer.status_code == 200, answer.text
     found = answer.json()
     assert found["in_short"] == "The daycare contract for 2027 is ready to sign."
-    assert found["card"] == "Sign the daycare renewal"
     (todo,) = t.instance.todos.following(t.mail(RENEWAL).item_id)
-    assert found["card_id"] == f"todo:{todo.item_id}"
+    assert [(c["id"], c["title"]) for c in found["todos"]] == [
+        (f"todo:{todo.item_id}", "Sign the daycare renewal")
+    ]
+    assert found["asks_kind"] is False
     assert found["folder"] == "needs_you" and found["can_put_away"] is False
     assert found["body"] == [
         {"kind": "paragraph", "runs": [{"text": "Please sign", "href": None}], "label": ""}
@@ -157,6 +159,78 @@ def test_opened_with_a_card_and_a_paper(m: Mail) -> None:
     assert found["where"]["why"] == "asks to sign the renewal"
     assert (found["address"], found["subject"]) == ("info@example.com", "Re: Renewal 2027")
     assert found["row"]["sender"] == "De Kleine Beer"
+
+
+# ── BRF-019 the mail inside its todo, MTR-030 a mail's todos and question ────
+THREE = "Dear parents,\n\nThe contract for 2027 is ready.\n\nPlease sign it before 11 December.\n"
+
+
+@pytest.mark.spec("BRF-019.a")
+def test_a_todo_shows_the_mail_it_came_from(m: Mail) -> None:
+    t = m.t
+    t.decisions[RENEWAL] = ("action", 0.9, "asks to sign the renewal")
+    t.todos[RENEWAL] = ([("Sign the daycare renewal", "")], 0.9)
+    t.deliver(RENEWAL, sender="De Kleine Beer <info@example.com>", text=THREE)
+    t.sweep()
+    (todo,) = t.instance.todos.following(t.mail(RENEWAL).item_id)
+    answer = m.client.get(f"/api/today/cards/todo:{todo.item_id}")
+    assert answer.status_code == 200, answer.text
+    found = answer.json()
+    mail = found["mail"]
+    assert (mail["id"], mail["sender"], mail["address"], mail["subject"]) == (
+        m.id(RENEWAL),
+        "De Kleine Beer",
+        "info@example.com",
+        RENEWAL,
+    )
+    assert [b["runs"][0]["text"] for b in mail["body"]] == [
+        "Dear parents,",
+        "The contract for 2027 is ready.",
+        "Please sign it before 11 December.",
+    ]
+    assert all(s["place"] != "mail" for s in found["sources"])
+
+
+@pytest.mark.spec("MTR-030.a")
+def test_a_mails_todos_done_on_the_mail(m: Mail) -> None:
+    t = m.t
+    subject = "Question about invoice 2026-031"
+    t.decisions[subject] = ("action", 0.9, "asks two things")
+    t.todos[subject] = ([("Split the November hours", ""), ("Answer Studio Vos", "")], 0.9)
+    t.deliver(subject, sender="Studio Vos <sam@example.com>")
+    t.sweep()
+    found = m.client.get(f"/api/mail/{m.id(subject)}").json()
+    assert sorted(c["title"] for c in found["todos"]) == [
+        "Answer Studio Vos",
+        "Split the November hours",
+    ]
+    for card in found["todos"]:
+        assert m.post(f"/api/today/cards/{card['id']}/done").status_code == 200
+    todos = t.instance.todos.following(t.mail(subject).item_id)
+    assert {x.state for x in todos} == {TodoState.DONE}
+    assert m.client.get(f"/api/mail/{m.id(subject)}").json()["todos"] == []
+
+
+@pytest.mark.spec("MTR-030.b")
+def test_which_kind_of_mail_answered_on_the_mail(m: Mail) -> None:
+    t = m.t
+    t.decisions["Your bike is ready"] = ("noise", 0.5, "maybe a notice")
+    t.deliver("Your bike is ready")
+    t.sweep()
+    mail = m.id("Your bike is ready")
+    assert f"mail:{mail}" in [c["id"] for c in m.client.get("/api/today").json()["cards"]]
+    found = m.client.get(f"/api/mail/{mail}").json()
+    assert (found["asks_kind"], found["todos"]) == (True, [])
+    answer = m.client.put(
+        f"/api/mail/{mail}/kind", json={"kind": "fyi"}, headers={"Origin": ORIGIN}
+    )
+    assert answer.status_code == 200, answer.text
+    triage = t.instance.mail.view(int(mail)).triage
+    assert triage is not None and (triage.category, triage.review) == ("fyi", None)
+    assert f"mail:{mail}" not in [c["id"] for c in m.client.get("/api/today").json()["cards"]]
+    assert m.client.get(f"/api/mail/{mail}").json()["folder"] == "for_reading"
+    again = m.client.put(f"/api/mail/{mail}/kind", json={"kind": "fyi"}, headers={"Origin": ORIGIN})
+    assert again.status_code == 409
 
 
 @pytest.mark.spec("MTR-022.b")

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
-import { resetMailMock } from "./mock";
+import { askKind, kinds, resetMailMock } from "./mock";
 
 beforeEach(() => resetMailMock());
 
@@ -20,7 +20,7 @@ spec(["MTR-024.a"], "reading a mail and putting it away", async () => {
   const letter = await screen.findByText(/The museum trip is on 17 December/);
   await user.click(letter);
   const opened = await screen.findByRole("region", { name: "Weekly letter, group 5" });
-  expect(within(opened).getByText("Answer in your mail app")).toHaveAttribute(
+  expect(within(opened).getByRole("link", { name: /Answer in your mail app/ })).toHaveAttribute(
     "href",
     expect.stringMatching(/^mailto:.*\?subject=Re%3A%20Weekly%20letter/),
   );
@@ -45,15 +45,42 @@ test("undo brings the mail back to For reading", async () => {
   expect(await screen.findByText(/The museum trip/)).toBeInTheDocument();
 });
 
-test("a mail with a card cannot be put away from Mail", async () => {
-  setWide(true);
-  render(<TestApp at="/mail/beer" />);
-  const opened = await screen.findByRole("region", { name: "Renewal 2027" });
-  expect(within(opened).queryByRole("button", { name: "Read it, put it away" })).not.toBeInTheDocument();
-  expect(within(opened).getByText(/It goes away when the card on Today is done/)).toBeInTheDocument();
-  expect(within(opened).getByRole("link", { name: "Go to todo" })).toHaveAttribute("href", "/card/daycare");
-  expect(within(opened).getByRole("link", { name: "Renewal-2027.pdf, in Papers" })).toHaveAttribute(
-    "href",
-    "/papers?paper=beer",
-  );
+spec(
+  ["MTR-024.b", "MTR-030.a"],
+  "a mail shows its todo, which opens inside Mail and is done there",
+  async () => {
+    setWide(true);
+    const user = userEvent.setup();
+    render(<TestApp at="/mail/beer" />);
+    const opened = await screen.findByRole("region", { name: "Renewal 2027" });
+    expect(within(opened).queryByRole("button", { name: "Read it, put it away" })).not.toBeInTheDocument();
+    expect(within(opened).getByText("I put it away when its todos are done.")).toBeInTheDocument();
+    expect(within(opened).queryByRole("link", { name: /Go to todo/ })).not.toBeInTheDocument();
+    expect(within(opened).getByRole("link", { name: /Renewal-2027\.pdf/ })).toHaveAttribute(
+      "href",
+      "/papers?paper=beer",
+    );
+    const todos = within(opened).getByRole("region", { name: "To do" });
+    expect(within(todos).getByText("Sign the daycare renewal")).toBeInTheDocument();
+    await user.click(within(todos).getByRole("button", { name: /Show me how|How to sign/ }));
+    const todo = await screen.findByRole("region", { name: "Sign the daycare renewal" });
+    expect(within(todo).getByRole("region", { name: "How to do it" })).toBeInTheDocument();
+    await user.click(within(todo).getByRole("button", { name: "Renewal 2027" }));
+    const back = await screen.findByRole("region", { name: "Renewal 2027" });
+    await user.click(within(back).getByRole("button", { name: /I've signed it|It's done/ }));
+    expect(await within(back).findByRole("status")).toHaveTextContent("Sign the daycare renewal");
+  },
+);
+
+spec(["MTR-030.b"], "which kind of mail is this, answered on the mail", async () => {
+  askKind("smit");
+  const user = userEvent.setup();
+  render(<TestApp at="/mail/smit?folder=put_away" />);
+  const opened = await screen.findByRole("region", { name: "Free slots in January" });
+  const question = within(opened).getByRole("region", { name: "A question for you" });
+  expect(within(question).getByText("Which kind of mail is this?")).toBeInTheDocument();
+  expect(within(opened).getByText("It stays here until you answer.")).toBeInTheDocument();
+  await user.click(within(question).getByRole("button", { name: "For reading" }));
+  expect(await within(opened).findByText(/For reading\. I moved it there/)).toBeInTheDocument();
+  expect(kinds.smit).toBe("fyi");
 });
