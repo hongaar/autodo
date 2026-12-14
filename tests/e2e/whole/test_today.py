@@ -250,6 +250,8 @@ def test_checking_again_shows_it_is_busy(world: World) -> None:
     busy = problem.get_by_role("button", name="Checking…")
     expect(busy).to_be_disabled()
     expect(busy).to_have_attribute("aria-busy", "true")
+    # After a moment, the small scribble follows its words (guidelines, buttons).
+    expect(busy.locator("[data-busy-mark]")).to_be_visible()
     assert len(held) == 1
     held[0].continue_()
     expect(problem.get_by_role("button", name="Check again")).to_be_enabled()

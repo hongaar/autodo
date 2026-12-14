@@ -57,10 +57,10 @@
   border-color: currentColor;
 }
 
-/* Busy: the press is being done. It takes no second press, and it says so in its words, not with a spinner. */
+/* Busy: the press is being done. It keeps its colour and takes no second press; a small scribble follows its words. */
 .button[aria-busy="true"] {
   cursor: progress;
-  opacity: 0.7;
+  opacity: 1;
   border-color: transparent;
   text-decoration: none;
 }

@@ -9,6 +9,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
+import { useBusy } from "../../ui/useBusy";
 import type { PasskeyView } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "./parts";
@@ -49,6 +50,7 @@ export function Profile() {
   const [version, setVersion] = useState(0);
   const [stamp, setStamp] = useState<"name" | "password">();
   const [adding, setAdding] = useState<Adding>();
+  const [removing, setRemoving] = useState<string>();
   const p = answer.data;
   const host = window.location.hostname;
   const done = (what?: "name" | "password") => {
@@ -64,7 +66,13 @@ export function Profile() {
     refresh();
   };
   const remove = async (passkey: string) => {
-    await api.call("office.remove_passkey", { params: { passkey } });
+    setRemoving(passkey);
+    try {
+      await api.call("office.remove_passkey", { params: { passkey } });
+    } catch {
+      setRemoving(undefined);
+      return;
+    }
     answer.reload();
   };
   const add = async () => {
@@ -134,7 +142,9 @@ export function Profile() {
                 line={passkeyLine(k)}
                 stateText={k.in_use ? undefined : t("profile.passkey.not_in_use")}
                 links={
-                  <TextButton onClick={() => void remove(k.id)}>{t("profile.passkey.remove")}</TextButton>
+                  <TextButton onClick={() => void remove(k.id)} busy={removing === k.id}>
+                    {t("profile.passkey.remove")}
+                  </TextButton>
                 }
               />
             ))}
@@ -155,7 +165,7 @@ export function Profile() {
               stamp={adding === "added" ? "made" : undefined}
               act={
                 canAdd && (
-                  <Button kind="act" onClick={() => void add()} disabled={adding === "busy"}>
+                  <Button kind="act" onClick={() => void add()} busy={adding === "busy"}>
                     {t("profile.passkey.add")}
                   </Button>
                 )
@@ -195,18 +205,21 @@ function NameSheet({ called, onClose, onDone }: { called: string; onClose: () =>
   const t = useT();
   const [name, setName] = useState(called);
   const [refused, setRefused] = useState(false);
-  const save = async (event: FormEvent) => {
+  const [busy, run] = useBusy();
+  const save = (event: FormEvent) => {
     event.preventDefault();
-    try {
-      await api.call("office.call_me", { body: { name } });
-      onDone();
-    } catch {
-      setRefused(true);
-    }
+    void run(async () => {
+      try {
+        await api.call("office.call_me", { body: { name } });
+        onDone();
+      } catch {
+        setRefused(true);
+      }
+    });
   };
   return (
     <Opened title={t("profile.name.title")} onClose={onClose}>
-      <form className={styles.form} onSubmit={(e) => void save(e)} data-profile-sheet="name">
+      <form className={styles.form} onSubmit={save} data-profile-sheet="name">
         <p>{t("profile.name.line")}</p>
         <label>
           {t("profile.name.field")}
@@ -218,7 +231,7 @@ function NameSheet({ called, onClose, onDone }: { called: string; onClose: () =>
           />
         </label>
         {refused && <p role="alert">{t("profile.name.refused")}</p>}
-        <Button type="submit" kind="act">
+        <Button type="submit" kind="act" busy={busy}>
           {t("profile.save")}
         </Button>
       </form>
@@ -230,19 +243,22 @@ function PictureSheet({ onClose, onDone }: { onClose: () => void; onDone: () => 
   const t = useT();
   const [file, setFile] = useState<File | null>(null);
   const [refused, setRefused] = useState(false);
-  const save = async (event: FormEvent) => {
+  const [busy, run] = useBusy();
+  const save = (event: FormEvent) => {
     event.preventDefault();
     if (!file) return;
-    try {
-      await api.call("office.set_picture", { file });
-      onDone();
-    } catch {
-      setRefused(true);
-    }
+    void run(async () => {
+      try {
+        await api.call("office.set_picture", { file });
+        onDone();
+      } catch {
+        setRefused(true);
+      }
+    });
   };
   return (
     <Opened title={t("profile.picture.title")} onClose={onClose}>
-      <form className={styles.form} onSubmit={(e) => void save(e)} data-profile-sheet="picture">
+      <form className={styles.form} onSubmit={save} data-profile-sheet="picture">
         <p>{t("profile.picture.line")}</p>
         <label>
           {t("profile.picture.field")}
@@ -259,7 +275,7 @@ function PictureSheet({ onClose, onDone }: { onClose: () => void; onDone: () => 
         </label>
         <p>{t("profile.picture.hint")}</p>
         {refused && <p role="alert">{t("profile.picture.bad")}</p>}
-        <Button type="submit" kind="act" disabled={!file}>
+        <Button type="submit" kind="act" disabled={!file} busy={busy}>
           {t("profile.picture.use")}
         </Button>
       </form>
@@ -271,14 +287,17 @@ function PasswordSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
   const t = useT();
   const [values, setValues] = useState({ password: "", password2: "" });
   const [refused, setRefused] = useState(false);
-  const save = async (event: FormEvent) => {
+  const [busy, run] = useBusy();
+  const save = (event: FormEvent) => {
     event.preventDefault();
-    try {
-      await api.call("office.own_password", { body: values });
-      onDone();
-    } catch {
-      setRefused(true);
-    }
+    void run(async () => {
+      try {
+        await api.call("office.own_password", { body: values });
+        onDone();
+      } catch {
+        setRefused(true);
+      }
+    });
   };
   const field = (name: keyof typeof values, label: string) => (
     <label>
@@ -295,12 +314,12 @@ function PasswordSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
   );
   return (
     <Opened title={t("profile.password.change")} onClose={onClose}>
-      <form className={styles.form} onSubmit={(e) => void save(e)} data-profile-sheet="password">
+      <form className={styles.form} onSubmit={save} data-profile-sheet="password">
         <p>{t("profile.password.sheet_line")}</p>
         {field("password", t("profile.password.new"))}
         {field("password2", t("profile.password.again"))}
         {refused && <p role="alert">{t("profile.password.refused")}</p>}
-        <Button type="submit" kind="act">
+        <Button type="submit" kind="act" busy={busy}>
           {t("profile.password.go")}
         </Button>
       </form>

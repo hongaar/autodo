@@ -6,6 +6,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
+import { useBusy } from "../../ui/useBusy";
 import { AiGroups, type AiSheet, AiSheetView } from "./Ai";
 import type { Added, CloudService, NewMailbox, Papers, Preset } from "./contract";
 import { MailboxSheet, type MailboxView } from "./Mailbox";
@@ -372,6 +373,7 @@ function Add({ onClose, onAdded }: { onClose: () => void; onAdded: (made: Added)
       />
     </label>
   );
+  const [saving, whileSaving] = useBusy();
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!preset) return;
@@ -393,7 +395,11 @@ function Add({ onClose, onAdded }: { onClose: () => void; onAdded: (made: Added)
   };
   return (
     <Opened title={t("connections.add_mailbox")} onClose={onClose}>
-      <form className={styles.form} onSubmit={save} data-add="mailbox">
+      <form
+        className={styles.form}
+        onSubmit={(event) => void whileSaving(() => save(event))}
+        data-add="mailbox"
+      >
         {list && (
           <FilterRow<string>
             label={t("add.preset")}
@@ -415,7 +421,7 @@ function Add({ onClose, onAdded }: { onClose: () => void; onAdded: (made: Added)
         )}
         {refused && <p role="alert">{t("add.refused")}</p>}
         {preset && (
-          <Button type="submit" kind="act">
+          <Button type="submit" kind="act" busy={saving}>
             {t("add.save_mailbox")}
           </Button>
         )}
@@ -520,6 +526,7 @@ function Drive({
     await api.call("office.disconnect_storage", { params: { driver: service.id } });
     onDone();
   };
+  const [saving, whileSaving] = useBusy();
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setRefused(false);
@@ -560,7 +567,7 @@ function Drive({
             </div>
           </>
         ) : (
-          <form onSubmit={(e) => void save(e)}>
+          <form onSubmit={(e) => void whileSaving(() => save(e))}>
             <p>{t(service.inbox ? "drive.line_inbox" : "drive.line", { account: service.account })}</p>
             <label>
               {t(service.inbox ? "drive.folder_inbox" : "drive.folder")}
@@ -574,7 +581,7 @@ function Drive({
             <p>{t("drive.folder_hint")}</p>
             {refused && <p role="alert">{t("drive.folder_refused")}</p>}
             <div className={styles.links}>
-              <Button kind="act" type="submit">
+              <Button kind="act" type="submit" busy={saving}>
                 {t("action.save")}
               </Button>
               <TextButton onClick={onOther}>{t("share.other_title", { label: service.label })}</TextButton>

@@ -15,6 +15,7 @@ import { Related, Section } from "../../ui/Side";
 import { Stamp } from "../../ui/Stamp";
 import { Swatch } from "../../ui/Swatch";
 import { Label, Prose, Title } from "../../ui/Type";
+import { useBusy } from "../../ui/useBusy";
 import { SheetCards, useSheetCards } from "../today/SheetCards";
 import {
   type Added,
@@ -535,6 +536,7 @@ function PaperShort({ paper, onSaved }: { paper: PaperDetail; onSaved: (d: Paper
     ".",
     read.end_date ? t("papers.short.ends") : "",
   ].join("");
+  const [saving, whileSaving] = useBusy();
   const save = async (fact: ReadFact) => {
     const saved = await api.call("papers.correct", {
       params: { paper: paper.row.id, key: fact.key },
@@ -571,7 +573,7 @@ function PaperShort({ paper, onSaved }: { paper: PaperDetail; onSaved: (d: Paper
             className={styles.correct}
             onSubmit={(event) => {
               event.preventDefault();
-              void save(editing);
+              void whileSaving(() => save(editing));
             }}
           >
             <input
@@ -579,7 +581,7 @@ function PaperShort({ paper, onSaved }: { paper: PaperDetail; onSaved: (d: Paper
               onChange={(event) => setValue(event.currentTarget.value)}
               aria-label={t("papers.correct_label", { what: t(`papers.read.${editing.key}`).toLowerCase() })}
             />
-            <Button kind="act" type="submit">
+            <Button kind="act" type="submit" busy={saving}>
               {t("action.save")}
             </Button>
             <Button kind="plain" onClick={() => setEditing(undefined)}>

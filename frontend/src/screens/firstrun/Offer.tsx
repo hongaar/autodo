@@ -54,7 +54,7 @@ export function PasskeyOffer({
             </p>
           )}
           <div className={styles.row}>
-            <Button kind="open" onClick={() => void add()} disabled={step === "busy"}>
+            <Button kind="open" onClick={() => void add()} busy={step === "busy"}>
               {t("offer.add")}
             </Button>
             <Button kind="plain" onClick={() => onLeave(to)}>

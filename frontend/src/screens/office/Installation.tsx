@@ -5,6 +5,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
+import { useBusy } from "../../ui/useBusy";
 import { changeText } from "./changes";
 import type { Login, Version } from "./contract";
 import { healthLines } from "./health";
@@ -242,6 +243,7 @@ function LoginSheetView({
       />
     </label>
   );
+  const [saving, whileSaving] = useBusy();
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setRefused(false);
@@ -263,7 +265,11 @@ function LoginSheetView({
       title={isNew ? t("installation.login.new") : t("installation.login.new_password", { name: sheet.name })}
       onClose={onClose}
     >
-      <form className={styles.form} onSubmit={(e) => void save(e)} data-login-sheet={sheet.kind}>
+      <form
+        className={styles.form}
+        onSubmit={(e) => void whileSaving(() => save(e))}
+        data-login-sheet={sheet.kind}
+      >
         <p>{t(isNew ? "installation.login.new_line" : "installation.login.new_password_line")}</p>
         {isNew && field("name", t("installation.login.name"))}
         {field("password", t("installation.login.password"), "password")}
@@ -273,7 +279,7 @@ function LoginSheetView({
             {t(isNew ? "installation.login.refused" : "installation.login.password_refused")}
           </p>
         )}
-        <Button type="submit" kind="act">
+        <Button type="submit" kind="act" busy={saving}>
           {t(isNew ? "installation.login.add" : "installation.login.set")}
         </Button>
       </form>

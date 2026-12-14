@@ -23,6 +23,11 @@
   animation: scribble 2.2s cubic-bezier(0.45, 0.05, 0.4, 1) infinite;
 }
 
+/* The small scribble on a busy button: a thicker pen, so it reads at half size. */
+.small path {
+  stroke-width: 4;
+}
+
 .line {
   font-size: 16px;
   font-weight: 500;

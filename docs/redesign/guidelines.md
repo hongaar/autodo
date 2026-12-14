@@ -69,8 +69,10 @@ card's bar works the same way, its choices opening upwards. Holding is the owner
 touch; the app must still make the choices reachable by keyboard (focus on "Tomorrow" shows them) and to a
 screen reader.
 
-A press that takes a while makes its button busy: its words say what is happening ("Checking…"), and it takes
-no second press. No spinner.
+A press that waits on the server or the browser makes its button busy: it keeps its colour and words (or says what
+is happening, "Checking…"), takes no second press, and after 0.4s a small scribble follows its words, the first
+three loops of the waiting mark in the button's own ink. On an ink button it takes the arrow's place. A quick press
+never shows it. No spinner.
 
 Yellow always acts, ink always opens, and an arrow always means a page. The same holds inside a sheet or a
 full screen: the done button there is yellow. A todo card opens first and offers its done words second, as
@@ -247,7 +249,7 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 
 ### Motion
 Every action shows where its result went. Motion is short (0.25 to 0.45s; a card leaving takes about a
-second including its stamp) and never loops, except for the waiting mark, which loops only until the page is there. Things that change height fold open and shut at their real
+second including its stamp) and never loops, except for the waiting mark, which loops only until the page is there, and its small copy on a busy button, until the press is done. Things that change height fold open and shut at their real
 height; nothing jumps.
 
 | When | What moves |
@@ -263,10 +265,11 @@ height; nothing jumps.
 | Any button pressed | It dips slightly (scales to 96% for 0.12s) |
 | Another place or Back office section opens | The page fades in and rises 6px (0.25s). Opening an item inside the same place (a card, a mail) does not move the page under it |
 | Something takes a moment to load | After 0.4s, the waiting mark: a pen scribbles a row of ink loops, wipes them and starts again (2.2s). A screen's own line stands next to it ("I'm adding it up."); without one, "One moment." is for screen readers only |
+| A press waits on the server | After 0.4s, a small scribble (the waiting mark's first three loops, half size) follows the busy button's words, until the press is done |
 | A look setting is pressed | The page changes at once, without a reload: night shift, text size, motion, language and an area's paper (UIX-030) |
 
 With "reduce motion" set on the device, or "Things move when they change" off in Settings, nothing animates and
-every change is instant. The waiting mark then shows its loops drawn and keeps still.
+every change is instant. The waiting mark, and the small one on a busy button, then show their loops drawn and keep still.
 
 Timings, as the prototype's `logic.js` runs them: the stamp lands 0.05s after the press and takes 0.34s
 (it thumps: from twice its size to a little small, then its size); the card folds shut from 0.5s, in 0.45s; its

@@ -4,6 +4,7 @@ import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
+import { useBusy } from "../../ui/useBusy";
 import type { ConnectionChange, Editable, OlderCount, TidyChange } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, TextButton, useFormat } from "./parts";
@@ -210,6 +211,7 @@ function Login({
       />
     </label>
   );
+  const [saving, whileSaving] = useBusy();
   const save = async (event: FormEvent) => {
     event.preventDefault();
     const username = values.username ?? "";
@@ -231,7 +233,11 @@ function Login({
   };
   return (
     <Opened title={t("mailbox.login.title", { name: box.name })} onClose={onClose}>
-      <form className={styles.form} onSubmit={save} data-change="mailbox">
+      <form
+        className={styles.form}
+        onSubmit={(event) => void whileSaving(() => save(event))}
+        data-change="mailbox"
+      >
         <p>{t("mailbox.login.line")}</p>
         {field("username", t("add.username"))}
         {field("password", t("add.password"), "password", t("change.keep"))}
@@ -239,7 +245,7 @@ function Login({
         {field("port", t("add.port"))}
         {refused && <p role="alert">{t("change.refused")}</p>}
         <div className={styles.links}>
-          <Button type="submit" kind="act">
+          <Button type="submit" kind="act" busy={saving}>
             {t("change.save")}
           </Button>
           <BackLink onBack={onBack} />
@@ -341,6 +347,7 @@ function Tidy({
       />
     </label>
   );
+  const [saving, whileSaving] = useBusy();
   const save = async (event: FormEvent) => {
     event.preventDefault();
     setRefused(false);
@@ -362,7 +369,11 @@ function Tidy({
   };
   return (
     <Opened title={t("tidy.sheet.title", { name: box.name })} onClose={onClose}>
-      <form className={styles.form} onSubmit={save} data-tidy={box.id}>
+      <form
+        className={styles.form}
+        onSubmit={(event) => void whileSaving(() => save(event))}
+        data-tidy={box.id}
+      >
         <p>{t("tidy.sheet.line")}</p>
         <Group name={t("tidy.labels")}>
           {LABEL_MODES.map(({ mode: m, key }) => (
@@ -388,7 +399,7 @@ function Tidy({
         {field("noise_folder", t("tidy.noise"))}
         {refused && <p role="alert">{t("tidy.refused")}</p>}
         <div className={styles.links}>
-          <Button type="submit" kind="act">
+          <Button type="submit" kind="act" busy={saving}>
             {t("change.save")}
           </Button>
           <BackLink onBack={onBack} />

@@ -6,6 +6,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { Swatch } from "../../ui/Swatch";
+import { useBusy } from "../../ui/useBusy";
 import type { AreaView } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
@@ -149,6 +150,7 @@ function AddSheet({
   const [name, setName] = useState("");
   const [charter, setCharter] = useState("");
   const [refused, setRefused] = useState<string>();
+  const [saving, whileSaving] = useBusy();
   const add = async (event: FormEvent) => {
     event.preventDefault();
     try {
@@ -160,12 +162,12 @@ function AddSheet({
   };
   return (
     <Opened title={t("areas.add")} onClose={onClose}>
-      <form className={styles.form} onSubmit={(e) => void add(e)} data-area-sheet="add">
+      <form className={styles.form} onSubmit={(e) => void whileSaving(() => add(e))} data-area-sheet="add">
         <p>{t("areas.add_sheet_line", { paper: t(`areas.paper.${paper}`) })}</p>
         <Fields name={name} charter={charter} setName={setName} setCharter={setCharter} />
         {refused && <p role="alert">{refused}</p>}
         <div className={styles.links}>
-          <Button type="submit" kind="act">
+          <Button type="submit" kind="act" busy={saving}>
             {t("areas.add_it")}
           </Button>
           <TextButton onClick={onClose}>{t("areas.cancel")}</TextButton>
@@ -201,16 +203,21 @@ function AreaSheet({
     }
   };
   const params = { area: String(area.id) };
+  const [saving, whileSaving] = useBusy();
   const save = (event: FormEvent) => {
     event.preventDefault();
-    void attempt(
+    return attempt(
       () => api.call("office.change_area", { params, body: { name, charter } }),
       () => onDone(area.id),
     );
   };
   return (
     <Opened title={area.name} onClose={onClose}>
-      <form className={styles.form} onSubmit={save} data-area-sheet={area.id}>
+      <form
+        className={styles.form}
+        onSubmit={(event) => void whileSaving(() => save(event))}
+        data-area-sheet={area.id}
+      >
         <p>
           {area.items
             ? t("areas.things", { count: area.items, shown: f.count(area.items) })
@@ -258,7 +265,7 @@ function AreaSheet({
         )}
         {refused && <p role="alert">{refused}</p>}
         <div className={styles.links}>
-          <Button type="submit" kind="act">
+          <Button type="submit" kind="act" busy={saving}>
             {t("areas.save")}
           </Button>
           {!area.default && (

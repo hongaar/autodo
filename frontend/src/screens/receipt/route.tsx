@@ -97,12 +97,12 @@ function ReceiptLine({ line, onChange }: { line: Line; onChange: () => void }) {
       <div className={styles.actions}>
         {line.undo === "never" && <span className={styles.nothing}>{t("undo.nothing")}</span>}
         {line.undo === "can" && (
-          <Button kind="plain" disabled={busy} onClick={() => press("receipt.put_back")}>
+          <Button kind="plain" busy={busy} onClick={() => press("receipt.put_back")}>
             {t("receipt.put_back", { count: line.count })}
           </Button>
         )}
         {back && (
-          <Button kind="plain" disabled={busy} onClick={() => press("receipt.undo")}>
+          <Button kind="plain" busy={busy} onClick={() => press("receipt.undo")}>
             {t("action.undo")}
           </Button>
         )}

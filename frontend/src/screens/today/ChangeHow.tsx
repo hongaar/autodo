@@ -5,6 +5,7 @@ import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { FilterRow } from "../../ui/Pill";
 import { Label } from "../../ui/Type";
+import { useBusy } from "../../ui/useBusy";
 import { api } from "./api";
 import type { Change, Choices } from "./contract";
 import styles from "./Today.module.css";
@@ -71,6 +72,7 @@ export function ChangeHow({
       setFailed(true);
     }
   };
+  const [saving, whileSaving] = useBusy();
   const remember = async () => {
     const said = how.trim();
     if (!said) return;
@@ -133,7 +135,7 @@ export function ChangeHow({
             className={styles.tell}
             onSubmit={(event) => {
               event.preventDefault();
-              void remember();
+              void whileSaving(() => remember());
             }}
           >
             <input
@@ -143,7 +145,7 @@ export function ChangeHow({
               placeholder={t("today.change.how.placeholder")}
               onChange={(event) => setHow(event.target.value)}
             />
-            <Button type="submit" kind="act" disabled={!how.trim()}>
+            <Button type="submit" kind="act" disabled={!how.trim()} busy={saving}>
               {t("today.change.remember")}
             </Button>
           </form>

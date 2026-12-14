@@ -240,6 +240,14 @@
   cursor: pointer;
 }
 
+.link[aria-busy="true"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  cursor: progress;
+}
+
 .detail {
   margin: 4px 0 0;
   padding: 10px 12px;
