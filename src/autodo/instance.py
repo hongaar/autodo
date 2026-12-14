@@ -463,7 +463,7 @@ class Instance:
         with self.store.session() as session:
             session.set_user_area(name, area_id)
 
-    # ── What's new (REL-008) ────────────────────────────────────────────────
+    # ── What's new ──────────────────────────────────────────────────────────
     def last_seen_version(self, name: str) -> str | None:
         with self.store.session() as session:
             found = session.get_user(name)
@@ -560,7 +560,7 @@ class Instance:
         self.vault.commit_recovery(self.keys, header)
         self.record(f"user:{by}", "recovery-key-replaced", "recovery_key.replaced")
 
-    # ── instance settings (CFG-003, USR-008) ────────────────────────────────
+    # ── instance settings (CFG-013, USR-008) ────────────────────────────────
     def rename(self, by: str, name: str) -> None:
         try:
             name = auth.check_instance_name(name)
@@ -575,7 +575,7 @@ class Instance:
             session.add_event(by_at, "setting", "computer.renamed", {"old": old, "name": name})
 
     def set_web(self, by: str, lan: bool, hostnames_text: str) -> bool:
-        """Set LAN access and host names; return whether a restart is needed (CFG-003)."""
+        """Set LAN access and host names; return whether a restart is needed (CFG-013)."""
         try:
             names = tuple(
                 dict.fromkeys(
@@ -604,7 +604,7 @@ class Instance:
         return "en" if self._settings is None else self._settings.language
 
     def set_language(self, by: str, language: str) -> None:
-        """Set the instance language; it applies from the next request (CFG-003.d)."""
+        """Set the instance language; it applies from the next request (LNG-001)."""
         if language not in LANGUAGES:
             raise ActionRefused("choose Nederlands or English")
         with self._lock:
@@ -618,7 +618,7 @@ class Instance:
             f"user:{by}", "setting", "language.set", {"old": old.language, "language": language}
         )
 
-    # ── jobs (JOB-001, JOB-005) ─────────────────────────────────────────────
+    # ── jobs (JOB-001) ──────────────────────────────────────────────────────
     @service
     def cloud(self) -> CloudService:
         from autodo.cloud import CloudService, default_drivers

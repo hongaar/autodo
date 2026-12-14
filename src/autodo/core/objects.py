@@ -82,7 +82,7 @@ class ObjectStore:
         return content
 
     def contents(self) -> dict[str, str]:
-        """Every stored object's name mapped to the sha256 of its content (BAK-002)."""
+        """Every stored object's name mapped to the sha256 of its content (STO-010)."""
         result: dict[str, str] = {}
         for name in self.backend.list(PREFIX):
             try:

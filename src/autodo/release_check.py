@@ -91,7 +91,7 @@ class ReleaseCheckService:
         with self._session() as session:
             at = self.instance.attribution(actor)
             session.set_setting(STATE, ON if on else OFF, at)
-            if not on:  # REL-020.c: forget what was found
+            if not on:  # REL-019: forget what was found
                 for key in RESULT_KEYS:
                     session.set_setting(key, "", at)
         code = "release_check.on" if on else "release_check.off"
@@ -181,7 +181,7 @@ class ReleaseCheckService:
             raw[CHANGELOG] or None,
         )
 
-    # ── the notice on Home (REL-020) ────────────────────────────────────────
+    # ── the notice (REL-022) ────────────────────────────────────────────────
     def notice(self, user: str) -> Result | None:
         """The newer release to tell ``user`` about, unless they dismissed it or a newer one."""
         if not self.enabled():
@@ -200,7 +200,7 @@ class ReleaseCheckService:
         return found
 
     def dismiss(self, user: str) -> None:
-        """A preference, not an audit event, like What's new (REL-008.b)."""
+        """A preference, not an audit event, like What's new."""
         found = self.result()
         if found.available is None:
             return

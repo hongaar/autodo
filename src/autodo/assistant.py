@@ -1108,7 +1108,7 @@ class AssistantService:
             always_ask=True,
         )
 
-    # ── pages (ACT-003, ACT-004, ACT-006) ───────────────────────────────────
+    # ── pages (ACT-003) ─────────────────────────────────────────────────────
     def views(self, actions: list[Action]) -> list[ActionView]:
         names = {s.id: s.name for s in self.instance.scopes.scopes()}
         out: list[ActionView] = []
@@ -1139,7 +1139,7 @@ class AssistantService:
         return self.views(found), total
 
     def waiting_count(self) -> int:
-        """Proposals waiting for a user, for the sidebar's `Waiting for you` (UIX-002)."""
+        """Proposals waiting for a user, for the sidebar's `Waiting for you` (ACT-008)."""
         with self._session() as session:
             return session.count_actions(
                 scope_ids=None, tool=None, states=[State.PROPOSED, State.STALE]

@@ -1,11 +1,8 @@
 # autodo redesign: brand and UX guidelines
 
-Status: **approved by the owner on 2026-12-09** as the base for the prototype. Prototypes are built on this file. Once the
-UX is settled, it replaces the tone, navigation and display parts of [`docs/ui.md`](../ui.md) through OpenSpec
-changes; until then the living specs and `docs/ui.md` describe the app as it is.
-
-The prototype and the explored directions are on the private Claude canvas "autodo redesign". How the
-prototype is built and what comes next: [plan.md](plan.md).
+Approved by the owner. The living specs say what the app does; this file and [`docs/ui.md`](../ui.md) say how
+it looks, sounds and moves. The prototype is the private Claude canvas "autodo redesign", generated from
+[`prototype/`](prototype/); [screens.md](screens.md) describes it screen by screen.
 
 ## 1. Why
 - The app looks formal and reads like a control panel. It should be recognisable at a glance and a bit odd.
@@ -346,23 +343,7 @@ Other cards link to the Back office.
 Secrets (passwords, keys, recovery) are never in the table or the text. They keep their own guarded screens
 under Connections and You.
 
-## 8. From here to the app
-Order of work:
-1. This file, approved.
-2. Clickable prototype, one screen at a time, each approved before the next: Today (all five states), a
-   card opened, the receipt, Mail, Papers, Money, Find or ask, Back office, Settings (both views), first run.
-3. Backlog and specs: one tracking issue for the redesign (#177), then OpenSpec changes slice by slice. The
-   slices and their order are in [plan.md](plan.md). The UI is rewritten as a dedicated frontend on a JSON
-   API ([ADR 0018](../adr/0018-dedicated-frontend.md)) and switched on once, when every screen is there.
-
-Existing issues this absorbs or answers: #56 (one review queue), #57 (merge the trust mechanisms), #60 (one
-timeline), #63 (hide the AI-task layer), #90 (design D11), #129 (chat's hidden default scope), #151 (repeated
-failures on Home), #46 (mail digest), #53 (remind me later), #55, #64, #69.
-
-Changes that need the full spec lane because they touch autonomy, effects or the constitution's edges: the
-new default for reversible actions, proposals as questions, and the settings text editor.
-
-## 9. Not doing
+## 8. Not doing
 - No mascot, no character art, no weather pictures.
 - No dashboard of widgets and no customisable Today.
 - No second accent colour for decoration. Colour comes from the paper stocks.

@@ -181,7 +181,7 @@ def test_forgetting_an_example(s: Sorting) -> None:
     assert s.things[thing.item_id].value == JUNK
 
 
-# ── labelling (TUN-007) ─────────────────────────────────────────────────────
+# ── labelling (TUN-004) ─────────────────────────────────────────────────────
 def test_approving_and_changing_from_the_list(s: Sorting) -> None:
     s.answers["First"] = (URGENT, 0.95)
     s.answers["Second"] = (URGENT, 0.95)

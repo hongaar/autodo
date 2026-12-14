@@ -1,4 +1,4 @@
-"""Cloud storage drivers (spec STO-005, STO-006, STO-013 to STO-015).
+"""Cloud storage drivers (spec STO-006, STO-013 to STO-015).
 
 A driver signs the user in to their own cloud storage and then opens autodo's folder there as a
 :class:`~autodo.ports.storage.StorageBackend`. Core sync logic sees only these two ports, never a

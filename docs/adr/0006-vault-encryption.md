@@ -33,8 +33,7 @@ Option 3.
   - Logging in means unwrapping your own slot. That one step authenticates you and unlocks the vault. Password
     hashes no longer live in the database, because the database can't be opened before the vault is unlocked.
   - The data key stays in memory only. After a restart the instance is locked until someone logs in.
-  - Jobs that run while the vault is locked record `locked; log in to unlock`, the same behaviour as SEC-002
-    today.
+  - Jobs that run while the vault is locked record `locked; log in to unlock`.
   - Login lockout counters live in `/state`, outside the vault.
 - **Recovery key:** 256 random bits, shown once in groups of words or characters to print. It goes on the
   recovery sheet (ADR 0003) and replaces the GPG key export there.
@@ -45,7 +44,7 @@ Option 3.
   - Secrets (restic password, API tokens) in a vault table inside the encrypted database.
 
   The vault header itself holds only wrapped keys.
-- **Secret handling rules are kept (SEC-001.c):** no secret value in argv, the environment, logs or the
+- **Secret handling rules are kept:** no secret value in argv, the environment, logs or the
   repository. restic gets its password on stdin.
 - **Migration:** a one-time import in the first-run wizard reads the existing data dir and the `pass` entries
   (run once on the host, or through a temporary mount). It writes them into the vault, and the `pass` adapter is
@@ -72,7 +71,7 @@ Option 3.
   secret (the audit log shows them). Step 8 looks at this again when a shared backend makes the header visible
   to more machines.
 - **Header layout.** The header is `vault/header.json` in the storage backend. A copy, `vault-header.json`, sits
-  next to the backup repository, so the recovery key alone can restore (BAK-008, BAK-009).
+  next to the backup repository, so the recovery key alone can restore (VLT-005).
 - **The `SecretStore` port** is removed with the `pass` adapter, because nothing stores a secret yet. The only
   secret in step 1, restic's password, is derived from the data key. Step 2 brings a vault table for secrets
   with the first API key.

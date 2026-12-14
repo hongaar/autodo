@@ -104,7 +104,7 @@ class CalendarService:
             facts = {"areas": ", ".join(names[i] for i in chosen)}
             session.add_event(at, "calendar", code, facts, user)
 
-    # ── serving (CAL-002, CAL-003, CAL-004) ─────────────────────────────────
+    # ── serving (CAL-002, CAL-003) ──────────────────────────────────────────
     def fetch(self, token: str, client: str | None, base: str) -> bytes | None:
         """The calendar for a feed token, or ``None`` for an unknown or replaced one."""
         with self._session() as session:

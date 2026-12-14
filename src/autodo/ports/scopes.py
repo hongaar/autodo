@@ -1,4 +1,4 @@
-"""Scopes, items and memory in the working database (SCP, MEM, RED-008; scopes-and-memory D2)."""
+"""Scopes, items and memory in the working database (SCP, MEM; scopes-and-memory D2)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class Outcome(StrEnum):
 
 
 class Source(StrEnum):
-    """Where a fact or rule came from (MEM-001)."""
+    """Where a fact or rule came from (MEM-008)."""
 
     USER = "user"
     ONBOARDING = "onboarding"
@@ -84,7 +84,7 @@ class Item:
     created_by: str
     deleted_at: datetime | None
     call_id: str | None = None
-    """The workload call that placed the item, if any (MSC-006, MSC-007)."""
+    """The workload call that placed the item, if any (MSC-006)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,7 +186,7 @@ class ScopeSession(Protocol):
     def set_item_call(self, item_id: int, call_id: str | None) -> None: ...
     def items(self, kind: str | None = None) -> list[Item]: ...
 
-    # memory (MEM-001, MEM-002)
+    # memory (MEM-002, MEM-008)
     def add_fact(
         self,
         item_id: int,

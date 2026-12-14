@@ -1,4 +1,4 @@
-"""The web adapter: the app at the root, its API under ``/api/`` (API-001, ADR 0018).
+"""The web adapter: the app at the root, its API under ``/api/`` (API-007, ADR 0018).
 
 The server keeps only a few addresses of its own: ``/api/``, ``/healthz``, ``/tls`` with its CA
 downloads, and the calendar feed. Every other ``GET`` is the app's entry page (app_routes).

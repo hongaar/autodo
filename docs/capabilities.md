@@ -33,7 +33,6 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `platform/web-api` | API | living | #195 (change `redesign-base`) |
 | `platform/language` | LNG | living | #32 (change `dutch-language`) |
 | `platform/settings-store` | SET | living | #203 (change `settings-store`) |
-| `platform/backup-restore` | BAK | retired | 1, 6; retired in 7c (change `storage-drivers-sync`, replaced by STO-005 to STO-015) |
 | `llm/gateway` | LLM | living | 2, 4 (escalation pause) |
 | `llm/redaction` | RED | living | 2, 3 (scope overrides) |
 | `llm/scoring` | MSC | living | 2, 4 (feedback, agreement, personal eval cases) |
@@ -56,7 +55,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `documents/archive` | ARC | living | 5 (minimal), 6, 7 (VAT lines in the extraction) |
 | `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
 | `ingestion/file-inbox` | INB | living | 9 (change `file-inbox-source`) |
-| `ledger/accounts-ledger` | LED | living | 1 (spec retired), 7 (changes `ledger-camt053`, `ledger-mt940`) |
+| `ledger/accounts-ledger` | LED | living | 7 (changes `ledger-camt053`, `ledger-mt940`) |
 | `sources/camt053` | SCM | living | 7 (change `ledger-camt053`) |
 | `sources/mt940` | SMT | living | 7 (change `ledger-mt940`) |
 | `accounting/reconciliation` | REC | living | 7 (change `reconcile-invoices`) |
@@ -97,16 +96,8 @@ that picks one up confirms its path and prefix here.
 New sources and storage drivers follow the `sources/<name>` and `storage/<name>` patterns. Each change that adds
 one also adds its prefix to this file.
 
-## Retired
+## Prefixes not used again
 
-Retired prefixes are never reused:
-- **SCO** (`platform/scopes-and-users`): hard-coded scope kinds and CLI users. Replaced by `platform/users-and-audit`
-  [USR] and `assistant/scopes` [SCP] (ADR 0009). The spec was removed in step 1 (`platform-reset`).
-- **SAB** (`sources/abn-amro`): CAMT.053 is a standard, not one bank's format. Replaced by `sources/camt053`
-  [SCM] (change `ledger-camt053`). SAB-001 to SAB-003 were retired in step 1; no SAB ID is used again.
-- **SEC** (`platform/secrets`): the `pass`-backed secret store. Replaced by `platform/vault` [VLT] (ADR 0006). The
-  spec was removed in step 1 (`platform-reset`).
-
-Retired IDs: every requirement and scenario ID that a change removes stays retired, including IDs under prefixes
-that remain in use. Step 1 retired LED-001 to LED-007, SAB-001 to SAB-003, ING-001 to ING-008, JOB-003 and
-HLT-001, HLT-002, HLT-003 and HLT-005, with all their scenarios. Step 7 continues at LED-008; the CAMT.053 source starts at SCM-001.
+These prefixes belonged to capabilities that autodo no longer has: BAK, SAB, SCO, SEC. Requirement and scenario
+IDs that a change removes are not used again either. Code and docs cite only the IDs in `openspec/specs/` and in
+active changes; `python -m tools.guardrails check` fails on any other.

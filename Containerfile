@@ -2,7 +2,7 @@
 #   base  Python 3.13 on Debian slim, shared by every stage
 #   dev      development and CI environment; run it through scripts/dev, which mounts the repository only (GRD-010)
 #   builder  a non-editable virtualenv of the app without dev dependencies
-#   runtime  the production image (spec CTR-001, docs/runbooks/container.md); `--target runtime`
+#   runtime  the production image (spec CTR-009, docs/runbooks/container.md); `--target runtime`
 #
 # Every image is pinned by digest. To bump one, update the digest and the tag comment together.
 
@@ -133,7 +133,7 @@ COPY src /build/src
 COPY --from=frontend /build/src/autodo/adapters/web/built /build/src/autodo/adapters/web/built
 RUN uv sync --frozen --no-dev --no-editable
 
-# The production image (spec CTR-001). One container, one process tree under tini (ADR 0005).
+# The production image (spec CTR-009). One container, one process tree under tini (ADR 0005).
 FROM base AS runtime
 # The release workflow passes the version from pyproject.toml (spec REL-001.c).
 ARG AUTODO_VERSION

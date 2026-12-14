@@ -1,4 +1,4 @@
-"""The runtime image contract (platform/container-runtime CTR-009, formerly CTR-001)."""
+"""The runtime image contract (platform/container-runtime CTR-009)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Each user's last-seen release, for What's new after an upgrade (release-pipeline, REL-008).
+"""Each user's last-seen release, for What's new after an upgrade (release-pipeline).
 
 NULL for users created before this revision: they count as having seen the unreleased ``0.0.0``.
 

@@ -1,5 +1,5 @@
-"""The Back office in a real browser, on the synthetic world: one happy path (redesign push,
-platform/settings-ui CFG-007 to CFG-013). Needs the built frontend."""
+"""The Back office in a real browser, on the synthetic world: one happy path
+(platform/settings-ui CFG-007 to CFG-013). Needs the built frontend."""
 
 from __future__ import annotations
 

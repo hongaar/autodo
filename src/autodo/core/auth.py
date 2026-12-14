@@ -53,7 +53,7 @@ def check_instance_name(name: str) -> str:
 
 
 def check_hostname(value: str) -> str:
-    """A DNS name or an IP address, for the server certificate (CFG-003.c)."""
+    """A DNS name or an IP address, for the server certificate (CFG-013, CTR-004)."""
     cleaned = value.strip().lower()
     try:
         return str(ipaddress.ip_address(cleaned))

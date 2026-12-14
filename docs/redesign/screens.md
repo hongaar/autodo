@@ -1,7 +1,7 @@
 # autodo redesign: the screens
 
-What the approved prototype shows, screen by screen, for whoever writes the specs and builds the slices. The
-concept, voice and look are in [guidelines.md](guidelines.md); the build order is in [plan.md](plan.md). The
+What the approved prototype shows, screen by screen, for whoever writes the specs and builds the screens. The
+concept, voice and look are in [guidelines.md](guidelines.md). The
 prototype itself is a private canvas, so the pictures here (in `screens/`) and the generator in `prototype/`
 are the record. Where this file and a picture disagree, this file wins; where it is silent, the guidelines
 decide.
@@ -261,7 +261,7 @@ follow the site's spec (WWW).
 - `scripts/site preview` shows the site locally and builds it again on every page load.
 
 ## What the prototype does not decide
-- The Dutch wording, including the weather words. Check them with the owner in the voice slice.
+- The Dutch wording, including the weather words. Check them with the owner.
 - The real list of kinds of action and which of them count as "less sure". The prototype's list is an example.
 - The real list of settings. The prototype has 24 made-up ones.
 - "Earlier" and "and N more" lists, "Put it somewhere else", "Fix it" and "Not right? Tell me" are shown as

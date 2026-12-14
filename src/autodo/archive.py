@@ -1012,7 +1012,7 @@ class ArchiveService:
         corrected: dict[str, Any],
         at: Attribution,
     ) -> None:
-        """A user's change to what a workload decided teaches it (MSC-006, MSC-007)."""
+        """A user's change to what a workload decided teaches it (MSC-006)."""
         if found.call_id is None:
             return
         session.add_episode(

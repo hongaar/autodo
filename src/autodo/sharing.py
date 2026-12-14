@@ -165,7 +165,7 @@ class SetAside:
 
 @dataclass
 class Peer:
-    """Another instance sharing the folder, for the `Cloud storage` page (CFG-006.d)."""
+    """Another instance sharing the folder, for the `Cloud storage` page (SHR, STO-018)."""
 
     instance_id: str
     machine: str

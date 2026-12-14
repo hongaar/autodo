@@ -563,7 +563,7 @@ class SqliteSession(
         return [_attempt(r) for r in self.c.execute(query)]
 
     def attempts_for(self, call_ids: list[str]) -> list[Attempt]:
-        """The requests of these calls, in order (ACT-004)."""
+        """The requests of these calls, in order (LLM-009)."""
         if not call_ids:
             return []
         query = self._attempt_query(False, None, None).where(t.llm_attempt.c.call_id.in_(call_ids))

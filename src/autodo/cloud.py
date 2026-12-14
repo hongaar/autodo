@@ -249,7 +249,7 @@ class CloudService:
                 raise JobFailed(str(exc)) from None
             return self._backend
 
-    # ── connecting (STO-005, STO-006) ───────────────────────────────────────
+    # ── connecting (STO-006) ────────────────────────────────────────────────
     def start(self, driver_name: str, by: str) -> SignInPrompt:
         driver = self.drivers.get(driver_name)
         if driver is None:

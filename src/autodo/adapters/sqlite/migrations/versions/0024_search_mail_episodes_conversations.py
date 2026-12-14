@@ -1,5 +1,5 @@
 """Mail, memory episodes and conversations in the search index
-(search-mail-episodes-conversations, SRH-010 to SRH-012).
+(search-mail-episodes-conversations, SRH-010, SRH-011).
 
 Triggers mark a changed mail or conversation, and a conversation whose messages change, in
 ``search_dirty``. Episodes are not items: they are marked with their negated id (design D1).

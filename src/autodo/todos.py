@@ -155,7 +155,7 @@ class TodoService:
     def today(self) -> date:
         return self.instance.clock().date()
 
-    # ── reading (TDO-002, TDO-004, BRF-004) ─────────────────────────────────
+    # ── reading (TDO-002, TDO-004) ──────────────────────────────────────────
     def todo(self, item_id: int) -> Todo:
         with self._session() as session:
             found = session.get_todo(item_id)
@@ -412,7 +412,7 @@ class TodoService:
 
     def _teach(self, found: Todo, at: Attribution) -> None:
         """What stands for the item a workload's todo follows up becomes that workload's
-        example, when the workload is tunable (MTR-017, TUN-004)."""
+        example, when the workload is tunable (MTR-025, TUN-004)."""
         if found.source == USER:
             return
         tunable = self.instance.llm.registry.get(found.source)

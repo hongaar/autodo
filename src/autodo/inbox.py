@@ -110,7 +110,7 @@ class InboxService:
     def _objects(self) -> ObjectStore:
         return ObjectStore(self.instance.backend, self.instance.keys)
 
-    # ── settings and where the folder is (INB-003, INB-006) ─────────────────
+    # ── settings and where the folder is (INB-003, STO-016) ─────────────────
     def default_scope(self) -> int | None:
         with self._session() as session:
             raw = session.get_setting(DEFAULT_SCOPE)
@@ -160,7 +160,7 @@ class InboxService:
         with self._session() as session:
             return bool(session.waiting_inbox_files())
 
-    # ── the pages (INB-006) ─────────────────────────────────────────────────
+    # ── the pages ───────────────────────────────────────────────────────────
     def files(self) -> list[InboxFile]:
         with self._session() as session:
             return session.inbox_files()

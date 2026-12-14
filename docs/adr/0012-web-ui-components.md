@@ -40,5 +40,5 @@ Option 4.
 - Templates use daisyUI class names. Names that clash with ours were renamed (`vstack`, `check-status`,
   `link-row`).
 - A template change needs a rebuild of the CSS, or the gate fails.
-- Accessibility is tested with axe on every page in both themes (UIX-010). Tone, glossary and components are in
+- Accessibility is tested with axe on every page in both themes. Tone, glossary and components are in
   [docs/ui.md](../ui.md).

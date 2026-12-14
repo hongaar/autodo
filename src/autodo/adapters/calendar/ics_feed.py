@@ -1,4 +1,4 @@
-"""iCalendar (RFC 5545) text for the calendar feed and download (CAL-003, CAL-004; design D6).
+"""iCalendar (RFC 5545) text for the calendar feed and download (CAL-003; design D6).
 
 Written by hand: all-day ``VEVENT`` s with a display alarm, CRLF line ends, lines folded at 75
 octets, and text escaped. Nothing but the entry's fields goes in.

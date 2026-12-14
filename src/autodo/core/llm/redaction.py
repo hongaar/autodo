@@ -196,7 +196,7 @@ class Redactor:
         return text
 
     def add_entities(self, found: list[tuple[str, str]]) -> None:
-        """Register entities from ``redact.entities`` as ``(kind, text)`` pairs (RED-003)."""
+        """Register entities from ``redact.entities`` as ``(kind, text)`` pairs (RED-009)."""
         for kind, text in sorted(found, key=lambda kt: len(kt[1]), reverse=True):
             label = ENTITY_KINDS.get(kind)
             text = text.strip()

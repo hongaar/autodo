@@ -159,7 +159,7 @@ def _finished(run: JobRun) -> datetime:
 def cloud_storage(
     connected: bool, histories: Mapping[str, JobHistory], now: datetime
 ) -> CheckResult:
-    """Same thresholds as the dashboard warnings (STO-005.b, STO-012, HLT-004)."""
+    """Same thresholds as the dashboard warnings (STO-012, HLT-004)."""
     name = "cloud-storage"
     synced = histories.get("sync", JobHistory(None, None)).last_success
     found: tuple[Said, str] | None = None

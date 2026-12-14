@@ -1,4 +1,4 @@
-"""The production image contract (spec CTR-001): a static check of the `runtime` stage.
+"""The production image contract (spec CTR-009): a static check of the `runtime` stage.
 
 It parses the ``Containerfile`` without building it, so it runs in the gate without a container
 runtime. Run it with ``uv run python -m tools.image_contract [Containerfile]``.
@@ -144,7 +144,7 @@ def _installed(args: str) -> list[str]:
 
 
 def check_runtime(text: str) -> list[str]:
-    """Every broken CTR-001 rule, each naming its line. Empty means the stage complies."""
+    """Every broken CTR-009 rule, each naming its line. Empty means the stage complies."""
     stages = parse(text)
     runtime = next((s for s in stages if s.name == RUNTIME_STAGE), None)
     if runtime is None:

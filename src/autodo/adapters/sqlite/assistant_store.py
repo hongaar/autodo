@@ -631,7 +631,7 @@ class AssistantStoreMixin:
 
     # ── the briefing ────────────────────────────────────────────────────────
     def visit_briefing(self, user: str, at: datetime) -> datetime | None:
-        """Record a visit; returns the time of the previous one (BRF-002)."""
+        """Record a visit; returns the time of the previous one."""
         v = t.briefing_visit
         row = self.c.execute(select(v).where(v.c.user_name == user)).first()
         previous = None if row is None else _dt(str(row.last_at))
