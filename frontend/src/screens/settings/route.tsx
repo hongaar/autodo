@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useT } from "../../app/i18n";
 import type { ScreenRoute } from "../../app/routes";
 import { FilterRow } from "../../ui/Pill";
+import { Waiting } from "../../ui/Waiting";
 import { OfficeFrame } from "../office/Office";
 import { All } from "./All";
 import { AsText } from "./AsText";
@@ -31,7 +32,7 @@ function Settings({ view }: { view: View }) {
           ]}
         />
         {store.failed && <p role="alert">{t("settings.failed")}</p>}
-        {!store.settings && !store.failed && <p>{t("settings.loading")}</p>}
+        {!store.settings && !store.failed && <Waiting line={t("settings.loading")} />}
         {store.settings && view === "short" && <Short store={store} />}
         {store.settings && view === "all" && <All store={store} />}
         {store.settings && view === "text" && <AsText store={store} />}

@@ -17,6 +17,7 @@ import { Stamp, type StampWord } from "../Stamp";
 import { Steps } from "../Steps";
 import { Swatch } from "../Swatch";
 import { Headline, Label, Prose, Title } from "../Type";
+import { Waiting } from "../Waiting";
 import { type Forced, forcedCss } from "./force";
 import styles from "./Gallery.module.css";
 
@@ -168,6 +169,8 @@ function Pieces({ theme }: { theme: string }) {
         <Avatar big name="Sam" />
         <Avatar name="Alex" picture={DRAWN_PICTURE} />
         <Avatar name="Sam" />
+        <Avatar small name="Alex" picture={DRAWN_PICTURE} />
+        <Avatar small name="Sam" />
       </div>
 
       <Label>Paper swatches</Label>
@@ -223,6 +226,11 @@ function Pieces({ theme }: { theme: string }) {
         ]}
         thinking="The question is about this year, so only bills dated 2026 count."
       />
+
+      <Label>
+        Waiting: the one mark that loops, until the page is there (still when the page keeps still)
+      </Label>
+      <Waiting line="I'm adding it up." />
     </div>
   );
 }

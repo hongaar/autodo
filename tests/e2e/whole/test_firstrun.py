@@ -162,7 +162,9 @@ def test_nothing_is_loaded_from_elsewhere(fresh: Fresh) -> None:
     for at in ("/", "/mail", "/papers", "/money", "/find", "/office"):
         page.goto(f"{fresh.url}{at}")
         page.wait_for_load_state("networkidle")
-    for section in ("did", "may", "know", "connections", "privacy", "installation", "profile"):
+    for section in ("did", "may", "know", "connections", "privacy", "installation"):
         page.goto(f"{fresh.url}/office/{section}")
         page.wait_for_load_state("networkidle")
+    page.goto(f"{fresh.url}/profile")
+    page.wait_for_load_state("networkidle")
     assert fresh.hosts == {urlparse(fresh.url).netloc}

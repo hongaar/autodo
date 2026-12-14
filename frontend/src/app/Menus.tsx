@@ -1,5 +1,7 @@
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
+import { pictureOf } from "../screens/office/parts";
+import { Avatar } from "../ui/Avatar";
 import { client } from "./api";
 import { type Endpoints, endpoints } from "./contract";
 import { useT } from "./i18n";
@@ -134,13 +136,14 @@ export function AreaSwitch() {
   );
 }
 
-/** Your menu (UIX-027): Back office and Log out, nothing else. */
+/** Your menu (UIX-027): your picture or initial opens Your profile, Back office and Log out, nothing else. */
 export function YourMenu({ wide }: { wide: boolean }) {
   const t = useT();
-  const { shell } = useShell();
+  const { shell, version } = useShell();
   const { open, setOpen, button, menu, close } = useMenu();
   const id = useId();
   const name = shell?.name ?? "";
+  const picture = shell?.picture ? pictureOf(shell.user, version) : null;
   return (
     <div className={styles.you}>
       <button
@@ -150,24 +153,22 @@ export function YourMenu({ wide }: { wide: boolean }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={wide ? `${name}, ${t("menu.open")}` : t("menu.open")}
+        aria-label={wide ? undefined : t("menu.open")}
         onClick={() => setOpen(!open)}
       >
-        {wide ? (
+        <Avatar name={name} picture={picture} small={wide} />
+        {wide && (
           <>
-            <span
-              className={styles.initial}
-              data-initial={name.slice(0, 1).toUpperCase()}
-              aria-hidden="true"
-            />
             {name}
+            <span className="visually-hidden">, {t("menu.open")}</span>
           </>
-        ) : (
-          <span aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
         )}
       </button>
       {open && (
         <Popup id={id} label={t("menu.open")} menu={menu}>
+          <Link to="/profile" role="menuitem" className={styles.item} onClick={close}>
+            {t("menu.profile")}
+          </Link>
           <Link to="/office" role="menuitem" className={styles.item} onClick={close}>
             {t("menu.back_office")}
           </Link>

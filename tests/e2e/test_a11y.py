@@ -46,8 +46,9 @@ SCREENS: list[tuple[str, Callable[[Page], None] | None]] = [
     ("/office", None),
     *[
         (f"/office/{s}", None)
-        for s in ("did", "may", "know", "connections", "privacy", "installation", "profile")
+        for s in ("did", "may", "know", "connections", "privacy", "installation")
     ],
+    ("/profile", None),
     ("/settings", None),
     ("/settings/all", None),
     ("/settings/text", None),
@@ -55,8 +56,15 @@ SCREENS: list[tuple[str, Callable[[Page], None] | None]] = [
 
 
 def settled(page: Page) -> None:
-    """Wait until no animation runs: a sheet or menu still fading in has no colours for axe yet."""
-    page.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running')")
+    """Wait until no animation runs: a sheet or menu still fading in has no colours for axe yet.
+
+    The waiting mark loops on purpose until its page is there, so it does not count.
+    """
+    page.wait_for_function(
+        "() => document.getAnimations()"
+        ".filter(a => a.effect?.getTiming().iterations !== Infinity)"
+        ".every(a => a.playState !== 'running')"
+    )
 
 
 def scan(page: Page, url: str) -> list[str]:

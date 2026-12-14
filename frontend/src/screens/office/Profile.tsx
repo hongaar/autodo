@@ -1,8 +1,10 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { ApiError } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { logOut } from "../../app/Menus";
 import { createPasskey, deviceLabel, passkeysWork } from "../../app/passkeys";
+import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
@@ -14,12 +16,35 @@ import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "
 type Sheet = "name" | "picture" | "password" | null;
 type Adding = "busy" | "added" | "no_prf" | "failed" | undefined;
 
+/** Your profile at `/profile` (CFG-032): a plain page of its own, opened from your menu (UIX-027), apart from the
+ * Back office. */
+export function ProfilePage() {
+  const t = useT();
+  return (
+    <div className={styles.office} data-profile data-plain>
+      <header className={styles.top}>
+        <h1 className={styles.title}>
+          <span aria-hidden="true">{t("app.name")} · </span>
+          {t("office.section.profile")}
+        </h1>
+        <Link to="/" className={styles.back}>
+          {t("office.back_today")}
+        </Link>
+      </header>
+      <main className={styles.page}>
+        <Profile />
+      </main>
+    </div>
+  );
+}
+
 /** Your profile (CFG-032): your name and picture (USR-011), your password (USR-002), your passkeys (USR-010) and
  * Log out. */
 export function Profile() {
   const t = useT();
   const f = useFormat();
   const answer = useAnswer(() => api.call("office.profile"), []);
+  const { refresh } = useShell();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [version, setVersion] = useState(0);
   const [stamp, setStamp] = useState<"name" | "password">();
@@ -30,11 +55,13 @@ export function Profile() {
     setSheet(null);
     if (what) setStamp(what);
     answer.reload();
+    if (what === "name") refresh();
   };
   const removePicture = async () => {
     await api.call("office.remove_picture");
     setVersion((v) => v + 1);
     answer.reload();
+    refresh();
   };
   const remove = async (passkey: string) => {
     await api.call("office.remove_passkey", { params: { passkey } });
@@ -151,6 +178,7 @@ export function Profile() {
               onDone={() => {
                 setVersion((v) => v + 1);
                 done();
+                refresh();
               }}
             />
           )}

@@ -49,6 +49,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 @keyframes sweep{from{background-size:0 100%}}
 @keyframes pop{50%{scale:1.1}}
 @keyframes blink{50%{opacity:.35}}
+@keyframes scrib{0%{stroke-dashoffset:1}55%,72%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
 .a-in{animation:in .4s ease-out both}.a-in2{animation:in2 .4s ease-out both}
 .a-up{animation:up .34s cubic-bezier(.2,.8,.2,1) both}.a-down{animation:down .24s ease-in both}
 .a-slidein{animation:slidein .34s cubic-bezier(.2,.8,.2,1) both}.a-slideout{animation:slideout .24s ease-in both}
@@ -61,6 +62,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 .a-sweep{animation:sweep .6s ease-out both}
 .a-pop{animation:pop .3s}
 .a-blink{animation:blink 1s infinite}
+.a-scrib path{stroke-dasharray:1;animation:scrib 2.2s cubic-bezier(.45,.05,.4,1) infinite}
 .later .pop{visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}.later:hover .pop,.later>button:focus-visible+.pop{visibility:visible;opacity:1;transition:opacity .2s .7s,visibility 0s .7s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>'''
@@ -327,6 +329,8 @@ def bottombar(cur=None, find='Find anything, or ask'):
       <input type="text" placeholder="{find}" style="border: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: 16px; color: inherit; flex-grow: 1; min-width: 0">
     </label>
   </div>"""
+# Your picture (the drawn stand-in, as in Your profile): the rail foot and the phone's menu button (UIX-027).
+FACE='<svg aria-hidden="true" viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="#F4B183"/><circle cx="32" cy="25" r="12" fill="#7A3E1D"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#2E6F6A"/></svg>'
 FONT="font-family: Fraunces, Georgia, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1"
 phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
@@ -335,10 +339,11 @@ phone=f'''<div style="width: 390px; height: 844px; box-sizing: border-box; backg
         <button onClick="{{{{area.pick}}}}" aria-pressed="{{{{area.on}}}}" style="background: {{{{area.bg}}}}; color: {{{{area.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 12px; min-height: 36px; {M}; transition: background-color .3s, color .3s, transform .12s">{{{{area.label}}}}</button>
       </sc-for>
     </div>
-    <button onClick="{{{{toggleMenu}}}}" aria-label="Your menu" aria-expanded="{{{{menuOpen}}}}" style="width: 40px; height: 40px; border-radius: 999px; border: 0; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px">A</button>
+    <button onClick="{{{{toggleMenu}}}}" aria-label="Your menu" aria-expanded="{{{{menuOpen}}}}" style="width: 40px; height: 40px; border-radius: 999px; border: 0; padding: 0; overflow: hidden; display: flex">{FACE}</button>
   </div>
   <sc-if value="{{{{menuOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div class="a-in" style="position: absolute; right: 20px; top: 60px; z-index: 5; background: {{{{sheet}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
+      <a href="Profile.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
       <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
       <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
     </div>
@@ -389,8 +394,9 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
     </div>
     <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
       <details style="position: relative">
-        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</summary>
+        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; overflow: hidden; flex: 0 0 auto; display: flex">{FACE}</span>Alex</summary>
         <div class="a-in" style="position: absolute; left: 0; bottom: 100%; margin-bottom: 6px; z-index: 6; min-width: 190px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column">
+          <a href="ProfileWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
           <a href="BackOfficeWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
           <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
         </div>
@@ -507,8 +513,9 @@ def rail(today_href, cur='Today'):
     <div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
       <div style="padding: 0 6px 6px">{areapick("inherit", "left: 4px; bottom: 100%")}</div>
       <details style="position: relative">
-        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 999px; background: {{{{barText}}}}; color: {{{{bar}}}}; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">A</span>Alex</summary>
+        <summary aria-label="Your menu" style="list-style: none; cursor: pointer; padding: 10px; border-radius: 12px; font-size: 16px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; overflow: hidden; flex: 0 0 auto; display: flex">{FACE}</span>Alex</summary>
         <div class="a-in" style="position: absolute; left: 0; bottom: 100%; margin-bottom: 6px; z-index: 6; min-width: 190px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column">
+          <a href="ProfileWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
           <a href="BackOfficeWide.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
           <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
         </div>
@@ -1577,7 +1584,7 @@ def may(px):
         <div style="display: flex; flex-direction: column">
           <div style="{M}; padding-bottom: 6px; border-bottom: 2px solid {{{{ink}}}}">{{{{g.name}}}}</div>
           <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="4">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid {{{{ink}}}}">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; flex-wrap: wrap; padding: 12px 0; border-bottom: {{{{r.rule}}}}">
               <div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
                 <div style="font-size: {px}px; font-weight: 500; line-height: 1.3">{{{{r.name}}}}</div>
                 <sc-if value="{{{{r.isFree}}}}" hint-placeholder-val="{{{{true}}}}">
@@ -1628,12 +1635,12 @@ def rowsview(px):
         <p class="a-in" style="margin: 0; font-size: {px}px; line-height: 1.42">{{{{none}}}}</p>
       </sc-if>
       <sc-for list="{{{{rgroups}}}}" as="g" hint-placeholder-count="3">
-        <div style="display: flex; flex-direction: column; border-top: 2px solid {{{{ink}}}}; margin-top: 4px">
+        <div style="display: flex; flex-direction: column; margin-top: 4px">
           <sc-if value="{{{{g.hasName}}}}" hint-placeholder-val="{{{{true}}}}">
-            <div style="{M}; padding: 8px 0 0">{{{{g.name}}}}</div>
+            <div style="{M}; padding-bottom: 6px">{{{{g.name}}}}</div>
           </sc-if>
-          <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="3">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 20px; flex-wrap: wrap; padding: 11px 0; border-bottom: 1px solid {{{{ink}}}}">
+          <div style="display: flex; flex-direction: column; border-top: 2px solid {{{{ink}}}}"><sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 20px; flex-wrap: wrap; padding: 11px 0; border-bottom: {{{{r.rule}}}}">
               <sc-if value="{{{{r.hasFace}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="flex: 0 0 auto; width: {{{{r.faceSize}}}}; height: {{{{r.faceSize}}}}; border-radius: 999px; overflow: hidden; background: {{{{r.faceBg}}}}; color: {{{{bg}}}}; display: flex; align-items: center; justify-content: center; font-size: {{{{r.faceFont}}}}; font-weight: 600; letter-spacing: -0.02em; margin-right: -6px">
                 <sc-if value="{{{{r.photo}}}}" hint-placeholder-val="{{{{false}}}}"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="#F4B183"/><circle cx="32" cy="25" r="12" fill="#7A3E1D"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#2E6F6A"/></svg></sc-if>
                 <sc-if value="{{{{r.noPhoto}}}}" hint-placeholder-val="{{{{true}}}}">{{{{r.face}}}}</sc-if>
@@ -1651,7 +1658,7 @@ def rowsview(px):
                 </sc-if>
                 <sc-if value="{{{{r.hasLinks}}}}" hint-placeholder-val="{{{{false}}}}">
                   <div style="display: flex; gap: 0 16px; flex-wrap: wrap">
-                    <sc-for list="{{{{r.links}}}}" as="l" hint-placeholder-count="1"><button onClick="{{{{l.go}}}}" style="{H(U)}">{{{{l.label}}}}</button></sc-for>
+                    <sc-for list="{{{{r.links}}}}" as="l" hint-placeholder-count="1"><sc-if value="{{{{l.isBtn}}}}" hint-placeholder-val="{{{{true}}}}"><button onClick="{{{{l.go}}}}" style="{H(U)}">{{{{l.label}}}}</button></sc-if><sc-if value="{{{{l.isA}}}}" hint-placeholder-val="{{{{false}}}}"><a href="{{{{l.href}}}}" style="{H(U)}; text-decoration: underline">{{{{l.label}}}}</a></sc-if></sc-for>
                   </div>
                 </sc-if>
               </div>
@@ -1661,7 +1668,7 @@ def rowsview(px):
                 <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button onClick="{{{{r.act}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
               </div>
             </div>
-          </sc-for>
+          </sc-for></div>
         </div>
       </sc-for>
       <sc-for list="{{{{foot}}}}" as="l" hint-placeholder-count="1">
@@ -1688,10 +1695,10 @@ def sheet(wide):
           </label>
         </sc-for>
         <sc-for list="{{{{sheetGroups}}}}" as="g" hint-placeholder-count="1">
-          <div style="display: flex; flex-direction: column; border-top: 2px solid {{{{ink}}}}">
-            <sc-if value="{{{{g.hasName}}}}" hint-placeholder-val="{{{{true}}}}"><div style="{M}; padding: 8px 0 0">{{{{g.name}}}}</div></sc-if>
-            <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="2">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid {{{{ink}}}}">
+          <div style="display: flex; flex-direction: column">
+            <sc-if value="{{{{g.hasName}}}}" hint-placeholder-val="{{{{true}}}}"><div style="{M}; padding-bottom: 6px">{{{{g.name}}}}</div></sc-if>
+            <div style="display: flex; flex-direction: column; border-top: 2px solid {{{{ink}}}}"><sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="2">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; padding: 10px 0; border-bottom: {{{{r.rule}}}}">
                 <sc-if value="{{{{r.hasSwatch}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="flex: 0 0 auto; width: 32px; height: 32px; box-sizing: border-box; border-radius: 8px; border: 2px solid {{{{ink}}}}; background: {{{{r.swatch}}}}; margin-right: -4px"></span></sc-if>
                 <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
                   <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 16px; font-weight: 500; line-height: 1.3">{{{{r.title}}}}</div></sc-if>
@@ -1700,7 +1707,7 @@ def sheet(wide):
                   <sc-if value="{{{{r.hasMono}}}}" hint-placeholder-val="{{{{false}}}}"><pre style="margin: 4px 0 0; font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere">{{{{r.mono}}}}</pre></sc-if>
                   <sc-if value="{{{{r.hasLinks}}}}" hint-placeholder-val="{{{{false}}}}">
                     <div style="display: flex; gap: 0 16px; flex-wrap: wrap">
-                      <sc-for list="{{{{r.links}}}}" as="l" hint-placeholder-count="1"><button onClick="{{{{l.go}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; min-height: 32px; font-size: 14px; text-decoration: underline">{{{{l.label}}}}</button></sc-for>
+                      <sc-for list="{{{{r.links}}}}" as="l" hint-placeholder-count="1"><sc-if value="{{{{l.isBtn}}}}" hint-placeholder-val="{{{{true}}}}"><button onClick="{{{{l.go}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; min-height: 32px; font-size: 14px; text-decoration: underline">{{{{l.label}}}}</button></sc-if><sc-if value="{{{{l.isA}}}}" hint-placeholder-val="{{{{false}}}}"><a href="{{{{l.href}}}}" style="color: {{{{ink}}}}; padding: 6px 0; min-height: 32px; font-size: 14px">{{{{l.label}}}}</a></sc-if></sc-for>
                     </div>
                   </sc-if>
                 </div>
@@ -1710,7 +1717,7 @@ def sheet(wide):
                   <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button class="h-hl" onClick="{{{{r.act}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
                 </div>
               </div>
-            </sc-for>
+            </sc-for></div>
           </div>
         </sc-for>
         <sc-if value="{{{{sheetHasFoot}}}}" hint-placeholder-val="{{{{false}}}}"><p style="margin: 0; font-size: 15px; line-height: 1.42; opacity: .8">{{{{sheetFoot}}}}</p></sc-if>
@@ -1806,9 +1813,9 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </div>
   {sheet(True)}
 </div>"""
-ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html")
-ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html")
-SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("areas", "Areas"), ("priv", "Privacy"), ("comp", "This installation"), ("me", "Your profile")]
+ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html").replace("__PROFILE__", "Profile.dc.html")
+ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html").replace("__PROFILE__", "ProfileWide.dc.html")
+SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("areas", "Areas"), ("priv", "Privacy"), ("comp", "This installation")]
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Mailbox details", {"sheet": "ch:c1"}), ("Trust a certificate", {"sheet": "cert:cp"}), ("Tidying a mailbox", {"sheet": "tidy:c1"}),
         ("Bring in older mail", {"sheet": "back:c1"}), ("Add cloud storage", {"sheet": "cloud"})]
@@ -1826,6 +1833,33 @@ for sec, name in SECTIONS:
     if sec != "may":
         board(f"BackOffice{sec.title()}Wide", f"Back office: {name}", "Back office", owide, 1280, 860, ojsw, OPROPS,
               [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else AREAS if sec == "areas" else [(name, {"sec": sec})])
+
+# ---------------------------------------------------------------- Your profile: a page of its own, plain, opened from your menu (UIX-027, CFG-032)
+def profile_page(wide):
+    pad = "14px 32px" if wide else "14px 20px 12px"
+    body = "26px 40px 56px" if wide else "18px 20px 32px"
+    size = 34 if wide else 30
+    root = ('min-height: 100vh; box-sizing: border-box;' if wide else 'width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden;')
+    scroll = '' if wide else 'class="scroll" '
+    flex = 'flex: 1 1 auto' if wide else 'flex: 1 1 0; min-height: 0; overflow-y: auto'
+    return f"""<div style="{root} background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
+  <div style="padding: {pad}; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
+    <span style="{M}">autodo · Your profile</span>
+    <a href="{'TodayWide' if wide else 'Today'}.dc.html" style="padding: 6px 0; font-size: 16px">Back to Today</a>
+  </div>
+  <main {scroll}style="{flex}; box-sizing: border-box; padding: {body}">
+    <div class="{{{{viewCls}}}}" style="max-width: 760px; {'margin: 0 auto; ' if wide else ''}display: flex; flex-direction: column; gap: 18px">
+      <h1 style="margin: 0; font-weight: 600; font-size: {size}px; line-height: 1.05; letter-spacing: -0.02em">Your profile</h1>
+      {rowsview(16)}
+    </div>
+  </main>
+  {sheet(wide)}
+</div>"""
+pjs = officejs.replace("'__START__'", "'me'").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html").replace("__PROFILE__", "Profile.dc.html").replace("LogInWide.dc.html", "LogIn.dc.html")
+pjsw = officejs.replace("'__START__'", "'me'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html").replace("__PROFILE__", "ProfileWide.dc.html")
+ME = [("Your profile", {}), ("Change your name", {"sheet": "name"}), ("Your picture", {"sheet": "pic"}), ("Change your password", {"sheet": "pw"})]
+board("Profile", "Your profile", "Your profile", profile_page(False), 390, 844, pjs, OPROPS, ME)
+board("ProfileWide", "Your profile, wide", "Your profile", profile_page(True), 1280, 860, pjsw, OPROPS, ME)
 
 # ---------------------------------------------------------------- settings: the short list, the table, as text
 setjs=open("settings.js").read()
@@ -2320,6 +2354,8 @@ board("SetupWide", "Setup, wide", "Before the report", ewide, 1280, 860, entryjs
 board("TlsWide", "Security certificate", "Before the report", ewide, 1280, 860, entryjs, RPROPS, [("The certificate", {"screen": "tls"})])
 
 # ---------------------------------------------------------------- the kit (the app's component page at /gallery)
+# The waiting mark (guidelines §4 Motion): ink loops drawn, wiped and drawn again; still with reduced motion.
+SCRIB = '<svg class="a-scrib" width="136" height="40" viewBox="0 0 136 40" aria-hidden="true"><path pathLength="1" d="M2 30 C 12 30, 24 18, 20 10 C 17 4, 8 8, 10 18 C 12 28, 22 31, 28 30 C 36 30, 48 18, 44 10 C 41 4, 32 8, 34 18 C 36 28, 46 31, 52 30 C 60 30, 72 18, 68 10 C 65 4, 56 8, 58 18 C 60 28, 70 31, 76 30 C 84 30, 96 18, 92 10 C 89 4, 80 8, 82 18 C 84 28, 94 31, 100 30 C 108 30, 120 18, 116 10 C 113 4, 104 8, 106 18 C 108 28, 118 31, 124 30 C 128 29, 132 26, 134 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>'
 def kitpanel(name, paper, sheet, ink, stamp, edge):
     L = f"{M}; margin: 6px 0 0"
     btn = lambda bg, fg, label, extra="": f'<button style="background: {bg}; color: {fg}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; {extra}">{label}</button>'
@@ -2344,7 +2380,8 @@ def kitpanel(name, paper, sheet, ink, stamp, edge):
   <div style="background: {sheet}; border-radius: 14px; outline: 2px solid {ink}; padding: 12px 14px"><b>Studio Vos</b><div style="font-size: 15px">Open in the side sheet: the full ink ring.</div></div>
   <div style="{L}">Done line, and lines that say how it went</div>
   <div style="display: flex; align-items: center; gap: 10px">{stampw("Paid")}<span style="flex: 1">Dentist bill paid.</span>{quiet("Undo")}</div>
-  <p style="margin: 0; font-size: 15px; opacity: .8">One moment.</p>
+  <div style="{L}">Waiting: the one mark that loops, until the page is there</div>
+  <div role="status" style="display: flex; align-items: center; gap: 14px">{SCRIB}<span style="font-size: 16px; font-weight: 500">I'm adding it up.</span></div>
   <p role="alert" style="margin: 0; font-size: 15px; color: {stamp}; font-weight: 600">That didn't work on my side, and nothing was changed. Try again.</p>
   <div style="{L}">Find or ask</div>
   <label style="display: flex; align-items: center; gap: 10px; background: {sheet}; border-radius: 14px; padding: 0 14px; min-height: 48px">{SEARCH}<span style="opacity: .6">Find in mail, or ask</span></label>
@@ -2355,7 +2392,7 @@ kitboard = f"""<div style="min-height: 100vh; box-sizing: border-box; background
   <p style="margin: 0; font-size: 16px; color: #1F2DBA">The app's component page at /gallery, as a board: every piece in its states, light and night. The page in the app adds a switch that forces hover, focus and pressed, large text, every paper and replay buttons for the motion.</p>
   <div style="display: flex; gap: 20px; align-items: flex-start">{kitpanel("Light, pink", "#FFDDE4", "#FFF6F7", "#1F2DBA", "#C2271D", "#2FC27D")}{kitpanel("Night", "#121750", "#1C2370", "#FFDDE4", "#FF9A90", "#4A9DFF")}</div>
 </div>"""
-board("Kit", "The kit (component page)", "The kit", kitboard, 1280, 1200, kitjs, RPROPS)
+board("Kit", "The kit (component page)", "The kit", kitboard, 1280, 1260, kitjs, RPROPS)
 
 # ---------------------------------------------------------------- the canvas layout
 # One row per group, labelled; phone boards first, then the wide ones. canvas.py merges this into the live canvas.json.

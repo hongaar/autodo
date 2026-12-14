@@ -58,7 +58,7 @@ def test_add_a_passkey_then_log_in_with_it(world: World) -> None:
     page.get_by_role("button", name="Go on").click()
     page.wait_for_url(f"{url}/money")
 
-    page.goto(f"{url}/office/profile")
+    page.goto(f"{url}/profile")
     expect(page.locator("[data-row^=passkey-passkey-]")).to_contain_text("For localhost.")
 
     world.instance.close()  # as after a restart: the vault is locked again

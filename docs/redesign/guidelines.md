@@ -223,7 +223,7 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 
 ### Motion
 Every action shows where its result went. Motion is short (0.25 to 0.45s; a card leaving takes about a
-second including its stamp) and never loops. Things that change height fold open and shut at their real
+second including its stamp) and never loops, except for the waiting mark, which loops only until the page is there. Things that change height fold open and shut at their real
 height; nothing jumps.
 
 | When | What moves |
@@ -238,10 +238,11 @@ height; nothing jumps.
 | Copy | The button reads "Copied" with a small pop |
 | Any button pressed | It dips slightly (scales to 96% for 0.12s) |
 | Another place or Back office section opens | The page fades in and rises 6px (0.25s). Opening an item inside the same place (a card, a mail) does not move the page under it |
+| Something takes a moment to load | After 0.4s, the waiting mark: a pen scribbles a row of ink loops, wipes them and starts again (2.2s). A screen's own line stands next to it ("I'm adding it up."); without one, "One moment." is for screen readers only |
 | A look setting is pressed | The page changes at once, without a reload: night shift, text size, motion, language and an area's paper (UIX-030) |
 
 With "reduce motion" set on the device, or "Things move when they change" off in Settings, nothing animates and
-every change is instant.
+every change is instant. The waiting mark then shows its loops drawn and keeps still.
 
 Timings, as the prototype's `logic.js` runs them: the stamp lands 0.05s after the press and takes 0.34s
 (it thumps: from twice its size to a little small, then its size); the card folds shut from 0.5s, in 0.45s; its
@@ -271,7 +272,7 @@ Hover never changes size or position, so nothing under the pointer moves.
   (the receipt) has one.
   Today is where the app opens and where the wordmark leads.
 - On a wide screen the left rail holds the wordmark, Today, Mail, Papers, Money, and at the bottom the area
-  switch and your name (the menu with Back office). Find-or-ask sits at the top of the content. Today is
+  switch and your picture with your name (your menu: Your profile, Back office, Log out). Find-or-ask sits at the top of the content. Today is
   two columns: the state headline and the cards on the left; on the right the outlook and put away, which
   stay put. An opened card slides in over them as a side sheet.
 - Mail, Papers and Money use the same two columns: the list on the left, the open item on the right.
@@ -284,8 +285,9 @@ them, and is put back as a whole, not one by one. The receipt is the same list t
 
 ## 6. The Back office
 Opened from your menu (the avatar: top right on the phone, bottom of the rail on desktop), labelled "Back
-office". It is the only entry there besides logging out: Settings is a section inside the Back office, not a
-menu item of its own, and the rail has no Back office item. A plain, denser part of the app for when you want to see or
+office". The menu also holds "Your profile", a plain page of its own at `/profile` (your name and picture, your
+password, your passkeys, Log out), and "Log out":
+Settings is a section inside the Back office, not a menu item of its own, and the rail has no Back office item. A plain, denser part of the app for when you want to see or
 change how autodo works. It uses the same ink and type on `sheet` white instead of coloured paper, so you
 can tell you have left the daily app.
 
@@ -298,7 +300,6 @@ can tell you have left the daily app.
 | Areas | Each area with its paper and what it is about (earlier versions kept); add, rename, make default, remove an empty one |
 | Privacy | What is sent to AI services, and how much it costs |
 | This installation | Name, network, certificate, system status, version, who can log in (picture or initial, passkeys), changes made here |
-| Your profile | Your name and picture, your password, your passkeys (added, last used, Remove, add one on this device), Log out |
 | Settings | Section 7 |
 
 **What I may do** has one setting on top, "How much I do on my own", with three positions: I always ask first (asks

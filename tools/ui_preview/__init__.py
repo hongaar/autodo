@@ -38,6 +38,8 @@ SCREENS = {
     "settings": "/settings",
     "office": "/office",
     "connections": "/office/connections",
+    "installation": "/office/installation",
+    "profile": "/profile",
     "gallery": "/gallery",
 }
 SCHEMES = ("light", "dark")

@@ -10,16 +10,18 @@ interface Props {
   name: string;
   /** The picture's address, or nothing for the initial. */
   picture?: string | null;
-  /** 72 px at the top of Your profile; 44 px in a list. */
+  /** 72 px at the top of Your profile; 44 px in a list and on the phone's menu button. */
   big?: boolean;
+  /** 32 px, next to your name at the foot of the rail (UIX-027). */
+  small?: boolean;
 }
 
 /** A person's round picture, or their initial in a filled circle (CFG-013, CFG-032). */
-export function Avatar({ name, picture, big = false }: Props) {
+export function Avatar({ name, picture, big = false, small = false }: Props) {
   const initial = Array.from(name.trim())[0]?.toUpperCase() ?? "?";
   return (
     <span
-      className={`${styles.avatar} ${big ? styles.big : ""}`}
+      className={`${styles.avatar} ${big ? styles.big : small ? styles.small : ""}`}
       aria-hidden="true"
       data-avatar={picture ? "picture" : "initial"}
     >

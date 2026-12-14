@@ -20,6 +20,8 @@ export interface Shell {
   user: string;
   /** What autodo calls the user: ``you.name`` from the settings store, the login name until they give one (CFG-023). */
   name: string;
+  /** Whether the user has a picture (USR-011), served by ``office.picture_of``. */
+  picture: boolean;
   language: "en" | "nl";
   /** ``None`` follows the device (UIX-006). */
   theme: "light" | "dark" | null;
