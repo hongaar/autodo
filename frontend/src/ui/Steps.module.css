@@ -1,0 +1,51 @@
+/* The steps of an answer (screens.md 7, CHT-022): an ink rule, mono lines, the running one blinking. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: 4px;
+  padding-left: 12px;
+  border-left: 2px solid var(--ink);
+}
+
+.line {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.line[data-failed] {
+  text-decoration: line-through;
+}
+
+.now {
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.toggle {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.thinking {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.45;
+  }
+}

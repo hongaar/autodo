@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 import anthropic
 import httpx2 as httpx
@@ -90,6 +90,17 @@ def _refused(exc: ProviderError, sent: bool) -> bool:
     return sent and exc.status == HTTP_BAD_REQUEST
 
 
+def _reasoning(message: Any) -> str:
+    """Thinking text of a chat completion: ``reasoning_content`` (LM Studio, vLLM, DeepSeek) or
+    ``reasoning`` (Ollama, OpenRouter), whichever the server sent (LLM-022)."""
+    extra = cast("dict[str, Any]", getattr(message, "model_extra", None) or {})
+    for key in ("reasoning_content", "reasoning"):
+        value: object = getattr(message, key, None) or extra.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
 class OpenAICompatible:
     """OpenAI, Ollama, LM Studio, OpenRouter, Mistral, vLLM: anything with chat completions."""
 
@@ -162,6 +173,7 @@ class OpenAICompatible:
             ms,
             self.guard.last_body or b"",
             truncated=choice.finish_reason == "length",
+            thinking=_reasoning(choice.message),
         )
 
     def embed(self, request: EmbedRequest) -> EmbedAnswer:
@@ -254,8 +266,11 @@ class AnthropicProvider:
         content = getattr(response, "content", None)
         if not content:
             raise _no_output(self.guard, ms)
-        text = ""
+        text, thinking = "", ""
         for block in content:
+            if block.type == "thinking":
+                thinking += str(getattr(block, "thinking", "") or "")
+                continue
             if block.type == "tool_use":
                 text = json.dumps(block.input)
                 break
@@ -269,6 +284,7 @@ class AnthropicProvider:
             ms,
             self.guard.last_body or b"",
             truncated=response.stop_reason == "max_tokens",
+            thinking=thinking.strip(),
         )
 
     def embed(self, request: EmbedRequest) -> EmbedAnswer:

@@ -4,15 +4,13 @@ export interface Answered {
   /** The conversation the question started (CHT-017). */
   id: string;
   area: number | null;
+  /** The first question: how Asked before lists it (CHT-019). */
   question: string;
-  /** ``waiting``: no model could answer now; ``text`` says why. */
-  state: "answered" | "waiting";
-  /** autodo's answer in prose. */
-  text: string;
-  /** ``False`` when autodo said it does not know (CHT-020). */
-  known: boolean;
-  /** Where I got this: only items the answer saw (CHT-018). */
-  sources: Link[];
+  turns: Turn[];
+}
+
+export interface AskOn {
+  question: string;
 }
 
 export interface Asked {
@@ -114,6 +112,15 @@ export interface Question {
   area?: number | null;
 }
 
+/** One step of an answer: a tool it used, what about, and what came of it (CHT-022). */
+export interface Step {
+  tool: string;
+  about: string;
+  /** ``2 found``, ``proposed``, or why it failed. */
+  summary: string;
+  failed: boolean;
+}
+
 /** What autodo knows about a person or thing (SRH-015). */
 export interface Subject {
   id: string;
@@ -125,6 +132,21 @@ export interface Subject {
   papers: number;
   /** How many mails, papers and payments are linked to it. */
   money: number;
+}
+
+/** One question of the conversation and its answer (CHT-025). */
+export interface Turn {
+  question: string;
+  /** ``running``: follow it live; ``stopped``: the user stopped it (CHT-024); ``waiting``: no model could answer now, ``text`` says why. */
+  state: "running" | "answered" | "stopped" | "waiting";
+  /** autodo's answer in prose. */
+  text: string;
+  /** ``False`` when autodo said it does not know (CHT-020). */
+  known: boolean;
+  /** Where I got this: only items the answer saw (CHT-018). */
+  sources: Link[];
+  /** How I found this, kept with the reply (CHT-022). */
+  steps: Step[];
 }
 
 export interface Endpoints {
@@ -158,6 +180,24 @@ export interface Endpoints {
     body: undefined;
     answer: Answered;
   };
+  "find.ask_on": {
+    params: { conversation: string | number };
+    query: undefined;
+    body: AskOn;
+    answer: Answered;
+  };
+  "find.stop": {
+    params: { conversation: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Answered;
+  };
+  "find.events": {
+    params: { conversation: string | number };
+    query: undefined;
+    body: undefined;
+    answer: undefined;
+  };
   "find.asked": {
     params: undefined;
     query: undefined;
@@ -172,5 +212,8 @@ export const endpoints = {
   "find.subject": { method: "GET", path: "/find/subjects/{subject}" },
   "find.ask": { method: "POST", path: "/find/ask" },
   "find.answer": { method: "GET", path: "/find/answers/{conversation}" },
+  "find.ask_on": { method: "POST", path: "/find/answers/{conversation}/ask" },
+  "find.stop": { method: "POST", path: "/find/answers/{conversation}/stop" },
+  "find.events": { method: "GET", path: "/find/answers/{conversation}/events" },
   "find.asked": { method: "GET", path: "/find/asked" },
 } as const;

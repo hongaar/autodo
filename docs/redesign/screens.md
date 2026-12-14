@@ -155,8 +155,16 @@ Replaces Search, quick jump, the chat panel, Conversations and the Assistant pag
 - Matches come in four groups, three each: People and things, Mail, Papers, Money.
 - People and things are found only here. A row unfolds "What I know" in place.
 - A Mail, Papers or Money result opens in place with the short version and "Open in Mail / Papers / Money →".
-- An answer is prose, with "Where I got this" as links. When autodo does not know, it says so.
-- Empty: a few things to try and "Asked before".
+- Asking opens the answer as a conversation: the question on the right as a bubble, then the steps as they
+  happen, one mono line each under a thin ink rule ("Searched for “eneco”: 2 found"), the running one
+  blinking. When the AI model thinks first, "Show what I was thinking" unfolds its thinking under the steps; it is
+  never kept.
+- An answer is prose, with "Where I got this" as links. When autodo does not know, it says so. Its steps fold
+  under "How I found this (n steps)".
+- Under the answer, "Ask on about this" with a yellow Ask asks a follow-up in the same conversation. While an
+  answer runs, the box rests and an ink Stop with a square takes Ask's place. A stopped answer keeps its
+  steps, says "Stopped." and offers "Ask again". Leaving and coming back picks up the answer where it is.
+- Empty: a few things to try and "Asked before", one row per conversation.
 
 ## 8. Back office
 ![Back office on a phone](screens/backoffice-phone.png)

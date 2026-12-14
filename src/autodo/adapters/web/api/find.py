@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import StreamingResponse
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
@@ -14,13 +16,16 @@ from autodo.adapters.web.api.contracts.find import (
     Answered,
     Asked,
     AskedBefore,
+    AskOn,
     Group,
     Known,
     Match,
     Matches,
     Opened,
     Question,
+    Step,
     Subject,
+    Turn,
 )
 from autodo.find import Answer, Found, Groups, Missing
 from autodo.find import Match as FoundMatch
@@ -64,10 +69,20 @@ def _answered(a: Answer, areas: _deps.Areas) -> Answered:
         id=str(a.id),
         area=areas.area_of(a.scope_id),
         question=a.question,
-        state=a.state,
-        text=a.text,
-        known=a.known,
-        sources=[Link(place=s.place, id=str(s.id), title=s.title) for s in a.sources],
+        turns=[
+            Turn(
+                question=t.question,
+                state=t.state,
+                text=t.text,
+                known=t.known,
+                sources=[Link(place=s.place, id=str(s.id), title=s.title) for s in t.sources],
+                steps=[
+                    Step(tool=s.tool, about=s.about, summary=s.summary, failed=s.failed)
+                    for s in t.steps
+                ],
+            )
+            for t in a.turns
+        ],
     )
 
 
@@ -141,6 +156,47 @@ def answer(
     except (ActionRefused, Missing):
         raise ApiError(404, "not_found") from None
     return _answered(found, areas)
+
+
+@router.post("/find/answers/{conversation}/ask", response_model=Answered)
+def ask_on(
+    conversation: int, body: AskOn, user: _deps.User, instance: Inst, areas: _deps.AreaFilter
+) -> Answered:
+    try:
+        found = instance.find.ask_on(user, conversation, body.question)
+    except Missing:
+        raise ApiError(404, "not_found") from None
+    except ActionRefused:
+        raise ApiError(409, "conflict", {"question": "refused"}) from None
+    return _answered(found, areas)
+
+
+@router.post("/find/answers/{conversation}/stop", response_model=Answered)
+def stop(conversation: int, user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Answered:
+    try:
+        instance.find.stop(user, conversation)
+        found = instance.find.answer(user, conversation)
+    except (ActionRefused, Missing):
+        raise ApiError(404, "not_found") from None
+    return _answered(found, areas)
+
+
+@router.get("/find/answers/{conversation}/events")
+def events(
+    conversation: int, user: _deps.User, instance: Inst, after: int = 0
+) -> StreamingResponse:
+    """The running answer's events as server-sent events, from number ``after`` (CHT-021)."""
+    try:
+        instance.find.answer(user, conversation)
+    except (ActionRefused, Missing):
+        raise ApiError(404, "not_found") from None
+
+    def stream() -> Iterator[str]:
+        for number, event in instance.find.follow(user, conversation, after):
+            yield ": keep-alive\n\n" if event is None else f"id: {number}\n{event.encode()}"
+
+    headers = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+    return StreamingResponse(stream(), media_type="text/event-stream", headers=headers)
 
 
 @router.get("/find/asked", response_model=AskedBefore)

@@ -1793,19 +1793,19 @@
     },
     "CHT-017.a": {
       "tests": {
-        "tests/integration/search/test_find.py::test_a_question_answered": "fb93ad7601436bd3"
+        "tests/integration/search/test_find.py::test_a_question_answered": "5424cb7f57daf14c"
       },
       "text": "c45aa290645a0eed"
     },
     "CHT-018.a": {
       "tests": {
-        "tests/integration/search/test_find.py::test_sources_are_links": "505d5e1e80776fb6"
+        "tests/integration/search/test_find.py::test_sources_are_links": "d53e56c4a5726962"
       },
       "text": "07028e3369a51422"
     },
     "CHT-019.a": {
       "tests": {
-        "tests/integration/search/test_find.py::test_only_my_own": "299eb84d7f749a87"
+        "tests/integration/search/test_find.py::test_only_my_own": "7797e4fc93cf8522"
       },
       "text": "3d33988654af8982"
     },
@@ -1817,9 +1817,75 @@
     },
     "CHT-021.a": {
       "tests": {
-        "tests/integration/search/test_find.py::test_an_answer_outlives_the_request": "46832dff218fc5d8"
+        "tests/integration/search/test_find.py::test_an_answer_outlives_the_request": "422413b16ba12d7d"
       },
       "text": "1ffe614b1a21f771"
+    },
+    "CHT-021.b": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_coming_back_mid_answer": "900e33c03117220c"
+      },
+      "text": "8cec333199b7215b"
+    },
+    "CHT-022.a": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_steps_in_the_order_they_happen": "936779562ceec5e2"
+      },
+      "text": "d195b5099ff765ab"
+    },
+    "CHT-022.b": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_steps_in_the_order_they_happen": "936779562ceec5e2"
+      },
+      "text": "a66049a6a663856d"
+    },
+    "CHT-022.c": {
+      "tests": {
+        "tests/e2e/test_find_browser.py::test_the_steps_show_live": "a660406784b1a71f"
+      },
+      "text": "75cbc4f2061478cf"
+    },
+    "CHT-023.a": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_thinking_is_shown_but_not_kept": "59e47d3a62e10f8e"
+      },
+      "text": "ae37342389e38502"
+    },
+    "CHT-023.b": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_thinking_is_shown_but_not_kept": "59e47d3a62e10f8e"
+      },
+      "text": "278199f1e04492ef"
+    },
+    "CHT-024.a": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_stopped_after_a_step": "7c9a2f3ba7a0c4a3"
+      },
+      "text": "d2c6f36f5e2bbb06"
+    },
+    "CHT-024.b": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_not_someone_elses_answer": "8d4669e8538b7519"
+      },
+      "text": "9b00054027e8768f"
+    },
+    "CHT-024.c": {
+      "tests": {
+        "tests/e2e/test_find_browser.py::test_stop_in_find": "451d9703b783c7ea"
+      },
+      "text": "5f97c3d94586e6c4"
+    },
+    "CHT-025.a": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_a_follow_up_carries_the_earlier_turns": "f14a8dfe9829f60e"
+      },
+      "text": "b80a438977297007"
+    },
+    "CHT-025.b": {
+      "tests": {
+        "tests/e2e/test_find_browser.py::test_asking_on_in_find": "6c6c0768ea4737f8"
+      },
+      "text": "cb2341d1f3a36522"
     },
     "CON-001.a": {
       "tests": {
@@ -3867,6 +3933,24 @@
         "tests/integration/llm/test_gateway.py::test_searching_by_meaning_is_off": "ef16d4b26e7b6126"
       },
       "text": "e63754858377e399"
+    },
+    "LLM-022.a": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_thinking_from_an_openai_compatible_server": "d5b45e75f233353b"
+      },
+      "text": "a7c120b3a559f4c4"
+    },
+    "LLM-022.b": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_thinking_from_anthropic": "64a36c2199cf6e73"
+      },
+      "text": "9ab6ea92b95341b9"
+    },
+    "LLM-022.c": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_names_are_put_back_in_thinking": "c028cc5f78438c25"
+      },
+      "text": "0db5e790fc8b5087"
     },
     "LNG-001.a": {
       "tests": {

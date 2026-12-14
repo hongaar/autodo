@@ -1299,25 +1299,61 @@ def findbody(px):
       </div>
     </sc-if>
     <sc-if value="{{{{isAsked}}}}" hint-placeholder-val="{{{{false}}}}">
-      <div style="display: flex; flex-direction: column; gap: 18px">
-        <sc-if value="{{{{isThinking}}}}" hint-placeholder-val="{{{{false}}}}">
-          <p class="a-blink" style="margin: 0; padding: 0 4px; font-size: 17px">Looking through your mail, papers and money…</p>
-        </sc-if>
-        <sc-if value="{{{{hasAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
-          <div class="a-in" style="display: flex; flex-direction: column; gap: 18px">
-            <p style="margin: 0; padding: 0 4px; font-size: {px+4}px; line-height: 1.4"><span style="font-weight: 600; font-size: {px+10}px; letter-spacing: -0.01em; background: #FFF04D; color: {{{{hlText}}}}; padding: 0 6px; border-radius: 4px">{{{{figure}}}}</span> {{{{answer}}}}</p>
-            <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
-              <div style="{M}">Where I got this</div>
-              <sc-for list="{{{{sources}}}}" as="src" hint-placeholder-count="2">
-                <a href="{{{{src.href}}}}" style="font-size: 16px; padding: 6px 0">{{{{src.label}}}}</a>
-              </sc-for>
-              <a href="#" style="font-size: 15px; padding: 10px 0">Not right? Tell me</a>
-            </div>
+      <div data-conversation style="display: flex; flex-direction: column; gap: 26px">
+        <sc-for list="{{{{turns}}}}" as="t" hint-placeholder-count="1">
+          <div data-turn style="display: flex; flex-direction: column; gap: 14px">
+            <p style="margin: 0; align-self: flex-end; max-width: 85%; background: {{{{sheet}}}}; border-radius: 18px 18px 4px 18px; padding: 10px 14px; font-size: {px}px; line-height: 1.35; font-weight: 600; transition: background-color .4s">{{{{t.q}}}}</p>
+            <sc-if value="{{{{t.hasAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
+              <button onClick="{{{{t.toggleHow}}}}" aria-expanded="{{{{t.showSteps}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px; min-height: 36px; font-size: 14px; text-decoration: underline">{{{{t.howLabel}}}}</button>
+            </sc-if>
+            <sc-if value="{{{{t.showSteps}}}}" hint-placeholder-val="{{{{false}}}}">
+              <div data-steps role="status" aria-live="polite" class="a-in" style="display: flex; flex-direction: column; gap: 6px; padding: 0 4px; border-left: 2px solid {{{{ink}}}}; margin-left: 4px; padding-left: 12px">
+                <sc-for list="{{{{t.steps}}}}" as="st" hint-placeholder-count="2">
+                  <div class="a-in" style="font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.45">{{{{st.line}}}}</div>
+                </sc-for>
+                <sc-if value="{{{{t.isWorking}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div class="a-blink" style="font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.45">{{{{t.now}}}}</div>
+                </sc-if>
+                <sc-if value="{{{{t.hasThinking}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <button onClick="{{{{t.toggleThink}}}}" aria-expanded="{{{{t.isThink}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; min-height: 36px; font-size: 14px; text-decoration: underline">{{{{t.thinkLabel}}}}</button>
+                  <sc-if value="{{{{t.isThink}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <div class="fold a-unfold"><div><p style="margin: 0; font-size: 15px; line-height: 1.45; font-style: italic; opacity: .85">{{{{t.thinking}}}}</p></div></div>
+                  </sc-if>
+                </sc-if>
+                <sc-if value="{{{{t.isStopped}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 4px">
+                    <span style="font-size: 15px; font-weight: 600">Stopped.</span>
+                    <button onClick="{{{{t.again}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; min-height: 36px; font-size: 15px; text-decoration: underline">Ask again</button>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+            <sc-if value="{{{{t.hasAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
+              <div class="a-in" style="display: flex; flex-direction: column; gap: 18px">
+                <p style="margin: 0; padding: 0 4px; font-size: {px+4}px; line-height: 1.4"><span style="font-weight: 600; font-size: {px+10}px; letter-spacing: -0.01em; background: #FFF04D; color: {{{{hlText}}}}; padding: 0 6px; border-radius: 4px">{{{{t.figure}}}}</span> {{{{t.answer}}}}</p>
+                <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+                  <div style="{M}">Where I got this</div>
+                  <sc-for list="{{{{t.sources}}}}" as="src" hint-placeholder-count="2">
+                    <a href="{{{{src.href}}}}" style="font-size: 16px; padding: 6px 0">{{{{src.label}}}}</a>
+                  </sc-for>
+                  <a href="#" style="font-size: 15px; padding: 10px 0">Not right? Tell me</a>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{{{t.noAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
+              <p class="a-in" style="margin: 0; padding: 0 4px; font-size: {px+2}px; line-height: 1.42">I looked, and I can't answer that from what I have. I'd rather say so than guess.</p>
+            </sc-if>
           </div>
-        </sc-if>
-        <sc-if value="{{{{noAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
-          <p class="a-in" style="margin: 0; padding: 0 4px; font-size: {px+2}px; line-height: 1.42">I looked, and I can't answer that from what I have. I'd rather say so than guess.</p>
-        </sc-if>
+        </sc-for>
+        <div data-ask-on style="display: flex; align-items: center; gap: 8px; background: {{{{sheet}}}}; border-radius: 18px; padding: 6px 6px 6px 14px; transition: background-color .4s">
+          <input type="text" aria-label="Ask on" value="{{{{next}}}}" onChange="{{{{typeNext}}}}" onKeyDown="{{{{keyNext}}}}" disabled="{{{{isWorking}}}}" placeholder="Ask on about this" style="border: 0; outline: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: {px}px; color: inherit; flex-grow: 1; min-width: 0; min-height: 40px">
+          <sc-if value="{{{{isIdle}}}}" hint-placeholder-val="{{{{true}}}}">
+            <button onClick="{{{{askOn}}}}" style="flex: none; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 10px 18px; min-height: 44px; font-weight: 600; font-size: 15px">Ask</button>
+          </sc-if>
+          <sc-if value="{{{{isWorking}}}}" hint-placeholder-val="{{{{false}}}}">
+            <button onClick="{{{{stop}}}}" style="flex: none; display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 10px; height: 10px; background: currentColor; border-radius: 2px"></span>Stop</button>
+          </sc-if>
+        </div>
       </div>
     </sc-if>"""
 def itembody(panel):
@@ -1379,7 +1415,14 @@ i=fwide.index('      <div style="padding: 0 6px 6px"><details style="position: r
 fwide=fwide[:i]+fwide[j:]
 fjs, fjsw = findjs.replace("__WIDE__", "no"), findjs.replace("__WIDE__", "yes")
 ASK = "How much did I spend on energy this year?"
-FIND = [("Before typing", {}), ("Matches while typing", {"q": "eneco"}), ("An answer", {"q": ASK, "asked": ASK}),
+ON = "And last year?"
+def turn(q, phase="done", shown=4, how=False, think=False):
+    return {"q": q, "phase": phase, "shown": shown, "how": how, "think": think}
+FIND = [("Before typing", {}), ("Matches while typing", {"q": "eneco"}),
+        ("Working on an answer", {"q": ASK, "asked": ASK, "turns": [turn(ASK, "working", 4, think=True)]}),
+        ("An answer", {"q": ASK, "asked": ASK, "turns": [turn(ASK)]}),
+        ("Stopped", {"q": ASK, "asked": ASK, "turns": [turn(ASK, "stopped", 2)]}),
+        ("A follow-up", {"q": ASK, "asked": ASK, "turns": [turn(ASK), turn(ON, shown=3, how=True)]}),
         ("A match opened", {"q": "eneco", "open": "MailEneco: Your bill for November"})]
 board("Find", "Find or ask", "Find or ask", fphone, 390, 844, fjs, RPROPS, FIND)
 board("FindWide", "Find or ask, wide", "Find or ask", fwide, 1280, 860, fjsw, RPROPS, FIND)

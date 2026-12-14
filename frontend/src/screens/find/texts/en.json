@@ -35,5 +35,17 @@
   "find.in.mail": "Finding in mail only.",
   "find.in.papers": "Finding in papers only.",
   "find.in.money": "Finding in money only.",
-  "find.everywhere": "Find everywhere"
+  "find.everywhere": "Find everywhere",
+  "find.step.searched": "Searched for “{about}”: {result}",
+  "find.now.hiding": "Hiding names before asking your AI…",
+  "find.now.thinking": "Thinking…",
+  "find.how_hide": "Hide how I found this",
+  "find.stopped": "Stopped.",
+  "find.ask_again": "Ask again",
+  "find.ask_on": "Ask on about this",
+  "find.stop": "Stop",
+  "find.step.found.one": "{count} found",
+  "find.step.found.other": "{count} found",
+  "find.how_found.one": "How I found this (1 step)",
+  "find.how_found.other": "How I found this ({count} steps)"
 }

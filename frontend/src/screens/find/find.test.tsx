@@ -84,3 +84,17 @@ test("amounts and days are written as on the screens", () => {
   expect(money({ minor: 161240, currency: "EUR" })).toBe("€ 1.612,40");
   expect(shortDay("2026-12-08T09:00:00")).toBe("8 Dec");
 });
+
+test("an answer folds its steps under How I found this, and asks on in the same conversation", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/find" />);
+  await user.click(await screen.findByRole("button", { name: "How much did I spend on energy this year?" }));
+  const how = await screen.findByRole("button", { name: "How I found this (2 steps)" });
+  expect(screen.queryByText("Searched for “Eneco”: 11 found")).not.toBeInTheDocument();
+  await user.click(how);
+  expect(screen.getByText("Searched for “Eneco”: 11 found")).toBeInTheDocument();
+  await user.type(screen.getByRole("textbox", { name: "Ask on about this" }), "And last year?");
+  await user.click(screen.getByRole("button", { name: "Ask" }));
+  expect(await screen.findByText(/€ 1.648,90 in 2025/)).toBeInTheDocument();
+  expect(screen.getByText("How much did I spend on energy this year?")).toBeInTheDocument();
+});

@@ -1,11 +1,13 @@
-"""Find or ask in a real browser: the happy path from a word to a question (SRH-017.a).
+"""Find or ask in a real browser: from a word to a question (SRH-017.a), and the answer as a chat:
+live steps, Stop and asking on (CHT-022.c, CHT-024.c, CHT-025.b).
 
 The instance holds the synthetic world, one paper, and a fake model for ``chat.respond``.
 Needs the built frontend: `npm run build` in frontend/ (the gate builds it)."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import threading
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +17,7 @@ from playwright.sync_api import Browser, expect
 from autodo.adapters.web.app import HERE, create_web_app
 from autodo.adapters.web.server import build_server
 from tests.e2e.test_app import PHONE, App, log_in, new_context
-from tests.fixtures.llm import make_rig
+from tests.fixtures.llm import Rig, make_rig
 from tests.fixtures.ports import serving
 from tests.fixtures.search import Searching
 from tests.fixtures.site import make_site
@@ -32,7 +34,7 @@ def answer(reply: str, *calls: tuple[str, dict[str, Any]], **more: Any) -> dict[
 
 
 @pytest.fixture
-def app(tmp_path: Path) -> Iterator[App]:
+def served(tmp_path: Path) -> Iterator[tuple[App, Rig]]:
     if not (HERE / "built" / "index.html").is_file():
         pytest.fail("the app is not built: run `npm run build` in frontend/")
     rig = make_rig(tmp_path / "state")
@@ -55,7 +57,7 @@ def app(tmp_path: Path) -> Iterator[App]:
     )
     try:
         with serving(server) as port:
-            yield App(f"https://127.0.0.1:{port}", site)
+            yield App(f"https://127.0.0.1:{port}", site), rig
     finally:
         rig.instance.close()
 
@@ -78,3 +80,90 @@ def test_from_a_word_to_a_question(app: App, browser: Browser) -> None:
     sources = page.locator("[data-sources]")
     expect(sources.get_by_role("link", name="Eneco, bill for November")).to_be_visible()
     context.close()
+
+
+@pytest.fixture
+def app(served: tuple[App, Rig]) -> App:
+    return served[0]
+
+
+@pytest.fixture
+def rig(served: tuple[App, Rig]) -> Rig:
+    """The fake model the served app answers with: a test may give it other answers."""
+    return served[1]
+
+
+def gated(reply: dict[str, Any], gate: threading.Event) -> Callable[[Any], dict[str, Any]]:
+    """An answer the fake model gives only once ``gate`` is set."""
+
+    def wait(_request: Any) -> dict[str, Any]:
+        gate.wait(20)
+        return reply
+
+    return wait
+
+
+def asked(app: App, browser: Browser, question: str) -> Any:
+    context = new_context(browser, viewport=PHONE)
+    page = log_in(context, app.url)
+    page.goto(f"{app.url}/find")
+    page.get_by_role("searchbox", name="Find or ask").fill(question)
+    page.get_by_role("button", name="Ask", exact=True).click()
+    return page
+
+
+@pytest.mark.spec("CHT-022.c")
+def test_the_steps_show_live(app: App, rig: Rig, browser: Browser) -> None:
+    gate = threading.Event()
+    rig.model(
+        "local-a",
+        answer("", ("search.find", {"text": "eneco"})),
+        gated(answer("Found 2 items"), gate),
+    )
+    page = asked(app, browser, "What do I have from Eneco?")
+    steps = page.locator("[data-steps]")
+    expect(steps.get_by_text("Searched for “eneco”")).to_be_visible()
+    expect(page.get_by_role("button", name="Stop")).to_be_visible()
+    gate.set()
+    expect(page.get_by_text("Found 2 items")).to_be_visible()
+    expect(page.locator("[data-steps]")).to_have_count(0)
+    page.get_by_role("button", name="How I found this (1 step)").click()
+    expect(page.locator("[data-steps]").get_by_text("Searched for “eneco”")).to_be_visible()
+    page.context.close()
+
+
+@pytest.mark.spec("CHT-024.c")
+def test_stop_in_find(app: App, rig: Rig, browser: Browser) -> None:
+    gate = threading.Event()
+    rig.model(
+        "local-a",
+        gated(answer("", ("search.find", {"text": "eneco"})), gate),
+        answer("Found 2 items"),
+    )
+    page = asked(app, browser, "What do I have from Eneco?")
+    page.get_by_role("button", name="Stop").click()
+    gate.set()
+    stopped = page.locator("[data-stopped]")
+    expect(stopped.get_by_text("Stopped.")).to_be_visible()
+    expect(stopped.get_by_role("button", name="Ask again")).to_be_visible()
+    expect(page.get_by_text("Found 2 items")).to_have_count(0)
+    page.context.close()
+
+
+@pytest.mark.spec("CHT-025.b")
+def test_asking_on_in_find(app: App, rig: Rig, browser: Browser) -> None:
+    rig.model(
+        "local-a",
+        answer("You spent € 1.612,40 so far this year."),
+        answer("In 2025 you spent € 1.648,90."),
+    )
+    page = asked(app, browser, "How much did I spend on energy this year?")
+    expect(page.get_by_text("You spent € 1.612,40 so far this year.")).to_be_visible()
+    page.get_by_role("textbox", name="Ask on about this").fill("And last year?")
+    page.get_by_role("button", name="Ask", exact=True).click()
+    expect(page.get_by_text("In 2025 you spent € 1.648,90.")).to_be_visible()
+    turns = page.locator("[data-turn]")
+    expect(turns).to_have_count(2)
+    expect(turns.nth(0)).to_contain_text("You spent € 1.612,40 so far this year.")
+    expect(turns.nth(1)).to_contain_text("And last year?")
+    page.context.close()

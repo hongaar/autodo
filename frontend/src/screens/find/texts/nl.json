@@ -35,5 +35,17 @@
   "find.in.mail": "Ik zoek alleen in mail.",
   "find.in.papers": "Ik zoek alleen in papieren.",
   "find.in.money": "Ik zoek alleen in geld.",
-  "find.everywhere": "Overal zoeken"
+  "find.everywhere": "Overal zoeken",
+  "find.step.searched": "Gezocht naar “{about}”: {result}",
+  "find.now.hiding": "Ik verberg namen voor ik je AI iets vraag…",
+  "find.now.thinking": "Ik denk na…",
+  "find.how_hide": "Verberg hoe ik dit vond",
+  "find.stopped": "Gestopt.",
+  "find.ask_again": "Vraag opnieuw",
+  "find.ask_on": "Vraag hierover verder",
+  "find.stop": "Stop",
+  "find.step.found.one": "{count} gevonden",
+  "find.step.found.other": "{count} gevonden",
+  "find.how_found.one": "Hoe ik dit vond (1 stap)",
+  "find.how_found.other": "Hoe ik dit vond ({count} stappen)"
 }
