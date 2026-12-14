@@ -11,6 +11,7 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
 import { Stamp } from "../../ui/Stamp";
+import { Swatch } from "../../ui/Swatch";
 import { Label, Prose, Title } from "../../ui/Type";
 import {
   type Added,
@@ -18,6 +19,7 @@ import {
   endpoints,
   type FolderChoice,
   type FolderTile,
+  type InboxLook,
   type PaperDetail,
   type PaperRow,
 } from "./contract";
@@ -232,6 +234,135 @@ function AddPaper({ onFiled }: { onFiled: () => void }) {
   );
 }
 
+/** One Check answer, to undo it: the file, where it was, the mark it had, and where it went. */
+interface Answered {
+  file: InboxLook;
+  from: number;
+  mark: string;
+  to: number;
+}
+
+/**
+ * Files from the Inbox folder that need a look (ARC-026, ARC-029): not added, waiting, or Check, which asks
+ * whether its area is right; another area is picked as an opened mail moves (MTR-029), at once.
+ */
+function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () => void }) {
+  const t = useT();
+  const shell = useShell();
+  const [, setSearch] = useSearchParams();
+  const [asking, setAsking] = useState<string>();
+  const [answered, setAnswered] = useState<Answered>();
+  if (looks.length === 0 && !answered) return null;
+  const answer = async (file: InboxLook, to: number) => {
+    const done = await api.call("papers.inbox_area", { params: { file: file.id }, body: { area: to } });
+    setAsking(undefined);
+    setAnswered({ file, from: done.came_from, mark: done.mark, to });
+    onChanged();
+  };
+  const undo = async (was: Answered) => {
+    await api.call("papers.inbox_area", {
+      params: { file: was.file.id },
+      body: { area: was.from, undo: was.mark },
+    });
+    setAnswered(undefined);
+    onChanged();
+  };
+  const areaName = (id: number | null) => (id === null ? "" : (shell.areaById(id)?.name ?? ""));
+  return (
+    <section className={styles.looks} aria-label={t("papers.inbox")} data-inbox-looks>
+      <Label>{t("papers.inbox")}</Label>
+      {answered && (
+        <DoneLine
+          key={answered.file.id}
+          stamp={answered.to === answered.from ? "done" : "moved"}
+          text={
+            answered.to === answered.from
+              ? t("papers.inbox.kept", { name: answered.file.name, area: areaName(answered.to) })
+              : t("papers.inbox.moved", {
+                  name: answered.file.name,
+                  where: [areaName(answered.to), said(answered.file.folder ?? "")].filter(Boolean).join(", "),
+                })
+          }
+          onUndo={() => void undo(answered)}
+        />
+      )}
+      <ul className={styles.rows}>
+        {looks.map((look) => {
+          const area = areaName(look.area);
+          const others = (shell.shell?.areas ?? []).filter((a) => a.id !== look.area);
+          return (
+            <li key={look.id}>
+              <Card area={look.area} className={styles.look} data-look={look.kind}>
+                <span className={styles.lookHead}>
+                  <strong className={styles.lookName}>{look.name}</strong>
+                  <Stamp word={look.kind} />
+                </span>
+                <span>
+                  {look.kind === "not_added"
+                    ? t(look.statement ? "papers.inbox.not_added.statement" : "papers.inbox.not_added")
+                    : look.kind === "waiting"
+                      ? t("papers.inbox.waiting")
+                      : t("papers.inbox.check", { area, folder: said(look.folder ?? "") })}
+                </span>
+                {look.kind === "check" &&
+                  (asking === look.id ? (
+                    <div role="group" aria-label={t("papers.inbox.move_to")} className={styles.lookMove}>
+                      <Label>{t("papers.inbox.move_to")}</Label>
+                      <div className={styles.lookActions}>
+                        {others.map((a) => (
+                          <Button
+                            key={a.id}
+                            kind="act"
+                            onClick={() => void answer(look, a.id)}
+                            data-move-to={a.name}
+                          >
+                            <Swatch stock={a.stock} />
+                            {a.name}
+                          </Button>
+                        ))}
+                        <Button kind="plain" onClick={() => setAsking(undefined)}>
+                          {t("action.cancel")}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={styles.lookActions}>
+                      {look.area !== null && (
+                        <Button
+                          kind="act"
+                          onClick={() => void answer(look, look.area as number)}
+                          data-look-yes
+                        >
+                          {t("papers.inbox.yes", { area })}
+                        </Button>
+                      )}
+                      {others.length > 0 && (
+                        <Button
+                          kind="plain"
+                          className={styles.outline}
+                          onClick={() => setAsking(look.id)}
+                          data-move-start
+                        >
+                          {t("papers.inbox.move")}
+                        </Button>
+                      )}
+                      {look.paper && (
+                        <Button kind="plain" onClick={() => setSearch({ paper: look.paper as string })}>
+                          {t("papers.open_it")}
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                <span className={styles.lookArea}>{area}</span>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** What changed on an opened paper, so the lists behind it load again, and a removal's done line. */
 interface Changes {
   version: number;
@@ -249,25 +380,29 @@ function Home({ changes }: { changes: Changes }) {
   );
   const data = home.data ?? first.data;
   const fresh = data?.just_in.length ?? 0;
+  const looks = data?.inbox ?? [];
   const empty =
-    first.data !== undefined && first.data.folders.length === 0 && first.data.just_in.length === 0;
+    first.data !== undefined &&
+    first.data.folders.length === 0 &&
+    first.data.just_in.length === 0 &&
+    first.data.inbox.length === 0;
+  const reload = () => {
+    first.reload();
+    home.reload();
+  };
   return (
     <>
       <Title>{t("place.papers")}</Title>
-      <p className={styles.summary}>
+      <p className={styles.summary} data-summary>
         {empty
           ? t("papers.no_papers")
-          : fresh
-            ? t("papers.came_in", { count: fresh })
-            : t("papers.nothing_new")}
+          : `${fresh ? t("papers.came_in", { count: fresh }) : t("papers.nothing_new")} ${
+              looks.length ? t("papers.inbox.count", { count: looks.length }) : t("papers.all_filed")
+            }`}
       </p>
-      <AddPaper
-        onFiled={() => {
-          first.reload();
-          home.reload();
-        }}
-      />
+      <AddPaper onFiled={reload} />
       {changes.note}
+      <InboxLooks looks={looks} onChanged={reload} />
       {empty && (
         <Sheet className={styles.empty} data-nothing-filed>
           <p className={styles.emptyHead}>{t("papers.nothing_filed")}</p>

@@ -36,10 +36,28 @@ class PaperRow(Model):
     """One fact, already written: the amount, or else the date it is about (ARC-019)."""
 
 
+class InboxLook(Model):
+    """A file from the Inbox folder that needs a look (ARC-026)."""
+
+    id: str
+    """The inbox file."""
+    name: str
+    area: int | None
+    kind: Literal["not_added", "check", "waiting"]
+    statement: bool
+    """For ``not_added``: whether it is a bank statement, so it could not go to Money."""
+    paper: str | None
+    """For ``check``: the paper it became."""
+    folder: str | None
+    """For ``check``: that paper's folder, ``Letters / Municipality``."""
+
+
 class PapersHome(Model):
     years: list[str]
     folders: list[FolderTile]
     just_in: list[PaperRow]
+    inbox: list[InboxLook]
+    """Files from the Inbox folder of the last 7 days that need a look, newest first."""
 
 
 class FolderParent(Model):
@@ -110,6 +128,19 @@ class Moved(Model):
     paper: PaperDetail
 
 
+class CheckArea(Model):
+    area: int
+    """The area it is for: its own keeps it there, another moves it with its papers (ARC-026)."""
+    undo: str | None = None
+    """To undo an answer: the ``mark`` it returned; ``area`` is then the area it came from."""
+
+
+class Checked(Model):
+    came_from: int
+    """The area it was in, to undo with ``undo``."""
+    mark: str
+
+
 class Removed(Model):
     action: str
     """The removal in the action log, to undo it (ARC-025)."""
@@ -149,5 +180,6 @@ ENDPOINTS = [
     Endpoint("papers.remove", "DELETE", "/papers/{paper}", Removed),
     Endpoint("papers.undo_remove", "POST", "/papers/removed/{action}/undo", Done),
     Endpoint("papers.add", "POST", "/papers", Added, query=AddQuery),
+    Endpoint("papers.inbox_area", "PUT", "/papers/inbox/{file}/area", Checked, body=CheckArea),
     Endpoint("papers.added", "GET", "/papers/added/{paper}", Added),
 ]

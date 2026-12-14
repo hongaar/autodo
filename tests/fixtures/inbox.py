@@ -15,6 +15,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
+
+from autodo.adapters.sqlite.tables import inbox_file
 from autodo.core.jobs import JobStatus
 from autodo.inbox import INBOX_JOB
 from autodo.instance import Instance
@@ -118,13 +121,26 @@ class Inboxed:
     def upload(self, *files: tuple[str, str, bytes], scope: int | None = None) -> list[Any]:
         return self.instance.inbox.upload("alex", list(files), scope)
 
+    def files(self) -> list[InboxFile]:
+        return inbox_files(self.instance)
+
     def row(self, name: str) -> InboxFile:
-        found = [f for f in self.instance.inbox.files() if f.name == name]
+        found = [f for f in self.files() if f.name == name]
         assert found, f"{name} is not in the inbox"
         return found[0]
 
     def level(self, tool: str, level: str, scope: int | None = None) -> None:
         self.instance.assistant.set_level("alex", scope or self.household, tool, level)
+
+
+def inbox_files(instance: Instance) -> list[InboxFile]:
+    """Every file the inbox took, newest first: tests look at what came in."""
+    with instance.store.session() as session:
+        return [
+            f
+            for item_id in session.c.execute(select(inbox_file.c.item_id)).scalars()
+            if (f := session.inbox_file(item_id)) is not None
+        ][::-1]
 
 
 @contextmanager

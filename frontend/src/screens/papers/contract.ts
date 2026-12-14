@@ -18,6 +18,19 @@ export interface Added {
   error: string | null;
 }
 
+export interface CheckArea {
+  /** The area it is for: its own keeps it there, another moves it with its papers (ARC-026). */
+  area: number;
+  /** To undo an answer: the ``mark`` it returned; ``area`` is then the area it came from. */
+  undo?: string | null;
+}
+
+export interface Checked {
+  /** The area it was in, to undo with ``undo``. */
+  came_from: number;
+  mark: string;
+}
+
 export interface Correction {
   value: string;
 }
@@ -73,6 +86,21 @@ export interface FolderView {
   papers: PaperRow[];
   /** How many papers did not fit. */
   more: number;
+}
+
+/** A file from the Inbox folder that needs a look (ARC-026). */
+export interface InboxLook {
+  /** The inbox file. */
+  id: string;
+  name: string;
+  area: number | null;
+  kind: "not_added" | "check" | "waiting";
+  /** For ``not_added``: whether it is a bank statement, so it could not go to Money. */
+  statement: boolean;
+  /** For ``check``: the paper it became. */
+  paper: string | null;
+  /** For ``check``: that paper's folder, ``Letters / Municipality``. */
+  folder: string | null;
 }
 
 /** A link to another thing in the app. */
@@ -132,6 +160,8 @@ export interface PapersHome {
   years: string[];
   folders: FolderTile[];
   just_in: PaperRow[];
+  /** Files from the Inbox folder of the last 7 days that need a look, newest first. */
+  inbox: InboxLook[];
 }
 
 export interface PapersQuery {
@@ -211,6 +241,12 @@ export interface Endpoints {
     body: undefined;
     answer: Added;
   };
+  "papers.inbox_area": {
+    params: { file: string | number };
+    query: undefined;
+    body: CheckArea;
+    answer: Checked;
+  };
   "papers.added": {
     params: { paper: string | number };
     query: undefined;
@@ -229,5 +265,6 @@ export const endpoints = {
   "papers.remove": { method: "DELETE", path: "/papers/{paper}" },
   "papers.undo_remove": { method: "POST", path: "/papers/removed/{action}/undo" },
   "papers.add": { method: "POST", path: "/papers" },
+  "papers.inbox_area": { method: "PUT", path: "/papers/inbox/{file}/area" },
   "papers.added": { method: "GET", path: "/papers/added/{paper}" },
 } as const;

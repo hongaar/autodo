@@ -1,7 +1,15 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
-import type { Added, Endpoints, FolderChoice, FolderTile, PaperDetail, PaperRow } from "./contract";
+import type {
+  Added,
+  Endpoints,
+  FolderChoice,
+  FolderTile,
+  InboxLook,
+  PaperDetail,
+  PaperRow,
+} from "./contract";
 
 type Paper = (typeof world.papers)[number];
 type Year = "2026" | "2025" | "older";
@@ -90,6 +98,26 @@ function paperOf(id: unknown): Paper {
   return p;
 }
 
+/** Files from the Inbox folder that need a look (ARC-026), newest first; answered ones by id. */
+function looks(): InboxLook[] {
+  return [...world.inbox]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .filter((x) => !answered.has(x.id))
+    .map((x) => {
+      const paper = world.papers.find((p) => p.id === x.paper);
+      return {
+        id: x.id,
+        name: x.name,
+        area: areaId(x.area),
+        kind: x.kind,
+        statement: x.statement,
+        paper: paper?.id ?? null,
+        folder: paper ? `${paper.folder} / ${paper.sub}` : null,
+      };
+    });
+}
+const answered = new Set<string>();
+
 let added: Added | null = null;
 const corrections: Record<string, Record<string, string>> = {};
 
@@ -104,7 +132,14 @@ export const mock: Mocks<Endpoints> = {
     just_in: world.papers
       .filter((p) => p.fresh && !removed.has(p.id) && inArea(p.area, query?.area))
       .map(row),
+    inbox: looks().filter((x) => query?.area === undefined || query.area === null || x.area === query.area),
   }),
+  "papers.inbox_area": ({ params, body }) => {
+    const id = String(params.file);
+    if (body.undo) answered.delete(id);
+    else answered.add(id);
+    return { came_from: areaId("household") ?? 0, mark: "low confidence" };
+  },
   "papers.folder": ({ params, query }) => {
     const [top, sub] = String(params.folder).split("/");
     const folder = world.folders.find((f) => key(f.name) === top);
