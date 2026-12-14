@@ -233,12 +233,20 @@ def test_changing_a_mailbox(world: World) -> None:
     page = world.open("/office/connections")
     row = page.get_by_role("listitem").filter(has_text="studio@example.com")
     row.get_by_role("button", name="Change").click()
-    sheet = page.get_by_role("region", name="Change studio@example.com")
+    details = page.get_by_role("region", name="studio@example.com")
+    expect(details).to_contain_text("Tidy this mailbox")
+    details.get_by_role("button", name="Change the sign-in").click()
+    sheet = page.get_by_role("region", name="Change the sign-in for studio@example.com")
     expect(sheet.get_by_label("Server")).to_have_value("imap.example.com")
     expect(sheet.get_by_label("Password")).to_have_value("")
     sheet.get_by_label("Server").fill("mail.example.com")
     sheet.get_by_role("button", name="Save").click()
-    expect(page.get_by_role("region", name="Change studio@example.com")).to_have_count(0)
+    expect(
+        page.get_by_role("region", name="Change the sign-in for studio@example.com")
+    ).to_have_count(0)
+    expect(page.get_by_role("region", name="studio@example.com")).to_contain_text(
+        "mail.example.com"
+    )
     [box] = [c for c in world.instance.mail.connections() if c.name == "studio@example.com"]
     assert box.host == "mail.example.com" and box.password
 

@@ -1381,9 +1381,16 @@ def sheet(wide):
                   <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 16px; font-weight: 500; line-height: 1.3">{{{{r.title}}}}</div></sc-if>
                   <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
                   <sc-if value="{{{{r.hasMeta}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 11px; opacity: .65; text-transform: uppercase; letter-spacing: .03em">{{{{r.meta}}}}</div></sc-if>
+                  <sc-if value="{{{{r.hasMono}}}}" hint-placeholder-val="{{{{false}}}}"><pre style="margin: 4px 0 0; font-family: 'DM Mono', monospace; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere">{{{{r.mono}}}}</pre></sc-if>
+                  <sc-if value="{{{{r.hasLinks}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <div style="display: flex; gap: 0 16px; flex-wrap: wrap">
+                      <sc-for list="{{{{r.links}}}}" as="l" hint-placeholder-count="1"><button onClick="{{{{l.go}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; min-height: 32px; font-size: 14px; text-decoration: underline">{{{{l.label}}}}</button></sc-for>
+                    </div>
+                  </sc-if>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px">
-                  <sc-if value="{{{{r.hasStatus}}}}" hint-placeholder-val="{{{{true}}}}"><span style="{M}; color: {{{{r.statusColor}}}}">{{{{r.status}}}}</span></sc-if>
+                  <sc-if value="{{{{r.hasStatus}}}}" hint-placeholder-val="{{{{true}}}}"><span class="{{{{r.blink}}}}" style="{M}; color: {{{{r.statusColor}}}}">{{{{r.status}}}}</span></sc-if>
+                  <sc-if value="{{{{r.hasStamp}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-thump" style="{H(STAMP)}">{{{{r.stampText}}}}</span></sc-if>
                   <sc-if value="{{{{r.hasAct}}}}" hint-placeholder-val="{{{{false}}}}"><button class="h-hl" onClick="{{{{r.act}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 10px; padding: 7px 14px; min-height: 38px; font-weight: 600; font-size: 14px">{{{{r.actLabel}}}}</button></sc-if>
                 </div>
               </div>
@@ -1487,7 +1494,8 @@ ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.htm
 ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html")
 SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("areas", "Areas"), ("priv", "Privacy"), ("comp", "This installation"), ("me", "Your profile")]
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
-        ("Change a mailbox", {"sheet": "ch:c1"}), ("Add cloud storage", {"sheet": "cloud"})]
+        ("Mailbox details", {"sheet": "ch:c1"}), ("Trust a certificate", {"sheet": "cert:cp"}), ("Tidying a mailbox", {"sheet": "tidy:c1"}),
+        ("Bring in older mail", {"sheet": "back:c1"}), ("Add cloud storage", {"sheet": "cloud"})]
 AREAS = [("Areas", {"sec": "areas"}), ("An area opened", {"sec": "areas", "sheet": "area:a2"}), ("Add an area", {"sec": "areas", "sheet": "add"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
     CONN += [("Add an AI service", {"sheet": "add"}), ("Choose the model", {"sheet": "model"})]

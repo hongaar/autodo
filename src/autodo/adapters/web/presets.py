@@ -67,7 +67,7 @@ class MailPreset:
     service: HostService | None = None
     """A service on this computer: its host is found when the preset is chosen (CON-013)."""
     webmail: str = ""
-    """Where its mail can be opened on the web (CON-016)."""
+    """Where its mail can be opened on the web (CON-022)."""
 
     def tidy(self) -> TidyFields:
         return TidyFields(

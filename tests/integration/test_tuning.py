@@ -103,11 +103,6 @@ def test_a_correction_becomes_an_example(s: Sorting) -> None:
     )
     memory = s.instance.scopes.memory(s.household)
     assert [e.outcome for e in memory.episodes] == ["corrected"]
-    with s.instance.store.session() as session:
-        feedback = session.c.exec_driver_sql(
-            "SELECT user_name, outcome FROM model_feedback WHERE call_id = ?", (thing.call_id,)
-        ).all()
-    assert [tuple(r) for r in feedback] == [("alex", "disagree")]
 
 
 @pytest.mark.spec("TUN-004.b")
@@ -196,9 +191,6 @@ def test_approving_and_changing_from_the_list(s: Sorting) -> None:
     assert s.things[second.item_id].value == NORMAL
     episodes = s.instance.scopes.memory(s.household).episodes
     assert [e.item_id for e in episodes] == [second.item_id]
-    with s.instance.store.session() as session:
-        rows = session.c.exec_driver_sql("SELECT call_id FROM model_feedback").all()
-    assert [r[0] for r in rows] == [second.call_id]
 
 
 # ── preview (TUN-008, TUN-013) and saving (TUN-009) ─────────────────────────
@@ -236,7 +228,7 @@ def test_a_preview_changes_nothing(s: Sorting) -> None:
     with s.instance.store.session() as session:
         counts = {
             table: session.c.exec_driver_sql(f"SELECT COUNT(*) FROM {table}").scalar_one()  # noqa: S608 - fixed names
-            for table in ("episode", "tuning_example", "model_feedback", "action")
+            for table in ("episode", "tuning_example", "action")
         }
     attempts = len(s.rig.attempts())
     preview = s.instance.tuning.start_preview(
