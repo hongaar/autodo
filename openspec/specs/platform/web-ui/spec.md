@@ -186,8 +186,9 @@ instant.
 ### Requirement: UIX-030 The look applies at once
 A change to `look.night_shift`, `look.text_size`, `look.motion` or `you.language`, from any settings view, SHALL
 show on the page at once, without a reload. The entry page SHALL carry the user's text size and motion on its
-`<html>` element, next to the theme (UIX-023). Large text SHALL make everything a step bigger; motion off SHALL
-keep the page still, as the device's reduced-motion preference does (UIX-029).
+`<html>` element, next to the theme (UIX-023), and the app SHALL put the shell's look (API-006) there when it
+starts. Large text SHALL make everything a step bigger; motion off SHALL keep the page still, as the device's
+reduced-motion preference does (UIX-029).
 
 #### Scenario: UIX-030.a A pressed pill changes the page
 - **GIVEN** a user on the short list of Settings with night shift `never`, text `normal` and motion `on`
@@ -200,6 +201,12 @@ keep the page still, as the device's reduced-motion preference does (UIX-029).
 - **WHEN** each opens the app
 - **THEN** `alex`'s entry page SHALL start with `<html lang="en" data-text="large" data-motion="off">` and
   `sam`'s with `<html lang="en">`
+
+#### Scenario: UIX-030.c The look stays after a reload
+- **GIVEN** a user on the short list of Settings
+- **WHEN** the user presses night shift "Always" and text "large", and reloads the page
+- **THEN** the `<html>` element SHALL still have `data-theme="dark"` and `data-text="large"`, and so SHALL it
+  when the app starts from an entry page that carries no look
 
 ### Requirement: UIX-031 A sheet for reading grows with the window
 On a wide screen, a sheet for reading (an opened mail or paper) SHALL be 40% of the window's width, at least 456 and at most 720 pixels. Other opened sheets SHALL stay 456 pixels wide.

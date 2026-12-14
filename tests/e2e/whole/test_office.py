@@ -386,6 +386,29 @@ def test_the_short_list(world: World) -> None:
     assert world.instance.setting_store.get("alex", "look.night_shift") == "always"
 
 
+@pytest.mark.spec("UIX-030.c")
+def test_the_look_stays_after_a_reload(world: World) -> None:
+    page = world.open("/settings")
+    page.get_by_role("radiogroup", name="Night shift").get_by_role("radio", name="Always").click()
+    page.get_by_role("radiogroup", name="Text size").get_by_role("radio", name="large").click()
+    html = page.locator("html")
+    expect(html).to_have_attribute("data-text", "large")
+    page.reload()
+    expect(html).to_have_attribute("data-theme", "dark")
+    expect(html).to_have_attribute("data-text", "large")
+
+    def bare(route: Route) -> None:
+        """The entry page as a server that knows no look serves it (the frontend dev server)."""
+        found = route.fetch()
+        body = re.sub(r"<html[^>]*>", '<html lang="en">', found.text(), count=1)
+        route.fulfill(response=found, body=body)
+
+    page.route(re.compile(r"/settings$"), bare)
+    page.reload()
+    expect(html).to_have_attribute("data-theme", "dark")
+    expect(html).to_have_attribute("data-text", "large")
+
+
 @pytest.mark.spec("CFG-016.d")
 def test_no_area_paper_in_settings(world: World) -> None:
     page = world.open("/settings")
