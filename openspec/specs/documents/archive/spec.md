@@ -236,7 +236,7 @@ The app SHALL have a Papers place: `Add a paper` with its result right under it,
 - **THEN** `Energy` SHALL show its papers and a way back named `Bills`, the paper SHALL open in place, and going back SHALL show `Bills` with its subfolders
 
 ### Requirement: ARC-014 A readable copy of the papers
-When `papers.copy_to` is `drive` or `this_computer`, the instance holding the write lease SHALL keep a copy of every document there as its original file, at `<area>/<folder path>/<document name>.<extension>`, and SHALL update it when a document is filed, moved, renamed or removed, at the next `sync` run for `drive` and within one minute for `this_computer`.
+When `papers.copy_to` is `this_computer` or a connected cloud storage service with the `papers` ability (STO-017), the instance holding the write lease SHALL keep a copy of every document there as its original file, at `<area>/<folder path>/<document name>.<extension>`, and SHALL update it when a document is filed, moved, renamed or removed, within one minute for `this_computer` and within 15 minutes for a service.
 
 #### Scenario: ARC-014.a Papers appear in the folder
 - **GIVEN** `papers.copy_to` set to `this_computer` with a temporary folder mounted at `/papers`, and the synthetic PDF `Eneco November.pdf` filed in `Household` under `Bills / Energy`
@@ -252,25 +252,40 @@ When `papers.copy_to` is `drive` or `this_computer`, the instance holding the wr
 - **WHEN** a day of jobs has run
 - **THEN** nothing SHALL have been written to `/papers` or to an `autodo papers` folder in cloud storage
 
+#### Scenario: ARC-014.d On a service that is not the backup
+- **GIVEN** the backup goes to a fake Proton Drive, a fake Google Drive is connected too, and `papers.copy_to` is `google_drive`
+- **WHEN** the `paper-copy` job runs
+- **THEN** the documents SHALL be in Google Drive's papers folder, and nothing SHALL be written to a papers folder in Proton Drive
+
 ### Requirement: ARC-015 The copy is one-way
-The instance SHALL never read a file from the copy, and SHALL never change or remove a file it did not write there. A file it wrote that was changed or removed outside autodo SHALL be written again at the next update.
+The instance SHALL never read a file from the copy, and SHALL never change or remove a file it did not write there. A file it wrote that was changed or removed outside autodo SHALL be written again at the next update. The copy SHALL never write into the `Inbox` folder at its top (INB-003): an area named `Inbox` SHALL get the folder `Inbox (area)`.
 
 #### Scenario: ARC-015.a The person's own files are left alone
 - **GIVEN** a copy in `/papers` and a file `notes.txt` that a test put in `/papers/Household`
 - **WHEN** a test overwrites the copy of `Eneco November.pdf` with other bytes and the next update runs
 - **THEN** `notes.txt` SHALL be unchanged and not imported, and the copy SHALL hold the original bytes again
 
+#### Scenario: ARC-015.b An area named Inbox
+- **GIVEN** a document filed in an area named `Inbox`
+- **WHEN** the copy is updated
+- **THEN** it SHALL be written under `Inbox (area)/`, and nothing SHALL be written under `Inbox/`
+
 ### Requirement: ARC-016 Choosing the place says what it means
-Setting `papers.copy_to` to a place SHALL first say that the copy there is not encrypted and that the encrypted backup stays the only backup, and SHALL be audited. Setting it to `nowhere` SHALL ask whether to leave the copies or remove the files autodo wrote.
+Setting `papers.copy_to` to a place SHALL first say that the copy there is not encrypted and that the encrypted backup stays the only backup, and SHALL be audited. A service that is not connected or has no `papers` ability SHALL be refused. Setting it to `nowhere` SHALL ask whether to leave the copies or remove the files autodo wrote. Disconnecting the service that keeps the papers SHALL set it to `nowhere` and leave the files.
 
 #### Scenario: ARC-016.a Picking a place
-- **WHEN** a user sets `papers.copy_to` to `drive` through `PUT /api/settings/papers.copy_to` without confirming, then with confirming
+- **WHEN** a user sets `papers.copy_to` to `google_drive`, with Google Drive connected, through `PUT /api/settings/papers.copy_to` without confirming, then with confirming
 - **THEN** the first SHALL be refused with the code `confirm_unencrypted` and change nothing, and the second SHALL set it and record it in the audit log
 
 #### Scenario: ARC-016.b Turning it off
 - **GIVEN** a copy in `/papers` that autodo wrote, and `notes.txt` put there by a test
 - **WHEN** a user sets `papers.copy_to` to `nowhere` and chooses to remove the copies
 - **THEN** every file autodo wrote SHALL be gone, `notes.txt` SHALL remain, and the audit log SHALL record the change
+
+#### Scenario: ARC-016.c Disconnecting the place
+- **GIVEN** papers kept in a fake Google Drive, and Proton Drive not connected
+- **WHEN** a user sets `papers.copy_to` to `proton_drive`, then disconnects Google Drive
+- **THEN** the first SHALL be refused with the code `unknown`, and after the disconnection `papers.copy_to` SHALL be `nowhere`, the files in Google Drive SHALL remain, and the audit log SHALL record it
 
 ### Requirement: ARC-023 Folders
 Each scope SHALL have a tree of folders made by filing (ARC-007 to ARC-009), at most 3 deep, with names of 1 to 80 characters unique among siblings ignoring case. Every document SHALL sit in one folder of its own scope, or in its root, shown as `Unsorted`. A folder, other than a subject's, that a move or removal of a document leaves empty SHALL be removed, and so SHALL its emptied parents; undoing brings them back.

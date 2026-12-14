@@ -63,11 +63,12 @@ The chosen cloud storage driver and its non-secret settings (the folder it uses)
 
 #### Scenario: STO-004.b Backend is shown read-only
 - **WHEN** a logged-in user opens Connections
-- **THEN** papers and backups SHALL say the data is kept on this computer, with no control to move it, and SHALL
-  name the connected cloud storage service, or say that none is connected
+- **THEN** the data SHALL be said to be kept on this computer, with no control to move it, the Cloud storage group
+  SHALL list each connected cloud storage service with its account, or say that none is connected, and the
+  backup row SHALL name the service the backup goes to, or say `No backup`
 
 ### Requirement: STO-006 Connecting cloud storage
-A user SHALL connect a driver from setting up, First run (CFG-026) or Connections (CFG-011) by signing in to the provider in their own browser; autodo SHALL never ask for the provider's password. On success the instance SHALL create its own folder for this vault and start syncing; a folder holding another vault SHALL be left untouched.
+A user SHALL connect a driver from setting up, First run (CFG-026) or the Cloud storage group of Connections (CFG-011) by signing in to the provider in their own browser; autodo SHALL never ask for the provider's password. On success the instance SHALL create its own folder for this vault; a folder holding another vault SHALL be left untouched. When no backup target is chosen yet, the new service SHALL become it and syncing SHALL start.
 
 #### Scenario: STO-006.a Connecting Google Drive
 - **GIVEN** a fake Google sign-in service and Drive API
@@ -206,7 +207,7 @@ The `google_drive` driver SHALL request only the `drive.file` scope, sign in wit
 - **THEN** none SHALL contain the access or refresh token
 
 ### Requirement: STO-016 The inbox ability
-A cloud driver MAY have the optional ability `inbox`. Such a driver SHALL create an `inbox` folder in its vault folder on connect, list every file in it at any depth with path, size and modification time, read a file by path (including names the object store refuses, STO-001), and move a file within the inbox folder. It SHALL offer no other way to write, rename or delete there. `proton_drive` SHALL have the ability; `google_drive` (STO-015) and `local_dir` SHALL NOT.
+A cloud driver MAY have the optional ability `inbox`. Such a driver SHALL keep a folder `Inbox` inside its papers folder (STO-017), created while the papers are kept there, list every file in it at any depth with path, size and modification time, read a file by path (including names the object store refuses, STO-001), and move a file within it. It SHALL offer no other way to write, rename or delete there. `proton_drive` SHALL have the ability; `google_drive` (STO-015) and `local_dir` SHALL NOT.
 
 #### Scenario: STO-016.a The ability is in the contract suite
 - **WHEN** the storage contract suite runs
@@ -215,7 +216,7 @@ A cloud driver MAY have the optional ability `inbox`. Such a driver SHALL create
 #### Scenario: STO-016.b Names the object store would refuse
 - **GIVEN** a fake Proton Drive CLI whose inbox folder holds `Scan 12 March.PDF` and `bank/Statement Q1.xml`
 - **WHEN** the driver lists the inbox folder, reads both files and moves `bank/Statement Q1.xml` to `archive/bank/Statement Q1.xml`
-- **THEN** it SHALL return both paths as they are named, with their sizes, and their exact bytes, and the CLI SHALL have been asked for that one move and no delete
+- **THEN** it SHALL return both paths as they are named, with their sizes, and their exact bytes, the CLI SHALL have been asked for that one move and no delete, and every file it read or moved SHALL be under `/autodo/autodo papers/Inbox`
 
 ### Requirement: STO-012 Sync staleness warning
 When cloud storage is connected but no `sync` run succeeded in the last 48 hours, Today SHALL show one problem
@@ -237,7 +238,7 @@ than 48 hours, naming its holder.
   hours old
 
 ### Requirement: STO-017 The papers ability
-A cloud driver MAY have the ability `papers`. Such a driver SHALL write, replace and remove plain files only under a folder `autodo papers` next to its vault folder, which it creates when the copy is turned on, and SHALL refuse any path outside it before contacting the provider. `google_drive` and `proton_drive` SHALL have the ability.
+A cloud driver MAY have the ability `papers`. Such a driver SHALL write, replace and remove plain files only under its papers folder, next to its vault folder, which it creates when the copy is turned on, and SHALL refuse any path outside it before contacting the provider. The folder is named `autodo papers` until a user saves another name on the service's `Change` sheet, which is audited; nothing in the old folder is deleted. `google_drive` and `proton_drive` SHALL have the ability.
 
 #### Scenario: STO-017.a The ability is in the contract suite
 - **WHEN** the storage contract suite runs
@@ -248,23 +249,72 @@ A cloud driver MAY have the ability `papers`. Such a driver SHALL write, replace
 - **WHEN** every file outside `autodo papers` is read as bytes
 - **THEN** STO-007.b SHALL still hold for them, and the files under `autodo papers` SHALL be the documents' original bytes
 
+#### Scenario: STO-017.c Another folder name
+- **GIVEN** papers kept in a fake Google Drive, in `autodo papers`
+- **WHEN** a user saves the folder name `Family papers` on Google Drive's `Change` sheet and the copy is updated
+- **THEN** the documents SHALL be in a folder `Family papers`, Google Drive SHALL have received no delete, and the audit log SHALL record the new name
+
 ### Requirement: STO-018 Cloud storage is optional
-Setting up, First run and Connections SHALL offer the cloud storage drivers. While none is connected, Connections (CFG-011)
-SHALL say `Needs you`, that the data exists only on this computer, and offer `Keep a copy in the cloud`.
+Setting up, First run and Connections SHALL offer the cloud storage drivers. Connections (CFG-011) SHALL always show the backup row. While the backup goes nowhere, that row SHALL say `Needs you`, `No backup`, and that the data exists only on this computer, with the action `Choose where` when a service is connected and `Add cloud storage` otherwise.
 
 #### Scenario: STO-018.a Warning while none is connected
 - **GIVEN** a claimed instance with no cloud storage connected
 - **WHEN** a user opens Connections
-- **THEN** papers and backups SHALL say `Needs you` and that the data is kept on this computer only, with the one action `Keep a copy in the cloud`
+- **THEN** the backup row SHALL say `Needs you`, `No backup` and that the data is kept on this computer only, with
+  the one action `Add cloud storage`, and the Cloud storage group SHALL say that none is connected
 
 #### Scenario: STO-018.b Disconnecting keeps the cloud copy
 - **GIVEN** an instance syncing to `google_drive`
-- **WHEN** the cloud storage is disconnected
+- **WHEN** a user disconnects Google Drive from its `Change` sheet in the Cloud storage group
 - **THEN** the driver's credentials SHALL be removed from the vault, no further sync SHALL run, nothing in the
-  cloud folder SHALL be deleted, Connections SHALL say the data is kept on this computer only, and the audit log
-  SHALL record the disconnection
+  cloud folder SHALL be deleted, the backup row SHALL say `No backup`, and the audit log SHALL record the
+  disconnection
 
 #### Scenario: STO-018.c Connecting from Connections
 - **GIVEN** no cloud storage connected
-- **WHEN** a user presses `Keep a copy in the cloud` and picks a fake Google Drive
-- **THEN** a sheet SHALL show the provider's sign-in address and code, and once the user has signed in there, papers and backups SHALL say that an encrypted copy is kept in Google Drive and the first copy SHALL start
+- **WHEN** a user presses `Add cloud storage` and picks a fake Google Drive
+- **THEN** a sheet SHALL show the provider's sign-in address and code, and once the user has signed in there, the
+  Cloud storage group SHALL list Google Drive with its account, the backup row SHALL say that an encrypted copy is
+  kept in Google Drive, and the first copy SHALL start
+
+#### Scenario: STO-018.d Choosing where the backup goes
+- **GIVEN** a fake Google Drive and a fake Proton Drive connected, with the backup going to Google Drive
+- **WHEN** a user presses `Change` on the backup row and picks Proton Drive
+- **THEN** the next `sync` run SHALL publish to the Proton Drive folder, nothing in the Google Drive folder SHALL
+  be changed or deleted, and the audit log SHALL record the change
+
+### Requirement: STO-019 Several cloud storage services
+Each cloud storage driver SHALL be connected at most once, and different drivers MAY be connected at the same time. Each one's credentials SHALL be sealed in the vault on their own, so that disconnecting one leaves the others working. The backup SHALL go to exactly one connected service, or to none.
+
+#### Scenario: STO-019.a Two services at once
+- **GIVEN** a fake Google Drive connected
+- **WHEN** a user connects a fake Proton Drive too
+- **THEN** Connections SHALL list both with their accounts, the backup SHALL still go to Google Drive, and trying to
+  connect Google Drive again SHALL be refused saying it is already connected
+
+#### Scenario: STO-019.b Disconnecting one leaves the other
+- **GIVEN** a fake Google Drive and a fake Proton Drive connected, with the backup going to Proton Drive
+- **WHEN** a user disconnects Google Drive
+- **THEN** Proton Drive SHALL stay connected with its credentials, and the next `sync` run SHALL succeed
+
+### Requirement: STO-020 Connecting runs in the background
+The work after the provider approved a sign-in (opening the folder, storing the vault header, taking the lease) SHALL run in the background, so that following the sign-in never waits for it.
+
+#### Scenario: STO-020.a Following the sign-in does not wait for the connect
+- **GIVEN** a fake driver whose sign-in succeeds and whose folder takes ten seconds to open
+- **WHEN** the app asks for the sign-in's state right after the provider approved it
+- **THEN** the answer SHALL come within one second and say that the service is being connected, and a later
+  answer SHALL say it is connected
+
+### Requirement: STO-021 Where papers are kept, in Connections
+The Papers and backups group (CFG-011) SHALL always show where papers are kept: in a named service and folder, in a folder on this computer, or only in autodo, saying where the Inbox folder is when there is one. Its `Change` SHALL offer every connected service with the `papers` ability, `In a folder on your computer` and `Not outside the autodo app`. Choosing the folder on this computer while none is mounted SHALL show the launcher command `autodo papers` (LCH-022) and change nothing.
+
+#### Scenario: STO-021.a Choosing a service
+- **GIVEN** a fake Proton Drive connected and papers kept only in autodo
+- **WHEN** a user opens Connections, presses `Change` on the papers row, and chooses Proton Drive in the sheet, which says that the files there are not locked
+- **THEN** the row SHALL first say that papers are not available outside the autodo app, and then that they are also kept in Proton Drive in `autodo papers`, with an Inbox folder
+
+#### Scenario: STO-021.b No folder on this computer yet
+- **GIVEN** no folder mounted at `/papers`
+- **WHEN** a user chooses `In a folder on your computer`
+- **THEN** the sheet SHALL show the command `autodo papers` with a folder, and `papers.copy_to` SHALL stay as it was

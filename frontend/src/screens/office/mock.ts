@@ -14,6 +14,7 @@ import type {
   ModelPrice,
   PasskeyView,
   ServiceModels,
+  Sharing,
 } from "./contract";
 
 /**
@@ -333,6 +334,7 @@ export function resetOfficeMock(): void {
   state.check = true;
   state.banks = true;
   state.cloud = true;
+  sharing = null;
   state.called = "Alex";
   state.picture = true;
   state.passkeys = startingPasskeys();
@@ -354,7 +356,48 @@ export function releaseCheckOff(): void {
   state.check = false;
 }
 
+/** The cloud storage service of the examples (STO-019). */
+const DRIVE = {
+  id: "google_drive",
+  label: "Google Drive",
+  account: "alex@example.com",
+  papers_folder: "autodo papers",
+  inbox: false,
+};
+
+/** Where papers are kept: in the drive when there is one, else only in the app (STO-021). */
+function papersRow() {
+  return state.cloud
+    ? { place: DRIVE.id, folder: DRIVE.papers_folder, inbox: null, here: false, choices: [DRIVE.id] }
+    : { place: "nowhere", folder: null, inbox: null, here: false, choices: [] };
+}
+
 /** No ledger account yet, and no cloud storage: the empty Bank group and `Keep a copy in the cloud`. */
+let sharing: Sharing | null = null;
+
+/** Another computer uses the data (SHR-012, SHR-013): the sharing row in a given state. */
+export function shared(state: Sharing["state"]): void {
+  const version = (machine: string, user: string, papers: number) => ({
+    stem: `stem-${machine}`,
+    machine,
+    user,
+    at: at(today, "09:40"),
+    papers,
+    mails: 210,
+    payments: 96,
+  });
+  sharing = {
+    state,
+    who: state === "asked" ? "sam" : "alex",
+    machine: state === "asked" ? "sam-laptop" : "alex-laptop",
+    since: at(today, "08:00"),
+    seen: at(today, "09:12"),
+    versions:
+      state === "two_versions" ? [version("alex-laptop", "alex", 41), version("sam-laptop", "sam", 43)] : [],
+    set_aside: [],
+  };
+}
+
 export function nothingConnected(): void {
   state.banks = false;
   state.cloud = false;
@@ -617,8 +660,22 @@ export const mock: Mocks<Endpoints> = {
           backup_at: at(today, "03:00"),
           state: "fine",
           action: "make_backup",
+          services: [DRIVE],
+          backup: DRIVE.id,
+          papers: papersRow(),
+          sharing,
         }
-      : { where: "this_computer", cloud: null, backup_at: null, state: "needs_you", action: "connect" },
+      : {
+          where: "this_computer",
+          cloud: null,
+          backup_at: null,
+          state: "needs_you",
+          action: "connect",
+          services: [],
+          backup: null,
+          papers: papersRow(),
+          sharing: null,
+        },
   }),
   "office.presets": () => ({
     mailboxes: [
@@ -698,12 +755,61 @@ export const mock: Mocks<Endpoints> = {
     return ok;
   },
   "office.storage": () => ({
-    connected: false,
-    drivers: [{ id: "google_drive", label: "Google Drive" }],
-    pending: { url: "https://www.example.com/device", code: "ABCD-EFGH" },
+    connected: state.cloud,
+    drivers: [
+      { id: "google_drive", label: "Google Drive" },
+      { id: "proton_drive", label: "Proton Drive" },
+    ],
+    services: state.cloud ? [DRIVE] : [],
+    backup: state.cloud ? DRIVE.id : null,
+    pending: state.cloud ? null : { url: "https://www.example.com/device", code: "ABCD-EFGH" },
+    connecting: false,
     failed: false,
   }),
   "office.connect_storage": () => ok,
+  "office.backup_target": () => ok,
+  "office.papers_place": () => ok,
+  "office.papers_folder": () => ok,
+  "office.ask_lease": () => {
+    if (sharing) sharing = { ...sharing, state: "asking" };
+    return ok;
+  },
+  "office.withdraw_ask": () => {
+    if (sharing) sharing = { ...sharing, state: "reader" };
+    return ok;
+  },
+  "office.hand_over": () => {
+    if (sharing) sharing = { ...sharing, state: "reader", who: "sam", machine: "sam-laptop" };
+    return ok;
+  },
+  "office.take_over": () => {
+    if (sharing) sharing = { ...sharing, state: "claiming" };
+    return ok;
+  },
+  "office.choose_version": ({ body }) => {
+    if (sharing) {
+      const other = sharing.versions.filter((v) => v.stem !== body.stem);
+      sharing = { ...sharing, state: "here", versions: [], set_aside: other };
+    }
+    return ok;
+  },
+  "office.delete_set_aside": () => {
+    if (sharing) sharing = { ...sharing, set_aside: [] };
+    return ok;
+  },
+  "office.other_data": () => ({
+    vaults: [{ id: "vault-kim", users: ["kim"] }],
+    unsaved: true,
+    synced_at: at(today, "07:30"),
+  }),
+  "office.replace_data": ({ body }) => {
+    if (body.password !== "synthetic-password") throw new ApiError(422, "refused");
+    return ok;
+  },
+  "office.disconnect_storage": () => {
+    state.cloud = false;
+    return ok;
+  },
   "office.check": () => ({ state: "fine" }),
   "office.remove": () => ok,
   "office.backup": () => ok,

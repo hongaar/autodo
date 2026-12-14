@@ -6,6 +6,7 @@ from __future__ import annotations
 import dataclasses
 import re
 import secrets
+import time
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -39,6 +40,7 @@ from tests.fixtures.instance import Clock, claim
 from tests.fixtures.llm import stored_service
 from tests.fixtures.releases import Network, feed, releases_json
 from tests.fixtures.scopes import line
+from tests.fixtures.sharing import connect_google
 from tests.fixtures.site import ORIGIN, Site, make_site
 from tests.fixtures.synthetic.assistant import EXAMPLE, TAG_SCHEMA, tag, untag
 from tests.fixtures.synthetic.camt import Statement, camt053, fake_iban
@@ -332,6 +334,16 @@ def test_papers_and_backups(site: Site, app: TestClient) -> None:
         session.finish_job_run(run, JobStatus.SUCCEEDED, "synced", three)
     storage = app.get("/api/office/connections").json()["storage"]
     assert storage["where"] == "cloud" and storage["cloud"] == site.instance.cloud.label()
+    assert storage["services"] == [
+        {
+            "id": "google_drive",
+            "label": "Google Drive",
+            "account": "alex@example.com",
+            "papers_folder": "autodo papers",
+            "inbox": False,
+        }
+    ]
+    assert storage["backup"] == "google_drive"
     assert storage["backup_at"].startswith("2026-12-09T03:00")
     assert (storage["state"], storage["action"]) == ("fine", "make_backup")
     assert post(app, "/api/office/connections/backup").status_code == 200
@@ -342,8 +354,38 @@ def test_kept_on_this_computer_only(app: TestClient) -> None:
     storage = app.get("/api/office/connections").json()["storage"]
     assert storage == {
         "where": "this_computer", "cloud": None, "backup_at": None, "state": "needs_you",
-        "action": "connect",
+        "action": "connect", "services": [], "backup": None,
+        "papers": {
+            "place": "nowhere", "folder": None, "inbox": None, "here": False, "choices": [],
+        },
+        "sharing": None,
     }  # fmt: skip
+
+
+@pytest.mark.spec("ARC-016.a", "STO-017.c")
+def test_where_papers_are_kept(site: Site, app: TestClient) -> None:
+    connect_google(site.instance)
+    papers = app.get("/api/office/connections").json()["storage"]["papers"]
+    assert (papers["place"], papers["choices"]) == ("nowhere", ["google_drive"])
+    unconfirmed = put(app, "/api/office/connections/storage/papers", {"place": "google_drive"})
+    assert unconfirmed.status_code == 422
+    assert unconfirmed.json()["error"]["code"] == "confirm_unencrypted"
+    unknown = put(app, "/api/office/connections/storage/papers", {"place": "proton_drive"})
+    assert unknown.status_code == 422 and unknown.json()["error"]["code"] == "unknown"
+    body = {"place": "google_drive", "confirm": True}
+    assert put(app, "/api/office/connections/storage/papers", body).is_success
+    papers = app.get("/api/office/connections").json()["storage"]["papers"]
+    found = (papers["place"], papers["folder"], papers["inbox"])
+    assert found == ("google_drive", "autodo papers", None)
+    renamed = put(app, "/api/office/connections/storage/google_drive/folder", {"name": "Papers"})
+    assert renamed.is_success
+    storage = app.get("/api/office/connections").json()["storage"]
+    assert storage["papers"]["folder"] == "Papers"
+    assert storage["services"][0]["papers_folder"] == "Papers"
+    bad = put(app, "/api/office/connections/storage/google_drive/folder", {"name": "a/b"})
+    assert bad.status_code == 422
+    gone = put(app, "/api/office/connections/storage/proton_drive/folder", {"name": "Papers"})
+    assert gone.status_code == 404
 
 
 @pytest.mark.spec("STO-018.c")
@@ -353,15 +395,26 @@ def test_keeping_a_copy_in_the_cloud_from_connections(site: Site, app: TestClien
     assert {d["id"] for d in found["drivers"]} >= {"google_drive"}
     assert post(app, "/api/office/connections/storage", {"driver": "google_drive"}).is_success
     waiting = app.get("/api/office/connections/storage").json()
-    for _ in range(10):
+    for _ in range(400):
         if waiting["connected"]:
             break
-        assert waiting["pending"]["code"] == "ABCD-EFGH"
+        if not waiting["connecting"]:
+            assert waiting["pending"]["code"] == "ABCD-EFGH"
+        time.sleep(0.025)
         waiting = app.get("/api/office/connections/storage").json()
     assert waiting["connected"] and waiting["pending"] is None
+    assert [(d["id"], d["label"]) for d in waiting["services"]] == [
+        ("google_drive", "Google Drive")
+    ]
+    assert waiting["backup"] == "google_drive"
+    for _ in range(400):  # the first copy runs as a job
+        history = site.instance.histories().get("sync")
+        if history is not None and history.last_success is not None:
+            break
+        time.sleep(0.025)
     storage = app.get("/api/office/connections").json()["storage"]
-    found = (storage["where"], storage["cloud"], storage["state"])
-    assert found == ("cloud", "Google Drive", "fine")
+    found = (storage["where"], storage["cloud"], storage["state"], storage["backup"])
+    assert found == ("cloud", "Google Drive", "fine", "google_drive")
     history = site.instance.histories().get("sync")
     assert history is not None and history.last_success is not None
     again = post(app, "/api/office/connections/storage", {"driver": "google_drive"})

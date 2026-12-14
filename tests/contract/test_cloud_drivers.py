@@ -324,8 +324,10 @@ def test_proton_lists_the_vault_folders_and_creates_none(tmp_path: Path) -> None
 def test_proton_inbox_takes_any_name_and_only_moves(tmp_path: Path) -> None:
     proton = FakeProton(tmp_path)
     backend = proton_folder(proton)
-    inbox = proton.folder() / "inbox"
-    assert inbox.is_dir()  # created on connect
+    inbox = proton.state / "drive" / "my-files" / "autodo" / "autodo papers" / "Inbox"
+    assert not inbox.exists()  # made while the papers are kept here, not on connect
+    assert backend.inbox_list() == []
+    assert inbox.is_dir()
     (inbox / "bank").mkdir()
     (inbox / "Scan 12 March.PDF").write_bytes(b"%PDF-1.4 synthetic scan")
     (inbox / "bank" / "Statement Q1.xml").write_bytes(b"<synthetic statement/>")
@@ -345,4 +347,12 @@ def test_proton_inbox_takes_any_name_and_only_moves(tmp_path: Path) -> None:
     commands = [" ".join(cast(list[str], call["argv"])[:2]) for call in proton.calls()[before:]]
     assert commands.count("filesystem move") == 1
     assert not {"filesystem upload", "filesystem trash", "filesystem delete"} & set(commands)
-    assert backend.inbox_location() == f"/autodo/{VAULT}/inbox in Proton Drive"
+    touched = [
+        arg
+        for call in proton.calls()[before:]
+        if cast(list[str], call["argv"])[1] in {"download", "move"}
+        for arg in cast(list[str], call["argv"])[2:3]
+    ]
+    assert len(touched) == 3
+    assert all(a.startswith("/my-files/autodo/autodo papers/Inbox/") for a in touched)
+    assert backend.inbox_location() == "/autodo/autodo papers/Inbox in Proton Drive"

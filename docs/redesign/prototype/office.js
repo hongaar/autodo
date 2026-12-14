@@ -143,9 +143,33 @@ class Component extends DCLogic {
       const keyStep = (k, then) => (F('chk:' + k) === 'busy'
         ? { lines: ['Checking the key… I ask ' + SV[k].name + ' which models it may use.'], fields: [], buttons: [] }
         : { fields: [field('key-' + k, 'The key', '', 'It starts with ' + SV[k].start, 'password')], buttons: [{ label: 'Check the key', primary: true, go: () => { setF('chk:' + k, 'busy'); setTimeout(() => this.put({ ...then, f: { ...this.cur().f, ['chk:' + k]: null, ...then.f } }), 1500); } }] });
-      const cloud = F('cloud');
-      const keptHere = fresh && cloud !== 'done';
+      // Cloud storage (#251) works like AI services: add drives in their own group, then papers and the backup
+      // each pick one of them. The Inbox lives with the papers' folder: on a drive with the inbox ability, or on
+      // this computer. Papers kept only in the app have no Inbox: new ones are added in the app.
+      const DV = { proton: { name: 'Proton Drive', acct: 'alex@proton.example', inbox: true, how: 'link' }, google: { name: 'Google Drive', acct: 'alex@example.com', inbox: false, how: 'code' } };
+      const drives = (F('drives') ?? (fresh ? [] : ['proton'])).filter((d) => DV[d]);
+      const rootOf = (d) => F('root:' + d) ?? 'autodo papers';
+      const on = (d) => (d && drives.includes(d) ? d : null);
+      const bk = on(F('bk') === undefined ? drives[0] : F('bk'));
+      const papers = F('papers') === undefined ? (fresh ? 'none' : drives[0] || 'none') : on(F('papers')) || (F('papers') === 'here' ? 'here' : 'none');
+      const sharing = this.props.sharing ?? 'Alone';
+      const other = { who: 'Sam', machine: 'sam-laptop' };
+      const drive = bk ? DV[bk].name : 'cloud storage';
       const save = (id) => () => this.put({ sheet: null, f: { ...this.cur().f, ['saved:' + id]: true } });
+      // Who makes the changes (SHR-002 to SHR-008): one row, only once another computer uses the same data.
+      const share = () => {
+        const here = { id: 'c8', title: 'Changes are made here', line: 'Another computer that uses this data only reads along, and can ask to take over.' };
+        if (F('forked')) return R({ ...here, line: 'You went on with the version from ' + (F('forked') === 'here' ? 'this computer' : other.machine) + '. The other one is kept aside in ' + drive + '.', stampText: 'Chosen', links: [B('Delete the other version', () => setF('forked', 'gone'))] });
+        if (F('took') || F('handed') === 'back') return R({ ...here, stampText: 'Taken over' });
+        if (sharing === 'Alone') return R({ ...here, status: 'Fine' });
+        if (sharing === 'Reader') return R({ id: 'c8', title: 'Read-only here', line: other.who + ' is making changes on ' + other.machine + ' since 09:12, last seen 2 minutes ago. You can look, not change.',
+          ...(F('ask') ? { status: 'Asked ' + other.who, links: [B('Withdraw', () => setF('ask', false))] } : { actLabel: 'Ask to take over', act: () => setF('ask', true) }) });
+        if (sharing === 'Asked to hand over') return F('handed')
+          ? R({ id: 'c8', title: 'Read-only here', line: other.who + ' is making changes on ' + other.machine + ' now. You can look, not change.', stampText: 'Handed over' })
+          : R({ ...here, line: other.who + ' asks to make changes on ' + other.machine + '. I make a copy first, then hand over.', status: 'Needs you', warn: true, actLabel: 'Hand over', act: () => setF('handed', true) });
+        if (sharing === 'Holder gone') return R({ id: 'c8', title: 'Read-only here', line: other.machine + ' makes the changes, but I have not seen it for 3 hours.', status: 'Needs you', warn: true, actLabel: 'Take over', act: open('takeover') });
+        return R({ id: 'c8', title: 'Two versions of your data', line: 'This computer and ' + other.machine + ' both made changes. Choose the one to go on with. I keep the other aside; nothing is lost.', status: 'Needs you', warn: true, actLabel: 'Choose one', act: open('fork') });
+      };
       const sheetFor = (k) => {
         const b = boxes.find((x) => 'ch:' + x.id === k);
         const box = (k, pre) => boxes.find((x) => pre + x.id === k);
@@ -253,10 +277,70 @@ class Component extends DCLogic {
             buttons: [{ label: 'Add it', primary: true, go: k === 'addmail:proton' ? open('cert:cp') : save('new') }, { label: 'Back', go: open('addmail') }] };
         }
         if (k === 'cloud') {
-          const drives = ['Google Drive', 'Proton Drive'].map((d) => ({ label: 'Sign in at ' + d, go: () => setF('cloud', 'code'), primary: true }));
-          return cloud === 'code'
-            ? { title: 'Keep a copy in the cloud', lines: ['Waiting for you to sign in…', 'Open this link and enter the code below:', 'google.com/device'], code: 'ABCD-EFGH', buttons: [{ label: 'Done, I signed in', primary: true, go: () => { this.put({ sheet: null, f: { ...this.cur().f, cloud: 'done', backup: 'busy' } }); setTimeout(() => setF('backup', 'done'), 1800); } }] }
-            : { title: 'Keep a copy in the cloud', lines: ['Every night I put a copy of everything in online storage of yours, locked so that only autodo can read it. If this computer breaks, nothing is lost.', 'You sign in there yourself. I only use a folder of my own there.'], buttons: drives };
+          return { title: 'Add cloud storage', lines: ['Online storage of yours where I can keep the backup and your papers. You sign in there yourself, and I only use folders of my own there.'],
+            groups: [{ name: '', rows: Object.keys(DV).map((d) => R({ id: 'add-' + d, title: DV[d].name, line: DV[d].inbox ? 'If your papers are kept there, it has an Inbox folder: put a file in it and I take it in.' : 'No Inbox folder: Google lets me see only the files I made.',
+              ...(drives.includes(d) ? { status: 'Connected' } : { actLabel: 'Sign in', act: open('cloud:' + d) }) })) }], buttons: [] };
+        }
+        if (k.startsWith('cloud:')) {
+          const d = k.slice(6), link = DV[d].how === 'link';
+          const done = () => this.put({ sheet: 'drive:' + d, f: { ...this.cur().f, drives: [...drives, d], ['new:' + d]: true, ...(bk ? {} : { bk: d, backup: 'busy' }) } });
+          return { title: 'Sign in at ' + DV[d].name, lines: ['Waiting for you to sign in…', link ? 'Open this link to sign in:' : 'Open this link and enter the code below:', link ? 'account.proton.me/desktop/login' : 'google.com/device'],
+            ...(link ? {} : { code: 'ABCD-EFGH' }), buttons: [{ label: 'Done, I signed in', primary: true, go: done }, { label: 'Back', go: open('cloud') }] };
+        }
+        if (k.startsWith('drive:')) {
+          const d = k.slice(6), v = DV[d];
+          return { title: v.name, lines: ['Signed in as ' + v.acct + '. I use two folders of my own there: one for the locked backup, and one for your papers' + (v.inbox ? ', with an Inbox when your papers are kept there.' : '.') + ' I touch nothing else.'],
+            fields: [field('root:' + d, 'The folder for papers' + (v.inbox ? ' and the Inbox' : ''), rootOf(d), 'I make it if it is not there yet, and leave the old one as it is.')],
+            buttons: [{ label: 'Save', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, ['root:' + d]: F('v:root:' + d) || rootOf(d), ['saved:d-' + d]: true } }) },
+              { label: 'Use other data from ' + v.name, go: open('replace:' + d) }, { label: 'Disconnect ' + v.name, go: open('disconnect:' + d) }] };
+        }
+        if (k.startsWith('disconnect:')) {
+          const d = k.slice(11), v = DV[d];
+          const uses = [bk === d ? 'make backups there' : '', papers === d ? 'keep your papers there' : '', papers === d && v.inbox ? 'look in its Inbox' : ''].filter(Boolean);
+          return { title: 'Disconnect ' + v.name + '?', lines: [(uses.length ? 'I stop: ' + uses.join(', ') + '. ' : '') + 'Nothing there is deleted: what I put there stays where it is.', ...(bk === d ? ['After that there is no backup. If this computer breaks, everything is lost, until you choose another place.'] : [])],
+            buttons: [{ label: 'Disconnect', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, drives: drives.filter((x) => x !== d), ['x:d-' + d]: true } }) }, { label: 'Keep it', go: open('drive:' + d) }] };
+        }
+        if (k === 'papers' || k === 'backup') {
+          const isP = k === 'papers', cur = isP ? papers : bk || 'none';
+          const pick = (id) => (isP && id === 'none' && papers !== 'none' ? open('papers:off') : isP && id === 'here' && fresh && !F('mounted') ? open('papers:here') : () => this.put({ sheet: null, f: { ...this.cur().f, [isP ? 'papers' : 'bk']: id, ['saved:' + (isP ? 'c6' : 'c7')]: true, ...(isP || id === 'none' ? {} : { backup: 'busy' }) } }));
+          const opt = (id, title, line) => R({ id: k + '-' + id, title, line, ...(cur === id ? { status: 'In use' } : { actLabel: 'Use this', act: pick(id) }) });
+          const there = drives.map((d) => opt(d, 'In your ' + DV[d].name, isP ? 'In “' + rootOf(d) + '”.' : 'Locked, so only autodo can read it.'));
+          return isP
+            ? { title: 'Where your papers are kept', lines: ['I always keep your papers locked away, and you open them in Papers. I can also keep each one as an ordinary file, sorted in folders, so you can open them without autodo. Those files are not locked: anyone who can open the folder can read them.'],
+                groups: [{ name: '', rows: [...there, opt('here', 'In a folder on your computer', 'Ordinary files in ~/autodo-papers, to open with any app.'), opt('none', 'Not outside the autodo app', 'Locked away with everything else. You open them in Papers, and add new ones there too.')] }],
+                buttons: [{ label: 'Add cloud storage', go: open('cloud') }] }
+            : { title: 'Where the backup goes', lines: ['Every night I put a copy of everything there, locked so that only autodo can read it. If this computer breaks, nothing is lost.'],
+                groups: [{ name: '', rows: [...there, opt('none', 'No backup', 'If this computer breaks, everything is lost.')] }],
+                buttons: [{ label: 'Add cloud storage', go: open('cloud') }] };
+        }
+        if (k === 'papers:here') {
+          // The launcher mounts the one host folder (LCH-022); the app can only point at the command.
+          return { title: 'A folder on your computer', lines: ['I run in a closed box on your computer, so I can only reach a folder you give me. Run this in a terminal, then come back here:'], code: 'autodo papers ~/autodo-papers',
+            buttons: [{ label: 'Done, I ran it', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, mounted: true, papers: 'here', 'saved:c6': true } }) }, { label: 'Back', go: open('papers') }] };
+        }
+        if (k === 'papers:off') {
+          return { title: 'Keep your papers only in the autodo app?', lines: ['The files I put in the folder can stay there, or I remove them. Files you put there yourself I leave alone. I stop looking in its Inbox: from then on you add new papers in the app.'],
+            buttons: [{ label: 'Leave the files', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, papers: 'none', 'saved:c6': true } }) }, { label: 'Remove the files I put there', go: () => this.put({ sheet: null, f: { ...this.cur().f, papers: 'none', 'saved:c6': true } }) }, { label: 'Back', go: open('papers') }] };
+        }
+        if (k === 'takeover') {
+          return { title: 'Take over from ' + other.machine + '?', lines: ['I have not seen ' + other.machine + ' for 3 hours. If it made changes after its last copy, they end up in a second version, and then I ask you which one to go on with.'],
+            buttons: [{ label: 'Take over', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, took: true } }) }, { label: 'Not now', go: shut }] };
+        }
+        if (k === 'fork') {
+          const pickF = (id) => () => this.put({ sheet: null, f: { ...this.cur().f, forked: id } });
+          return { title: 'Two versions of your data', lines: ['Both computers made changes while the other did not see them. Choose the version to go on with. The other is kept aside in ' + drive + ' until you delete it.'],
+            groups: [{ name: '', rows: [R({ id: 'f-here', title: 'This computer', line: 'Alex, last change today at 10:40', meta: '1.284 papers · 3.210 mails · 412 payments', actLabel: 'Go on with this one', act: pickF('here') }),
+              R({ id: 'f-other', title: other.machine, line: other.who + ', last change today at 09:55', meta: '1.281 papers · 3.198 mails · 412 payments', actLabel: 'Go on with this one', act: pickF('other') })] }], buttons: [] };
+        }
+        if (k.startsWith('replace:') && k !== 'replace:unlock') {
+          const v = DV[k.slice(8)];
+          return { title: 'Use other data from ' + v.name, lines: ['This puts another autodo from your ' + v.name + ' on this computer, instead of what is here now. Your own settings on this computer stay.', 'The data here now stays in its own folder there, untouched.'],
+            groups: [{ name: '', rows: [R({ id: 'v1', title: 'autodo of Alex and Sam', line: 'Last copy today at 09:55, from ' + other.machine, actLabel: 'Use this', act: open('replace:unlock') })] }], buttons: [{ label: 'Back', go: open('drive:' + k.slice(8)) }] };
+        }
+        if (k === 'replace:unlock') {
+          return { title: 'Unlock autodo of Alex and Sam', lines: ['Your password for that autodo, or its recovery key.', 'Changes made here in the last 2 hours are in no copy yet. They are lost when you go on.'],
+            fields: [field('rp', 'Password or recovery key', '', '', 'password')],
+            buttons: [{ label: 'Replace, and lose those changes', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, 'saved:c7': true } }) }, { label: 'Back', go: shut }] };
         }
         return null;
       };
@@ -276,14 +360,25 @@ class Component extends DCLogic {
             ...Object.keys(SV).filter((v) => F('x:' + v)).map((v) => R({ id: 'r-' + v, title: svcName(v), strike: 'line-through', op: 0.6, stampText: 'Removed', links: [B('Undo', () => setF('x:' + v, false))] })),
             R({ id: 'cadd', line: svcs.length ? 'Connect another one, online or on this computer.' : 'No AI service yet.', actLabel: 'Add an AI service', act: open('add') })
           ] },
-          { name: 'Papers and backups', rows: keptHere
-            ? [R({ id: 'c7', title: 'Kept on this computer only', line: 'If this computer breaks, everything is lost.', meta: 'No copy made yet', status: 'Needs you', warn: true, actLabel: 'Keep a copy in the cloud', act: open('cloud') })]
-            : [
-              ...(fresh ? [] : [R({ id: 'c6', title: 'Papers are kept in your Google Drive', line: '1.284 papers, 2,1 GB, in a folder of their own.', status: 'Fine' })]),
-              R({ id: 'c7', title: 'Backup, to your Google Drive', line: 'Every night at 3, kept for 30 days. Locked, so only autodo can read it.',
-                ...(mode === 'Copy failed' && !F('backup') ? { meta: 'The last copy failed last night', status: 'Needs you', warn: true, actLabel: 'Try again', act: work('backup') }
-                  : { meta: F('backup') === 'done' ? 'Last made just now' : fresh ? 'First copy being made' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') }) })
-            ] }
+          { name: 'Cloud storage', rows: [
+            ...drives.map((d) => R({ id: 'd-' + d, title: DV[d].name, line: 'Signed in as ' + DV[d].acct + '.' + (papers === d ? ' Your papers are kept in “' + rootOf(d) + '”.' : ''),
+              meta: F('new:' + d) ? 'Connected just now' : 'Checked today at 08:00', ...saved('d-' + d), ...(F('new:' + d) && !F('saved:d-' + d) ? { stampText: 'Connected' } : { status: 'Fine' }), links: [B('Change', open('drive:' + d))] })),
+            ...Object.keys(DV).filter((d) => F('x:d-' + d) && !drives.includes(d)).map((d) => R({ id: 'xd-' + d, title: DV[d].name, strike: 'line-through', op: 0.6, stampText: 'Disconnected', links: [] })),
+            R({ id: 'dadd', line: drives.length ? 'Connect another one.' : 'No cloud storage yet. Add one to keep a backup, and your papers if you like.', actLabel: 'Add cloud storage', act: open('cloud') })
+          ] },
+          { name: 'Papers and backups', rows: [
+            R({ id: 'c6', ...saved('c6'), links: [B('Change', open('papers'))],
+              ...(DV[papers] ? { title: 'Papers are also kept in your ' + DV[papers].name, line: (fresh ? 'Sorted in folders' : '1.284 papers, 2,1 GB, sorted in folders') + ' in “' + rootOf(papers) + '”, as ordinary files you can open.' + (DV[papers].inbox ? ' Put a file in its Inbox folder and I take it in.' : ''), status: 'Fine' }
+                : papers === 'here' ? { title: 'Papers are also kept in a folder on your computer', line: 'Ordinary files in ~/autodo-papers, sorted in folders, to open with any app. Put a file in its Inbox folder and I take it in.', status: 'Fine' }
+                : { title: 'Papers are not available outside the autodo app', line: 'Locked away: you open them, and add new ones, in Papers. Want to open them with other apps too, or drop new ones in an Inbox folder? Keep them as ordinary files in a folder as well.', status: 'Off' }) }),
+            bk
+              ? R({ id: 'c7', title: 'Backup, to your ' + DV[bk].name, line: 'Every night at 3, kept for 30 days. Locked, so only autodo can read it.', ...saved('c7'), links: [B('Change', open('backup'))],
+                  ...(mode === 'Copy failed' && !F('backup') ? { meta: 'The last copy failed last night', status: 'Needs you', warn: true, actLabel: 'Try again', act: work('backup') }
+                    : { meta: F('backup') === 'done' ? 'Last made just now' : F('backup') === 'busy' || fresh ? 'First copy being made' : 'Last made today at 03:00', ...acting('backup', 'Make one now', 'Made') }) })
+              : R({ id: 'c7', title: 'No backup', line: 'Everything is kept on this computer only. If it breaks, everything is lost.', status: 'Needs you', warn: true,
+                  ...(drives.length ? { actLabel: 'Choose where', act: open('backup') } : { actLabel: 'Add cloud storage', act: open('cloud') }) }),
+            ...(bk ? [share()] : [])
+          ] }
         ],
         none: '', foot: [{ pre: 'How often I look, and how long I keep things:', label: 'see All settings', href: '__SET__' }]
       };

@@ -262,14 +262,79 @@ class AiService(Model):
     checked_at: datetime | None
 
 
+class CloudService(Model):
+    """A connected cloud storage service (STO-019). The account is shown; its sign-in never is."""
+
+    id: str
+    label: str
+    account: str
+    papers_folder: str
+    """The name of its papers folder (STO-017.c)."""
+    inbox: bool
+    """Whether it keeps an Inbox folder with the papers (STO-016)."""
+
+
+class Papers(Model):
+    """Where papers are kept (ARC-014, STO-021)."""
+
+    place: str
+    """``nowhere``, ``this_computer`` or a connected service's id."""
+    folder: str | None
+    """Where the copy is, as the user sees it; ``None`` while papers stay only in autodo."""
+    inbox: str | None
+    """Where the inbox folder is (INB-003), ``None`` without one."""
+    here: bool
+    """Whether a folder on this computer is there for the papers (LCH-022)."""
+    choices: list[str]
+    """The connected services that can keep the papers."""
+
+
+class SharingVersion(Model):
+    """One version of the data while there are two (SHR-008, SHR-013), or one set aside."""
+
+    stem: str
+    machine: str
+    user: str
+    at: datetime
+    """When its newest copy was made."""
+    papers: int
+    mails: int
+    payments: int
+
+
+class Sharing(Model):
+    """Who makes the changes (SHR-012, SHR-013); absent while no other computer uses the data."""
+
+    state: Literal[
+        "here", "asked", "reader", "asking", "lapsed", "holder_gone", "claiming", "two_versions"
+    ]
+    """``here``: this computer makes the changes; ``asked``: and another asks for them; ``reader``,
+    ``asking`` (this reader asked), ``lapsed`` (the request ran out), ``holder_gone`` (not seen
+    for the time to live), ``claiming`` (taking over), ``two_versions`` (SHR-008)."""
+    who: str | None
+    """The user who makes the changes elsewhere, or who asks for them."""
+    machine: str | None
+    since: datetime | None
+    seen: datetime | None
+    versions: list[SharingVersion]
+    set_aside: list[SharingVersion]
+
+
 class Storage(Model):
     where: Literal["this_computer", "cloud"]
     cloud: str | None
-    """The cloud service's name (``Google Drive``), ``None`` when kept here only."""
+    """The name of the service the backup goes to (``Google Drive``), ``None`` without a backup."""
     backup_at: datetime | None
     state: State
-    action: Literal["connect", "make_backup", "try_again"] | None
-    """``connect`` while kept here only (STO-018), ``try_again`` after a failed copy (CFG-011.h)."""
+    action: Literal["connect", "choose", "make_backup", "try_again"] | None
+    """Without a backup (STO-018): ``connect`` when no service is connected, ``choose`` when one
+    is; ``try_again`` after a failed copy (CFG-011.h)."""
+    services: list[CloudService]
+    """The Cloud storage group (STO-004.b, STO-019)."""
+    backup: str | None
+    """The id of the service the backup goes to."""
+    papers: Papers
+    sharing: Sharing | None
 
 
 class Connections(Model):
@@ -490,14 +555,74 @@ class CloudSignIn(Model):
     way."""
 
     connected: bool
+    """Whether the backup goes to a connected service."""
     drivers: list[CloudDriver]
+    services: list[CloudService]
+    backup: str | None
     pending: CloudPrompt | None
+    connecting: bool
+    """The provider approved and the service is being connected in the background (STO-020)."""
     failed: bool
     """The last sign-in was refused or ran out; start again."""
 
 
 class CloudChoice(Model):
     driver: str
+
+
+class PapersChoice(Model):
+    """Where papers are kept (ARC-016): ``confirm`` after being told the copy is not encrypted;
+    ``remove`` takes away the files autodo wrote when choosing ``nowhere``."""
+
+    place: str
+    confirm: bool = False
+    remove: bool = False
+
+
+class FolderName(Model):
+    """A service's papers folder name (STO-017.c)."""
+
+    name: str
+
+
+class TakeOver(Model):
+    """Taking over from a computer not seen for the time to live, after being told (SHR-006)."""
+
+    confirm: bool = False
+
+
+class VersionPick(Model):
+    stem: str
+
+
+class OtherData(Model):
+    """Another autodo's data in a cloud account (SHR-014), by its login names."""
+
+    id: str
+    users: list[str]
+
+
+class OtherDataList(Model):
+    vaults: list[OtherData]
+    unsaved: bool
+    """Changes made here are in no cloud copy yet (SHR-011.b)."""
+    synced_at: datetime | None
+    """The last copy that holds them; ``None`` when there never was one."""
+
+
+class Replacement(Model):
+    """Replace this computer's data with ``vault`` (SHR-011, SHR-014)."""
+
+    vault: str
+    user: str
+    password: str
+    acknowledge: bool = False
+
+
+class BackupChoice(Model):
+    """Where the backup goes: a connected service's id, or ``None`` for no backup (STO-018.d)."""
+
+    driver: str | None
 
 
 # ── Privacy (CFG-012) ────────────────────────────────────────────────────────────
@@ -747,6 +872,44 @@ ENDPOINTS = [
     Endpoint("office.storage", "GET", "/office/connections/storage", CloudSignIn),
     Endpoint(
         "office.connect_storage", "POST", "/office/connections/storage", Done, body=CloudChoice
+    ),
+    Endpoint(
+        "office.backup_target",
+        "PUT",
+        "/office/connections/storage/backup",
+        Done,
+        body=BackupChoice,
+    ),
+    Endpoint(
+        "office.papers_place",
+        "PUT",
+        "/office/connections/storage/papers",
+        Done,
+        body=PapersChoice,
+    ),
+    Endpoint(
+        "office.papers_folder",
+        "PUT",
+        "/office/connections/storage/{driver}/folder",
+        Done,
+        body=FolderName,
+    ),
+    Endpoint("office.disconnect_storage", "DELETE", "/office/connections/storage/{driver}", Done),
+    Endpoint("office.ask_lease", "POST", "/office/sharing/ask", Done),
+    Endpoint("office.withdraw_ask", "DELETE", "/office/sharing/ask", Done),
+    Endpoint("office.hand_over", "POST", "/office/sharing/hand_over", Done),
+    Endpoint("office.take_over", "POST", "/office/sharing/take_over", Done, body=TakeOver),
+    Endpoint("office.choose_version", "POST", "/office/sharing/choose", Done, body=VersionPick),
+    Endpoint(
+        "office.delete_set_aside",
+        "POST",
+        "/office/sharing/set_aside/delete",
+        Done,
+        body=VersionPick,
+    ),
+    Endpoint("office.other_data", "GET", "/office/sharing/other/{driver}", OtherDataList),
+    Endpoint(
+        "office.replace_data", "POST", "/office/sharing/other/{driver}", Done, body=Replacement
     ),
     Endpoint("office.connection", "GET", "/office/connections/{connection}", Editable),
     Endpoint(

@@ -79,6 +79,11 @@ export interface AreasState {
   default: string;
 }
 
+/** Where the backup goes: a connected service's id, or ``None`` for no backup (STO-018.d). */
+export interface BackupChoice {
+  driver: string | null;
+}
+
 export interface Bank {
   id: string;
   /** The last four characters of the account number; the rest is never shown. */
@@ -137,11 +142,27 @@ export interface CloudPrompt {
   code: string | null;
 }
 
+/** A connected cloud storage service (STO-019). The account is shown; its sign-in never is. */
+export interface CloudService {
+  id: string;
+  label: string;
+  account: string;
+  /** The name of its papers folder (STO-017.c). */
+  papers_folder: string;
+  /** Whether it keeps an Inbox folder with the papers (STO-016). */
+  inbox: boolean;
+}
+
 /** Keeping a copy in the cloud from Connections (STO-018.c): the drivers, and the sign-in under way. */
 export interface CloudSignIn {
+  /** Whether the backup goes to a connected service. */
   connected: boolean;
   drivers: CloudDriver[];
+  services: CloudService[];
+  backup: string | null;
   pending: CloudPrompt | null;
+  /** The provider approved and the service is being connected in the background (STO-020). */
+  connecting: boolean;
   /** The last sign-in was refused or ran out; start again. */
   failed: boolean;
 }
@@ -227,6 +248,11 @@ export interface Editable {
   certificate: MailCertificate | null;
   tidy: Tidying;
   older: Older;
+}
+
+/** A service's papers folder name (STO-017.c). */
+export interface FolderName {
+  name: string;
 }
 
 export interface Health {
@@ -452,6 +478,20 @@ export interface OlderCount {
   size: number;
 }
 
+/** Another autodo's data in a cloud account (SHR-014), by its login names. */
+export interface OtherData {
+  id: string;
+  users: string[];
+}
+
+export interface OtherDataList {
+  vaults: OtherData[];
+  /** Changes made here are in no cloud copy yet (SHR-011.b). */
+  unsaved: boolean;
+  /** The last copy that holds them; ``None`` when there never was one. */
+  synced_at: string | null;
+}
+
 /** An area with its own level for a kind (AUT-013, design D2). */
 export interface Override {
   area: number;
@@ -460,6 +500,27 @@ export interface Override {
 
 export interface PaperChoice {
   stock: "mint" | "sky" | "butter" | "lilac";
+}
+
+/** Where papers are kept (ARC-014, STO-021). */
+export interface Papers {
+  /** ``nowhere``, ``this_computer`` or a connected service's id. */
+  place: string;
+  /** Where the copy is, as the user sees it; ``None`` while papers stay only in autodo. */
+  folder: string | null;
+  /** Where the inbox folder is (INB-003), ``None`` without one. */
+  inbox: string | null;
+  /** Whether a folder on this computer is there for the papers (LCH-022). */
+  here: boolean;
+  /** The connected services that can keep the papers. */
+  choices: string[];
+}
+
+/** Where papers are kept (ARC-016): ``confirm`` after being told the copy is not encrypted; ``remove`` takes away the files autodo wrote when choosing ``nowhere``. */
+export interface PapersChoice {
+  place: string;
+  confirm?: boolean;
+  remove?: boolean;
 }
 
 /** WebAuthn options in their JSON form, with the PRF extension (design ``passkey-login``). */
@@ -544,6 +605,14 @@ export interface Remember {
   area?: number | null;
 }
 
+/** Replace this computer's data with ``vault`` (SHR-011, SHR-014). */
+export interface Replacement {
+  vault: string;
+  user: string;
+  password: string;
+  acknowledge?: boolean;
+}
+
 /** One finding of a check. The frontend writes its sentence from ``health.said.<code>``. */
 export interface Said {
   code: string;
@@ -585,6 +654,31 @@ export interface ServiceModels {
   search: ModelChoice[];
 }
 
+/** Who makes the changes (SHR-012, SHR-013); absent while no other computer uses the data. */
+export interface Sharing {
+  /** ``here``: this computer makes the changes; ``asked``: and another asks for them; ``reader``, ``asking`` (this reader asked), ``lapsed`` (the request ran out), ``holder_gone`` (not seen for the time to live), ``claiming`` (taking over), ``two_versions`` (SHR-008). */
+  state: "here" | "asked" | "reader" | "asking" | "lapsed" | "holder_gone" | "claiming" | "two_versions";
+  /** The user who makes the changes elsewhere, or who asks for them. */
+  who: string | null;
+  machine: string | null;
+  since: string | null;
+  seen: string | null;
+  versions: SharingVersion[];
+  set_aside: SharingVersion[];
+}
+
+/** One version of the data while there are two (SHR-008, SHR-013), or one set aside. */
+export interface SharingVersion {
+  stem: string;
+  machine: string;
+  user: string;
+  /** When its newest copy was made. */
+  at: string;
+  papers: number;
+  mails: number;
+  payments: number;
+}
+
 export interface SignInCode {
   code: string;
 }
@@ -605,12 +699,18 @@ export interface Source {
 
 export interface Storage {
   where: "this_computer" | "cloud";
-  /** The cloud service's name (``Google Drive``), ``None`` when kept here only. */
+  /** The name of the service the backup goes to (``Google Drive``), ``None`` without a backup. */
   cloud: string | null;
   backup_at: string | null;
   state: "fine" | "needs_you";
-  /** ``connect`` while kept here only (STO-018), ``try_again`` after a failed copy (CFG-011.h). */
-  action: "connect" | "make_backup" | "try_again" | null;
+  /** Without a backup (STO-018): ``connect`` when no service is connected, ``choose`` when one is; ``try_again`` after a failed copy (CFG-011.h). */
+  action: "connect" | "choose" | "make_backup" | "try_again" | null;
+  /** The Cloud storage group (STO-004.b, STO-019). */
+  services: CloudService[];
+  /** The id of the service the backup goes to. */
+  backup: string | null;
+  papers: Papers;
+  sharing: Sharing | null;
 }
 
 export interface Subject {
@@ -623,6 +723,11 @@ export interface Subject {
 
 export interface Switch {
   on: boolean;
+}
+
+/** Taking over from a computer not seen for the time to live, after being told (SHR-006). */
+export interface TakeOver {
+  confirm?: boolean;
 }
 
 export interface TidyChange {
@@ -656,6 +761,10 @@ export interface Version {
   checked_at: string | null;
   newer: string | null;
   failed: boolean;
+}
+
+export interface VersionPick {
+  stem: string;
 }
 
 export interface Endpoints {
@@ -849,6 +958,78 @@ export interface Endpoints {
     params: undefined;
     query: undefined;
     body: CloudChoice;
+    answer: Done;
+  };
+  "office.backup_target": {
+    params: undefined;
+    query: undefined;
+    body: BackupChoice;
+    answer: Done;
+  };
+  "office.papers_place": {
+    params: undefined;
+    query: undefined;
+    body: PapersChoice;
+    answer: Done;
+  };
+  "office.papers_folder": {
+    params: { driver: string | number };
+    query: undefined;
+    body: FolderName;
+    answer: Done;
+  };
+  "office.disconnect_storage": {
+    params: { driver: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.ask_lease": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.withdraw_ask": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.hand_over": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.take_over": {
+    params: undefined;
+    query: undefined;
+    body: TakeOver;
+    answer: Done;
+  };
+  "office.choose_version": {
+    params: undefined;
+    query: undefined;
+    body: VersionPick;
+    answer: Done;
+  };
+  "office.delete_set_aside": {
+    params: undefined;
+    query: undefined;
+    body: VersionPick;
+    answer: Done;
+  };
+  "office.other_data": {
+    params: { driver: string | number };
+    query: undefined;
+    body: undefined;
+    answer: OtherDataList;
+  };
+  "office.replace_data": {
+    params: { driver: string | number };
+    query: undefined;
+    body: Replacement;
     answer: Done;
   };
   "office.connection": {
@@ -1096,6 +1277,18 @@ export const endpoints = {
   "office.remove_service": { method: "DELETE", path: "/office/connections/ai/{service}" },
   "office.storage": { method: "GET", path: "/office/connections/storage" },
   "office.connect_storage": { method: "POST", path: "/office/connections/storage" },
+  "office.backup_target": { method: "PUT", path: "/office/connections/storage/backup" },
+  "office.papers_place": { method: "PUT", path: "/office/connections/storage/papers" },
+  "office.papers_folder": { method: "PUT", path: "/office/connections/storage/{driver}/folder" },
+  "office.disconnect_storage": { method: "DELETE", path: "/office/connections/storage/{driver}" },
+  "office.ask_lease": { method: "POST", path: "/office/sharing/ask" },
+  "office.withdraw_ask": { method: "DELETE", path: "/office/sharing/ask" },
+  "office.hand_over": { method: "POST", path: "/office/sharing/hand_over" },
+  "office.take_over": { method: "POST", path: "/office/sharing/take_over" },
+  "office.choose_version": { method: "POST", path: "/office/sharing/choose" },
+  "office.delete_set_aside": { method: "POST", path: "/office/sharing/set_aside/delete" },
+  "office.other_data": { method: "GET", path: "/office/sharing/other/{driver}" },
+  "office.replace_data": { method: "POST", path: "/office/sharing/other/{driver}" },
   "office.connection": { method: "GET", path: "/office/connections/{connection}" },
   "office.change": { method: "PUT", path: "/office/connections/{connection}" },
   "office.check": { method: "POST", path: "/office/connections/{connection}/check" },

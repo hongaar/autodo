@@ -7,7 +7,7 @@ import { withoutPasskeys, withPasskeys } from "../../test/passkeys";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
 import { type Endpoints, endpoints } from "./contract";
-import { nothingConnected, releaseCheckOff, resetOfficeMock } from "./mock";
+import { nothingConnected, releaseCheckOff, resetOfficeMock, shared } from "./mock";
 
 const api = client<Endpoints>(endpoints);
 const shell = client<ShellEndpoints>(shellEndpoints);
@@ -380,7 +380,7 @@ spec(["CFG-034.c"], "counting older mail before bringing it in", async () => {
   expect(await within(back).findByText(/Bringing in the mail of the last 90 days/)).toBeInTheDocument();
 });
 
-spec(["CFG-011.g", "STO-018.a"], "an empty bank group, and keeping a copy in the cloud", async () => {
+spec(["CFG-011.g", "STO-018.a"], "an empty bank group, no backup, and adding cloud storage", async () => {
   nothingConnected();
   const user = userEvent.setup();
   render(<TestApp at="/office/connections" />);
@@ -388,10 +388,11 @@ spec(["CFG-011.g", "STO-018.a"], "an empty bank group, and keeping a copy in the
     await screen.findByText(/No bank account yet\. Put a statement file from your bank in Papers/),
   ).toHaveTextContent("Connecting to your bank directly comes later.");
   const storage = row("storage");
-  expect(within(storage).getByText("Kept on this computer only")).toBeInTheDocument();
+  expect(within(storage).getByText("No backup")).toBeInTheDocument();
   expect(within(storage).getByText("Needs you")).toBeInTheDocument();
-  await user.click(within(storage).getByRole("button", { name: "Keep a copy in the cloud" }));
-  const sheet = await screen.findByRole("region", { name: "Keep a copy in the cloud" });
+  expect(row("no-drive")).toHaveTextContent("No cloud storage yet");
+  await user.click(within(storage).getByRole("button", { name: "Add cloud storage" }));
+  const sheet = await screen.findByRole("region", { name: "Add cloud storage" });
   expect(await within(sheet).findByText("ABCD-EFGH")).toBeInTheDocument();
 });
 
@@ -434,6 +435,109 @@ spec(["CFG-013.b"], "no Check now while the check is off", async () => {
   expect(screen.queryByRole("button", { name: "Check now" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Look for new versions" })).toBeInTheDocument();
 });
+
+spec(["STO-021.b"], "papers only in the app, and a folder on this computer", async () => {
+  nothingConnected();
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const papers = await findRow("papers");
+  expect(papers).toHaveTextContent("Papers are not available outside the autodo app");
+  await user.click(within(papers).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Where your papers are kept" });
+  expect(sheet).toHaveTextContent("Those files are not locked");
+  await user.click(within(row("papers:this_computer")).getByRole("button", { name: "Use this" }));
+  const here = await screen.findByRole("region", { name: "A folder on your computer" });
+  expect(here).toHaveTextContent("autodo papers ~/autodo-papers");
+});
+
+spec(["STO-017.c"], "a cloud service's sheet names its papers folder", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const drive = await findRow("drive:google_drive");
+  await user.click(within(drive).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Google Drive" });
+  expect(within(sheet).getByLabelText("The folder for papers")).toHaveValue("autodo papers");
+  expect(sheet).toHaveTextContent("leave the old one as it is");
+});
+
+// ── who makes the changes (SHR-012 to SHR-014) ─────────────────────────────────
+spec(["SHR-012.a"], "a reader asks to take over, and withdraws", async () => {
+  shared("reader");
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const sharing = await findRow("sharing");
+  expect(sharing).toHaveTextContent("Read-only here");
+  expect(sharing).toHaveTextContent("alex is making changes on alex-laptop");
+  await user.click(within(sharing).getByRole("button", { name: "Ask to take over" }));
+  await waitFor(() => expect(row("sharing")).toHaveTextContent("Asked alex"));
+  await user.click(within(row("sharing")).getByRole("button", { name: "Withdraw" }));
+  await waitFor(() =>
+    expect(within(row("sharing")).getByRole("button", { name: "Ask to take over" })).toBeVisible(),
+  );
+});
+
+spec(["SHR-012.a"], "the holder hands over to who asks", async () => {
+  shared("asked");
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const sharing = await findRow("sharing");
+  expect(sharing).toHaveTextContent("sam asks to make changes on sam-laptop");
+  await user.click(within(sharing).getByRole("button", { name: "Hand over" }));
+  await waitFor(() => expect(row("sharing")).toHaveTextContent("Read-only here"));
+});
+
+spec(["SHR-012.b"], "taking over asks first", async () => {
+  shared("holder_gone");
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(within(await findRow("sharing")).getByRole("button", { name: "Take over" }));
+  const sheet = await screen.findByRole("region", { name: "Take over from alex-laptop?" });
+  expect(sheet).toHaveTextContent("a second version");
+  await user.click(within(sheet).getByRole("button", { name: "Take over" }));
+  await waitFor(() => expect(row("sharing")).toHaveTextContent("Taking over"));
+});
+
+spec(["SHR-012.c"], "no sharing row while no other computer uses the data", async () => {
+  render(<TestApp at="/office/connections" />);
+  await findRow("papers");
+  expect(document.querySelector('[data-row="sharing"]')).toBeNull();
+});
+
+spec(["SHR-013.a", "SHR-013.b"], "choosing one of two versions, then deleting the other", async () => {
+  shared("two_versions");
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  await user.click(within(await findRow("sharing")).getByRole("button", { name: "Choose one" }));
+  const sheet = await screen.findByRole("region", { name: "Two versions of your data" });
+  expect(row("version:alex-laptop")).toHaveTextContent("41 papers · 210 mails · 96 payments");
+  await user.click(within(row("version:sam-laptop")).getByRole("button", { name: "Go on with this one" }));
+  await waitFor(() => expect(sheet).not.toBeInTheDocument());
+  const sharing = row("sharing");
+  expect(sharing).toHaveTextContent("The other version, from alex-laptop, is kept aside in Google Drive");
+  await user.click(within(sharing).getByRole("button", { name: "Delete the other version" }));
+  const ask = await screen.findByRole("region", { name: "Delete the other version?" });
+  await user.click(within(ask).getByRole("button", { name: "Delete it" }));
+  await waitFor(() => expect(row("sharing")).not.toHaveTextContent("kept aside"));
+});
+
+spec(
+  ["SHR-014.a", "SHR-014.b"],
+  "using other data from a service, after naming unsaved changes",
+  async () => {
+    const user = userEvent.setup();
+    render(<TestApp at="/office/connections" />);
+    await user.click(within(await findRow("drive:google_drive")).getByRole("button", { name: "Change" }));
+    const drive = await screen.findByRole("region", { name: "Google Drive" });
+    await user.click(within(drive).getByRole("button", { name: "Use other data from Google Drive" }));
+    await user.click(within(await findRow("other:vault-kim")).getByRole("button", { name: "Use this" }));
+    const unlock = await screen.findByRole("region", { name: "Unlock autodo of kim" });
+    expect(unlock).toHaveTextContent("are in no copy yet");
+    expect(within(unlock).getByLabelText("Login name")).toHaveValue("kim");
+    await user.type(within(unlock).getByLabelText("Password"), "wrong");
+    await user.click(within(unlock).getByRole("button", { name: "Replace, and lose those changes" }));
+    expect(await within(unlock).findByRole("alert")).toHaveTextContent("That did not unlock it");
+  },
+);
 
 // ── who can log in, Your profile (CFG-013.d, CFG-032, USR-010, USR-011) ────────────
 afterEach(() => withoutPasskeys());
