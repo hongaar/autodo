@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import secrets
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 from autodo.adapters import webauthn
 from autodo.core import auth
@@ -23,6 +25,8 @@ from autodo.core.vault import KEY_BYTES, PasskeySlot, passkey_salt, user_handle
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
+
+log = logging.getLogger(__name__)
 
 CHALLENGE_LIFE = timedelta(minutes=5)
 LABEL_MAX = 64
@@ -74,6 +78,25 @@ def _challenge_of(credential: dict[str, Any]) -> str:
         return str(client["challenge"])
     except (KeyError, TypeError, ValueError) as exc:
         raise PasskeyLoginFailed from exc
+
+
+def page_origin(credential: dict[str, Any], rp_id: str, fallback: str) -> str:
+    """The origin the browser signed for, when it belongs to ``rp_id``; else ``fallback``.
+
+    The browser only lets a page on ``rp_id`` use a passkey for it, and names that page in the
+    client data. The request's own Host header can differ: a proxy in front of autodo, such as the
+    frontend's dev server, presents its own. So the signed origin counts when its host name is
+    ``rp_id``, over HTTPS, or over HTTP on ``localhost`` (a secure context in every browser), on
+    any port."""
+    try:
+        response = credential["response"]
+        client = json.loads(webauthn.unb64url(str(response["clientDataJSON"])))
+        found = urlsplit(str(client["origin"]))
+        host = found.hostname
+    except (KeyError, TypeError, ValueError):
+        return fallback
+    secure = found.scheme == "https" or (found.scheme == "http" and rp_id == "localhost")
+    return f"{found.scheme}://{found.netloc}" if host == rp_id and secure else fallback
 
 
 class PasskeyService:
@@ -140,9 +163,13 @@ class PasskeyService:
             raise PasskeyRefused("no_prf")
         try:
             made = webauthn.check_registration(
-                credential, challenge=raw, rp_id=challenge.rp_id, origin=origin
+                credential,
+                challenge=raw,
+                rp_id=challenge.rp_id,
+                origin=page_origin(credential, challenge.rp_id, origin),
             )
-        except webauthn.Refused:
+        except webauthn.Refused as exc:
+            log.warning("a new passkey for %s was refused: %s", challenge.rp_id, exc)
             raise PasskeyRefused("refused") from None
         now = self.instance.clock().isoformat()
         slot = PasskeySlot(
@@ -215,11 +242,12 @@ class PasskeyService:
                 credential,
                 challenge=raw,
                 rp_id=challenge.rp_id,
-                origin=origin,
+                origin=page_origin(credential, challenge.rp_id, origin),
                 public_key=slot.public_key,
                 sign_count=slot.sign_count,
             )
-        except webauthn.Refused:
+        except webauthn.Refused as exc:
+            log.warning("a passkey login on %s was refused: %s", challenge.rp_id, exc)
             raise PasskeyFailedFor(slot.user) from None
         return slot, count, _prf(prf)
 
