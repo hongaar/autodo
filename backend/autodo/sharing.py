@@ -439,15 +439,19 @@ class SharingService:
             return
         if not (self.instance.unlocked and self.instance.cloud.connected()):
             return
-        try:
-            self.tick()
-        except (StorageError, JobFailed) as exc:
-            self.last_error = str(exc)
-            local = self.local()
-            # Offline: a holder keeps working (ADR 0007), anyone else stays read-only (D5). An
-            # instance without lease state has never shared its folder, so it holds as before.
-            holding = local is None or local.state is State.HELD
-            self.mode = Mode.HOLDER if holding else Mode.READER
+        with self.lock:
+            if self.mode is not Mode.UNKNOWN:
+                return  # another thread's first step found it while this one waited
+            try:
+                self.tick()
+            except (StorageError, JobFailed) as exc:
+                self.last_error = str(exc)
+                local = self.local()
+                # Offline: a holder keeps working (ADR 0007), anyone else stays read-only (D5).
+                # An instance without lease state has never shared its folder, so it holds as
+                # before.
+                holding = local is None or local.state is State.HELD
+                self.mode = Mode.HOLDER if holding else Mode.READER
 
     def tick(self) -> None:
         """One step of the lease loop (SHR-002 to SHR-008)."""
