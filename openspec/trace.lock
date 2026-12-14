@@ -3010,15 +3010,21 @@
     "HLT-014.a": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_this_installation_shows_before_its_checks": "3ddac6a107c5a904",
-        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "21d0593bed8f210b"
+        "tests/integration/web_api/test_office.py::test_this_computer_answers_without_the_checks": "f7d18cfb9402db09"
       },
       "text": "0ae7635e05729721"
     },
     "HLT-014.b": {
       "tests": {
-        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "51dd204be26612e4"
+        "tests/integration/web_api/test_office.py::test_today_answers_from_the_latest_report": "fda6e309bad6a6ca"
       },
       "text": "30b31e2d4dfe0de8"
+    },
+    "HLT-014.c": {
+      "tests": {
+        "tests/integration/web_api/test_office.py::test_today_right_after_login": "d08283a002152e15"
+      },
+      "text": "e6d17e8b9d9d0c2a"
     },
     "INB-001.a": {
       "tests": {
