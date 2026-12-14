@@ -69,11 +69,16 @@ def add_passkey(
 
 
 def passkey_login(
-    site: Site, key: Authenticator, which: int = 0, tamper: bool = False
+    site: Site,
+    key: Authenticator,
+    which: int = 0,
+    tamper: bool = False,
+    address: str = ORIGIN,
+    origin: str = ORIGIN,
 ) -> tuple[TestClient, Any]:
-    client = client_at(site)
+    client = client_at(site, address)
     options = client.post("/api/firstrun/passkey/options").json()["options"]
-    credential, prf = key.get(options, ORIGIN, which)
+    credential, prf = key.get(options, origin, which)
     if tamper:
         signature = bytearray(credential["response"]["signature"].encode())
         signature[-3] = ord("A") if signature[-3] != ord("A") else ord("B")
@@ -117,6 +122,31 @@ def test_adding_a_passkey(named: Site) -> None:
     assert (listed["label"], listed["host"], listed["in_use"]) == ("Laptop", HOST, True)
     assert listed["added"].startswith(named.clock().date().isoformat())
     assert ("user:alex", "passkey-added") in events(named)
+
+
+@pytest.mark.spec("USR-010.a", "USR-004.d")
+def test_adding_a_passkey_through_a_proxy(site: Site) -> None:
+    """The frontend's dev server presents the instance's host; the browser signs its own page."""
+    client = logged_in(site, address="https://localhost:8444")
+    key = Authenticator()
+    answer = add_passkey(client, key, origin="http://localhost:5173")
+    assert answer.status_code == 200, answer.text
+    assert [s.host for s in header(site).passkeys_of("alex")] == ["localhost"]
+    restart(site)
+    _, login = passkey_login(
+        site, key, address="https://localhost:8444", origin="http://localhost:5173"
+    )
+    assert login.status_code == 200, login.text
+
+
+@pytest.mark.spec("USR-010.a")
+def test_a_passkey_signed_for_another_page_is_refused(named: Site) -> None:
+    client = logged_in(named)
+    for origin in ("https://elsewhere.example.org", f"http://{HOST}"):
+        answer = add_passkey(client, Authenticator(), origin=origin)
+        assert answer.status_code == 422
+        assert answer.json()["error"]["code"] == "refused"
+    assert header(named).passkeys == ()
 
 
 @pytest.mark.spec("USR-010.b")
