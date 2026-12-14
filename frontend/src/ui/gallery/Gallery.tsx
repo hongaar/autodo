@@ -3,6 +3,9 @@ import { useNavigate, useParams } from "react-router";
 import { useT } from "../../app/i18n";
 import shellStyles from "../../app/Shell.module.css";
 import { useShell } from "../../app/shell-state";
+import type { Week } from "../../screens/calendar/contract";
+import { DueChip, PhoneWeek, WideWeek } from "../../screens/calendar/Week";
+import { WeekHead } from "../../screens/calendar/WeekHead";
 import { Later } from "../../screens/today/Later";
 import { Avatar, DRAWN_PICTURE } from "../Avatar";
 import { Button, OpenLink } from "../Button";
@@ -302,6 +305,11 @@ function Pieces({ theme }: { theme: string }) {
       )}
       <DoneLine stamp="fixed" text="The mailbox works again." />
 
+      <Label>
+        The Calendar: the week header with its picker, a due chip (no tick box), events and a Maybe
+      </Label>
+      <CalendarPieces />
+
       <Label>Find or ask</Label>
       <FindField place="mail" />
 
@@ -318,6 +326,109 @@ function Pieces({ theme }: { theme: string }) {
         Waiting: the one mark that loops, until the page is there (still when the page keeps still)
       </Label>
       <Waiting line="I'm adding it up." />
+    </div>
+  );
+}
+
+/** A short week for the gallery: one Maybe, one event, something due and an all-day event. */
+const WEEK: Week = {
+  year: 2026,
+  number: 50,
+  first: "2026-12-07",
+  last: "2026-12-13",
+  today: "2026-12-09",
+  time_zone: "Europe/Amsterdam",
+  days: [
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+  ].map((day) => ({
+    day,
+    events:
+      day === "2026-12-09"
+        ? [
+            {
+              id: "g1",
+              title: "Washing machine delivery",
+              day,
+              all_day: false,
+              start: "13:00",
+              end: "17:00",
+              end_day: null,
+              place: "Home",
+              state: "proposed" as const,
+              area: null,
+              link: null,
+            },
+            {
+              id: "g2",
+              title: "Parents' evening",
+              day,
+              all_day: false,
+              start: "16:00",
+              end: "16:30",
+              end_day: null,
+              place: "De Regenboog, room 5",
+              state: "planned" as const,
+              area: null,
+              link: { place: "mail" as const, id: "1", title: "De Regenboog" },
+            },
+          ]
+        : day === "2026-12-12"
+          ? [
+              {
+                id: "g3",
+                title: "Museum trip",
+                day,
+                all_day: true,
+                start: null,
+                end: null,
+                end_day: null,
+                place: null,
+                state: "planned" as const,
+                area: null,
+                link: null,
+              },
+            ]
+          : [],
+    due:
+      day === "2026-12-11"
+        ? [
+            {
+              day,
+              kind: "todo" as const,
+              title: "Sign the daycare renewal",
+              what: null,
+              key: null,
+              area: null,
+              card: "todo:1",
+              subject: null,
+              vat: null,
+              link: null,
+            },
+          ]
+        : [],
+  })),
+};
+
+function CalendarPieces() {
+  const presses = { event: () => {}, due: () => {}, keep: () => {}, notRight: () => {} };
+  return (
+    <div className={styles.calendar}>
+      <WeekHead week={WEEK} wide onWeek={() => {}} />
+      {WEEK.days
+        .flatMap((d) => d.due)
+        .map((due) => (
+          <DueChip key={due.title} due={due} onOpen={() => {}} />
+        ))}
+      <div className={styles.calendarGrid}>
+        <WideWeek week={WEEK} open={null} presses={presses} />
+      </div>
+      <PhoneWeek week={WEEK} presses={presses} />
     </div>
   );
 }
