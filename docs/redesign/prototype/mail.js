@@ -64,7 +64,7 @@ class Component extends DCLogic {
       mailBody: open ? (s.whole ? open.body : open.body.slice(0, 2)).map((b) => this.block(b)) : [], mailWhole: !!s.whole, mailToggle: s.whole ? 'Show less' : 'Show the whole mail', toggleMail: () => this.put({ whole: !s.whole }),
       finishOpen: () => { if (td) { this.todoDone(open, s.td, td.stamp, td.said); back(); } },
       laterOpenTodo: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back tomorrow: ' + lower(td.title) + '.'); back(); } },
-      backToMail: back, changeOpen: false, toggleChange: () => {}, modes: [], changeLines: []
+      backToMail: back, backLabel: open ? open.subject : '', changeOpen: false, toggleChange: () => {}, modes: [], changeLines: []
     };
   }
   undo(id) { const c = this.cur(); const away = { ...c.away }; delete away[id]; this.put({ away, notes: c.notes.filter((n) => n.id !== id), fresh: null }); }
@@ -120,7 +120,7 @@ class Component extends DCLogic {
       webmail, hasWebmail: webmail !== 'None', openWebmail: 'Open in ' + webmail, openAttach: open ? open.attach.map((label) => ({ label })) : [], openHasAttach: open ? open.attach.length > 0 : false,
       openHasTodos: !!(open && open.todos && !s.away[open.id]), todoHead: open && open.todos && open.todos.length > 1 ? open.todos.length + ' things to do' : 'To do',
       openTodos: open && open.todos ? open.todos.map((td, i) => { const d = s.tdone[open.id + ':' + i]; const lower = td.title.charAt(0).toLowerCase() + td.title.slice(1); return { title: td.title, steps: td.steps.map((text, k) => ({ n: (k + 1) + '.', text })), go: td.go, done: td.done, live: !d, gone: !!d, stamp: d ? d.stamp : '', said: d ? d.said : '', finish: () => this.todoDone(open, i, td.stamp, td.said), why: td.why, open: () => this.put({ td: i, whole: false }), later: () => this.todoDone(open, i, 'Later', 'Back tomorrow: ' + lower + '.'), undo: () => this.todoUndo(open, i) }; }) : [],
-      openReview: !!(open && open.review), reviewOpen: !!(open && open.review && !s.reviewed[open.id]), reviewDone: !!(open && s.reviewed[open.id]), reviewWhy: open ? (open.review || '') : '',
+      openReview: !!(open && open.review), reviewOpen: !!(open && open.review && !s.reviewed[open.id]), reviewDone: !!(open && s.reviewed[open.id]), reviewWhy: open ? (open.review || '') : '', reviewQ: 'Which kind of mail is this?',
       reviewSaid: open && s.reviewed[open.id] ? s.reviewed[open.id].said : '',
       reviewAnswers: open && open.review ? [['Something to do', 'Needs you', 'Something to do. I made it a todo: pay Fietsenmaker Oost in the shop.'], ['For reading', 'For reading', 'For reading. I moved it there, and I will put mail like it there too.'], ['Nothing, put it away', 'Put away', 'Put away. Mail like this goes away by itself next time.']].map(([label, tab, said]) => ({ label, pick: () => this.put({ reviewed: { ...s.reviewed, [open.id]: { tab, said } } }) })) : [],
       undoReview: () => { if (!open) return; const reviewed = { ...s.reviewed }; delete reviewed[open.id]; this.put({ reviewed }); },

@@ -16,12 +16,12 @@ class Component extends DCLogic {
       { id: 'druk', area: 'Business', acc: 'biz', who: 'Drukwerkdeal', date: '8 Dec', amt: -121, state: 'matched', what: 'Receipt DD-7731', why: 'Receipt DD-7731 from their mail. Same amount, same day.', paper: 'Drukwerkdeal, receipt DD-7731, in Papers', says: 'Card payment, DD-7731', filed: 'Business, Costs, Print. VAT € 21,00 counts for this quarter.' },
       { id: 'transip', area: 'Business', acc: 'biz', who: 'Transip', date: '8 Dec', amt: -9.68, state: 'matched', what: 'Invoice December', why: 'Their invoice for December. Same amount.', paper: 'Transip, invoice December, in Papers', says: 'Card payment, hosting', filed: 'Business, Costs, Software.' },
       { id: 'ns', area: 'Business', acc: 'biz', who: 'NS', date: '8 Dec', amt: -27.4, state: 'matched', what: 'Ticket to a client', why: 'The ticket in your NS mail of the same day.', paper: 'NS, ticket 8 Dec, in Papers', says: 'Card payment, e-ticket', filed: 'Business, Costs, Travel.' },
-      { id: 'bakker', area: null, acc: 'cur', who: 'Bakker Dakwerken', date: '7 Dec', amt: -240, state: 'needs', what: 'Home or business?', why: 'I could not tell whether this was for the house or for the business. There is a card on Today that asks you.', card: '€240 to Bakker Dakwerken', says: 'Gutter repair, invoice 1182', filed: 'Not put anywhere yet. It waits for your answer.' },
+      { id: 'bakker', area: null, acc: 'cur', who: 'Bakker Dakwerken', date: '7 Dec', amt: -240, state: 'needs', what: 'Home or business?', why: 'A gutter repair, invoice 1182, paid from the current account. It is not in any books yet.', card: '€240 to Bakker Dakwerken', says: 'Gutter repair, invoice 1182', filed: 'Not put anywhere yet. It waits for your answer.' },
       { id: 'groen', area: 'Household', acc: 'cur', who: 'Supermarkt Groen', date: '7 Dec', amt: -58.12, state: 'none', what: 'Groceries', why: 'No paper needed. Groceries do not need a receipt.', says: 'Card payment', filed: 'Household, Groceries.' },
       { id: 'salary', area: 'Household', acc: 'cur', who: 'Noord Onderwijs', date: '25 Nov', amt: 2950, state: 'matched', what: 'Salary November', why: 'The payslip for November. Same net amount.', paper: 'Payslip November, in Papers', says: 'Salary 11-2026', filed: 'Household, Income, Salary.' }
     ];
   }
-  cur() { return { area: 'Everything', line: null, acc: null, open: null, closing: false, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', line: null, acc: null, open: null, closing: false, flip: 0, answered: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
@@ -58,6 +58,12 @@ class Component extends DCLogic {
       areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, dot: stocks[label], strong: ({ Everything: '#FF6F91', Household: '#2FC27D', Business: '#4A9DFF' })[label], ring: s.area === label ? '#FFF04D' : 'transparent', weight: s.area === label ? 600 : 400, on: s.area === label, bg: s.area === label ? ink : 'transparent', fg: s.area === label ? paper : ink, pick: () => this.put({ area: label, acc: null, line: null }) })),
       isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeMove: () => this.close(),
       openWho: open ? open.who : '', openAmt: open ? eur(open.amt, true) : '', openMeta: open ? open.date + ' · ' + accName(open.acc) + (open.area ? ' · ' + open.area : '') : '',
+      line: (this.props.nightShift ?? false) ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
+      withRows: open && open.paper ? [{ label: open.paper.replace(/, in Papers$/, ''), where: 'Papers', paper: true, mail: false, money: false, reply: false, plain: false, out: false, inside: true }] : [], hasWith: !!(open && open.paper),
+      openReview: !!(open && open.state === 'needs'), reviewQ: open ? open.what : '', reviewWhy: open && open.state === 'needs' ? 'I could not tell from the payment. Your answer puts it in the right books.' : '',
+      reviewOpen: !!(open && open.state === 'needs' && !s.answered[open.id]), reviewDone: !!(open && s.answered[open.id]), reviewSaid: open && s.answered[open.id] ? s.answered[open.id] : '',
+      reviewAnswers: open && open.state === 'needs' ? ['Home', 'Business'].map((label) => ({ label, pick: () => this.put({ answered: { ...s.answered, [open.id]: label + '. I put it there, and I will remember that for ' + open.who + '.' } }) })) : [],
+      undoReview: () => { if (!open) return; const answered = { ...s.answered }; delete answered[open.id]; this.put({ answered }); },
       openTag: open ? { matched: 'Matched', needs: 'Needs you', none: 'No paper needed' }[open.state] : '', openWhy: open ? open.why : '',
       openHasPaper: open ? !!open.paper : false, openPaper: open ? (open.paper || '') : '', openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '',
       openFacts: open ? [['Date', open.date + ' 2026'], ['Account', accName(open.acc)], [open.amt > 0 ? 'From' : 'To', open.who], ['Description', open.says]].map(([k, v]) => ({ k, v })) : [],

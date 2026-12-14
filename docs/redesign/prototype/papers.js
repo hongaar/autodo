@@ -1,12 +1,12 @@
 class Component extends DCLogic {
   papers() {
     return [
-      { id: 'trip', sub: 'De Regenboog', folder: 'School', area: 'Household', year: '2026', fresh: true, title: 'De Regenboog, trip form', fact: 'Return it by 12 Dec', date: '9 Dec', from: 'De Regenboog', head: 'Permission form museum trip', big: '17 December', facts: [['Who', 'De Regenboog, group 5'], ['Trip', '17 Dec 2026'], ['Return by', '12 Dec 2026'], ['Cost', 'None']], links: ['Mail from De Regenboog, 9 Dec'], card: 'Return the trip form', filed: 'Household, School. It came with the mail about the museum trip.' },
+      { id: 'trip', sub: 'De Regenboog', folder: 'School', area: 'Household', year: '2026', fresh: true, title: 'De Regenboog, trip form', fact: 'Return it by 12 Dec', date: '9 Dec', from: 'De Regenboog', head: 'Permission form museum trip', big: '17 December', facts: [['Who', 'De Regenboog, group 5'], ['Trip', '17 Dec 2026'], ['Return by', '12 Dec 2026'], ['Cost', 'None']], links: ['Mail from De Regenboog, 9 Dec'], card: 'Return the trip form', todos: [{ title: 'Return the trip form', why: 'By 12 December. Sign it and hand it in at school.', steps: ['Print this form, or use the paper one from Noor\'s bag.', 'Sign it and add an emergency number.', 'Hand it in at school before 12 December.'], go: 'Open the original', done: "I've returned it", stamp: 'Done', said: 'Trip form returned.' }], filed: 'Household, School. It came with the mail about the museum trip.' },
       { id: 'eneco', sub: 'Energy', folder: 'Bills', area: 'Household', year: '2026', fresh: true, title: 'Eneco, bill for November', fact: '€ 142,10 · paid 8 Dec', date: '8 Dec', from: 'Eneco', head: 'Bill November 2026', big: '€ 142,10', facts: [['Who', 'Eneco'], ['Amount', '€ 142,10'], ['Dated', '1 Dec 2026'], ['Paid', '8 Dec, direct debit']], links: ['Mail from Eneco, 8 Dec', 'Direct debit of € 142,10 on 8 Dec, in Money'], filed: 'Household, Bills, Energy. It is matched to the direct debit, so there is nothing to do.' },
       { id: 'kantoor', sub: 'Costs', folder: 'Receipts', area: 'Business', year: '2026', fresh: true, title: 'Kantoorhal, receipt 48213', fact: '€ 64,90 · VAT € 11,26', date: '8 Dec', from: 'Kantoorhal', head: 'Receipt 48213', big: '€ 64,90', facts: [['Who', 'Kantoorhal'], ['Amount', '€ 64,90'], ['Of which VAT', '€ 11,26'], ['Dated', '8 Dec 2026']], links: ['Mail from Kantoorhal, 8 Dec', 'Card payment of € 64,90 on 8 Dec, in Money'], filed: 'Business, Receipts, Costs. It is matched to the card payment.' },
       { id: 'druk', sub: 'Costs', folder: 'Receipts', area: 'Business', year: '2026', fresh: true, title: 'Drukwerkdeal, receipt DD-7731', fact: '€ 121,00 · VAT € 21,00', date: '8 Dec', from: 'Drukwerkdeal', head: 'Receipt DD-7731', big: '€ 121,00', facts: [['Who', 'Drukwerkdeal'], ['Amount', '€ 121,00'], ['Of which VAT', '€ 21,00'], ['Dated', '8 Dec 2026']], links: ['Mail from Drukwerkdeal, 8 Dec', 'Card payment of € 121,00 on 8 Dec, in Money'], filed: 'Business, Receipts, Costs. It is matched to the card payment.' },
-      { id: 'linde', sub: 'Health', folder: 'Bills', area: 'Household', year: '2026', title: 'Tandartspraktijk Linde, bill 2026-1187', fact: '€ 86,40 · due today', date: '12 Nov', from: 'Tandartspraktijk Linde', head: 'Bill 2026-1187', big: '€ 86,40', facts: [['Who', 'Tandartspraktijk Linde'], ['Amount', '€ 86,40'], ['Dated', '12 Nov 2026'], ['Due', '9 Dec 2026']], links: ['Mail from Tandartspraktijk Linde, 8 Dec'], card: 'Pay the dentist', filed: 'Household, Bills, Health. It is not paid yet, so it has a card on Today.' },
-      { id: 'beer', sub: 'Daycare', folder: 'Contracts', area: 'Household', year: '2026', title: 'De Kleine Beer, renewal 2027', fact: 'From 1 Jan 2027 · sign by 11 Dec', date: '2 Dec', from: 'De Kleine Beer', head: 'Contract 2027', big: '2 days a week', facts: [['Who', 'De Kleine Beer'], ['From', '1 Jan 2027'], ['Price', '€ 9,12 per hour'], ['Notice', '1 month']], links: ['Mail from De Kleine Beer, 2 Dec', 'Contract 2026, in Papers'], card: 'Sign the daycare renewal', filed: 'Household, Contracts, Daycare. It replaces the contract for 2026 once it is signed.' },
+      { id: 'linde', sub: 'Health', folder: 'Bills', area: 'Household', year: '2026', title: 'Tandartspraktijk Linde, bill 2026-1187', fact: '€ 86,40 · due today', date: '12 Nov', from: 'Tandartspraktijk Linde', head: 'Bill 2026-1187', big: '€ 86,40', facts: [['Who', 'Tandartspraktijk Linde'], ['Amount', '€ 86,40'], ['Dated', '12 Nov 2026'], ['Due', '9 Dec 2026']], links: ['Mail from Tandartspraktijk Linde, 8 Dec'], card: 'Pay the dentist', todos: [{ title: 'The dentist bill is due today', why: 'Due today, € 86,40. Pay it from your own bank app.', steps: ['Open your bank app.', 'Transfer € 86,40 to NL00 FAKE 0123 4567 89, reference 2026-11-0412.', "Come back and tell me. I'll match the payment."], go: '', done: "I've paid it", stamp: 'Paid', said: 'Dentist bill paid.' }], filed: 'Household, Bills, Health. It is not paid yet, so it has a card on Today.' },
+      { id: 'beer', sub: 'Daycare', folder: 'Contracts', area: 'Household', year: '2026', title: 'De Kleine Beer, renewal 2027', fact: 'From 1 Jan 2027 · sign by 11 Dec', date: '2 Dec', from: 'De Kleine Beer', head: 'Contract 2027', big: '2 days a week', facts: [['Who', 'De Kleine Beer'], ['From', '1 Jan 2027'], ['Price', '€ 9,12 per hour'], ['Notice', '1 month']], links: ['Mail from De Kleine Beer, 2 Dec', 'Contract 2026, in Papers'], card: 'Sign the daycare renewal', todos: [{ title: 'Sign the daycare renewal', why: 'De Kleine Beer renews for 2027. Same days and hours, only the dates changed. Sign by 11 December.', steps: ['Open the parent portal.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], go: 'Open the portal', done: "I've signed it", stamp: 'Done', said: 'Daycare renewal signed.' }], filed: 'Household, Contracts, Daycare. It replaces the contract for 2026 once it is signed.' },
       { id: 'ns', sub: 'Travel', folder: 'Receipts', area: 'Household', year: '2026', title: 'NS, travel summary November', fact: '€ 84,20 · 6 journeys', date: '8 Dec', from: 'NS', head: 'Travel summary November', big: '€ 84,20', facts: [['Who', 'NS'], ['Amount', '€ 84,20'], ['Journeys', '6'], ['Month', 'November 2026']], links: ['Mail from NS, 8 Dec'], filed: 'Household, Receipts, Travel. A monthly summary, nothing to do.' },
       { id: 'vos', sub: 'Studio Vos', folder: 'Invoices', area: 'Business', year: '2026', title: 'Invoice 2026-029 to Studio Vos', fact: '€ 1.210,00 · paid 9 Dec', date: '18 Nov', from: 'Alex Jansen', head: 'Invoice 2026-029', big: '€ 1.210,00', facts: [['To', 'Studio Vos'], ['Amount', '€ 1.210,00'], ['Of which VAT', '€ 210,00'], ['Paid', '9 Dec 2026']], links: ['Payment of € 1.210,00 on 9 Dec, in Money'], filed: 'Business, Invoices. It is paid, so it is closed.' },
       { id: 'vat', sub: 'VAT', folder: 'Tax', area: 'Business', year: '2026', title: 'VAT return, third quarter 2026', fact: '€ 1.102,00 · paid 28 Oct', date: '28 Oct', from: 'Tax office', head: 'VAT return Q3 2026', big: '€ 1.102,00', facts: [['Who', 'Tax office'], ['Amount', '€ 1.102,00'], ['Period', 'Jul to Sep 2026'], ['Paid', '28 Oct 2026']], links: ['Payment of € 1.102,00 on 28 Oct, in Money'], filed: 'Business, Tax. Filed and paid.' },
@@ -64,10 +64,10 @@ class Component extends DCLogic {
     this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null, removed: [...(s.removed || []), s.open], removedNote: { id: s.open, text: 'Removed ' + p.title + '.' } }));
   }
   undoRemove() { const s = this.cur(); if (!s.removedNote) return; this.put({ removed: (s.removed || []).filter((x) => x !== s.removedNote.id), removedNote: null }); }
-  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveArea: null, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, problems: false, answered: {}, asking: null, inboxNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveArea: null, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, problems: false, td: null, tdone: {}, answered: {}, asking: null, inboxNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
-  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null })); }
+  close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null, td: null })); }
   add() { if (this.cur().added) return; this.put({ added: 1 }); this.after(1600, () => this.put({ added: 2 })); }
   renderVals() {
     const night = this.props.nightShift ?? false;
@@ -123,7 +123,8 @@ class Component extends DCLogic {
       openTitle: open ? open.title : '', openMeta: open ? open.folder + ' · ' + open.sub + ' · ' + open.area + ' · ' + open.date : '', openFrom: open ? open.from : '', openHead: open ? open.head : '', openBig: open ? open.big : '',
       openFacts: open ? open.facts.map(([k, v]) => ({ k, v })) : [], openLinks: open ? open.links.map((label) => ({ label })) : [],
       openHasCard: open ? !!open.card : false, openCard: open ? (open.card || '') : '', openFiled: open ? open.filed : '',
-      ...this.moving(s, open, ink, paper)
+      ...this.moving(s, open, ink, paper),
+      ...this.todoVals(open, s)
     };
   }
   filedLine(s, inArea) {
@@ -158,6 +159,27 @@ class Component extends DCLogic {
         startAsk: () => this.put({ asking: r.id }), cancelAsk: () => this.put({ asking: null }),
         areas: ['Household', 'Business'].filter((a) => a !== r.area).map((a) => ({ label: a, strong: ({ Household: '#2FC27D', Business: '#4A9DFF' })[a], pick: () => this.answer(r, a) })) })),
       hasInboxNote: !!s.inboxNote, inboxNote: s.inboxNote ? s.inboxNote.text : '', undoInbox: () => this.unanswer()
+    };
+  }
+  // What goes with a paper, one row each with its icon (#323).
+  withRows(open) {
+    const row = (label) => ({ label: label.replace(/, in (Papers|Money)$/, ''), where: /in Money$/.test(label) ? 'Money' : /^Mail from/.test(label) ? 'Mail' : 'Papers', mail: /^Mail from/.test(label), money: /in Money$/.test(label), paper: !/^Mail from/.test(label) && !/in Money$/.test(label), reply: false, plain: false, out: false, inside: true });
+    return open ? open.links.map(row) : [];
+  }
+  // The todos of a paper, each with its own Done, and one opened as on Today (#323).
+  todoVals(open, s) {
+    const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+    const todos = open && open.todos ? open.todos : [];
+    const td = s.td !== null && s.td !== undefined ? todos[s.td] : null;
+    const doneIt = (i, stamp, said) => this.put({ tdone: { ...s.tdone, [open.id + ':' + i]: { stamp, said } }, td: null });
+    return {
+      openHasTodos: todos.length > 0, todoHead: 'To do', paperView: !td, todoView: !!td,
+      openTodos: todos.map((t, i) => { const d = (s.tdone || {})[open.id + ':' + i]; return { title: t.title, why: t.why, done: t.done, live: !d, gone: !!d, stamp: d ? d.stamp : '', said: d ? d.said : '', open: () => this.put({ td: i }), finish: () => doneIt(i, t.stamp, t.said), later: () => doneIt(i, 'Later', 'Back tomorrow: ' + lower(t.title) + '.'), undo: () => { const tdone = { ...s.tdone }; delete tdone[open.id + ':' + i]; this.put({ tdone }); } }; }),
+      line: (this.props.nightShift ?? false) ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
+      withRows: this.withRows(open), hasWith: !!open && open.links.length > 0,
+      backLabel: open ? open.title : '', backToMail: () => this.put({ td: null }),
+      ...(td ? { openTitle: td.title, openWhy: td.why, openDone: td.done, openSteps: td.steps.map((text, k) => ({ n: (k + 1) + '.', text })), openCopy: [], openGo: td.go, openHasMail: false,
+        finishOpen: () => doneIt(s.td, td.stamp, td.said), laterOpenTodo: () => doneIt(s.td, 'Later', 'Back tomorrow: ' + lower(td.title) + '.'), changeOpen: false, toggleChange: () => {}, modes: [], changeLines: [] } : {})
     };
   }
   moving(s, open, ink, paper) {
