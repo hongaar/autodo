@@ -86,20 +86,22 @@ def cards(title_px, why_px, hover=False):
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
             <sc-if value="{{{{card.isTask}}}}" hint-placeholder-val="{{{{true}}}}">
               {btn("ink","card.open","Show me how"+ico(I_GO, 17))}
-              <button class="h-pill" onClick="{{{{card.finish}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{card.doneLabel}}}}</button>
+              <span style="display: flex; gap: 4px; align-items: center; flex-wrap: nowrap">
+                <button class="h-pill" onClick="{{{{card.finish}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{card.doneLabel}}}}</button>
+              <sc-if value="{{{{card.canLater}}}}" hint-placeholder-val="{{{{true}}}}">
+                <span class="later" style="position: relative; display: flex">
+                  <button onClick="{{{{card.tomorrowClick}}}}" onPointerDown="{{{{card.pressStart}}}}" onPointerUp="{{{{card.pressEnd}}}}" onPointerLeave="{{{{card.pressEnd}}}}" onContextMenu="{{{{card.noMenu}}}}" aria-haspopup="true" aria-expanded="{{{{card.laterOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">{ico(I_CLOCK, 17)}Tomorrow</button>
+                  {hoverpop}
+                  <sc-if value="{{{{card.laterOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <span class="a-in" style="position: absolute; right: 0; bottom: 100%; padding-bottom: 4px; z-index: 4">{POP}</span>
+                  </sc-if>
+                </span>
+              </sc-if>
+              </span>
             </sc-if>
             <sc-for list="{{{{card.answers}}}}" as="ans" hint-placeholder-count="0">
               {btn("hl","ans.pick","{{ans.label}}")}
             </sc-for>
-            <sc-if value="{{{{card.canLater}}}}" hint-placeholder-val="{{{{true}}}}">
-              <span class="later" style="position: relative; display: flex">
-                <button onClick="{{{{card.tomorrowClick}}}}" onPointerDown="{{{{card.pressStart}}}}" onPointerUp="{{{{card.pressEnd}}}}" onPointerLeave="{{{{card.pressEnd}}}}" onContextMenu="{{{{card.noMenu}}}}" aria-haspopup="true" aria-expanded="{{{{card.laterOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none">{ico(I_CLOCK, 17)}Tomorrow</button>
-                {hoverpop}
-                <sc-if value="{{{{card.laterOpen}}}}" hint-placeholder-val="{{{{false}}}}">
-                  <span class="a-in" style="position: absolute; right: 0; bottom: 100%; padding-bottom: 4px; z-index: 4">{POP}</span>
-                </sc-if>
-              </span>
-            </sc-if>
           </div>
           <sc-if value="{{{{card.leaving}}}}" hint-placeholder-val="{{{{false}}}}">
             <span class="a-thump" style="position: absolute; right: 14px; top: 12px; rotate: -8deg; background: {{{{sheet}}}}; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: {{{{stamp}}}}; border: 2.5px solid {{{{stamp}}}}; border-radius: 8px; padding: 6px 12px">{{{{card.stampWord}}}}</span>
@@ -670,9 +672,9 @@ def doneline(word, text, undo):
             <button onClick="{{{{{undo}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
           </div>"""
 TODOBTNS='<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">' \
-    f'<button class="h-ink" onClick="{{{{td.open}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; min-height: 44px">Show me how{ico(I_GO, 17)}</button>' \
+    f'<button class="h-ink" onClick="{{{{td.open}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px; min-height: 44px">Show me how{ico(I_GO, 17)}</button><span style="display: flex; gap: 4px; align-items: center; flex-wrap: nowrap">' \
     f'<button class="h-pill" onClick="{{{{td.finish}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CHECK, 17)}{{{{td.done}}}}</button>' \
-    f'<button onClick="{{{{td.later}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CLOCK, 18)}Tomorrow</button></div>'
+    f'<button onClick="{{{{td.later}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; border-radius: 10px; padding: 8px 6px; min-height: 40px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px">{ico(I_CLOCK, 18)}Tomorrow</button></span></div>'
 def todopart(panel):
     """The todos of an opened mail: each one a card that opens it, with its own Done and Tomorrow (#323)."""
     return f"""<div data-todo-part style="display: flex; flex-direction: column; gap: 8px">
