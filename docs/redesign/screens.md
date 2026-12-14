@@ -162,7 +162,8 @@ Replaces the ledger, reconciliation, VAT and net worth pages as the daily view.
 
 Replaces Search, quick jump, the chat panel, Conversations and the Assistant page's chat.
 
-- One field. A word finds; two or more words also offer "Ask me this as a question" with a yellow Ask.
+- One field. Focusing it on any screen opens Find at once; Close (and Escape) goes back to that screen. A word
+  finds; two or more words also offer "Ask me this as a question" with a yellow Ask.
 - Matches come in four groups, three each: People and things, Mail, Papers, Money.
 - People and things are found only here. A row unfolds "What I know" in place.
 - A Mail, Papers or Money result opens in place with the short version and "Open in Mail / Papers / Money →".
@@ -170,12 +171,14 @@ Replaces Search, quick jump, the chat panel, Conversations and the Assistant pag
   happen, one mono line each under a thin ink rule ("Searched for “eneco”: 2 found"), the running one
   blinking. When the AI model thinks first, "Show what I was thinking" unfolds its thinking under the steps; it is
   never kept.
-- An answer is prose, with "Where I got this" as links. When autodo does not know, it says so. Its steps fold
-  under "How I found this (n steps)".
+- An answer is prose, with "Where I got this" underneath: each source opens in place like a result, beside the
+  conversation on a wide screen and over it on a phone, so the chat stays where it was. When autodo does not
+  know, it says so. Its steps fold under "How I found this (n steps)".
 - Under the answer, "Ask on about this" with a yellow Ask asks a follow-up in the same conversation. While an
   answer runs, the box rests and an ink Stop with a square takes Ask's place. A stopped answer keeps its
   steps, says "Stopped." and offers "Ask again". Leaving and coming back picks up the answer where it is.
-- Empty: a few things to try and "Asked before", one row per conversation.
+- Empty: "Recent chats", the five latest conversations with their day, and "Show all n chats" to unfold every
+  earlier one in place; then a few things to try.
 
 ## 8. Back office
 ![Back office on a phone](screens/backoffice-phone.png)

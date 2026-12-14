@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { client, mocked } from "../../app/api";
 import { factKey, factValue } from "../../app/facts";
 import { LanguageContext, useT } from "../../app/i18n";
@@ -10,6 +10,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { Button, OpenLink } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { Card, Sheet } from "../../ui/Sheet";
+import { PLACE_ICON, Related } from "../../ui/Side";
 import { type StepLine, Steps } from "../../ui/Steps";
 import { Label, Prose } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
@@ -225,7 +226,19 @@ function useLive(answer: Answered | undefined, reload: () => void): Live | undef
 }
 
 /** One question and its answer: the steps live, then the reply with "How I found this" (CHT-022). */
-function TurnView({ turn, live, onAgain }: { turn: Turn; live: Live | undefined; onAgain: () => void }) {
+function TurnView({
+  turn,
+  live,
+  open,
+  onAgain,
+  onOpen,
+}: {
+  turn: Turn;
+  live: Live | undefined;
+  open: string | null;
+  onAgain: () => void;
+  onOpen: (id: string) => void;
+}) {
   const t = useT();
   const [how, setHow] = useState(false);
   const running = turn.state === "running";
@@ -259,29 +272,31 @@ function TurnView({ turn, live, onAgain }: { turn: Turn; live: Live | undefined;
           {t("find.waiting")} {turn.text}
         </Prose>
       )}
-      {turn.state === "answered" && <Answer turn={turn} />}
+      {turn.state === "answered" && <Answer turn={turn} open={open} onOpen={onOpen} />}
     </div>
   );
 }
 
-/** autodo's answer in prose, with where it came from (CHT-017, CHT-018, CHT-020). */
-function Answer({ turn }: { turn: Turn }) {
+/**
+ * autodo's answer in prose, with where it came from (CHT-017, CHT-020). A source opens in place, beside the
+ * conversation, as a match does (CHT-018).
+ */
+function Answer({ turn, open, onOpen }: { turn: Turn; open: string | null; onOpen: (id: string) => void }) {
   const t = useT();
   return (
     <div className={styles.answer} data-answer>
       <p className={styles.prose}>{turn.known ? turn.text : t("find.not_known")}</p>
-      {turn.sources.length > 0 && (
-        <section data-sources>
-          <Label>{t("find.where_from")}</Label>
-          <ul className={styles.sources}>
-            {turn.sources.map((s) => (
-              <li key={`${s.place}-${s.id}`}>
-                <Link to={placePath(s.place, s.id)}>{s.title}</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Related
+        label={t("find.where_from")}
+        items={turn.sources.map((s) => ({
+          key: `${s.place}:${s.id}`,
+          icon: PLACE_ICON[s.place],
+          label: s.title,
+          where: t(`place.${s.place}`),
+          onOpen: () => onOpen(s.id),
+          current: open === s.id,
+        }))}
+      />
     </div>
   );
 }
@@ -336,13 +351,17 @@ function AskOn({
 function Conversation({
   answer,
   live,
+  open,
   onAsk,
   onStop,
+  onOpen,
 }: {
   answer: Answered;
   live: Live | undefined;
+  open: string | null;
   onAsk: (question: string) => Promise<void>;
   onStop: () => void;
+  onOpen: (id: string) => void;
 }) {
   const running = answer.turns.some((turn) => turn.state === "running");
   return (
@@ -352,7 +371,9 @@ function Conversation({
           key={n}
           turn={turn}
           live={turn.state === "running" ? live : undefined}
+          open={open}
           onAgain={() => void onAsk(turn.question)}
+          onOpen={onOpen}
         />
       ))}
       <AskOn running={running} onAsk={onAsk} onStop={onStop} />
@@ -360,11 +381,33 @@ function Conversation({
   );
 }
 
+/** Find with nothing typed: the recent chats, Show all for every earlier one, then things to try (CHT-019, SRH-017). */
 function Empty({ onTry, onAsked }: { onTry: (q: string) => void; onAsked: (id: string) => void }) {
   const t = useT();
-  const before = useAnswer(() => api.call("find.asked"), []);
+  const [all, setAll] = useState(false);
+  const before = useAnswer(() => api.call("find.asked", { query: { all: all || undefined } }), [all]);
   return (
     <div className={styles.empty}>
+      {before.data && before.data.asked.length > 0 && (
+        <section data-recent-chats>
+          <Label>{t("find.recent_chats")}</Label>
+          <ul className={styles.asked}>
+            {before.data.asked.map((a) => (
+              <li key={a.id}>
+                <button type="button" className={styles.askedButton} onClick={() => onAsked(a.id)}>
+                  <span className={styles.askedQuestion}>{a.question}</span>
+                  <span className={styles.rowSub}>{shortDay(a.at)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {before.data.more > 0 && (
+            <button type="button" className={styles.plain} aria-expanded={false} onClick={() => setAll(true)}>
+              {t("find.show_all", { count: before.data.asked.length + before.data.more })}
+            </button>
+          )}
+        </section>
+      )}
       {before.data && before.data.tries.length > 0 && (
         <section>
           <Label>{t("find.try")}</Label>
@@ -375,20 +418,6 @@ function Empty({ onTry, onAsked }: { onTry: (q: string) => void; onAsked: (id: s
               </button>
             ))}
           </div>
-        </section>
-      )}
-      {before.data && before.data.asked.length > 0 && (
-        <section data-asked-before>
-          <Label>{t("find.asked_before")}</Label>
-          <ul className={styles.asked}>
-            {before.data.asked.map((a) => (
-              <li key={a.id}>
-                <button type="button" className={styles.askedButton} onClick={() => onAsked(a.id)}>
-                  {a.question}
-                </button>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
       <Prose>{t("find.how")}</Prose>
@@ -430,7 +459,13 @@ function Find() {
   const wide = useWide();
   const { area } = useShell();
   const [params, setParams] = useSearchParams();
-  const q = params.get("q") ?? "";
+  const navigate = useNavigate();
+  const location = useLocation();
+  /** Where Find was opened from: Close and Escape go back there (SRH-017). */
+  const from = (location.state as { from?: string } | null)?.from ?? "/";
+  // The field keeps what is typed itself and writes it to the address as it goes, so fast typing loses no key
+  // while the address catches up.
+  const [q, setQ] = useState(params.get("q") ?? "");
   const inParam = params.get("in");
   const place = isPlace(inParam) ? inParam : null;
   const asked = params.get("asked");
@@ -447,6 +482,7 @@ function Find() {
 
   const change = useCallback(
     (next: Record<string, string | null>) => {
+      if ("q" in next) setQ(next.q ?? "");
       setParams(
         (current) => {
           const made = new URLSearchParams(current);
@@ -456,10 +492,10 @@ function Find() {
           }
           return made;
         },
-        { replace: true },
+        { replace: true, state: location.state },
       );
     },
-    [setParams],
+    [setParams, location.state],
   );
 
   useEffect(() => {
@@ -501,6 +537,15 @@ function Find() {
       live = false;
     };
   }, [asked, answer?.id]);
+
+  useEffect(() => {
+    if (open) return; // Escape closes what is opened in place first
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) navigate(from);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open, from, navigate]);
 
   const ask = async (question: string) => {
     const text = question.trim();
@@ -544,7 +589,7 @@ function Find() {
           {t("find.title")}
         </h1>
         {!wide && (
-          <Link to="/" className={styles.close}>
+          <Link to={from} className={styles.close}>
             {t("find.close")}
           </Link>
         )}
@@ -631,7 +676,16 @@ function Find() {
       {(thinking || asked) && (
         <div className={styles.results}>
           {thinking && <p className={styles.thinking}>{t("find.thinking")}</p>}
-          {answer && !thinking && <Conversation answer={answer} live={live} onAsk={askOn} onStop={stop} />}
+          {answer && !thinking && (
+            <Conversation
+              answer={answer}
+              live={live}
+              open={open}
+              onAsk={askOn}
+              onStop={stop}
+              onOpen={(id) => change({ open: id })}
+            />
+          )}
         </div>
       )}
 

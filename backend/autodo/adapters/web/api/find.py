@@ -27,7 +27,7 @@ from autodo.adapters.web.api.contracts.find import (
     Subject,
     Turn,
 )
-from autodo.find import Answer, Found, Groups, Missing
+from autodo.find import RECENT_CHATS, Answer, Found, Groups, Missing
 from autodo.find import Match as FoundMatch
 from autodo.instance import Instance
 from autodo.scopes import ActionRefused
@@ -200,10 +200,13 @@ def events(
 
 
 @router.get("/find/asked", response_model=AskedBefore)
-def asked(user: _deps.User, instance: Inst) -> AskedBefore:
+def asked(
+    user: _deps.User, instance: Inst, every: Annotated[bool, Query(alias="all")] = False
+) -> AskedBefore:
+    chats = instance.find.asked(user)
+    shown = chats if every else chats[:RECENT_CHATS]
     return AskedBefore(
-        asked=[
-            Asked(id=str(a.id), question=a.question, at=a.at) for a in instance.find.asked(user)
-        ],
+        asked=[Asked(id=str(a.id), question=a.question, at=a.at) for a in shown],
+        more=len(chats) - len(shown),
         tries=instance.find.tries(),
     )

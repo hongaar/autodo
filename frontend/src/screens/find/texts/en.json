@@ -19,7 +19,6 @@
   "find.ask_offer": "Ask me this as a question.",
   "find.ask": "Ask",
   "find.try": "Find something",
-  "find.asked_before": "Asked before",
   "find.how": "A word or a name finds things. A whole sentence is a question, and I answer it from your mail, papers and money.",
   "find.thinking": "Looking through your mail, papers and money…",
   "find.where_from": "Where I got this",
@@ -47,5 +46,8 @@
   "find.step.found.one": "{count} found",
   "find.step.found.other": "{count} found",
   "find.how_found.one": "How I found this (1 step)",
-  "find.how_found.other": "How I found this ({count} steps)"
+  "find.how_found.other": "How I found this ({count} steps)",
+  "find.recent_chats": "Recent chats",
+  "find.show_all.one": "Show all {count} chats",
+  "find.show_all.other": "Show all {count} chats"
 }

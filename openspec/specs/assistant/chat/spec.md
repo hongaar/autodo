@@ -10,7 +10,7 @@ stopped and asked on, and asks the user questions when it notices a gap.
 
 ### Requirement: CHT-001 Conversations are kept
 Each question asked (CHT-017) SHALL start a conversation, an item in its area (SCP-006) kept with its messages.
-A conversation SHALL be found again only by its user (SRH-010) and listed under Asked before (CHT-019).
+A conversation SHALL be found again only by its user (SRH-010) and listed under Recent chats (CHT-019).
 
 #### Scenario: CHT-001.a The panel follows the page's scope
 - **GIVEN** the areas `Household` and `Example BV`
@@ -20,7 +20,7 @@ A conversation SHALL be found again only by its user (SRH-010) and listed under 
 
 #### Scenario: CHT-001.b Conversations are kept
 - **GIVEN** a question asked in Find in `Household` and its answer
-- **WHEN** the user opens it again from Asked before
+- **WHEN** the user opens it again from Recent chats
 - **THEN** the question and the answer SHALL be shown
 
 ### Requirement: CHT-002 The chat.respond workload
@@ -89,20 +89,37 @@ A question asked from Find SHALL start a conversation (CHT-001) in the area in v
 - **THEN** a conversation of `alex` SHALL hold the question and the reply, in the default area `Household`, and Find SHALL show the reply
 
 ### Requirement: CHT-018 Where I got this
-A `chat.respond` answer SHALL be able to name the items it used, by id. Find SHALL show them under the answer as links to their place, leaving out any id that was not in the answer's context or a tool result of that answer. When an answer names no item, Find SHALL show none and SHALL NOT invent any.
+A `chat.respond` answer SHALL be able to name the items it used, by id. Find SHALL show them under the answer,
+leaving out any id that was not in the answer's context or a tool result of that answer. When an answer names no
+item, Find SHALL show none and SHALL NOT invent any. A source SHALL open in place as a match does (SRH-016),
+beside the conversation on a wide screen and over it on a phone, with the conversation kept as it was; closing it
+SHALL show the conversation again.
 
 #### Scenario: CHT-018.a Sources are links
 - **GIVEN** a fake model whose answer names the id of a paper that `search.find` returned in that answer, and an id it never saw
 - **WHEN** the answer is shown in Find
-- **THEN** only the paper SHALL be listed under the answer, linking to it in Papers
+- **THEN** only the paper SHALL be listed under the answer, with its place `papers`
+
+#### Scenario: CHT-018.b A source opens beside the chat
+- **GIVEN** an answer in Find that names the paper `Eneco, bill for November`
+- **WHEN** the user opens that source on a wide screen
+- **THEN** the paper SHALL open in place with a link that opens it in Papers, the address SHALL still be Find's,
+  and the answer SHALL still be shown beside it
 
 ### Requirement: CHT-019 Asked before
-Find SHALL list the questions the user asked from Find, newest first, at most 10, each opening its answer again. Another user's questions SHALL NOT be listed (SRH-010).
+Find SHALL list the user's own chats from Find under Recent chats, newest first: the 5 most recent, each opening
+its conversation again, and Show all when there are more, which lists every one in the same place. Another user's
+chats SHALL NOT be listed (SRH-010).
 
 #### Scenario: CHT-019.a Only my own
 - **GIVEN** `alex` asked two questions from Find and `sam` asked one
 - **WHEN** `alex` opens Find with nothing typed
 - **THEN** it SHALL list `alex`'s two questions, newest first, and not `sam`'s
+
+#### Scenario: CHT-019.b Show all
+- **GIVEN** `alex` asked 7 questions from Find
+- **WHEN** `alex` opens Find with nothing typed, and then asks for all of them
+- **THEN** it SHALL first list the 5 newest with 2 more to show, and then all 7, newest first
 
 ### Requirement: CHT-020 Saying it does not know
 The instructions of `chat.respond` SHALL tell the model to say plainly when what it can see does not answer the question, rather than guess. Its eval set SHALL hold at least 3 cases whose answer is not in the instance, each scored as passed only when the reply says it does not know.

@@ -1788,7 +1788,7 @@
       "tests": {
         "tests/integration/assistant/test_chat.py::test_conversations_are_kept": "3f02da1b1cb83eaf"
       },
-      "text": "ca65a71c0b81667e"
+      "text": "64ab6a5346b84863"
     },
     "CHT-002.a": {
       "tests": {
@@ -1854,13 +1854,27 @@
       "tests": {
         "tests/integration/search/test_find.py::test_sources_are_links": "d53e56c4a5726962"
       },
-      "text": "07028e3369a51422"
+      "text": "fd8e48b8754580a8"
+    },
+    "CHT-018.b": {
+      "tests": {
+        "frontend/src/screens/find/find.test.tsx::a source opens beside the chat, which stays as it was": "14dfa24d990ebd26",
+        "tests/e2e/test_find_browser.py::test_a_source_opens_beside_the_chat": "0e7c174a9fbb793f"
+      },
+      "text": "2cf6bea233c88a45"
     },
     "CHT-019.a": {
       "tests": {
         "tests/integration/search/test_find.py::test_only_my_own": "7797e4fc93cf8522"
       },
       "text": "3d33988654af8982"
+    },
+    "CHT-019.b": {
+      "tests": {
+        "frontend/src/screens/find/find.test.tsx::with nothing typed: the recent chats, Show all, then things to try": "3cefeee358f6a0f0",
+        "tests/integration/search/test_find.py::test_show_all": "7bd48d654d9a28b9"
+      },
+      "text": "8bb767558b0715b1"
     },
     "CHT-020.a": {
       "tests": {
@@ -6835,10 +6849,17 @@
     },
     "SRH-017.a": {
       "tests": {
-        "frontend/src/screens/find/find.test.tsx::a word finds in groups, a question offers to ask and gets an answer": "fd328d8e5ecb6c30",
-        "tests/e2e/test_find_browser.py::test_from_a_word_to_a_question": "3a8691a6a054c964"
+        "frontend/src/screens/find/find.test.tsx::a word finds in groups, a question offers to ask and gets an answer": "02613113f2cb70bd",
+        "tests/e2e/test_find_browser.py::test_from_a_word_to_a_question": "c392e6347567006a"
       },
       "text": "42396acae281fca6"
+    },
+    "SRH-017.b": {
+      "tests": {
+        "frontend/src/screens/find/find.test.tsx::focusing the find field opens Find; Close goes back where it came from": "cdb4851513b54db1",
+        "tests/e2e/test_find_browser.py::test_focus_opens_find_and_close_goes_back": "8567b78e0f066438"
+      },
+      "text": "6869331d5f871bdb"
     },
     "SRH-018.a": {
       "tests": {
