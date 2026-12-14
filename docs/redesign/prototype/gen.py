@@ -1390,18 +1390,23 @@ def calmarks(x):
     """The small mark for where an event came from: mail or a paper."""
     return f'<sc-if value="{{{{{x}.fromMail}}}}" hint-placeholder-val="{{{{true}}}}">{ico(I_MAIL, 13)}</sc-if><sc-if value="{{{{{x}.fromPaper}}}}" hint-placeholder-val="{{{{false}}}}">{ico(I_PAPER, 13)}</sc-if>'
 MAYBE = f'<span style="{M}; font-size: 10px; background: #FFF04D; color: {{{{hlText}}}}; padding: 1px 5px; border-radius: 4px">Maybe</span>'
+THIS_PILL = '''      <sc-if value="{{notThisWeek}}" hint-placeholder-val="{{false}}">
+        <button class="h-pill" onClick="{{thisWeek}}" aria-pressed="false" style="background: transparent; color: {{ink}}; border: 2px solid {{ink}}; border-radius: 999px; padding: 6px 14px; min-height: 38px; font-weight: 600; font-size: 14px; margin-left: 6px">This week</button>
+      </sc-if>'''
+THIS_LINK = '''<sc-if value="{{notThisWeek}}" hint-placeholder-val="{{false}}"><div style="display: flex; justify-content: center"><button onClick="{{thisWeek}}" style="background: transparent; color: {{ink}}; border: 0; padding: 4px 8px; min-height: 36px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px">Back to this week</button></div></sc-if>'''
 def weekhead(wide):
     """Previous week, the week as a picker (a small month calendar), next week, and This week."""
     big = 22 if wide else 18
-    return f"""<div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap; position: relative">
+    row = "gap: 4px; flex-wrap: wrap" if wide else "justify-content: space-between; gap: 2px"
+    # On a phone This week is a quiet link under the row, so the row stays calm.
+    this_pill = THIS_PILL if wide else ""
+    return f"""<div style="display: flex; align-items: center; {row}; position: relative">
       <button onClick="{{{{prevWeek}}}}" aria-label="Previous week" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{LEFT}</button>
       <button onClick="{{{{togglePicker}}}}" aria-haspopup="dialog" aria-expanded="{{{{pickerOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 6px; min-height: 44px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
         <span style="font-weight: 600; font-size: {big}px; letter-spacing: -0.01em">{{{{weekTitle}}}}</span><span style="font-size: {big-5}px">{{{{weekRange}}}}</span><span style="align-self: center; display: flex">{CHEV}</span>
       </button>
       <button onClick="{{{{nextWeek}}}}" aria-label="Next week" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{RIGHT}</button>
-      <sc-if value="{{{{notThisWeek}}}}" hint-placeholder-val="{{{{false}}}}">
-        <button class="h-pill" onClick="{{{{thisWeek}}}}" aria-pressed="false" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 14px; min-height: 38px; font-weight: 600; font-size: 14px; margin-left: 6px">This week</button>
-      </sc-if>
+{this_pill}
       <sc-if value="{{{{pickerOpen}}}}" hint-placeholder-val="{{{{false}}}}">
         <div role="dialog" aria-label="Pick a week" class="a-in" style="position: absolute; left: {'44px' if wide else '0'}; top: 100%; z-index: 8; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; width: 300px; box-shadow: 0 6px 18px rgba(0,0,0,.14)">
           <div style="display: flex; align-items: center; justify-content: space-between">
@@ -1470,10 +1475,10 @@ def weekgrid():
 def weeklist(px):
     """Phone: the seven days stacked as a list."""
     return f"""<div class="{{{{weekCls}}}}" style="display: flex; flex-direction: column; gap: 14px">
-      <sc-for list="{{{{days}}}}" as="d" hint-placeholder-count="7">
+      <sc-for list="{{{{phoneDays}}}}" as="d" hint-placeholder-count="7">
         <div style="display: flex; flex-direction: column; gap: 6px">
           <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><span style="{M}; background: {{{{d.headBg}}}}; color: {{{{d.headFg}}}}; padding: 2px 6px; border-radius: 6px">{{{{d.label}}}}</span>
-            <sc-if value="{{{{d.empty}}}}" hint-placeholder-val="{{{{false}}}}"><span style="font-size: 14px; opacity: .6">Nothing</span></sc-if></div>
+            <sc-if value="{{{{d.empty}}}}" hint-placeholder-val="{{{{false}}}}"><span style="font-size: 14px; opacity: .6">Nothing planned</span></sc-if></div>
           <sc-for list="{{{{d.dueList}}}}" as="x" hint-placeholder-count="0">{duechip("x", 15)}</sc-for>
           <sc-for list="{{{{d.list}}}}" as="e" hint-placeholder-count="1">
             <div style="background: {{{{sheet}}}}; border: 2px {{{{e.edge}}}} {{{{ink}}}}; border-left: 6px solid {{{{e.strip}}}}; outline: 2px solid {{{{e.ring}}}}; outline-offset: 1px; border-radius: 16px; display: flex; flex-direction: column; transition: background-color .4s">
@@ -1502,8 +1507,11 @@ def urlrow(url, click, label):
           <span style="flex-grow: 1; min-width: 0; font-family: 'DM Mono', monospace; font-size: 12px; overflow-wrap: anywhere">{{{{{url}}}}}</span>
           <button onClick="{{{{{click}}}}}" style="flex: none; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; font-weight: 600; font-size: 15px">{{{{{label}}}}}</button>
         </div>"""
-def feedlink(px=16):
-    """The way to the feed, at the top of the Calendar: a plain link that opens it in the side sheet (CAL-001)."""
+PLUS='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>'
+def feedlink(px=16, icon=False):
+    """The way to the feed, at the top of the Calendar: a plain link (an icon on a phone) that opens it in the side sheet (CAL-001)."""
+    if icon:
+        return f"""<button onClick="{{{{openFeed}}}}" aria-label="Calendar app link" title="Calendar app link" style="background: transparent; color: {{{{ink}}}}; border: 0; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{ico(I_FEED, 22)}</button>"""
     return f"""<button onClick="{{{{openFeed}}}}" style="display: flex; align-items: center; gap: 6px; background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 2px; min-height: 44px; font-size: {px}px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap">{ico(I_FEED, 16)}Calendar app link</button>"""
 def feedblock(px):
     """In your own calendar app: the feed at home, and the public feed for Proton and Google Calendar (CAL)."""
@@ -1601,9 +1609,9 @@ cphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
   </sc-if>
   <div style="padding: 8px 20px 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
     <h1 style="margin: 0; font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: -0.02em">Calendar</h1>
-    <div style="display: flex; gap: 4px; align-items: center">{feedlink(14)}<button aria-label="New event" style="background: {{{{ink}}}}; color: {{{{sheet}}}}; border: 0; border-radius: 12px; width: 44px; height: 44px; font-weight: 600; font-size: 24px; line-height: 1">+</button></div>
+    <div style="display: flex; gap: 2px; align-items: center">{feedlink(icon=True)}<button aria-label="New event" title="New event" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center">{PLUS}</button></div>
   </div>
-  <div style="padding: 6px 12px 0">{weekhead(False)}</div>
+  <div style="padding: 10px 12px 0">{weekhead(False)}{THIS_LINK}</div>
   <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 18px">
     {calnotes()}
     {weeklist(16)}

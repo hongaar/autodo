@@ -122,6 +122,13 @@ class Component extends DCLogic {
     const od = open ? this.day(open.date) : null;
     const openState = open ? s.said[open.id] : null;
     const weekHasAny = days.some((d) => !d.empty);
+    // Phone: a run of empty days (not today) folds into one quiet line.
+    const phoneDays = [];
+    days.forEach((d) => {
+      const last = phoneDays[phoneDays.length - 1];
+      if (d.empty && !d.isToday && last && last.empty && !last.isToday) { last.label = last.first + '–' + d.name + ' ' + d.num; }
+      else phoneDays.push({ ...d, first: d.name + ' ' + d.num });
+    });
     const token = s.copied === 'new' ? 'q7Rw2LmXc9' : 'k3Vx8NpTb4';
     return {
       paper, sheet, ink, stamp, line, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
@@ -133,7 +140,7 @@ class Component extends DCLogic {
       pickerOpen: s.picker, togglePicker: () => this.put({ picker: !s.picker, month: Math.floor((mon.getUTCFullYear() - 2026) * 12 + mon.getUTCMonth() - 11) }),
       pickerMonth: months[first.getUTCMonth()] + ' ' + first.getUTCFullYear(), prevMonth: () => this.put({ month: s.month - 1 }), nextMonth: () => this.put({ month: s.month + 1 }), pickRows: rows,
       wd: wd.map((n) => ({ n: n.slice(0, 2) })),
-      days, hours: [...Array(h1 - h0)].map((_, i) => ({ label: String(h0 + i).padStart(2, '0') + ':00', top: (i * 100 / (h1 - h0)) + '%' })), hourStep: (100 / (h1 - h0)) + '%',
+      days, phoneDays, hours: [...Array(h1 - h0)].map((_, i) => ({ label: String(h0 + i).padStart(2, '0') + ':00', top: (i * 100 / (h1 - h0)) + '%' })), hourStep: (100 / (h1 - h0)) + '%',
       weekEmpty: !weekHasAny, weekCls: s.week % 2 ? 'a-in' : 'a-in2',
       notes: s.notes.map((n) => ({ ...n, undo: () => this.undo(n.id) })), hasNotes: s.notes.length > 0,
       // The opened event, in the side sheet (#323).
