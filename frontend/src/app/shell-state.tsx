@@ -26,8 +26,10 @@ export interface ShellState {
   areaById: (id: number | null | undefined) => Area | undefined;
   /** The paper of the page: the stock of the area in view, pink for All areas. */
   stock: Stock;
-  /** Show a changed setting at once (UIX-030): the look and the language now, an area's paper after a refetch. */
+  /** Show a changed setting at once (UIX-030): the look and the language. */
   relook: (key: string, value: unknown) => void;
+  /** Fetch the shell again after the areas changed in the Back office (CFG-033). */
+  refresh: () => void;
 }
 
 type Look = "look.night_shift" | "look.text_size" | "look.motion";
@@ -53,6 +55,7 @@ const Context = createContext<ShellState>({
   areaById: () => undefined,
   stock: "pink",
   relook: () => {},
+  refresh: () => {},
 });
 
 export function ShellProvider({ children }: { children: ReactNode }) {
@@ -68,18 +71,15 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     if (OPEN_PAGES.test(window.location.pathname)) return;
     load(true);
   }, [load]);
-  const relook = useCallback(
-    (key: string, value: unknown) => {
-      if (key === "look.night_shift" || key === "look.text_size" || key === "look.motion")
-        applyLook(key, value);
-      if (key === "you.language" && (value === "en" || value === "nl")) {
-        document.documentElement.lang = value;
-        setShell((now) => (now ? { ...now, language: value } : now));
-      }
-      if (key.startsWith("areas.")) load(false);
-    },
-    [load],
-  );
+  const relook = useCallback((key: string, value: unknown) => {
+    if (key === "look.night_shift" || key === "look.text_size" || key === "look.motion")
+      applyLook(key, value);
+    if (key === "you.language" && (value === "en" || value === "nl")) {
+      document.documentElement.lang = value;
+      setShell((now) => (now ? { ...now, language: value } : now));
+    }
+  }, []);
+  const refresh = useCallback(() => load(false), [load]);
   const chooseArea = useCallback((next: number | null) => {
     setArea(next);
     void api.call("shell.area", { body: { area: next } });
@@ -91,8 +91,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     const inView = several ? area : null;
     const only = areas.length === 1 ? areas[0] : undefined;
     const stock = only?.stock ?? areaById(inView)?.stock ?? "pink";
-    return { shell, area: inView, several, chooseArea, areaById, stock, relook };
-  }, [shell, area, chooseArea, relook]);
+    return { shell, area: inView, several, chooseArea, areaById, stock, relook, refresh };
+  }, [shell, area, chooseArea, relook, refresh]);
   useEffect(() => {
     document.documentElement.dataset.stock = value.stock;
   }, [value.stock]);

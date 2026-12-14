@@ -81,7 +81,13 @@ NOT_EMPTY: dict[str, str] = {
 
 
 class ActionRefused(Exception):
-    """A user action that may not be done. The message is user-facing."""
+    """A user action that may not be done. The message is user-facing; ``code`` says why, and
+    ``field`` which value it is about, for a screen that holds its own sentences."""
+
+    def __init__(self, message: str, code: str = "refused", field: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.field = field
 
 
 def title_of(text: str) -> str:
@@ -157,7 +163,7 @@ class ScopeService:
         with self._session() as session:
             found = session.get_scope(scope_id)
         if found is None:
-            raise ActionRefused("there is no such area")
+            raise ActionRefused("there is no such area", "not_found")
         return found
 
     def default_area(self) -> Scope:
@@ -176,7 +182,7 @@ class ScopeService:
         try:
             name = names.check_name(name, scopes)
         except names.ScopeRejected as exc:
-            raise ActionRefused(str(exc)) from None
+            raise ActionRefused(str(exc), exc.code, "name") from None
         at = self._at(f"user:{by}")
         with self._session() as session:
             new_id = session.add_scope(name, at)
@@ -217,7 +223,7 @@ class ScopeService:
         try:
             name = names.check_name(name, self.scopes(), except_id=scope_id)
         except names.ScopeRejected as exc:
-            raise ActionRefused(str(exc)) from None
+            raise ActionRefused(str(exc), exc.code, "name") from None
         if name == old.name:
             return
         at = self._at(f"user:{by}")
@@ -225,18 +231,49 @@ class ScopeService:
             session.rename_scope(scope_id, name)
             session.add_event(at, "scope", "area.renamed", {"old": old.name, "area": name}, name)
 
+    def add_area(self, by: str, name: str, charter: str) -> Scope:
+        """Add an area with its charter; a charter that is refused adds nothing (CFG-033.b)."""
+        try:
+            names.check_charter(charter)
+        except names.ScopeRejected as exc:
+            raise ActionRefused(str(exc), exc.code, "charter") from None
+        made = self.add_scope(by, name)
+        self.set_charter(by, made.id, charter)
+        return made
+
+    def change(self, by: str, scope_id: int, name: str, charter: str) -> None:
+        """Rename an area and save its charter together: both are checked before either is
+        stored (CFG-033.b)."""
+        self.scope(scope_id)
+        try:
+            names.check_name(name, self.scopes(), except_id=scope_id)
+        except names.ScopeRejected as exc:
+            raise ActionRefused(str(exc), exc.code, "name") from None
+        try:
+            names.check_charter(charter)
+        except names.ScopeRejected as exc:
+            raise ActionRefused(str(exc), exc.code, "charter") from None
+        self.rename_scope(by, scope_id, name)
+        self.set_charter(by, scope_id, charter)
+
+    def item_counts(self) -> dict[int, int]:
+        """How many live items each area holds (CFG-033.a)."""
+        with self._session() as session:
+            return {s.id: session.count_items(s.id) for s in session.list_scopes()}
+
     def remove_scope(self, by: str, scope_id: int) -> None:
         """Remove an empty area that is not the default (SCP-002)."""
         old = self.scope(scope_id)
         if old.is_default:
             raise ActionRefused(
-                f"{old.name} is the default area; make another area the default first"
+                f"{old.name} is the default area; make another area the default first", "default"
             )
         with self._session() as session:
             items = session.count_items(scope_id)
         if items:
             raise ActionRefused(
-                NOT_EMPTY["one" if items == 1 else "other"].format(name=old.name, items=items)
+                NOT_EMPTY["one" if items == 1 else "other"].format(name=old.name, items=items),
+                "not_empty",
             )
         at = self._at(f"user:{by}")
         with self._session() as session:
@@ -257,7 +294,7 @@ class ScopeService:
         try:
             text = names.check_charter(text)
         except names.ScopeRejected as exc:
-            raise ActionRefused(str(exc)) from None
+            raise ActionRefused(str(exc), exc.code, "charter") from None
         if text == self.charter(scope_id):
             return
         at = self._at(f"user:{by}")

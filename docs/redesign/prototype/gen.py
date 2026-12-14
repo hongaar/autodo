@@ -1322,6 +1322,7 @@ def rowsview(px):
                 <sc-if value="{{{{r.photo}}}}" hint-placeholder-val="{{{{false}}}}"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="#F4B183"/><circle cx="32" cy="25" r="12" fill="#7A3E1D"/><path d="M10 64c2-14 11-21 22-21s20 7 22 21z" fill="#2E6F6A"/></svg></sc-if>
                 <sc-if value="{{{{r.noPhoto}}}}" hint-placeholder-val="{{{{true}}}}">{{{{r.face}}}}</sc-if>
               </span></sc-if>
+              <sc-if value="{{{{r.hasSwatch}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="flex: 0 0 auto; width: 32px; height: 32px; box-sizing: border-box; border-radius: 8px; border: 2px solid {{{{ink}}}}; background: {{{{r.swatch}}}}; margin-right: -6px"></span></sc-if>
               <div style="flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
                 <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: {px}px; font-weight: 500; line-height: 1.3; text-decoration: {{{{r.strike}}}}; opacity: {{{{r.op}}}}; overflow-wrap: anywhere">{{{{r.title}}}}</div></sc-if>
                 <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
@@ -1364,11 +1365,18 @@ def sheet(wide):
         <sc-for list="{{{{sheetLines}}}}" as="l" hint-placeholder-count="1"><p style="margin: 0; font-size: 16px; line-height: 1.42">{{{{l.text}}}}</p></sc-for>
         <sc-if value="{{{{sheetHasCode}}}}" hint-placeholder-val="{{{{false}}}}"><div style="font-family: 'DM Mono', monospace; font-size: 26px; letter-spacing: .08em">{{{{sheetCode}}}}</div></sc-if>
         <sc-for list="{{{{sheetLinks}}}}" as="l" hint-placeholder-count="1"><a href="{{{{l.href}}}}" target="_blank" style="align-self: flex-start; font-size: 16px; padding: 4px 0">{{{{l.label}}}} ↗</a></sc-for>
+        <sc-for list="{{{{sheetFields}}}}" as="x" hint-placeholder-count="3">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px">{{{{x.label}}}}
+            <sc-if value="{{{{x.isShort}}}}" hint-placeholder-val="{{{{true}}}}"><input type="{{{{x.type}}}}" value="{{{{x.value}}}}" placeholder="{{{{x.hint}}}}" onChange="{{{{x.edit}}}}" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px"></sc-if>
+            <sc-if value="{{{{x.isLong}}}}" hint-placeholder-val="{{{{false}}}}"><textarea rows="4" value="{{{{x.value}}}}" placeholder="{{{{x.hint}}}}" onChange="{{{{x.edit}}}}" style="box-sizing: border-box; padding: 10px 12px; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px; line-height: 1.4; resize: vertical"></textarea></sc-if>
+          </label>
+        </sc-for>
         <sc-for list="{{{{sheetGroups}}}}" as="g" hint-placeholder-count="1">
           <div style="display: flex; flex-direction: column; border-top: 2px solid {{{{ink}}}}">
             <sc-if value="{{{{g.hasName}}}}" hint-placeholder-val="{{{{true}}}}"><div style="{M}; padding: 8px 0 0">{{{{g.name}}}}</div></sc-if>
             <sc-for list="{{{{g.rows}}}}" as="r" hint-placeholder-count="2">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid {{{{ink}}}}">
+                <sc-if value="{{{{r.hasSwatch}}}}" hint-placeholder-val="{{{{false}}}}"><span aria-hidden="true" style="flex: 0 0 auto; width: 32px; height: 32px; box-sizing: border-box; border-radius: 8px; border: 2px solid {{{{ink}}}}; background: {{{{r.swatch}}}}; margin-right: -4px"></span></sc-if>
                 <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
                   <sc-if value="{{{{r.hasTitle}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 16px; font-weight: 500; line-height: 1.3">{{{{r.title}}}}</div></sc-if>
                   <sc-if value="{{{{r.hasLine}}}}" hint-placeholder-val="{{{{true}}}}"><div style="font-size: 14px; line-height: 1.35; opacity: .8">{{{{r.line}}}}</div></sc-if>
@@ -1383,11 +1391,6 @@ def sheet(wide):
           </div>
         </sc-for>
         <sc-if value="{{{{sheetHasFoot}}}}" hint-placeholder-val="{{{{false}}}}"><p style="margin: 0; font-size: 15px; line-height: 1.42; opacity: .8">{{{{sheetFoot}}}}</p></sc-if>
-        <sc-for list="{{{{sheetFields}}}}" as="x" hint-placeholder-count="3">
-          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px">{{{{x.label}}}}
-            <input type="{{{{x.type}}}}" value="{{{{x.value}}}}" placeholder="{{{{x.hint}}}}" onChange="{{{{x.edit}}}}" style="min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px">
-          </label>
-        </sc-for>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px">
           <sc-for list="{{{{sheetButtons}}}}" as="b" hint-placeholder-count="1">
             <sc-if value="{{{{b.isPrimary}}}}" hint-placeholder-val="{{{{true}}}}"><button class="h-hl" onClick="{{{{b.go}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 10px; padding: 9px 16px; min-height: 44px; font-weight: 600; font-size: 15px">{{{{b.label}}}}</button></sc-if>
@@ -1482,9 +1485,10 @@ owide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 ojs = officejs.replace("'__START__'", "null").replace("__REC__", "Receipt.dc.html").replace("__SET__", "Settings.dc.html")
 ojsw = officejs.replace("'__START__'", "'may'").replace("__REC__", "ReceiptWide.dc.html").replace("__SET__", "SettingsWide.dc.html")
-SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("priv", "Privacy"), ("comp", "This installation"), ("me", "Your profile")]
+SECTIONS = [("did", "What I did"), ("may", "What I may do"), ("know", "What I know"), ("conn", "Connections"), ("areas", "Areas"), ("priv", "Privacy"), ("comp", "This installation"), ("me", "Your profile")]
 CONN = [("Connections", {}), ("Add a mailbox", {"sheet": "addmail"}), ("Add a mailbox: Gmail", {"sheet": "addmail:gmail"}),
         ("Change a mailbox", {"sheet": "ch:c1"}), ("Keep a copy in the cloud", {"sheet": "cloud"})]
+AREAS = [("Areas", {"sec": "areas"}), ("An area opened", {"sec": "areas", "sheet": "area:a2"}), ("Add an area", {"sec": "areas", "sheet": "add"})]
 if "open('add')" in officejs:  # the AI services and the model choice (change `one-ai-model`)
     CONN += [("Add an AI service", {"sheet": "add"}), ("Choose the model", {"sheet": "model"})]
 board("BackOffice", "Back office", "Back office", ophone, 390, 844, ojs, OPROPS,
@@ -1493,7 +1497,7 @@ board("BackOfficeWide", "Back office: What I may do", "Back office", owide, 1280
 for sec, name in SECTIONS:
     if sec != "may":
         board(f"BackOffice{sec.title()}Wide", f"Back office: {name}", "Back office", owide, 1280, 860, ojsw, OPROPS,
-              [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else [(name, {"sec": sec})])
+              [(v, {"sec": sec, **s}) for v, s in CONN] if sec == "conn" else AREAS if sec == "areas" else [(name, {"sec": sec})])
 
 # ---------------------------------------------------------------- settings: the short list, the table, as text
 setjs=open("settings.js").read()
@@ -1642,7 +1646,7 @@ sphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
     {setbody(16,30)}
   </div>
 </div>"""
-SECS=["What I did","What I may do","What I know","Connections","Privacy","This installation"]
+SECS=["What I did","What I may do","What I know","Connections","Areas","Privacy","This installation","Your profile"]
 swide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{{bg}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; transition: background-color .4s, color .4s">
   <div style="padding: 14px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid {{{{ink}}}}">
     <span style="{M}">autodo · Back office</span>

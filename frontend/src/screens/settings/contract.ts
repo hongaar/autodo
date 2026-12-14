@@ -43,9 +43,7 @@ export interface Setting {
   /** The group in English (``"AI and privacy"``); the frontend may show its own word. */
   group: string;
   kind: "text" | "number" | "amount" | "choice" | "switch" | "list";
-  scope: "instance" | "user" | "area";
-  /** The area's name, for a setting of one area. */
-  area: string | null;
+  scope: "instance" | "user";
   name: string;
   help: string;
   value: string | number | boolean | string[] | null;

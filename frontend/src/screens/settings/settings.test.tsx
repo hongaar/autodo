@@ -52,7 +52,16 @@ spec(["CFG-016.c"], "a sentence shows only when its setting is registered", asyn
   expect(within(today).queryByText(/"Soon" means/)).not.toBeInTheDocument();
   expect(within(today).getByText(/comes back at/)).toBeInTheDocument();
   expect(screen.getByText(/I call you/)).toBeInTheDocument();
-  expect(await sentence(/Household is on/)).toBeInTheDocument();
+  expect(await sentence(/Night shift/)).toBeInTheDocument();
+});
+
+spec(["CFG-016.d"], "no area's paper in Settings", async () => {
+  render(<TestApp at="/settings" />);
+  expect(await screen.findByRole("region", { name: "Look" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Areas" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/is on/)).not.toBeInTheDocument();
+  const keys = (await api.call("settings.list")).settings.map((s) => s.key);
+  expect(keys.filter((k) => k.startsWith("areas."))).toEqual([]);
 });
 
 spec(["CFG-017.a"], "search covers keys, names and help", async () => {
@@ -76,7 +85,7 @@ spec(["CFG-017.b"], "changed only, and reset", async () => {
   const toggle = await screen.findByRole("button", { name: "Changed only (3)" });
   await user.click(toggle);
   const changed = () => [...document.querySelectorAll("[data-row]")].map((r) => r.getAttribute("data-row"));
-  expect(changed()).toEqual(["areas.business.paper", "ai.monthly_limit", "computer.name"]);
+  expect(changed()).toEqual(["mail.noise_folder", "ai.monthly_limit", "computer.name"]);
   const first = changed()[0] as string;
   await user.click(screen.getAllByRole("button", { name: /^Reset / })[0] as HTMLElement);
   await waitFor(() => expect(changed()).toHaveLength(2));

@@ -1,0 +1,20 @@
+.swatch {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+.swatch[data-swatch="mint"] {
+  background: var(--mint);
+}
+.swatch[data-swatch="sky"] {
+  background: var(--sky);
+}
+.swatch[data-swatch="butter"] {
+  background: var(--butter);
+}
+.swatch[data-swatch="lilac"] {
+  background: var(--lilac);
+}

@@ -22,16 +22,9 @@ const w = (words: string, vars?: Record<string, string>): Part => ({
 const s = (setting: string): Part => ({ setting });
 
 /** The short list (screens.md 9): which sentences, in which group. A catalogue decision, not a spec. */
-function sentences(all: Setting[]): { group: string; lines: Sentence[] }[] {
-  const papers = all.filter((x) => x.scope === "area" && x.key.endsWith(".paper"));
+function sentences(): { group: string; lines: Sentence[] }[] {
   return [
     { group: "You", lines: [{ parts: [w("you.call"), s("you.name"), w("you.write"), s("you.language")] }] },
-    {
-      group: "Areas",
-      lines: papers.map((p) => ({
-        parts: [w("areas.paper", { area: p.area ?? "" }), s(p.key), w("areas.paper_end")],
-      })),
-    },
     {
       group: "Trust",
       lines: [
@@ -102,10 +95,9 @@ function Line({ sentence, store }: { sentence: Sentence; store: Store }) {
 /** The short list: about a dozen sentences with the control inside (CFG-016). */
 export function Short({ store }: { store: Store }) {
   const t = useT();
-  const all = store.settings ?? [];
   return (
     <div className={styles.groups}>
-      {sentences(all).map(({ group, lines }) => {
+      {sentences().map(({ group, lines }) => {
         const shown = lines.filter((line) => shows(line, store));
         if (shown.length === 0) return null;
         return (

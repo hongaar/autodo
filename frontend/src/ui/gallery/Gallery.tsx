@@ -14,6 +14,7 @@ import { Opened } from "../Opened";
 import { FilterRow, Tag } from "../Pill";
 import { Card, Sheet } from "../Sheet";
 import { Stamp, type StampWord } from "../Stamp";
+import { Swatch } from "../Swatch";
 import { Headline, Label, Prose, Title } from "../Type";
 import { type Forced, forcedCss } from "./force";
 import styles from "./Gallery.module.css";
@@ -159,6 +160,13 @@ function Pieces({ theme }: { theme: string }) {
         <Avatar big name="Sam" />
         <Avatar name="Alex" picture={DRAWN_PICTURE} />
         <Avatar name="Sam" />
+      </div>
+
+      <Label>Paper swatches</Label>
+      <div className={styles.line} data-gallery="swatches">
+        {(["mint", "sky", "butter", "lilac"] as const).map((stock) => (
+          <Swatch key={stock} stock={stock} />
+        ))}
       </div>
 
       <Label>Cards with the area edge</Label>

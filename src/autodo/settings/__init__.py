@@ -23,7 +23,6 @@ from autodo.core.settings import (
     Code,
     Definition,
     Refused,
-    Scope,
     Value,
     accept,
     area_key,
@@ -62,7 +61,7 @@ class FileState:
 @dataclass
 class Ctx:
     """What a backing reads and writes with: one database session, the instance file, the user
-    whose settings these are, and for an area setting, its area."""
+    whose settings these are, and the areas."""
 
     instance: Instance
     session: SqliteSession
@@ -70,7 +69,6 @@ class Ctx:
     user: str
     at: Attribution
     areas: Sequence[Area]
-    area: Area | None = None
 
     def area_keys(self) -> dict[int, str]:
         return area_keys(self.areas)
@@ -103,7 +101,6 @@ class Current:
     default: Value
     options: tuple[str, ...]
     backing: Backing
-    area: Area | None
 
     @property
     def changed(self) -> bool:
@@ -156,16 +153,6 @@ def registered() -> tuple[Entry, ...]:
     return tuple(sorted(found, key=lambda e: order.get(e.definition.group, len(GROUPS))))
 
 
-def _for_area(entry: Entry, area: Area, key: str) -> Definition:
-    d = entry.definition
-    return replace(
-        d,
-        key=d.key.replace("{area}", key),
-        name=d.name.replace("{area}", area.name),
-        help=d.help.replace("{area}", area.name),
-    )
-
-
 def _shown(definition: Definition, value: Value) -> str:
     return show(definition, value) or "none"
 
@@ -187,16 +174,7 @@ class SettingStore:
                 self.instance.reload_settings(file.current)
 
     def _current(self, ctx: Ctx) -> list[Current]:
-        found: list[Current] = []
-        keys = ctx.area_keys()
-        for entry in registered():
-            if entry.definition.scope is Scope.AREA:
-                for area in ctx.areas:
-                    definition = _for_area(entry, area, keys[area.id])
-                    found.append(self._one(entry, definition, replace(ctx, area=area)))
-            else:
-                found.append(self._one(entry, entry.definition, ctx))
-        return found
+        return [self._one(entry, entry.definition, ctx) for entry in registered()]
 
     @staticmethod
     def _one(entry: Entry, definition: Definition, ctx: Ctx) -> Current:
@@ -204,7 +182,7 @@ class SettingStore:
         options = entry.options(ctx) if entry.options is not None else definition.options
         stored = entry.backing.read(definition, ctx)
         value = default if stored is None else stored
-        return Current(definition, value, default, options, entry.backing, ctx.area)
+        return Current(definition, value, default, options, entry.backing)
 
     def listing(self, user: str) -> list[Current]:
         """Every setting with its value for ``user`` (SET-001.b, SET-005)."""
@@ -237,9 +215,8 @@ class SettingStore:
             current = index[key]
             if value == current.value:
                 continue
-            at_ctx = replace(ctx, area=current.area)
             stored = None if value == current.default else value
-            current.backing.write(current.definition, at_ctx, stored)
+            current.backing.write(current.definition, ctx, stored)
             old, new = _shown(current.definition, current.value), _shown(current.definition, value)
             ctx.session.add_event(
                 ctx.at, "setting", "setting.changed", {"key": key, "old": old, "new": new}, key
