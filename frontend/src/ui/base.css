@@ -29,12 +29,22 @@ body {
     "WONK" 1;
   font-size: 17px;
   line-height: 1.45;
-  min-height: 100dvh;
+  min-height: var(--screen);
 }
 
-/* Large text makes everything a step bigger (look.text_size, UIX-030). */
+/* Large text makes everything a step bigger (look.text_size, UIX-030). Zoom scales viewport units too, so a
+   screen's height is --screen: the window's height, whatever the zoom. */
+:root {
+  --text-zoom: 1;
+  --screen: calc(100dvh / var(--text-zoom));
+}
+
+[data-text="large"] {
+  --text-zoom: 1.125;
+}
+
 [data-text="large"] body {
-  zoom: 1.125;
+  zoom: var(--text-zoom);
 }
 
 a {
