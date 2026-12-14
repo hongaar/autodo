@@ -18,6 +18,57 @@ export interface Added {
   error: string | null;
 }
 
+export interface Answer {
+  /** ``yes`` and ``no`` for a proposal, a link or a possible duplicate; otherwise the label. */
+  id: string;
+  /** The person's words from the data ("Home", "Business"); ``None``: the frontend names ``answer.<id>``. */
+  label: string | null;
+}
+
+/** What a question card asks about two things; the frontend writes the question in the page's language (``today.ask.<kind>``). */
+export interface Ask {
+  kind: "belongs_with" | "same";
+  one: string;
+  other: string;
+}
+
+export interface Card {
+  /** ``<kind>:<item id>``, e.g. ``todo:12`` (design D3). */
+  id: string;
+  area: number | null;
+  kind: "do" | "question";
+  /** A fog card (BRF-015): no Tomorrow, no "This isn't for me"; done checks again. */
+  problem: boolean;
+  /** For a problem: the name in ``cause``; for a proposed action: its kind in ``proposal``; for a question about two things: the first of them. The frontend writes the sentence for each. */
+  title: string;
+  /** One line of why or when, as autodo wrote it; ``None``: the frontend writes one from ``due`` or ``since``. */
+  why: string | null;
+  due: string | null;
+  /** For a problem: since when. */
+  since: string | null;
+  /** The words of the button that opens it ("How to sign"); ``None``: plain words from the frontend (BRF-010). */
+  open_label: string | null;
+  /** The done words, in the card's own words ("I've paid it"): second on the card, first on the opened card. */
+  done_label: string | null;
+  answers: Answer[];
+  stamp: "done" | "paid" | "filed" | "put_away" | "put_back" | "later" | "noted" | "fixed" | "connected" | "saved";
+  can_later: boolean;
+  can_drop: boolean;
+  goes_to: GoesTo | null;
+  /** For a problem: the Back office section where it is fixed. */
+  fix: "connections" | "installation" | null;
+  cause: Cause | null;
+  proposal: Proposal | null;
+  asks: Ask | null;
+}
+
+/** What a problem card is about (BRF-015); the frontend writes the sentence and the next step in the page's language. */
+export interface Cause {
+  kind: "mailbox" | "model" | "job" | "check" | "newest";
+  /** The job or check, the mailbox's address, the AI service's or the other computer's name. */
+  name: string;
+}
+
 export interface CheckArea {
   /** The area it is for: its own keeps it there, another moves it with its papers (ARC-026). */
   area: number;
@@ -88,6 +139,12 @@ export interface FolderView {
   more: number;
 }
 
+/** A card that opens another place instead of its own sheet (a mail to look at). */
+export interface GoesTo {
+  place: "mail" | "papers" | "money";
+  id: string;
+}
+
 /** A file from the Inbox folder that needs a look (ARC-026). */
 export interface InboxLook {
   /** The inbox file. */
@@ -137,6 +194,8 @@ export interface PaperDetail {
   /** The keys of ``read`` a user corrected (ARC-021). */
   corrected: ("type" | "who" | "amount" | "date" | "end_date" | "title")[];
   linked: Link[];
+  /** The open todos that follow it up, as Today cards, done right on the paper (ARC-030.a). */
+  todos: Card[];
   where: WhereAndWhy;
   /** For a business record still kept, until when: it can't be removed before (ARC-012). */
   keep_until: string | null;
@@ -168,6 +227,14 @@ export interface PapersQuery {
   area?: number | null;
   /** ``"2026"``, ``"2025"``, ``"older"``; none for all years (ARC-018). */
   year?: string | null;
+}
+
+/** What a proposed action's card asks (BRF-018); the frontend writes the question in the page's language. */
+export interface Proposal {
+  /** The kind of action's name code, e.g. ``make_card``. */
+  code: string;
+  /** What it is about, e.g. ``{"title": "Pay the rent"}``. */
+  facts: Record<string, string>;
 }
 
 export interface Removed {

@@ -159,3 +159,16 @@ The app SHALL have a Money place: the figures as sentences, each with one highli
 - **GIVEN** the synthetic world
 - **WHEN** a user opens Money, presses `How so?` on what is left to pay, presses the business account, and opens a payment
 - **THEN** the bills behind the figure SHALL unfold, only the business account's payments SHALL be listed, and the payment SHALL open in place with its state
+
+### Requirement: LED-023 A payment's sheet
+The Money API SHALL return with an opened payment the question cards on Today about it: a question on the payment, or a match with a paper to confirm. An opened payment SHALL show, in this order: its amount and state; In short, why it is in that state; its questions, each answered right there through Today, so the Money API stays read only (LED-021); what the bank says; Related, the papers it pays; and where it was put.
+
+#### Scenario: LED-023.a A payment's question comes with it
+- **GIVEN** the synthetic world, with a payment that a question on Today asks about
+- **WHEN** a user opens that payment and a matched payment through the API
+- **THEN** the first answer SHALL hold the question's card with its answers, and the second SHALL hold none
+
+#### Scenario: LED-023.b The question answered on the payment
+- **GIVEN** a payment of `€ 240,00` to `Bakker Dakwerken` with the question `Home or business?`
+- **WHEN** a user opens it in Money and presses `Business`
+- **THEN** the question SHALL be answered with a way to undo it, and the payment SHALL show what the bank says and the papers it pays

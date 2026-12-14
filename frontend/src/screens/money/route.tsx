@@ -2,6 +2,7 @@ import { useCallback, useContext, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { client } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
+import { placePath } from "../../app/places";
 import type { ScreenRoute } from "../../app/routes";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
@@ -9,8 +10,10 @@ import { Button, OpenLink } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { Tag } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
+import { InShort, Related, Section } from "../../ui/Side";
 import { Label, Prose, Title } from "../../ui/Type";
 import { Waiting } from "../../ui/Waiting";
+import { SheetCards, useSheetCards } from "../today/SheetCards";
 import {
   type Account,
   type Money as Amount,
@@ -250,12 +253,14 @@ function InAndOut({
   );
 }
 
-/** A payment, opened: its amount and state, what the bank says, and where I put it (LED-020, LED-022). */
+/** A payment, opened (LED-020, LED-022, LED-023): its amount and state, in short why, its question, what
+ * the bank says, the papers it pays, and where I put it. */
 function Payment({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useT();
   const f = useFormat();
   const shell = useShell();
   const found = useAnswer(() => api.call("money.get", { params: { payment: id } }), [id]);
+  const asks = useSheetCards(found.reload);
   const p = found.data;
   if (!p) {
     return (
@@ -284,29 +289,38 @@ function Payment({ id, onClose }: { id: string; onClose: () => void }) {
     : p.folder
       ? t("money.where.folder", { area, folder: p.folder })
       : t("money.where.area", { area });
+  const opened = asks.openedCard(row.who ?? t("money.unknown"), onClose);
+  if (opened) return opened;
   return (
     <Opened title={row.who ?? t("money.unknown")} onClose={onClose}>
       <p className={styles.big}>{f.amount(row.amount, true)}</p>
       <p data-state={row.state}>
         <Tag>{t(`money.state.${row.state}`)}</Tag>
       </p>
-      <Prose>{why}</Prose>
-      {p.papers.map((paper) => (
-        <Prose key={paper.paper.id}>
-          {paper.paper.title}. {t(`money.how.${paper.how}`)}
-        </Prose>
-      ))}
-      <Label as="h3">{t("money.bank_says")}</Label>
-      <dl className={styles.facts}>
-        {facts.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <Label as="h3">{t("money.where")}</Label>
-      <Prose>{where}</Prose>
+      <InShort>{why}</InShort>
+      <SheetCards cards={p.asks} sheet={asks} icon="question" label={t("side.question")} data-payment-asks />
+      <Section icon="eye" label={t("money.bank_says")}>
+        <dl className={styles.facts}>
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+      <Related
+        items={p.papers.map((paper) => ({
+          key: paper.paper.id,
+          icon: "file-text" as const,
+          label: `${paper.paper.title}. ${t(`money.how.${paper.how}`)}`,
+          where: t("place.papers"),
+          to: placePath("papers", paper.paper.id),
+        }))}
+      />
+      <Section icon="folder-simple" label={t("money.where")} data-payment-where>
+        <Prose>{where}</Prose>
+      </Section>
     </Opened>
   );
 }

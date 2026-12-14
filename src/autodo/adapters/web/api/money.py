@@ -21,6 +21,7 @@ from autodo.adapters.web.api.contracts.money import (
     Payments,
     Sentence,
 )
+from autodo.adapters.web.api.today import asking_about
 from autodo.core.reconciliation import MATCHER
 from autodo.instance import Instance
 from autodo.money import Figure, Holder, MoneyView, Page, Row
@@ -137,4 +138,5 @@ def payment(
             for p in opened.papers
         ],
         folder=opened.folder,
+        asks=asking_about(instance, payment),
     )

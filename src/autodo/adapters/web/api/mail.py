@@ -26,13 +26,11 @@ from autodo.adapters.web.api.contracts.mail import (
     MoveArea,
     MovedArea,
 )
-from autodo.adapters.web.api.contracts.today import Card
-from autodo.adapters.web.api.today import card_of
+from autodo.adapters.web.api.today import todos_following
 from autodo.core.mail import triage as tr
 from autodo.instance import Instance
 from autodo.mail import ActionRefused, MailView, ShelfRefused, Shelved
 from autodo.ports.assistant import State
-from autodo.today import CardGone
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
@@ -73,19 +71,6 @@ def _where(view: MailView) -> WhereAndWhy:
     )
 
 
-def _todos(instance: Instance, item_id: int) -> list[Card]:
-    """The cards of the open todos that follow a mail up, put off or not (MTR-030.a)."""
-    found: list[Card] = []
-    for todo in instance.todos.following(item_id):
-        if todo.closed:
-            continue
-        try:
-            found.append(card_of(instance.today.card(f"todo:{todo.item_id}")))
-        except CardGone:
-            continue
-    return found
-
-
 @router.get("/mail", response_model=MailList)
 def listing(
     _user: _deps.User,
@@ -117,7 +102,7 @@ def opened(mail: str, _user: _deps.User, instance: Inst, areas: _deps.AreaFilter
         address=sender(found.mail.sender)[1],
         subject=subject if subject.lower().startswith("re:") else f"Re: {subject}",
         in_short=view.triage.gist if view.triage and view.triage.gist else None,
-        todos=_todos(instance, found.mail.item_id),
+        todos=todos_following(instance, found.mail.item_id),
         asks_kind=found.card is not None and found.card_id is None,
         body=blocks(view),
         webmail=webmail(view, instance),

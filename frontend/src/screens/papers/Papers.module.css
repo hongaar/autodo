@@ -168,10 +168,126 @@
   text-decoration: none;
 }
 
-.page {
+/* In short, drawn as the paper itself (ARC-030, the prototype's paperbody): a slightly turned page on the
+   sheet's panel, its values pressable to correct them, and Open the original under it. */
+.shortPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px 10px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--ink) 7%, var(--sheet));
+}
+
+.shortPage {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  width: 100%;
+  max-width: 330px;
+  box-sizing: border-box;
+  padding: 14px 16px 16px;
+  border: 2px solid #1f1d1a;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f1d1a;
+  rotate: -1deg;
+}
+
+.shortTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.shortFrom {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.shortRule {
+  width: 38%;
+  height: 4px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.16;
+}
+
+.shortText {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.42;
+}
+
+/* A value read from the paper: pressing it corrects it. */
+.value {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed currentColor;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.value:hover,
+.value:focus-visible {
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+}
+
+.shortBig {
+  align-self: flex-end;
+  padding: 0 4px;
+  border-bottom: 0;
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.corrected {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.correct {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 330px;
+}
+
+.correct input {
+  flex: 1 1 140px;
+  min-height: var(--control);
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+}
+
+.original {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control);
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.originalView {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
 }
 
 .pageView {
@@ -182,50 +298,10 @@
   background: #ffffff;
 }
 
-.facts {
+.whereLine {
   margin: 0;
-}
-
-.fact {
-  display: grid;
-  grid-template-columns: 110px 1fr;
-  gap: 12px;
-  padding: 6px 0;
-}
-
-.fact dt {
-  font-family: var(--mono);
-  font-size: 12px;
-  text-transform: uppercase;
-}
-
-.fact dd {
-  margin: 0;
-}
-
-.correct {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.correct input {
-  min-height: var(--control);
-  padding: 0 12px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-control);
-  background: var(--sheet);
-  color: var(--ink);
-  font: inherit;
-}
-
-.links {
-  margin: 0;
-  padding-left: 18px;
-}
-
-.links a {
-  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.42;
 }
 
 /* Nothing filed yet: what fills this place, without setting anything up. */

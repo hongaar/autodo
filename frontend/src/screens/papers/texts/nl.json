@@ -35,10 +35,6 @@
   "papers.none": "Geen papieren hier in {when}.",
   "papers.more.one": "en nog 1",
   "papers.more.other": "en nog {count}",
-  "papers.the_page": "Het papier zelf",
-  "papers.open_page": "Open de pagina",
-  "papers.linked": "Gekoppeld aan",
-  "papers.where": "Waar ik het heb opgeborgen, en waarom",
   "papers.correct": "Verbeteren",
   "papers.corrected": "verbeterd",
   "papers.correct_label": "Juiste waarde voor {what}",
@@ -74,5 +70,13 @@
   "papers.moved": "Verplaatst naar {where}.",
   "papers.move_refused": "Daar kan ik het niet neerzetten. Kies een andere map.",
   "papers.removed": "{title} weggehaald.",
-  "papers.kept_until": "Bewaard tot {date}: rekeningen, bonnen en afschriften blijven zeven jaar, daarna kun je het weghalen."
+  "papers.kept_until": "Bewaard tot {date}: rekeningen, bonnen en afschriften blijven zeven jaar, daarna kun je het weghalen.",
+  "papers.short.from": "{kind} van {who}",
+  "papers.short.dated": ", gedateerd {date}",
+  "papers.short.ends": " Het loopt af op {end}.",
+  "papers.short.paper": "Een papier",
+  "papers.short.label": "Het papier, in het kort",
+  "papers.open_original": "Open het origineel",
+  "papers.close_original": "Sluit het origineel",
+  "papers.new_tab": "Open het in een nieuw tabblad"
 }

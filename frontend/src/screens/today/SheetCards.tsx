@@ -1,0 +1,146 @@
+/** Today cards inside another place's side sheet: a mail's or a paper's todos, a payment's question
+ * (MTR-030.a, ARC-030, LED-023). Each is the Today card itself; a press goes through Today and leaves a
+ * line with Undo, and a todo opens inside the same sheet with a way back. */
+import { type ReactNode, useState } from "react";
+import { useT } from "../../app/i18n";
+import { DoneLine } from "../../ui/Done";
+import type { IconName } from "../../ui/Icon";
+import { Section } from "../../ui/Side";
+import type { StampWord } from "../../ui/Stamp";
+import { api as today } from "./api";
+import { CardView, type Presses, useTitle } from "./CardView";
+import type { Card } from "./contract";
+import type { Until } from "./Later";
+import { OpenedCard } from "./OpenedCard";
+
+interface Line {
+  card: Card;
+  stamp: StampWord;
+  text: string;
+}
+
+/** The presses for cards in a sheet; ``reload`` runs after each one, ``open`` opens a todo. */
+export function useSheetCards(reload: () => void) {
+  const t = useT();
+  const titleOf = useTitle();
+  const [lines, setLines] = useState<Line[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [opened, setOpened] = useState<string>();
+  const press = async (card: Card, call: () => Promise<unknown>, stamp: StampWord, text: string) => {
+    setFailed(false);
+    try {
+      await call();
+      setLines((now) => [...now.filter((l) => l.card.id !== card.id), { card, stamp, text }]);
+      reload();
+    } catch {
+      setFailed(true);
+    }
+  };
+  const presses: Presses = {
+    open: (card) => setOpened(card.id),
+    done: (card) =>
+      void press(
+        card,
+        () => today.call("today.done", { params: { card: card.id } }),
+        card.stamp,
+        t("today.line.done", { title: titleOf(card) }),
+      ),
+    answer: (card, answer) => {
+      const label = card.answers.find((a) => a.id === answer);
+      void press(
+        card,
+        () => today.call("today.answer", { params: { card: card.id }, body: { answer } }),
+        "noted",
+        t("today.line.answered", { answer: label?.label ?? t(`answer.${answer}`) }),
+      );
+    },
+    later: (card, until: Until) =>
+      void press(
+        card,
+        () => today.call("today.later", { params: { card: card.id }, body: { until } }),
+        "later",
+        t(`later.${until}`, { title: titleOf(card).toLowerCase() }),
+      ),
+  };
+  const drop = (card: Card) =>
+    void press(
+      card,
+      () => today.call("today.not_for_me", { params: { card: card.id } }),
+      "done",
+      t("today.line.dropped"),
+    );
+  const undo = async (line: Line) => {
+    await today.call("today.undo", { params: { card: line.card.id } });
+    setLines((now) => now.filter((l) => l !== line));
+    reload();
+  };
+  /** The opened todo, in place of the sheet, or null. ``back`` names the sheet it returns to. */
+  const openedCard = (back: string, onClose: () => void): ReactNode => {
+    if (!opened) return null;
+    const goBack = () => setOpened(undefined);
+    const after = (act: (card: Card) => void) => (card: Card) => {
+      act(card);
+      goBack();
+    };
+    return (
+      <OpenedCard
+        id={opened}
+        onClose={onClose}
+        back={{ label: back, onBack: goBack }}
+        presses={{
+          ...presses,
+          done: after(presses.done),
+          later: (card, until) => {
+            presses.later(card, until);
+            goBack();
+          },
+        }}
+        onDrop={after(drop)}
+      />
+    );
+  };
+  return { presses, lines, undo, failed, openedCard };
+}
+
+/** A section of cards with the lines left by presses; nothing when both are empty. */
+export function SheetCards({
+  cards,
+  sheet,
+  icon,
+  label,
+  ...rest
+}: {
+  cards: Card[];
+  sheet: ReturnType<typeof useSheetCards>;
+  icon: IconName;
+  label: string;
+  [data: `data-${string}`]: boolean | string | undefined;
+}) {
+  const t = useT();
+  if (cards.length === 0 && sheet.lines.length === 0) return null;
+  const day = new Date().toISOString().slice(0, 10);
+  return (
+    <Section icon={icon} label={label} {...rest}>
+      {cards.map((card) => (
+        <CardView
+          key={card.id}
+          card={card}
+          today={day}
+          current={false}
+          leaving={undefined}
+          stillFails={false}
+          presses={sheet.presses}
+        />
+      ))}
+      {sheet.lines.map((line) => (
+        <DoneLine
+          key={line.card.id}
+          stamp={line.stamp}
+          text={line.text}
+          onUndo={() => void sheet.undo(line)}
+        />
+      ))}
+      {sheet.failed && <p role="alert">{t("error.failed")}</p>}
+    </Section>
+  );
+}

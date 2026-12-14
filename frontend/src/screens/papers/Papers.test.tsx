@@ -13,7 +13,9 @@ spec(["ARC-022.a"], "into a folder, a paper opened in place, and back", async ()
   expect(screen.getByRole("heading", { level: 1, name: "Energy" })).toBeInTheDocument();
   await user.click(await screen.findByRole("button", { name: /Eneco, bill for November/ }));
   const opened = await screen.findByRole("region", { name: "Eneco, bill for November" });
-  expect(within(opened).getByText("What I read in it")).toBeInTheDocument();
+  expect(within(opened).getByRole("group", { name: "The paper, in short" })).toHaveTextContent(
+    "Invoice from Eneco",
+  );
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("region", { name: "Eneco, bill for November" })).toBeNull());
   await user.click(back);
@@ -31,10 +33,31 @@ test("adding a paper shows reading, then where it was filed", async () => {
   expect(await screen.findByText(/Filed in Bills \/ Energy/, {}, { timeout: 3000 })).toBeInTheDocument();
 });
 
+spec(["ARC-030.b"], "the paper in short, a value corrected by pressing it, and its todo done", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/papers?paper=linde" />);
+  const opened = await screen.findByRole("region", { name: "Tandartspraktijk Linde, bill 2026-1187" });
+  const page = await within(opened).findByRole("group", { name: "The paper, in short" });
+  expect(page).toHaveTextContent("Invoice from Tandartspraktijk Linde, dated 12 Nov 2026.");
+  expect(within(opened).queryByText("What I read in it")).toBeNull();
+  await user.click(within(page).getByRole("button", { name: /^Correct: Amount/ }));
+  const field = within(opened).getByRole("textbox", { name: "The right amount" });
+  await user.clear(field);
+  await user.type(field, "€ 68,40");
+  await user.click(within(opened).getByRole("button", { name: "Save" }));
+  expect(await within(page).findByText("€ 68,40")).toBeInTheDocument();
+  const todos = within(opened).getByRole("region", { name: "To do" });
+  await user.click(within(todos).getByRole("button", { name: /I've paid it/ }));
+  expect(await within(todos).findByText(/Done: /)).toBeInTheDocument();
+  expect(within(todos).getByRole("button", { name: "Undo" })).toBeInTheDocument();
+  await user.click(within(opened).getByRole("button", { name: "Open the original" }));
+  expect(within(opened).getByTitle("Tandartspraktijk Linde, bill 2026-1187")).toBeInTheDocument();
+});
+
 test("a field is corrected in place", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/papers?paper=eneco" />);
-  await user.click(await screen.findByRole("button", { name: "Correct: Amount" }));
+  await user.click(await screen.findByRole("button", { name: /^Correct: Amount/ }));
   const field = screen.getByRole("textbox", { name: "The right amount" });
   await user.clear(field);
   await user.type(field, "€ 124,10");

@@ -35,10 +35,6 @@
   "papers.none": "No papers here in {when}.",
   "papers.more.one": "and 1 more",
   "papers.more.other": "and {count} more",
-  "papers.the_page": "The paper itself",
-  "papers.open_page": "Open the page",
-  "papers.linked": "Linked to",
-  "papers.where": "Where I put it, and why",
   "papers.correct": "Correct",
   "papers.corrected": "corrected",
   "papers.correct_label": "The right {what}",
@@ -74,5 +70,13 @@
   "papers.moved": "Moved to {where}.",
   "papers.move_refused": "I can't put it there. Pick another folder.",
   "papers.removed": "Removed {title}.",
-  "papers.kept_until": "Kept until {date}: bills, receipts and statements stay seven years, so Remove comes back then."
+  "papers.kept_until": "Kept until {date}: bills, receipts and statements stay seven years, so Remove comes back then.",
+  "papers.short.from": "{kind} from {who}",
+  "papers.short.dated": ", dated {date}",
+  "papers.short.ends": " It ends on {end}.",
+  "papers.short.paper": "A paper",
+  "papers.short.label": "The paper, in short",
+  "papers.open_original": "Open the original",
+  "papers.close_original": "Close the original",
+  "papers.new_tab": "Open it in a new tab"
 }

@@ -377,3 +377,16 @@ Papers SHALL show the files of ARC-026 under `From your Inbox folder`, below `Ad
 - **GIVEN** the areas `Household` and `Business`, and three files from the Inbox folder that need a look, one of them a `check` file in `Household`
 - **WHEN** a user opens Papers, presses `Move to another area` on the `check` file, then `Business`
 - **THEN** the summary line SHALL first say that 3 files from the Inbox folder need a look, the file SHALL have offered `Yes, Household`, and after the move a done line SHALL name `Business` with `Undo` and the summary line SHALL say 2
+
+### Requirement: ARC-030 A paper's sheet
+The Papers API SHALL return with an opened paper the cards of the open todos that follow it up, put off or not, as Today shows them. An opened paper SHALL show, in this order: In short, drawn as the paper itself with its kind, who it is from, its date and its amount, and `Open the original` under it; its todos, each done or put off right there; Related, the items it is linked to; and where it was put and why. Pressing a value in In short SHALL let the user correct it (ARC-021).
+
+#### Scenario: ARC-030.a A paper's todos come with it
+- **GIVEN** the paper `Dentist, bill 2026-1187` followed up by the open todo `Pay the dentist` and the done todo `File the dentist bill`
+- **WHEN** a user opens it through the API
+- **THEN** the answer SHALL hold the card of `Pay the dentist` and SHALL NOT hold the done todo
+
+#### Scenario: ARC-030.b The paper in short, corrected, and its todo done
+- **GIVEN** the paper `Eneco, bill for November` read as an invoice of `€ 142,10`, followed up by the todo `Check the meter reading`
+- **WHEN** a user opens it, presses the amount and corrects it to `€ 124,10`, then presses the todo's done button
+- **THEN** In short SHALL say it is an invoice from Eneco and show `€ 124,10`, there SHALL be no table of what was read, and the todo SHALL be done with a way to undo it
