@@ -31,5 +31,15 @@
   "error.has_card": "This mail has a card on Today. It goes away when the card is done.",
   "mail.where.labelled": "labelled {labels}",
   "mail.where.moved": "moved to {folder}",
-  "mail.go_to_todo": "Go to todo"
+  "mail.go_to_todo": "Go to todo",
+  "mail.move": "Move to another area",
+  "mail.move.to": "Move it to",
+  "mail.move.its_paper": "its paper",
+  "mail.move.its_papers": "its papers",
+  "mail.move.its_todo": "its todo",
+  "mail.move.and": " and ",
+  "mail.move.along": "With it: {along}, to the same folder.",
+  "mail.move.learn": "I learn from it: mail like this goes there next time.",
+  "mail.moved": "Moved to {area}.",
+  "mail.moved.with": "Moved to {area}, with {along}."
 }

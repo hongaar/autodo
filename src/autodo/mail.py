@@ -1592,6 +1592,18 @@ class MailService:
             {"mail": self._summary(mail)},
             category,
         )
+        self._propose_again(by, item_id, action_ids, found, c, "the category was corrected")
+
+    def _propose_again(
+        self,
+        by: str,
+        item_id: int,
+        action_ids: list[int],
+        found: Triage,
+        c: MailConnectionRecord,
+        why: str,
+    ) -> None:
+        """Reject a mail's pending proposals and request those of its category and scope now."""
         with self._session() as session:
             others = {w.create_action_id for w in session.waiting_actions() if w.item_id != item_id}
             session.delete_waiting_for_item(item_id)
@@ -1599,8 +1611,8 @@ class MailService:
         for action_id in action_ids:
             action = assistant.action(action_id)
             if action.state is State.PROPOSED and action_id not in others:
-                assistant.reject(by, action_id, "the category was corrected")
-        if not (found.tidy and c.tidy and self.here(c)):
+                assistant.reject(by, action_id, why)
+        if not (found.category and found.tidy and c.tidy and self.here(c)):
             return
         run = _Run(c)
         try:
@@ -1610,6 +1622,28 @@ class MailService:
         except MailError as exc:
             raise ActionRefused(f"{c.name}: {self._failure(c, exc).message}") from None
         self._tidy(run, item_id, self.instance.scopes.item(item_id).scope_id, found)
+
+    def move_area(self, by: str, item_id: int, scope_id: int, *, back: bool = False) -> int:
+        """Move a mail to another area with its open todos and papers (MTR-028, SCP-016).
+
+        Its pending mailbox proposals make way for the new area's; ``back`` undoes a move.
+        Returns the area it came from.
+        """
+        mail = self._record(item_id)
+        old = self.instance.scopes.item(item_id).scope_id
+        if old == scope_id:
+            return old
+        self.instance.scopes.move_item(by, item_id, scope_id, back=back)
+        with self._session() as session:
+            papers = [d.item_id for d in session.documents_from(item_id) if d.scope_id == old]
+            found = session.triage(item_id)
+            c = session.get_mail_connection(mail.connection_id)
+            action_ids = session.mail_action_ids(item_id)
+        for paper in papers:
+            self.instance.archive.move(by, paper, None, area=scope_id, back=back)
+        if found is not None and c is not None:
+            self._propose_again(by, item_id, action_ids, found, c, "the mail moved to another area")
+        return old
 
     def decide_all(self, by: str, item_id: int, approve: bool) -> int:
         """Approve or reject every pending proposal of a mail (MTR-008)."""

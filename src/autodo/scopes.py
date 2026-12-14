@@ -38,6 +38,7 @@ from autodo.core.scopes.context import (
 )
 from autodo.core.scopes.modules import EnabledModules, ModuleRegistry
 from autodo.core.scopes.workloads import INTERVIEW, SCOPE_ASSIGN, SCOPE_DRAFT_CHARTER
+from autodo.core.todos.rules import FOLLOWS_UP
 from autodo.ports.assistant import Subject
 from autodo.ports.scopes import (
     ASSISTANT,
@@ -53,6 +54,7 @@ from autodo.ports.scopes import (
     Source,
 )
 from autodo.ports.store import Attribution
+from autodo.ports.todos import TodoState
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
@@ -432,37 +434,51 @@ class ScopeService:
         with self._session() as session:
             return session.add_item(scope_id, kind, title, source, actor, self._at(actor))
 
-    def move_item(self, by: str, item_id: int, scope_id: int) -> None:
-        """A user moves an item; correcting the assistant is an episode (SCP-006.b, MEM-014)."""
+    def move_item(self, by: str, item_id: int, scope_id: int, *, back: bool = False) -> None:
+        """A user moves an item; correcting the assistant is an episode (SCP-006.b, MEM-014).
+
+        Its open todos go along (SCP-016). ``back`` undoes a move: no correction is recorded.
+        """
         found = self.item(item_id)
-        target = self.scope(scope_id)
         if found.scope_id == scope_id:
             return
-        names = self._names()
+        with self._session() as session:
+            self.record_move(session, found, scope_id, by, back=back)
+
+    def record_move(
+        self, session: SqliteSession, found: Item, scope_id: int, by: str, *, back: bool = False
+    ) -> None:
+        """Put ``found`` in ``scope_id`` with its open todos, audited (SCP-006, SCP-016)."""
+        names = {s.id: s.name for s in session.list_scopes()}
+        if scope_id not in names:
+            raise ActionRefused("there is no such area", "not_found")
+        target = names[scope_id]
         old = names.get(found.scope_id, "?")
         actor = f"user:{by}"
         at = self._at(actor)
-        corrected = found.placed_by == ASSISTANT or (
-            found.kind in (FACT, RULE) and found.source != Source.USER
+        corrected = not back and (
+            found.placed_by == ASSISTANT
+            or (found.kind in (FACT, RULE) and found.source != Source.USER)
         )
-        with self._session() as session:
-            session.place_item(item_id, scope_id, actor, None)
-            session.add_event(
+        session.place_item(found.id, scope_id, actor, None)
+        for todo in along(session, found.id):
+            session.place_item(todo, scope_id, actor, None)
+        session.add_event(
+            at,
+            "item",
+            "item.moved",
+            {"title": found.title, "kind": found.kind, "old": old, "area": target},
+            target,
+        )
+        if corrected:
+            session.add_episode(
+                scope_id,
+                found.id,
+                f"moved {found.kind} {found.id} from {old} to {target}",
+                f"{by} put it in {target}, not {old}",
+                Outcome.CORRECTED,
                 at,
-                "item",
-                "item.moved",
-                {"title": found.title, "kind": found.kind, "old": old, "area": target.name},
-                target.name,
             )
-            if corrected:
-                session.add_episode(
-                    scope_id,
-                    item_id,
-                    f"moved {found.kind} {item_id} from {old} to {target.name}",
-                    f"{by} put it in {target.name}, not {old}",
-                    Outcome.CORRECTED,
-                    at,
-                )
 
     def assign(self, actor: str, kind: str, title: str, text: str, default_scope: int) -> Item:
         """Store an item in ``default_scope``, then let ``scope.assign`` place it (SCP-007)."""
@@ -1001,3 +1017,22 @@ class ScopeService:
                 else:
                     session.decide_proposal(pid, "rejected", self._at(ASSISTANT))
         return f"{len(proposals)}/{dropped}"
+
+
+def along(session: SqliteSession, item_id: int) -> list[int]:
+    """The open todos that follow up only ``item_id``: they move with it (SCP-016)."""
+    found: list[int] = []
+    for link in session.links_of(item_id):
+        if link.type != FOLLOWS_UP or link.to_item != item_id:
+            continue
+        todo = session.get_todo(link.from_item)
+        if todo is None or todo.state != TodoState.OPEN:
+            continue
+        others = [
+            x
+            for x in session.links_of(todo.item_id)
+            if x.type == FOLLOWS_UP and x.from_item == todo.item_id and x.to_item != item_id
+        ]
+        if not others:
+            found.append(todo.item_id)
+    return found
