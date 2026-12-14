@@ -2881,7 +2881,13 @@
       "tests": {
         "tests/devtools/test_publishing_guardrails.py::test_missing_or_shallow_history_scan_fails": "d0b925500d58771e"
       },
-      "text": "245f95a0d0c435a9"
+      "text": "27894ebed5b5ca91"
+    },
+    "GRD-012.b": {
+      "tests": {
+        "tests/devtools/test_publishing_guardrails.py::test_scan_without_the_repository_config_fails": "4b764136b472de32"
+      },
+      "text": "44dcd816ff60012f"
     },
     "GRD-013.a": {
       "tests": {

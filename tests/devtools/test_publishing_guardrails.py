@@ -15,10 +15,11 @@ SHA = "a" * 40
 
 PRECOMMIT = """\
 repos:
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.30.1
+  - repo: https://github.com/betterleaks/betterleaks
+    rev: v2.0.0-rc.21
     hooks:
-      - id: gitleaks
+      - id: betterleaks
+        args: ["--config", ".betterleaks.toml"]
 """
 
 SCAN_WORKFLOW = f"""\
@@ -29,12 +30,12 @@ jobs:
   history-scan:
     runs-on: ubuntu-latest
     env:
-      GITLEAKS_VERSION: 8.30.1
+      BETTERLEAKS_VERSION: 2.0.0-rc.21
     steps:
       - uses: actions/checkout@{SHA}
         with:
           fetch-depth: 0
-      - run: ./gitleaks git --redact .
+      - run: ./betterleaks git --config .betterleaks.toml --redact .
 """
 
 
@@ -67,10 +68,13 @@ def test_pull_request_target_fails_the_self_check(tmp_path: Path, on: str) -> No
 @pytest.mark.parametrize(
     ("change", "expected"),
     [
-        (("./gitleaks git --redact .", "echo no scan"), "no job runs 'gitleaks git'"),
+        (("./betterleaks git --config", "echo no scan --config"), "no job runs 'betterleaks git'"),
         (("        with:\n          fetch-depth: 0\n", ""), "shallow checkout"),
         (("fetch-depth: 0", "fetch-depth: 1"), "shallow checkout"),
-        (("GITLEAKS_VERSION: 8.30.1", "GITLEAKS_VERSION: 8.29.0"), "pre-commit pins 8.30.1"),
+        (
+            ("BETTERLEAKS_VERSION: 2.0.0-rc.21", "BETTERLEAKS_VERSION: 2.0.0-rc.20"),
+            "pre-commit pins 2.0.0-rc.21",
+        ),
     ],
 )
 def test_missing_or_shallow_history_scan_fails(
@@ -83,6 +87,49 @@ def test_missing_or_shallow_history_scan_fails(
     assert check_history_scan(ci, precommit) == []
 
     ci.write_text(SCAN_WORKFLOW.replace(*change))
+    problems = check_history_scan(ci, precommit)
+
+    assert any(expected in p for p in problems), problems
+    assert (
+        check_history_scan(
+            REPO_ROOT / ".github/workflows/ci.yml", REPO_ROOT / ".pre-commit-config.yaml"
+        )
+        == []
+    )
+
+
+@pytest.mark.spec("GRD-012.b")
+@pytest.mark.parametrize(
+    ("workflow_change", "precommit_change", "expected"),
+    [
+        (
+            ("--config .betterleaks.toml --redact", "--redact"),
+            ("", ""),
+            "job history-scan runs 'betterleaks git' without --config .betterleaks.toml",
+        ),
+        (
+            ("--config .betterleaks.toml", "--config other.toml"),
+            ("", ""),
+            "job history-scan runs 'betterleaks git' without --config .betterleaks.toml",
+        ),
+        (
+            ("", ""),
+            ('        args: ["--config", ".betterleaks.toml"]\n', ""),
+            "the betterleaks hook runs without --config .betterleaks.toml",
+        ),
+    ],
+)
+def test_scan_without_the_repository_config_fails(
+    tmp_path: Path,
+    workflow_change: tuple[str, str],
+    precommit_change: tuple[str, str],
+    expected: str,
+) -> None:
+    precommit = tmp_path / ".pre-commit-config.yaml"
+    precommit.write_text(PRECOMMIT.replace(*precommit_change) if precommit_change[0] else PRECOMMIT)
+    ci = tmp_path / "ci.yml"
+    ci.write_text(SCAN_WORKFLOW.replace(*workflow_change) if workflow_change[0] else SCAN_WORKFLOW)
+
     problems = check_history_scan(ci, precommit)
 
     assert any(expected in p for p in problems), problems

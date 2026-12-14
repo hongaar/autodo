@@ -22,7 +22,7 @@ The owner wants the whole project to be open source, starting with the first sta
    history never becomes public. The cost is losing the commit history and issue links in public, which matter
    little after 37 commits.
 2. **Scrub before publishing**, in a change `open-source-readiness`:
-   - full-history gitleaks plus a check for personal identifiers, on the tree that gets published
+   - a full-history secret scan plus a check for personal identifiers, on the tree that gets published
    - owner-specific context moves out of `docs/` into the private archive. Public docs describe the product, not
      the owner's household or business. Generic examples replace specific ones (a "BV" stays a valid example)
    - every remaining doc, spec and fixture is read once with P2 in mind

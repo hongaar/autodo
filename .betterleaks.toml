@@ -1,0 +1,15 @@
+# betterleaks: secrets detection with the built-in rules. Every scan passes this file with --config.
+# IBAN/BSN/email detection lives in tools/guardrails (mod-97 / 11-proef aware, spec GRD-001..003).
+# Skipped: generated and third-party files, and the app's translation files, which hold UI copy only.
+prefilter = '''
+matchesAny(attributes["path"], [
+  `(^|/)node_modules/`,
+  `(^|/)package-lock\.json$`,
+  `(^|/)uv\.lock$`,
+  `^openspec/trace\.lock$`,
+  `^frontend/src/.*/texts/[^/]+\.json$`,
+])
+'''
+
+[extend]
+useDefault = true

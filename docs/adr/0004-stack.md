@@ -17,7 +17,7 @@
 | Name finder | spaCy with `nl_core_news_md` and `en_core_web_md`, CPU only, baked into the image (ADR 0020) | Hides names, addresses, email addresses and amounts before text goes online, without a local LLM (P5). |
 | Encryption at rest | ~~BitLocker / Device Encryption, SQLCipher deferred~~ → app vault: SQLCipher database plus AES-256-GCM objects (ADR 0006). Host disk encryption stays recommended | The data travels to a second laptop through a sync folder, so the host's disk encryption can't be relied on. |
 | Packaging | One OCI image, one container, runtime-agnostic (`wslc`, docker, podman, nerdctl); dev container from the same base (ADR 0005) | Self-contained: one artefact to install, restore or share. |
-| Quality | pytest, hypothesis, Playwright, ruff, pyright (strict on core/ports), import-linter, pre-commit, gitleaks, GitHub Actions | |
+| Quality | pytest, hypothesis, Playwright, ruff, pyright (strict on core/ports), import-linter, pre-commit, betterleaks, GitHub Actions | |
 | Spec tooling | OpenSpec (npm, pinned) + `tools/spec_trace` | ADR 0001. |
 
 ## Amendment (2026-11-30, change `constitution-self-contained`)

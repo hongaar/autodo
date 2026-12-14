@@ -108,7 +108,7 @@ npm install -g @fission-ai/openspec@2.2.0           # the skills call `openspec`
 openspec config set telemetry.enabled false         # optional: opt out of OpenSpec usage stats
 uv run playwright install chromium                  # browser for the UI tests (add --with-deps if libraries are missing)
 # or point the UI tests at another Chromium: export AUTODO_PLAYWRIGHT_CHROMIUM=/path/to/chrome
-uv run pre-commit install                           # git hooks (gitleaks, guardrails, spec validation, spec_trace)
+uv run pre-commit install                           # git hooks (betterleaks, guardrails, spec validation, spec_trace)
 ```
 
 See the app while changing it, with synthetic data on 127.0.0.1 only:
