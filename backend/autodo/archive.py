@@ -216,15 +216,18 @@ class ArchiveService:
         gateway = self.instance.llm.gateway
         try:
             outcome = gateway.call(ARCHIVE_TAXONOMY.name, data, actor)
-        except GatewayError:
+        except GatewayError as exc:
+            log.warning("area %s got no first folders: %s", scope_id, exc.kind)
             return
         if not isinstance(outcome, Answered):
             return
         confidence = round(float(outcome.output.get("confidence", 0)) * 1000)
         if confidence < gateway.threshold_pm():
+            log.warning("area %s got no first folders: the answer was unsure", scope_id)
             return
         names = names_of(outcome.output.get("folders"), TAXONOMY_MIN, TAXONOMY_MAX, check_name)
         if names is None:
+            log.warning("area %s got no first folders: the names were not usable", scope_id)
             return
         self.instance.assistant.request(
             FOLDERS,
