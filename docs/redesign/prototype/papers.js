@@ -38,8 +38,9 @@ class Component extends DCLogic {
   move() {
     const s = this.cur();
     const fresh = (s.newName || '').trim();
-    const sub = fresh || s.moveSub;
-    this.put({ moving: false, moved: { ...(s.moved || {}), [s.open]: { folder: s.moveTo, sub } }, movedNote: 'Moved to ' + s.moveTo + (sub ? ', ' + sub : '') + '.', newName: '' });
+    const sub = s.newOpen ? fresh : s.moveSub;
+    if (s.newOpen && !fresh) return;
+    this.put({ moving: false, newOpen: false, moved: { ...(s.moved || {}), [s.open]: { folder: s.moveTo, sub } }, movedNote: 'Moved to ' + s.moveTo + (sub ? ', ' + sub : '') + '.', newName: '' });
   }
   undoMove() { const s = this.cur(); const moved = { ...(s.moved || {}) }; delete moved[s.open]; this.put({ moved, movedNote: null }); }
   remove() {
@@ -49,7 +50,7 @@ class Component extends DCLogic {
     this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null, removed: [...(s.removed || []), s.open], removedNote: { id: s.open, text: 'Removed ' + p.title + '.' } }));
   }
   undoRemove() { const s = this.cur(); if (!s.removedNote) return; this.put({ removed: (s.removed || []).filter((x) => x !== s.removedNote.id), removedNote: null }); }
-  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveTo: null, moveSub: null, newName: '', moved: {}, movedNote: null, removed: [], removedNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null })); }
@@ -112,21 +113,26 @@ class Component extends DCLogic {
   }
   moving(s, open, ink, paper) {
     const keep = open ? this.keeps()[open.id] : null;
-    const tops = open ? this.folders().filter((f) => f.n['2026'][open.area === 'Business' ? 1 : 0] + f.n['2025'][open.area === 'Business' ? 1 : 0] > 0) : [];
+    const side = open && open.area === 'Business' ? 1 : 0;
+    const tops = open ? this.folders().filter((f) => f.n['2026'][side] + f.n['2025'][side] > 0) : [];
     const to = s.moveTo ? this.folders().find((f) => f.name === s.moveTo) : null;
-    const chip = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? paper : ink, pick });
     const typed = (s.newName || '').trim();
+    const row = (label, on, here, pick) => ({ label, here: here ? 'Now here' : '', isHere: here, on, mark: on ? ink : 'transparent', bg: on ? paper : 'transparent', pick });
     return {
       notMoving: !!open && !s.moving, isMoving: !!open && s.moving,
-      startMove: () => this.put({ moving: true, moveTo: open.folder, moveSub: open.sub, newName: '', movedNote: null }),
-      cancelMove: () => this.put({ moving: false, newName: '' }),
+      startMove: () => this.put({ moving: true, moveTo: null, moveSub: null, newName: '', newOpen: false, movedNote: null }),
+      cancelMove: () => this.put({ moving: false, newName: '', newOpen: false }),
       canRemove: !!open && !keep, removePaper: () => this.remove(),
       hasKeep: !!keep, keepLine: keep ? 'Kept until ' + keep + ': bills, receipts and statements stay seven years, so Remove comes back then.' : '',
-      moveTops: tops.map((f) => chip(f.name, s.moveTo === f.name, () => this.put({ moveTo: f.name, moveSub: null, newName: '' }))),
-      hasMoveSubs: !!to, moveInside: to ? 'Inside ' + to.name : '',
-      moveSubs: to ? [chip('Straight in ' + to.name, !s.moveSub && !typed, () => this.put({ moveSub: null, newName: '' })), ...to.subs.map(([name]) => chip(name, s.moveSub === name && !typed, () => this.put({ moveSub: name, newName: '' })))] : [],
-      newLabel: to ? 'Or a new folder in ' + to.name : '', newName: s.newName || '', typeNew: (e) => this.put({ newName: e.target.value }),
-      moveLabel: to ? 'Move to ' + to.name + (typed ? ', ' + typed : s.moveSub ? ', ' + s.moveSub : '') : 'Move',
+      atTop: !to, inTop: !!to,
+      moveTops: tops.map((f) => ({ name: f.name, inside: f.subs.map(([n]) => n).join(', '), here: open && open.folder === f.name ? 'Now here' : '', isHere: !!open && open.folder === f.name, open: () => this.put({ moveTo: f.name, moveSub: open.folder === f.name ? open.sub : null, newName: '', newOpen: false }) })),
+      moveFolder: to ? to.name : '', backToAll: () => this.put({ moveTo: null, moveSub: null, newName: '', newOpen: false }),
+      moveSubs: to ? [row('Straight in ' + to.name, !s.moveSub && !s.newOpen, open.folder === to.name && !open.sub, () => this.put({ moveSub: null, newOpen: false, newName: '' })),
+        ...to.subs.map(([name]) => row(name, s.moveSub === name && !s.newOpen, open.folder === to.name && open.sub === name, () => this.put({ moveSub: name, newOpen: false, newName: '' })))] : [],
+      newClosed: !!to && !s.newOpen, newIsOpen: !!to && !!s.newOpen, openNew: () => this.put({ newOpen: true, moveSub: null }),
+      newLabel: to ? 'New folder in ' + to.name : '', newName: s.newName || '', typeNew: (e) => this.put({ newName: e.target.value }),
+      canMove: !!to && (!s.newOpen || !!typed) && !(open.folder === to.name && (open.sub || null) === (s.newOpen ? typed : s.moveSub)),
+      moveLabel: to ? 'Move to ' + to.name + (s.newOpen ? (typed ? ', ' + typed : '') : s.moveSub ? ', ' + s.moveSub : '') : 'Move',
       doMove: () => this.move(),
       hasMoved: !!s.movedNote && !!open, movedNote: s.movedNote || '', undoMove: () => this.undoMove(),
       hasRemoved: !!s.removedNote && !open, removedNote: s.removedNote ? s.removedNote.text : '', undoRemove: () => this.undoRemove()
