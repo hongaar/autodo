@@ -1,0 +1,502 @@
+"""Events on an instance: the ``events`` module, its tools and the Calendar (tasks/events).
+
+An event is an item of kind ``event``. Users add and change them on the Calendar; workloads find
+them in mail and papers and request ``event.create`` (MTR-031, ARC-031). Every change goes through
+a tool, so it is in the action log with Undo (EVT-002). An event never makes a todo (EVT-001).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+from autodo.core.assistant.links import CONFIRMED, LinkRejected, LinkType
+from autodo.core.assistant.tools import Call, Effect, Kind, Level, Tool
+from autodo.core.events import rules
+from autodo.core.events.extract import CANCELLED, MOVED, Found
+from autodo.core.events.rules import CHANGE, CREATE, EVENT_KIND, REMOVE, EventRejected
+from autodo.core.scopes.modules import Module
+from autodo.core.todos.rules import FOLLOWS_UP
+from autodo.ports.events import Event, EventState, EventValues, When
+from autodo.ports.scopes import Outcome
+from autodo.scopes import ActionRefused
+from autodo.settings.region import time_zone
+
+if TYPE_CHECKING:
+    from autodo.adapters.sqlite.store import SqliteSession
+    from autodo.assistant import Requested
+    from autodo.instance import Instance
+
+DESCRIPTION = "Events: what happens when, from mail and papers or added by hand, on the Calendar."
+USER = "user"
+TODO_LINK = "event_todo"
+STATES = [s.value for s in EventState]
+WHEN_SCHEMA: dict[str, Any] = {
+    "day": {"type": "string"},
+    "start": {"type": "string"},
+    "end": {"type": "string"},
+    "place": {"type": "string", "maxLength": rules.PLACE_MAX},
+}
+
+
+def _refuse(exc: EventRejected) -> ActionRefused:
+    return ActionRefused(str(exc), "invalid")
+
+
+def _clock(when: When) -> tuple[str, str | None, str | None]:
+    """A ``When`` as the tools' inputs: the day and the local start and end."""
+    if when.starts_at is None or when.ends_at is None:
+        return when.day.isoformat(), None, None
+    return (
+        when.day.isoformat(),
+        when.starts_at.isoformat(timespec="minutes"),
+        when.ends_at.isoformat(timespec="minutes"),
+    )
+
+
+def _values(found: Event) -> EventValues:
+    return EventValues(found.title, found.when, found.place, found.state, found.todo_id)
+
+
+def _dump(values: EventValues, scope_id: int) -> dict[str, Any]:
+    day, start, end = _clock(values.when)
+    return {
+        "title": values.title,
+        "day": day,
+        "start": start,
+        "end": end,
+        "zone": values.when.zone,
+        "place": values.place,
+        "state": values.state.value,
+        "todo_id": values.todo_id,
+        "scope_id": scope_id,
+    }
+
+
+def _load(raw: Mapping[str, Any]) -> EventValues:
+    when = rules.check_when(str(raw["day"]), raw.get("start"), raw.get("end"), str(raw["zone"]))
+    return EventValues(
+        str(raw["title"]), when, raw.get("place"), EventState(str(raw["state"])), raw.get("todo_id")
+    )
+
+
+def _ids(raw: object) -> list[int]:
+    many: list[object] = list(raw) if isinstance(raw, list) else [raw]  # pyright: ignore[reportUnknownArgumentType]
+    return [t for t in many if isinstance(t, int)]
+
+
+@dataclass(frozen=True, slots=True)
+class EventInput:
+    """What a user or a workload gives for an event, checked (EVT-001, EVT-010)."""
+
+    title: str
+    when: When
+    place: str | None
+
+
+class EventService:
+    def __init__(self, instance: Instance) -> None:
+        self.instance = instance
+
+    @contextmanager
+    def _session(self) -> Generator[SqliteSession]:
+        with self.instance.store.session() as session:
+            yield session
+
+    def zone(self) -> str:
+        with self._session() as session:
+            return time_zone(session)
+
+    def check(
+        self,
+        title: str,
+        day: str,
+        start: str | None,
+        end: str | None,
+        place: str | None,
+        zone: str | None = None,
+    ) -> EventInput:
+        try:
+            return EventInput(
+                rules.check_title(title),
+                rules.check_when(day, start, end, zone or self.zone()),
+                rules.check_place(place),
+            )
+        except EventRejected as exc:
+            raise _refuse(exc) from None
+
+    # ── reading ─────────────────────────────────────────────────────────────
+    def event(self, item_id: int) -> Event:
+        with self._session() as session:
+            found = session.get_calendar_event(item_id)
+        if found is None:
+            raise ActionRefused("there is no such event", "not_found")
+        return found
+
+    def events(self, scope_ids: list[int] | None = None) -> list[Event]:
+        with self._session() as session:
+            return session.calendar_events(scope_ids=scope_ids)
+
+    def sources(self, item_id: int) -> list[int]:
+        """The mail and papers an event follows up, oldest link first."""
+        with self._session() as session:
+            return [
+                link.to_item
+                for link in session.links_of(item_id)
+                if link.type == FOLLOWS_UP and link.from_item == item_id
+            ]
+
+    # ── users' changes, each a tool call as the user (EVT-002, EVT-009) ─────
+    def _as_user(self, by: str, tool: str, scope_id: int, inputs: Mapping[str, Any]) -> Requested:
+        return self.instance.assistant.request(tool, scope_id, inputs, actor=f"user:{by}")
+
+    def add(
+        self,
+        by: str,
+        scope_id: int,
+        title: str,
+        day: str,
+        start: str | None = None,
+        end: str | None = None,
+        place: str | None = None,
+    ) -> int:
+        inputs: dict[str, Any] = {"title": title, "day": day}
+        inputs |= {k: v for k, v in (("start", start), ("end", end), ("place", place)) if v}
+        done = self._as_user(by, CREATE, scope_id, inputs)
+        assert done.result is not None  # noqa: S101 - a user's call is applied or raises
+        return int(done.result["event_id"])
+
+    def change(self, by: str, item_id: int, **changes: Any) -> int | None:
+        """Change an event's fields, area or state; the action's id, for Undo."""
+        found = self.event(item_id)
+        inputs = {"event_id": item_id} | {k: v for k, v in changes.items() if v is not None}
+        done = self._as_user(by, CHANGE, found.scope_id, inputs)
+        return done.action_id
+
+    def keep(self, by: str, item_id: int) -> int | None:
+        """Keep a Maybe: it is planned (EVT-004.b)."""
+        if self.event(item_id).state is not EventState.PROPOSED:
+            raise ActionRefused("only a Maybe can be kept")
+        return self.change(by, item_id, state=EventState.PLANNED.value)
+
+    def not_right(self, by: str, item_id: int) -> int | None:
+        """Not right on a Maybe: dismissed, and a correction episode (EVT-004.c)."""
+        found = self.event(item_id)
+        action = self.change(by, item_id, state=EventState.DISMISSED.value)
+        if found.source != USER:
+            at = self.instance.attribution(f"user:{by}")
+            with self._session() as session:
+                session.add_episode(
+                    found.scope_id,
+                    item_id,
+                    f"event “{found.title}”",
+                    "not right, said the user",
+                    Outcome.REJECTED,
+                    at,
+                )
+        return action
+
+    def cancel(self, by: str, item_id: int) -> int | None:
+        return self.change(by, item_id, state=EventState.CANCELLED.value)
+
+    def remove(self, by: str, item_id: int) -> int | None:
+        found = self.event(item_id)
+        return self._as_user(by, REMOVE, found.scope_id, {"event_id": item_id}).action_id
+
+    # ── events from mail and papers (MTR-031, ARC-031, EVT-003, EVT-005) ────
+    def from_source(self, source: Source, found: list[Found]) -> list[int]:
+        """Request each event of an answer; the ids of the actions, for Put away."""
+        actions: list[int] = []
+        for entry in found:
+            done = self._one(source, entry)
+            if done is not None and done.action_id is not None:
+                actions.append(done.action_id)
+        return actions
+
+    def _one(self, source: Source, entry: Found) -> Requested | None:
+        zone = self.zone()
+        try:
+            when = rules.check_when(entry.day, entry.start, entry.end, zone)
+        except EventRejected:
+            return None
+        unsure = entry.confidence_pm < source.threshold_pm
+        assistant = self.instance.assistant
+        ask = {"call_ids": source.call_ids, "context_items": (source.item_id,)}
+        if entry.change in (MOVED, CANCELLED):
+            with self._session() as session:
+                live = session.calendar_events(scope_ids=[source.scope_id])
+            earlier = rules.same_happening(live, entry.title, when.day)
+            if earlier is not None:
+                inputs: dict[str, Any] = {"event_id": earlier.item_id, "follows_up": source.item_id}
+                if entry.change == CANCELLED:
+                    inputs["state"] = EventState.CANCELLED.value
+                else:
+                    day, start, end = _clock(when)
+                    inputs |= {"day": day} | (
+                        {"start": start, "end": end} if start and end else {"all_day": True}
+                    )
+                return assistant.request(
+                    CHANGE, source.scope_id, inputs, source.reason, propose=unsure, **ask
+                )
+            if entry.change == CANCELLED:
+                return None
+        if self._seen(rules.fingerprint(source.item_id, entry.title, when)):
+            return None
+        inputs = {
+            "title": entry.title,
+            "day": entry.day,
+            "follows_up": source.item_id,
+            "source": source.workload,
+            "state": (EventState.PROPOSED if unsure else EventState.PLANNED).value,
+        }
+        inputs |= {k: v for k, v in (("start", entry.start), ("end", entry.end)) if v}
+        if entry.place:
+            inputs["place"] = entry.place
+        if source.call_ids:
+            inputs["call_id"] = source.call_ids[-1]
+        if entry.todo is not None and 0 <= entry.todo < len(source.todos):
+            todo = source.todos[entry.todo]
+            if todo is not None:
+                inputs["todo_id"] = todo
+        return assistant.request(CREATE, source.scope_id, inputs, source.reason, **ask)
+
+    def _seen(self, print_: str) -> bool:
+        with self._session() as session:
+            return session.event_by_fingerprint(print_) is not None
+
+    # ── the module and its tools (EVT-002) ──────────────────────────────────
+    def module(self) -> Module:
+        return Module(
+            "events",
+            DESCRIPTION,
+            tools=(self._create_tool(), self._change_tool(), self._remove_tool()),
+            link_types=(
+                LinkType(TODO_LINK, "The event goes with the todo.", (EVENT_KIND,), ("todo",)),
+            ),
+        )
+
+    def _link(self, call: Call, item_id: int, target: int, link_type: str) -> int:
+        session: SqliteSession = call.session
+        other = session.get_item(target)
+        if other is None or other.deleted_at is not None:
+            raise ActionRefused("there is no such item to link", "not_found")
+        try:
+            self.instance.assistant.link_types.check(
+                link_type, EVENT_KIND, other.kind, item_id == target
+            )
+        except LinkRejected as exc:
+            raise ActionRefused(str(exc)) from None
+        return session.add_link(item_id, target, link_type, 1000, CONFIRMED, call.at)
+
+    def _create(self, call: Call) -> dict[str, Any]:
+        session: SqliteSession = call.session
+        i = call.inputs
+        new = self.check(
+            str(i["title"]),
+            str(i["day"]),
+            i.get("start"),
+            i.get("end"),
+            i.get("place"),
+            time_zone(session),
+        )
+        state = EventState(str(i.get("state") or EventState.PLANNED.value))
+        if state not in (EventState.PLANNED, EventState.PROPOSED):
+            raise ActionRefused("a new event is planned or a Maybe")
+        sources = _ids(i.get("follows_up"))
+        print_: str | None = None
+        if sources:
+            print_ = rules.fingerprint(sources[0], new.title, new.when)
+            if session.event_by_fingerprint(print_) is not None:
+                raise ActionRefused("that event is already on the Calendar", "duplicate")
+        source = str(i.get("source") or USER)
+        call_id = i.get("call_id")
+        todo_id = i.get("todo_id")
+        item_id = session.add_item(
+            call.scope_id, EVENT_KIND, new.title, source, call.actor, call.at
+        )
+        todo = todo_id if isinstance(todo_id, int) else None
+        values = EventValues(new.title, new.when, new.place, state, todo)
+        session.add_calendar_event(
+            item_id, values, source, str(call_id) if call_id else None, print_, call.at
+        )
+        for target in sources:
+            self._link(call, item_id, target, FOLLOWS_UP)
+        if todo is not None:
+            self._link(call, item_id, todo, TODO_LINK)
+        return {"item_id": item_id, "event_id": item_id}
+
+    def _uncreate(self, call: Call, result: Mapping[str, Any]) -> None:
+        session: SqliteSession = call.session
+        item_id = int(result["event_id"])
+        for link in session.links_of(item_id):
+            session.remove_link(link.id)
+        session.forget_event_fingerprint(item_id)
+        session.delete_item(item_id, call.at.at)
+
+    def _found(self, call: Call) -> Event:
+        session: SqliteSession = call.session
+        found = session.get_calendar_event(int(call.inputs["event_id"]))
+        if found is None:
+            raise ActionRefused("there is no such event", "not_found")
+        return found
+
+    def _change(self, call: Call) -> dict[str, Any]:
+        """``event.change``: new title, times, place, area or state; a later source (EVT-005)."""
+        session: SqliteSession = call.session
+        i = call.inputs
+        found = self._found(call)
+        day, start, end = _clock(found.when)
+        timed = any(k in i for k in ("start", "end", "all_day"))
+        if i.get("all_day"):
+            start = end = None
+        elif timed:
+            start, end = i.get("start", start), i.get("end", end)
+            w = found.when
+            if "start" in i and "end" not in i and w.starts_at and w.ends_at:
+                moved = self.check(found.title, str(i.get("day", day)), start, None, None)
+                assert moved.when.starts_at is not None  # noqa: S101 - a start was given
+                end = (moved.when.starts_at + (w.ends_at - w.starts_at)).isoformat()
+        new = self.check(
+            str(i.get("title", found.title)),
+            str(i.get("day", day)),
+            start,
+            end,
+            i.get("place", found.place),
+            found.when.zone if not timed and "day" not in i else time_zone(session),
+        )
+        state = EventState(str(i.get("state", found.state.value)))
+        before = _dump(_values(found), found.scope_id)
+        values = EventValues(new.title, new.when, new.place, state, found.todo_id)
+        session.change_calendar_event(found.item_id, values, call.at)
+        scope_id = i.get("area")
+        if isinstance(scope_id, int) and scope_id != found.scope_id:
+            self.instance.scopes.scope(scope_id)
+            session.set_item_scope(found.item_id, scope_id)
+        links = [self._link(call, found.item_id, t, FOLLOWS_UP) for t in _ids(i.get("follows_up"))]
+        return {
+            "item_id": found.item_id,
+            "event_id": found.item_id,
+            "before": before,
+            "links": links,
+        }
+
+    def _unchange(self, call: Call, result: Mapping[str, Any]) -> None:
+        session: SqliteSession = call.session
+        before = result["before"]
+        item_id = int(result["event_id"])
+        session.change_calendar_event(item_id, _load(before), call.at)
+        session.set_item_scope(item_id, int(before["scope_id"]))
+        for link_id in result.get("links") or []:
+            session.remove_link(int(link_id))
+
+    def _remove(self, call: Call) -> dict[str, Any]:
+        session: SqliteSession = call.session
+        found = self._found(call)
+        session.delete_item(found.item_id, call.at.at)
+        return {"item_id": found.item_id, "event_id": found.item_id}
+
+    def _unremove(self, call: Call, result: Mapping[str, Any]) -> None:
+        session: SqliteSession = call.session
+        session.restore_item(int(result["event_id"]))
+
+    def _describe(self, call: Call) -> dict[str, str | None]:
+        title = call.inputs.get("title") or self.instance.scopes.title(call.inputs.get("event_id"))
+        return {"title": str(title or ""), "day": call.inputs.get("day")}
+
+    def _create_tool(self) -> Tool:
+        return Tool(
+            CREATE,
+            "Adds an event: a title, a day, a start and end time unless it lasts all day, and the "
+            "mail or paper it comes from. A Maybe (state proposed) when unsure.",
+            {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "minLength": 1, "maxLength": rules.TITLE_MAX},
+                    **WHEN_SCHEMA,
+                    "state": {"enum": [EventState.PLANNED.value, EventState.PROPOSED.value]},
+                    "follows_up": {
+                        "anyOf": [
+                            {"type": "integer"},
+                            {"type": "array", "items": {"type": "integer"}, "maxItems": 5},
+                        ]
+                    },
+                    "todo_id": {"type": "integer"},
+                    "source": {"type": "string"},
+                    "call_id": {"type": "string"},
+                },
+                "required": ["title", "day"],
+                "additionalProperties": False,
+            },
+            Kind.ACT,
+            self._create,
+            effect=Effect.INTERNAL,
+            default_level=Level.ACT_WITH_UNDO,
+            inverse=self._uncreate,
+            describe=self._describe,
+        )
+
+    def _change_tool(self) -> Tool:
+        return Tool(
+            CHANGE,
+            "Changes an event: its title, day, times, place, area or state (planned, a Maybe, "
+            "cancelled, dismissed), with the later mail or paper that changed it.",
+            {
+                "type": "object",
+                "properties": {
+                    "event_id": {"type": "integer"},
+                    "title": {"type": "string", "minLength": 1, "maxLength": rules.TITLE_MAX},
+                    **WHEN_SCHEMA,
+                    "all_day": {"type": "boolean"},
+                    "area": {"type": "integer"},
+                    "state": {"enum": STATES},
+                    "follows_up": {
+                        "anyOf": [
+                            {"type": "integer"},
+                            {"type": "array", "items": {"type": "integer"}, "maxItems": 5},
+                        ]
+                    },
+                },
+                "required": ["event_id"],
+                "additionalProperties": False,
+            },
+            Kind.ACT,
+            self._change,
+            effect=Effect.INTERNAL,
+            default_level=Level.ACT_WITH_UNDO,
+            inverse=self._unchange,
+            describe=self._describe,
+        )
+
+    def _remove_tool(self) -> Tool:
+        return Tool(
+            REMOVE,
+            "Removes an event from the Calendar.",
+            {
+                "type": "object",
+                "properties": {"event_id": {"type": "integer"}},
+                "required": ["event_id"],
+                "additionalProperties": False,
+            },
+            Kind.ACT,
+            self._remove,
+            effect=Effect.INTERNAL,
+            default_level=Level.ACT_WITH_UNDO,
+            inverse=self._unremove,
+            describe=self._describe,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Source:
+    """Where extracted events come from: a mail or a paper, the answer's reason and call."""
+
+    scope_id: int
+    item_id: int
+    workload: str
+    reason: str
+    call_ids: tuple[str, ...]
+    threshold_pm: int
+    todos: tuple[int | None, ...] = ()
+    """The todos made from the same answer, in its order, for an event's ``todo`` (MTR-031.c)."""

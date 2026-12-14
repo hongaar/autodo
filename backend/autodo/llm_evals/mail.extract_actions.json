@@ -1,6 +1,6 @@
 {
   "workload": "mail.extract_actions",
-  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Only due dates are compared. Some cases need no todo. The last three mails carry card details to extract (MTR-019): an amount and reference, a portal link, steps.",
+  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Only due dates, and the events' named fields, are compared. Some cases need no todo. The last three mails carry card details to extract (MTR-019): an amount and reference, a portal link, steps. The event cases (MTR-032) cover no event, a relative date, another time zone, a move and a cancellation, in English and Dutch.",
   "cases": [
     {
       "input": {
@@ -403,6 +403,294 @@
           }
         ]
       }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "De Regenboog <info@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Parents' evenings",
+          "date": "2026-12-01T08:00:00+00:00",
+          "attachments": [],
+          "text": "Dear parents, the parents' evenings are on Wednesday 9 December. Your slot is 16:00 to 16:30 in classroom 4."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2026-12-09",
+            "start": "16:00",
+            "end": "16:30",
+            "change": "new"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Swim Club Example <club@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Diploma swim",
+          "date": "2026-12-03T09:00:00+00:00",
+          "attachments": [],
+          "text": "The diploma swim for A is next Tuesday from 10:00 to 11:00. Please be there 15 minutes early."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2026-12-08",
+            "start": "10:00",
+            "change": "new"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Shop <orders@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your order ships",
+          "date": "2026-12-04T10:00:00+00:00",
+          "attachments": [],
+          "text": "Good news: your washing machine will be delivered on 9 December between 13:00 and 17:00."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2026-12-09",
+            "start": "13:00",
+            "end": "17:00",
+            "change": "new"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example News <news@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Our winter newsletter",
+          "date": "2026-12-02T07:00:00+00:00",
+          "attachments": [],
+          "text": "Read our tips for a cosy winter and the story of our new bakery."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": []
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Studio Vos <planning@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "New time for our call",
+          "date": "2026-12-07T11:00:00+00:00",
+          "attachments": [],
+          "text": "Something came up: can we move our call of Thursday 10 December to 14:00 to 15:00 the same day?"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2026-12-10",
+            "start": "14:00",
+            "end": "15:00",
+            "change": "moved"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Accountants <office@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Cancelled: year-end meeting",
+          "date": "2026-12-10T09:00:00+00:00",
+          "attachments": [],
+          "text": "We are sorry, but the year-end meeting on 15 December at 09:30 cannot go ahead."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2026-12-15",
+            "change": "cancelled"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Example Airways <trips@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Your flight",
+          "date": "2026-12-05T06:00:00+00:00",
+          "attachments": [],
+          "text": "Your flight to New York leaves Amsterdam on 20 December at 11:15 local time and lands at 13:30 New York time."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2026-12-20",
+            "start": "11:15",
+            "change": "new"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Basisschool Voorbeeld <info@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Ouderavond",
+          "date": "2026-12-01T08:00:00+00:00",
+          "attachments": [],
+          "text": "Beste ouders, de ouderavond is op woensdag 9 december van 19:00 tot 20:30 in de aula."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2026-12-09",
+            "start": "19:00",
+            "end": "20:30",
+            "change": "new"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Tandarts Voorbeeld <praktijk@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Uw afspraak is verplaatst",
+          "date": "2026-12-14T08:00:00+00:00",
+          "attachments": [],
+          "text": "Uw controle van 22 december om 08:45 is verplaatst naar dinsdag 29 december om 09:00 tot 09:30."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2026-12-29",
+            "start": "09:00",
+            "end": "09:30",
+            "change": "moved"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Sportclub Voorbeeld <info@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Training gaat niet door",
+          "date": "2026-12-10T12:00:00+00:00",
+          "attachments": [],
+          "text": "De training van zaterdag 12 december om 09:00 gaat niet door vanwege het weer."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": [
+          {
+            "day": "2026-12-12",
+            "change": "cancelled"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Museum Voorbeeld <school@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Schoolreis museum",
+          "date": "2026-12-02T08:00:00+00:00",
+          "attachments": [],
+          "text": "Op donderdag 17 december gaat groep 5 de hele dag naar het museum. Lever het formulier uiterlijk 15 december in."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [
+          {
+            "due": "2026-12-15"
+          }
+        ],
+        "events": [
+          {
+            "day": "2026-12-17",
+            "start": "",
+            "change": "new"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "mail": {
+          "from": "Voorbeeld Nieuws <nieuws@example.com>",
+          "to": "Alex Example <alex@example.com>",
+          "cc": "",
+          "subject": "Nieuwsbrief december",
+          "date": "2026-12-01T07:00:00+00:00",
+          "attachments": [],
+          "text": "Lees over onze nieuwe winkel en de recepten van de maand."
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "todos": [],
+        "events": []
+      },
+      "language": "nl"
     }
   ]
 }

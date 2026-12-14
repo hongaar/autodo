@@ -1,6 +1,6 @@
 {
   "workload": "document.extract_fields",
-  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Two cases per type.",
+  "note": "Synthetic only: fictional senders on example.com, neutral scope names (P11). Two cases per type. Four cases name events (ARC-031), one an invoice with none.",
   "cases": [
     {
       "input": {
@@ -757,6 +757,104 @@
           }
         ]
       }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Notaris Voorbeeld <kantoor@example.com>",
+          "subject": "Afspraak passeren",
+          "date": "2026-12-01T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "afspraak.pdf",
+          "type": "application/pdf",
+          "text": "Notaris Voorbeeld\nAfspraak voor het passeren van de akte\nDatum: vrijdag 11 december 2026\nTijd: 14:30 tot 15:30\nAdres: Kerkstraat 1, Voorbeeld"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "letter",
+        "events": [
+          {
+            "day": "2026-12-11",
+            "start": "14:30",
+            "end": "15:30"
+          }
+        ]
+      },
+      "language": "nl"
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Hospital <appointments@example.com>",
+          "subject": "Your appointment",
+          "date": "2026-12-01T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "appointment.pdf",
+          "type": "application/pdf",
+          "text": "Example Hospital\nAppointment confirmation\nWednesday 6 January 2027 at 10:15\nOutpatient clinic, desk 3"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "letter",
+        "events": [
+          {
+            "day": "2027-01-06",
+            "start": "10:15"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Example Plumbing <billing@example.com>",
+          "subject": "Invoice 2027-002",
+          "date": "2026-12-01T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "invoice-2027-002.pdf",
+          "type": "application/pdf",
+          "text": "Example Plumbing\nInvoice 2027-002\nDate: 2 January 2027\nService of the boiler\nTotal: EUR 95.00"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "invoice",
+        "events": []
+      }
+    },
+    {
+      "input": {
+        "source": {
+          "from": "Gemeente Voorbeeld <post@example.com>",
+          "subject": "Uitnodiging hoorzitting",
+          "date": "2026-12-01T09:00:00+00:00",
+          "text": "See the attached document."
+        },
+        "file": {
+          "name": "hoorzitting.pdf",
+          "type": "application/pdf",
+          "text": "Gemeente Voorbeeld\nUitnodiging hoorzitting bezwaarcommissie\nDinsdag 12 januari 2027, 19:30 uur\nRaadhuis, zaal 2"
+        },
+        "scope_context": "## Scope 1: Scope A\nCharter: Family of four living in Voorbeeld; household admin: energy, insurance, school."
+      },
+      "expect": {
+        "type": "letter",
+        "events": [
+          {
+            "day": "2027-01-12",
+            "start": "19:30"
+          }
+        ]
+      },
+      "language": "nl"
     }
   ]
 }
