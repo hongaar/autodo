@@ -391,3 +391,33 @@ def test_cross_site_requests_are_refused(site: Site, headers: dict[str, str]) ->
     assert site.instance.instance_name() == "alex-laptop"
     assert not site.instance.settings.lan
     assert [u.name for u in site.instance.users()] == ["alex", "sam"]
+
+
+# ── installable as an app (WEB-005) ──────────────────────────────────────────────
+APP_FILES = ("/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png")
+
+
+@pytest.mark.spec("WEB-005.a")
+def test_manifest_names_autodo(site: Site) -> None:
+    client = site.client()
+    manifest = client.get("/manifest.webmanifest")
+    assert manifest.headers["content-type"].startswith("application/manifest+json")
+    found = manifest.json()
+    assert (found["name"], found["start_url"], found["display"]) == ("autodo", "/", "standalone")
+    sizes = {icon["sizes"] for icon in found["icons"]}
+    assert {"any", "192x192", "512x512"} <= sizes
+    for icon in found["icons"]:
+        assert client.get(icon["src"]).headers["content-type"] == icon["type"]
+
+
+@pytest.mark.spec("WEB-005.b")
+def test_manifest_without_a_login(site: Site, fresh: Site) -> None:
+    for instance in (site, fresh):
+        client = instance.client()
+        for path in APP_FILES:
+            response = client.get(path, follow_redirects=False)
+            assert response.status_code == 200, path
+            csp = response.headers["content-security-policy"]
+            assert "default-src 'self'" in csp
+            assert "frame-ancestors 'none'" in csp
+            assert response.headers["x-content-type-options"] == "nosniff"

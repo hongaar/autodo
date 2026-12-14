@@ -66,3 +66,20 @@ its `Referer` header, names the instance's own origin.
 - **WHEN** a `POST /api/firstrun/login` arrives with an `Origin` of another site, or with neither `Origin` nor
   `Referer`
 - **THEN** it SHALL be refused with `403 Forbidden` and SHALL have no effect
+
+### Requirement: WEB-005 Installable as an app
+The entry page SHALL link a web app manifest served by the instance itself, which names the app autodo, starts it
+at `/` in its own window and gives the autodo mark as its icon, so that a browser that trusts the instance's
+certificate can install autodo as an app. The manifest and its icons SHALL be served without a login, also before
+setup. The app SHALL register no service worker and cache nothing in the browser, and the content security policy
+SHALL stay as WEB-003 sets it.
+
+#### Scenario: WEB-005.a The browser can install autodo
+- **GIVEN** a set-up instance and a browser that accepts its certificate
+- **WHEN** the browser opens the login page, and again after logging in
+- **THEN** the browser SHALL report no reason that keeps it from installing the app, the manifest SHALL name
+  autodo, start at `/` with display `standalone`, and its icons SHALL be served by the instance
+
+#### Scenario: WEB-005.b Manifest without a login, nothing cached
+- **WHEN** the manifest and its icons are requested without a session, on a set-up and on an unclaimed instance
+- **THEN** they SHALL be served with the security headers of WEB-003, and the app SHALL register no service worker

@@ -8274,6 +8274,20 @@
       },
       "text": "4b502528abcdc4b7"
     },
+    "WEB-005.a": {
+      "tests": {
+        "tests/e2e/whole/test_firstrun.py::test_the_browser_can_install_autodo": "37eb574d9a298f31",
+        "tests/integration/web_api/test_access.py::test_manifest_names_autodo": "31d9d237ebe1f699"
+      },
+      "text": "2555e62111e91466"
+    },
+    "WEB-005.b": {
+      "tests": {
+        "tests/e2e/whole/test_firstrun.py::test_the_browser_can_install_autodo": "37eb574d9a298f31",
+        "tests/integration/web_api/test_access.py::test_manifest_without_a_login": "1b099b1d7634adfe"
+      },
+      "text": "13e303d2464241da"
+    },
     "WWW-001.a": {
       "tests": {
         "tests/devtools/test_site.py::test_every_page_and_file_is_written": "2c3ed482fb833b07"

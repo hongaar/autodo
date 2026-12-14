@@ -5,10 +5,11 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Page, expect
+from playwright.sync_api import Browser, BrowserContext, BrowserType, Page, expect
 
 from autodo.adapters.web.app import HERE, create_web_app
 from autodo.adapters.web.server import build_server
@@ -152,6 +153,41 @@ def test_a_name_is_needed_and_the_language_follows(fresh: Fresh) -> None:
     page.get_by_role("button", name="Next").click()
     expect(page.get_by_role("heading", name="Welke mail zal ik lezen?")).to_be_visible()
     assert fresh.site.instance.setting_store.get("alex", "region.language") == "nl"
+
+
+@pytest.mark.spec("WEB-005.a", "WEB-005.b")
+def test_the_browser_can_install_autodo(
+    fresh: Fresh,
+    browser_type: BrowserType,
+    browser_type_launch_args: dict[str, Any],
+    tmp_path: Path,
+) -> None:
+    fresh.set_up()
+    # A profile on disk: Chromium never offers to install from a private window.
+    context = browser_type.launch_persistent_context(
+        tmp_path / "profile", ignore_https_errors=True, **browser_type_launch_args
+    )
+    try:
+        page = context.new_page()
+        page.goto(f"{fresh.url}/")
+        page.wait_for_url("**/login?**")
+        cdp = context.new_cdp_session(page)
+
+        def install_errors() -> list[object]:
+            page.wait_for_load_state("networkidle")
+            return cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
+
+        assert install_errors() == []
+        page.get_by_label("Login name").fill("alex")
+        page.get_by_label("Password").fill(PASSWORD)
+        page.get_by_role("button", name="Log in").click()
+        page.wait_for_url(lambda found: urlparse(found).path != "/login")
+        assert install_errors() == []
+        assert not cdp.send("Page.getAppManifest").get("errors")
+        registered = "navigator.serviceWorker.getRegistrations().then(found => found.length)"
+        assert page.evaluate(registered) == 0
+    finally:
+        context.close()
 
 
 @pytest.mark.spec("WEB-003.b")
