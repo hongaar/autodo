@@ -15,7 +15,6 @@ SECTIONS = [
     "Areas",
     "Privacy",
     "This installation",
-    "Your profile",
     "Settings",
 ]
 

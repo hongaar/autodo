@@ -1,5 +1,5 @@
 import { ApiError } from "../../app/api";
-import { type MockArea, mockAreas, setMockAreas } from "../../app/mock";
+import { type MockArea, mockAreas, mockPicture, setMockAreas, setMockPicture } from "../../app/mock";
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
@@ -171,7 +171,6 @@ const state = {
   search: "ai:2/embed" as string | null,
   services: ["ai:1", "ai:2"],
   called: "Alex",
-  picture: true,
   passkeys: [] as PasskeyView[],
   logins: ["alex", "sam"],
   /** home@example.com sits behind Proton Bridge, whose certificate no public authority signed. */
@@ -337,7 +336,7 @@ export function resetOfficeMock(): void {
   state.cloud = true;
   sharing = null;
   state.called = "Alex";
-  state.picture = true;
+  setMockPicture(true);
   state.passkeys = startingPasskeys();
   state.logins = ["alex", "sam"];
   state.certTrusted = false;
@@ -614,7 +613,6 @@ export const mock: Mocks<Endpoints> = {
     },
     privacy: { spent: eur(312), hide_names: state.hideNames },
     installation: { name: "autodo-home", version: "0.9.2", newer: null, needs_you: 0 },
-    profile: { called: state.called, passkeys: state.passkeys.length },
     areas: {
       names: mockAreas().map((a) => a.name),
       default: mockAreas().find((a) => a.default)?.name ?? "",
@@ -967,7 +965,7 @@ export const mock: Mocks<Endpoints> = {
     },
     logins: state.logins.map((name) =>
       name === "alex"
-        ? { name, you: true, called: state.called, picture: state.picture, passkeys: state.passkeys.length }
+        ? { name, you: true, called: state.called, picture: mockPicture(), passkeys: state.passkeys.length }
         : {
             name,
             you: false,
@@ -1078,7 +1076,7 @@ export const mock: Mocks<Endpoints> = {
   "office.profile": () => ({
     user: "alex",
     called: state.called,
-    picture: state.picture,
+    picture: mockPicture(),
     passkeys: state.passkeys,
     passkey_here: true,
   }),
@@ -1093,11 +1091,11 @@ export const mock: Mocks<Endpoints> = {
     return ok;
   },
   "office.set_picture": () => {
-    state.picture = true;
+    setMockPicture(true);
     return ok;
   },
   "office.remove_picture": () => {
-    state.picture = false;
+    setMockPicture(false);
     return ok;
   },
   "office.passkey_options": () => ({

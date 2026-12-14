@@ -41,7 +41,6 @@ spec(["CFG-007.b"], "plain and apart from the daily app, on a phone and wide", a
     "Areas",
     "Privacy",
     "This installation",
-    "Your profile",
     "Settings",
   ]);
   await waitFor(() =>
@@ -639,7 +638,7 @@ spec(["CFG-013.d", "USR-011.c"], "who can log in, with picture or initial and pa
   await user.click(within(sheet).getByRole("button", { name: "Set it" }));
   expect(await within(sheet).findByRole("alert")).toHaveTextContent("at least 12 characters");
   await user.click(within(alex).getByRole("button", { name: "Open your profile" }));
-  expect(await screen.findByRole("heading", { name: "Your profile" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Your profile", level: 1 })).toBeInTheDocument();
 });
 
 spec(["USR-003.a"], "removing someone else's login asks once more", async () => {
@@ -654,7 +653,7 @@ spec(["USR-003.a"], "removing someone else's login asks once more", async () => 
 spec(["CFG-032.a", "USR-010.g"], "your passkeys in Your profile", async () => {
   const user = userEvent.setup();
   const key = withPasskeys();
-  render(<TestApp at="/office/profile" />);
+  render(<TestApp at="/profile" />);
   const mac = await findRow("passkey-pk1");
   expect(mac).toHaveTextContent("MacBook · iCloud Keychain");
   expect(mac).toHaveTextContent("For localhost. Added 2 December, last used 9 December.");
@@ -677,7 +676,7 @@ spec(["CFG-032.a", "USR-010.g"], "your passkeys in Your profile", async () => {
 
 spec(["CFG-032.b"], "changing your name and password in Your profile", async () => {
   const user = userEvent.setup();
-  render(<TestApp at="/office/profile" />);
+  render(<TestApp at="/profile" />);
   const me = await findRow("me");
   expect(me).toHaveTextContent("Alex");
   await user.click(within(me).getByRole("button", { name: "Change your name" }));
@@ -696,7 +695,7 @@ spec(["CFG-032.b"], "changing your name and password in Your profile", async () 
 
 spec(["USR-011.a"], "a picture in Your profile", async () => {
   const user = userEvent.setup();
-  render(<TestApp at="/office/profile" />);
+  render(<TestApp at="/profile" />);
   const me = await findRow("me");
   await user.click(within(me).getByRole("button", { name: "Remove the picture" }));
   await waitFor(() =>

@@ -26,11 +26,10 @@ class Component extends DCLogic {
       { id: 'areas', name: 'Areas', state: 'Household and Business. Household is the default.' },
       { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are masked first.' },
       { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. Up to date. 2 people can log in.' },
-      { id: 'me', name: 'Your profile', state: 'Alex. A password and 2 passkeys.' },
       { id: 'set', name: 'Settings', state: '3 settings differ from how they came.' }
     ];
   }
-  // ---- the sections that are lists of rows: What I did, What I know, Connections, Privacy, This installation, Your profile
+  // ---- the sections that are lists of rows: What I did, What I know, Connections, Privacy, This installation; and Your profile
   rowsFor(s, ink, stamp, bg) {
     const F = (k) => s.f[k], setF = (k, v) => this.put({ f: { ...this.cur().f, [k]: v } });
     const work = (k, ms) => () => { setF(k, 'busy'); setTimeout(() => setF(k, 'done'), ms || 1400); };
@@ -575,7 +574,7 @@ class Component extends DCLogic {
           R({ id: 'm3', title: 'The lock on the address', line: 'The certificate is valid until 14 March 2027. I renew it myself.', status: 'Fine' })
         ] },
         { name: 'Who can log in', rows: [
-          R({ id: 'u1', face: 'A', photo: true, title: 'Alex', line: 'Logs in as alex. A password and 2 passkeys.', links: [B('Open your profile', () => this.put({ sec: 'me', sheet: null }))] }),
+          R({ id: 'u1', face: 'A', photo: true, title: 'Alex', line: 'Logs in as alex. A password and 2 passkeys.', links: [A('Open your profile', '__PROFILE__')] }),
           R({ id: 'u2', face: 'S', title: 'Sam', line: 'Logs in as sam. A password and 1 passkey.', links: [B('Set a new password', () => {}), B('Remove', () => {})] }),
           R({ id: 'uadd', line: 'Someone else who uses autodo with you.', actLabel: 'Add a login', act: () => {} })
         ] },
@@ -642,7 +641,7 @@ class Component extends DCLogic {
       const opt = (v, label) => ({ label, on: lv === v, bg: lv === v ? ink : 'transparent', fg: lv === v ? bg : ink, pick: set(v) });
       return { name: k.name, help: k.help || '', key: k.id, isLocked: !!k.lock, isFree: !k.lock, lock: k.lock || '', why: k.why || '', changed, reset: set(base(k)), opts: [opt('ask', 'I ask first'), opt('do', 'I do it, then tell you')] };
     };
-    const groups = ['Mail', 'Papers', 'Money'].map((g) => ({ name: g, rows: kinds.filter((k) => k.g === g).map(row) }));
+    const groups = ['Mail', 'Papers', 'Money'].map((g) => { const rows = kinds.filter((k) => k.g === g).map(row); return { name: g, rows: rows.map((r, i) => ({ ...r, rule: i === rows.length - 1 ? '0' : '1px solid ' + ink })) }; });
     const free = kinds.filter((k) => !k.lock);
     const nDo = free.filter((k) => level(k) === 'do').length, nLock = kinds.filter((k) => k.lock).length;
     const nChanged = free.filter((k) => s.ov[k.id] && s.ov[k.id] !== base(k)).length;
@@ -651,14 +650,16 @@ class Component extends DCLogic {
     const aiState = { conn: '3 mailboxes, ' + (A.model ? A.model.name + ' for AI' : 'no AI model yet') + ', backup made at 03:00. Two mailboxes need you.',
       priv: '€ 3,12 spent on AI this month. ' + (!A.online ? 'Nothing leaves this computer.' : A.ner ? 'Names and numbers are hidden first.' : 'Names are sent as they are.') };
     const sec = this.sections().map((x) => ({ ...x, state: x.id === 'may' ? mayState : aiState[x.id] || x.state }));
-    const cur = sec.find((x) => x.id === s.sec);
+    const cur = [...sec, { id: 'me', name: 'Your profile', state: '' }].find((x) => x.id === s.sec);  // Your profile is a page of its own (UIX-027)
     const stamp = night ? '#FF9A90' : '#C2271D';
     const rv = cur && !['may', 'set'].includes(s.sec) ? this.rowsFor(s, ink, stamp, bg) : { intro: '', filters: [], groups: [], foot: [], none: '' };
-    const rgroups = rv.groups.filter((g) => g.rows.length).map((g) => ({ ...g, hasName: !!g.name }));
+    // The last row has no line under it: the next group's own line follows (no double lines).
+    const ruled = (g) => ({ ...g, hasName: !!g.name, rows: g.rows.map((r, i) => ({ ...r, rule: i === g.rows.length - 1 ? '0' : '1px solid ' + ink })) });
+    const rgroups = rv.groups.filter((g) => g.rows.length).map(ruled);
     return {
       hasSheet: !!rv.sheet, sheetTitle: rv.sheet ? rv.sheet.title : '', closeSheet: rv.closeSheet || null,
       sheetLines: rv.sheet ? (rv.sheet.lines || []).map((text) => ({ text })) : [], sheetHasCode: !!(rv.sheet && rv.sheet.code), sheetCode: rv.sheet ? rv.sheet.code || '' : '',
-      sheetFields: rv.sheet ? (rv.sheet.fields || []).map((x) => ({ ...x, isLong: !!x.long, isShort: !x.long })) : [], sheetGroups: rv.sheet ? (rv.sheet.groups || []).filter((g) => g.rows.length).map((g) => ({ ...g, hasName: !!g.name })) : [],
+      sheetFields: rv.sheet ? (rv.sheet.fields || []).map((x) => ({ ...x, isLong: !!x.long, isShort: !x.long })) : [], sheetGroups: rv.sheet ? (rv.sheet.groups || []).filter((g) => g.rows.length).map(ruled) : [],
       sheetLinks: rv.sheet ? rv.sheet.links || [] : [], sheetHasFoot: !!(rv.sheet && rv.sheet.foot), sheetFoot: rv.sheet ? rv.sheet.foot || '' : '', sheetButtons: rv.sheet ? [...(rv.sheet.buttons || []), ...(rv.sheet.back ? [rv.sheet.back] : [])].map((b) => ({ ...b, isPrimary: !!b.primary, isLink: !b.primary })) : [],
       hasTell: false, tell: '', intro: rv.intro, filters: rv.filters, foot: rv.foot, none: rv.none, typeTell: rv.typeTell, tellKey: rv.tellKey, remember: rv.remember, tellOp: rv.tellOp, ...(rv.hasTell ? { hasTell: true, tell: rv.tell } : {}), rgroups, noRows: rgroups.length === 0, stamp,
       bg, ink, soft, hlText: '#1F2DBA',

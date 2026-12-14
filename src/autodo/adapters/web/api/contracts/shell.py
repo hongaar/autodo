@@ -19,6 +19,8 @@ class Shell(Model):
     name: str
     """What autodo calls the user: ``you.name`` from the settings store, the login name until
     they give one (CFG-023)."""
+    picture: bool
+    """Whether the user has a picture (USR-011), served by ``office.picture_of``."""
     language: Literal["en", "nl"]
     theme: Literal["light", "dark"] | None
     """``None`` follows the device (UIX-006)."""

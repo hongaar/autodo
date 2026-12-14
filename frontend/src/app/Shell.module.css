@@ -220,33 +220,19 @@
   font-size: 16px;
 }
 
-.initial {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+/* On the rail, the initial takes the rail's colours, as the places do. */
+.youName [data-avatar="initial"] {
   background: var(--rail-text);
   color: var(--rail);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.initial::before {
-  content: attr(data-initial);
 }
 
 .avatar {
   width: var(--control);
   height: var(--control);
+  padding: 0;
   border-radius: 50%;
   border: none;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--display);
-  font-size: 16px;
-  font-weight: 600;
+  background: transparent;
   cursor: pointer;
 }
 

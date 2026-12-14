@@ -28,8 +28,10 @@ export interface ShellState {
   stock: Stock;
   /** Show a changed setting at once (UIX-030): the look and the language. */
   relook: (key: string, value: unknown) => void;
-  /** Fetch the shell again after the areas changed in the Back office (CFG-033). */
+  /** Fetch the shell again after the areas or your picture changed in the Back office (CFG-033, UIX-027.c). */
   refresh: () => void;
+  /** Counts the fetches, so a changed picture at the same address is fetched again (UIX-027.c). */
+  version: number;
 }
 
 type Look = "look.night_shift" | "look.text_size" | "look.motion";
@@ -56,14 +58,17 @@ const Context = createContext<ShellState>({
   stock: "pink",
   relook: () => {},
   refresh: () => {},
+  version: 0,
 });
 
 export function ShellProvider({ children }: { children: ReactNode }) {
   const [shell, setShell] = useState<Shell>();
   const [area, setArea] = useState<number | null>(null);
+  const [version, setVersion] = useState(0);
   const load = useCallback((first: boolean) => {
     api.call("shell.get").then((found) => {
       setShell(found);
+      setVersion((v) => v + 1);
       if (first) setArea(found.area);
     });
   }, []);
@@ -91,8 +96,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     const inView = several ? area : null;
     const only = areas.length === 1 ? areas[0] : undefined;
     const stock = only?.stock ?? areaById(inView)?.stock ?? "pink";
-    return { shell, area: inView, several, chooseArea, areaById, stock, relook, refresh };
-  }, [shell, area, chooseArea, relook, refresh]);
+    return { shell, area: inView, several, chooseArea, areaById, stock, relook, refresh, version };
+  }, [shell, area, chooseArea, relook, refresh, version]);
   useEffect(() => {
     document.documentElement.dataset.stock = value.stock;
   }, [value.stock]);

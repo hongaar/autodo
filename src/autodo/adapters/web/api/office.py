@@ -99,7 +99,6 @@ from autodo.adapters.web.api.contracts.office import (
     Privacy,
     PrivacyState,
     Profile,
-    ProfileState,
     Remember,
     Replacement,
     Said,
@@ -266,9 +265,6 @@ def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
             needs_you=0
             if report is None
             else sum(r.status is not Status.OK for r in report.results),
-        ),
-        profile=ProfileState(
-            called=instance.profile.name(user), passkeys=instance.passkeys.count(user)
         ),
         areas=AreasState(
             names=[a.name for a in instance.scopes.areas()],

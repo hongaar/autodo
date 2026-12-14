@@ -177,9 +177,7 @@ function Logins({ logins, changed }: { logins: Login[]; changed: () => void }) {
           meta={l.you ? t("installation.logins.you") : undefined}
           links={
             l.you ? (
-              <TextButton onClick={() => go("/office/profile")}>
-                {t("installation.logins.profile")}
-              </TextButton>
+              <TextButton onClick={() => go("/profile")}>{t("installation.logins.profile")}</TextButton>
             ) : sure === l.name ? (
               <TextButton onClick={() => void remove(l.name)}>
                 {t("installation.logins.remove_sure", { name: l.called })}
