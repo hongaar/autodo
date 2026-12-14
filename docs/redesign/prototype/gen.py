@@ -16,7 +16,7 @@ def ico(name, size=16):
 # One icon per kind of thing, the same in every side sheet (#323).
 I_CHECK='check-circle'; I_CLOCK='alarm'; I_MAIL='envelope-simple'; I_PAPER='file-text'; I_SHORT='sparkle'
 I_HOW='signpost'; I_WITH='paperclip'; I_READ='eye'; I_TODO='check-circle'; I_ASK='question'; I_FOLDER='folder-simple'
-I_REPLY='arrow-bend-up-left'; I_NEXT='caret-right'; I_TEXT='article'; I_MONEY='coins'; I_GO='arrow-right'
+I_REPLY='arrow-bend-up-left'; I_NEXT='caret-right'; I_TEXT='article'; I_MONEY='coins'; I_GO='arrow-right'; I_LEARN='graduation-cap'
 def sec(icon, text):
     """A section's label: always above its box, an icon and the words, the same everywhere (#323)."""
     return f'<div style="{M}; display: flex; align-items: center; gap: 7px">{ico(icon, 15)}<span>{text}</span></div>'
@@ -141,6 +141,10 @@ GO=f'''<sc-if value="{{{{openGo}}}}" hint-placeholder-val="{{{{true}}}}">
           </sc-if>'''
 CHANGE=f'''<sc-if value="{{{{changeOpen}}}}" hint-placeholder-val="{{{{false}}}}">
         <div class="a-in" data-change style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="{M}">This todo</div>
+            {btn("line","dropOpen","<span>This isn't for me</span>","align-self: flex-start")}
+          </div>
           <sc-if value="{{{{fromMail}}}}" hint-placeholder-val="{{{{true}}}}">
           <div style="display: flex; flex-direction: column; gap: 6px">
             <div style="{M}">Todos from mail in {{{{openArea}}}}</div>
@@ -225,7 +229,7 @@ def views(a, ha, b, hb):
     return f'<sc-if value="{{{{{a}}}}}" hint-placeholder-val="{{{{true}}}}">{ha}</sc-if><sc-if value="{{{{{b}}}}}" hint-placeholder-val="{{{{false}}}}">{hb}</sc-if>'
 def detail(panel_bg, drop=True, head=True):
     """An opened todo (BRF-012): what to do, then the mail it came from, what goes with it, what I read (#323)."""
-    tail = ('<div style="display: flex; gap: 18px; font-size: 15px; flex-wrap: wrap">' + (quiet("dropOpen","This isn\'t for me") if drop else "") + quiet("toggleChange","Change how this works").replace('<button ', '<button aria-expanded="{{changeOpen}}" ', 1) + '</div>' + CHANGE)
+    tail = (f'<div><button onClick="{{{{toggleChange}}}}" aria-expanded="{{{{changeOpen}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline; display: flex; align-items: center; gap: 8px">{ico(I_LEARN, 20)}Change how this works</button></div>' + CHANGE)
     top = H_TODO if head else ""
     return f'''{top}
         {inshort("openWhy")}
@@ -428,7 +432,7 @@ wide=f'''<div style="min-height: 100vh; box-sizing: border-box; background: {{{{
         <sc-if value="{{{{openCanLater}}}}" hint-placeholder-val="{{{{true}}}}">
           <span class="later" style="position: relative; display: flex"><button onClick="{{{{openTomorrowClick}}}}" onPointerDown="{{{{openPressStart}}}}" onPointerUp="{{{{openPressEnd}}}}" onPointerLeave="{{{{openPressEnd}}}}" onContextMenu="{{{{openNoMenu}}}}" aria-haspopup="true" aria-expanded="{{{{openLaterOpen}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 12px 16px; min-height: 46px; font-family: inherit; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; touch-action: manipulation; user-select: none; -webkit-user-select: none">{ico(I_CLOCK, 17)}Tomorrow</button><span class="pop" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span><sc-if value="{{{{openLaterOpen}}}}" hint-placeholder-val="{{{{false}}}}"><span class="a-in" style="position: absolute; left: 0; bottom: 100%; padding-bottom: 6px; z-index: 6"><span style="display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: {{{{sheet}}}}; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18)"><button onClick="{{{{openThreeDays}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">In three days</button><button onClick="{{{{openNextWeek}}}}" style="background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px; white-space: nowrap">Next week</button></span></span></sc-if></span>
         </sc-if>
-        <button onClick="{{{{dropOpen}}}}" style="margin-left: auto; background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 2px; min-height: 44px; font-size: 14px; text-decoration: underline">This isn't for me</button>
+        
       </div>
     </aside>
   </sc-if>

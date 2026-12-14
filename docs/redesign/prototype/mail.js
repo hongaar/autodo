@@ -55,7 +55,7 @@ class Component extends DCLogic {
   todoVals(open, s) {
     const td = open && open.todos && s.td !== null && s.td !== undefined ? open.todos[s.td] : null;
     const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
-    const back = () => this.put({ td: null });
+    const back = () => this.put({ td: null, change: false });
     return {
       todoView: !!td, mailView: !td,
       openTitle: td ? td.title : '', openWhy: td ? td.why : '', openFacts: td ? td.facts : '', openDone: td ? td.done : '',
@@ -66,7 +66,8 @@ class Component extends DCLogic {
       laterOpenTodo: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back tomorrow: ' + lower(td.title) + '.'); back(); } },
       openThreeDays: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back in three days: ' + lower(td.title) + '.'); back(); } },
       openNextWeek: () => { if (td) { this.todoDone(open, s.td, 'Later', 'Back next week: ' + lower(td.title) + '.'); back(); } },
-      backToMail: back, backLabel: open ? open.subject : '', changeOpen: false, toggleChange: () => {}, modes: [], changeLines: []
+      backToMail: back, backLabel: open ? open.subject : '', changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }), fromMail: false, modes: [], changeLines: [],
+      dropOpen: () => { if (td) { this.todoDone(open, s.td, 'Dropped', "Dropped. I won't bring this one up again."); back(); } }
     };
   }
   undo(id) { const c = this.cur(); const away = { ...c.away }; delete away[id]; this.put({ away, notes: c.notes.filter((n) => n.id !== id), fresh: null }); }
