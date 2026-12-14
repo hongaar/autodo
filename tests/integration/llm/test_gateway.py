@@ -290,6 +290,20 @@ def test_told_when_names_are_hidden(rig: Rig) -> None:
     assert told == ["hiding names", "small-1"]
 
 
+@pytest.mark.spec("LLM-022.c")
+def test_names_are_put_back_in_thinking(rig: Rig) -> None:
+    rig.model(
+        "small-1", ModelAnswer(json.dumps(summary()), 10, 5, 5, b"", thinking="Ask [NAME_1].")
+    )
+    rig.add("small-1", "cloud")
+    rig.hide("Noor Jansen")
+    thoughts: list[str] = []
+    body = {"subject": "S", "body": "Noor Jansen wrote."}
+    rig.llm.gateway.call("test.summary", body, "user:alex", thoughts=thoughts.append)
+    assert "Noor Jansen" not in sent(rig, "small-1")
+    assert thoughts == ["Ask Noor Jansen."]
+
+
 @pytest.mark.spec("LLM-015.a")
 def test_an_answer_cut_off_at_the_output_limit(rig: Rig) -> None:
     rig.model("local-a", ModelAnswer('{"summary": "half', 100, 1024, 5, b"", truncated=True))

@@ -37,7 +37,7 @@ from autodo.core.scopes.context import (
     tokens,
 )
 from autodo.core.scopes.modules import EnabledModules, ModuleRegistry
-from autodo.core.scopes.workloads import INTERVIEW, SCOPE_ASSIGN, SCOPE_DRAFT_CHARTER
+from autodo.core.scopes.workloads import SCOPE_ASSIGN
 from autodo.core.todos.rules import FOLLOWS_UP
 from autodo.ports.assistant import Subject
 from autodo.ports.scopes import (
@@ -67,7 +67,6 @@ EPISODE_PAGE = 50
 UNKNOWN_SCOPE, LOW_CONFIDENCE = "unknown scope", "low confidence"
 WORKLOADS: tuple[Workload, ...] = (
     SCOPE_ASSIGN,
-    SCOPE_DRAFT_CHARTER,
     mu.MEMORY_UPDATE,
     CHAT_RESPOND,
 )
@@ -128,12 +127,6 @@ class Placement:
     scope_id: int
     review: str | None
     waiting: bool
-
-
-@dataclass(frozen=True, slots=True)
-class Draft:
-    charter: str | None
-    waiting: str | None
 
 
 class ScopeService:
@@ -289,7 +282,7 @@ class ScopeService:
         versions = self.charter_versions(scope_id)
         return versions[0].text if versions else ""
 
-    def set_charter(self, by: str, scope_id: int, text: str, onboarding: bool = False) -> None:
+    def set_charter(self, by: str, scope_id: int, text: str) -> None:
         found = self.scope(scope_id)
         try:
             text = names.check_charter(text)
@@ -304,28 +297,9 @@ class ScopeService:
                 at,
                 "charter",
                 "charter.saved",
-                {
-                    "area": found.name,
-                    "version": version,
-                    "interview": "yes" if onboarding else None,
-                },
+                {"area": found.name, "version": version},
                 found.name,
             )
-
-    def draft_charter(self, by: str, scope_id: int, answers: Mapping[str, str]) -> Draft:
-        """Ask ``scope.draft_charter`` for a draft; nothing is stored (design D7)."""
-        found = self.scope(scope_id)
-        data = {
-            "scope_name": found.name,
-            "answers": {key: answers.get(key, "").strip() for key, _ in INTERVIEW},
-        }
-        try:
-            outcome = self.instance.llm.gateway.call(SCOPE_DRAFT_CHARTER.name, data, f"user:{by}")
-        except GatewayError as exc:
-            return Draft(None, str(exc))
-        if isinstance(outcome, Answered):
-            return Draft(str(outcome.output.get("charter", "")).strip(), None)
-        return Draft(None, outcome.reason)
 
     # ── modules (SCP-014) ───────────────────────────────────────────────────
     def enabled_modules(self, scope_id: int) -> EnabledModules:
@@ -864,11 +838,7 @@ class ScopeService:
             call.at,
             "charter",
             "charter.saved",
-            {
-                "area": found.name,
-                "version": version,
-                "interview": "yes" if call.inputs.get("onboarding") else None,
-            },
+            {"area": found.name, "version": version},
             found.name,
         )
         return {"version": version, "before": before}
@@ -904,10 +874,7 @@ class ScopeService:
                 "Saves a new version of the scope's charter.",
                 {
                     "type": "object",
-                    "properties": {
-                        "text": {"type": "string", "minLength": 1},
-                        "onboarding": {"type": "boolean"},
-                    },
+                    "properties": {"text": {"type": "string", "minLength": 1}},
                     "required": ["text"],
                     "additionalProperties": False,
                 },

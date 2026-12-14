@@ -1,4 +1,4 @@
-"""Chat on an instance: conversations, the tool loop, onboarding and questions.
+"""Chat on an instance: conversations, the tool loop and questions.
 
 The composition root for ``core/assistant/chat.py`` (CHT, assistant-core design D7). Tool use
 rides on structured output: core runs the calls an answer lists, read tools freely and acting
@@ -28,17 +28,16 @@ from autodo.core.assistant.chat import (
 from autodo.core.assistant.tools import InvalidInput, Level
 from autodo.core.llm.gateway import HIDING_NAMES, Answered, GatewayError
 from autodo.core.scopes.context import tokens
-from autodo.core.scopes.workloads import INTERVIEW
 from autodo.ports.assistant import ASSISTANT, ChatMessage, Conversation, Question
 from autodo.ports.scopes import Outcome
 from autodo.ports.store import Attribution
-from autodo.scopes import SET_CHARTER, ActionRefused, title_of
+from autodo.scopes import ActionRefused, title_of
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
 
 CONVERSATION = "conversation"
-CHAT, ONBOARDING = "chat", "onboarding"
+CHAT = "chat"
 USER, REPLY = "user", "assistant"
 DONE, PENDING, WAITING = "done", "pending", "waiting"
 
@@ -68,21 +67,40 @@ class ConversationView:
 
 
 Emit = Callable[[Event], None]
-STOPPED_BY_USER = "Stopped by you."
+STOPPED_BY_USER = "Stopped."
+ABOUT_CHARS = 60
 
 
-def said(message_id: int, sources: list[int], known: bool) -> dict[str, str]:
-    """What a reply named, kept with its conversation by the reply's id (CHT-018, CHT-020)."""
-    return {
+def said(message_id: int, sources: list[int], known: bool, stopped: bool) -> dict[str, str]:
+    """What a reply named, kept with its conversation by the reply's id (CHT-018, CHT-020,
+    CHT-024)."""
+    found = {
         f"sources:{message_id}": ",".join(str(i) for i in sources),
         f"known:{message_id}": "yes" if known else "no",
     }
+    if stopped:
+        found[f"stopped:{message_id}"] = "yes"
+    return found
 
 
 def told(found: Conversation, message_id: int) -> tuple[list[int], bool]:
     """The sources a reply named, and whether it knew the answer."""
     ids = found.answers.get(f"sources:{message_id}", "")
     return [int(i) for i in ids.split(",") if i], found.answers.get(f"known:{message_id}") != "no"
+
+
+def stopped(found: Conversation, message_id: int) -> bool:
+    """Whether the user stopped the answer that made this reply (CHT-024)."""
+    return found.answers.get(f"stopped:{message_id}") == "yes"
+
+
+def about(inputs: dict[str, Any]) -> str:
+    """What a tool call was about, for its step line: its first text input, cut short (CHT-022)."""
+    for value in inputs.values():
+        if isinstance(value, str) and value.strip():
+            text = " ".join(value.split())
+            return text if len(text) <= ABOUT_CHARS else text[: ABOUT_CHARS - 1] + "…"
+    return ""
 
 
 def summarize(result: object) -> str:
@@ -227,9 +245,6 @@ class ChatService:
             return
         with self._lock:
             self._stops.discard(conversation_id)
-        if found.mode == ONBOARDING:
-            self._interview(found, pending[-1], emit)
-            return
         self._answer(found, messages, pending[-1], emit)
 
     # ── stop ────────────────────────────────────────────────────────────────
@@ -282,6 +297,10 @@ class ChatService:
             else:
                 emit(Event("model", {"name": step}))
 
+        def thought(text: str) -> None:
+            # Shown live only, never stored (CHT-023, LLM-022).
+            emit(Event("thinking", {"text": text}))
+
         for request in range(MAX_REQUESTS):
             if self._stopped(found.item_id):
                 note = STOPPED_BY_USER
@@ -298,6 +317,7 @@ class ChatService:
                     data,
                     actor,
                     progress=progress,
+                    thoughts=thought,
                 )
             except GatewayError as exc:
                 reply = f"The assistant could not answer: {exc}"
@@ -341,8 +361,9 @@ class ChatService:
                 emit(Event("tool", shown))
             if note:
                 break
-        text = reply or "(no reply)"
-        if note:
+        halted = note == STOPPED_BY_USER
+        text = STOPPED_BY_USER if halted else reply or "(no reply)"
+        if note and not halted:
             text += f"\n{note}"
         at = self._at(ASSISTANT)
         with self._session() as session:
@@ -350,9 +371,10 @@ class ChatService:
             message_id = session.add_message(
                 found.item_id, REPLY, text, DONE, at, call_id, tool_events, answered
             )
-            if sources or not known:
-                answers = {**found.answers, **said(message_id, sources, known)}
-                session.set_conversation_step(found.item_id, found.step, answers)
+            if sources or not known or halted:
+                now = session.get_conversation(found.item_id) or found
+                answers = {**now.answers, **said(message_id, sources, known, halted)}
+                session.set_conversation_step(found.item_id, now.step, answers)
         acted = [e["action_id"] for e in tool_events if e.get("action_id")]
         emit(
             Event(
@@ -364,6 +386,7 @@ class ChatService:
                     "sources": sources,
                     "known": known,
                     "model": answered,
+                    "stopped": halted,
                 },
             )
         )
@@ -384,7 +407,7 @@ class ChatService:
         name = str(asked.get("tool", ""))
         raw = asked.get("input")
         inputs = cast("dict[str, Any]", raw) if isinstance(raw, dict) else {}
-        event: dict[str, Any] = {"tool": name}
+        event: dict[str, Any] = {"tool": name, "about": about(inputs)}
         tool = assistant.tools.get(name)
         try:
             if tool is None or name not in offered:
@@ -407,50 +430,6 @@ class ChatService:
             event["error"] = str(exc)
             event["summary"] = str(exc)
         return event
-
-    # ── onboarding ──────────────────────────────────────────────────────────
-    def start_onboarding(self, user: str, scope_id: int) -> int:
-        """A conversation that asks the onboarding questions one at a time."""
-        scope = self.instance.scopes.scope(scope_id)
-        conversation_id = self.start(user, scope_id, f"Onboarding {scope.name}", ONBOARDING)
-        with self._session() as session:
-            session.add_message(conversation_id, REPLY, INTERVIEW[0][1], DONE, self._at(ASSISTANT))
-        return conversation_id
-
-    def _interview(self, found: Conversation, pending: ChatMessage, emit: Emit) -> None:
-        answers = dict(found.answers)
-        step = found.step
-        if step < len(INTERVIEW):
-            answers[INTERVIEW[step][0]] = pending.text
-            step += 1
-        at = self._at(ASSISTANT)
-        actions: list[int] = []
-        if step < len(INTERVIEW):
-            text = INTERVIEW[step][1]
-        else:
-            draft = self.instance.scopes.draft_charter(found.user, found.scope_id, answers)
-            if draft.charter:
-                done = self.instance.assistant.request(
-                    SET_CHARTER,
-                    found.scope_id,
-                    {"text": draft.charter, "onboarding": True},
-                    "Drafted from your answers to the onboarding interview.",
-                )
-                if done.action_id is not None:
-                    actions.append(done.action_id)
-                text = (
-                    f"Here is a draft charter:\n\n{draft.charter}\n\n"
-                    f"{SET_CHARTER}: {done.state}"
-                    + (f" (action {done.action_id})" if done.action_id else "")
-                )
-            else:
-                text = f"I could not draft a charter yet: {draft.waiting}"
-        with self._session() as session:
-            session.set_message_state(pending.id, DONE, None)
-            session.set_conversation_step(found.item_id, step, answers)
-            message_id = session.add_message(found.item_id, REPLY, text, DONE, at)
-        emit(Event("reply", {"text": text, "message_id": message_id, "actions": actions}))
-        emit(Event("end"))
 
     # ── questions (CHT-006) ─────────────────────────────────────────────────
     def raise_question(

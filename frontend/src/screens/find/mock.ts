@@ -1,7 +1,7 @@
 import { fact, type Mocks } from "../../app/mocks";
 import { type AreaKey, world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
-import type { Answered, Asked, Endpoints, Group, Link, Match } from "./contract";
+import type { Answered, Asked, Endpoints, Group, Link, Match, Step, Turn } from "./contract";
 
 /**
  * Find's mock answers, from the world and the prototype's find board. A match's id is
@@ -75,8 +75,15 @@ const items: Item[] = [
   })),
 ];
 
-/** The prototype's three answers; a question sharing two or more words with one gets it. */
-const ANSWERS: { question: string; text: string; sources: Link[] }[] = [
+const searched = (about: string, count: number): Step => ({
+  tool: "search.find",
+  about,
+  summary: `${count} found`,
+  failed: false,
+});
+
+/** The prototype's answers; a question sharing two or more words with one gets it. */
+const ANSWERS: { question: string; text: string; sources: Link[]; steps: Step[] }[] = [
   {
     question: "How much did I spend on energy this year?",
     text: "€ 1.612,40 so far in 2026, over 11 Eneco bills. That is about € 147 a month, roughly € 9 a month more than last year.",
@@ -84,11 +91,13 @@ const ANSWERS: { question: string; text: string; sources: Link[] }[] = [
       { place: "papers", id: "eneco", title: "Eneco, bill for November, in Papers" },
       { place: "money", id: "eneco", title: "Direct debit of € 142,10 to Eneco, in Money" },
     ],
+    steps: [searched("energy bill 2026", 11), searched("Eneco", 11)],
   },
   {
     question: "When does Noor's passport run out?",
     text: "18 April 2027. Renewing takes about a week at the municipality, and you need a new photo.",
     sources: [],
+    steps: [searched("passport", 1)],
   },
   {
     question: "Did Studio Vos pay the last invoice?",
@@ -97,6 +106,16 @@ const ANSWERS: { question: string; text: string; sources: Link[] }[] = [
       { place: "money", id: "vos", title: "Payment of € 1.210,00 from Studio Vos, in Money" },
       { place: "mail", id: "vos", title: "Mail from Studio Vos, 7 Dec" },
     ],
+    steps: [searched("Studio Vos invoice", 2), searched("Studio Vos", 1)],
+  },
+];
+
+/** Follow-ups the prototype knows, asked on after an answer (CHT-025). */
+const FOLLOW_UPS: { question: string; text: string; steps: Step[] }[] = [
+  {
+    question: "And last year?",
+    text: "€ 1.648,90 in 2025, over 12 Eneco bills. December was the highest, € 171,20.",
+    steps: [searched("energy bill 2025", 12)],
   },
 ];
 
@@ -107,7 +126,10 @@ const words = (text: string) =>
     .split(/\s+/)
     .filter(Boolean);
 
-function answerTo(question: string, id: string, area: number | null): Answered {
+function turnTo(question: string): Turn {
+  const follow = FOLLOW_UPS.find((f) => words(f.question).join(" ") === words(question).join(" "));
+  if (follow)
+    return { question, state: "answered", text: follow.text, known: true, sources: [], steps: follow.steps };
   const asked = words(question).filter((w) => w.length > 2);
   let best: (typeof ANSWERS)[number] | undefined;
   let score = 1;
@@ -119,22 +141,29 @@ function answerTo(question: string, id: string, area: number | null): Answered {
     }
   }
   return {
-    id,
-    area: area ?? 1,
     question,
     state: "answered",
     text: best ? best.text : "I looked, and I can't answer that from what I have.",
     known: best !== undefined,
     sources: best ? best.sources : [],
+    steps: best ? best.steps : [searched(question, 0)],
   };
 }
 
+function conversation(id: string, area: number | null): Answered {
+  const questions = state.questions[id] ?? [];
+  return { id, area: area ?? 1, question: questions[0] ?? "", turns: questions.map(turnTo) };
+}
+
+const firstAsked = (): Asked[] =>
+  ANSWERS.map((a, n) => ({ id: `q${n + 1}`, question: a.question, at: `2026-12-0${8 - n}T09:00:00` }));
+
 const state = {
-  asked: ANSWERS.map((a, n) => ({
-    id: `q${n + 1}`,
-    question: a.question,
-    at: `2026-12-0${8 - n}T09:00:00`,
-  })) as Asked[],
+  asked: firstAsked(),
+  questions: Object.fromEntries(ANSWERS.map((a, n) => [`q${n + 1}`, [a.question]])) as Record<
+    string,
+    string[]
+  >,
 };
 
 function group(found: Item[], kind: Kind, shown: number): Group {
@@ -246,13 +275,20 @@ export const mock: Mocks<Endpoints> = {
   "find.ask": ({ body }) => {
     const id = `q${state.asked.length + 1}`;
     state.asked.unshift({ id, question: body.question, at: `${world.today}T12:00:00` });
-    return answerTo(body.question, id, body.area ?? null);
+    state.questions[id] = [body.question];
+    return conversation(id, body.area ?? null);
   },
   "find.answer": ({ params }) => {
-    const found = state.asked.find((a) => a.id === String(params.conversation));
-    if (!found) throw new Error("no such question");
-    return answerTo(found.question, found.id, null);
+    const id = String(params.conversation);
+    if (!state.questions[id]) throw new Error("no such question");
+    return conversation(id, null);
   },
+  "find.ask_on": ({ params, body }) => {
+    const id = String(params.conversation);
+    state.questions[id] = [...(state.questions[id] ?? []), body.question];
+    return conversation(id, null);
+  },
+  "find.stop": ({ params }) => conversation(String(params.conversation), null),
   "find.asked": () => ({
     asked: state.asked.slice(0, 10),
     tries: ["eneco", "noor", "studio vos"],
@@ -261,9 +297,6 @@ export const mock: Mocks<Endpoints> = {
 
 /** Back to the world's three questions, between component tests. */
 export function resetFindMock(): void {
-  state.asked = ANSWERS.map((a, n) => ({
-    id: `q${n + 1}`,
-    question: a.question,
-    at: `2026-12-0${8 - n}T09:00:00`,
-  }));
+  state.asked = firstAsked();
+  state.questions = Object.fromEntries(ANSWERS.map((a, n) => [`q${n + 1}`, [a.question]]));
 }

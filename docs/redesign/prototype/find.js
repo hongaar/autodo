@@ -24,25 +24,55 @@ class Component extends DCLogic {
     ];
   }
   answers() {
+    // each canned answer plays its steps, then its thinking, then the reply
     return {
-      'How much did I spend on energy this year?': { figure: '€ 1.612,40', text: 'so far in 2026, over 11 Eneco bills. That is about € 147 a month, roughly € 9 a month more than last year.', sources: [['11 bills, in Papers under Bills, Energy', 'Papers'], ['11 direct debits to Eneco, in Money', 'Money']] },
-      "When does Noor's passport run out?": { figure: '18 April 2027.', text: 'Renewing takes about a week at the municipality, and you need a new photo. I will put a card on Today in March.', sources: [['Passport Noor, in Papers', 'Papers']] },
-      'Did Studio Vos pay the last invoice?': { figure: 'Not yet.', text: 'Invoice 2026-031 for € 2.420,00 was sent on 1 December and is due on 31 December. The one before it, 2026-029, was paid on 9 December.', sources: [['Invoice 2026-031 to Studio Vos, in Papers', 'Papers'], ['Payment of € 1.210,00 on 9 Dec, in Money', 'Money'], ['Mail from Studio Vos, 7 Dec', 'Mail']] }
+      'How much did I spend on energy this year?': { figure: '€ 1.612,40', text: 'so far in 2026, over 11 Eneco bills. That is about € 147 a month, roughly € 9 a month more than last year.', sources: [['11 bills, in Papers under Bills, Energy', 'Papers'], ['11 direct debits to Eneco, in Money', 'Money']],
+        steps: ['Hid names before asking your AI', 'Searched papers for “energy bill 2026”: 11 found', 'Searched money for “Eneco”: 11 found', 'Added up the 11 bills'],
+        thinking: 'The question is about this year, so only bills dated 2026 count. Papers has 11 Eneco bills for 2026 and Money has 11 matching direct debits, so nothing is missing. Last year the same 11 months came to about € 1.513.' },
+      'And last year?': { figure: '€ 1.648,90', text: 'in 2025, over 12 Eneco bills. December was the highest, € 171,20.', sources: [['12 bills for 2025, in Papers under Bills, Energy', 'Papers']],
+        steps: ['Hid names before asking your AI', 'Searched papers for “energy bill 2025”: 12 found', 'Added up the 12 bills'],
+        thinking: 'This follows the question about energy, so “last year” means energy in 2025. All 12 bills are there.' },
+      "When does Noor's passport run out?": { figure: '18 April 2027.', text: 'Renewing takes about a week at the municipality, and you need a new photo. I will put a card on Today in March.', sources: [['Passport Noor, in Papers', 'Papers']],
+        steps: ['Hid names before asking your AI', 'Searched papers for “passport”: 1 found', 'Read Passport Noor'],
+        thinking: '' },
+      'Did Studio Vos pay the last invoice?': { figure: 'Not yet.', text: 'Invoice 2026-031 for € 2.420,00 was sent on 1 December and is due on 31 December. The one before it, 2026-029, was paid on 9 December.', sources: [['Invoice 2026-031 to Studio Vos, in Papers', 'Papers'], ['Payment of € 1.210,00 on 9 Dec, in Money', 'Money'], ['Mail from Studio Vos, 7 Dec', 'Mail']],
+        steps: ['Hid names before asking your AI', 'Searched papers for “Studio Vos invoice”: 2 found', 'Searched money for “Studio Vos”: 1 found', 'Read the mail from Studio Vos of 7 Dec'],
+        thinking: 'The last invoice is 2026-031. Money has no payment for it yet, and it is not due until 31 December, so it is not late.' }
     };
   }
-  cur() { return { q: '', asked: null, thinking: false, person: null, open: null, closing: false, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  firsts() { return ['How much did I spend on energy this year?', "When does Noor's passport run out?", 'Did Studio Vos pay the last invoice?']; }
+  cur() { return { q: '', asked: null, turns: [], next: '', person: null, open: null, closing: false, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); setTimeout(() => this.put({ open: null, closing: false }), 240); }
-  ask(q) {
-    q = (q || '').trim(); if (!q) return;
-    // the prototype knows three answers: a question that shares two or more words with one of them gets it
+  match(q) {
+    // the prototype knows a few answers: a question that shares two or more words with one of them gets it
     const w = q.toLowerCase().replace(/[?'.,]/g, '').split(/\s+/);
     let best = null, score = 1;
     Object.keys(this.answers()).forEach((k) => { const kw = k.toLowerCase().replace(/[?'.,]/g, '').split(/\s+/); const n = w.filter((x) => x.length > 2 && kw.includes(x)).length; if (n > score) { score = n; best = k; } });
-    if (best) q = best;
-    this.put({ q, asked: q, thinking: true, person: null });
-    setTimeout(() => this.put({ thinking: false }), 1100);
+    return best || q;
   }
+  turnSet(i, patch) { const turns = this.cur().turns.map((t, j) => (j === i ? { ...t, ...patch } : t)); this.put({ turns }); }
+  play(i) {
+    // steps appear one by one while the answer runs; Stop ends it before the next step
+    const t = this.cur().turns[i]; if (!t || t.phase !== 'working') return;
+    const a = this.answers()[t.q];
+    const total = a ? a.steps.length : 2;
+    if (t.shown < total) { setTimeout(() => { const now = this.cur().turns[i]; if (now && now.phase === 'working') { this.turnSet(i, { shown: now.shown + 1 }); this.play(i); } }, 800); return; }
+    setTimeout(() => { const now = this.cur().turns[i]; if (now && now.phase === 'working') this.turnSet(i, { phase: 'done' }); }, 1300);
+  }
+  ask(q) {
+    q = (q || '').trim(); if (!q) return;
+    q = this.match(q);
+    this.put({ q, asked: q, turns: [{ q, phase: 'working', shown: 0, how: false, think: false }], next: '', person: null });
+    this.play(0);
+  }
+  askOn() {
+    const s = this.cur(); const q0 = (s.next || '').trim(); if (!q0 || s.turns.some((t) => t.phase === 'working')) return;
+    const q = this.match(q0);
+    this.put({ turns: [...s.turns, { q, phase: 'working', shown: 0, how: false, think: false }], next: '' });
+    this.play(this.cur().turns.length - 1);
+  }
+  stop() { const s = this.cur(); const i = s.turns.findIndex((t) => t.phase === 'working'); if (i >= 0) this.turnSet(i, { phase: 'stopped' }); }
   renderVals() {
     const night = this.props.nightShift ?? false;
     const s = this.cur();
@@ -59,21 +89,38 @@ class Component extends DCLogic {
     }).filter((g) => g.rows.length);
     const op = s.open ? this.items().find((it) => it.g + it.title === s.open) : null;
     const known = this.answers();
-    const a = s.asked ? known[s.asked] : null;
     const pickQ = (q) => ({ q, ask: () => this.ask(q) });
+    const working = s.turns.some((t) => t.phase === 'working');
+    const turns = s.turns.map((t, i) => {
+      const a = known[t.q];
+      const steps = (a ? a.steps : ['Hid names before asking your AI', 'Searched mail, papers and money: nothing found']).slice(0, t.shown).map((line) => ({ line }));
+      const thinking = a ? a.thinking : '';
+      const run = t.phase === 'working', done = t.phase === 'done', stopped = t.phase === 'stopped';
+      return {
+        q: t.q, isWorking: run, isStopped: stopped, hasAnswer: done && !!a, noAnswer: done && !a,
+        steps, showSteps: run || stopped || t.how, hasSteps: steps.length > 0,
+        now: t.shown < (a ? a.steps.length : 2) ? 'Working…' : 'Thinking…',
+        hasThinking: !!thinking && (t.shown >= (a ? a.steps.length : 2) || !run), thinking, isThink: t.think,
+        thinkLabel: t.think ? 'Hide what I was thinking' : 'Show what I was thinking', toggleThink: () => this.turnSet(i, { think: !t.think }),
+        howLabel: t.how ? 'Hide how I found this' : 'How I found this (' + steps.length + ' steps)', toggleHow: () => this.turnSet(i, { how: !t.how }),
+        again: () => { this.turnSet(i, { phase: 'working', shown: 0 }); this.play(i); },
+        figure: a ? a.figure : '', answer: a ? a.text : '', sources: a ? a.sources.map(([label, g]) => ({ label, href: href(g) })) : []
+      };
+    });
     return {
       paper, sheet, ink, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : '#FFDDE4',
-      q: s.q, type: (e) => this.put({ q: e.target.value, asked: null, thinking: false, open: null }), key: (e) => { if (e.key === 'Enter') this.ask(this.cur().q); },
-      clear: () => this.put({ q: '', asked: null, thinking: false, person: null }), hasQ: s.q.length > 0,
+      q: s.q, type: (e) => this.put({ q: e.target.value, asked: null, turns: [], open: null }), key: (e) => { if (e.key === 'Enter') this.ask(this.cur().q); },
+      clear: () => this.put({ q: '', asked: null, turns: [], person: null }), hasQ: s.q.length > 0,
       isEmpty: !s.q && !s.asked, isTyping: typing, groups, noHits: typing && groups.length === 0 && words.length < 2,
       canAsk: typing && words.length >= 2, askNow: () => this.ask(s.q), askLabel: s.q,
       tries: [{ q: 'eneco', go: () => this.put({ q: 'eneco', asked: null }) }, { q: 'noor', go: () => this.put({ q: 'noor', asked: null }) }, { q: 'studio vos', go: () => this.put({ q: 'studio vos', asked: null }) }],
-      before: Object.keys(known).map(pickQ),
+      before: this.firsts().map(pickQ),
       isOpen: !!op, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeItem: () => this.close(),
       openGroup: op ? op.g : '', openTitle: op ? op.title : '', openShort: op ? (op.short || '') : '', openHref: op ? href(op.g) : '#', openGo: op ? 'Open in ' + op.g : '',
       openFacts: op ? op.sub.split(' · ').map((v) => ({ v })) : [],
-      isAsked: !!s.asked, asked: s.asked || '', isThinking: s.thinking, hasAnswer: !!s.asked && !s.thinking && !!a, noAnswer: !!s.asked && !s.thinking && !a,
-      figure: a ? a.figure : '', answer: a ? a.text : '', sources: a ? a.sources.map(([label, g]) => ({ label, href: href(g) })) : []
+      isAsked: !!s.asked, turns, isWorking: working, isIdle: !working,
+      next: s.next, typeNext: (e) => this.put({ next: e.target.value }), keyNext: (e) => { if (e.key === 'Enter') this.askOn(); },
+      askOn: () => this.askOn(), stop: () => this.stop()
     };
   }
 }

@@ -56,6 +56,8 @@ class ModelAnswer:
     """The exact request body sent (its SHA-256 goes into the egress log)."""
     truncated: bool = False
     """The answer stopped at the output limit (LLM-010, LLM-015)."""
+    thinking: str = ""
+    """The model's thinking text, when it returned some (LLM-022)."""
 
 
 @dataclass(frozen=True, slots=True)
