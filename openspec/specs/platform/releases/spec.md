@@ -103,7 +103,7 @@ Every change to a living spec SHALL come with a changelog fragment `changelog.d/
 - **THEN** they SHALL contain exactly the `1.1.0` section's entries
 
 ### Requirement: REL-006 Upgrade test
-`scripts/upgrade-test <old-image> <new-image>` SHALL prove, using only throwaway containers and volumes and synthetic data, that state written by the old image opens in the new image, and that the old image then refuses the upgraded state. The release workflow SHALL run it against the previous release's image, and SHALL skip it with a logged reason only when no earlier release exists.
+`scripts/upgrade-test <old-image> <new-image>` SHALL prove, using only throwaway containers and volumes and synthetic data, that state written by the old image opens in the new image, and that the old image then refuses the upgraded state. The release workflow SHALL run it against the image of the newest earlier release at or after `1.0.0`, and SHALL skip it with a logged reason only when no such release exists.
 
 #### Scenario: REL-006.a State written by the old image opens in the new one
 - **GIVEN** an instance claimed with the old image, with a fact remembered in an area
@@ -117,6 +117,11 @@ Every change to a living spec SHALL come with a changelog fragment `changelog.d/
 #### Scenario: REL-006.c Nothing is left behind
 - **WHEN** the script finishes, whether it passes or fails
 - **THEN** every container and volume it created SHALL be removed, and it SHALL never touch a container or volume it didn't create
+
+#### Scenario: REL-006.d No upgrade test from a release candidate before 1.0.0
+- **GIVEN** the releases `1.0.0-rc.7` and `1.0.0`, and `1.1.0-rc.1`
+- **WHEN** the release workflow picks the release to upgrade from for `1.0.0-rc.8`, for `1.0.0`, and for `1.1.0`
+- **THEN** it SHALL pick none for `1.0.0-rc.8` and `1.0.0` and skip the upgrade test with a logged reason, and SHALL pick `1.1.0-rc.1` for `1.1.0`
 
 ### Requirement: REL-007 Newer state is refused
 An image SHALL NOT start on state written by a newer version, and SHALL NOT open a database whose migration revision it doesn't know. In both cases it SHALL write nothing, and SHALL explain, naming both versions where known, that the data was written by a newer autodo and that the fix is a newer image or the launcher's rollback. Each successful start SHALL record its version in `instance.json` as `written_by_version`.

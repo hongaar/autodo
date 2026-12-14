@@ -5417,6 +5417,12 @@
       },
       "text": "11fb4256fa55053f"
     },
+    "REL-006.d": {
+      "tests": {
+        "tests/devtools/test_release_workflow.py::test_no_upgrade_test_from_a_release_candidate_before_1_0_0": "651362760bf71389"
+      },
+      "text": "ff459017b89dc02e"
+    },
     "REL-007.a": {
       "tests": {
         "tests/integration/test_newer_state.py::test_start_on_newer_state_exits_3_and_changes_nothing": "305e2df914351954"
