@@ -6,7 +6,7 @@ scans and photos (ARC-010), bootstraps the scope's folders when it has none (ARC
 ``archive.file`` with them, so no workload call runs inside a tool's store session. The tool
 stores the document once per file of an item, in its folder or its subject's folder (ARC-008,
 ARC-009), keeps the file as a content-addressed encrypted object, links what it supersedes
-(ARC-011), and for a contract with an end date records the fact ``contract.end_date``, a
+(ARC-024), and for a contract with an end date records the fact ``contract.end_date``, a
 deadline that gets its renewal todo from the deadlines (ARC-004, TSK-003). Undo removes the
 document, what it linked and the folders it made, never an object (P13).
 """
@@ -40,10 +40,12 @@ from autodo.core.archive.fields import (
     interpret,
 )
 from autodo.core.archive.folders import (
+    UNSORTED,
     FolderRejected,
     Tree,
     check_name,
     names_of,
+    parts,
     resolve,
     subject_folder,
 )
@@ -53,11 +55,10 @@ from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
 from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.objects import ObjectStore
 from autodo.core.scopes.modules import Module
-from autodo.ports.archive import Document, DocumentFields, Folder
+from autodo.ports.archive import Document, DocumentFields
 from autodo.ports.assistant import ASSISTANT
 from autodo.ports.ocr import ocr_type
 from autodo.ports.scopes import Item, Outcome
-from autodo.ports.store import Facts
 from autodo.ports.text import TextExtractor
 
 if TYPE_CHECKING:
@@ -75,7 +76,6 @@ SUBJECT_KIND = "subject"
 SUPERSEDES = "supersedes"
 FOLDERS = "archive.folders"
 REMOVE = "archive.remove"
-SUPERSEDE = "archive.supersede"
 WORKLOADS = (DOCUMENT_EXTRACT_FIELDS, ARCHIVE_TAXONOMY)
 EARLIER_MAX = 10
 
@@ -111,17 +111,6 @@ class FileSource:
 
 
 @dataclass(frozen=True, slots=True)
-class FolderRow:
-    id: int
-    path: str
-    name: str
-    depth: int
-    parent_id: int | None
-    subject_id: int | None
-    documents: int
-
-
-@dataclass(frozen=True, slots=True)
 class DocumentView:
     document: Document
     scope: str
@@ -131,9 +120,6 @@ class DocumentView:
     keep_until: date | None = None
     successor: Document | None = None
     predecessors: tuple[Document, ...] = ()
-    folders: tuple[FolderRow, ...] = ()
-    others: tuple[Document, ...] = ()
-    """Documents of the same scope it could supersede."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,7 +156,7 @@ class ArchiveService:
     def today(self) -> date:
         return self.instance.clock().date()
 
-    # ── folders (ARC-006, ARC-009) ──────────────────────────────────────────
+    # ── folders (ARC-009, ARC-023) ──────────────────────────────────────────
     @staticmethod
     def _subject_names(session: SqliteSession) -> dict[int, str]:
         """Each subject's shown name, following merges (ARC-009.b)."""
@@ -194,93 +180,7 @@ class ArchiveService:
         with self._session() as session:
             return self._tree(session, scope_id)
 
-    def folder_rows(self, scope_id: int) -> list[FolderRow]:
-        with self._session() as session:
-            tree = self._tree(session, scope_id)
-            return [
-                FolderRow(
-                    i,
-                    tree.path(i),
-                    tree.name(i),
-                    tree.depth(i),
-                    tree.folders[i].parent_id,
-                    tree.folders[i].subject_id,
-                    session.folder_documents(i),
-                )
-                for i in tree.ordered()
-            ]
-
-    def _folder(self, session: SqliteSession, folder_id: int) -> Folder:
-        found = session.get_folder(folder_id)
-        if found is None:
-            raise ActionRefused("there is no such folder")
-        return found
-
-    def _audit(self, session: SqliteSession, by: str, code: str, facts: Facts, scope: int) -> None:
-        name = self.instance.scopes.scope(scope).name
-        session.add_event(self._at(f"user:{by}"), "folder", code, facts, name)
-
-    def create_folder(self, by: str, scope_id: int, parent_id: int | None, name: str) -> int:
-        self.instance.scopes.scope(scope_id)
-        with self._session() as session:
-            tree = self._tree(session, scope_id)
-            try:
-                name = check_name(name)
-                tree.check_place(parent_id, name)
-            except FolderRejected as exc:
-                raise ActionRefused(str(exc)) from None
-            made = session.add_folder(scope_id, parent_id, name, None, self._at(f"user:{by}"))
-            path = self._tree(session, scope_id).path(made)
-            self._audit(session, by, "folder.created", {"path": path}, scope_id)
-            return made
-
-    def rename_folder(self, by: str, folder_id: int, name: str) -> None:
-        with self._session() as session:
-            found = self._folder(session, folder_id)
-            tree = self._tree(session, found.scope_id)
-            if found.subject_id is not None:
-                raise ActionRefused("a subject's folder shows the subject's name")
-            try:
-                name = check_name(name)
-                tree.check_place(found.parent_id, name, folder_id)
-            except FolderRejected as exc:
-                raise ActionRefused(str(exc)) from None
-            old = tree.path(folder_id)
-            session.rename_folder(folder_id, name)
-            new = self._tree(session, found.scope_id).path(folder_id)
-            facts = {"old": old, "path": new}
-            self._audit(session, by, "folder.renamed", facts, found.scope_id)
-
-    def move_folder(self, by: str, folder_id: int, parent_id: int | None) -> None:
-        with self._session() as session:
-            found = self._folder(session, folder_id)
-            tree = self._tree(session, found.scope_id)
-            try:
-                tree.check_place(parent_id, tree.name(folder_id), folder_id)
-            except FolderRejected as exc:
-                raise ActionRefused(str(exc)) from None
-            old = tree.path(folder_id)
-            session.move_folder(folder_id, parent_id)
-            new = self._tree(session, found.scope_id).path(folder_id)
-            facts = {"old": old, "path": new}
-            self._audit(session, by, "folder.moved", facts, found.scope_id)
-
-    def remove_folder(self, by: str, folder_id: int) -> None:
-        """Only an empty folder goes (ARC-006.b)."""
-        with self._session() as session:
-            found = self._folder(session, folder_id)
-            tree = self._tree(session, found.scope_id)
-            documents = session.folder_documents(folder_id)
-            children = len(tree.children(folder_id))
-            if documents or children:
-                held = FOLDER_HOLDS[_form(documents), _form(children)]
-                path = tree.path(folder_id)
-                raise ActionRefused(held.format(path=path, documents=documents, folders=children))
-            path = tree.path(folder_id)
-            session.remove_folders([folder_id])
-            self._audit(session, by, "folder.removed", {"path": path}, found.scope_id)
-
-    # ── filing (ARC-002, ARC-003, ARC-007 to ARC-011, MTR-011) ──────────────
+    # ── filing (ARC-002, ARC-003, ARC-007 to ARC-010, ARC-024, MTR-011) ──────────────
     def filed(self, item_id: int, file_key: str) -> int | None:
         with self._session() as session:
             return session.document_for(item_id, file_key)
@@ -337,7 +237,7 @@ class ArchiveService:
     def _earlier(
         self, scope_id: int, text: str, summary: Mapping[str, Any]
     ) -> list[dict[str, Any]]:
-        """Up to 10 newest documents whose counterparty the new one names (ARC-011)."""
+        """Up to 10 newest documents whose counterparty the new one names (ARC-024)."""
         said = " ".join(
             [text, str(summary.get("from") or ""), str(summary.get("subject") or "")]
         ).casefold()
@@ -458,7 +358,7 @@ class ArchiveService:
         )
         return Filed.DONE, done.action_id
 
-    # ── the tools (ARC-002, ARC-004, ARC-007, ARC-011, ARC-012) ─────────────
+    # ── the tools (ARC-002, ARC-004, ARC-007, ARC-012, ARC-024) ─────────────
     def _place(
         self, session: SqliteSession, call: Call, subjects: list[int]
     ) -> tuple[int | None, list[int]]:
@@ -490,7 +390,7 @@ class ArchiveService:
     def _supersede(
         self, session: SqliteSession, new_id: int, old_id: int, scope_id: int, at: Attribution
     ) -> dict[str, Any]:
-        """Link ``new_id`` supersedes ``old_id``; a contract's fact is replaced (ARC-011)."""
+        """Link ``new_id`` supersedes ``old_id``; a contract's fact is replaced (ARC-024)."""
         old = session.get_document(old_id)
         if old is None or old.scope_id != scope_id or old_id == new_id:
             return {}
@@ -595,7 +495,7 @@ class ArchiveService:
 
     def _after(self, call: Call, result: Mapping[str, Any]) -> None:
         """A filed contract with an end date is a deadline; it gets its todo there (ARC-004).
-        A replaced contract fact settles the old one's todo (ARC-011, TSK-005). Listeners hear
+        A replaced contract fact settles the old one's todo (ARC-024, TSK-005). Listeners hear
         of the new document (REC-004)."""
         if result.get("existing"):
             return
@@ -691,70 +591,62 @@ class ArchiveService:
         fact = session.document_fact(item_id)
         if fact is not None:
             session.delete_item(fact, call.at.at)
-        return {"item_id": item_id, "document_id": item_id, "fact_id": fact}
+        names = self._names(session, found)
+        self._tidy(session, found.folder_id)
+        return {"item_id": item_id, "document_id": item_id, "fact_id": fact, "folder": names}
 
-    @staticmethod
-    def _restore(call: Call, result: Mapping[str, Any]) -> None:
+    def _restore(self, call: Call, result: Mapping[str, Any]) -> None:
+        """Back in its folder, made again if the removal tidied it away (ARC-023)."""
         session: SqliteSession = call.session
-        session.restore_item(int(result["document_id"]))
+        item_id = int(result["document_id"])
+        session.restore_item(item_id)
         fact = result.get("fact_id")
         if isinstance(fact, int):
             session.restore_item(fact)
+        found = session.get_document(item_id)
+        raw: list[object] = list(result.get("folder") or [])
+        if found is not None and found.folder_id is None and raw:
+            names = [str(n) for n in raw]
+            session.set_document_folder(
+                item_id, self._rebuild(session, call.scope_id, names, call.at)
+            )
+
+    def _names(self, session: SqliteSession, found: Document) -> list[str]:
+        """The names of a document's folder, root first; none for ``Unsorted``."""
+        if found.folder_id is None:
+            return []
+        tree = self._tree(session, found.scope_id)
+        return [tree.name(i) for i in tree.chain(found.folder_id)]
+
+    @staticmethod
+    def _tidy(session: SqliteSession, folder_id: int | None) -> None:
+        """Remove a folder left holding nothing, and each parent that leaves empty (ARC-023)."""
+        while folder_id is not None:
+            found = session.get_folder(folder_id)
+            if found is None or found.subject_id is not None:
+                return
+            if session.folder_documents(folder_id):
+                return
+            if any(f.parent_id == folder_id for f in session.folders(found.scope_id)):
+                return
+            session.remove_folders([folder_id])
+            folder_id = found.parent_id
+
+    def _rebuild(
+        self, session: SqliteSession, scope_id: int, names: list[str], at: Attribution
+    ) -> int | None:
+        """The folder at ``names``, made again where an undone change tidied it away (ARC-023)."""
+        parent: int | None = None
+        for name in names:
+            tree = self._tree(session, scope_id)
+            found = tree.sibling(parent, name)
+            parent = (
+                found if found is not None else session.add_folder(scope_id, parent, name, None, at)
+            )
+        return parent
 
     def _describe_remove(self, call: Call) -> dict[str, str | None]:
         return {"title": self.instance.scopes.title(call.inputs.get("document_id"))}
-
-    # archive.supersede (ARC-011)
-    def _run_supersede(self, call: Call) -> dict[str, Any]:
-        session: SqliteSession = call.session
-        item_id = int(call.inputs["document_id"])
-        found = session.get_document(item_id)
-        if found is None or found.scope_id != call.scope_id:
-            raise ActionRefused("there is no such document")
-        cleared: list[int] = []
-        unreplaced: list[int] = []
-        new_fact = session.document_fact(item_id)
-        for link in session.links_of(item_id):
-            if link.type != SUPERSEDES or link.from_item != item_id:
-                continue
-            old_fact = session.document_fact(link.to_item)
-            if old_fact is not None and new_fact is not None:
-                session.set_fact_replaced(old_fact, None)
-                unreplaced.append(old_fact)
-            session.remove_link(link.id)
-            cleared.append(link.to_item)
-        result: dict[str, Any] = {"item_id": item_id, "cleared": cleared, "unreplaced": unreplaced}
-        old = call.inputs.get("supersedes")
-        if isinstance(old, int):
-            other = session.get_document(old)
-            if other is None or other.scope_id != call.scope_id or old == item_id:
-                raise ActionRefused("choose another document of the same area")
-            result |= self._supersede(session, item_id, old, call.scope_id, call.at)
-        return result
-
-    def _unsupersede(self, call: Call, result: Mapping[str, Any]) -> None:
-        session: SqliteSession = call.session
-        item_id = int(result["item_id"])
-        link = result.get("supersedes_link")
-        if isinstance(link, int):
-            session.remove_link(link)
-        replaced = result.get("replaced_fact")
-        if isinstance(replaced, int):
-            session.set_fact_replaced(replaced, None)
-        new_fact = session.document_fact(item_id)
-        for old in _ints(result.get("cleared")):
-            session.add_link(item_id, old, SUPERSEDES, 1000, CONFIRMED, call.at)
-        for fact in _ints(result.get("unreplaced")):
-            if new_fact is not None:
-                session.set_fact_replaced(fact, new_fact)
-
-    def _describe_supersede(self, call: Call) -> dict[str, str | None]:
-        scopes = self.instance.scopes
-        title = scopes.title(call.inputs.get("document_id"))
-        old = call.inputs.get("supersedes")
-        if old is None:
-            return {"case": "clear", "title": title}
-        return {"title": title, "old": scopes.title(old)}
 
     def module(self) -> Module:
         return Module(
@@ -764,7 +656,6 @@ class ArchiveService:
                 self._tool(),
                 self._folders_tool(),
                 self._remove_tool(),
-                self._supersede_tool(),
             ),
             keys=(CONTRACT_KEY,),
             link_types=(
@@ -871,28 +762,7 @@ class ArchiveService:
             describe=self._describe_remove,
         )
 
-    def _supersede_tool(self) -> Tool:
-        return Tool(
-            SUPERSEDE,
-            "Sets or clears which older document a document supersedes.",
-            {
-                "type": "object",
-                "properties": {
-                    "document_id": {"type": "integer"},
-                    "supersedes": {"type": ["integer", "null"]},
-                },
-                "required": ["document_id", "supersedes"],
-                "additionalProperties": False,
-            },
-            Kind.ACT,
-            self._run_supersede,
-            effect=Effect.INTERNAL,
-            default_level=Level.ACT,
-            inverse=self._unsupersede,
-            describe=self._describe_supersede,
-        )
-
-    # ── reading (ARC-005, ARC-011, ARC-012) ─────────────────────────────────
+    # ── reading (ARC-005, ARC-012, ARC-024) ─────────────────────────────────
     def documents(
         self, scope_ids: list[int] | None = None, doc_type: str | None = None, finance: bool = False
     ) -> list[Document]:
@@ -908,7 +778,7 @@ class ArchiveService:
         unsorted: bool = False,
         superseded: bool = False,
     ) -> Listing:
-        """The documents page: hiding superseded ones unless asked (ARC-005, ARC-011.c)."""
+        """The documents page: hiding superseded ones unless asked (ARC-005, ARC-024.b)."""
         with self._session() as session:
             found = session.documents(scope_ids, doc_type, finance)
             old = {older for _newer, older in session.supersedes_pairs()}
@@ -949,7 +819,6 @@ class ArchiveService:
             olders = [session.get_document(o) for n, o in pairs if n == item_id]
         if source is not None and source.deleted_at is not None:
             source = None
-        others = tuple(d for d in self.documents([found.scope_id]) if d.item_id != item_id)
         return DocumentView(
             found,
             names.get(found.scope_id, "?"),
@@ -959,8 +828,6 @@ class ArchiveService:
             keep_until(found),
             successor,
             tuple(d for d in olders if d is not None),
-            tuple(self.folder_rows(found.scope_id)),
-            others,
         )
 
     def content(self, item_id: int) -> tuple[Document, bytes]:
@@ -986,22 +853,13 @@ class ArchiveService:
             raise ActionRefused("this document has no OCRed copy")
         return found, self._objects().get(found.ocr_sha)
 
-    # ── user changes (ARC-005, ARC-008.c, ARC-011, ARC-012) ─────────────────
+    # ── user changes (ARC-005, ARC-008.c, ARC-012, ARC-025) ─────────────────
     def remove(self, by: str, item_id: int) -> int | None:
         found = self.document(item_id)
         done = self.instance.assistant.request(
             REMOVE, found.scope_id, {"document_id": item_id}, actor=f"user:{by}"
         )
         return done.action_id
-
-    def set_supersedes(self, by: str, item_id: int, old: int | None) -> None:
-        found = self.document(item_id)
-        self.instance.assistant.request(
-            SUPERSEDE,
-            found.scope_id,
-            {"document_id": item_id, "supersedes": old},
-            actor=f"user:{by}",
-        )
 
     def _correct(
         self,
@@ -1022,26 +880,49 @@ class ArchiveService:
             at,
         )
 
-    def move(self, by: str, item_id: int, folder_id: int | None) -> None:
-        """Move a document to another folder of its scope; a correction (ARC-008.c)."""
+    def move(self, by: str, item_id: int, path: str, *, back: bool = False) -> str:
+        """Move a document within its scope; a correction (ARC-008.c, ARC-025).
+
+        ``path`` is an existing folder or one new folder inside one, as filing may (ARC-008).
+        With ``back`` it undoes a move: the folder is made again where the move tidied it away,
+        and no correction is recorded. Returns the folder it came from.
+        """
         found = self.document(item_id)
-        if folder_id == found.folder_id:
-            return
         at = self._at(f"user:{by}")
         with self._session() as session:
             tree = self._tree(session, found.scope_id)
-            if folder_id is not None and folder_id not in tree.folders:
-                raise ActionRefused("there is no such folder in this area")
-            session.set_document_folder(item_id, folder_id)
-            path = tree.path(folder_id)
+            came_from = tree.path(found.folder_id)
+            names = parts(path)
+            if back:
+                to = (
+                    None
+                    if names == [UNSORTED]
+                    else self._rebuild(session, found.scope_id, names, at)
+                )
+            else:
+                place = resolve(tree, path)
+                if place.is_new:
+                    to = session.add_folder(
+                        found.scope_id, place.new_parent, place.new_name, None, at
+                    )
+                elif place.folder_id is None and names and names != [UNSORTED]:
+                    raise ActionRefused("choose a folder of this area, or one new folder in it")
+                else:
+                    to = place.folder_id
+            if to == found.folder_id:
+                return came_from
+            session.set_document_folder(item_id, to)
+            self._tidy(session, found.folder_id)
             session.add_event(
                 at,
                 "document",
                 "document.moved",
-                {"title": found.title, "path": path},
+                {"title": found.title, "path": self._tree(session, found.scope_id).path(to)},
                 str(item_id),
             )
-            self._correct(session, found, "folder corrected by the user", at)
+            if not back:
+                self._correct(session, found, "folder corrected by the user", at)
+        return came_from
 
     def set_fields(self, by: str, item_id: int, form: Mapping[str, str]) -> None:
         found = self.document(item_id)
@@ -1080,21 +961,3 @@ def _ints(value: object) -> list[int]:
     if not isinstance(value, list):
         return []
     return [int(v) for v in value if isinstance(v, int)]  # pyright: ignore[reportUnknownVariableType]
-
-
-def _form(n: int) -> str:
-    """``""`` for none, ``one`` for one, ``other`` for more: picks a whole sentence (#157)."""
-    return "" if n == 0 else "one" if n == 1 else "other"
-
-
-FOLDER_HOLDS: Mapping[tuple[str, str], str] = {
-    ("one", ""): "the folder {path} holds 1 document",
-    ("other", ""): "the folder {path} holds {documents} documents",
-    ("", "one"): "the folder {path} holds 1 folder",
-    ("", "other"): "the folder {path} holds {folders} folders",
-    ("one", "one"): "the folder {path} holds 1 document and 1 folder",
-    ("one", "other"): "the folder {path} holds 1 document and {folders} folders",
-    ("other", "one"): "the folder {path} holds {documents} documents and 1 folder",
-    ("other", "other"): "the folder {path} holds {documents} documents and {folders} folders",
-}
-"""Why a folder can't be removed, one sentence per form, so each has its own Dutch text."""

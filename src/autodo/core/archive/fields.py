@@ -192,7 +192,7 @@ class Extracted:
     folder: str = ""
     """The answered folder path, resolved against the tree when filed (ARC-008)."""
     supersedes: int | None = None
-    """The earlier document the answer says this one supersedes (ARC-011)."""
+    """The earlier document the answer says this one supersedes (ARC-024)."""
     vat: dict[str, Any] | None = None
     """The direction and VAT lines of an invoice or receipt (ARC-013)."""
 

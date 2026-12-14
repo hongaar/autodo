@@ -1,11 +1,12 @@
-"""Papers (screens.md 5): add a paper, folders by kind with a year switch, just in, one opened."""
+"""Papers (screens.md 5): add a paper, folders by kind with a year switch, just in, one opened,
+moved or removed."""
 
 from __future__ import annotations
 
 from datetime import date
 from typing import Literal
 
-from autodo.adapters.web.api.contracts import Endpoint, Model
+from autodo.adapters.web.api.contracts import Done, Endpoint, Model
 from autodo.adapters.web.api.contracts._common import Fact, Link, WhereAndWhy
 
 
@@ -61,6 +62,18 @@ class FolderView(Model):
 ReadKey = Literal["type", "who", "amount", "date", "end_date", "title"]
 
 
+class FolderChoice(Model):
+    """A folder of the paper's area it can be moved to (ARC-025), listed depth first."""
+
+    path: str
+    """``Bills / Energy``."""
+    name: str
+    parent: str | None
+    """The path of the folder it sits in; none at the top."""
+    roomy: bool
+    """A new folder may go inside it (folders are at most 3 deep)."""
+
+
 class PaperDetail(Model):
     row: PaperRow
     file: str
@@ -72,6 +85,28 @@ class PaperDetail(Model):
     """The keys of ``read`` a user corrected (ARC-021)."""
     linked: list[Link]
     where: WhereAndWhy
+    keep_until: date | None
+    """For a business record still kept, until when: it can't be removed before (ARC-012)."""
+    folders: list[FolderChoice]
+    """Where it can be moved (ARC-025)."""
+
+
+class Move(Model):
+    folder: str
+    """``Bills / Energy``: an existing folder of its area, or one new folder inside one."""
+    back: bool = False
+    """Undo a move: the folder is made again if the move tidied it away (ARC-023)."""
+
+
+class Moved(Model):
+    came_from: str
+    """The folder it was in, ``Bills / Energy``, to move it back with ``back``."""
+    paper: PaperDetail
+
+
+class Removed(Model):
+    action: str
+    """The removal in the action log, to undo it (ARC-025)."""
 
 
 class Correction(Model):
@@ -104,6 +139,9 @@ ENDPOINTS = [
     Endpoint("papers.get", "GET", "/papers/{paper}", PaperDetail),
     Endpoint("papers.file", "GET", "/papers/{paper}/file", None),
     Endpoint("papers.correct", "PUT", "/papers/{paper}/read/{key}", PaperDetail, body=Correction),
+    Endpoint("papers.move", "PUT", "/papers/{paper}/folder", Moved, body=Move),
+    Endpoint("papers.remove", "DELETE", "/papers/{paper}", Removed),
+    Endpoint("papers.undo_remove", "POST", "/papers/removed/{action}/undo", Done),
     Endpoint("papers.add", "POST", "/papers", Added, query=AddQuery),
     Endpoint("papers.added", "GET", "/papers/added/{paper}", Added),
 ]
