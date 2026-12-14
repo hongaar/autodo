@@ -155,6 +155,26 @@ function Pieces({ theme }: { theme: string }) {
             },
           ]}
         />
+        <Related
+          label="Where I got this"
+          items={[
+            {
+              key: "bill",
+              icon: "file-text",
+              label: "Eneco, bill for November",
+              where: t("place.papers"),
+              onOpen: () => undefined,
+              current: true,
+            },
+            {
+              key: "debit",
+              icon: "coins",
+              label: "Direct debit of € 142,10 to Eneco",
+              where: t("place.money"),
+              onOpen: () => undefined,
+            },
+          ]}
+        />
         <div className={styles.line}>
           {(
             [

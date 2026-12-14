@@ -20,10 +20,17 @@ export interface Asked {
 }
 
 export interface AskedBefore {
-  /** The user's own questions from Find, newest first, at most 10 (CHT-019). */
+  /** The user's own chats from Find, newest first: the 5 most recent, or all of them (CHT-019). */
   asked: Asked[];
+  /** How many earlier chats Show all would add. */
+  more: number;
   /** A few things to try: names of people and things autodo knows. */
   tries: string[];
+}
+
+export interface AskedQuery {
+  /** Every chat, for Show all, rather than the 5 most recent (CHT-019). */
+  all?: boolean;
 }
 
 /** One line of a small table: what autodo read or knows. */
@@ -200,7 +207,7 @@ export interface Endpoints {
   };
   "find.asked": {
     params: undefined;
-    query: undefined;
+    query: AskedQuery;
     body: undefined;
     answer: AskedBefore;
   };

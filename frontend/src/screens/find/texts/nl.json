@@ -19,7 +19,6 @@
   "find.ask_offer": "Stel me dit als vraag.",
   "find.ask": "Vragen",
   "find.try": "Zoek iets",
-  "find.asked_before": "Eerder gevraagd",
   "find.how": "Een woord of een naam vindt dingen. Een hele zin is een vraag, en die beantwoord ik uit je mail, papieren en geld.",
   "find.thinking": "Ik kijk in je mail, papieren en geld…",
   "find.where_from": "Waar ik dit vandaan heb",
@@ -47,5 +46,8 @@
   "find.step.found.one": "{count} gevonden",
   "find.step.found.other": "{count} gevonden",
   "find.how_found.one": "Hoe ik dit vond (1 stap)",
-  "find.how_found.other": "Hoe ik dit vond ({count} stappen)"
+  "find.how_found.other": "Hoe ik dit vond ({count} stappen)",
+  "find.recent_chats": "Recente gesprekken",
+  "find.show_all.one": "Alle {count} gesprekken tonen",
+  "find.show_all.other": "Alle {count} gesprekken tonen"
 }

@@ -1370,6 +1370,18 @@ def findfield():
 def findbody(px):
     return f"""<sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{true}}}}">
       <div class="a-in" style="display: flex; flex-direction: column; gap: 22px">
+        <div data-recent-chats style="display: flex; flex-direction: column; gap: 8px">
+          <div style="{M}; padding: 0 4px">Recent chats</div>
+          <sc-for list="{{{{before}}}}" as="b" hint-placeholder-count="5">
+            <button onClick="{{{{b.ask}}}}" style="width: 100%; box-sizing: border-box; text-align: left; display: flex; flex-direction: column; gap: 3px; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-radius: 18px; padding: 12px 14px; min-height: 48px; transition: background-color .4s">
+              <span style="font-size: {px+1}px; line-height: 1.3">{{{{b.q}}}}</span>
+              <span style="{M}; font-size: 11px">{{{{b.when}}}}</span>
+            </button>
+          </sc-for>
+          <sc-if value="{{{{hasAll}}}}" hint-placeholder-val="{{{{true}}}}">
+            <button onClick="{{{{showAll}}}}" aria-expanded="false" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 4px; min-height: 40px; font-size: 15px; text-decoration: underline">{{{{allLabel}}}}</button>
+          </sc-if>
+        </div>
         <div style="display: flex; flex-direction: column; gap: 8px">
           <div style="{M}; padding: 0 4px">Find something</div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
@@ -1377,12 +1389,6 @@ def findbody(px):
               <button onClick="{{{{t.go}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 6px 14px; min-height: 40px; font-size: 16px">{{{{t.q}}}}</button>
             </sc-for>
           </div>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 8px">
-          <div style="{M}; padding: 0 4px">Asked before</div>
-          <sc-for list="{{{{before}}}}" as="b" hint-placeholder-count="3">
-            <button onClick="{{{{b.ask}}}}" style="width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-radius: 18px; padding: 13px 14px; min-height: 48px; font-size: {px+1}px; line-height: 1.3; transition: background-color .4s">{{{{b.q}}}}</button>
-          </sc-for>
         </div>
         <p style="margin: 0; padding: 0 4px; font-size: 15px; line-height: 1.42">A word or a name finds things. A whole sentence is a question, and I answer it from your mail, papers and money.</p>
       </div>
@@ -1465,11 +1471,20 @@ def findbody(px):
             <sc-if value="{{{{t.hasAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
               <div class="a-in" style="display: flex; flex-direction: column; gap: 18px">
                 <p style="margin: 0; padding: 0 4px; font-size: {px+4}px; line-height: 1.4"><span style="font-weight: 600; font-size: {px+10}px; letter-spacing: -0.01em; background: #FFF04D; color: {{{{hlText}}}}; padding: 0 6px; border-radius: 4px">{{{{t.figure}}}}</span> {{{{t.answer}}}}</p>
-                <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
-                  <div style="{M}">Where I got this</div>
-                  <sc-for list="{{{{t.sources}}}}" as="src" hint-placeholder-count="2">
-                    <a href="{{{{src.href}}}}" style="font-size: 16px; padding: 6px 0">{{{{src.label}}}}</a>
-                  </sc-for>
+                <div data-related style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+                  {sec(I_WITH, "Where I got this")}
+                  <div style="display: flex; flex-direction: column">
+                    <sc-for list="{{{{t.sources}}}}" as="src" hint-placeholder-count="2">
+                      <button onClick="{{{{src.open}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; padding: 11px 2px; min-height: 22px; background: transparent; border: 0; border-top: 1px solid {{{{line}}}}; color: {{{{ink}}}}; font-size: 16px; line-height: 1.3">
+                        <sc-if value="{{{{src.paper}}}}" hint-placeholder-val="{{{{true}}}}">{ico(I_PAPER, 18)}</sc-if>
+                        <sc-if value="{{{{src.mail}}}}" hint-placeholder-val="{{{{false}}}}">{ico(I_MAIL, 18)}</sc-if>
+                        <sc-if value="{{{{src.money}}}}" hint-placeholder-val="{{{{false}}}}">{ico(I_MONEY, 18)}</sc-if>
+                        <span style="flex-grow: 1; min-width: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: {{{{src.weight}}}}">{{{{src.label}}}}</span>
+                        <span style="{M}; font-size: 11px; opacity: .8">{{{{src.where}}}}</span>
+                        {ico(I_NEXT)}
+                      </button>
+                    </sc-for>
+                  </div>
                   <a href="#" style="font-size: 15px; padding: 10px 0">Not right? Tell me</a>
                 </div>
               </div>
@@ -1518,7 +1533,7 @@ fphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; back
   <sc-if value="{{{{isOpen}}}}" hint-placeholder-val="{{{{false}}}}">
     <div role="dialog" aria-label="{{{{openTitle}}}}" class="{{{{openCls}}}}" style="position: absolute; inset: 0; z-index: 10; background: {{{{paper}}}}; color: {{{{ink}}}}; display: flex; flex-direction: column">
       <div style="padding: 14px 20px 0">
-        <button onClick="{{{{closeItem}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Results</button>
+        <button onClick="{{{{closeItem}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 4px; min-height: 44px; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}{{{{backLabel}}}}</button>
       </div>
       <div class="scroll" style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 6px 24px 32px; display: flex; flex-direction: column; gap: 20px">
         {itembody("{{sheet}}")}
@@ -1557,7 +1572,9 @@ FIND = [("Before typing", {}), ("Matches while typing", {"q": "eneco"}),
         ("An answer", {"q": ASK, "asked": ASK, "turns": [turn(ASK)]}),
         ("Stopped", {"q": ASK, "asked": ASK, "turns": [turn(ASK, "stopped", 2)]}),
         ("A follow-up", {"q": ASK, "asked": ASK, "turns": [turn(ASK), turn(ON, shown=3, how=True)]}),
-        ("A match opened", {"q": "eneco", "open": "MailEneco: Your bill for November"})]
+        ("A match opened", {"q": "eneco", "open": "MailEneco: Your bill for November"}),
+        ("A source opened beside the chat", {"q": ASK, "asked": ASK, "turns": [turn(ASK)], "open": "PapersEneco, bill for November"}),
+        ("All chats", {"all": True})]
 board("Find", "Find or ask", "Find or ask", fphone, 390, 844, fjs, RPROPS, FIND)
 board("FindWide", "Find or ask, wide", "Find or ask", fwide, 1280, 860, fjsw, RPROPS, FIND)
 

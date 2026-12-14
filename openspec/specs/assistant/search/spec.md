@@ -176,12 +176,21 @@ A mail, paper or payment found SHALL open in place with its short version (the m
 - **THEN** its amount, date and folder SHALL be shown in place with a link that opens it in Papers
 
 ### Requirement: SRH-017 The Find screen
-The app SHALL have one find field, under the bar on the phone and on top of the page on a wide screen; focusing it SHALL open Find. Typing SHALL show the groups as they come; two or more words SHALL also offer `Ask me this as a question` with a yellow Ask. With nothing typed, Find SHALL show a few things to try and the questions asked before (CHT-019). Search, quick jump and chat SHALL have no other entry in the new frontend.
+One find field SHALL sit under the bar on the phone and on top of the page on a wide screen; focusing it SHALL
+open Find at once. Typing SHALL show the groups as they come; two or more words SHALL also offer
+`Ask me this as a question`. With nothing typed, Find SHALL show the recent chats (CHT-019), then things to try.
+Close, and Escape with nothing opened, SHALL go back to the screen Find was opened from. Search and chat SHALL have
+no other entry.
 
 #### Scenario: SRH-017.a From a word to a question
 - **GIVEN** the synthetic world and a fake model for `chat.respond`
 - **WHEN** a user focuses the find field, types `eneco`, then `energy this year`, and presses Ask
 - **THEN** the groups SHALL show for `eneco` with no offer to ask, the offer SHALL show for `energy this year`, and the answer SHALL show in prose with its sources
+
+#### Scenario: SRH-017.b Focus opens Find, Close goes back
+- **GIVEN** a user on Mail who asked a question from Find before
+- **WHEN** the user focuses the find field without typing
+- **THEN** Find SHALL open with that question under Recent chats, and Close SHALL bring the user back to Mail
 
 ### Requirement: SRH-019 Sensitive facts in search
 A sensitive fact (MEM-004, SBJ-004) SHALL never be in the result of `search.find`, nor counted in its facets. A logged-in user's own search SHALL find a sensitive fact, marked as sensitive.

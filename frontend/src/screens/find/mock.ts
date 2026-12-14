@@ -88,8 +88,8 @@ const ANSWERS: { question: string; text: string; sources: Link[]; steps: Step[] 
     question: "How much did I spend on energy this year?",
     text: "€ 1.612,40 so far in 2026, over 11 Eneco bills. That is about € 147 a month, roughly € 9 a month more than last year.",
     sources: [
-      { place: "papers", id: "eneco", title: "Eneco, bill for November, in Papers" },
-      { place: "money", id: "eneco", title: "Direct debit of € 142,10 to Eneco, in Money" },
+      { place: "papers", id: "papers:eneco", title: "Eneco, bill for November" },
+      { place: "money", id: "money:eneco", title: "Direct debit of € 142,10 to Eneco" },
     ],
     steps: [searched("energy bill 2026", 11), searched("Eneco", 11)],
   },
@@ -103,8 +103,8 @@ const ANSWERS: { question: string; text: string; sources: Link[]; steps: Step[] 
     question: "Did Studio Vos pay the last invoice?",
     text: "Not yet. Invoice 2026-031 for € 2.420,00 was sent on 1 December and is due on 31 December. The one before it, 2026-029, was paid on 9 December.",
     sources: [
-      { place: "money", id: "vos", title: "Payment of € 1.210,00 from Studio Vos, in Money" },
-      { place: "mail", id: "vos", title: "Mail from Studio Vos, 7 Dec" },
+      { place: "money", id: "money:vos", title: "Payment of € 1.210,00 from Studio Vos" },
+      { place: "mail", id: "mail:vos", title: "Mail from Studio Vos, 7 Dec" },
     ],
     steps: [searched("Studio Vos invoice", 2), searched("Studio Vos", 1)],
   },
@@ -155,15 +155,25 @@ function conversation(id: string, area: number | null): Answered {
   return { id, area: area ?? 1, question: questions[0] ?? "", turns: questions.map(turnTo) };
 }
 
+/** The world's earlier chats, newest first: the three the prototype answers, then older ones for Show all. */
+const OLDER = [
+  "When does the car need its inspection?",
+  "What did daycare cost in November?",
+  "Which bills are still open?",
+  "How much VAT do I owe this quarter?",
+  "When did we last pay the water board?",
+];
+
 const firstAsked = (): Asked[] =>
-  ANSWERS.map((a, n) => ({ id: `q${n + 1}`, question: a.question, at: `2026-12-0${8 - n}T09:00:00` }));
+  [...ANSWERS.map((a) => a.question), ...OLDER].map((question, n) => ({
+    id: `q${n + 1}`,
+    question,
+    at: `2026-12-0${8 - n}T09:00:00`,
+  }));
 
 const state = {
   asked: firstAsked(),
-  questions: Object.fromEntries(ANSWERS.map((a, n) => [`q${n + 1}`, [a.question]])) as Record<
-    string,
-    string[]
-  >,
+  questions: Object.fromEntries(firstAsked().map((a) => [a.id, [a.question]])) as Record<string, string[]>,
 };
 
 function group(found: Item[], kind: Kind, shown: number): Group {
@@ -289,14 +299,14 @@ export const mock: Mocks<Endpoints> = {
     return conversation(id, null);
   },
   "find.stop": ({ params }) => conversation(String(params.conversation), null),
-  "find.asked": () => ({
-    asked: state.asked.slice(0, 10),
-    tries: ["eneco", "noor", "studio vos"],
-  }),
+  "find.asked": ({ query }) => {
+    const asked = query?.all ? state.asked : state.asked.slice(0, 5);
+    return { asked, more: state.asked.length - asked.length, tries: ["eneco", "noor", "studio vos"] };
+  },
 };
 
 /** Back to the world's three questions, between component tests. */
 export function resetFindMock(): void {
   state.asked = firstAsked();
-  state.questions = Object.fromEntries(ANSWERS.map((a, n) => [`q${n + 1}`, [a.question]]));
+  state.questions = Object.fromEntries(firstAsked().map((a) => [a.id, [a.question]]));
 }

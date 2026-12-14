@@ -29,7 +29,7 @@ FIND = "find"
 """The mode of a conversation asked from Find (CHT-017, CHT-019)."""
 SHOWN = 3
 IN_ONE_PLACE = 20
-ASKED_BEFORE = 10
+RECENT_CHATS = 5
 TRIES = 3
 POOL = 50
 SHORT = 280
@@ -464,8 +464,8 @@ class FindService:
         return found
 
     def asked(self, user: str) -> list[Asked]:
-        """The user's own questions from Find, newest first, at most 10 (CHT-019, SRH-010)."""
+        """Every chat the user started from Find, newest first (CHT-019, SRH-010)."""
         with self._session() as session:
             mine = [c for c in session.conversations(user) if c.mode == FIND and c.user == user]
         mine.sort(key=lambda c: (c.created_at, c.item_id), reverse=True)
-        return [Asked(c.item_id, c.title, c.created_at) for c in mine[:ASKED_BEFORE]]
+        return [Asked(c.item_id, c.title, c.created_at) for c in mine]
