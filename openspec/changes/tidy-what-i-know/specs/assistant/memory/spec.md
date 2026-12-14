@@ -1,5 +1,17 @@
 ## MODIFIED Requirements
 
+### Requirement: MEM-004 Sensitive facts never enter a prompt
+A sensitive fact SHALL never be put into any model request, for any workload, models on this computer included. It SHALL be shown in the UI. A fact whose text contains a hard identifier that the redaction pattern rules detect (RED-001) SHALL be stored as sensitive, whatever the source asked for. Only autodo SHALL set the flag: a user SHALL NOT mark a fact sensitive or clear its flag.
+
+#### Scenario: MEM-004.a Sensitive facts are left out
+- **GIVEN** the scope `Household` with the sensitive fact `Alarm code is 4321` and the fact `Bin day is Tuesday`
+- **WHEN** any workload is called with the effective context of `Household`, with a chosen model on this computer as well as an online one
+- **THEN** no request SHALL contain `Alarm code is 4321`, and every request SHALL contain `Bin day is Tuesday`
+
+#### Scenario: MEM-004.b Identifiers make a fact sensitive
+- **WHEN** a user adds a fact whose text holds a valid IBAN generated for the test
+- **THEN** the fact SHALL be stored as sensitive, and SHALL NOT be in the area's context
+
 ### Requirement: MEM-002 Rules and preferences
 A rule SHALL be an item with a text of at most 1000 characters, a scope and a source as for facts. A rule MAY be
 for one workload. Rules state preferences and standing instructions, for example

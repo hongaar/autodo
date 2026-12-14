@@ -50,7 +50,6 @@ from autodo.core.objects import ObjectIntegrityError, ObjectStore
 from autodo.core.scopes.modules import Module
 from autodo.core.todos.rules import CREATE as TODO_CREATE
 from autodo.core.todos.rules import (
-    NOT_WANTED,
     TodoRejected,
     check_title,
     clean_details,
@@ -81,7 +80,7 @@ from autodo.ports.mail import (
 )
 from autodo.ports.scopes import Outcome, ScopeMissing
 from autodo.ports.store import Facts
-from autodo.ports.todos import Todo, TodoState
+from autodo.ports.todos import Todo
 from autodo.tuning import Entry, Sorted
 
 if TYPE_CHECKING:
@@ -1181,7 +1180,7 @@ class MailService:
         if chosen is not None:
             # Below its value's bar, an answer gets the value's fallback (TUN-003, MTR-015).
             settled = self.instance.tuning.settle(
-                tr.MAIL_TRIAGE.name, scope_id, chosen, confidence, threshold
+                tr.MAIL_TRIAGE.name, chosen, confidence, threshold
             )
             chosen, answered = settled.value, settled.replaced
             reason = settled.reason or reason
@@ -1350,7 +1349,6 @@ class MailService:
             tr.MAIL_EXTRACT_ACTIONS.name,
             scope_id,
             {"mail": summary, "scope_context": context},
-            options=options,
         )
         gateway = self.instance.llm.gateway
         try:
@@ -1635,7 +1633,7 @@ class MailService:
         return MailSorter(self)
 
     def todo_sorter(self) -> TodoSorter:
-        """How the tuning page sees action mail and its todos (TUN-015, MTR-016)."""
+        """How the tuning page sees action mail and its todos (TUN-019, MTR-016)."""
         return TodoSorter(self)
 
     def module(self) -> Module:
@@ -1953,7 +1951,7 @@ class MailService:
 
 
 class MailSorter:
-    """Triaged mail for the tuning of ``mail.triage`` (TUN-007, TUN-008)."""
+    """Triaged mail for the tuning of ``mail.triage`` (TUN-007)."""
 
     def __init__(self, mail: MailService) -> None:
         self.mail = mail
@@ -1974,14 +1972,6 @@ class MailSorter:
 
     def sorted(self, item_id: int) -> Sorted | None:
         return self._sorted(item_id)
-
-    def recent(self, scope_id: int, limit: int) -> list[Sorted]:
-        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
-            ids = session.triaged_recently(scope_id, limit)
-        return [s for s in (self._sorted(i) for i in ids) if s is not None]
-
-    def correct(self, by: str, item_id: int, value: str) -> None:
-        self.mail.set_category(by, item_id, value)
 
     def request(self, item_id: int) -> tuple[int, dict[str, Any]] | None:
         with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
@@ -2022,7 +2012,7 @@ def todo_entries(
 
 class TodoSorter:
     """Action mail and the todos made from it, for the tuning of ``mail.extract_actions``
-    (TUN-015, TUN-016, MTR-016, MTR-017)."""
+    (TUN-019, MTR-016)."""
 
     def __init__(self, mail: MailService) -> None:
         self.mail = mail
@@ -2049,22 +2039,6 @@ class TodoSorter:
             found.no_todo,
             entries=entries,
         )
-
-    def recent(self, scope_id: int, limit: int) -> list[Sorted]:
-        with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]
-            ids = session.triaged_recently(scope_id, limit, extracted=FINISHED)
-        return [s for s in (self.sorted(i) for i in ids) if s is not None]
-
-    def correct(self, by: str, item_id: int, value: str) -> None:
-        """``None needed``: dismiss the mail's open todos as not something to do, which stores
-        the example; with none open, store it directly (MTR-017)."""
-        del value
-        todos = self.mail.instance.todos
-        opened = [t for t in self._todos(item_id) if t.state is TodoState.OPEN]
-        for t in opened:
-            todos.set_state(by, t.item_id, TodoState.DISMISSED, NOT_WANTED)
-        if not opened:
-            self.mail.instance.tuning.relearn(f"user:{by}", tr.MAIL_EXTRACT_ACTIONS.name, item_id)
 
     def request(self, item_id: int) -> tuple[int, dict[str, Any]] | None:
         with self.mail._session() as session:  # pyright: ignore[reportPrivateUsage]

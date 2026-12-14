@@ -9,7 +9,7 @@ from autodo.core import tuning as tu
 TUNABLE = tu.Tunable(
     field="kind",
     names={"urgent": "Urgent", "normal": "Normal"},
-    sliders=(tu.Slider("urgent", tu.Stop.BALANCED, "normal"),),
+    bars=(tu.Bar("urgent", tu.Stop.STRICT, "normal"),),
     example_fields=("item.from", "item.subject"),
     sender_field="item.from",
 )
@@ -22,19 +22,19 @@ def test_a_bar_is_never_below_the_threshold() -> None:
     assert tu.bar_pm(tu.Stop.STRICT, 700) == 900
 
 
-def test_settle_keeps_values_without_a_slider() -> None:
-    assert tu.settle(TUNABLE, {}, "normal", 710, 700) == tu.Settled("normal")
-    assert tu.settle(TUNABLE, {}, "urgent", 790, 700) == tu.Settled(
+def test_settle_keeps_values_without_a_bar() -> None:
+    assert tu.settle(TUNABLE, "normal", 710, 700) == tu.Settled("normal")
+    assert tu.settle(TUNABLE, "urgent", 890, 700) == tu.Settled(
         "normal", "Not sure enough for urgent", "urgent"
     )
+    assert tu.settle(TUNABLE, "urgent", 900, 700) == tu.Settled("urgent")
 
 
 def test_sentences_follow_the_language() -> None:
-    stops = {"urgent": tu.Stop.STRICT}
-    assert tu.sentences(TUNABLE, stops, "en") == [
+    assert tu.sentences(TUNABLE, "en") == [
         "Answer urgent only when you are sure; otherwise answer normal."
     ]
-    assert tu.sentences(TUNABLE, stops, "nl") == [
+    assert tu.sentences(TUNABLE, "nl") == [
         "Antwoord urgent alleen als je het zeker weet; anders normal."
     ]
 

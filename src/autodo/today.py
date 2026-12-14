@@ -760,12 +760,12 @@ class TodayService:
         other = subject.possible_duplicate_of
         if same and other is not None:
             self.instance.subjects.merge(user, subject_id, other)
+        elif not same:
+            self.instance.subjects.not_same(user, subject_id)
         with self.instance.store.session() as session:
             self._record(
                 session, user, f"subject:{subject_id}", ANSWER, answer=YES if same else NO, of=other
             )
-            if not same:
-                session.set_possible_duplicate(subject_id, None)
 
     def later(self, user: str, card_id: str, until: Until) -> datetime:
         """Tomorrow or Next week: the card is off Today until then (TDO-010, BRF-011.c)."""
@@ -854,5 +854,5 @@ class TodayService:
                     self.instance.assistant.undo(user, action.id)
                     break
             return
-        with self.instance.store.session() as session:
-            session.set_possible_duplicate(subject_id, other if isinstance(other, int) else None)
+        if isinstance(other, int):
+            self.instance.subjects.same_again(user, subject_id, other)

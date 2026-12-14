@@ -227,7 +227,6 @@ def test_removing_a_fact_from_chat_and_undoing_it(rig: Rig) -> None:
     household = scope(rig)
     car = subject(rig, household.id, "Family car", "car")
     test = fact(rig, car, "test")
-    rig.instance.scopes.set_pinned("alex", test, True)
     local(rig, answer("I removed it", ("fact.remove", {"fact_id": test})), answer("I removed it"))
     events = say(rig, household.id, "remove the test fact from my car")
     [step] = [e for e in events if e.kind == "tool"]
@@ -237,7 +236,7 @@ def test_removing_a_fact_from_chat_and_undoing_it(rig: Rig) -> None:
     assert "test" not in [f.text for f in rig.instance.subjects.subject_page(car).facts]
     svc(rig).undo("alex", action.id)
     back = fact_row(rig, test)
-    assert back is not None and back.pinned
+    assert back is not None
     assert (back.anchor_kind, back.anchor_id) == (SUBJECT_ANCHOR, car)
 
 

@@ -21,10 +21,8 @@ from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
 from autodo.core.memory import update as mu
 from autodo.core.memory.items import (
-    CONTAINS_IDENTIFIER,
     MemoryRejected,
     check_text,
-    has_identifier,
     sensitivity,
 )
 from autodo.core.scopes import names, stocks
@@ -371,12 +369,12 @@ class ScopeService:
                     found.name,
                     versions[0].text if versions else "",
                     tuple(
-                        Entry(r.item_id, r.text, r.pinned, r.created_at)
+                        Entry(r.item_id, r.text, r.created_at)
                         for r in rules
                         if r.scope_id == scope_id
                     ),
                     tuple(
-                        Entry(f.item_id, f.text, f.pinned, f.created_at, f.confidence_pm)
+                        Entry(f.item_id, f.text, f.created_at, f.confidence_pm)
                         for f in facts
                         if f.scope_id == scope_id
                     ),
@@ -607,39 +605,6 @@ class ScopeService:
                 facts = {"old": detail.text, "text": text}
                 session.add_event(at, "memory", f"{found.kind}.changed", facts, str(item_id))
             self._correction(session, found, f"changed {found.kind} {item_id}", by, at)
-
-    def set_pinned(self, by: str, item_id: int, pinned: bool) -> None:
-        found, detail = self._memory_item(item_id)
-        if detail.pinned == pinned:
-            return
-        at = self._at(f"user:{by}")
-        with self._session() as session:
-            if isinstance(detail, Fact):
-                session.update_fact(item_id, at, pinned=pinned)
-            else:
-                session.update_rule(item_id, at, pinned=pinned)
-            how = "pinned" if pinned else "unpinned"
-            session.add_event(
-                at, "memory", f"{found.kind}.{how}", {"text": detail.text}, str(item_id)
-            )
-
-    def set_sensitive(self, by: str, item_id: int, sensitive: bool) -> None:
-        found, detail = self._memory_item(item_id)
-        if not isinstance(detail, Fact):
-            raise ActionRefused("only facts can be sensitive")
-        if detail.sensitive == sensitive:
-            return
-        if not sensitive and has_identifier(detail.text):
-            raise ActionRefused(CONTAINS_IDENTIFIER)
-        key = self.instance.assistant.keys.get(detail.fact_key or "")
-        if not sensitive and key is not None and key.always_sensitive:
-            raise ActionRefused("this fact holds an identifier, so it stays sensitive")
-        at = self._at(f"user:{by}")
-        with self._session() as session:
-            session.update_fact(item_id, at, sensitive=sensitive)
-            how = "marked" if sensitive else "unmarked"
-            session.add_event(at, "memory", f"fact.{how}_sensitive", subject=str(item_id))
-            self._correction(session, found, f"{how} fact {item_id} as sensitive", by, at)
 
     def delete(self, by: str, item_id: int) -> None:
         found, _detail = self._memory_item(item_id)
