@@ -212,9 +212,9 @@
     },
     "API-006.a": {
       "tests": {
-        "tests/integration/web_api/test_web_api.py::test_the_shell_knows_alex": "c844481cda7c5dd3"
+        "tests/integration/web_api/test_web_api.py::test_the_shell_knows_alex": "0ca27a53c9b1db4e"
       },
-      "text": "ec746b13419325fa"
+      "text": "76e949f1b1f5f10f"
     },
     "API-007.a": {
       "tests": {
@@ -1120,11 +1120,11 @@
         "tests/integration/web_api/test_office.py::test_state_at_a_glance": "ca925fa16d30b49a",
         "tests/integration/web_api/test_office.py::test_the_list_of_areas": "77a8ad787ddf010c"
       },
-      "text": "07a79fc72688a574"
+      "text": "36c4fea23ecd4e7f"
     },
     "CFG-007.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "c5a4ca6cc46643a5",
+        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "ba3ecd097c0dad44",
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1"
       },
       "text": "a54f835f7a62aa7b"
@@ -1312,7 +1312,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "1b67ddf33c1f89ed",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "9ccea5f02658bc04",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -1326,7 +1326,7 @@
     },
     "CFG-013.d": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::who can log in, with picture or initial and passkeys": "17110dc557c270d3",
+        "frontend/src/screens/office/Office.test.tsx::who can log in, with picture or initial and passkeys": "de100b1a64b9631a",
         "tests/integration/web_api/test_passkeys.py::test_without_a_picture": "d403638c01a470ea"
       },
       "text": "ffb394ce9f0d1fd9"
@@ -1448,7 +1448,7 @@
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey first: no name, no password, and no offer after it": "12cc8b5531e832fd",
         "frontend/src/screens/firstrun/FirstRun.test.tsx::name and password stay one link away, and a closed sheet says nothing": "44a5df40f0cc0a08",
-        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276"
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "ea6a5619a6f46186"
       },
       "text": "cd7c6d402618dc88"
     },
@@ -1610,14 +1610,14 @@
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::adding a passkey from the offer": "faaf4c16491d9c0b",
         "frontend/src/screens/firstrun/FirstRun.test.tsx::the offer comes once per browser": "5302a7ab055ae2c7",
-        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276"
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "ea6a5619a6f46186"
       },
       "text": "1bc6e39947ff70a1"
     },
     "CFG-031.b": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::a passkey first: no name, no password, and no offer after it": "12cc8b5531e832fd",
-        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276"
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "ea6a5619a6f46186"
       },
       "text": "b59846f43295f37a"
     },
@@ -1630,16 +1630,22 @@
     },
     "CFG-032.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::your passkeys in Your profile": "db40bf50ee33ec2d"
+        "frontend/src/screens/office/Office.test.tsx::your passkeys in Your profile": "1df5653baeaebfad"
       },
       "text": "e92fdc3331cd2b19"
     },
     "CFG-032.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::changing your name and password in Your profile": "4084ef09e4e872e7",
+        "frontend/src/screens/office/Office.test.tsx::changing your name and password in Your profile": "fb3cf10f784473d9",
         "tests/integration/web_api/test_passkeys.py::test_changing_name_and_password_in_my_profile": "75d752d853ce2771"
       },
       "text": "cfe491c1c974dc42"
+    },
+    "CFG-032.c": {
+      "tests": {
+        "frontend/src/app/Shell.test.tsx::Your profile in your menu opens a page of its own": "7f8dfb6800bfdb8e"
+      },
+      "text": "40e926002d6cf5c3"
     },
     "CFG-033.a": {
       "tests": {
@@ -1678,7 +1684,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "77bc524d4b5db737",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "6d568bb2b5e1264d",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -7493,7 +7499,7 @@
     },
     "UIX-026.c": {
       "tests": {
-        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "20c173e35eb3c87a"
+        "frontend/src/app/Shell.test.tsx::the area in view is remembered": "2f121aa157c639ed"
       },
       "text": "7166aadf88705ab3"
     },
@@ -7505,15 +7511,22 @@
     },
     "UIX-027.a": {
       "tests": {
-        "frontend/src/app/Shell.test.tsx::your menu holds Back office and Log out": "8dffa20ea72ce553"
+        "frontend/src/app/Shell.test.tsx::Your profile in your menu opens a page of its own": "7f8dfb6800bfdb8e",
+        "frontend/src/app/Shell.test.tsx::your menu holds Your profile, Back office and Log out": "7d3924f5025becc8"
       },
-      "text": "3a0992793dabd1be"
+      "text": "c0ab0da8102ed38b"
     },
     "UIX-027.b": {
       "tests": {
         "tests/e2e/test_app.py::test_log_out": "fd74bb685ce7be37"
       },
       "text": "4ebf5bc0f8db660e"
+    },
+    "UIX-027.c": {
+      "tests": {
+        "frontend/src/app/Shell.test.tsx::your picture on the rail and the phone, your initial once it is removed": "87f116ce423dc516"
+      },
+      "text": "18ccafbd35627fee"
     },
     "UIX-028.a": {
       "tests": {
@@ -7713,15 +7726,15 @@
     },
     "USR-010.g": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::your passkeys in Your profile": "db40bf50ee33ec2d",
+        "frontend/src/screens/office/Office.test.tsx::your passkeys in Your profile": "1df5653baeaebfad",
         "tests/integration/web_api/test_passkeys.py::test_a_passkey_for_an_address_no_longer_used": "95d183b41723ff67"
       },
       "text": "b470f536d659bb23"
     },
     "USR-011.a": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::a picture in Your profile": "f815af453b5c7c89",
-        "tests/integration/web_api/test_passkeys.py::test_adding_a_picture": "2bdb36d0a51c27fb"
+        "frontend/src/screens/office/Office.test.tsx::a picture in Your profile": "359c26b143ef5d56",
+        "tests/integration/web_api/test_passkeys.py::test_adding_a_picture": "89314b962ad93395"
       },
       "text": "2503069f1f682768"
     },
@@ -7733,7 +7746,7 @@
     },
     "USR-011.c": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::who can log in, with picture or initial and passkeys": "17110dc557c270d3",
+        "frontend/src/screens/office/Office.test.tsx::who can log in, with picture or initial and passkeys": "de100b1a64b9631a",
         "tests/integration/web_api/test_passkeys.py::test_without_a_picture": "d403638c01a470ea"
       },
       "text": "bdb2713e33dda356"
@@ -7944,7 +7957,7 @@
     },
     "VLT-002.d": {
       "tests": {
-        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "e8e19470abfdf276",
+        "tests/e2e/whole/test_passkeys.py::test_add_a_passkey_then_log_in_with_it": "ea6a5619a6f46186",
         "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d",
         "tests/unit/test_vault_passkeys.py::test_a_passkey_unlocks": "1f79deee2fd6d70d"
       },
@@ -8062,7 +8075,7 @@
     },
     "WEB-003.b": {
       "tests": {
-        "tests/e2e/whole/test_firstrun.py::test_nothing_is_loaded_from_elsewhere": "2242e66ccc2d8315"
+        "tests/e2e/whole/test_firstrun.py::test_nothing_is_loaded_from_elsewhere": "a2ee6e68844eefe5"
       },
       "text": "19973e7cf52eb75c"
     },
