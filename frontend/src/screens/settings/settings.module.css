@@ -12,7 +12,12 @@
   letter-spacing: -0.02em;
 }
 
-.groups,
+.intro {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.42;
+}
+
 .all {
   display: flex;
   flex-direction: column;
@@ -22,7 +27,6 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
 .group > h2:first-child {
@@ -31,25 +35,12 @@
   border-bottom: 2px solid var(--ink);
 }
 
-.sentence {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.words {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 20px;
-  line-height: 2.1;
-}
-
 .pills {
   display: inline-flex;
   vertical-align: middle;
 }
 
-/* Pills inside a setting's sentence: 34px, 15px (prototype settings-short). */
+/* A choice's pills in a row: 34px, 15px (prototype settings table). */
 .pills :global([role="radio"]) {
   min-height: 34px;
   padding: 0 12px;
@@ -128,19 +119,18 @@
   font-size: 13px;
 }
 
+/* Rows line up with their group's name and line: no inner side padding, no box (CFG-017.e). */
 .rows {
   list-style: none;
   margin: 0;
   padding: 0;
-  background: var(--sheet);
-  border-radius: var(--radius-sheet);
 }
 
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  padding: 16px 20px;
+  padding: 14px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
 }
 

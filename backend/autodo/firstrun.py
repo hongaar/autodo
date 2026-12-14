@@ -168,7 +168,7 @@ class FirstRun:
 
     # ── answers ──────────────────────────────────────────────────────────
     def answer_you(self, user: str, name: str, language: str) -> None:
-        """``you.name`` for this user and ``you.language`` for the instance (CFG-023)."""
+        """``you.name`` for this user and ``region.language`` for the instance (CFG-023)."""
         cleaned = name.strip()
         if not cleaned:
             raise FirstRunRefused("missing")

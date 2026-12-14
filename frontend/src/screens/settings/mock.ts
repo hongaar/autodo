@@ -37,13 +37,22 @@ function definitions(): Def[] {
       high: 64,
     }),
     def({
-      key: "you.language",
-      group: "You",
+      key: "region.language",
+      group: "Regional settings",
       kind: "choice",
       name: "Language",
-      help: "The language I write in, for everyone on this computer.",
+      help: "The screens, and what I write and ask the AI in, for everyone on this computer.",
       default: "en",
       options: ["en", "nl"],
+    }),
+    def({
+      key: "region.time_format",
+      group: "Regional settings",
+      kind: "choice",
+      name: "Time format",
+      help: "13:30 or 1:30 PM, on every screen.",
+      default: "24h",
+      options: ["24h", "12h"],
     }),
     def({
       key: "trust.level",
@@ -75,28 +84,6 @@ function definitions(): Def[] {
       low: 1,
       high: 1000,
       unit: "actions",
-    }),
-    def({
-      key: "today.soon_days",
-      group: "Today",
-      kind: "number",
-      name: 'What "soon" means',
-      help: "How far ahead Today looks.",
-      default: 7,
-      low: 2,
-      high: 30,
-      unit: "days",
-    }),
-    def({
-      key: "today.tomorrow_hour",
-      group: "Today",
-      kind: "number",
-      name: 'When "Tomorrow" comes back',
-      help: "A card you move to tomorrow returns at this hour.",
-      default: 7,
-      low: 0,
-      high: 23,
-      unit: "o'clock",
     }),
     def({
       key: "mail.check_minutes",
@@ -234,9 +221,11 @@ export function resetSettingsMock(): void {
 }
 resetSettingsMock();
 
-/** Answer as a build in which no slice registered `key` (CFG-016.c). */
-export function withoutSetting(key: string): void {
-  state.defs = state.defs.filter((d) => d.key !== key);
+/** A setting's value in the mock store, for other screens' mocks that show it (CFG-038). */
+export function mockSetting(key: string): Value | undefined {
+  const d = state.defs.find((x) => x.key === key);
+  if (!d) return undefined;
+  return state.values.has(key) ? (state.values.get(key) as Value) : d.default;
 }
 
 function current(d: Def): Setting {

@@ -114,7 +114,8 @@ Related, Where I put it, and "Change how this works".
   arrows use the regular weight.
 - Boxes per kind: In short on soft yellow; How to do it in a 2px ink outline; the mail's own text in a thin
   frame in the device's sans; a todo or a question on its own card; Related as rows, each with its icon, its
-  name underlined, where it lives in small mono, then › inside the app or ↗ outside it.
+  name underlined, where it lives in small mono, then › inside the app or ↗ outside it. The sources under an
+  answer in Find or ask ("Where I got this") are the same rows; they open their item in place, beside the chat.
 - A mail's todos sit on the mail, each a todo card with "Show me how →", the done words and "Tomorrow".
   "Show me how" opens the todo in the same sheet, with the mail's subject as the way back. A paper's todos
   sit on the paper the same way, and a payment's question on the payment.

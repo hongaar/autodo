@@ -3,6 +3,7 @@ import { type MockArea, mockAreas, mockPicture, setMockAreas, setMockPicture } f
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
+import { mockSetting } from "../settings/mock";
 import type {
   AiChoice,
   DidLine,
@@ -601,6 +602,12 @@ function areaOf(id: string | number): MockArea {
 const changeArea = (id: number, change: Partial<MockArea>) =>
   setMockAreas(mockAreas().map((a) => (a.id === id ? { ...a, ...change } : a)));
 
+/** The monthly AI limit from the settings mock, so a change in the cost sheet shows (CFG-038). */
+function mockLimit() {
+  const limit = mockSetting("ai.monthly_limit");
+  return limit === null || limit === undefined || limit === "" ? null : eur(Math.round(Number(limit) * 100));
+}
+
 export const mock: Mocks<Endpoints> = {
   "office.home": () => ({
     did: { since_yesterday: 38, put_back: 0 },
@@ -755,7 +762,13 @@ export const mock: Mocks<Endpoints> = {
       },
     ],
     banks: state.banks ? [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }] : [],
-    ai: { model: choice(state.model, 280), search: choice(state.search, 0), hide_names: state.hideNames },
+    ai: {
+      model: choice(state.model, 280),
+      search: choice(state.search, 0),
+      hide_names: state.hideNames,
+      spent: eur(312),
+      limit: mockLimit(),
+    },
     services: state.services.map((id) => {
       const s = SERVICES[id as MockService];
       return {
@@ -930,7 +943,7 @@ export const mock: Mocks<Endpoints> = {
   "office.backup": () => ok,
   "office.privacy": () => ({
     spent: eur(312),
-    limit: eur(1000),
+    limit: mockLimit(),
     hide_names: state.hideNames,
     online: Boolean(choice(state.model, 0) && !choice(state.model, 0)?.here),
     model: choice(state.model, 0)?.name ?? null,

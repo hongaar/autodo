@@ -22,7 +22,7 @@ interface Line {
 /** The settings behind a todo, for All settings filtered to them (CFG-019). */
 function settingsPath(choices: Choices): string {
   const keys = choices.from_mail ? ["trust.level", "mail.check_minutes"] : ["trust.level"];
-  return `/settings/all?only=${keys.join(",")}`;
+  return `/settings?only=${keys.join(",")}`;
 }
 
 /**

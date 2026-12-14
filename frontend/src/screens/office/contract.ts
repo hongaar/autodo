@@ -40,6 +40,10 @@ export interface AiState {
   search: AiChoice | null;
   /** Hide names and numbers first (RED-011); IDs are always hidden. */
   hide_names: boolean;
+  /** This calendar month's AI cost (LLM-008), in the currency the services bill in. */
+  spent: Money;
+  /** The monthly limit, ``None`` for none; changed with ``ai.monthly_limit`` (CFG-038). */
+  limit: Money | null;
 }
 
 export interface AreaChange {

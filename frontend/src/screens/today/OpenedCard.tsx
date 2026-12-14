@@ -6,7 +6,7 @@ import { useAnswer } from "../../app/useAnswer";
 import { Out } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
-import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/Side";
+import { InShort, MailText, PLACE_ICON, Related, type RelatedItem, Section } from "../../ui/Side";
 import { Waiting } from "../../ui/Waiting";
 import { api } from "./api";
 import { type Presses, useTitle } from "./CardView";
@@ -78,8 +78,6 @@ function useHow(id: string, found: CardDetail | undefined): [CardDetail | undefi
   return [written ?? found, writing];
 }
 
-const ICON_OF = { mail: "envelope-simple", papers: "file-text", money: "coins" } as const;
-
 /** Related (#323): the items it came from, the mail on the web, and answering in the mail app. */
 function related(
   t: (key: string, vars?: Record<string, string>) => string,
@@ -88,7 +86,7 @@ function related(
 ) {
   const items: RelatedItem[] = sources.map((s) => ({
     key: `${s.place}:${s.id}`,
-    icon: ICON_OF[s.place],
+    icon: PLACE_ICON[s.place],
     label: s.title,
     where: t(`place.${s.place}`),
     to: placePath(s.place, s.id),

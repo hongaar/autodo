@@ -24,6 +24,7 @@ class Component extends DCLogic {
       { id: 'know', name: 'What I know', state: '212 facts and 18 rules. 2 learned this week.' },
       { id: 'conn', name: 'Connections', state: '3 mailboxes, 2 AI services, backup made at 03:00. Two mailboxes need you.' },
       { id: 'areas', name: 'Areas', state: 'Household and Business. Household is the default.' },
+      { id: 'reg', name: 'Regional settings', state: 'English, 24-hour time. For everyone on this computer.' },
       { id: 'priv', name: 'Privacy', state: '€ 3,12 spent on AI this month. Names and numbers are masked first.' },
       { id: 'comp', name: 'This installation', state: 'autodo-home, version 0.9.2. Up to date. 2 people can log in.' },
       { id: 'set', name: 'Settings', state: '3 settings differ from how they came.' }
@@ -40,7 +41,7 @@ class Component extends DCLogic {
       const open = !!F('o:' + o.id);
       return { title: '', line: '', meta: '', status: '', stampText: '', actLabel: '', act: null, links: [], strike: 'none', op: 1, ...o,
         hasSwatch: !!o.swatch, swatch: o.swatch || '', hasFace: !!o.face || !!o.photo, face: o.face || '', photo: !!o.photo, noPhoto: !o.photo, faceBg: ink, faceSize: (o.big ? 72 : 44) + 'px', faceFont: (o.big ? 30 : 19) + 'px', hasTitle: !!o.title, hasLine: !!o.line, hasMeta: !!o.meta, hasStatus: !!o.status, statusColor: o.warn ? stamp : ink, blink: o.busy ? 'a-blink' : '', hasStamp: !!o.stampText, hasAct: !!o.actLabel,
-        isOpen: (open || !!o.shown) && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0 };
+        isOpen: (open || !!o.shown) && !!(o.detail || o.mono), detail: (o.detail || []).map((text) => ({ text })), hasMono: !!o.mono, mono: o.mono || '', hasLinks: (o.links || []).length > 0, hasPills: (o.pills || []).length > 0, pills: o.pills || [] };
     };
     const P = (label, on, pick) => ({ label, on, bg: on ? ink : 'transparent', fg: on ? bg : ink, pick });
     const gone = (id, doLabel, stampText) => (F('x:' + id) ? { strike: 'line-through', op: 0.6, stampText, links: [B('Undo', () => setF('x:' + id, false))] } : { links: [B(doLabel, () => setF('x:' + id, true))] });
@@ -221,7 +222,12 @@ class Component extends DCLogic {
         if (sharing === 'Holder gone') return R({ id: 'c8', title: 'Read-only here', line: other.machine + ' makes the changes, but I have not seen it for 3 hours.', status: 'Needs you', warn: true, actLabel: 'Take over', act: open('takeover') });
         return R({ id: 'c8', title: 'Two versions of your data', line: 'This computer and ' + other.machine + ' both made changes. Choose the one to go on with. I keep the other aside; nothing is lost.', status: 'Needs you', warn: true, actLabel: 'Choose one', act: open('fork') });
       };
+      const limit = F('limit') ?? '10', cur = F('currency') ?? 'EUR', sign = cur === 'EUR' ? '€ ' : cur + ' ';
+      const costRow = R({ id: 'cc', title: sign + '3,12 of ' + (limit ? sign + limit : 'no limit') + ' spent this month', line: limit ? 'At ' + sign + limit + ' I stop sending and tell you on Today. Your AI services bill in ' + cur + '.' : 'No limit: I keep going whatever it costs. Your AI services bill in ' + cur + '.', ...saved('cc'), links: [B('Change the limit', open('cost'))] });
       const sheetFor = (k) => {
+        if (k === 'cost') return { title: 'What AI may cost', lines: ['The most I may spend on AI in a calendar month. When it is reached I stop sending and tell you on Today. Leave it empty for no limit.'],
+          fields: [field('limit', 'Most per month', limit, 'An amount, like 10 or 12,50'), field('currency', 'Currency', cur, 'The three letters your AI services bill in, like EUR or USD')],
+          buttons: [{ label: 'Save', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, limit: F('v:limit') ?? limit, currency: (F('v:currency') ?? cur).toUpperCase(), 'saved:cc': true } }) }, { label: 'Cancel', go: shut }] };
         const b = boxes.find((x) => 'ch:' + x.id === k);
         const box = (k, pre) => boxes.find((x) => pre + x.id === k);
         const back = (id) => ({ label: 'Back', go: open('ch:' + id) });
@@ -404,7 +410,7 @@ class Component extends DCLogic {
           { name: 'Bank', rows: fresh
             ? [R({ id: 'c3', line: 'No bank account yet. Put a statement file from your bank in Papers and I read it. Connecting to your bank directly comes later.' })]
             : [R({ id: 'c3', title: 'Fakebank, current account', line: 'You give me the statements as files. I can only look.', meta: 'Last statement: 8 December', status: 'Fine' })] },
-          { name: 'AI', rows: aiRows },
+          { name: 'AI', rows: [...aiRows, costRow] },
           { name: 'AI services', rows: [
             ...svcs.map((v) => R({ id: 's-' + v, title: svcName(v), line: svcLine(v), meta: F('svc:' + v) === 'done' ? 'Connected just now' : 'Checked today at 08:00', ...saved('s-' + v), ...(F('svc:' + v) === 'done' && !F('saved:s-' + v) ? { stampText: 'Connected' } : { status: 'Fine' }),
               links: [B('Its models', open('svc:' + v)), ...(SV[v].how === 'key' ? [B('Change the key', open('key:' + v))] : []), B('Remove', () => setF('x:' + v, true))] })),
@@ -512,7 +518,7 @@ class Component extends DCLogic {
         intro: 'What leaves this computer, and what it costs. The rest stays here.',
         filters: [],
         groups: [
-          { name: 'This month', rows: [R({ id: 'p0', title: '€ 3,12 of € 10 spent on AI', line: 'Mostly on reading mail. At this pace it will be about € 4,60 by the end of the month. At € 10 I stop and tell you on Today.' })] },
+          { name: 'This month', rows: [R({ id: 'p0', title: '€ 3,12 of € 10 spent on AI', line: 'Mostly on reading mail. At this pace it will be about € 4,60 by the end of the month. At € 10 I stop and tell you on Today.', links: [B('Change the limit in Connections', toConn('cost'))] })] },
           { name: 'Before anything is sent', rows: [
             R({ id: 'pmm', title: model ? 'The AI model is ' + model.name + (online ? ', online at ' + svc : ', on this computer') : 'No AI model yet', line: !model ? 'Nothing is sent until you choose one.' : online ? 'Choose a model on this computer, and nothing leaves at all.' : 'Nothing it reads leaves this computer.', links: [B('Choose another model', toConn('model'))] }),
             R({ id: 'pm', title: 'Hiding names and numbers', line: ner ? svc + ' sees [PERSON 1] and [AMOUNT 1], not the real thing. I put them back when the answer comes in.' : 'Off. ' + svc + ' sees real names, addresses and amounts. IBANs and other ID numbers are always hidden.', status: ner ? 'On' : 'Off', warn: !ner && online, links: [B('Change in Connections', toConn())] })
@@ -526,7 +532,21 @@ class Component extends DCLogic {
             R({ id: 'p8', title: 'Delete everything', line: 'Removes all of it from this computer. Your mail stays in your mailbox.', status: 'Asks twice' })
           ] }
         ],
-        none: '', foot: [{ pre: 'The limit and hiding names are also settings:', label: 'see All settings', href: '__SET__' }]
+        none: '', foot: []
+      };
+    }
+    if (sec === 'reg') {
+      const lang = F('lang') || 'English', clock = F('clock') || '24-hour';
+      const P2 = (k, v, label) => { const now = F(k) || (k === 'lang' ? 'English' : '24-hour'); return P(label || v, now === v, () => setF(k, v)); };
+      const at = clock === '24-hour' ? '13:30' : '1:30 PM';
+      return {
+        intro: 'How autodo speaks and shows dates and times. These count for everyone who logs in on this computer.',
+        filters: [],
+        groups: [
+          { name: 'Language', rows: [R({ id: 'rl', title: 'Language', line: lang === 'English' ? 'Every screen, the morning report, and what I write and ask the AI in. A Dutch mail is still read as Dutch.' : 'Elk scherm, het ochtendverslag, en waarin ik schrijf en de AI vraag. Een Engelse mail lees ik nog steeds als Engels.', pills: [P2('lang', 'English'), P2('lang', 'Nederlands')] })] },
+          { name: 'Time', rows: [R({ id: 'rt', title: 'Time format', line: 'A card that comes back tomorrow at ' + at + '. Used on every screen.', pills: [P2('clock', '24-hour', '24-hour, 13:30'), P2('clock', '12-hour', '12-hour, 1:30 PM')] })] }
+        ],
+        none: '', foot: []
       };
     }
     if (sec === 'me') {
@@ -542,12 +562,17 @@ class Component extends DCLogic {
         pw: { title: 'Change your password', lines: ['At least 12 characters. Your passkeys keep working, and you stay logged in here.'], fields: [field('pw1', 'New password', '', '', 'password'), field('pw2', 'The new password again', '', '', 'password')], buttons: [{ label: 'Change it', go: done('savedPw'), primary: true }] }
       };
       return {
-        intro: 'You, as autodo knows you: your name, your picture and how you log in.',
+        intro: 'You, as autodo knows you: your name, your picture, how autodo looks for you and how you log in.',
         filters: [],
         sheet: s.sheet && sheets[s.sheet] ? sheets[s.sheet] : null, closeSheet: shut,
         groups: [
           { name: 'You', rows: [
             R({ id: 'me1', big: true, face: name[0], photo: !!pic, title: name, line: 'Logs in as alex.', ...(F('savedName') ? { stampText: 'Saved' } : {}), links: [B('Change your name', open('name')), B(pic ? 'Change the picture' : 'Add a picture', open('pic')), ...(pic ? [B('Remove the picture', () => setF('pic', false))] : [])] })
+          ] },
+          { name: 'Look', rows: [
+            R({ id: 'lk1', title: 'Night shift', line: 'The dark version of the page.', pills: ['Follow this device', 'Always', 'Never'].map((v) => P(v, (F('night') || 'Follow this device') === v, () => setF('night', v))) }),
+            R({ id: 'lk2', title: 'Text size', line: 'Large makes everything a step bigger.', pills: ['Normal', 'Large'].map((v) => P(v, (F('size') || 'Normal') === v, () => setF('size', v))) }),
+            R({ id: 'lk3', title: 'Things move when they change', line: 'Off keeps the page still.', pills: ['On', 'Off'].map((v) => P(v, (F('motion') || 'On') === v, () => setF('motion', v))) })
           ] },
           { name: 'Password', rows: [
             R({ id: 'me2', title: 'Your password', line: 'The backup for your passkeys. It always works, also at a new address.', meta: 'Changed 2 December', ...(F('savedPw') ? { stampText: 'Changed' } : {}), links: [B('Change your password', open('pw'))] })
@@ -627,8 +652,8 @@ class Component extends DCLogic {
   cur() { return { sec: '__START__', dial: 1, ov: {}, flip: 0, f: {}, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   renderVals() {
-    const night = this.props.nightShift ?? false;
     const s = this.cur();
+    const night = s.f.night === 'Always' || (s.f.night !== 'Never' && (this.props.nightShift ?? false));
     const bg = night ? '#121750' : '#FFF6F7', ink = night ? '#FFDDE4' : '#1F2DBA', soft = night ? '#1C2370' : '#FFDDE4';
     const dials = ['I always ask first', 'I act when I am sure', 'I act whenever I can'];
     const says = ['I ask before I file, match or label anything. You decide every time.', 'I do what can be undone and tell you after. Where I am less sure, I ask first.', 'I do everything that can be undone and tell you after, also where I am less sure.'];
@@ -648,6 +673,7 @@ class Component extends DCLogic {
     const mayState = dials[s.dial] + '. ' + nDo + ' kinds I do on my own, for ' + (free.length - nDo) + ' I ask first, ' + nLock + ' are fixed.';
     const A = this.ai(s.f);
     const aiState = { conn: '3 mailboxes, ' + (A.model ? A.model.name + ' for AI' : 'no AI model yet') + ', backup made at 03:00. Two mailboxes need you.',
+      reg: (s.f.lang || 'English') + ', ' + (s.f.clock || '24-hour') + ' time. For everyone on this computer.',
       priv: '€ 3,12 spent on AI this month. ' + (!A.online ? 'Nothing leaves this computer.' : A.ner ? 'Names and numbers are hidden first.' : 'Names are sent as they are.') };
     const sec = this.sections().map((x) => ({ ...x, state: x.id === 'may' ? mayState : aiState[x.id] || x.state }));
     const cur = [...sec, { id: 'me', name: 'Your profile', state: '' }].find((x) => x.id === s.sec);  // Your profile is a page of its own (UIX-027)

@@ -1,3 +1,4 @@
+import { mockSetting } from "../screens/settings/mock";
 import { world } from "../world";
 import type { Endpoints } from "./contract";
 import type { Mocks } from "./mocks";
@@ -83,6 +84,7 @@ export const mock: Mocks<Endpoints> = {
     name: world.user.name,
     picture: state.picture,
     language: "en",
+    time_format: mockSetting("region.time_format") === "12h" ? "12h" : "24h",
     theme: null,
     text_size: "normal",
     motion,

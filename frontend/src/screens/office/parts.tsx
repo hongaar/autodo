@@ -1,6 +1,7 @@
 import { type ReactNode, useContext } from "react";
 import { client, fillPath, mocked } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
+import { useClock } from "../../app/shell-state";
 import type { Answer } from "../../app/useAnswer";
 import { DRAWN_PICTURE } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
@@ -141,11 +142,11 @@ export function SectionHead({
 export function useFormat() {
   const language = useContext(LanguageContext);
   const locale = language === "nl" ? "nl-NL" : "en-GB";
+  const clock = useClock();
   return {
     locale,
     count: (n: number) => n.toLocaleString(locale),
-    time: (iso: string) =>
-      new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }),
+    time: (iso: string) => clock(new Date(iso), locale, { timeZone: "UTC" }),
     day: (iso: string) =>
       new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", timeZone: "UTC" }),
     money: (m: Money) =>

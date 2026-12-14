@@ -1,14 +1,10 @@
-"""You: what autodo calls the user, and the language it writes in."""
+"""You: what autodo calls the user."""
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 from autodo.core.settings import Definition, Kind, Scope
 from autodo.settings import Entry
-from autodo.settings.backings import InFile, Mine
-
-LANGUAGES = ("en", "nl")
+from autodo.settings.backings import Mine
 
 SETTINGS = [
     Entry(
@@ -25,17 +21,5 @@ SETTINGS = [
         ),
         Mine(),
         default=lambda ctx: ctx.user,
-    ),
-    Entry(
-        Definition(
-            "you.language",
-            Kind.CHOICE,
-            "en",
-            "You",
-            "Language",
-            "The language I write in, for everyone on this computer.",
-            options=LANGUAGES,
-        ),
-        InFile(lambda s: s.language, lambda s, v: replace(s, language=str(v))),
     ),
 ]

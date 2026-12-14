@@ -26,22 +26,28 @@ class Component extends DCLogic {
   answers() {
     // each canned answer plays its steps, then its thinking, then the reply
     return {
-      'How much did I spend on energy this year?': { figure: '€ 1.612,40', text: 'so far in 2026, over 11 Eneco bills. That is about € 147 a month, roughly € 9 a month more than last year.', sources: [['11 bills, in Papers under Bills, Energy', 'Papers'], ['11 direct debits to Eneco, in Money', 'Money']],
+      'How much did I spend on energy this year?': { figure: '€ 1.612,40', text: 'so far in 2026, over 11 Eneco bills. That is about € 147 a month, roughly € 9 a month more than last year.', sources: [['Papers', 'Eneco, bill for November'], ['Papers', 'Eneco, bill for October'], ['Money', 'Eneco, − € 142,10']],
         steps: ['Hid names before asking your AI', 'Searched papers for “energy bill 2026”: 11 found', 'Searched money for “Eneco”: 11 found', 'Added up the 11 bills'],
         thinking: 'The question is about this year, so only bills dated 2026 count. Papers has 11 Eneco bills for 2026 and Money has 11 matching direct debits, so nothing is missing. Last year the same 11 months came to about € 1.513.' },
-      'And last year?': { figure: '€ 1.648,90', text: 'in 2025, over 12 Eneco bills. December was the highest, € 171,20.', sources: [['12 bills for 2025, in Papers under Bills, Energy', 'Papers']],
+      'And last year?': { figure: '€ 1.648,90', text: 'in 2025, over 12 Eneco bills. December was the highest, € 171,20.', sources: [['Papers', 'Eneco, contract 2026'], ['Papers', 'Eneco, bill for October']],
         steps: ['Hid names before asking your AI', 'Searched papers for “energy bill 2025”: 12 found', 'Added up the 12 bills'],
         thinking: 'This follows the question about energy, so “last year” means energy in 2025. All 12 bills are there.' },
-      "When does Noor's passport run out?": { figure: '18 April 2027.', text: 'Renewing takes about a week at the municipality, and you need a new photo. I will put a card on Today in March.', sources: [['Passport Noor, in Papers', 'Papers']],
+      "When does Noor's passport run out?": { figure: '18 April 2027.', text: 'Renewing takes about a week at the municipality, and you need a new photo. I will put a card on Today in March.', sources: [['Papers', 'Passport Noor']],
         steps: ['Hid names before asking your AI', 'Searched papers for “passport”: 1 found', 'Read Passport Noor'],
         thinking: '' },
-      'Did Studio Vos pay the last invoice?': { figure: 'Not yet.', text: 'Invoice 2026-031 for € 2.420,00 was sent on 1 December and is due on 31 December. The one before it, 2026-029, was paid on 9 December.', sources: [['Invoice 2026-031 to Studio Vos, in Papers', 'Papers'], ['Payment of € 1.210,00 on 9 Dec, in Money', 'Money'], ['Mail from Studio Vos, 7 Dec', 'Mail']],
+      'Did Studio Vos pay the last invoice?': { figure: 'Not yet.', text: 'Invoice 2026-031 for € 2.420,00 was sent on 1 December and is due on 31 December. The one before it, 2026-029, was paid on 9 December.', sources: [['Papers', 'Invoice 2026-031 to Studio Vos'], ['Money', 'Studio Vos, + € 1.210,00'], ['Mail', 'Studio Vos: Question about invoice 2026-031']],
         steps: ['Hid names before asking your AI', 'Searched papers for “Studio Vos invoice”: 2 found', 'Searched money for “Studio Vos”: 1 found', 'Read the mail from Studio Vos of 7 Dec'],
         thinking: 'The last invoice is 2026-031. Money has no payment for it yet, and it is not due until 31 December, so it is not late.' }
     };
   }
   firsts() { return ['How much did I spend on energy this year?', "When does Noor's passport run out?", 'Did Studio Vos pay the last invoice?']; }
-  cur() { return { q: '', asked: null, turns: [], next: '', person: null, open: null, closing: false, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  chats() {
+    // the user's earlier chats, newest first: the five latest show, Show all unfolds the rest
+    return [['How much did I spend on energy this year?', 'Today, 09:12'], ["When does Noor's passport run out?", 'Yesterday'], ['Did Studio Vos pay the last invoice?', '11 Dec'],
+      ['When does the car need its inspection?', '9 Dec'], ['What did daycare cost in November?', '3 Dec'], ['Which bills are still open?', '28 Nov'],
+      ['How much VAT do I owe this quarter?', '21 Nov'], ['When did we last pay the water board?', '14 Nov']];
+  }
+  cur() { return { q: '', asked: null, turns: [], next: '', person: null, open: null, closing: false, all: false, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); setTimeout(() => this.put({ open: null, closing: false }), 240); }
   match(q) {
@@ -104,17 +110,19 @@ class Component extends DCLogic {
         thinkLabel: t.think ? 'Hide what I was thinking' : 'Show what I was thinking', toggleThink: () => this.turnSet(i, { think: !t.think }),
         howLabel: t.how ? 'Hide how I found this' : 'How I found this (' + steps.length + ' steps)', toggleHow: () => this.turnSet(i, { how: !t.how }),
         again: () => { this.turnSet(i, { phase: 'working', shown: 0 }); this.play(i); },
-        figure: a ? a.figure : '', answer: a ? a.text : '', sources: a ? a.sources.map(([label, g]) => ({ label, href: href(g) })) : []
+        figure: a ? a.figure : '', answer: a ? a.text : '', sources: a ? a.sources.map(([g, title]) => ({ label: title, where: g, paper: g === 'Papers', mail: g === 'Mail', money: g === 'Money', weight: s.open === g + title ? '600' : '400', open: () => this.put({ open: g + title, closing: false }) })) : []
       };
     });
     return {
-      paper, sheet, ink, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : '#FFDDE4',
+      paper, sheet, ink, line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)', hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : '#FFDDE4',
       q: s.q, type: (e) => this.put({ q: e.target.value, asked: null, turns: [], open: null }), key: (e) => { if (e.key === 'Enter') this.ask(this.cur().q); },
       clear: () => this.put({ q: '', asked: null, turns: [], person: null }), hasQ: s.q.length > 0,
       isEmpty: !s.q && !s.asked, isTyping: typing, groups, noHits: typing && groups.length === 0 && words.length < 2,
       canAsk: typing && words.length >= 2, askNow: () => this.ask(s.q), askLabel: s.q,
       tries: [{ q: 'eneco', go: () => this.put({ q: 'eneco', asked: null }) }, { q: 'noor', go: () => this.put({ q: 'noor', asked: null }) }, { q: 'studio vos', go: () => this.put({ q: 'studio vos', asked: null }) }],
-      before: this.firsts().map(pickQ),
+      before: this.chats().slice(0, s.all ? 99 : 5).map(([q, when]) => ({ ...pickQ(q), when })), hasAll: !s.all && this.chats().length > 5,
+      allLabel: 'Show all ' + this.chats().length + ' chats', showAll: () => this.put({ all: true }),
+      backLabel: s.asked ? 'Chat' : 'Results',
       isOpen: !!op, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeItem: () => this.close(),
       openGroup: op ? op.g : '', openTitle: op ? op.title : '', openShort: op ? (op.short || '') : '', openHref: op ? href(op.g) : '#', openGo: op ? 'Open in ' + op.g : '',
       openFacts: op ? op.sub.split(' · ').map((v) => ({ v })) : [],
