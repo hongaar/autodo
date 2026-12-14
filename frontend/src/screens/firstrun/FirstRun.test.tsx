@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { TestApp } from "../../app/App";
+import { useMocks } from "../../app/api";
 import { withoutPasskeys, withPasskeys } from "../../test/passkeys";
 import { setWide } from "../../test/setup";
 import { spec } from "../../test/spec";
@@ -397,6 +398,47 @@ spec(["CFG-021.b"], "name and password stay one link away, and a closed sheet sa
   await user.click(screen.getByRole("button", { name: "Use a passkey" }));
   expect(await screen.findByRole("button", { name: "Log in with a passkey" })).toBeInTheDocument();
 });
+
+spec(
+  ["CFG-021.a", "CFG-021.b"],
+  "a wrong password from the instance stays on the form, and the right one leaves",
+  async () => {
+    const user = userEvent.setup();
+    openedAt("localhost");
+    withPasskeys();
+    const answers: Record<string, () => [number, unknown]> = {
+      "GET /api/firstrun/passkey/possible": () => [200, { possible: true, any: true, elsewhere: false }],
+      "POST /api/firstrun/login": () => [401, { error: { code: "wrong_login" } }],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const [status, body] = answers[`${init?.method ?? "GET"} ${url}`]?.() ?? [404, null];
+        return new Response(JSON.stringify(body), { status });
+      }),
+    );
+    useMocks(false);
+    try {
+      render(<TestApp at="/login" />);
+      await user.click(await screen.findByRole("button", { name: "Use name and password" }));
+      await passwordLogin(user);
+      expect(await screen.findByText("That name and password do not match.")).toBeInTheDocument();
+      expect(screen.getByLabelText("Login name")).toBeInTheDocument();
+      expect(assigned).toEqual([]);
+      answers["POST /api/firstrun/login"] = () => [200, { to: "/" }];
+      answers["GET /api/office/profile"] = () => [
+        200,
+        { passkey_here: true, passkeys: [{ in_use: true, host: "localhost" }] },
+      ];
+      await user.type(screen.getByLabelText("Password"), "synthetic-password");
+      await user.click(screen.getByRole("button", { name: "Log in" }));
+      await waitFor(() => expect(assigned).toEqual(["/"]));
+    } finally {
+      useMocks(true);
+      vi.unstubAllGlobals();
+    }
+  },
+);
 
 spec(["CFG-021.c"], "opened by an IP address: name and password, and why", async () => {
   openedAt("127.0.0.1");

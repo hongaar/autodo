@@ -5,13 +5,10 @@
  */
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { client } from "./api";
+import { client, OPEN_PAGES } from "./api";
 import { type Area, type Endpoints, endpoints, type Shell } from "./contract";
 
 const api = client<Endpoints>(endpoints);
-
-/** Pages that are shown before anyone is logged in, so there is no shell to load (CFG-020, CFG-021). */
-const OPEN_PAGES = /^\/(setup|login|recovery|tls)\/?$/;
 
 export type Stock = Area["stock"] | "pink";
 
