@@ -65,6 +65,8 @@ class Triaged:
     extract_reason: str = "the mail asks for it"
     """The reason ``mail.extract_actions`` gives."""
     file_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    file_instructions: list[str] = field(default_factory=list[str])
+    """The instructions each ``document.extract_fields`` call was sent."""
     how: list[str] = field(default_factory=lambda: ["Open the mail.", "Do what it asks."])
     """The steps ``todo.how`` answers (TDO-012)."""
     how_requests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
@@ -99,6 +101,7 @@ class Triaged:
             return {"folders": list(self.taxonomy), "confidence": 0.9}
         if request.workload == "document.extract_fields":
             self.file_requests.append(data)
+            self.file_instructions.append(request.instructions)
             name = data["file"]["name"]
             fields = self.fields.get(name, {"type": "other", "title": name})
             return {"confidence": 0.9, **fields}
