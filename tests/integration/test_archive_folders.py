@@ -186,6 +186,17 @@ def test_extending_with_a_new_folder(s: ArchiveSite) -> None:
     assert path_of(s, found) == "Insurance / Travel"
 
 
+@pytest.mark.spec("ARC-008.b")
+def test_an_area_without_folders_gets_one_at_the_top(s: ArchiveSite) -> None:
+    """With no folders and an unsure bootstrap, the model may still start one at the top (#342)."""
+    bill = {"type": "invoice", "title": "Energy bill", "folder": "Bills"}
+    found = s.file("Bill", "bill.pdf", pdf("Energy bill"), bill)
+    assert s.t.file_requests[-1]["folders"] == []
+    assert "at the top when none fits or `folders` is empty" in s.t.file_instructions[-1]
+    assert paths(s) == ["Bills"]
+    assert path_of(s, found) == "Bills"
+
+
 @pytest.mark.spec("ARC-002.c")
 def test_undo_also_removes_a_folder_the_filing_created(s: ArchiveSite) -> None:
     make(s, "Insurance")
