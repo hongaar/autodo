@@ -71,7 +71,7 @@ never flashes in the other theme; `Match my device` SHALL follow the browser's c
 #### Scenario: UIX-023.c Every screen passes the accessibility check
 - **WHEN** the accessibility check (axe-core, WCAG 2.1 AA) runs on every screen of the app (Today with a
   card opened, Mail, Papers and Money each with one thing opened, Find, the receipt, your menu, every Back
-  office section, the three views of Settings, logging in and setting up) in the light theme and in the night
+  office section, Settings and Edit as text, logging in and setting up) in the light theme and in the night
   shift, on a phone and on a wide screen
 - **THEN** it SHALL report no violation of impact `serious` or `critical`
 
@@ -184,15 +184,15 @@ instant.
 - **THEN** no element SHALL have a running animation or transition
 
 ### Requirement: UIX-030 The look applies at once
-A change to `look.night_shift`, `look.text_size`, `look.motion` or `you.language`, from any settings view, SHALL
+A change to the look (`look.*`) or `region.language`, wherever it is made, SHALL
 show on the page at once, without a reload. The entry page SHALL carry the user's text size and motion on its
 `<html>` element, next to the theme (UIX-023), and the app SHALL put the shell's look (API-006) there when it
 starts. Large text SHALL make everything a step bigger; motion off SHALL keep the page still, as the device's
 reduced-motion preference does (UIX-029).
 
 #### Scenario: UIX-030.a A pressed pill changes the page
-- **GIVEN** a user on the short list of Settings with night shift `never`, text `normal` and motion `on`
-- **WHEN** the user presses "Always", then "large", then motion "off", then "Nederlands"
+- **GIVEN** a user in Your profile with night shift `never`, text `normal` and motion `on`
+- **WHEN** the user presses "Always", then "Large", then motion "Off", and then "Nederlands" in Regional settings
 - **THEN** after each press, without a reload, the `<html>` element SHALL have `data-theme="dark"`, then
   `data-text="large"`, then `data-motion="off"`, then `lang="nl"`, and the page's texts SHALL be in Dutch
 
@@ -203,7 +203,7 @@ reduced-motion preference does (UIX-029).
   `sam`'s with `<html lang="en">`
 
 #### Scenario: UIX-030.c The look stays after a reload
-- **GIVEN** a user on the short list of Settings
+- **GIVEN** a user in Your profile
 - **WHEN** the user presses night shift "Always" and text "large", and reloads the page
 - **THEN** the `<html>` element SHALL still have `data-theme="dark"` and `data-text="large"`, and so SHALL it
   when the app starts from an entry page that carries no look

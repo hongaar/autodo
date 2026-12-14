@@ -46,11 +46,10 @@ SCREENS: list[tuple[str, Callable[[Page], None] | None]] = [
     ("/office", None),
     *[
         (f"/office/{s}", None)
-        for s in ("did", "may", "know", "connections", "privacy", "installation")
+        for s in ("did", "may", "know", "connections", "areas", "region", "privacy", "installation")
     ],
     ("/profile", None),
     ("/settings", None),
-    ("/settings/all", None),
     ("/settings/text", None),
 ]
 

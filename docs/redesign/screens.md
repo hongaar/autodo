@@ -186,7 +186,7 @@ Replaces Search, quick jump, the chat panel, Conversations and the Assistant pag
 Replaces the Assistant page and its sub-pages, Settings home, and System status. Plain off-white, thin ink
 rules, no coloured paper, no rail: you can see you left the daily app. "Back to Today" top right.
 
-On a phone the home is a list of eight sections, each with one sentence of state. On a wide screen the
+On a phone the home is a list of nine sections, each with one sentence of state. On a wide screen the
 sections are a plain menu on the left.
 
 **What I did** ![](screens/backoffice-did-wide.png)
@@ -234,9 +234,10 @@ sections are a plain menu on the left.
   "Choose one" (a sheet with each version's machine and numbers) and afterwards "Delete the other version".
   Alone, there is no such row. A service's "Change" sheet also holds "Use other data from …": the other autodo
   data in that account, then its login name and password, naming first the changes here that no copy holds.
-- AI has three rows: the model I use ("Choose another model"), searching by meaning (On with its model, or Off
-  with "Turn on") and hiding names and numbers (On or Off; turning it off asks first, naming where the text
-  would go). AI services lists each service with "Its models", "Change the key" for a key, and "Remove", then
+- AI has four rows: the model I use ("Choose another model"), searching by meaning (On with its model, or Off
+  with "Turn on"), hiding names and numbers (On or Off; turning it off asks first, naming where the text
+  would go), and this month's cost against the limit ("€ 3,12 of € 10 spent this month") with "Change the
+  limit", a sheet for the monthly limit (empty is no limit) and the currency the AI services bill in. AI services lists each service with "Its models", "Change the key" for a key, and "Remove", then
   "Add an AI service".
 - Every form opens in the side sheet, never inside a row, so rows never shift: choosing a model (grouped by
   service, with prices), a service's own models, adding a service (OpenRouter sign-in, a guided key with the
@@ -259,8 +260,13 @@ sections are a plain menu on the left.
   as rows with a swatch each, "Make this the default" and "Remove this area". Removing is refused, with the
   reason, for the default area and for an area that still holds things.
 
+**Regional settings**
+- What counts for everyone who logs in on this computer: the language (the screens, and what autodo writes and
+  asks the AI in) and the time format (24-hour, 13:30, or 12-hour, 1:30 PM), each as pills that apply at once.
+- Its state line names both: "English, 24-hour time. For everyone on this computer."
+
 **Privacy** ![](screens/backoffice-privacy-wide.png)
-- The AI cost this month against the limit, as a sentence.
+- The AI cost this month against the limit, as a sentence, with "Change the limit in Connections".
 - The model in use and whether it runs here or online, and whether names and numbers are hidden first; both
   change in Connections. IBANs and other ID numbers are always hidden.
 - "What was sent last": each item unfolds to show exactly what left the computer, masked.
@@ -273,29 +279,30 @@ sections are a plain menu on the left.
 **Settings** is the last section; see the next screen.
 
 **Your profile** is not a section: it is a page of its own at `/profile`, opened from your menu and from This
-installation, in the same plain look with "Back to Today". It holds your name and picture, your password, your
-passkeys and Log out.
+installation, in the same plain look with "Back to Today". It holds your name and picture, your look (night
+shift, text size and motion, as pills that apply at once), your password, your passkeys and Log out.
 
 **Groups and rows.** Every list in the Back office and in Your profile is groups of rows: the group's name in mono
 capitals above one ink line, a thin line between rows, and no line under the last row.
 
 ## 9. Settings
-![Settings, the short list](screens/settings-short-phone.png) ![All settings](screens/settings-all-wide.png) ![Settings as text](screens/settings-text-wide.png)
+![All settings](screens/settings-all-wide.png) ![Settings as text](screens/settings-text-wide.png)
 
-Replaces the Settings pages, the area settings tabs and "Advanced". One store of settings, three views of it;
-a change in one shows in the others.
+Every setting, raw: the place to tweak anything. Most settings also have a friendlier home (your look in Your
+profile, the language and time format in Regional settings, the AI cost in Connections, trust in What I may do);
+Settings lists them all the same. One store, two views of it; a change in one shows everywhere.
 
-- **The short list.** About a dozen sentences with the control inside the sentence, under You, Trust, Today,
-  Look and Cost. An area's paper is set in Back office, Areas, not here. A choice shows all its options as pills. A wrong value is refused in a red line under
-  the sentence, which says what was kept ("This has to be from 2 to 30. I kept 7.").
-- **All settings.** Every setting in one table, grouped, each with its name, one line of help and its key.
-  Search covers all three. A changed row is marked "Changed · reset"; "Changed only (n)" filters to those.
+- **The table.** Settings opens on it. Every setting, grouped, each with its name, one line of help, its key
+  and its control: pills for a choice or a switch, a field otherwise. The rows line up with their group's name
+  and line. Search covers names, help and keys. A changed row is marked "Changed · reset"; "Changed only (n)"
+  filters to those. A wrong value is refused next to its field, saying what was kept ("This has to be from 2 to
+  30. I kept 7."). An area's paper is no setting: it is set in Back office, Areas.
 - **Edit as text.** The same settings as `key = value` lines with `#` comments. Every line is checked while
   typing; the number of a wrong line turns red and a box says why, with a suggestion for a misspelled key.
   Save does nothing until every line is valid, then says how many settings change. A line that is left out
   keeps its value.
 - Passwords, keys and recovery are not settings. They are under Connections.
-- "All settings behind this" on an opened card opens All settings filtered to that thing.
+- "All settings behind this" on an opened card opens Settings filtered to that thing.
 
 ## 10. First run
 ![First run, hello](screens/firstrun-hello-phone.png) ![First run, the backup question](screens/firstrun-backup-wide.png) ![First run, the first report](screens/firstrun-report-wide.png)

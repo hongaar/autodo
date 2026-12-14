@@ -22,7 +22,10 @@ export interface Shell {
   name: string;
   /** Whether the user has a picture (USR-011), served by ``office.picture_of``. */
   picture: boolean;
+  /** The instance's ``region.language`` (LNG-001). */
   language: "en" | "nl";
+  /** The instance's ``region.time_format`` (LNG-012). */
+  time_format: "24h" | "12h";
   /** ``None`` follows the device (UIX-006). */
   theme: "light" | "dark" | null;
   /** The user's ``look.text_size`` (UIX-030). */

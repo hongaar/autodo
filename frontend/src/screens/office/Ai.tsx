@@ -1,13 +1,16 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { ApiError } from "../../app/api";
+import { ApiError, client } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { useBusy } from "../../ui/useBusy";
+import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
 import type { AiService, AiState, ModelChoice, ModelPrice, NewService, ServiceModels } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, TextButton, useFormat } from "./parts";
+
+const settingsApi = client<SettingsEndpoints>(settingsEndpoints);
 
 /** The side sheets of the AI part of Connections. Forms and lists open here, never inside a row. */
 export type AiSheet =
@@ -15,7 +18,8 @@ export type AiSheet =
       ai: "model" | "search" | "add" | "add_key_anthropic" | "add_key_openai" | "add_openrouter" | "add_here";
     }
   | { ai: "service" | "key"; service: string }
-  | { ai: "price"; service: string; model: string };
+  | { ai: "price"; service: string; model: string }
+  | { ai: "cost" };
 
 type T = ReturnType<typeof useT>;
 type F = ReturnType<typeof useFormat>;
@@ -180,6 +184,20 @@ export function AiGroups({
             }
           />
         )}
+        <Row
+          testId="cost"
+          title={
+            ai.limit
+              ? t("ai.cost", { spent: f.money(ai.spent), limit: f.money(ai.limit) })
+              : t("ai.cost.no_limit", { spent: f.money(ai.spent) })
+          }
+          line={
+            ai.limit
+              ? t("ai.cost.line", { limit: f.money(ai.limit), currency: ai.spent.currency })
+              : t("ai.cost.line.no_limit", { currency: ai.spent.currency })
+          }
+          links={<TextButton onClick={() => open({ ai: "cost" })}>{t("ai.cost.change")}</TextButton>}
+        />
       </Group>
       <Group name={t("connections.services")}>
         {services.map((s) => (
@@ -308,7 +326,66 @@ export function AiSheetView({
       return <AddOpenRouter services={services} open={open} onClose={onClose} onAdded={onAdded} />;
     case "add_here":
       return <AddHere open={open} onClose={onClose} onAdded={onAdded} />;
+    case "cost":
+      return <CostSheet ai={ai} onClose={onClose} onDone={onDone} />;
   }
+}
+
+/** What AI may cost (CFG-038): the monthly limit, empty for none, and the currency the services bill in. */
+function CostSheet({ ai, onClose, onDone }: { ai: AiState; onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const [limit, setLimit] = useState(ai.limit ? (ai.limit.minor / 100).toFixed(2) : "");
+  const [currency, setCurrency] = useState(ai.spent.currency);
+  const [refused, setRefused] = useState<string | null>(null);
+  const [busy, run] = useBusy();
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    void run(async () => {
+      try {
+        await settingsApi.call("settings.set", {
+          params: { key: "ai.currency" },
+          body: { value: currency.trim().toUpperCase() },
+        });
+        await settingsApi.call("settings.set", {
+          params: { key: "ai.monthly_limit" },
+          body: { value: limit.trim() ? limit.trim().replace(",", ".") : null },
+        });
+        onDone();
+      } catch (error) {
+        setRefused(error instanceof ApiError ? t("ai.cost.refused") : t("error.load"));
+      }
+    });
+  };
+  return (
+    <Opened title={t("ai.cost.title")} onClose={onClose}>
+      <form className={styles.form} onSubmit={save} data-ai-sheet="cost">
+        <p>{t("ai.cost.sheet_line")}</p>
+        <label>
+          {t("ai.cost.limit")}
+          <input
+            className={styles.field}
+            name="limit"
+            inputMode="decimal"
+            value={limit}
+            onChange={(e) => setLimit(e.target.value)}
+          />
+        </label>
+        <label>
+          {t("ai.cost.currency")}
+          <input
+            className={styles.field}
+            name="currency"
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value)}
+          />
+        </label>
+        {refused && <p role="alert">{refused}</p>}
+        <Button type="submit" kind="act" busy={busy}>
+          {t("profile.save")}
+        </Button>
+      </form>
+    </Opened>
+  );
 }
 
 /** The line under a model to choose: whether its text leaves this computer, and how. */

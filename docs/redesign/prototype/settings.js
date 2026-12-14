@@ -1,36 +1,30 @@
 class Component extends DCLogic {
   defs() {
     return [
-      { g: 'You', key: 'you.name', type: 'text', def: 'Alex', name: 'What I call you', help: 'Used in the report and in drafts.', w: 7 },
-      { g: 'You', key: 'you.language', type: 'choice', def: 'English', opts: ['English', 'Nederlands'], name: 'Language', help: 'The language I write in.' },
-      { g: 'You', key: 'you.week_starts', type: 'choice', def: 'Monday', opts: ['Monday', 'Sunday'], name: 'First day of the week', help: 'For "this week" and "next week".' },
-      { g: 'Trust', key: 'trust.level', type: 'choice', def: 'I act when I am sure', opts: ['I always ask first', 'I act when I am sure', 'I act whenever I can'], name: 'How much I do on my own', help: 'Sets every kind of action that can be undone. For the rest I always ask.' },
-      { g: 'Trust', key: 'trust.undo_days', type: 'num', def: 30, min: 7, max: 365, unit: 'days', name: 'How long you can put things back', help: 'After this, a line on the receipt can no longer be undone.' },
-      { g: 'Today', key: 'today.soon_days', type: 'num', def: 7, min: 2, max: 30, unit: 'days', name: 'What "soon" means', help: 'How far ahead Today looks.' },
-      { g: 'Today', key: 'today.tomorrow_hour', type: 'num', def: 7, min: 0, max: 23, unit: "o'clock", name: 'When "Tomorrow" comes back', help: 'A card you move to tomorrow returns at this hour.' },
-      { g: 'Today', key: 'today.report_by_mail', type: 'bool', def: false, name: 'I mail you the report', help: 'One mail each morning with the headline and what needs you.' },
-      { g: 'Mail', key: 'mail.check_minutes', type: 'num', def: 15, min: 5, max: 120, unit: 'minutes', name: 'How often I look for new mail', help: 'Shorter is quicker, and costs a little more.' },
-      { g: 'Mail', key: 'mail.noise_folder', type: 'text', def: 'Newsletters', name: 'Folder for newsletters', help: 'Where mail that asks nothing of you goes.', w: 11 },
-      { g: 'Papers', key: 'papers.name_pattern', type: 'text', def: '{date} {who} {what}', name: 'How I name a paper', help: 'Use {date}, {who}, {what} and {amount}.', w: 18 },
-      { g: 'Papers', key: 'papers.keep_original_name', type: 'bool', def: true, name: 'Remember the original name', help: 'So you can still find a paper by the name it came with.' },
-      { g: 'Money', key: 'money.match_days', type: 'num', def: 5, min: 0, max: 30, unit: 'days', name: 'How far apart a payment and its paper may be', help: 'Further apart, and I ask before I match them.' },
-      { g: 'Money', key: 'money.vat_percent', type: 'num', def: 21, min: 0, max: 100, unit: '%', name: 'VAT I set aside', help: 'Used for the "set aside" sentence on Money.' },
-      { g: 'AI and privacy', key: 'ai.monthly_limit', type: 'num', def: 10, min: 0, max: 200, unit: 'euro', name: 'Most I may spend on AI in a month', help: 'When it is reached I stop and tell you on Today.' },
-      { g: 'AI and privacy', key: 'ai.hide_names', type: 'bool', def: true, name: 'Hide names and numbers first', help: 'Before anything goes to an online AI model. ID numbers like IBANs are always hidden.' },
-      { g: 'Backup', key: 'backup.hour', type: 'num', def: 3, min: 0, max: 23, unit: "o'clock", name: 'When I make the backup', help: 'Once a day, at this hour.' },
-      { g: 'Backup', key: 'backup.keep_days', type: 'num', def: 30, min: 7, max: 365, unit: 'days', name: 'How long I keep backups', help: 'Older ones are removed.' },
-      { g: 'Look', key: 'look.night_shift', type: 'choice', def: 'Follow this device', opts: ['Follow this device', 'Always', 'Never'], name: 'Night shift', help: 'The dark version of the page.' },
+      { g: 'You', key: 'you.name', type: 'text', def: 'Alex', name: 'What I call you', help: 'Used in the report and in drafts. Also in Your profile.', w: 7 },
+      { g: 'Look', key: 'look.night_shift', type: 'choice', def: 'Follow this device', opts: ['Follow this device', 'Always', 'Never'], name: 'Night shift', help: 'The dark version of the page. Also in Your profile.' },
       { g: 'Look', key: 'look.text_size', type: 'choice', def: 'Normal', opts: ['Normal', 'Large'], name: 'Text size', help: 'Large makes everything a step bigger.' },
-      { g: 'Look', key: 'look.motion', type: 'bool', def: true, name: 'Things move when they change', help: 'Off keeps the page still.' }
-    ];
-  }
-  easy() {
-    return [
-      { g: 'You', s: [['I call you', '@you.name', 'and write in', '@you.language']] },
-      { g: 'Trust', s: [['How much I do on my own:', '@trust.level'], ['For what cannot be undone I always ask first, whatever you pick.'], ['I can put things back for', '@trust.undo_days', 'days.']] },
-      { g: 'Today', s: [['"Soon" means the next', '@today.soon_days', 'days.'], ['What I move to tomorrow comes back at', '@today.tomorrow_hour', "o'clock."]] },
-      { g: 'Look', s: [['Night shift:', '@look.night_shift'], ['Text is', '@look.text_size'], ['Things move when they change:', '@look.motion', '.']] },
-      { g: 'Cost', s: [['I spend at most', '@ai.monthly_limit', 'euro a month on AI.']] }
+      { g: 'Look', key: 'look.motion', type: 'bool', def: true, name: 'Things move when they change', help: 'Off keeps the page still.' },
+      { g: 'Regional settings', key: 'region.language', type: 'choice', def: 'English', opts: ['English', 'Nederlands'], name: 'Language', help: 'The screens, and what I write and ask the AI in, for everyone on this computer.' },
+      { g: 'Regional settings', key: 'region.time_format', type: 'choice', def: '24-hour', opts: ['24-hour', '12-hour'], name: 'Time format', help: '13:30 or 1:30 PM, on every screen.' },
+      { g: 'Trust', key: 'trust.level', type: 'choice', def: 'I act when I am sure', opts: ['I always ask first', 'I act when I am sure', 'I act whenever I can'], name: 'How much I do on my own', help: 'What I do without asking first. Also in What I may do.' },
+      { g: 'Trust', key: 'trust.raise_after', type: 'num', def: 20, min: 5, max: 200, unit: 'actions', name: 'Propose more after this many kept actions', help: 'How many actions you kept before I ask to do more on my own.' },
+      { g: 'Trust', key: 'trust.step_down_undos', type: 'num', def: 3, min: 1, max: 20, unit: 'undos', name: 'Step down after this many undos', help: 'How many put-backs make me ask first again.' },
+      { g: 'Trust', key: 'trust.step_down_window', type: 'num', def: 20, min: 5, max: 200, unit: 'actions', name: 'Among the last this many actions', help: 'The undos above are counted among this many of my last actions.' },
+      { g: 'AI', key: 'ai.model', type: 'choice', def: 'model-a', opts: ['model-a', 'chat-7b'], name: 'The model I use', help: 'The one AI model that does all my work. Also in Connections.' },
+      { g: 'AI', key: 'ai.hide_names', type: 'bool', def: true, name: 'Hide names and numbers first', help: 'Before anything goes to an online AI service. IDs like IBANs are always hidden.' },
+      { g: 'AI', key: 'ai.monthly_limit', type: 'text', def: '10.00', name: 'Most I may spend on AI in a month', help: 'When it is reached I stop and tell you. Empty is no limit. Also in Connections.', w: 5 },
+      { g: 'AI', key: 'ai.currency', type: 'text', def: 'EUR', name: 'Currency of AI costs', help: 'The three letters of the currency your AI services bill in.', w: 4 },
+      { g: 'AI', key: 'ai.threshold', type: 'text', def: '0.70', name: 'How sure an answer must be', help: 'Below this I leave the decision to you.', w: 4 },
+      { g: 'AI', key: 'ai.thinking', type: 'bool', def: false, name: 'The model thinks first', help: 'Slower and dearer, sometimes better.' },
+      { g: 'Mail', key: 'mail.check_minutes', type: 'num', def: 15, min: 5, max: 120, unit: 'minutes', name: 'How often I look for new mail', help: 'Shorter is quicker, and costs a little more.' },
+      { g: 'Papers', key: 'papers.inbox_area', type: 'choice', def: 'Household', opts: ['Household', 'Business'], name: 'Area for files in the inbox', help: 'Where a file goes when I cannot tell its area.' },
+      { g: 'Money', key: 'money.exchange_rates', type: 'bool', def: false, name: 'Fetch exchange rates', help: 'Daily rates from the ECB, to show amounts in other currencies.' },
+      { g: 'Updates', key: 'updates.release_check', type: 'bool', def: false, name: 'Look for new versions', help: 'Once a day I ask autodo.now which version is the newest. Nothing else is sent.' },
+      { g: 'Updates', key: 'updates.channel', type: 'choice', def: 'Stable', opts: ['Stable', 'Next'], name: 'Which versions', help: 'Stable, or next to try versions before they are stable.' },
+      { g: 'This installation', key: 'computer.name', type: 'text', def: 'autodo', name: 'Name of this computer', help: 'Shown in the audit log and when you share with another computer.', w: 8 },
+      { g: 'This installation', key: 'computer.lan', type: 'bool', def: false, name: 'Open on the home network', help: 'Off: only this computer can open autodo.' },
+      { g: 'This installation', key: 'computer.hostnames', type: 'text', def: 'autodo.local', name: 'Names on the certificate', help: 'Host names or addresses other devices use to reach autodo. Takes effect after a restart.', w: 12 }
     ];
   }
   optLabels(d) { return d.opts.map((o) => (typeof o === 'string' ? o : o.label)); }
@@ -47,7 +41,7 @@ class Component extends DCLogic {
     return hit ? { ok: true, value: hit } : { ok: false, why: 'This has to be one of: ' + this.optLabels(d).join(', ') + '.' };
   }
   show(d, v) { return d.type === 'bool' ? (v ? 'on' : 'off') : String(v); }
-  cur() { return { view: 'easy', v: {}, draft: {}, q: '', changedOnly: false, text: null, saved: false, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { view: 'all', v: {}, draft: {}, q: '', changedOnly: false, text: null, saved: false, flip: 0, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   val(s, d) { return d.key in s.v ? s.v[d.key] : d.def; }
   doc(s) {
@@ -97,20 +91,6 @@ class Component extends DCLogic {
       };
     };
     const changed = defs.filter((d) => d.key in s.v);
-    // the short list: sentences made of words and controls
-    const groups = this.easy().map((g) => ({
-      name: g.g,
-      lines: g.s.map((parts) => {
-        const items = [], bads = [];
-        parts.forEach((p, i) => {
-          if (p === '.') return;
-          const dot = (parts[i + 1] || '') === '.', tight = '.34em';
-          if (p[0] === '@') { const c = ctl(defs.find((d) => d.key === p.slice(1))); if (c.hasBad) bads.push(c.bad); items.push({ ...c, isWord: false, gap: tight, after: dot ? '.' : '' }); }
-          else p.split(' ').forEach((w, j, all) => items.push({ isWord: true, word: w, isField: false, isChoice: false, isBool: false, after: '', gap: j === all.length - 1 ? tight : '.3em' }));
-        });
-        return { items, hasBad: bads.length > 0, bad: bads.join(' ') };
-      })
-    }));
     // the full table
     const q = s.q.trim().toLowerCase();
     const rows = defs.filter((d) => (!s.changedOnly || d.key in s.v) && (!q || (d.name + ' ' + d.help + ' ' + d.key).toLowerCase().includes(q)));
@@ -120,12 +100,10 @@ class Component extends DCLogic {
     const badLines = new Set(res.errors.map((e) => e.n));
     const canSave = res.errors.length === 0 && nNext > 0;
     const go = (view) => () => this.put({ view, text: null, saved: false, flip: s.flip + 1 });
-    const tab = (id, label) => ({ label, on: s.view === id || (id === 'all' && s.view === 'text'), bg: (s.view === id || (id === 'all' && s.view === 'text')) ? ink : 'transparent', fg: (s.view === id || (id === 'all' && s.view === 'text')) ? bg : ink, pick: go(id) });
     return {
       bg, ink, soft, stamp, hlText: '#1F2DBA', viewCls: s.flip % 2 ? 'a-in' : 'a-in2',
-      tabs: [tab('easy', 'The short list'), tab('all', 'All settings')],
-      isEasy: s.view === 'easy', isAll: s.view === 'all', isText: s.view === 'text',
-      groups, goAll: go('all'), goText: go('text'), goTable: go('all'),
+      isAll: s.view === 'all', isText: s.view === 'text',
+      goText: go('text'), goTable: go('all'),
       q: s.q, typeQ: (e) => this.put({ q: e.target.value }), hasQ: !!s.q, clearQ: () => this.put({ q: '' }),
       changedOnly: s.changedOnly, toggleChanged: () => this.put({ changedOnly: !s.changedOnly }), chBg: s.changedOnly ? ink : 'transparent', chFg: s.changedOnly ? bg : ink,
       changedLabel: 'Changed only (' + changed.length + ')',

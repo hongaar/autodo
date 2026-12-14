@@ -285,6 +285,10 @@ class AiState(Model):
     """The model for searching by meaning; ``None`` while it is off."""
     hide_names: bool
     """Hide names and numbers first (RED-011); IDs are always hidden."""
+    spent: Money
+    """This calendar month's AI cost (LLM-008), in the currency the services bill in."""
+    limit: Money | None
+    """The monthly limit, ``None`` for none; changed with ``ai.monthly_limit`` (CFG-038)."""
 
 
 ServiceHow = Literal["key", "sign_in", "this_computer"]

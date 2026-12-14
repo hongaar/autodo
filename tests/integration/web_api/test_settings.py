@@ -190,7 +190,7 @@ def test_values_set_elsewhere_show_in_the_store(site: Site, app: Any) -> None:
     found = settings(app)
     assert found["mail.check_minutes"]["value"] == 45
     assert found["trust.raise_after"]["value"] == 12
-    assert found["you.language"]["value"] == "nl"
+    assert found["region.language"]["value"] == "nl"
 
 
 # ── SET-007 ──────────────────────────────────────────────────────────────────

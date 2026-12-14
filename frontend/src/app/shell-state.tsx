@@ -23,7 +23,7 @@ export interface ShellState {
   areaById: (id: number | null | undefined) => Area | undefined;
   /** The paper of the page: the stock of the area in view, pink for All areas. */
   stock: Stock;
-  /** Show a changed setting at once (UIX-030): the look and the language. */
+  /** Show a changed setting at once (UIX-030): the look, the language and the time format. */
   relook: (key: string, value: unknown) => void;
   /** Fetch the shell again after the areas or your picture changed in the Back office (CFG-033, UIX-027.c). */
   refresh: () => void;
@@ -85,10 +85,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const relook = useCallback((key: string, value: unknown) => {
     if (key === "look.night_shift" || key === "look.text_size" || key === "look.motion")
       applyLook(key, value);
-    if (key === "you.language" && (value === "en" || value === "nl")) {
+    if (key === "region.language" && (value === "en" || value === "nl")) {
       document.documentElement.lang = value;
       setShell((now) => (now ? { ...now, language: value } : now));
     }
+    if (key === "region.time_format" && (value === "24h" || value === "12h"))
+      setShell((now) => (now ? { ...now, time_format: value } : now));
   }, []);
   const refresh = useCallback(() => load(false), [load]);
   const chooseArea = useCallback((next: number | null) => {
@@ -112,4 +114,16 @@ export function ShellProvider({ children }: { children: ReactNode }) {
 
 export function useShell(): ShellState {
   return useContext(Context);
+}
+
+/** A time of day in the instance's time format (LNG-012): `13:30`, or `1:30 PM` with `12h`. */
+export function useClock(): (at: Date, locale: string, options?: Intl.DateTimeFormatOptions) => string {
+  const twelve = useShell().shell?.time_format === "12h";
+  return (at, locale, options) =>
+    at.toLocaleTimeString(locale, {
+      hour: twelve ? "numeric" : "2-digit",
+      minute: "2-digit",
+      hourCycle: twelve ? "h12" : "h23",
+      ...options,
+    });
 }

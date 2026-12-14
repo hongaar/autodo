@@ -67,7 +67,7 @@ export function AsText({ store }: { store: Store }) {
   return (
     <div className={styles.text}>
       <div className={styles.tools}>
-        <OpenLink to="/settings/all">{t("settings.back_to_table")}</OpenLink>
+        <OpenLink to="/settings">{t("settings.back_to_table")}</OpenLink>
       </div>
       <div className={styles.editor}>
         <div className={styles.gutter} ref={gutter} aria-hidden="true" data-gutter>
