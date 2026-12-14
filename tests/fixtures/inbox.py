@@ -83,9 +83,10 @@ class Inboxed:
     def connect_google(self) -> None:
         cloud = self.instance.cloud
         cloud.start("google_drive", "alex")
-        for _ in range(10):
+        for _ in range(400):
             if cloud.poll():
                 return
+            time.sleep(0.025)
         raise AssertionError("Google Drive did not connect")
 
     @property

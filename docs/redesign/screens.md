@@ -167,9 +167,13 @@ sections are a plain menu on the left.
 - A field on top, "Tell me something to remember", adds a fact.
 
 **Connections** ![](screens/backoffice-connections-wide.png)
-- Mailboxes, bank, AI, AI services, papers and backups. Each row has a state word (Fine, Needs you, On, Off) and
-  at most one yellow action ("Sign in again", "Check the certificate", "Make one now", "Try again", "Keep a copy
-  in the cloud"). Passwords and keys are never shown.
+- Mailboxes, bank, AI, AI services, cloud storage, papers and backups. Each row has a state word (Fine, Needs
+  you, On, Off) and at most one yellow action ("Sign in again", "Check the certificate", "Make one now", "Try again",
+  "Add cloud storage", "Choose where"). Passwords and keys are never shown.
+- Cloud storage works like AI services: each connected service (Proton Drive, Google Drive) with its account and
+  "Change" (which holds "Disconnect", asking first and deleting nothing there), then "Add cloud storage". The
+  backup row is always there: "Backup, to your Google Drive" with "Make one now" and "Change" (any connected
+  service, or no backup), or "No backup", which needs you.
 - AI has three rows: the model I use ("Choose another model"), searching by meaning (On with its model, or Off
   with "Turn on") and hiding names and numbers (On or Off; turning it off asks first, naming where the text
   would go). AI services lists each service with "Its models", "Change the key" for a key, and "Remove", then
@@ -177,7 +181,8 @@ sections are a plain menu on the left.
 - Every form opens in the side sheet, never inside a row, so rows never shift: choosing a model (grouped by
   service, with prices), a service's own models, adding a service (OpenRouter sign-in, a guided key with the
   provider's key page and a spend-limit tip, LM Studio or Ollama found here), a new key, a typed price, a
-  mailbox's "Change" and "Keep a copy in the cloud".
+  mailbox's "Change" (its details, below), adding cloud storage (a sign-in, then
+  "Connecting…" while it is set up), a cloud service's "Change", and where the backup goes.
 - A mailbox's "Change" opens its details, each change saved straight away: the sign-in ("Change the sign-in";
   an empty password keeps the stored one), the certificate for a self-signed server (its fingerprint, "Trust
   it"), "Tidy this mailbox" (a switch, and its settings: labels, the folder for done mail) and "Bring in older

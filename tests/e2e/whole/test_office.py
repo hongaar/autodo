@@ -14,6 +14,7 @@ from autodo.ports.llm import ModelInfo, PriceSource
 from tests.e2e.test_app import log_in, new_context
 from tests.e2e.whole.conftest import PHONE, WIDE, World
 from tests.fixtures.llm import stored_service
+from tests.fixtures.sharing import connect_google
 
 SECTIONS = [
     "What I did",
@@ -250,18 +251,38 @@ def test_changing_a_mailbox(world: World) -> None:
     assert box.host == "mail.example.com" and box.password
 
 
-@pytest.mark.spec("STO-018.c")
+@pytest.mark.spec("STO-018.c", "STO-018.a")
 def test_keeping_a_copy_in_the_cloud(world: World) -> None:
-    if world.instance.cloud.connected():
-        world.instance.cloud.disconnect("alex")
+    for d in world.instance.cloud.services():
+        world.instance.cloud.disconnect("alex", d.driver)
     page = world.open("/office/connections")
     storage = page.locator("[data-row=storage]")
     expect(storage).to_contain_text("Needs you")
-    storage.get_by_role("button", name="Keep a copy in the cloud").click()
-    sheet = page.get_by_role("region", name="Keep a copy in the cloud")
+    expect(storage).to_contain_text("No backup")
+    expect(page.locator("[data-row=no-drive]")).to_be_visible()
+    storage.get_by_role("button", name="Add cloud storage").click()
+    sheet = page.get_by_role("region", name="Add cloud storage")
     sheet.get_by_role("button", name="Sign in at Google Drive").click()
-    expect(storage).to_contain_text("Google Drive", timeout=15_000)
-    expect(page.get_by_role("region", name="Keep a copy in the cloud")).to_have_count(0)
+    expect(page.locator("[data-row='drive:google_drive']")).to_be_visible(timeout=15_000)
+    expect(storage).to_contain_text("Backup, to your Google Drive")
+    expect(page.get_by_role("region", name="Add cloud storage")).to_have_count(0)
+
+
+@pytest.mark.spec("STO-018.b")
+def test_disconnecting_from_its_sheet(world: World) -> None:
+    if not world.instance.cloud.connected():
+        connect_google(world.instance)
+    page = world.open("/office/connections")
+    row = page.locator("[data-row='drive:google_drive']")
+    row.get_by_role("button", name="Change").click()
+    sheet = page.get_by_role("region", name="Google Drive")
+    sheet.get_by_role("button", name="Disconnect Google Drive").click()
+    asking = page.get_by_role("region", name="Disconnect Google Drive?")
+    expect(asking).to_contain_text("Nothing there is deleted")
+    asking.get_by_role("button", name="Disconnect", exact=True).click()
+    expect(page.locator("[data-row=storage]")).to_contain_text("No backup")
+    expect(page.locator("[data-row='drive:google_drive']")).to_have_count(0)
+    assert not world.instance.cloud.services()
 
 
 @pytest.mark.spec("CFG-012.a", "CFG-012.b", "RED-011.c")

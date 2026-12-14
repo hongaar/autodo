@@ -29,6 +29,7 @@ from autodo.adapters.web.api.contracts.office import (
     Areas,
     AreasState,
     AreaView,
+    BackupChoice,
     Bank,
     Certificate,
     CertificateTrust,
@@ -108,6 +109,9 @@ from autodo.adapters.web.api.contracts.office import (
     Tidying,
     TrustChoice,
     Version,
+)
+from autodo.adapters.web.api.contracts.office import (
+    CloudService as CloudServiceRow,
 )
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.assistant import LOCKED, NEVER, KindRow
@@ -642,7 +646,11 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             cloud=cloud,
             backup_at=backup_at,
             state=storage_state,
-            action=("try_again" if sync_failed else "make_backup") if cloud else "connect",
+            action=("try_again" if sync_failed else "make_backup")
+            if cloud
+            else ("choose" if instance.cloud.services() else "connect"),
+            services=cloud_services(instance),
+            backup=None if not cloud else getattr(instance.cloud.settings(), "driver", None),
         ),
     )
 
@@ -906,40 +914,80 @@ def remove_service(service: str, user: _deps.User, instance: Inst) -> Done:
     return Done()
 
 
+def cloud_services(instance: Instance) -> list[CloudServiceRow]:
+    cloud = instance.cloud
+    return [
+        CloudServiceRow(id=d.driver, label=cloud.label_of(d.driver), account=d.account)
+        for d in cloud.services()
+    ]
+
+
 @router.get("/connections/storage", response_model=CloudSignIn)
 def storage(user: _deps.User, instance: Inst, web: WebApp) -> CloudSignIn:
-    """Keep a copy in the cloud (STO-018.c): the drivers, and the sign-in this user started,
-    followed here as in First run (STO-006). Once signed in, the first copy starts."""
+    """The Cloud storage group (STO-004.b, STO-019): the drivers, the connected services, and the
+    sign-in this user started, followed here as in First run (STO-006). The connect itself runs in
+    the background (STO-020); once it is done the first copy starts."""
     cloud = instance.cloud
     pending = cloud.pending()
     failed = False
     if pending is not None and pending.by == user:
         try:
-            if cloud.poll():
+            if cloud.poll() and cloud.connected():
                 web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))
         except CloudRefused:
             cloud.cancel()
             failed = True
     pending = cloud.pending()
-    prompt = pending.sign_in.prompt if pending is not None and pending.by == user else None
+    mine = pending is not None and pending.by == user
+    prompt = pending.sign_in.prompt if mine and pending is not None else None
+    found = cloud.settings()
     return CloudSignIn(
         connected=cloud.connected(),
         drivers=[CloudDriver(id=key, label=label) for key, label in cloud.choices()],
-        pending=None if prompt is None else CloudPrompt(url=prompt.url, code=prompt.code),
+        services=cloud_services(instance),
+        backup=found.driver if found is not None and cloud.connected() else None,
+        pending=None
+        if prompt is None or cloud.connecting()
+        else CloudPrompt(url=prompt.url, code=prompt.code),
+        connecting=mine and cloud.connecting(),
         failed=failed,
     )
 
 
 @router.post("/connections/storage", response_model=Done)
 def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done:
-    """Start the provider's sign-in (STO-006); ``GET /office/connections/storage`` follows it."""
+    """Start the provider's sign-in (STO-006); ``GET /office/connections/storage`` follows it.
+    A service already connected is refused (STO-019.a)."""
     cloud = instance.cloud
-    if cloud.connected():
+    if any(d.driver == body.driver for d in cloud.services()):
         raise ApiError(409, "conflict")
     try:
         cloud.start(body.driver, user)
     except CloudRefused:
         raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.put("/connections/storage/backup", response_model=Done)
+def backup_target(body: BackupChoice, user: _deps.User, instance: Inst, web: WebApp) -> Done:
+    """Send the backup to another connected service, or nowhere (STO-018.d)."""
+    cloud = instance.cloud
+    try:
+        cloud.set_backup(body.driver, user)
+    except CloudRefused:
+        raise ApiError(404, "not_found") from None
+    if cloud.connected():
+        web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))
+    return Done()
+
+
+@router.delete("/connections/storage/{driver}", response_model=Done)
+def disconnect_storage(driver: str, user: _deps.User, instance: Inst) -> Done:
+    """Forget one service's sign-in; nothing in its folder is deleted (STO-018.b, STO-019.b)."""
+    cloud = instance.cloud
+    if all(d.driver != driver for d in cloud.services()):
+        raise ApiError(404, "not_found")
+    cloud.disconnect(user, driver)
     return Done()
 
 

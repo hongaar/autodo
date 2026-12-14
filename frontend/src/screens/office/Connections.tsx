@@ -7,14 +7,21 @@ import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { AiGroups, type AiSheet, AiSheetView } from "./Ai";
-import type { Added, NewMailbox, Preset } from "./contract";
+import type { Added, CloudService, NewMailbox, Preset } from "./contract";
 import { MailboxSheet, type MailboxView } from "./Mailbox";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
-/** The sheet that is open: adding a mailbox or its details, keeping a copy in the cloud, or one of the AI
- * sheets. */
-type Sheet = { add: "mailbox" } | { change: string; view?: MailboxView } | { cloud: true } | AiSheet | null;
+/** The sheet that is open: adding a mailbox or its details, adding cloud storage or changing one, choosing
+ * where the backup goes, or one of the AI sheets. */
+type Sheet =
+  | { add: "mailbox" }
+  | { change: string; view?: MailboxView }
+  | { cloud: true }
+  | { drive: string }
+  | { backup: true }
+  | AiSheet
+  | null;
 
 /** Connections (CFG-011): each row a state word and at most one act button; adding opens from a button,
  * changing from the row, in the same sheet. */
@@ -166,14 +173,40 @@ export function Connections({ onChange }: { onChange: () => void }) {
           </Group>
           {signInFailed && <p role="alert">{t("ai.add.openrouter.refused")}</p>}
           <AiGroups ai={c.ai} services={c.services} open={setSheet} onChange={reload} fresh={fresh} />
+          <Group name={t("connections.drives")}>
+            {c.storage.services.length === 0 && (
+              <li className={styles.none} data-row="no-drive">
+                {t("connections.drives.empty")}
+              </li>
+            )}
+            {c.storage.services.map((d) => (
+              <Row
+                key={d.id}
+                testId={`drive:${d.id}`}
+                title={d.label}
+                line={t("connections.drives.account", { account: d.account })}
+                state="fine"
+                stateText={stateWord("fine")}
+                links={
+                  <TextButton onClick={() => setSheet({ drive: d.id })}>{t("connections.change")}</TextButton>
+                }
+              />
+            ))}
+          </Group>
+          <div className={styles.add}>
+            <Button kind="open" onClick={() => setSheet({ cloud: true })}>
+              {t("connections.drives.add")}
+            </Button>
+          </div>
           <Group name={t("connections.storage")}>
             <Row
               testId="storage"
               title={
                 c.storage.cloud
                   ? t("connections.storage.cloud", { cloud: c.storage.cloud })
-                  : t("connections.storage.here")
+                  : t("connections.storage.none")
               }
+              line={c.storage.cloud ? t("connections.storage.cloud_line") : t("connections.storage.here")}
               meta={
                 made
                   ? t("connections.storage.backup", { when: t("did.today") })
@@ -181,7 +214,9 @@ export function Connections({ onChange }: { onChange: () => void }) {
                     ? t("connections.storage.backup", {
                         when: `${f.day(c.storage.backup_at)} ${f.time(c.storage.backup_at)}`,
                       })
-                    : t("connections.storage.no_backup")
+                    : c.storage.cloud
+                      ? t("connections.storage.no_backup")
+                      : undefined
               }
               state={c.storage.state}
               stateText={busy.has("storage") ? t("connections.working") : stateWord(c.storage.state)}
@@ -189,7 +224,11 @@ export function Connections({ onChange }: { onChange: () => void }) {
               act={
                 c.storage.action === "connect" ? (
                   <Button kind="act" onClick={() => setSheet({ cloud: true })}>
-                    {t("connections.storage.connect")}
+                    {t("connections.drives.add")}
+                  </Button>
+                ) : c.storage.action === "choose" ? (
+                  <Button kind="act" onClick={() => setSheet({ backup: true })}>
+                    {t("connections.storage.choose")}
                   </Button>
                 ) : (
                   c.storage.action &&
@@ -207,6 +246,13 @@ export function Connections({ onChange }: { onChange: () => void }) {
                       {t(c.storage.action === "try_again" ? "action.try_again" : "connections.make_backup")}
                     </Button>
                   )
+                )
+              }
+              links={
+                c.storage.cloud && (
+                  <TextButton onClick={() => setSheet({ backup: true })}>
+                    {t("connections.change")}
+                  </TextButton>
                 )
               }
             />
@@ -236,6 +282,23 @@ export function Connections({ onChange }: { onChange: () => void }) {
         />
       )}
       {sheet && "cloud" in sheet && <Cloud onClose={close} onConnected={done} />}
+      {sheet && "drive" in sheet && c && (
+        <Drive
+          service={c.storage.services.find((d) => d.id === sheet.drive)}
+          backup={c.storage.backup === sheet.drive}
+          onClose={close}
+          onDone={done}
+        />
+      )}
+      {sheet && "backup" in sheet && c && (
+        <Backup
+          services={c.storage.services}
+          current={c.storage.backup}
+          onClose={close}
+          onDone={done}
+          onAdd={() => setSheet({ cloud: true })}
+        />
+      )}
     </>
   );
 }
@@ -321,36 +384,49 @@ function Add({ onClose, onAdded }: { onClose: () => void; onAdded: (made: Added)
   );
 }
 
-/** Keep a copy in the cloud (STO-018.c): pick a drive, sign in there, and the first copy starts. */
+/** Add cloud storage (STO-018.c, STO-019): pick a service, sign in there, and wait while it is connected
+ * in the background (STO-020). The first service also gets the backup, and the first copy starts. */
 function Cloud({ onClose, onConnected }: { onClose: () => void; onConnected: () => void }) {
   const t = useT();
   const found = useAnswer(() => api.call("office.storage"), []);
   const [refused, setRefused] = useState(false);
+  const [started, setStarted] = useState<string | null>(null);
   const state = found.data;
-  const waiting = Boolean(state?.pending);
+  const following = Boolean(state?.pending || state?.connecting);
   useEffect(() => {
-    if (state?.connected) onConnected();
-  }, [state, onConnected]);
+    if (
+      started &&
+      state &&
+      !state.pending &&
+      !state.connecting &&
+      state.services.some((d) => d.id === started)
+    )
+      onConnected();
+  }, [started, state, onConnected]);
   useEffect(() => {
-    if (!waiting) return;
+    if (!following) return;
     const timer = window.setInterval(found.reload, 2000);
     return () => window.clearInterval(timer);
-  }, [waiting, found.reload]);
+  }, [following, found.reload]);
   const start = async (driver: string) => {
     setRefused(false);
     try {
       await api.call("office.connect_storage", { body: { driver } });
+      setStarted(driver);
     } catch (error) {
       if (error instanceof ApiError) setRefused(true);
       else throw error;
     }
     found.reload();
   };
+  const connected = new Set(state?.services.map((d) => d.id));
   return (
     <Opened title={t("cloud.title")} onClose={onClose}>
       <div className={styles.form} data-cloud>
         <p>{t("cloud.line")}</p>
-        {state?.pending ? (
+        {state?.connecting ? (
+          <p role="status">{t("cloud.connecting")}</p>
+        ) : state?.pending ? (
           <div role="status">
             <p>{t("cloud.waiting")}</p>
             <p>{t(state.pending.code ? "cloud.open" : "cloud.open_link")}</p>
@@ -363,14 +439,120 @@ function Cloud({ onClose, onConnected }: { onClose: () => void; onConnected: () 
           </div>
         ) : (
           <div className={styles.links}>
-            {state?.drivers.map((d) => (
-              <Button key={d.id} kind="act" onClick={() => void start(d.id)}>
-                {t("cloud.sign_in", { label: d.label })}
-              </Button>
-            ))}
+            {state?.drivers
+              .filter((d) => !connected.has(d.id))
+              .map((d) => (
+                <Button key={d.id} kind="act" onClick={() => void start(d.id)}>
+                  {t("cloud.sign_in", { label: d.label })}
+                </Button>
+              ))}
           </div>
         )}
         {(refused || state?.failed) && <p role="alert">{t("cloud.refused")}</p>}
+      </div>
+    </Opened>
+  );
+}
+
+/** A connected cloud storage service (STO-019): its account, and `Disconnect`, which asks first and deletes
+ * nothing there (STO-018.b). */
+function Drive({
+  service,
+  backup,
+  onClose,
+  onDone,
+}: {
+  service: CloudService | undefined;
+  backup: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const t = useT();
+  const [asking, setAsking] = useState(false);
+  if (!service) return null;
+  const disconnect = async () => {
+    await api.call("office.disconnect_storage", { params: { driver: service.id } });
+    onDone();
+  };
+  return (
+    <Opened
+      title={asking ? t("drive.disconnect.title", { label: service.label }) : service.label}
+      onClose={onClose}
+    >
+      <div className={styles.form} data-drive={service.id}>
+        {asking ? (
+          <>
+            <p>{t("drive.disconnect.line")}</p>
+            {backup && <p>{t("drive.disconnect.backup")}</p>}
+            <div className={styles.links}>
+              <Button kind="act" onClick={() => void disconnect()}>
+                {t("drive.disconnect")}
+              </Button>
+              <TextButton onClick={() => setAsking(false)}>{t("drive.keep")}</TextButton>
+            </div>
+          </>
+        ) : (
+          <>
+            <p>{t("drive.line", { account: service.account })}</p>
+            <div className={styles.links}>
+              <TextButton onClick={() => setAsking(true)}>
+                {t("drive.disconnect.ask", { label: service.label })}
+              </TextButton>
+            </div>
+          </>
+        )}
+      </div>
+    </Opened>
+  );
+}
+
+/** Where the backup goes (STO-018.d): any connected service, or no backup. */
+function Backup({
+  services,
+  current,
+  onClose,
+  onDone,
+  onAdd,
+}: {
+  services: CloudService[];
+  current: string | null;
+  onClose: () => void;
+  onDone: () => void;
+  onAdd: () => void;
+}) {
+  const t = useT();
+  const pick = async (driver: string | null) => {
+    await api.call("office.backup_target", { body: { driver } });
+    onDone();
+  };
+  const option = (id: string | null, title: string, line: string) => (
+    <Row
+      key={id ?? "none"}
+      testId={`backup:${id ?? "none"}`}
+      title={title}
+      line={line}
+      state={current === id ? "fine" : undefined}
+      stateText={current === id ? t("backup.in_use") : undefined}
+      act={
+        current !== id && (
+          <Button kind="act" onClick={() => void pick(id)}>
+            {t("backup.use")}
+          </Button>
+        )
+      }
+    />
+  );
+  return (
+    <Opened title={t("backup.title")} onClose={onClose}>
+      <div className={styles.form} data-backup>
+        <p>{t("cloud.line")}</p>
+        <ul className={styles.rows}>
+          {services.map((d) => option(d.id, t("backup.in", { label: d.label }), t("backup.locked")))}
+          {option(null, t("backup.none"), t("backup.none_line"))}
+        </ul>
+        <div className={styles.links}>
+          <TextButton onClick={onAdd}>{t("connections.drives.add")}</TextButton>
+        </div>
       </div>
     </Opened>
   );

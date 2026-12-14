@@ -6,6 +6,7 @@ from __future__ import annotations
 import dataclasses
 import re
 import secrets
+import time
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -332,6 +333,10 @@ def test_papers_and_backups(site: Site, app: TestClient) -> None:
         session.finish_job_run(run, JobStatus.SUCCEEDED, "synced", three)
     storage = app.get("/api/office/connections").json()["storage"]
     assert storage["where"] == "cloud" and storage["cloud"] == site.instance.cloud.label()
+    assert storage["services"] == [
+        {"id": "google_drive", "label": "Google Drive", "account": "alex@example.com"}
+    ]
+    assert storage["backup"] == "google_drive"
     assert storage["backup_at"].startswith("2026-12-09T03:00")
     assert (storage["state"], storage["action"]) == ("fine", "make_backup")
     assert post(app, "/api/office/connections/backup").status_code == 200
@@ -342,7 +347,7 @@ def test_kept_on_this_computer_only(app: TestClient) -> None:
     storage = app.get("/api/office/connections").json()["storage"]
     assert storage == {
         "where": "this_computer", "cloud": None, "backup_at": None, "state": "needs_you",
-        "action": "connect",
+        "action": "connect", "services": [], "backup": None,
     }  # fmt: skip
 
 
@@ -353,15 +358,26 @@ def test_keeping_a_copy_in_the_cloud_from_connections(site: Site, app: TestClien
     assert {d["id"] for d in found["drivers"]} >= {"google_drive"}
     assert post(app, "/api/office/connections/storage", {"driver": "google_drive"}).is_success
     waiting = app.get("/api/office/connections/storage").json()
-    for _ in range(10):
+    for _ in range(400):
         if waiting["connected"]:
             break
-        assert waiting["pending"]["code"] == "ABCD-EFGH"
+        if not waiting["connecting"]:
+            assert waiting["pending"]["code"] == "ABCD-EFGH"
+        time.sleep(0.025)
         waiting = app.get("/api/office/connections/storage").json()
     assert waiting["connected"] and waiting["pending"] is None
+    assert [(d["id"], d["label"]) for d in waiting["services"]] == [
+        ("google_drive", "Google Drive")
+    ]
+    assert waiting["backup"] == "google_drive"
+    for _ in range(400):  # the first copy runs as a job
+        history = site.instance.histories().get("sync")
+        if history is not None and history.last_success is not None:
+            break
+        time.sleep(0.025)
     storage = app.get("/api/office/connections").json()["storage"]
-    found = (storage["where"], storage["cloud"], storage["state"])
-    assert found == ("cloud", "Google Drive", "fine")
+    found = (storage["where"], storage["cloud"], storage["state"], storage["backup"])
+    assert found == ("cloud", "Google Drive", "fine", "google_drive")
     history = site.instance.histories().get("sync")
     assert history is not None and history.last_success is not None
     again = post(app, "/api/office/connections/storage", {"driver": "google_drive"})

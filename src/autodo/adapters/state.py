@@ -94,6 +94,9 @@ class InstanceSettings:
     lan: bool = False
     hostnames: tuple[str, ...] = field(default_factory=tuple[str, ...])
     cloud: CloudSettings | None = None
+    """The service the backup goes to, one of ``drives``, or none (STO-018, STO-019)."""
+    drives: tuple[CloudSettings, ...] = field(default_factory=tuple[CloudSettings, ...])
+    """Every connected cloud storage service, one per driver (STO-019)."""
     language: str = "en"
     """The instance language, ``en`` or ``nl`` (LNG-001); settings without one mean English."""
     written_by_version: str | None = None
@@ -110,6 +113,8 @@ class InstanceSettings:
         }
         if self.cloud is not None:
             body["cloud"] = {"driver": self.cloud.driver, "account": self.cloud.account}
+        if self.drives:
+            body["drives"] = [{"driver": d.driver, "account": d.account} for d in self.drives]
         if self.written_by_version is not None:
             body["written_by_version"] = self.written_by_version
         return (json.dumps(body, indent=2, sort_keys=True) + "\n").encode()
@@ -119,6 +124,7 @@ class InstanceSettings:
         body = cast(dict[str, object], json.loads(data))
         storage = cast(dict[str, object], body["storage"])
         cloud = cast(dict[str, object] | None, body.get("cloud"))
+        drives = cast(list[dict[str, object]], body.get("drives") or ([cloud] if cloud else []))
         return cls(
             instance_id=str(body["instance_id"]),
             storage=StorageSettings(str(storage["driver"]), Path(str(storage["path"]))),
@@ -128,6 +134,9 @@ class InstanceSettings:
                 CloudSettings(str(cloud["driver"]), str(cloud.get("account", "")))
                 if cloud
                 else None
+            ),
+            drives=tuple(
+                CloudSettings(str(d["driver"]), str(d.get("account", ""))) for d in drives
             ),
             language=str(body.get("language") or "en"),
             written_by_version=(

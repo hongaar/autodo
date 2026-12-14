@@ -380,7 +380,7 @@ spec(["CFG-034.c"], "counting older mail before bringing it in", async () => {
   expect(await within(back).findByText(/Bringing in the mail of the last 90 days/)).toBeInTheDocument();
 });
 
-spec(["CFG-011.g", "STO-018.a"], "an empty bank group, and keeping a copy in the cloud", async () => {
+spec(["CFG-011.g", "STO-018.a"], "an empty bank group, no backup, and adding cloud storage", async () => {
   nothingConnected();
   const user = userEvent.setup();
   render(<TestApp at="/office/connections" />);
@@ -388,10 +388,11 @@ spec(["CFG-011.g", "STO-018.a"], "an empty bank group, and keeping a copy in the
     await screen.findByText(/No bank account yet\. Put a statement file from your bank in Papers/),
   ).toHaveTextContent("Connecting to your bank directly comes later.");
   const storage = row("storage");
-  expect(within(storage).getByText("Kept on this computer only")).toBeInTheDocument();
+  expect(within(storage).getByText("No backup")).toBeInTheDocument();
   expect(within(storage).getByText("Needs you")).toBeInTheDocument();
-  await user.click(within(storage).getByRole("button", { name: "Keep a copy in the cloud" }));
-  const sheet = await screen.findByRole("region", { name: "Keep a copy in the cloud" });
+  expect(row("no-drive")).toHaveTextContent("No cloud storage yet");
+  await user.click(within(storage).getByRole("button", { name: "Add cloud storage" }));
+  const sheet = await screen.findByRole("region", { name: "Add cloud storage" });
   expect(await within(sheet).findByText("ABCD-EFGH")).toBeInTheDocument();
 });
 

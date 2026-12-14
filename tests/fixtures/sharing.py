@@ -7,6 +7,7 @@ use one :class:`~tests.fixtures.instance.Clock`, so a test moves time for both. 
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -56,9 +57,10 @@ def drivers(google: FakeGoogle, root: Path) -> dict[str, object]:
 
 def connect_google(instance: Instance, by: str = "alex") -> None:
     instance.cloud.start("google_drive", by)
-    for _ in range(20):
+    for _ in range(400):
         if instance.cloud.poll():
             return
+        time.sleep(0.025)
     raise AssertionError("not connected")
 
 
