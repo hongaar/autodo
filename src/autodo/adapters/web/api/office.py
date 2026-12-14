@@ -25,11 +25,16 @@ from autodo.adapters.web.api.contracts.office import (
     AiModels,
     AiService,
     AiState,
+    AreaChange,
+    Areas,
+    AreasState,
+    AreaView,
     Bank,
     Certificate,
     CertificateTrust,
     Change,
     Changes,
+    CharterView,
     Checked,
     CloudChoice,
     CloudDriver,
@@ -63,6 +68,7 @@ from autodo.adapters.web.api.contracts.office import (
     ModelPrice,
     Name,
     Network,
+    NewArea,
     NewLogin,
     NewMailbox,
     NewPasskey,
@@ -72,6 +78,7 @@ from autodo.adapters.web.api.contracts.office import (
     OlderAsk,
     OlderConfirm,
     OlderCount,
+    PaperChoice,
     PasskeyOptions,
     PasskeyView,
     Password,
@@ -110,6 +117,7 @@ from autodo.core.health import Status
 from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import MICRO
 from autodo.core.llm.gateway import split_key
+from autodo.core.scopes.stocks import STOCKS, next_stock
 from autodo.instance import ActionRefused, Instance
 from autodo.llm import ActionRefused as ModelRefused
 from autodo.llm import KeyRefused
@@ -126,7 +134,7 @@ from autodo.scopes import ActionRefused as Refused
 if TYPE_CHECKING:
     from autodo.adapters.web.app import Web
     from autodo.core.health import HealthReport
-    from autodo.ports.scopes import Fact, Rule
+    from autodo.ports.scopes import Fact, Rule, Scope
 
 router = APIRouter(prefix="/office")
 Inst = Annotated[Instance, Depends(_deps.instance)]
@@ -234,6 +242,10 @@ def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
         ),
         profile=ProfileState(
             called=instance.profile.name(user), passkeys=instance.passkeys.count(user)
+        ),
+        areas=AreasState(
+            names=[a.name for a in instance.scopes.areas()],
+            default=instance.scopes.default_area().name,
         ),
     )
 
@@ -933,7 +945,7 @@ def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done
 
 @router.get("/connections/{connection}", response_model=Editable)
 def connection(connection: str, _user: _deps.User, instance: Inst) -> Editable:
-    """A mailbox's details sheet (CFG-033, CFG-011.e), without its password."""
+    """A mailbox's details sheet (CFG-034, CFG-011.e), without its password."""
     number = mailbox_of(connection)
     try:
         box = instance.mail.connection(number)
@@ -1002,7 +1014,7 @@ def check(connection: str, user: _deps.User, instance: Inst) -> Checked:
 def trust_certificate(
     connection: str, body: CertificateTrust, user: _deps.User, instance: Inst
 ) -> Checked:
-    """Trust the certificate the sheet showed, then check the mailbox again (CON-009, CFG-033.a)."""
+    """Trust the certificate the sheet showed, then check the mailbox again (CON-009, CFG-034.a)."""
     number = mailbox_of(connection)
     try:
         instance.mail.trust_certificate(user, number, body.fingerprint)
@@ -1014,7 +1026,7 @@ def trust_certificate(
 
 @router.put("/connections/{connection}/tidy", response_model=Done)
 def tidy(connection: str, body: TidyChange, user: _deps.User, instance: Inst) -> Done:
-    """Tidy this mailbox and its settings; turning it on checks the server (CON-012, CFG-033.b)."""
+    """Tidy this mailbox and its settings; turning it on checks the server (CON-012, CFG-034.b)."""
     number = mailbox_of(connection)
     try:
         instance.mail.set_tidy(
@@ -1039,7 +1051,7 @@ def count_older(connection: str, body: OlderAsk, _user: _deps.User, instance: In
 
 @router.post("/connections/{connection}/older", response_model=Done)
 def bring_in_older(connection: str, body: OlderConfirm, user: _deps.User, instance: Inst) -> Done:
-    """Confirm the backfill; the next sweeps bring the mail in (MIN-006.b, CFG-033.c)."""
+    """Confirm the backfill; the next sweeps bring the mail in (MIN-006.b, CFG-034.c)."""
     number = mailbox_of(connection)
     try:
         instance.mail.confirm_backfill(user, number, str(body.days), body.tidy)
@@ -1264,6 +1276,92 @@ def picture_of(name: str, _user: _deps.User, instance: Inst) -> Response:
     if found is None:
         raise ApiError(404, "not_found")
     return Response(found, media_type=PICTURE_TYPE, headers={"Cache-Control": "private, no-cache"})
+
+
+# ── Areas (CFG-033) ─────────────────────────────────────────────────────────────────
+def author(instance: Instance, actor: str) -> str:
+    """Who wrote a charter, by what autodo calls them; an actor that is no user as it is."""
+    kind, _, name = actor.partition(":")
+    return instance.profile.name(name) if kind == "user" and name else actor
+
+
+def area_view(instance: Instance, area: Scope, items: int) -> AreaView:
+    versions = instance.scopes.charter_versions(area.id)
+    return AreaView(
+        id=area.id,
+        name=area.name,
+        stock=area.stock or STOCKS[0],  # pyright: ignore[reportArgumentType]
+        default=area.is_default,
+        charter=versions[0].text if versions else "",
+        items=items,
+        earlier=[
+            CharterView(text=v.text, by=author(instance, v.saved_by), at=v.saved_at)
+            for v in versions[1:]
+        ],
+    )
+
+
+def area_refused(exc: Refused) -> ApiError:
+    if exc.code == "not_found":
+        return ApiError(404, "not_found")
+    if exc.field:
+        return ApiError(422, "invalid", {exc.field: exc.code})
+    return ApiError(422, exc.code)
+
+
+@router.get("/areas", response_model=Areas)
+def areas(_user: _deps.User, instance: Inst) -> Areas:
+    found = instance.scopes.areas()
+    counts = instance.scopes.item_counts()
+    return Areas(
+        areas=[area_view(instance, a, counts.get(a.id, 0)) for a in found],
+        next_stock=next_stock(a.stock for a in found),  # pyright: ignore[reportArgumentType]
+    )
+
+
+@router.post("/areas", response_model=AreaView)
+def add_area(body: NewArea, user: _deps.User, instance: Inst) -> AreaView:
+    try:
+        made = instance.scopes.add_area(user, body.name, body.charter)
+    except Refused as exc:
+        raise area_refused(exc) from None
+    return area_view(instance, made, 0)
+
+
+@router.put("/areas/{area}", response_model=Done)
+def change_area(area: int, body: AreaChange, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.scopes.change(user, area, body.name, body.charter)
+    except Refused as exc:
+        raise area_refused(exc) from None
+    return Done()
+
+
+@router.put("/areas/{area}/paper", response_model=Done)
+def area_paper(area: int, body: PaperChoice, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.scopes.set_stock(user, area, body.stock)
+    except Refused as exc:
+        raise area_refused(exc) from None
+    return Done()
+
+
+@router.put("/areas/{area}/default", response_model=Done)
+def default_area(area: int, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.scopes.set_default(user, area)
+    except Refused as exc:
+        raise area_refused(exc) from None
+    return Done()
+
+
+@router.delete("/areas/{area}", response_model=Done)
+def remove_area(area: int, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.scopes.remove_scope(user, area)
+    except Refused as exc:
+        raise area_refused(exc) from None
+    return Done()
 
 
 # ── Your profile (CFG-032, USR-010, USR-011) ────────────────────────────────────────

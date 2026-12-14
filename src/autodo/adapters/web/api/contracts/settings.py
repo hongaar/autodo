@@ -12,7 +12,7 @@ Value = str | int | bool | list[str] | None
 ``None`` for an optional setting that is not set."""
 
 Kind = Literal["text", "number", "amount", "choice", "switch", "list"]
-Scope = Literal["instance", "user", "area"]
+Scope = Literal["instance", "user"]
 Code = Literal[
     "empty",
     "not_a_number",
@@ -32,8 +32,6 @@ class Setting(Model):
     """The group in English (``"AI and privacy"``); the frontend may show its own word."""
     kind: Kind
     scope: Scope
-    area: str | None
-    """The area's name, for a setting of one area."""
     name: str
     help: str
     value: Value

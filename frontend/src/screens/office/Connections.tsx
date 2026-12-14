@@ -70,7 +70,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
     },
     [answer.reload, onChange],
   );
-  // A new mailbox whose server shows a certificate to trust goes on to it (CFG-033.a).
+  // A new mailbox whose server shows a certificate to trust goes on to it (CFG-034.a).
   const mailboxAdded = useCallback(
     (made: Added) => {
       setSheet(made.state === "needs_you" ? { change: made.id, view: "certificate" } : null);

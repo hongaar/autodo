@@ -1,4 +1,5 @@
 import { ApiError } from "../../app/api";
+import { type MockArea, mockAreas, setMockAreas } from "../../app/mock";
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, eur, inArea } from "../../world/answers";
@@ -444,6 +445,40 @@ const facts: KnownItem[] = [
 
 const ok = { ok: true } as const;
 
+/** How many things each area holds in Alex's world; a new area holds none. */
+const ITEMS: Record<number, number> = { 1: 1284, 2: 214 };
+const PAPERS = ["mint", "sky", "butter", "lilac"] as const;
+
+const nextStock = (areas: MockArea[]) => PAPERS.find((p) => !areas.some((a) => a.stock === p)) ?? "mint";
+
+function areaView(a: MockArea) {
+  return { ...a, items: ITEMS[a.id] ?? 0 };
+}
+
+/** A name as the backend checks it (SCP-013.b): not empty, at most 80 characters, not in use. */
+function checkName(name: string, except?: number): string {
+  const clean = name.split(/\s+/).filter(Boolean).join(" ");
+  if (!clean) throw new ApiError(422, "invalid", { name: "empty" });
+  if (clean.length > 80) throw new ApiError(422, "invalid", { name: "too_long" });
+  if (mockAreas().some((a) => a.id !== except && a.name.toLowerCase() === clean.toLowerCase()))
+    throw new ApiError(422, "invalid", { name: "taken" });
+  return clean;
+}
+
+function checkCharter(text: string): string {
+  if (text.trim().length > 8000) throw new ApiError(422, "invalid", { charter: "too_long" });
+  return text.trim();
+}
+
+function areaOf(id: string | number): MockArea {
+  const found = mockAreas().find((a) => a.id === Number(id));
+  if (!found) throw new ApiError(404, "not_found");
+  return found;
+}
+
+const changeArea = (id: number, change: Partial<MockArea>) =>
+  setMockAreas(mockAreas().map((a) => (a.id === id ? { ...a, ...change } : a)));
+
 export const mock: Mocks<Endpoints> = {
   "office.home": () => ({
     did: { since_yesterday: 38, put_back: 0 },
@@ -457,6 +492,10 @@ export const mock: Mocks<Endpoints> = {
     privacy: { spent: eur(312), hide_names: state.hideNames },
     installation: { name: "autodo-home", version: "0.9.2", newer: null, needs_you: 0 },
     profile: { called: state.called, passkeys: state.passkeys.length },
+    areas: {
+      names: mockAreas().map((a) => a.name),
+      default: mockAreas().find((a) => a.default)?.name ?? "",
+    },
   }),
   "office.did": ({ query }) => {
     const shown = did.filter(
@@ -769,6 +808,48 @@ export const mock: Mocks<Endpoints> = {
   },
   "office.remove_login": ({ params }) => {
     state.logins = state.logins.filter((n) => n !== params.name);
+    return ok;
+  },
+  "office.areas": () => ({ areas: mockAreas().map(areaView), next_stock: nextStock(mockAreas()) }),
+  "office.add_area": ({ body }) => {
+    const charter = checkCharter(body.charter);
+    const name = checkName(body.name);
+    const made: MockArea = {
+      id: Math.max(0, ...mockAreas().map((a) => a.id)) + 1,
+      name,
+      stock: nextStock(mockAreas()),
+      default: false,
+      charter,
+      earlier: [],
+    };
+    setMockAreas([...mockAreas(), made]);
+    return areaView(made);
+  },
+  "office.change_area": ({ params, body }) => {
+    const area = areaOf(params.area);
+    const name = checkName(body.name, area.id);
+    const charter = checkCharter(body.charter);
+    const earlier =
+      charter !== area.charter && area.charter
+        ? [{ text: area.charter, by: state.called, at: new Date().toISOString() }, ...area.earlier]
+        : area.earlier;
+    changeArea(area.id, { name, charter, earlier });
+    return ok;
+  },
+  "office.area_paper": ({ params, body }) => {
+    changeArea(areaOf(params.area).id, { stock: body.stock });
+    return ok;
+  },
+  "office.default_area": ({ params }) => {
+    const area = areaOf(params.area);
+    setMockAreas(mockAreas().map((a) => ({ ...a, default: a.id === area.id })));
+    return ok;
+  },
+  "office.remove_area": ({ params }) => {
+    const area = areaOf(params.area);
+    if (area.default) throw new ApiError(422, "default");
+    if (ITEMS[area.id]) throw new ApiError(422, "not_empty");
+    setMockAreas(mockAreas().filter((a) => a.id !== area.id));
     return ok;
   },
   "office.profile": () => ({

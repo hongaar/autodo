@@ -23,7 +23,7 @@ export function pairs(fingerprint: string): string {
   return (fingerprint.match(/../g) ?? []).join(":").toUpperCase();
 }
 
-/** A mailbox's details (CFG-033): its sign-in, the certificate when it needs trusting, tidying and
+/** A mailbox's details (CFG-034): its sign-in, the certificate when it needs trusting, tidying and
  * older mail, each saved on its own. The stored password is never sent here. */
 export function MailboxSheet({
   connection,
@@ -249,7 +249,7 @@ function Login({
   );
 }
 
-/** Trust the certificate its server shows (CON-009, CFG-033.a), then check the mailbox again. */
+/** Trust the certificate its server shows (CON-009, CFG-034.a), then check the mailbox again. */
 function Certificate({
   box,
   onClose,
@@ -398,7 +398,7 @@ function Tidy({
   );
 }
 
-/** Bring in older mail (MIN-006, CFG-033.c): count first, import only once confirmed. */
+/** Bring in older mail (MIN-006, CFG-034.c): count first, import only once confirmed. */
 function OlderSheet({
   box,
   onClose,

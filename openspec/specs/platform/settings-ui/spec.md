@@ -7,12 +7,12 @@ Makes every setting and administrative action of an instance available in the we
 ## Requirements
 
 ### Requirement: CFG-007 The Back office home
-The Back office (`/office`, opened from your menu, UIX-027) SHALL use the plain `sheet` background with no area paper and no rail, and offer "Back to Today". It SHALL list seven sections in this order: What I did, What I may do, What I know, Connections, Privacy, This installation, Settings, each with one state line that the API works out from data the instance already keeps.
+The Back office (`/office`, opened from your menu, UIX-027) SHALL use the plain `sheet` background with no area paper and no rail, and offer "Back to Today". It SHALL list nine sections in this order: What I did, What I may do, What I know, Connections, Areas, Privacy, This installation, Your profile, Settings, each with one state line that the API works out from data the instance already keeps.
 
 #### Scenario: CFG-007.a State at a glance
 - **GIVEN** an instance with 38 actions applied since yesterday and none undone, the mailbox `alex@example.com` reachable and `studio@example.com` needing a new sign-in, and 3 settings that differ from their defaults
 - **WHEN** `alex` opens the Back office from the avatar menu
-- **THEN** the seven sections SHALL be listed in order, What I did SHALL say 38 things since yesterday and nothing put back, Connections SHALL say that one mailbox needs you, and Settings SHALL say that 3 settings differ from how they came
+- **THEN** the nine sections SHALL be listed in order, What I did SHALL say 38 things since yesterday and nothing put back, Connections SHALL say that one mailbox needs you, and Settings SHALL say that 3 settings differ from how they came
 
 #### Scenario: CFG-007.b Plain and apart from the daily app
 - **GIVEN** the area `Household` chosen in the area switch
@@ -186,7 +186,7 @@ No Back office endpoint SHALL return a password, API key, session or token, reco
 - **THEN** no answer SHALL contain either secret or any part of six or more of its characters
 
 ### Requirement: CFG-016 Settings, the short list
-The Settings section of the Back office SHALL open on the short list: about a dozen sentences under You, Areas, Trust, Today, Look and Cost, each with its setting's control inside the sentence. A choice SHALL show all its options as pills. A refused value SHALL be shown in a line under its sentence that says what was kept. A sentence whose setting is not registered SHALL NOT be shown.
+The Settings section of the Back office SHALL open on the short list: about a dozen sentences under You, Trust, Today, Look and Cost, each with its setting's control inside the sentence. A choice SHALL show all its options as pills. A refused value SHALL be shown in a line under its sentence that says what was kept. A sentence whose setting is not registered SHALL NOT be shown. Settings SHALL NOT hold what another Back office section changes, such as an area's paper (CFG-033).
 
 #### Scenario: CFG-016.a A choice as pills
 - **WHEN** a user opens Settings
@@ -201,6 +201,11 @@ The Settings section of the Back office SHALL open on the short list: about a do
 - **GIVEN** a build in which no slice has registered `today.soon_days`
 - **WHEN** a user opens Settings
 - **THEN** the Today group SHALL NOT show the sentence about "soon", and the other sentences SHALL be shown
+
+#### Scenario: CFG-016.d Nothing that another section changes
+- **GIVEN** the areas `Household` and `Business`
+- **WHEN** a user opens Settings and All settings
+- **THEN** neither SHALL offer a setting for an area's paper, and the short list SHALL have no group Areas
 
 ### Requirement: CFG-017 All settings
 All settings SHALL show every setting in one table grouped by group, each row with its name, help, key and the control for its type. Search SHALL match names, help and keys. A changed row SHALL be marked "Changed" with a reset, and "Changed only (n)" SHALL filter to those. A refused value SHALL be shown next to its field.
@@ -450,24 +455,59 @@ last used, Remove, and adding one on this device (USR-010), and Log out.
 - **WHEN** `alex` changes the name to `Alexandra` and sets a new valid password twice in Your profile
 - **THEN** `you.name` SHALL be `Alexandra` for `alex`, the new password SHALL log in, and the session SHALL go on
 
-### Requirement: CFG-033 A mailbox's details
+### Requirement: CFG-033 Areas
+The Back office SHALL have a section Areas, after Connections, listing each area with a swatch of its paper, its
+charter (SCP-003), how many things it holds and "Default" on the default area, and offering "Add an area". An opened
+area SHALL change its name and charter (earlier charters listed with author and time), pick a paper, become the
+default, or be removed. A refused change SHALL say why and change nothing.
+
+#### Scenario: CFG-033.a The list of areas
+- **GIVEN** the default area `Household` with the charter `Family of four` and three facts, and the area `Business`
+  with stock `sky`
+- **WHEN** `alex` opens Areas
+- **THEN** it SHALL list `Business` with stock `sky` and 0 things, and `Household` with stock `mint`, `Family of
+  four`, 3 things and "Default", and offer "Add an area" that says the next area gets the paper `butter`
+
+#### Scenario: CFG-033.b Adding an area and changing what it is about
+- **GIVEN** the areas `Household` and `Business`
+- **WHEN** `alex` adds the area `Garden` about `Allotment`, then renames it to `Allotment garden` and changes what it
+  is about to `Allotment, plot 12`, and then adds an area named `household`
+- **THEN** `Allotment garden` SHALL be listed with stock `butter` and `Allotment, plot 12`, its earlier version
+  `Allotment` SHALL be listed with `alex` and the time it was written, the audit log SHALL record each change, and
+  the area `household` SHALL be refused as a name in use
+
+#### Scenario: CFG-033.c The default area and removing one
+- **GIVEN** the default area `Household` with three facts, and the empty areas `Business` and `Garden`
+- **WHEN** `alex` removes `Household`, then makes `Business` the default, removes `Business`, removes `Household`
+  and removes `Garden`
+- **THEN** removing `Household` SHALL first be refused because it is the default, then because it holds 3 things,
+  removing `Business` SHALL be refused because it is the default, `Garden` SHALL be removed, and `Business` SHALL be
+  the default area
+
+#### Scenario: CFG-033.d Picking a paper
+- **GIVEN** the area `Business` in view in the area switch
+- **WHEN** `alex` opens `Business` in Areas and picks the paper `lilac`
+- **THEN** the papers SHALL show a swatch each, `lilac` SHALL be marked in use, and back on Today without a reload
+  the page SHALL be lilac
+
+### Requirement: CFG-034 A mailbox's details
 `Change` on a mailbox SHALL open its details sheet: its sign-in, its server's certificate when no public authority signed it (CON-009), `Tidy this mailbox` with its settings (CON-012) and `Bring in older mail` (MIN-006), each saved on its own. A mailbox whose certificate is not trusted yet, or changed, SHALL say "Needs you" with the one action `Check the certificate`.
 
-#### Scenario: CFG-033.a A certificate to trust
+#### Scenario: CFG-034.a A certificate to trust
 - **GIVEN** a test IMAP server with a self-signed certificate, added as the mailbox `home@example.com`
 - **WHEN** a user opens Connections
 - **THEN** its row SHALL say "Needs you" with the one action `Check the certificate`, which opens a sheet showing the certificate's SHA-256 fingerprint
 - **AND WHEN** the user presses `Trust it`
 - **THEN** the mailbox SHALL be checked again and say "Fine", and the audit log SHALL record who trusted which fingerprint
 
-#### Scenario: CFG-033.b Tidying a mailbox
+#### Scenario: CFG-034.b Tidying a mailbox
 - **GIVEN** a mailbox whose server has no mailbox with the attribute `\Archive`, with the completed folder `\Archive`
 - **WHEN** a user presses `Turn on` on `Tidy this mailbox` in its sheet
 - **THEN** it SHALL stay Off and say that the folder for done mail was not found on the server
 - **AND WHEN** the user sets the completed folder to `Done`, which exists on the server, and turns it on
 - **THEN** it SHALL say On, and the audit log SHALL record it
 
-#### Scenario: CFG-033.c Bringing in older mail
+#### Scenario: CFG-034.c Bringing in older mail
 - **GIVEN** a mailbox whose `INBOX` holds 12 messages from the last 30 days and 8 older ones, none imported
 - **WHEN** a user presses `Bring in older mail` in its sheet, enters 30 days and presses `Count them`
 - **THEN** the sheet SHALL say 12 mails and their total size, and nothing SHALL be imported yet

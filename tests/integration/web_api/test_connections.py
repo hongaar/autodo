@@ -930,7 +930,7 @@ def test_the_check_reports_what_the_server_can_do(bare: Triaged) -> None:
     assert "this server can't keep labels as keywords" in result.message
 
 
-# ── a mailbox's details sheet (CFG-033) ──────────────────────────────────────────
+# ── a mailbox's details sheet (CFG-034) ──────────────────────────────────────────
 @pytest.fixture
 def self_signed(tmp_path: Path) -> Iterator[MailSite]:
     """A server whose certificate no CA the instance trusts has signed, like Proton Bridge."""
@@ -950,7 +950,7 @@ def details(m: MailSite, cid: int) -> dict[str, Any]:
     return found.json()
 
 
-@pytest.mark.spec("CFG-033.a")
+@pytest.mark.spec("CFG-034.a")
 def test_a_certificate_to_trust(self_signed: MailSite) -> None:
     m = self_signed
     assert m.add("home@example.com", preset="proton-bridge").json()["state"] == "needs_you"
@@ -983,7 +983,7 @@ def test_a_certificate_to_trust(self_signed: MailSite) -> None:
     assert event.actor == "user:alex" and event.facts["fingerprint"] == shown["fingerprint"]
 
 
-@pytest.mark.spec("CFG-033.b")
+@pytest.mark.spec("CFG-034.b")
 def test_tidying_a_mailbox(mail_site: MailSite) -> None:
     m = mail_site
     m.add()
@@ -1007,7 +1007,7 @@ def test_tidying_a_mailbox(mail_site: MailSite) -> None:
     assert any(e.startswith("mailbox.tidy_on") for e in events(m.site))
 
 
-@pytest.mark.spec("CFG-033.c")
+@pytest.mark.spec("CFG-034.c")
 def test_bringing_in_older_mail(mail_site: MailSite) -> None:
     m = mail_site
     now = datetime.now(UTC)
