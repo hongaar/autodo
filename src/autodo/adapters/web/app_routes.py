@@ -35,9 +35,11 @@ NOT_BUILT = "The app is not built. Run `npm run build` in frontend/."  # text-ok
 
 
 def safe_next(target: str) -> str | None:
-    """``target`` when it is an address of the app, else ``None`` (no open redirect)."""
+    """``target`` when it is an address of the app, else ``None`` (no open redirect).
+    Never an open page such as the login itself, so a login always leaves it."""
     if (
         target.startswith("/")
+        and target.split("?")[0].strip("/") not in (*OPEN, "setup")
         and not target.startswith(("//", "/api/"))
         and "\\" not in target
         and "//" not in target

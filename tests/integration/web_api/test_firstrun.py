@@ -201,6 +201,8 @@ def test_back_where_you_were(site: Site, built: Path) -> None:
     assert "autodo_session" in done.headers["set-cookie"]
     _, elsewhere = login(site, built, next="https://elsewhere.example/")
     assert elsewhere.json() == {"to": "/"}
+    _, again = login(site, built, next="/login?next=/login")
+    assert again.json() == {"to": "/"}
     wrong = {"user": "sam", "password": "not the password", "next": ""}
     answers = [call(client, "POST", "/firstrun/login", wrong).status_code for _ in range(5)]
     assert answers == [401] * 5
