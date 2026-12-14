@@ -2,8 +2,9 @@
 
 ## D1 The event is an item
 An event is an item of kind `event` (like a todo), so it gets an area, links (LNK `follows_up`, `about`), search,
-the action log and Undo for free. Its own table `events` holds `item_id`, `title`, `all_day`, `starts_on`,
-`starts_at`, `ends_at` (local ISO times), `time_zone`, `place`, `state` and `fingerprint` (unique per area). No
+the action log and Undo for free. Its own table `calendar_event` holds `item_id`, `title`, `day`, `starts_at`,
+`ends_at` (local ISO times with their offset; none all day), `time_zone`, `place`, `state`, `source`, `call_id`,
+`todo_id` and `fingerprint` (unique). No
 migration path: the stored schema is edited in place (rc data is wiped).
 
 ## D2 Ports and adapters

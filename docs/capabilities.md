@@ -52,7 +52,7 @@ rows put the issue that creates the capability there (`#n`), or `—`.
 | `tasks/todos` | TDO | living | 5 (from mail), 6 |
 | `tasks/deadlines` | TSK | living | 6 |
 | `tasks/calendar-export` | CAL | living | 6 |
-| `tasks/events` | EVT | planned | #356 |
+| `tasks/events` | EVT | living | #356 |
 | `documents/archive` | ARC | living | 5 (minimal), 6, 7 (VAT lines in the extraction) |
 | `ingestion/ingestion-core` | ING | living | 1 (modified), 5 |
 | `ingestion/file-inbox` | INB | living | 9 (change `file-inbox-source`) |
