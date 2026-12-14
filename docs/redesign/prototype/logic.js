@@ -77,6 +77,14 @@ class Component extends DCLogic {
     this.put({ ...patch, lines: [...s.lines.filter((x) => x.key !== key), { key, text, back }] });
   }
   close() { this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
+  // What goes with a todo, one row each with its icon: papers, other sources, its mail in web mail, answering (#323).
+  withRows(c) {
+    const row = (label, kind, where, out) => ({ label, where, paper: kind === 'paper', mail: kind === 'mail', reply: kind === 'reply', plain: kind === 'plain', out: !!out, inside: !out });
+    const paper = (l) => l.replace(/, in Papers$/, '');
+    const rows = [...(c.mail ? c.mail.attach : []), ...c.sources].map((l) => (/in Papers$/.test(l) ? row(paper(l), 'paper', 'Papers') : row(l, 'plain', '')));
+    if (c.mail) rows.push(row('Open in Proton Mail', 'mail', '', true), row('Answer in your mail app', 'reply', '', true));
+    return rows;
+  }
   block(b) {
     const seg = (x) => (x.a ? { isLink: true, isText: false, text: x.a, title: 'Opens ' + x.host } : { isLink: false, isText: true, text: x.t });
     const kind = typeof b === 'string' || Array.isArray(b) ? 'p' : b.h ? 'h' : b.li ? 'li' : 'kv';
@@ -139,7 +147,7 @@ class Component extends DCLogic {
       menuOpen: s.menu, toggleMenu: () => this.put({ menu: !s.menu }),
       sheetOpen: !!open, sideOpen: !!open,
       fullCls: inOut('a-slidein', 'a-slideout'),
-      openTitle: open ? open.title : '', openMeta: open ? open.meta : '', openBody: open ? open.body : '', openFacts: open ? open.facts : '', openDone: open ? open.done : '',
+      openTitle: open ? open.title : '', openMeta: open ? open.meta : '', openWhy: open ? open.body : '', openFacts: open ? open.facts : '', openDone: open ? open.done : '',
       openSteps: open ? open.steps.map((text, i) => ({ n: (i + 1) + '.', text })) : [],
       openCopy: open ? open.copy.map(([k, v]) => ({ k, v, label: s.copied === k ? 'Copied' : 'Copy', cls: s.copied === k ? 'a-pop' : '', copy: () => { try { navigator.clipboard.writeText(v).catch(() => {}); } catch (e) {} this.put({ copied: k }); } })) : [],
       openGo: open ? open.go : '', openSources: open ? open.sources.map((label) => ({ label })) : [], openCanLater: open ? !open.noLater : false,
@@ -151,6 +159,8 @@ class Component extends DCLogic {
       openTomorrowClick: () => { if (this._long) { this._long = false; return; } if (open) this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'); },
       openNextWeek: () => open && this.remove(open.id, 'Later', 'Back next week: ' + lower(open.title) + '.'),
       changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }),
+      line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
+      withRows: open ? this.withRows(open) : [], hasWith: !!open && this.withRows(open).length > 0,
       openHasMail: !!(open && open.mail), mailFrom: open && open.mail ? open.mail.from : '', mailDate: open && open.mail ? open.mail.date : '', mailSubject: open && open.mail ? open.mail.subject : '',
       mailHasShort: !!(open && open.mail && open.mail.short), mailShort: open && open.mail ? open.mail.short : '',
       mailBody: open && open.mail ? (s.whole ? open.mail.body : open.mail.body.slice(0, 2)).map((b) => this.block(b)) : [],
