@@ -38,8 +38,8 @@ Option 3, owner's decision of 2026-12-13.
   - Anthropic and OpenAI: a guided key. Claude subscriptions may not be used by third-party apps, and Anthropic's
     Linked billing needs the app maker's own back end, which P1 rules out
   - LM Studio and Ollama: found on this computer; LM Studio's own model list says which models embed
-  - Sign in with ChatGPT is open to open-source apps that run locally, but needs a spike (callback on
-    `127.0.0.1`, terms for background use)
+  - OpenAI's Sign in with ChatGPT is not offered, owner's decision of 2026-12-14 (spike #279): the guided key keeps
+    OpenAI on a par with Anthropic. See "Sign in with ChatGPT" below for what it would take
 - **Prices:** a price list ships with each release for providers whose API has none; a price the user types wins.
 
 ## Consequences
@@ -62,3 +62,21 @@ Measured on the synthetic redaction set (120 Dutch and English texts, `tests/fix
   load 21 s and 0.46 s a text, emulated, so slower than real hardware would be.
 - Email addresses and amounts come from patterns and are found every time. The gate keeps a floor: 90 percent for
   names and addresses, 95 percent for email addresses and amounts (`tests/contract/test_name_finder.py`).
+
+## Sign in with ChatGPT
+Checked 2026-12-14 against OpenAI's developer docs (`developers.openai.com/siwc`) and the Sign in with ChatGPT
+Terms. It is a preview, open without asking to open-source apps that run on the user's own machine.
+- **Sign-in:** OAuth with PKCE at `auth.openai.com`. The first sign-in registers a client per user and host
+  (`client_id=dynamic_agent_client`, a stable `ext_agent_host_id` per host), with no client secret. Refresh
+  tokens rotate.
+- **Callback:** only `http://127.0.0.1:<port>/auth/callback`, on the computer that runs the browser; `localhost`
+  is refused and there is no device code. A desktop install could publish a loopback port. On a server reached
+  over the LAN the user would copy the address of the empty `127.0.0.1` page back into autodo.
+- **Calls:** only the Responses API, with `store: false` and `stream: true`. No `max_output_tokens`,
+  `temperature` or system messages, and no embeddings. That makes it a provider kind of its own next to the chat
+  completions adapter.
+- **Terms:** requests come from a runtime only that user controls. One user's plan never serves another user's
+  requests. Tokens are stored locally. Background use, such as sorting mail at night, needs the user's express
+  consent first. Training and retention for this route are not documented.
+- **Limits:** usage counts against the user's ChatGPT plan. On Plus, the five-hour limit is shared with the
+  user's own chats. At the limit the API answers `429 subscription_sharing_usage_limit_exceeded` with no reset time.
