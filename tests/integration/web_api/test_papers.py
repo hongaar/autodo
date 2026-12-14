@@ -331,6 +331,35 @@ def test_the_api_moves_a_paper_into_a_new_folder_and_back(p: P) -> None:
     assert back.json()["paper"]["row"]["folder"] == "Bills / Energy"
 
 
+def test_the_api_moves_a_paper_to_another_area_and_back(p: P) -> None:
+    """ARC-027: without a folder it keeps its path; picking one puts it there; undo returns it."""
+    p.folder(p.i.household, "Bills/Health")
+    p.folder(p.i.bv, "Receipts/Costs")
+    paper = p.paper(p.i.household, "Linde, bill 2026-1187", "Bills/Health", "2026-11-12")
+    areas = {f["area"] for f in p.get(f"/papers/{paper}")["folders"]}
+    assert areas == {p.i.household, p.i.bv}
+    url = f"/api/papers/{paper}/folder"
+    moved = p.client.put(url, json={"area": p.i.bv}, headers=H)
+    assert moved.status_code == 200, moved.text
+    assert (moved.json()["came_from"], moved.json()["came_from_area"]) == (
+        "Bills / Health",
+        p.i.household,
+    )
+    row = moved.json()["paper"]["row"]
+    assert (row["area"], row["folder"]) == (p.i.bv, "Bills / Health")
+    again = p.client.put(url, json={"area": p.i.bv, "folder": "Receipts / Costs"}, headers=H)
+    assert again.json()["paper"]["row"]["folder"] == "Receipts / Costs"
+    assert p.instance.archive.tree(p.i.bv).find("Bills") is None
+    back = p.client.put(
+        url, json={"area": p.i.household, "folder": "Bills / Health", "back": True}, headers=H
+    )
+    row = back.json()["paper"]["row"]
+    assert (row["area"], row["folder"]) == (p.i.household, "Bills / Health")
+    unknown = p.client.put(url, json={"area": 9999}, headers=H)
+    assert unknown.status_code == 422
+    assert unknown.json()["error"]["fields"] == {"area": "unknown"}
+
+
 @pytest.mark.spec("ARC-025.b")
 def test_the_api_removes_a_letter_and_undoes_it(p: P) -> None:
     paper = p.paper(p.i.household, "Road works", "Letters", "2026-12-01", type="letter")

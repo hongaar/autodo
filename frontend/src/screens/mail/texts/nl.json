@@ -31,5 +31,15 @@
   "error.has_card": "Bij deze mail hoort een kaart op Vandaag. Hij verdwijnt als de kaart gedaan is.",
   "mail.where.labelled": "met label {labels}",
   "mail.where.moved": "verplaatst naar {folder}",
-  "mail.go_to_todo": "Open op Vandaag"
+  "mail.go_to_todo": "Open op Vandaag",
+  "mail.move": "Naar een ander gebied",
+  "mail.move.to": "Verplaats het naar",
+  "mail.move.its_paper": "het papier",
+  "mail.move.its_papers": "de papieren",
+  "mail.move.its_todo": "de taak",
+  "mail.move.and": " en ",
+  "mail.move.along": "Mee: {along}, naar dezelfde map.",
+  "mail.move.learn": "Ik leer ervan: mail zoals deze gaat er de volgende keer heen.",
+  "mail.moved": "Verplaatst naar {area}.",
+  "mail.moved.with": "Verplaatst naar {area}, met {along}."
 }

@@ -161,19 +161,93 @@ function Reading({ blocks }: { blocks: Block[] }) {
   );
 }
 
+/**
+ * Move to another area (MTR-029): one press on an area moves the mail, with its papers and its todo
+ * (SCP-016), and leaves a done line with Undo.
+ */
+function MoveArea({
+  id,
+  area,
+  papers,
+  todo,
+  onMoved,
+}: {
+  id: string;
+  area: number | null;
+  papers: number;
+  todo: boolean;
+  onMoved: () => void;
+}) {
+  const t = useT();
+  const shell = useShell();
+  const [moving, setMoving] = useState(false);
+  const [moved, setMoved] = useState<{ from: number; to: number }>();
+  const others = (shell.shell?.areas ?? []).filter((a) => a.id !== area);
+  if (!shell.several || area === null) return null;
+  const along = [
+    papers === 1 ? t("mail.move.its_paper") : papers > 1 ? t("mail.move.its_papers") : "",
+    todo ? t("mail.move.its_todo") : "",
+  ].filter(Boolean);
+  const move = async (to: number, back: boolean) => {
+    const done = await api.call("mail.move", { params: { mail: id }, body: { area: to, back } });
+    setMoving(false);
+    setMoved(back ? undefined : { from: done.came_from_area, to });
+    onMoved();
+  };
+  return (
+    <div data-move-area>
+      {moved && (
+        <DoneLine
+          stamp="moved"
+          text={t(along.length ? "mail.moved.with" : "mail.moved", {
+            area: shell.areaById(moved.to)?.name ?? "",
+            along: along.join(t("mail.move.and")),
+          })}
+          onUndo={() => void move(moved.from, true)}
+        />
+      )}
+      {moving ? (
+        <div role="group" aria-label={t("mail.move.to")} className={styles.move}>
+          <p className={styles.moveHead}>{t("mail.move.to")}</p>
+          <p className={styles.moveAlong}>
+            {along.length > 0 && `${t("mail.move.along", { along: along.join(t("mail.move.and")) })} `}
+            {t("mail.move.learn")}
+          </p>
+          <div className={styles.moveActions}>
+            {others.map((a) => (
+              <Button key={a.id} kind="act" onClick={() => void move(a.id, false)} data-move-to={a.name}>
+                {a.name}
+              </Button>
+            ))}
+            <Button kind="plain" onClick={() => setMoving(false)}>
+              {t("action.cancel")}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button kind="plain" className={styles.outline} onClick={() => setMoving(true)} data-move-start>
+          {t("mail.move")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function OpenedMail({
   id,
   onClose,
   onPutAway,
+  onMoved,
 }: {
   id: string;
   onClose: () => void;
   onPutAway: (row: MailRow, subject: string) => void;
+  onMoved: () => void;
 }) {
   const t = useT();
   const language = useContext(LanguageContext);
   const shell = useShell();
-  const { data, error } = useAnswer(() => api.call("mail.get", { params: { mail: id } }), [id]);
+  const { data, error, reload } = useAnswer(() => api.call("mail.get", { params: { mail: id } }), [id]);
   const [refused, setRefused] = useState<string>();
   if (error) {
     return (
@@ -292,6 +366,16 @@ function OpenedMail({
             <Out />
           </a>
         </div>
+        <MoveArea
+          id={id}
+          area={data.row.area}
+          papers={data.attachments.filter((a) => a.paper).length}
+          todo={!!data.card}
+          onMoved={() => {
+            reload();
+            onMoved();
+          }}
+        />
       </section>
     </Opened>
   );
@@ -373,7 +457,9 @@ export function Mail() {
           <Link to="/receipt?place=mail">{t("mail.noise.link")}</Link>.
         </p>
       )}
-      {opened && <OpenedMail key={opened} id={opened} onClose={close} onPutAway={putAway} />}
+      {opened && (
+        <OpenedMail key={opened} id={opened} onClose={close} onPutAway={putAway} onMoved={list.reload} />
+      )}
     </section>
   );
 }

@@ -58,11 +58,12 @@ class Opened:
     keep_until: date | None
     """For a business record still kept, until when (ARC-012)."""
     folders: list[Choice]
-    """Where it can be moved, depth first (ARC-025)."""
+    """Where it can be moved, area by area, depth first (ARC-025, ARC-027)."""
 
 
 @dataclass(frozen=True, slots=True)
 class Choice:
+    area: int
     path: str
     name: str
     parent: str | None
@@ -144,12 +145,15 @@ class PapersService:
             linked,
             filing.reason if filing is not None else "",
             kept(doc, self.today()),
-            _choices(tree),
+            [c for s in self._areas() for c in _choices(s, archive.tree(s))],
         )
 
     # ── moving and removing (ARC-025) ───────────────────────────────────────
-    def move(self, by: str, item_id: int, folder: str, back: bool) -> str:
-        return self.instance.archive.move(by, item_id, folder, back=back)
+    def move(
+        self, by: str, item_id: int, folder: str | None, area: int | None, back: bool
+    ) -> tuple[str, int]:
+        """Move a paper to a folder of its area or another (ARC-025, ARC-027)."""
+        return self.instance.archive.move(by, item_id, folder, area=area, back=back)
 
     def remove(self, by: str, item_id: int) -> int:
         """Remove a paper through ``archive.remove``; refused for a business record still kept."""
@@ -234,9 +238,10 @@ class PapersService:
         return Added(item_id, "failed", self.area_of(row.scope_id), error=error)
 
 
-def _choices(tree: Tree) -> list[Choice]:
+def _choices(area: int, tree: Tree) -> list[Choice]:
     return [
         Choice(
+            area,
             tree.path(i),
             tree.name(i),
             tree.path(p) if (p := tree.folders[i].parent_id) is not None else None,

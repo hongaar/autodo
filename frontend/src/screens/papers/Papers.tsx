@@ -417,25 +417,49 @@ function said(path: string): string {
   return path.split(" / ").join(", ");
 }
 
-/** Move it to (ARC-025): the area's folders, then a folder's subfolders, or a new folder in it. */
+/** Where a paper went, as the page says it: ``Business, Receipts, Costs`` (ARC-027). */
+export interface Moved {
+  from: string;
+  fromArea: number;
+  to: string;
+  toArea: number | null;
+}
+
+/**
+ * Move it to (ARC-025, ARC-027): with several areas, the area first; then the area's folders, a folder's
+ * subfolders, or a new folder in it. In another area it can go without a folder: it keeps its path there.
+ */
 function MovePicker({
   paper,
   onMoved,
   onCancel,
 }: {
   paper: PaperDetail;
-  onMoved: (cameFrom: string, moved: PaperDetail) => void;
+  onMoved: (moved: Moved, after: PaperDetail) => void;
   onCancel: () => void;
 }) {
   const t = useT();
-  const here = paper.row.folder;
+  const shell = useShell();
+  const own = paper.row.area ?? 0;
+  const [area, setArea] = useState(own);
+  const other = area !== own;
+  const here = other ? "" : paper.row.folder;
   const [level, setLevel] = useState<FolderChoice | null>(null);
   const [choice, setChoice] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [name, setName] = useState("");
   const [refused, setRefused] = useState(false);
-  const inside = (parent: string | null) => paper.folders.filter((f) => f.parent === parent);
+  const folders = paper.folders.filter((f) => f.area === area);
+  const inside = (parent: string | null) => folders.filter((f) => f.parent === parent);
   const holds = (f: FolderChoice) => here === f.path || here.startsWith(`${f.path} / `);
+  const pickArea = (to: number) => {
+    setArea(to);
+    setLevel(null);
+    setChoice(null);
+    setMaking(false);
+    setName("");
+    setRefused(false);
+  };
   const stepInto = (f: FolderChoice) => {
     setLevel(f);
     setChoice(here === f.path || inside(f.path).some((c) => holds(c)) ? null : f.path);
@@ -444,29 +468,55 @@ function MovePicker({
     setRefused(false);
   };
   const back = () => {
-    const parent = level?.parent ? paper.folders.find((f) => f.path === level.parent) : undefined;
+    const parent = level?.parent ? folders.find((f) => f.path === level.parent) : undefined;
     if (parent) stepInto(parent);
     else setLevel(null);
   };
   const typed = name.trim();
   const target = level ? (making ? (typed ? `${level.path} / ${typed}` : null) : (choice ?? null)) : null;
+  const ready = level ? !!target && target !== here : other;
+  const areaName = shell.areaById(area)?.name ?? "";
+  const where = (other ? [areaName] : []).concat(said(target ?? paper.row.folder)).join(", ");
   const move = async () => {
-    if (!target) return;
+    if (!ready) return;
     try {
       const moved = await api.call("papers.move", {
         params: { paper: paper.row.id },
-        body: { folder: target, back: false },
+        body: { folder: target, area: other ? area : null, back: false },
       });
-      onMoved(moved.came_from, moved.paper);
+      onMoved(
+        {
+          from: moved.came_from,
+          fromArea: moved.came_from_area,
+          to: moved.paper.row.folder,
+          toArea: other ? area : null,
+        },
+        moved.paper,
+      );
     } catch {
       setRefused(true);
     }
   };
+  const areas = shell.shell?.areas ?? [];
   return (
     <div role="group" aria-label={t("papers.move_to")} className={styles.move} data-move>
+      {shell.several && (
+        <>
+          <p className={styles.moveHead}>{t("papers.area")}</p>
+          <FilterRow
+            label={t("papers.area")}
+            choices={areas.map((a) => ({ value: String(a.id), label: a.name, tint: a.stock }))}
+            value={String(area)}
+            onChange={(to) => pickArea(Number(to))}
+            look="small"
+          />
+        </>
+      )}
       {!level ? (
         <>
-          <p className={styles.moveHead}>{t("papers.move_to")}</p>
+          <p className={styles.moveHead}>
+            {other ? t("papers.move_in", { area: areaName }) : t("papers.move_to")}
+          </p>
           <ul className={styles.moveList}>
             {inside(null).map((f) => (
               <li key={f.path}>
@@ -555,9 +605,9 @@ function MovePicker({
       )}
       {refused && <p role="alert">{t("papers.move_refused")}</p>}
       <div className={styles.moveActions}>
-        {target && target !== here && (
+        {ready && (
           <Button kind="act" onClick={() => void move()}>
-            {t("papers.move_here", { where: said(target) })}
+            {t("papers.move_here", { where })}
           </Button>
         )}
         <Button kind="plain" onClick={onCancel}>
@@ -584,7 +634,7 @@ function Paper({
   const found = useAnswer(() => api.call("papers.get", { params: { paper: id } }), [id]);
   const [paper, setPaper] = useState<PaperDetail>();
   const [moving, setMoving] = useState(false);
-  const [moved, setMoved] = useState<{ from: string; to: string }>();
+  const [moved, setMoved] = useState<Moved>();
   useEffect(() => {
     setPaper(found.data);
     setMoving(false);
@@ -649,11 +699,15 @@ function Paper({
       {moved && (
         <DoneLine
           stamp="filed"
-          text={t("papers.moved", { where: said(moved.to) })}
+          text={t("papers.moved", {
+            where: [moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""), said(moved.to)]
+              .filter(Boolean)
+              .join(", "),
+          })}
           onUndo={async () => {
             const back = await api.call("papers.move", {
               params: { paper: paper.row.id },
-              body: { folder: moved.from, back: true },
+              body: { folder: moved.from, area: moved.fromArea, back: true },
             });
             setPaper(back.paper);
             setMoved(undefined);
@@ -665,10 +719,10 @@ function Paper({
         <MovePicker
           paper={paper}
           onCancel={() => setMoving(false)}
-          onMoved={(from, after) => {
+          onMoved={(done, after) => {
             setPaper(after);
             setMoving(false);
-            setMoved({ from, to: after.row.folder });
+            setMoved(done);
             onChanged();
           }}
         />

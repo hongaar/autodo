@@ -907,9 +907,6 @@ def paperbody(panel, today):
               <sc-if value="{{{{hasAreas}}}}" hint-placeholder-val="{{{{true}}}}">
                 <div style="{M}">Area</div>
                 {areaswitch("moveAreas", "Area")}
-                <sc-if value="{{{{hasCarry}}}}" hint-placeholder-val="{{{{false}}}}">
-                  <p style="margin: 0; font-size: 14px; line-height: 1.42; opacity: .85">{{{{moveCarry}}}}</p>
-                </sc-if>
               </sc-if>
               <sc-if value="{{{{atTop}}}}" hint-placeholder-val="{{{{true}}}}">
                 <div style="{M}">{{{{moveHead}}}}</div>

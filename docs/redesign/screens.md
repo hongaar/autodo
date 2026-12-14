@@ -86,6 +86,9 @@ Replaces the Mail page and the mail parts of each area.
 - An opened mail shows: a panel with "In short" (only when autodo wrote a summary) and the link to its card if
   any ("Go to todo", which opens that card on Today), "The mail", attachments (they link to Papers), "Where I put it, and why", "Open in Proton Mail" (or
   Gmail, when the mailbox names its web mail) and "Answer in your mail app", both with the outbound arrow.
+- With more than one area, an opened mail has "Move to another area": a box that says what goes along (its
+  papers, to the same folder, and its todo) and holds one button per other area. Pressing one moves the mail
+  at once and leaves a "Moved" line with Undo.
 - The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
   labels with their values, in a thin ink frame and the device's own sans, so the sender's words read apart
   from autodo's. A link shows its own words with a small outbound arrow and names its site on hover;
@@ -110,7 +113,9 @@ Replaces Documents and the archive browser.
   from mail land here by themselves and that I make the folders; no folders or year switch.
 - An opened paper shows the page, "What I read in it" (amount, dates, who; correctable), "Linked to" (mail,
   payment) and "Where I put it, and why".
-- Under "Where I put it, and why": "Move" and "Remove". "Move it to" lists the area's folders, each with its
+- Under "Where I put it, and why": "Move" and "Remove". With more than one area, "Move" starts with the areas
+  as small tinted pills, the paper's own chosen; picking another says "In Business, put it in" and can move it
+  at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
   subfolders on a second line and "Now here" where the paper sits; pressing one steps into it: "‹ All folders",
   its name, "Straight in Bills", its subfolders to pick, and "+ New folder in Bills". "Move to Bills, Water"
   moves it and leaves a "Filed" line with Undo. "Remove" closes the paper and leaves a "Removed" line with Undo

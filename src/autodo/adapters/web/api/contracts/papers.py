@@ -63,8 +63,9 @@ ReadKey = Literal["type", "who", "amount", "date", "end_date", "title"]
 
 
 class FolderChoice(Model):
-    """A folder of the paper's area it can be moved to (ARC-025), listed depth first."""
+    """A folder it can be moved to, area by area, each listed depth first (ARC-025, ARC-027)."""
 
+    area: int
     path: str
     """``Bills / Energy``."""
     name: str
@@ -88,12 +89,15 @@ class PaperDetail(Model):
     keep_until: date | None
     """For a business record still kept, until when: it can't be removed before (ARC-012)."""
     folders: list[FolderChoice]
-    """Where it can be moved (ARC-025)."""
+    """Where it can be moved, in every area (ARC-025, ARC-027)."""
 
 
 class Move(Model):
-    folder: str
-    """``Bills / Energy``: an existing folder of its area, or one new folder inside one."""
+    folder: str | None = None
+    """``Bills / Energy``: an existing folder of the area, or one new folder inside one. None
+    keeps its folder path, made in the other area where missing (ARC-027)."""
+    area: int | None = None
+    """Another area to move it to (ARC-027); none keeps its own."""
     back: bool = False
     """Undo a move: the folder is made again if the move tidied it away (ARC-023)."""
 
@@ -101,6 +105,8 @@ class Move(Model):
 class Moved(Model):
     came_from: str
     """The folder it was in, ``Bills / Energy``, to move it back with ``back``."""
+    came_from_area: int
+    """The area it was in, to move it back with ``back``."""
     paper: PaperDetail
 
 

@@ -174,7 +174,13 @@ def _detail(papers: PapersService, item_id: int) -> PaperDetail:
             },
             "keep_until": opened.keep_until,
             "folders": [
-                {"path": c.path, "name": c.name, "parent": c.parent, "roomy": c.roomy}
+                {
+                    "area": c.area,
+                    "path": c.path,
+                    "name": c.name,
+                    "parent": c.parent,
+                    "roomy": c.roomy,
+                }
                 for c in opened.folders
             ],
         }
@@ -227,13 +233,15 @@ def correct(
 
 @router.put("/papers/{paper}/folder", response_model=Moved)
 def move(paper: str, body: Move, user: _deps.User, papers: Papers) -> Moved:
-    """Move a paper within its area (ARC-025); ``back`` undoes a move."""
+    """Move a paper to a folder of its area or another (ARC-025, ARC-027); ``back`` undoes it."""
     item_id = _paper(papers, paper)
+    if body.area is not None and papers.area_of(body.area) is None:
+        raise ApiError(422, "invalid", {"area": "unknown"})
     try:
-        came_from = papers.move(user, item_id, body.folder, body.back)
+        came_from, area = papers.move(user, item_id, body.folder, body.area, body.back)
     except ActionRefused:
         raise ApiError(422, "invalid", {"folder": "invalid"}) from None
-    return Moved(came_from=came_from, paper=_detail(papers, item_id))
+    return Moved(came_from=came_from, came_from_area=area, paper=_detail(papers, item_id))
 
 
 @router.delete("/papers/{paper}", response_model=Removed)

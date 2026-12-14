@@ -66,7 +66,7 @@ class Component extends DCLogic {
     const needs = n('Needs you'), reading = n('For reading');
     const open = s.open ? this.moved(this.mails().find((m) => m.id === s.open)) : null;
     const parts = open ? [open.attach.length ? (open.attach.length === 1 ? 'its paper' : 'its papers') : '', open.card ? 'its todo' : ''].filter(Boolean) : [];
-    const carry = parts.length ? parts.join(' and ').replace(/^i/, 'I') + (parts.length === 1 && parts[0] !== 'its papers' ? ' goes' : ' go') + ' along, to the same folder. ' : '';
+    const carry = parts.length ? 'With it: ' + parts.join(' and ') + ', to the same folder. ' : '';
     const rows = inArea.filter((m) => tabOf(m) === s.tab).map((m, i) => ({
       strip: (s.area === 'Everything' && m.area ? ({ Household: '#2FC27D', Business: '#4A9DFF' })[m.area] : 'transparent'), from: m.from, date: m.date, short: m.short || m.subject, meta: m.area, hasCard: !!m.card && s.tab === 'Needs you',
       cls: s.leaving === m.id ? 'fold a-fold-now' : 'fold', ring: s.open === m.id ? ink : 'transparent',

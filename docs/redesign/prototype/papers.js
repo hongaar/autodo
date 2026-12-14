@@ -35,7 +35,7 @@ class Component extends DCLogic {
       return m ? { ...p, area: m.area, folder: m.folder, sub: m.sub, filed: m.area + ', ' + m.folder + (m.sub ? ', ' + m.sub : '') + '. You moved it here, so I file papers like it here too.' } : p;
     });
   }
-  // Moving to another area keeps the folder unless another is picked; its todo goes along (#322).
+  // Moving to another area keeps the folder unless another is picked (#322).
   move() {
     const s = this.cur();
     const open = this.all().find((p) => p.id === s.open);
@@ -45,8 +45,7 @@ class Component extends DCLogic {
     if (s.moveTo && s.newOpen && !fresh) return;
     const folder = s.moveTo || open.folder;
     const sub = s.moveTo ? (s.newOpen ? fresh : s.moveSub) : open.sub;
-    const along = other && open.card ? ', with its todo' : '';
-    this.put({ moving: false, newOpen: false, moved: { ...(s.moved || {}), [s.open]: { area, folder, sub } }, movedNote: 'Moved to ' + (other ? area + ', ' : '') + folder + (sub ? ', ' + sub : '') + along + '.', newName: '', moveArea: null });
+    this.put({ moving: false, newOpen: false, moved: { ...(s.moved || {}), [s.open]: { area, folder, sub } }, movedNote: 'Moved to ' + (other ? area + ', ' : '') + folder + (sub ? ', ' + sub : '') + '.', newName: '', moveArea: null });
   }
   undoMove() { const s = this.cur(); const moved = { ...(s.moved || {}) }; delete moved[s.open]; this.put({ moved, movedNote: null }); }
   remove() {
@@ -137,7 +136,6 @@ class Component extends DCLogic {
       hasAreas: !!open,
       moveAreas: ['Household', 'Business'].map((name) => ({ label: name, strong: ({ Household: '#2FC27D', Business: '#4A9DFF' })[name], on: area === name, bg: area === name ? ink : 'transparent', fg: area === name ? paper : ink, pick: () => this.put({ moveArea: name, moveTo: null, moveSub: null, newName: '', newOpen: false }) })),
       moveHead: other ? 'In ' + area + ', put it in' : 'Move it to',
-      hasCarry: other && !!open.card, moveCarry: open && open.card ? 'Its todo, ' + open.card + ', goes along to ' + area + '.' : '',
       moveTops: tops.map((f) => ({ name: f.name, inside: f.subs.map(([n]) => n).join(', '), here: !other && open.folder === f.name ? 'Now here' : '', isHere: !other && open.folder === f.name, open: () => this.put({ moveTo: f.name, moveSub: !other && open.folder === f.name ? open.sub : null, newName: '', newOpen: false }) })),
       moveFolder: to ? to.name : '', backToAll: () => this.put({ moveTo: null, moveSub: null, newName: '', newOpen: false }),
       moveSubs: to ? [row('Straight in ' + to.name, !s.moveSub && !s.newOpen, same(to.name, null), () => this.put({ moveSub: null, newOpen: false, newName: '' })),
