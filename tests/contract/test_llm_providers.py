@@ -1,6 +1,6 @@
 """LLM providers: the shared contract, the two SDK adapters, the host guard and replay.
 
-LLM-010.a/b/c/d, LLM-017.a/b/c, LLM-011.a, CON-002.a/b.
+LLM-010.a/b/c/d, LLM-017.a/b/c, LLM-022.a/b, LLM-011.a, CON-002.a/b.
 """
 
 from __future__ import annotations
@@ -244,6 +244,27 @@ def test_thinking_off_reaches_anthropic() -> None:
     with api_server(anthropic_reply(ANSWER)) as server:
         AnthropicProvider(server.url, "small-1", "sk-test-key", 5).complete(REQUEST)
     assert server.received[0].json["thinking"] == {"type": "disabled"}
+
+
+@pytest.mark.spec("LLM-022.a")
+def test_thinking_from_an_openai_compatible_server() -> None:
+    reply = openai_reply(json.dumps(ANSWER))
+    reply.body["choices"][0]["message"]["reasoning_content"] = "Look in Papers first."
+    with api_server(reply) as server:
+        answer = OpenAICompatible(server.url + "/v1", "small-local", None, 5).complete(REQUEST)
+    assert answer.thinking == "Look in Papers first."
+    assert json.loads(answer.text) == ANSWER
+
+
+@pytest.mark.spec("LLM-022.b")
+def test_thinking_from_anthropic() -> None:
+    reply = anthropic_reply(ANSWER)
+    thought = {"type": "thinking", "thinking": "Look in Papers first.", "signature": "sig"}
+    reply.body["content"].insert(0, thought)
+    with api_server(reply) as server:
+        answer = AnthropicProvider(server.url, "small-1", "sk-test-key", 5).complete(REQUEST)
+    assert answer.thinking == "Look in Papers first."
+    assert json.loads(answer.text) == ANSWER
 
 
 @pytest.mark.spec("LLM-017.c")

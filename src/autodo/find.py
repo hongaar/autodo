@@ -8,15 +8,17 @@ conversation of one question in the area in view or the default area (design D2,
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from email.utils import parseaddr
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
-from autodo.chat import REPLY, USER, WAITING, told
+from autodo.chat import PENDING, REPLY, USER, WAITING, Event, stopped, told
 from autodo.core.assistant.links import ABOUT, CONFIRMED
 from autodo.core.reconciliation import PAYS
 from autodo.ports.search import EntryKind
+from autodo.scopes import ActionRefused
 
 if TYPE_CHECKING:
     from autodo.adapters.sqlite.store import SqliteSession
@@ -116,14 +118,37 @@ class About:
 
 
 @dataclass(frozen=True, slots=True)
+class Step:
+    """One tool call of an answer, kept with its reply (CHT-022)."""
+
+    tool: str
+    about: str
+    summary: str
+    failed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Turn:
+    """One question of a conversation and what became of it (CHT-022, CHT-024, CHT-025)."""
+
+    question: str
+    state: Literal["running", "answered", "stopped", "waiting"]
+    text: str
+    known: bool
+    sources: list[Source]
+    steps: list[Step]
+
+
+@dataclass(frozen=True, slots=True)
 class Answer:
     id: int
     scope_id: int
     question: str
-    state: Literal["answered", "waiting"]
-    text: str
-    known: bool
-    sources: list[Source]
+    turns: list[Turn]
+
+    @property
+    def running(self) -> bool:
+        return any(t.state == "running" for t in self.turns)
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,6 +184,15 @@ def amount_text(minor: int, currency: str) -> str:
     grouped = f"{whole:,}".replace(",", ".")
     symbol = "€ " if currency == "EUR" else f"{currency} "
     return f"{sign}{symbol}{grouped},{cents:02d}"
+
+
+def _step(event: dict[str, Any]) -> Step:
+    return Step(
+        str(event.get("tool", "")),
+        str(event.get("about", "")),
+        str(event.get("summary", "")),
+        "error" in event,
+    )
 
 
 class FindService:
@@ -337,47 +371,84 @@ class FindService:
         return min(a.id for a in areas)
 
     def ask(self, user: str, question: str, area: int | None) -> Answer:
-        """A conversation of one question, answered by ``chat.respond`` (CHT-017, design D4)."""
+        """A conversation of one question, answered by ``chat.respond`` on the server (CHT-017,
+        CHT-021): it returns at once, while the answer runs."""
         chat = self.instance.chat
         scope_id = self.default_area() if area is None else area
         conversation = chat.start(user, scope_id, question, mode=FIND)
         chat.send(user, None, conversation, question)
-        for _event in chat.respond(user, conversation):
-            pass
+        chat.runner.run(user, conversation)
         return self.answer(user, conversation)
 
-    def answer(self, user: str, conversation_id: int) -> Answer:
-        """A question asked from Find and its reply, for showing again (CHT-019)."""
+    def ask_on(self, user: str, conversation_id: int, question: str) -> Answer:
+        """A follow-up in the same conversation (CHT-025); refused while an answer runs."""
+        self._mine(user, conversation_id)
         chat = self.instance.chat
-        found = chat.conversation(conversation_id)
+        if self.answer(user, conversation_id).running:
+            raise ActionRefused("an answer is still running")
+        chat.send(user, None, conversation_id, question)
+        chat.runner.run(user, conversation_id)
+        return self.answer(user, conversation_id)
+
+    def stop(self, user: str, conversation_id: int) -> None:
+        """Stop the running answer before its next step (CHT-024)."""
+        self._mine(user, conversation_id)
+        self.instance.chat.stop(user, conversation_id)
+
+    def follow(
+        self, user: str, conversation_id: int, after: int = 0
+    ) -> Iterator[tuple[int, Event | None]]:
+        """The running answer's events from number ``after`` (CHT-021, CHT-022); only ``end``
+        when nothing runs."""
+        self._mine(user, conversation_id)
+        run = self.instance.chat.runner.get(conversation_id)
+        if run is None:
+            yield after + 1, Event("end")
+            return
+        yield from run.follow(after)
+
+    def _mine(self, user: str, conversation_id: int) -> None:
+        found = self.instance.chat.conversation(conversation_id)
         if found.user != user or found.mode != FIND:
             raise Missing(conversation_id)
+
+    def answer(self, user: str, conversation_id: int) -> Answer:
+        """A conversation asked from Find, one turn per question (CHT-019, CHT-025)."""
+        self._mine(user, conversation_id)
+        chat = self.instance.chat
+        found = chat.conversation(conversation_id)
         with self._session() as session:
             messages = session.messages(conversation_id)
-        question = next((m for m in messages if m.role == USER), None)
-        reply = next((m for m in reversed(messages) if m.role == REPLY), None)
-        if reply is None:
-            waiting = question is not None and question.state == WAITING
-            text = (question.waiting_reason or "") if waiting and question else ""
-            return Answer(
-                found.item_id,
-                found.scope_id,
-                question.text if question else found.title,
-                "waiting",
-                text,
-                True,
-                [],
-            )
-        ids, known = told(found, reply.id)
-        return Answer(
-            found.item_id,
-            found.scope_id,
-            question.text if question else found.title,
-            "answered",
-            reply.text,
-            known,
-            self._sources(ids),
-        )
+        if any(m.role == USER and m.state == PENDING for m in messages):
+            # A question left unanswered (the app restarted mid-answer) is answered again.
+            chat.runner.run(user, conversation_id)
+        running = chat.runner.running(conversation_id)
+        turns: list[Turn] = []
+        for index, message in enumerate(messages):
+            if message.role != USER:
+                continue
+            reply = next((m for m in messages[index + 1 :] if m.role in (REPLY, USER)), None)
+            if reply is not None and reply.role == REPLY:
+                ids, known = told(found, reply.id)
+                halted = stopped(found, reply.id)
+                turns.append(
+                    Turn(
+                        message.text,
+                        "stopped" if halted else "answered",
+                        reply.text,
+                        known,
+                        [] if halted else self._sources(ids),
+                        [_step(e) for e in reply.tool_events],
+                    )
+                )
+            elif message.state == WAITING:
+                why = message.waiting_reason or ""
+                turns.append(Turn(message.text, "waiting", why, True, [], []))
+            else:
+                state = "running" if running or message.state == PENDING else "answered"
+                turns.append(Turn(message.text, state, "", True, [], []))
+        first = turns[0].question if turns else found.title
+        return Answer(found.item_id, found.scope_id, first, turns)
 
     def _sources(self, ids: list[int]) -> list[Source]:
         """The named items that live in a place, as links to it (CHT-018)."""
