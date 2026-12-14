@@ -335,7 +335,8 @@ def unsure_payments(world: World) -> None:
             entries=entries,
         )
         instance.ledger.upload("alex", scope, f"{n}.xml", camt053(stated))
-    # Filed in Household, so it is never matched on its own: Link a paper reaches every area (REC-009).
+    # Filed in Household, so it is never matched on its own;
+    # Link a paper reaches every area (REC-009).
     bill(home, "Coolblue, invoice 7718823", "Coolblue", "349.00", "2026-12-04")
 
 
