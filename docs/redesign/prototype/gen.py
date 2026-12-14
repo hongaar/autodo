@@ -751,6 +751,26 @@ def papershome(px, cols):
               </div>
             </sc-if>
         </div>
+        <sc-if value="{{{{hasInbox}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="{M}; padding: 0 4px">From your Inbox folder</div>
+            <sc-for list="{{{{inboxRows}}}}" as="row" hint-placeholder-count="3">
+              <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px">
+                <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+                  <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25; min-width: 0; overflow-wrap: anywhere">{{{{row.name}}}}</span>
+                  <span style="flex: none; {STAMP}">{{{{row.stamp}}}}</span>
+                </span>
+                <span style="font-size: {px-1}px; line-height: 1.38">{{{{row.text}}}}</span>
+                <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+                  <span style="{M}; font-size: 11px; padding-top: 2px">{{{{row.meta}}}}</span>
+                  <sc-if value="{{{{row.hasOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <button onClick="{{{{row.open}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Open it</button>
+                  </sc-if>
+                </span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
         <sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
           <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
             <p style="margin: 0; font-size: {px+2}px; line-height: 1.35; font-weight: 500">Nothing is filed yet.</p>
@@ -976,6 +996,7 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("Moving a paper", {"open": "eneco", "moving": True, "moveTo": "Bills", "moveSub": "Telecom"}),
           ("A paper you can remove", {"open": "trip"}), ("A paper added", {"added": 2}),
+          ("Inbox folder files that need a look", {"problems": True}),
           ("Nothing filed yet", {"empty": True})]
 board("Papers", "Papers", "Papers", pphone, 390, 844, papersjs, RPROPS, PAPERS)
 board("PapersWide", "Papers, wide", "Papers", pwide, 1280, 860, papersjs, RPROPS, PAPERS)
