@@ -14,7 +14,6 @@ import { Know } from "./Know";
 import { May, mayState } from "./May";
 import styles from "./Office.module.css";
 import { Privacy } from "./Privacy";
-import { Profile } from "./Profile";
 import { api, useFormat } from "./parts";
 
 const settingsApi = client<SettingsEndpoints>(settingsEndpoints);
@@ -27,7 +26,6 @@ export const SECTIONS = [
   "areas",
   "privacy",
   "installation",
-  "profile",
   "settings",
 ] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -144,8 +142,6 @@ function Body({ section, changed }: { section: Section; changed: () => void }): 
       return <Privacy />;
     case "installation":
       return <Installation onChange={changed} />;
-    case "profile":
-      return <Profile />;
     default:
       return null;
   }

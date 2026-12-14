@@ -284,7 +284,8 @@ them, and is put back as a whole, not one by one. The receipt is the same list t
 
 ## 6. The Back office
 Opened from your menu (the avatar: top right on the phone, bottom of the rail on desktop), labelled "Back
-office". The menu also holds "Your profile", which opens that section of the Back office, and "Log out":
+office". The menu also holds "Your profile", a plain page of its own at `/profile` (your name and picture, your
+password, your passkeys, Log out), and "Log out":
 Settings is a section inside the Back office, not a menu item of its own, and the rail has no Back office item. A plain, denser part of the app for when you want to see or
 change how autodo works. It uses the same ink and type on `sheet` white instead of coloured paper, so you
 can tell you have left the daily app.
@@ -298,7 +299,6 @@ can tell you have left the daily app.
 | Areas | Each area with its paper and what it is about (earlier versions kept); add, rename, make default, remove an empty one |
 | Privacy | What is sent to AI services, and how much it costs |
 | This installation | Name, network, certificate, system status, version, who can log in (picture or initial, passkeys), changes made here |
-| Your profile | Your name and picture, your password, your passkeys (added, last used, Remove, add one on this device), Log out |
 | Settings | Section 7 |
 
 **What I may do** has one setting on top, "How much I do on my own", with three positions: I always ask first (asks

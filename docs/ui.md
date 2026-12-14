@@ -178,8 +178,8 @@ never sentences, except text autodo writes itself (a card's explanation, an answ
 ## The app
 `vite build` writes the app into `src/autodo/adapters/web/built/`, and the instance serves it at its root with
 its JSON API under `/api/`. The entry page carries the language and the user's night shift, so nothing
-flashes. The daily screens are Today, Mail, Papers, Money and Find or ask; the Back office (`/office`) and
-Settings (`/settings`) open from your menu.
+flashes. The daily screens are Today, Mail, Papers, Money and Find or ask; the Back office (`/office`),
+Settings (`/settings`) and Your profile (`/profile`) open from your menu, in the plain look.
 
 **Navigation.** Four places: Today (the house), Mail, Papers and Money. On a phone they are the bottom bar with
 the find field; from 900px wide they are the blue rail, with the find field on top of the page. Your menu (your

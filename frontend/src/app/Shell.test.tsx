@@ -84,12 +84,23 @@ spec(["UIX-027.a"], "your menu holds Your profile, Back office and Log out", asy
   expect(screen.queryByRole("navigation", { name: "Places" })).not.toBeInTheDocument();
 });
 
-spec(["UIX-027.a"], "Your profile in your menu opens Your profile", async () => {
-  render(<TestApp at="/" />);
-  const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "Your menu" }));
-  await user.click(screen.getByRole("menuitem", { name: "Your profile" }));
-  expect(await screen.findByRole("button", { name: "Remove the picture" })).toBeInTheDocument();
+spec(["UIX-027.a", "CFG-032.c"], "Your profile in your menu opens a page of its own", async () => {
+  for (const wide of [false, true]) {
+    setWide(wide);
+    const shown = render(<TestApp at="/" />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Your menu/ }));
+    expect(screen.getByRole("menuitem", { name: "Your profile" })).toHaveAttribute("href", "/profile");
+    await user.click(screen.getByRole("menuitem", { name: "Your profile" }));
+    expect(await screen.findByRole("heading", { name: "Your profile", level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Remove the picture" })).toBeInTheDocument();
+    expect(document.querySelector("[data-profile][data-plain]")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Sections" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Places" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Back to Today" }));
+    expect(await screen.findByRole("navigation", { name: "Places" })).toBeInTheDocument();
+    shown.unmount();
+  }
 });
 
 spec(["UIX-027.c"], "your picture on the rail and the phone, your initial once it is removed", async () => {

@@ -53,11 +53,6 @@ class InstallationState(Model):
     """Health checks that warn or fail."""
 
 
-class ProfileState(Model):
-    called: str
-    passkeys: int
-
-
 class AreasState(Model):
     names: list[str]
     """Every area's name, in name order."""
@@ -74,7 +69,6 @@ class Home(Model):
     connections: ConnectionsState
     privacy: PrivacyState
     installation: InstallationState
-    profile: ProfileState
     areas: AreasState
 
 

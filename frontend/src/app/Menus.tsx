@@ -153,15 +153,20 @@ export function YourMenu({ wide }: { wide: boolean }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={wide ? `${name}, ${t("menu.open")}` : t("menu.open")}
+        aria-label={wide ? undefined : t("menu.open")}
         onClick={() => setOpen(!open)}
       >
         <Avatar name={name} picture={picture} small={wide} />
-        {wide && name}
+        {wide && (
+          <>
+            {name}
+            <span className="visually-hidden">, {t("menu.open")}</span>
+          </>
+        )}
       </button>
       {open && (
         <Popup id={id} label={t("menu.open")} menu={menu}>
-          <Link to="/office/profile" role="menuitem" className={styles.item} onClick={close}>
+          <Link to="/profile" role="menuitem" className={styles.item} onClick={close}>
             {t("menu.profile")}
           </Link>
           <Link to="/office" role="menuitem" className={styles.item} onClick={close}>

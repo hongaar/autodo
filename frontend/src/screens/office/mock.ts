@@ -613,7 +613,6 @@ export const mock: Mocks<Endpoints> = {
     },
     privacy: { spent: eur(312), hide_names: state.hideNames },
     installation: { name: "autodo-home", version: "0.9.2", newer: null, needs_you: 0 },
-    profile: { called: state.called, passkeys: state.passkeys.length },
     areas: {
       names: mockAreas().map((a) => a.name),
       default: mockAreas().find((a) => a.default)?.name ?? "",

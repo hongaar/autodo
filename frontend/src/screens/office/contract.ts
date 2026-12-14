@@ -285,7 +285,6 @@ export interface Home {
   connections: ConnectionsState;
   privacy: PrivacyState;
   installation: InstallationState;
-  profile: ProfileState;
   areas: AreasState;
 }
 
@@ -619,11 +618,6 @@ export interface Profile {
   passkeys: PasskeyView[];
   /** A passkey can be added on the address this page was opened at (USR-010.c). */
   passkey_here: boolean;
-}
-
-export interface ProfileState {
-  called: string;
-  passkeys: number;
 }
 
 export interface Remember {

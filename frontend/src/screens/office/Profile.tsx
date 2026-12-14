@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { ApiError } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { logOut } from "../../app/Menus";
@@ -14,6 +15,28 @@ import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "
 
 type Sheet = "name" | "picture" | "password" | null;
 type Adding = "busy" | "added" | "no_prf" | "failed" | undefined;
+
+/** Your profile at `/profile` (CFG-032): a plain page of its own, opened from your menu (UIX-027), apart from the
+ * Back office. */
+export function ProfilePage() {
+  const t = useT();
+  return (
+    <div className={styles.office} data-profile data-plain>
+      <header className={styles.top}>
+        <h1 className={styles.title}>
+          <span aria-hidden="true">{t("app.name")} · </span>
+          {t("office.section.profile")}
+        </h1>
+        <Link to="/" className={styles.back}>
+          {t("office.back_today")}
+        </Link>
+      </header>
+      <main className={styles.page}>
+        <Profile />
+      </main>
+    </div>
+  );
+}
 
 /** Your profile (CFG-032): your name and picture (USR-011), your password (USR-002), your passkeys (USR-010) and
  * Log out. */

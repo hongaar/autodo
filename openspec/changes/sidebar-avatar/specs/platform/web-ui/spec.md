@@ -9,7 +9,7 @@ to the avatar.
 #### Scenario: UIX-027.a The menu
 - **WHEN** a logged-in user opens their menu
 - **THEN** it SHALL hold exactly `Your profile`, `Back office` and `Log out`, in that order; `Your profile` SHALL
-  open `/office/profile` and `Back office` SHALL open `/office`
+  open `/profile` and `Back office` SHALL open `/office`
 
 #### Scenario: UIX-027.b Log out
 - **WHEN** the user presses `Log out`
