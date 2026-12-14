@@ -48,6 +48,8 @@
   "papers.kind.other": "Anders",
   "papers.move": "Verplaatsen",
   "papers.remove": "Weghalen",
+  "papers.area": "Gebied",
+  "papers.move_in": "In {area} komt het in",
   "papers.move_to": "Verplaats het naar",
   "papers.now_here": "Zit nu hier",
   "papers.every_folder": "Alle mappen",

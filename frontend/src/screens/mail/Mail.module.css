@@ -284,3 +284,46 @@
   font-size: 15px;
   padding: 10px 6px;
 }
+
+/* Move to another area (MTR-029), drawn as the paper's Move (ARC-025). */
+.outline {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+
+.move {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 14px 14px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sheet);
+}
+
+.moveHead {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.moveAlong {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.42;
+  opacity: 0.85;
+}
+
+.moveActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
