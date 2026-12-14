@@ -135,9 +135,10 @@ Stage 0 tests with a community image.
 ### 4. Desktop clients
 "Load the website on the NAS" works as soon as remote access works: the desktop browser opens the NAS's address
 and logs in. On top of that:
-- **Installed web app.** A web app manifest and a minimal service worker (no cached data, CSP stays `'self'`)
-  let Chrome, Edge and Safari install autodo as a desktop app with its own window and icon. It is the same
-  frontend, so parity is automatic.
+- **Installed web app.** A web app manifest (no service worker, no cached data, CSP stays `'self'`) lets
+  Chrome, Edge and Safari install autodo as a desktop app with its own window and icon (WEB-005). It is the
+  same frontend, so parity is automatic. It needs only a browser that trusts the instance CA, so it works on
+  the same computer and on the LAN today.
 - **"A locally installed instance connected to the NAS"** can mean two things, and the architecture treats them
   differently:
   - *A local window onto the NAS.* That is the installed web app above (or the Android shell's approach on a

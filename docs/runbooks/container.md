@@ -141,6 +141,16 @@ The instance made its own CA on first start, and the browser warns until you tru
 The CA is created once and kept, so you trust it once per device. The server certificate renews itself on start
 when fewer than 30 days remain. The CA's private key stays in `/state/tls`.
 
+### Install as an app
+
+Once the browser trusts the CA, it can install autodo as an app with its own window and icon (WEB-005). Open
+<https://localhost:8443/> (or the LAN name of the computer), then:
+- **Chrome or Edge:** the install icon at the right of the address bar, or the menu's *Install autodo*.
+- **Safari on a Mac:** *File > Add to Dock*.
+
+The app is the same autodo in its own window: nothing is stored in it, and it needs the instance to be running.
+Browsers don't offer the install while the certificate warning shows.
+
 ## 6. LAN access (opt-in)
 
 By default the instance serves only this computer. To let other devices on the home network in:
