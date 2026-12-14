@@ -488,7 +488,7 @@ def known_item(
 
 
 def example_item(areas: _deps.AreaFilter, e: TuningExample) -> KnownItem:
-    """A learned example among the rules: what a user did with an item (TUN-006, CFG-034)."""
+    """A learned example among the rules: what a user did with an item (TUN-006, CFG-035)."""
     sender = e.fields.get("from") or e.sender
     subject = e.fields.get("subject", "")
     return KnownItem(
@@ -620,7 +620,7 @@ def unforget(item: str, user: _deps.User, instance: Inst) -> Done:
 def change_known(
     item: str, body: ChangeKnown, user: _deps.User, instance: Inst, areas: _deps.AreaFilter
 ) -> KnownItem:
-    """Change a fact or rule: its text and its area, saved together and audited (CFG-034,
+    """Change a fact or rule: its text and its area, saved together and audited (CFG-035,
     MEM-014)."""
     if item.startswith(EXAMPLE):
         raise ApiError(404, "not_found")
@@ -656,7 +656,7 @@ def _subject_refused(exc: ActionRefused) -> ApiError:
 
 @router.post("/know/subjects/{subject}/same", response_model=Undoable)
 def same_as(subject: str, body: SameAs, user: _deps.User, instance: Inst) -> Undoable:
-    """Same as …: put two people or things together (SBJ-006, CFG-035)."""
+    """Same as …: put two people or things together (SBJ-006, CFG-036)."""
     try:
         action = instance.subjects.merge(user, subject_id(subject), subject_id(body.into))
     except ActionRefused as exc:
@@ -666,7 +666,7 @@ def same_as(subject: str, body: SameAs, user: _deps.User, instance: Inst) -> Und
 
 @router.post("/know/subjects/{subject}/move", response_model=Undoable)
 def move_subject(subject: str, body: MoveTo, user: _deps.User, instance: Inst) -> Undoable:
-    """Move a person or thing, with its facts, to another area (CFG-035)."""
+    """Move a person or thing, with its facts, to another area (CFG-036)."""
     if body.area not in {a.id for a in instance.scopes.areas()}:
         raise ApiError(422, "invalid", {"area": "unknown"})
     try:
@@ -678,7 +678,7 @@ def move_subject(subject: str, body: MoveTo, user: _deps.User, instance: Inst) -
 
 @router.post("/know/actions/{action}/undo", response_model=Done)
 def undo_subject_change(action: str, user: _deps.User, instance: Inst) -> Done:
-    """Undo of Same as or a move (CFG-035)."""
+    """Undo of Same as or a move (CFG-036)."""
     try:
         instance.assistant.undo(user, subject_id(action))
     except ActionRefused as exc:
@@ -688,7 +688,7 @@ def undo_subject_change(action: str, user: _deps.User, instance: Inst) -> Done:
 
 @router.post("/know/subjects/{subject}/not-same", response_model=NotSame)
 def not_same(subject: str, user: _deps.User, instance: Inst) -> NotSame:
-    """Not the same: the possible-duplicate flag is cleared (SBJ-011, CFG-035)."""
+    """Not the same: the possible-duplicate flag is cleared (SBJ-011, CFG-036)."""
     try:
         other = instance.subjects.not_same(user, subject_id(subject))
     except ActionRefused as exc:

@@ -159,7 +159,7 @@ class OfferAnswer(Model):
 # ── What I know (CFG-010) ────────────────────────────────────────────────────────
 class Source(Model):
     kind: Literal["paper", "you", "learned", "came_like_this", "did"]
-    """``did``: a learned example, from what a user did with an item (TUN-006, CFG-034)."""
+    """``did``: a learned example, from what a user did with an item (TUN-006, CFG-035)."""
     ref: str | None
     """The paper's id for ``paper``; the action ids it was learned from for ``learned``."""
     title: str | None
@@ -200,11 +200,11 @@ class Subject(Model):
     kind: str
     facts: list[str]
     maybe_same: SubjectRef | None = None
-    """The subject this one is flagged as a possible duplicate of (SBJ-005, CFG-035)."""
+    """The subject this one is flagged as a possible duplicate of (SBJ-005, CFG-036)."""
 
 
 class ChangeKnown(Model):
-    """Change of a fact or rule: its text and its area, saved together (CFG-034)."""
+    """Change of a fact or rule: its text and its area, saved together (CFG-035)."""
 
     text: str
     area: int

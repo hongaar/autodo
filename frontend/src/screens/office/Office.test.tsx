@@ -187,7 +187,7 @@ spec(["CFG-010.c"], "telling autodo something with Household chosen", async () =
   expect([stored?.text, stored?.area, stored?.source.kind]).toEqual(["The bins go out on Tuesday", 1, "you"]);
 });
 
-spec(["CFG-034.a"], "changing a fact: its text and its area, saved together", async () => {
+spec(["CFG-035.a"], "changing a fact: its text and its area, saved together", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);
   await user.click(await screen.findByRole("radio", { name: /Facts/ }));
@@ -207,7 +207,7 @@ spec(["CFG-034.a"], "changing a fact: its text and its area, saved together", as
   expect(stored?.text).toBe("The spare key is with the neighbours at number 12");
 });
 
-spec(["CFG-034.b"], "learned examples among the rules, with Forget this and no Change", async () => {
+spec(["CFG-035.b"], "learned examples among the rules, with Forget this and no Change", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);
   await user.click(await screen.findByRole("radio", { name: /Rules/ }));
@@ -219,7 +219,7 @@ spec(["CFG-034.b"], "learned examples among the rules, with Forget this and no C
   expect(within(row("k4")).getByRole("button", { name: "Change" })).toBeInTheDocument();
 });
 
-spec(["CFG-035.a"], "Same as, and undo on the struck-through row", async () => {
+spec(["CFG-036.a"], "Same as, and undo on the struck-through row", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);
   await user.click(within(await findRow("noor-2")).getByRole("button", { name: "Change" }));
@@ -238,7 +238,7 @@ spec(["CFG-035.a"], "Same as, and undo on the struck-through row", async () => {
   );
 });
 
-spec(["CFG-035.b"], "moving a person or thing to another area", async () => {
+spec(["CFG-036.b"], "moving a person or thing to another area", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);
   await user.click(within(await findRow("eneco")).getByRole("button", { name: "Change" }));
@@ -249,7 +249,7 @@ spec(["CFG-035.b"], "moving a person or thing to another area", async () => {
   expect(within(row("eneco")).getByText("Moved")).toBeInTheDocument();
 });
 
-spec(["CFG-035.c"], "maybe the same, and not the same", async () => {
+spec(["CFG-036.c"], "maybe the same, and not the same", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/know" />);
   const maybe = await findRow("noor-2");

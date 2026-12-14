@@ -12,11 +12,11 @@ import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
 type List = "subjects" | "rules" | "facts";
 type Sheet = { item: KnownItem } | { subject: Subject };
-/** A person or thing put together with another one here, until Undo (CFG-035). */
+/** A person or thing put together with another one here, until Undo (CFG-036). */
 type Merged = { into: string; action: string };
 
 /**
- * What I know (CFG-010, CFG-034, CFG-035): people and things, rules with the examples I learned, and facts. Each
+ * What I know (CFG-010, CFG-035, CFG-036): people and things, rules with the examples I learned, and facts. Each
  * says where it comes from; facts and rules can be changed or forgotten, people and things put together or moved.
  */
 export function Know({ onChange }: { onChange: () => void }) {
@@ -276,7 +276,7 @@ export function Know({ onChange }: { onChange: () => void }) {
   );
 }
 
-/** The areas to choose from in a sheet, with the one in use marked Here (CFG-034, CFG-035). */
+/** The areas to choose from in a sheet, with the one in use marked Here (CFG-035, CFG-036). */
 function AreaChoice({ current, onPick }: { current: number | null; onPick: (area: number) => void }) {
   const t = useT();
   const shell = useShell();
@@ -306,7 +306,7 @@ function AreaChoice({ current, onPick }: { current: number | null; onPick: (area
   );
 }
 
-/** Change a fact or rule: its text and its area, saved together (CFG-034). */
+/** Change a fact or rule: its text and its area, saved together (CFG-035). */
 function ItemSheet({
   item,
   onClose,
@@ -356,7 +356,7 @@ function ItemSheet({
   );
 }
 
-/** Change a person or thing: the same as another one here, or another area (CFG-035). */
+/** Change a person or thing: the same as another one here, or another area (CFG-036). */
 function SubjectSheet({
   subject,
   others,

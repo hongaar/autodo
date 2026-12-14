@@ -55,7 +55,7 @@ What I may do SHALL show the trust setting on top with its three positions and a
 - **THEN** Settings SHALL show the new value, and the audit log SHALL record the change
 
 ### Requirement: CFG-010 What I know
-What I know SHALL show three lists, People and things, Rules and Facts, each item with its area. Every item SHALL say where it comes from (a paper, "you told me", or learned from what you did) and offer "Forget this" with Undo. A field "Tell me something to remember" SHALL add a fact with the source `user` to the chosen area, or to the default area when All areas is chosen (SCP-011). Every change SHALL be audited (MEM-013).
+What I know SHALL show three lists, People and things, Rules and Facts, each item with its area. Every item SHALL say where it comes from (a paper, "you told me", or learned from what you did) and offer "Forget this" with Undo. A field "Tell me something to remember" SHALL add a fact with the source `user` to the chosen area, or to the default area when All areas is chosen (SCP-011). Every change SHALL be audited (MEM-014).
 
 #### Scenario: CFG-010.a Where it comes from
 - **GIVEN** a fact added by `alex`, a rule accepted from a `memory.update` proposal, and a fact read from the paper `Eneco, contract 2026`
@@ -514,3 +514,34 @@ default, or be removed. A refused change SHALL say why and change nothing.
 - **THEN** the sheet SHALL say 12 mails and their total size, and nothing SHALL be imported yet
 - **AND WHEN** the user presses `Bring them in`
 - **THEN** the backfill SHALL be confirmed for 30 days (MIN-006.b), and the sheet SHALL say the mails are being brought in
+
+### Requirement: CFG-035 Changing what I know
+Rules in What I know SHALL also list the area's learned examples (TUN-006) as learned from what you did, with Forget this and Undo and no Change. A fact or rule SHALL offer Change, which opens the side sheet with its text and its area. Save SHALL apply both together, audited (MEM-014), and the row SHALL then show the new text and area.
+
+#### Scenario: CFG-035.a Changing a fact
+- **GIVEN** the fact `The spare key is with the neighbours` in `Household`, added by `alex`
+- **WHEN** `alex` opens its Change, edits the text to `The spare key is with the neighbours at number 12`, moves it to `Business` and saves
+- **THEN** the fact SHALL have the new text and be in `Business`, its row SHALL say so, and the audit log SHALL record both changes
+
+#### Scenario: CFG-035.b Learned examples among the rules
+- **GIVEN** in `Household` an example of `mail.extract_actions` from `news@shop.example` with the subject `Sale ends tonight` and no todos
+- **WHEN** a user opens Rules in What I know
+- **THEN** it SHALL be listed as learned from what the user did, naming that sender and subject, with Forget this and no Change
+
+### Requirement: CFG-036 Tidying people and things
+A person or thing in What I know SHALL offer Change, which opens the side sheet with "Same as …" for each other one of the same kind in its area, and its area. Putting two together (SBJ-006) SHALL leave the merged one in the list, struck through with Undo. One flagged as a possible duplicate (SBJ-005) SHALL say "Maybe the same as <name>" with "Same as <name>" and "Not the same" (SBJ-011).
+
+#### Scenario: CFG-036.a Same as, and undo
+- **GIVEN** the people `Noor` and `Noor Visser` in `Household`
+- **WHEN** a user opens Change on `Noor Visser`, presses "Same as Noor", and then Undo on the struck-through row
+- **THEN** `Noor` SHALL first hold the facts and links of both and also be called `Noor Visser`, and after Undo both SHALL be as before
+
+#### Scenario: CFG-036.b Moving a person or thing
+- **GIVEN** the thing `Family car` in `Household` with one fact
+- **WHEN** a user opens its Change and moves it to `Business`
+- **THEN** `Family car` and its fact SHALL be in `Business`, and the row SHALL show `Business`
+
+#### Scenario: CFG-036.c Maybe the same
+- **GIVEN** the person `noor` flagged as a possible duplicate of `Noor`
+- **WHEN** a user opens People and things
+- **THEN** `noor` SHALL say "Maybe the same as Noor" with "Same as Noor" and "Not the same", and pressing "Not the same" SHALL remove both, leaving the two people apart

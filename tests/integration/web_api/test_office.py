@@ -272,7 +272,7 @@ def test_facts_grouped_by_subject(site: Site, app: TestClient) -> None:
     assert (subject["name"], subject["facts"]) == ("Family car", ["Winter tyres in the shed"])
 
 
-@pytest.mark.spec("CFG-034.a")
+@pytest.mark.spec("CFG-035.a")
 def test_changing_a_fact(site: Site, app: TestClient) -> None:
     home = household(site)
     business = site.instance.scopes.add_scope("alex", "Business").id
@@ -289,7 +289,7 @@ def test_changing_a_fact(site: Site, app: TestClient) -> None:
     assert any(x.startswith("item.moved") for x in lines)
 
 
-@pytest.mark.spec("CFG-034.b")
+@pytest.mark.spec("CFG-035.b")
 def test_learned_examples_among_the_rules(site: Site, app: TestClient) -> None:
     home = household(site)
     mail = item(site, home, "Sale ends tonight")
@@ -320,7 +320,7 @@ def person(site: Site, area: int, name: str, kind: str = "person") -> int:
     return made
 
 
-@pytest.mark.spec("CFG-035.a")
+@pytest.mark.spec("CFG-036.a")
 def test_same_as_and_undo(site: Site, app: TestClient) -> None:
     home = household(site)
     noor = person(site, home, "Noor")
@@ -340,7 +340,7 @@ def test_same_as_and_undo(site: Site, app: TestClient) -> None:
     assert names >= {"Noor", "Noor Visser"}
 
 
-@pytest.mark.spec("CFG-035.b")
+@pytest.mark.spec("CFG-036.b")
 def test_moving_a_person_or_thing(site: Site, app: TestClient) -> None:
     home = household(site)
     business = site.instance.scopes.add_scope("alex", "Business").id
@@ -355,7 +355,7 @@ def test_moving_a_person_or_thing(site: Site, app: TestClient) -> None:
     assert site.instance.scopes.item(fact).scope_id == business
 
 
-@pytest.mark.spec("CFG-035.c")
+@pytest.mark.spec("CFG-036.c")
 def test_maybe_the_same(site: Site, app: TestClient) -> None:
     home = household(site)
     noor = person(site, home, "Noor")

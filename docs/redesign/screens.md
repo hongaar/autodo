@@ -165,6 +165,13 @@ sections are a plain menu on the left.
 - Three lists: People and things, Rules, Facts. Every item says where it comes from (a paper, "you told me",
   "I learned this after you did it 4 times") and has "Forget this" with Undo.
 - A field on top, "Tell me something to remember", adds a fact.
+- A fact or rule has "Change": the side sheet holds its text and its area ("Move here"), saved together with
+  Save. The row then shows the new text and area, stamped Changed.
+- Rules also list the examples learned from what you did ("No todo for mail like “Sale ends tonight” from
+  news@shop.example."), with "Forget this" and Undo, and no "Change".
+- A person or thing has "Change": the side sheet lists "Same as …" for each other one of the same kind in its
+  area, and its area. Same as leaves the merged row struck through ("Now one with Noor"), with Undo. One that
+  may be a duplicate says "Maybe the same as Noor", with "Same as Noor" as its action and "Not the same".
 
 **Connections** ![](screens/backoffice-connections-wide.png)
 - Mailboxes, bank, AI, AI services, cloud storage, papers and backups. Each row has a state word (Fine, Needs
