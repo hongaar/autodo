@@ -13,7 +13,7 @@ services:
     environment:
       AUTODO_DEV_RELOAD: "1"
     volumes:
-      - ./src/autodo:/opt/venv/lib/python3.13/site-packages/autodo:ro
+      - ./backend/autodo:/opt/venv/lib/python3.13/site-packages/autodo:ro
       - autodo-dev-state:/state
     ports:
       - "127.0.0.1:8444:8443"

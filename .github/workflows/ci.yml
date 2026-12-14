@@ -31,7 +31,7 @@ jobs:
       # GitHub's "Update branch" makes a stale release pull request up to date without rebuilding that commit.
       - if: startsWith(github.head_ref || github.ref_name, 'release/')
         env:
-          PYTHONPATH: src
+          PYTHONPATH: backend
           BRANCH: ${{ github.head_ref || github.ref_name }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           BASE: origin/${{ github.base_ref || 'main' }}

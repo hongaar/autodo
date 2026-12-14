@@ -426,8 +426,8 @@ def check_dev_compose(root: Path) -> list[str]:
             if not source.startswith(DEV_PROJECT):
                 problems.append(f"{rel}: the /state volume must be named {DEV_PROJECT}-*")
     sources = [s for s, _, _ in host_mounts]
-    if len(host_mounts) != 1 or not sources[0].rstrip("/").startswith("./src"):
-        problems.append(f"{rel}: the only host path mounted must be ./src (found {sources})")
+    if len(host_mounts) != 1 or not sources[0].rstrip("/").startswith("./backend"):
+        problems.append(f"{rel}: the only host path mounted must be ./backend (found {sources})")
     for source, _, mode in host_mounts:
         if "ro" not in mode.split(","):
             problems.append(f"{rel}: the mount of {source} must be read-only (:ro)")

@@ -44,7 +44,7 @@ searching** marks a model that the list does not mark as an embedding model.
 Each model has a price per million input and output tokens, from the first of:
 1. a price you typed (**Set its price** in the service's sheet),
 2. the service's own list (OpenRouter),
-3. the price list shipped with the release, `src/autodo/core/llm/model_prices.toml`, with the date it was checked,
+3. the price list shipped with the release, `backend/autodo/core/llm/model_prices.toml`, with the date it was checked,
 4. free, for a model on this computer,
 5. unknown: the model can still be used, and its calls are recorded without a cost.
 

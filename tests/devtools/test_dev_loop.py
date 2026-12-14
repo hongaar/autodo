@@ -34,8 +34,8 @@ def test_repository_compose_file_passes() -> None:
     [
         ("target: runtime", "target: dev", "`runtime` target"),
         (
-            "./src/autodo:/opt/venv/lib/python3.13/site-packages/autodo:ro",
-            "./src/autodo:/opt/venv/lib/python3.13/site-packages/autodo",
+            "./backend/autodo:/opt/venv/lib/python3.13/site-packages/autodo:ro",
+            "./backend/autodo:/opt/venv/lib/python3.13/site-packages/autodo",
             "read-only",
         ),
         ("      - autodo-dev-state:/state\n", "      - ./dev-state:/state\n", "only host path"),
@@ -45,7 +45,7 @@ def test_repository_compose_file_passes() -> None:
         ('"127.0.0.1:8444:8443"', '"127.0.0.1:8443:8443"', "launcher's instance uses 8443"),
         ("name: autodo-dev\n", "name: autodo\n", "project must be named `autodo-dev`"),
         ("      - autodo-dev-state:/state\n", "      - state:/state\n", "named autodo-dev-*"),
-        ("./src/autodo:", "./:", "only host path mounted must be ./src"),
+        ("./backend/autodo:", "./:", "only host path mounted must be ./backend"),
     ],
 )
 def test_each_broken_rule_is_named(tmp_path: Path, old: str, new: str, named: str) -> None:

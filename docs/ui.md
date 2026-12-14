@@ -176,7 +176,7 @@ never sentences, except text autodo writes itself (a card's explanation, an answ
 | Recent activity | Recente activiteit |
 
 ## The app
-`vite build` writes the app into `src/autodo/adapters/web/built/`, and the instance serves it at its root with
+`vite build` writes the app into `backend/autodo/adapters/web/built/`, and the instance serves it at its root with
 its JSON API under `/api/`. The entry page carries the language and the user's night shift, so nothing
 flashes. The daily screens are Today, Mail, Papers, Money and Find or ask; the Back office (`/office`),
 Settings (`/settings`) and Your profile (`/profile`) open from your menu, in the plain look.
@@ -248,9 +248,9 @@ one is a change to all of them, in the same pull request where it can be:
 **Adding a screen.** A screen is one folder, and nothing else needs editing:
 - `frontend/src/screens/<name>/route.tsx` (its path and place), the screen's components and tests,
   `texts/en.json`, and `mock.ts` with mock answers drawn from the synthetic world (`frontend/src/world/`).
-- `src/autodo/adapters/web/api/contracts/<name>.py` with its pydantic models and `ENDPOINTS`, then
+- `backend/autodo/adapters/web/api/contracts/<name>.py` with its pydantic models and `ENDPOINTS`, then
   `uv run python -m tools.contract` writes `frontend/src/screens/<name>/contract.ts`. Don't edit that file.
-- `src/autodo/adapters/web/api/<name>.py` with a `router`; lists take the `AreaFilter` dependency and every item
+- `backend/autodo/adapters/web/api/<name>.py` with a `router`; lists take the `AreaFilter` dependency and every item
   carries its `area`. Errors answer `{"error": {"code", "fields"}}`.
 - A part in `tools/world/parts/<name>.py` if the dev seed should hold the screen's data.
 

@@ -47,6 +47,6 @@ def test_forbidden_import_breaks_contract(tmp_path: Path) -> None:
 
 @pytest.mark.spec("GRD-007.b")
 def test_repository_honours_contract() -> None:
-    result = _lint_imports(REPO_ROOT, pythonpath=REPO_ROOT / "src")
+    result = _lint_imports(REPO_ROOT, pythonpath=REPO_ROOT / "backend")
 
     assert result.returncode == 0, result.stdout + result.stderr
