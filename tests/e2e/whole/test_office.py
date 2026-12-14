@@ -118,7 +118,8 @@ def test_the_trust_setting_is_the_same_in_settings(world: World) -> None:
     section(page, "Settings")
     trust = page.get_by_role("radiogroup", name="How much I do on my own")
     expect(trust.get_by_role("radio", name="I always ask first")).to_be_checked()
-    trust.get_by_role("radio", name="I act whenever I can").click()
+    with page.expect_response(lambda r: r.request.method == "PUT" and "/api/settings/" in r.url):
+        trust.get_by_role("radio", name="I act whenever I can").click()
     page.goto(f"{world.url}/office/may")
     expect(page.get_by_role("radio", name="I act whenever I can")).to_be_checked()
     with world.instance.store.session() as session:

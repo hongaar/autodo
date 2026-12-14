@@ -483,11 +483,14 @@ spec(["CFG-012.b"], "the chosen model, and that IDs stay hidden", async () => {
 
 spec(
   ["CFG-012.a", "CFG-012.c"],
-  "the cost against the limit, and what was sent without its text",
+  "the cost against the limit, and what was sent in words, without its text",
   async () => {
     const user = userEvent.setup();
     render(<TestApp at="/office/privacy" />);
     expect(await screen.findByText("€3.12 of €10.00 spent on AI")).toBeInTheDocument();
+    expect(row("p1")).toHaveTextContent("Keep what I know about an area up to date");
+    expect(row("p2")).toHaveTextContent("Work out the steps for a card on Today");
+    expect(row("p1")).not.toHaveTextContent("memory.update");
     await user.click(within(row("p1")).getByRole("button", { name: "Show what was sent" }));
     expect(row("p1")).toHaveTextContent(
       "subject, body. 8 names and numbers were masked first. I keep no copy",
