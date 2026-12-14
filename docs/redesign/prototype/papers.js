@@ -31,7 +31,7 @@ class Component extends DCLogic {
   inboxProblems() {
     return [
       { id: 'stmt', name: 'Statement Q4.xml', area: 'Household', stamp: 'Not added', text: 'I couldn\'t add it to Money. Download it again from your bank and put it in the Inbox folder.' },
-      { id: 'scan', name: 'Scan 10 Dec.pdf', area: 'Household', stamp: 'Check', text: 'I wasn\'t sure which area it is for, so I put it in Household, Letters.', paper: 'permit' },
+      { id: 'scan', name: 'Scan 10 Dec.pdf', area: 'Household', stamp: 'Check', text: 'Is it for Household? I wasn\'t sure, so I put it there, in Letters.', paper: 'permit', ask: true },
       { id: 'quote', name: 'quote-2026-114.pdf', area: 'Business', stamp: 'Waiting', text: 'I read it as soon as your AI model answers again.' }
     ];
   }
@@ -59,7 +59,7 @@ class Component extends DCLogic {
     this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null, removed: [...(s.removed || []), s.open], removedNote: { id: s.open, text: 'Removed ' + p.title + '.' } }));
   }
   undoRemove() { const s = this.cur(); if (!s.removedNote) return; this.put({ removed: (s.removed || []).filter((x) => x !== s.removedNote.id), removedNote: null }); }
-  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, problems: false, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', year: '2026', folder: null, sub: null, open: null, closing: false, added: 0, flip: 0, moving: false, moveTo: null, moveSub: null, newName: '', newOpen: false, moved: {}, movedNote: null, removed: [], removedNote: null, problems: false, answered: {}, inboxNote: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false, moving: false, movedNote: null })); }
@@ -122,14 +122,23 @@ class Component extends DCLogic {
     };
   }
   filedLine(s, inArea) {
-    const k = s.problems ? this.inboxProblems().filter(inArea).length : 0;
+    const k = s.problems ? this.inboxProblems().filter(inArea).filter((r) => !(s.answered || {})[r.id]).length : 0;
     return k ? (k === 1 ? ' 1 file from your Inbox folder needs a look.' : ' ' + k + ' files from your Inbox folder need a look.') : ' Everything is filed.';
   }
+  // Check asks the one question: is this the right area? Yes keeps it there, another area moves it (SCP-006.b).
+  answer(r, area) {
+    const s = this.cur();
+    const text = area === r.area ? 'Kept ' + r.name + ' in ' + area + '.' : 'Moved ' + r.name + ' to ' + area + '.';
+    this.put({ answered: { ...(s.answered || {}), [r.id]: area }, inboxNote: { id: r.id, text } });
+  }
+  unanswer() { const s = this.cur(); if (!s.inboxNote) return; const answered = { ...(s.answered || {}) }; delete answered[s.inboxNote.id]; this.put({ answered, inboxNote: null }); }
   inbox(s, inArea) {
-    const rows = s.problems ? this.inboxProblems().filter(inArea) : [];
+    const rows = s.problems ? this.inboxProblems().filter(inArea).filter((r) => !(s.answered || {})[r.id]) : [];
     return {
-      hasInbox: rows.length > 0,
-      inboxRows: rows.map((r) => ({ name: r.name, stamp: r.stamp, text: r.text, meta: r.area, hasOpen: !!r.paper, open: () => this.put({ open: r.paper, closing: false, moving: false, movedNote: null }) }))
+      hasInbox: rows.length > 0 || !!s.inboxNote,
+      inboxRows: rows.map((r) => ({ name: r.name, stamp: r.stamp, text: r.text, meta: r.area, hasOpen: !!r.paper, open: () => this.put({ open: r.paper, closing: false, moving: false, movedNote: null }),
+        hasChoices: !!r.ask, choices: r.ask ? ['Household', 'Business'].map((a) => ({ label: a === r.area ? 'Yes, ' + a : 'No, ' + a, pick: () => this.answer(r, a) })) : [] })),
+      hasInboxNote: !!s.inboxNote, inboxNote: s.inboxNote ? s.inboxNote.text : '', undoInbox: () => this.unanswer()
     };
   }
   moving(s, open, ink, paper) {

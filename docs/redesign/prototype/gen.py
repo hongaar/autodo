@@ -754,6 +754,9 @@ def papershome(px, cols):
         <sc-if value="{{{{hasInbox}}}}" hint-placeholder-val="{{{{false}}}}">
           <div style="display: flex; flex-direction: column; gap: 8px">
             <div style="{M}; padding: 0 4px">From your Inbox folder</div>
+            <sc-if value="{{{{hasInboxNote}}}}" hint-placeholder-val="{{{{false}}}}">
+              {doneline("Done", "inboxNote", "undoInbox")}
+            </sc-if>
             <sc-for list="{{{{inboxRows}}}}" as="row" hint-placeholder-count="3">
               <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px">
                 <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
@@ -761,6 +764,13 @@ def papershome(px, cols):
                   <span style="flex: none; {STAMP}">{{{{row.stamp}}}}</span>
                 </span>
                 <span style="font-size: {px-1}px; line-height: 1.38">{{{{row.text}}}}</span>
+                <sc-if value="{{{{row.hasChoices}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <span style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px">
+                    <sc-for list="{{{{row.choices}}}}" as="c" hint-placeholder-count="2">
+                      <button onClick="{{{{c.pick}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{c.label}}}}</button>
+                    </sc-for>
+                  </span>
+                </sc-if>
                 <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
                   <span style="{M}; font-size: 11px; padding-top: 2px">{{{{row.meta}}}}</span>
                   <sc-if value="{{{{row.hasOpen}}}}" hint-placeholder-val="{{{{false}}}}">
