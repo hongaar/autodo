@@ -32,7 +32,7 @@ class Component extends DCLogic {
     return [
       { id: 'stmt', name: 'Statement Q4.xml', area: 'Household', stamp: 'Not added', text: 'I couldn\'t add it to Money. Download it again from your bank and put it in the Inbox folder.' },
       { id: 'scan', name: 'Scan 10 Dec.pdf', area: 'Household', stamp: 'Check', text: 'Is it for Household? I wasn\'t sure, so I put it there, in Letters, Municipality.', paper: 'permit', ask: true },
-      { id: 'quote', name: 'quote-2026-114.pdf', area: 'Business', stamp: 'Waiting', text: 'I read it as soon as your AI model answers again.' }
+      { id: 'quote', name: 'quote-2026-114.pdf', area: 'Business', stamp: 'Waiting', text: 'I read it once your AI answers again.' }
     ];
   }
   // Business records (bills, receipts, statements) are kept seven years (ARC-012): no Remove before then.

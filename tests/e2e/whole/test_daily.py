@@ -204,6 +204,27 @@ def test_a_paper_moved_to_another_area(world: World) -> None:
     expect(opened).to_contain_text("Household, Bills, Health.")
 
 
+@pytest.mark.spec("ARC-029.a")
+def test_an_inbox_folder_file_answered_on_papers(world: World) -> None:
+    page = world.open("/papers")
+    summary = page.locator("[data-summary]")
+    expect(summary).to_contain_text("3 files from your Inbox folder need a look.")
+    looks = page.get_by_role("region", name="From your Inbox folder")
+    row = looks.locator("[data-look]").filter(has_text="Scan assessment 2024.pdf")
+    expect(row).to_contain_text("Is it for Household?")
+    expect(row.get_by_role("button", name="Yes, Household")).to_be_visible()
+    expect(looks.locator("[data-look]").filter(has_text="Statement Q4.xml")).to_contain_text(
+        "I couldn't add it to Money."
+    )
+    row.get_by_role("button", name="Move to another area").click()
+    row.get_by_role("group", name="Move it to").get_by_role("button", name="Business").click()
+    line = looks.get_by_role("status").filter(has_text="Moved Scan assessment 2024.pdf to Business")
+    expect(line).to_be_visible()
+    expect(summary).to_contain_text("2 files from your Inbox folder need a look.")
+    line.get_by_role("button", name="Undo").click()
+    expect(summary).to_contain_text("3 files from your Inbox folder need a look.")
+
+
 @pytest.mark.spec("MTR-029.a")
 def test_a_mail_moved_to_another_area(world: World) -> None:
     page = world.open("/mail")

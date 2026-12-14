@@ -105,6 +105,14 @@ Replaces Documents and the archive browser.
 
 - "Add a paper" on top; the result ("Reading it…", then a "Filed" stamp and where it went) shows right under
   the button.
+- Under it, only when something needs a look: "From your Inbox folder", the files dropped in the Inbox folder in
+  the last 7 days that I could not finish, each with a stamp. "Not added": a statement I couldn't add to Money
+  (download it again and put it in the Inbox folder) or a file I couldn't file. "Waiting": I read it once
+  the AI answers again. "Check": "Is it for Household? I wasn't sure, so I put it there, in Letters."
+  with a yellow "Yes, Household" and an outlined "Move to another area", which opens "Move it to" with a button
+  per other area, each with its colour square, as on an opened mail; one press moves it, keeping its folder.
+  Either answer leaves a line with Undo. The summary then counts them ("3 files from your Inbox folder need a
+  look.") instead of "Everything is filed."
 - Then the folders as tiles with counts, then "Just in".
 - A year switch (2026, 2025, Older) on the home and inside a folder. Pressing the chosen year again shows all
   years.

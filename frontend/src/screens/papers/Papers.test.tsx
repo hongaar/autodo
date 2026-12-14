@@ -44,7 +44,7 @@ test("a field is corrected in place", async () => {
 });
 
 test("with nothing filed, Papers says what fills it", async () => {
-  const lists = [world.folders, world.papers] as unknown[][];
+  const lists = [world.folders, world.papers, world.inbox] as unknown[][];
   const saved = lists.map((list) => list.splice(0));
   try {
     render(<TestApp at="/papers" />);

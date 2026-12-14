@@ -74,6 +74,18 @@ export interface WorldPaper {
   why: string;
 }
 
+/** A file from the Inbox folder that needs a look (ARC-026); a `check` one became `paper`. */
+export interface WorldInboxFile {
+  id: string;
+  name: string;
+  area: AreaKey;
+  kind: "not_added" | "check" | "waiting";
+  statement: boolean;
+  paper: string | null;
+  /** When the sweep took it, on the world's today or the days before. */
+  at: string;
+}
+
 export interface WorldFolder {
   name: string;
   subs: string[];
@@ -139,6 +151,7 @@ export interface World {
   cards: WorldCard[];
   mail: WorldMail[];
   papers: WorldPaper[];
+  inbox: WorldInboxFile[];
   folders: WorldFolder[];
   accounts: WorldAccount[];
   payments: WorldPayment[];

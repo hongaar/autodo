@@ -112,7 +112,7 @@ def test_a_file_that_is_too_large_is_refused(i: Inboxed) -> None:
     large, ok = i.upload(("huge.pdf", PDF, big), ("small.pdf", PDF, small), scope=i.household)
     assert large.item_id is None and large.refused is not None and "50 MB" in large.refused
     assert ok.refused is None and ok.item_id is not None
-    assert [f.name for f in i.instance.inbox.files()] == ["small.pdf"]
+    assert [f.name for f in i.files()] == ["small.pdf"]
     with pytest.raises(ObjectIntegrityError, match="missing"):
         ObjectStore(i.instance.backend, i.instance.keys).get(hashlib.sha256(big).hexdigest())
 
@@ -151,13 +151,13 @@ def test_known_files_and_the_archive_are_not_taken_again(i: Inboxed) -> None:
     i.drop("Scan 12 March.PDF", pdf("Example Municipality", "Scan one"))
     i.drop("archive/old.pdf", pdf("Example Municipality", "Old"))
     assert i.sweep()[0] is JobStatus.SUCCEEDED
-    assert [f.name for f in i.instance.inbox.files()] == ["Scan 12 March.PDF"]
+    assert [f.name for f in i.files()] == ["Scan 12 March.PDF"]
     status, message = i.sweep()
     assert status is JobStatus.SUCCEEDED and "0 new files" in message, message
     i.drop("Scan 12 March.PDF", pdf("Example Municipality", "Scan two, with more text"))
     status, message = i.sweep()
     assert status is JobStatus.SUCCEEDED and "1 new file " in f"{message} ", message
-    names = [f.name for f in i.instance.inbox.files()]
+    names = [f.name for f in i.files()]
     assert names == ["Scan 12 March.PDF", "Scan 12 March.PDF"]
     assert "old.pdf" not in names
     assert not {"filesystem trash", "filesystem delete"} & set(i.proton_commands())
@@ -184,7 +184,7 @@ def test_no_sweep_without_a_default_scope(i: Inboxed) -> None:
     assert status is JobStatus.SKIPPED
     assert "choose a default area on the File inbox page" in message
     assert len(i.proton.calls()) == before
-    assert i.instance.inbox.files() == []
+    assert i.files() == []
 
 
 @pytest.mark.spec("INB-003.f")
@@ -196,7 +196,7 @@ def test_no_folder_while_papers_stay_in_autodo(i: Inboxed) -> None:
     assert status is JobStatus.SKIPPED
     assert "papers are kept only in autodo, so files are uploaded in the app" in message
     assert len(i.proton.calls()) == before
-    assert i.instance.inbox.files() == []
+    assert i.files() == []
 
 
 # ── detecting the scope (INB-004) ───────────────────────────────────────────
@@ -353,7 +353,7 @@ def test_undo_moves_the_file_back(i: Inboxed) -> None:
     assert i.in_folder() == ["Scan 12 March.PDF"]
     status, message = i.sweep()
     assert status is JobStatus.SUCCEEDED and "0 new files" in message, message
-    assert len(i.instance.inbox.files()) == 1
+    assert len(i.files()) == 1
     assert len(actions(i, ARCHIVE_TOOL)) == 1
     assert i.in_folder() == ["Scan 12 March.PDF"]
 

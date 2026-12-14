@@ -11,10 +11,10 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import and_, insert, select, update
+from sqlalchemy import and_, insert, or_, select, update
 
 from autodo.adapters.sqlite import tables as t
-from autodo.ports.inbox import InboxFile, InboxState
+from autodo.ports.inbox import CLOUD_FOLDER, InboxFile, InboxState
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection
@@ -115,11 +115,22 @@ class InboxStoreMixin:
         )
         return None if m is None else _file(m)
 
-    def inbox_files(self, limit: int = 200) -> list[InboxFile]:
+    def inbox_folder_looks(self, since: datetime) -> list[InboxFile]:
+        """Files from the Inbox folder since ``since`` that need a look, newest first (ARC-026):
+        not added, waiting, or filed in an area ``scope.assign`` was unsure of."""
+        f, i = t.inbox_file, t.item
         query = (
             self._inbox_files()
-            .order_by(t.inbox_file.c.received_at.desc(), t.inbox_file.c.item_id.desc())
-            .limit(limit)
+            .where(
+                f.c.origin == CLOUD_FOLDER,
+                f.c.duplicate_of.is_(None),
+                f.c.received_at >= since.astimezone(UTC).isoformat(),
+                or_(
+                    f.c.state.in_([InboxState.FAILED.value, InboxState.WAITING.value]),
+                    and_(f.c.state == InboxState.FILED.value, i.c.needs_review.is_not(None)),
+                ),
+            )
+            .order_by(f.c.received_at.desc(), f.c.item_id.desc())
         )
         return [_file(m) for m in self.c.execute(query).mappings()]
 
