@@ -7,7 +7,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Protocol
 
-JOBS = (
+JOBS = (  # only these can be a problem; old runs of any other job raise no warning (JOB-004.c)
     "sync",
     "memory-update",
     "mail-sweep",
@@ -19,9 +19,6 @@ JOBS = (
     "search-embed",
     "paper-copy",
 )
-
-RETIRED_JOBS = frozenset({"drill", "restore-drill"})
-"""Jobs autodo no longer runs. Their old runs stay recorded but raise no warning (JOB-004.c)."""
 
 
 class JobStatus(StrEnum):

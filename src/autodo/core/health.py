@@ -13,7 +13,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from autodo.core.generations import SYNC_MAX_AGE, Warning
-from autodo.ports.jobs import RETIRED_JOBS, JobHistory, JobRun, JobStatus
+from autodo.ports.jobs import JOBS, JobHistory, JobRun, JobStatus
 from autodo.ports.lease import Standing
 
 GIB = 1024**3
@@ -210,13 +210,13 @@ def mail(mailboxes: Sequence[Mailbox], now: datetime) -> CheckResult:
 
 
 def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
-    """A warning naming each job whose latest run failed, except retired jobs (JOB-004). The time
-    and message are shown once, with the job in the jobs list (HLT-013)."""
+    """A warning naming each job autodo runs whose latest run failed (JOB-004). The time and
+    message are shown once, with the job in the jobs list (HLT-013)."""
     name = "jobs"
     failed = [
         job
         for job, h in sorted(histories.items())
-        if job not in RETIRED_JOBS and h.latest is not None and h.latest.status is JobStatus.FAILED
+        if job in JOBS and h.latest is not None and h.latest.status is JobStatus.FAILED
     ]
     if not failed:
         return CheckResult(name, Status.OK, (Said("jobs.fine"),))

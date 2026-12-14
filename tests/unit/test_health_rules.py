@@ -58,11 +58,12 @@ def test_not_connected_or_stale_fails() -> None:
 
 
 @pytest.mark.spec("JOB-004.c")
-def test_a_removed_jobs_old_failure_does_not_warn() -> None:
+@pytest.mark.parametrize("job", ["backup", "drill", "ingest"])
+def test_a_removed_jobs_old_failure_does_not_warn(job: str) -> None:
     histories = {
         **_fresh(),
-        "drill": _history(
-            _run("drill", JobStatus.FAILED, timedelta(days=1), "object objects/aa/x is missing")
+        job: _history(
+            _run(job, JobStatus.FAILED, timedelta(days=1), "object objects/aa/x is missing")
         ),
     }
     assert health.jobs(histories).status is Status.OK

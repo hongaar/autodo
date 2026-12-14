@@ -159,9 +159,10 @@ def test_sync_too_old_or_missing() -> None:
 
 
 @pytest.mark.spec("JOB-004.c")
-def test_a_removed_jobs_old_failure_is_not_warned() -> None:
-    failed = _run("drill", JobStatus.FAILED, timedelta(days=1), "object missing")
-    assert warnings({**_fresh(), "drill": JobHistory(failed, None)}, NOW, connected=True) == []
+@pytest.mark.parametrize("job", ["backup", "drill", "ingest"])
+def test_a_removed_jobs_old_failure_is_not_warned(job: str) -> None:
+    failed = _run(job, JobStatus.FAILED, timedelta(days=1), "object missing")
+    assert warnings({**_fresh(), job: JobHistory(failed, None)}, NOW, connected=True) == []
 
 
 def test_everything_fresh_means_no_warnings() -> None:
@@ -172,10 +173,10 @@ def test_everything_fresh_means_no_warnings() -> None:
 
 @pytest.mark.spec("JOB-004.a")
 def test_failed_jobs_are_named() -> None:
-    failed = _run("ingest", JobStatus.FAILED, timedelta(minutes=5), "inbox unreadable")
-    found = warnings({**_fresh(), "ingest": JobHistory(failed, None)}, NOW, connected=True)
+    failed = _run("deadlines", JobStatus.FAILED, timedelta(minutes=5), "inbox unreadable")
+    found = warnings({**_fresh(), "deadlines": JobHistory(failed, None)}, NOW, connected=True)
     assert [w.text for w in found] == [
-        "Job ingest failed at 2026-12-10 11:55 UTC: inbox unreadable"
+        "Job deadlines failed at 2026-12-10 11:55 UTC: inbox unreadable"
     ]
     assert not any(w.job == "sync" for w in found)
 
@@ -185,15 +186,15 @@ def test_one_failing_sync_is_one_warning() -> None:
     message = "the cloud folder can't be reached: " + "synthetic detail " * 15
     sync = _run("sync", JobStatus.FAILED, timedelta(minutes=3), message)
     embed = _run("search-embed", JobStatus.FAILED, timedelta(minutes=5), message)
-    other = _run("ingest", JobStatus.FAILED, timedelta(minutes=5), "inbox unreadable")
+    other = _run("deadlines", JobStatus.FAILED, timedelta(minutes=5), "inbox unreadable")
     histories = {
         "sync": JobHistory(sync, None),
         "search-embed": JobHistory(embed, None),
-        "ingest": JobHistory(other, None),
+        "deadlines": JobHistory(other, None),
     }
     found = warnings(histories, NOW, connected=True)
     assert [(w.kind, w.job, w.also) for w in found] == [
         ("job", "sync", ("search-embed",)),  # no "nothing synced yet" next to it
-        ("job", "ingest", ()),
+        ("job", "deadlines", ()),
     ]
     assert found[0].message == message
