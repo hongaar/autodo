@@ -84,16 +84,21 @@ The Calendar API SHALL return, for one ISO week (Monday to Sunday) and the area 
 - **THEN** it SHALL NOT hold that event
 
 ### Requirement: EVT-007 The Calendar screen
-The Calendar SHALL be a page at `/calendar`, reached from the Today block (BRF-020) and, on wide screens, from the rail (UIX-025), with the week header (EVT-012) and "New event". From 900px wide it SHALL show seven day columns with the hours and a band on top with what is due and the all-day events; below 900px the seven days stacked as a list. A Maybe SHALL show Keep and Not right. What is due SHALL have no tick box and SHALL open its own place. The area switch SHALL filter it.
+The Calendar SHALL be a page at `/calendar`, reached from Today (BRF-020) and the wide rail (UIX-025), with the week header (EVT-012), the calendar app link (CAL-001) and "New event". From 900px wide the week SHALL fill the window without a page scroll: seven day columns with the hours under a band for what is due and all-day events. Below 900px, stacked days. A Maybe SHALL show Keep and Not right. What is due SHALL have no tick box and SHALL open in the side sheet.
 
 #### Scenario: EVT-007.a Wide week
 - **GIVEN** the week of scenario EVT-006.a
 - **WHEN** `alex` opens `/calendar` at 1280×800 on `2026-12-09`
-- **THEN** seven day columns `Mon 7` to `Sun 13` SHALL be shown with `Wed 9` marked as today, `Parents' evening` at `16:00`, and `Sign the daycare renewal` in the band of `Fri 11` with no tick box
+- **THEN** the page SHALL not scroll, seven day columns `Mon 7` to `Sun 13` SHALL be shown with `Wed 9` marked as today, `Parents' evening` at `16:00`, and `Sign the daycare renewal` in the band of `Fri 11` with no tick box
 
 #### Scenario: EVT-007.b Phone week
 - **WHEN** `alex` opens `/calendar` at 390×844
-- **THEN** the seven days SHALL be stacked as a list, and the bottom bar SHALL still have its four tabs
+- **THEN** the seven days SHALL be stacked as a list, the top row SHALL hold the area switch and your menu as on Today, and the bottom bar SHALL still have its four tabs
+
+#### Scenario: EVT-007.e The calendar app link says if the public link is on
+- **GIVEN** `alex`'s feed is on and the public feed is off
+- **WHEN** `alex` opens `/calendar` and presses the calendar app link
+- **THEN** the link SHALL say `Home only`, and the side sheet SHALL show the feed URL with Copy
 
 #### Scenario: EVT-007.c A Maybe on the Calendar
 - **GIVEN** the proposed event `Washing machine delivery`
@@ -102,7 +107,7 @@ The Calendar SHALL be a page at `/calendar`, reached from the Today block (BRF-0
 
 #### Scenario: EVT-007.d What is due opens its place
 - **WHEN** `alex` presses the due todo `Sign the daycare renewal`
-- **THEN** the todo SHALL open as it does from Today
+- **THEN** the todo SHALL open in the side sheet with its steps and its Done button, and the Calendar SHALL stay in view
 
 ### Requirement: EVT-008 An event, opened
 Pressing an event SHALL open it in the side sheet (UIX-028): in short, for a Maybe the question with Keep and Not right, when and where, where it came from (the mail or paper, opening it), its subjects, and Change, Cancel it and Remove. Cancel it and Remove SHALL show a done line with Undo.
@@ -135,12 +140,12 @@ Times SHALL be local times in the instance's time zone, the setting `region.time
 - **THEN** the event SHALL still start at `2026-12-09T16:00+01:00`
 
 ### Requirement: EVT-011 What is due in the week
-For each day of the week, the Calendar API SHALL return what is due without tick boxes: open todos by due date, deadlines (TSK-001) without an open todo, and the end of the VAT period of each filing area (VAT-002), each with its title, area and the place it opens: the todo, the deadline's subject, or Money.
+For each day of the week, the Calendar API SHALL return what is due without tick boxes: open todos by due date, deadlines (TSK-001) without an open todo, and the end of the VAT period of each filing area (VAT-002), each with its title, area and what it links to.
 
 #### Scenario: EVT-011.a Due items
 - **GIVEN** the open todo `Sign the daycare renewal` due `2026-12-11`, the done todo `Call the bank` due `2026-12-10`, and the filing area `Business` with a VAT period ending `2026-12-31`
 - **WHEN** the Calendar API is read for the weeks of `2026-12-07` and `2026-12-28` with all areas in view
-- **THEN** the first SHALL hold `Sign the daycare renewal` on `2026-12-11` and not `Call the bank`, and the second the VAT period end on `2026-12-31` opening Money
+- **THEN** the first SHALL hold `Sign the daycare renewal` on `2026-12-11` and not `Call the bank`, and the second the VAT period end on `2026-12-31` linking to Money
 
 ### Requirement: EVT-012 Moving through weeks
 The Calendar header SHALL have previous week, the week as a button ("Week 50 · 7–13 December") that opens a month calendar with week numbers to pick any week, next week, and "This week" whenever another week is shown. The week SHALL be part of the address, so a reload or a shared link shows the same week.

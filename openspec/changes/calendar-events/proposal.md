@@ -39,7 +39,7 @@ The public feed for Proton and Google Calendar is the separate change `public-ca
 No principle is violated.
 
 ## Scenario IDs
-- Added: EVT-001.a–c, EVT-002.a–b, EVT-003.a, EVT-004.a–c, EVT-005.a–b, EVT-006.a–c, EVT-007.a–d,
+- Added: EVT-001.a–c, EVT-002.a–b, EVT-003.a, EVT-004.a–c, EVT-005.a–b, EVT-006.a–c, EVT-007.a–e,
   EVT-008.a–c, EVT-009.a, EVT-010.a, EVT-011.a, EVT-012.a, MTR-031.a–c, MTR-032.a–b, ARC-031.a–b, BRF-020.a–c,
   BRF-013.c, CAL-004.a, UIX-025.d.
 - Modified: BRF-013 (events after today in the outlook), UIX-025 (UIX-025.b: Calendar in the rail).

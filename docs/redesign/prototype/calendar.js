@@ -25,14 +25,16 @@ class Component extends DCLogic {
   // What is due: deadline facts, VAT period ends and open todos with a due date. No tick boxes here; each opens its own place.
   dues() {
     return [
-      { id: 'daycare', area: 'Household', date: '2026-12-11', title: 'Sign the daycare renewal', kind: 'Todo' },
-      { id: 'trip', area: 'Household', date: '2026-12-15', title: 'Trip form back to school', kind: 'Todo' },
-      { id: 'invoice', area: 'Business', date: '2026-12-31', title: 'Studio Vos pays invoice 2026-031', kind: 'Deadline' },
-      { id: 'insurance', area: 'Household', date: '2026-12-31', title: 'Notice period of the car insurance ends', kind: 'Deadline' },
-      { id: 'vat', area: 'Business', date: '2027-01-31', title: 'VAT return, fourth quarter', kind: 'VAT' }
+      { id: 'daycare', area: 'Household', date: '2026-12-11', title: 'Sign the daycare renewal', kind: 'Todo', why: 'Due Friday. Sign it in the parent portal.',
+        steps: ['Open the parent portal. The link is in their mail of 2 December.', 'Go to Contracts, then Renewal 2027.', 'Sign with the code they text to your phone.'], done: "I've signed it", src: 'De Kleine Beer, renewal 2027', srcWhere: 'Mail · 2 Dec' },
+      { id: 'trip', area: 'Household', date: '2026-12-15', title: 'Trip form back to school', kind: 'Todo', why: "By Tuesday. It's the paper form in Noor's bag.",
+        steps: ["The paper form came home in Noor's bag on Monday.", 'Sign it, add an emergency number and hand it in.'], done: "I've returned it", src: 'De Regenboog, museum trip', srcWhere: 'Mail · 7 Dec' },
+      { id: 'invoice', area: 'Business', date: '2026-12-31', title: 'Studio Vos pays invoice 2026-031', kind: 'Deadline', why: 'Studio Vos should pay € 2.420,00 by 31 December. I will tell you if it is late.', src: 'Invoice 2026-031, sent 1 Dec', srcWhere: 'Papers' },
+      { id: 'insurance', area: 'Household', date: '2026-12-31', title: 'Notice period of the car insurance ends', kind: 'Deadline', why: 'You can cancel the car insurance until 31 December. After that it runs another year.', src: 'Car insurance policy 2026', srcWhere: 'Papers' },
+      { id: 'vat', area: 'Business', date: '2027-01-31', title: 'VAT return, fourth quarter', kind: 'VAT', why: '€ 1.284,00 is set aside for it. That covers it.', src: 'VAT this quarter', srcWhere: 'Money' }
     ];
   }
-  cur() { return { area: 'Everything', week: 0, picker: false, month: 0, open: null, closing: false, said: {}, notes: [], feedOn: false, plainTitles: false, copied: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
+  cur() { return { area: 'Everything', week: 0, picker: false, month: 0, open: null, closing: false, said: {}, notes: [], feed: false, feedOn: false, plainTitles: false, copied: null, ...__STATE__, _view: this.props.view, ...(this.state && this.state._view === this.props.view ? this.state : {}) }; }
   put(patch) { this.setState({ ...this.cur(), ...patch }); }
   after(ms, fn) { setTimeout(fn, ms); }
   close() { if (!this.cur().open) return; this.put({ closing: true }); this.after(240, () => this.put({ open: null, closing: false })); }
@@ -62,14 +64,14 @@ class Component extends DCLogic {
     const mon = this.plus(this.monday(today), 7 * s.week), sun = this.plus(mon, 6);
     const inArea = (x) => s.area === 'Everything' || x.area === s.area;
     const evs = this.events().filter((e) => inArea(e) && s.said[e.id] !== 'Removed' && s.said[e.id] !== 'Not right');
-    const dues = this.dues().filter(inArea);
+    const dues = this.dues().filter((d) => inArea(d) && s.said[d.id] !== 'Done');
     const range = mon.getUTCDate() + (mon.getUTCMonth() === sun.getUTCMonth() ? '' : ' ' + months[mon.getUTCMonth()]) + '–' + sun.getUTCDate() + ' ' + months[sun.getUTCMonth()];
     // The hours shown: 08:00 to 20:00, wider when an event needs it.
     const timed = evs.filter((e) => !e.allDay);
     const weekTimed = timed.filter((e) => e.date >= this.iso(mon) && e.date <= this.iso(sun));
     const h0 = Math.min(8, ...weekTimed.map((e) => Math.floor(this.mins(e.start) / 60)));
     const h1 = Math.max(20, ...weekTimed.map((e) => Math.ceil(this.mins(e.end) / 60)));
-    const HOUR = 52;
+    const span = (h1 - h0) * 60;
     const strip = (a) => (s.area === 'Everything' ? strong[a] : 'transparent');
     const evRow = (e) => {
       const state = s.said[e.id];
@@ -77,10 +79,10 @@ class Component extends DCLogic {
       const cancelled = state === 'Cancelled';
       return { id: e.id, title: e.title, when: e.allDay ? 'All day' : e.start + '–' + e.end, start: e.allDay ? 'All day' : e.start, where: e.where, maybe, cancelled, plain: !maybe && !cancelled,
         deco: cancelled ? 'line-through' : 'none', fromMail: e.src === 'mail', fromPaper: e.src === 'paper', strip: strip(e.area), edge: maybe ? 'dashed' : 'solid',
-        ring: s.open === e.id ? ink : 'transparent', open: () => this.put({ open: e.id, closing: false }),
+        ring: s.open === e.id ? ink : 'transparent', open: () => this.put({ open: e.id, closing: false, feed: false }),
         keep: () => this.say(e.id, e.title + ' is in the calendar.', 'Kept'), wrong: () => this.say(e.id, "I took out " + e.title.toLowerCase() + ". I won't propose it again.", 'Not right') };
     };
-    const dueRow = (d) => ({ title: d.title, kind: d.kind, strip: strip(d.area), href: d.kind === 'VAT' ? 'MoneyWide.dc.html' : 'TodayWide.dc.html' });
+    const dueRow = (d) => ({ title: d.title, kind: d.kind, strip: strip(d.area), ring: s.open === 'due:' + d.id ? ink : 'transparent', open: () => this.put({ open: 'due:' + d.id, closing: false, feed: false }) });
     const days = [...Array(7)].map((_, i) => {
       const d = this.plus(mon, i), key = this.iso(d);
       const isToday = key === this.iso(today);
@@ -95,8 +97,8 @@ class Component extends DCLogic {
         return { e, lane };
       });
       const n = Math.max(1, lanes.length);
-      const blocks = placed.map(({ e, lane }) => ({ ...evRow(e), top: ((this.mins(e.start) - h0 * 60) / 60 * HOUR) + 'px', height: Math.max(22, (this.mins(e.end) - this.mins(e.start)) / 60 * HOUR - 3) + 'px',
-        left: (lane * 30) + '%', width: (100 - lane * 30) + '%', z: lane + 1, short: (this.mins(e.end) - this.mins(e.start)) < 50, long: (this.mins(e.end) - this.mins(e.start)) >= 50 }));
+      const blocks = placed.map(({ e, lane }) => ({ ...evRow(e), top: ((this.mins(e.start) - h0 * 60) / span * 100) + '%', height: 'calc(' + ((this.mins(e.end) - this.mins(e.start)) / span * 100) + '% - 3px)',
+        left: (lane * 30) + '%', width: (100 - lane * 30) + '%', z: lane + 1, short: (this.mins(e.end) - this.mins(e.start)) < 70, long: (this.mins(e.end) - this.mins(e.start)) >= 70 }));
       const list = [...allDay, ...placed.map(({ e }) => evRow(e))];
       return { name: wd[i], num: d.getUTCDate(), label: wd[i] + ' ' + d.getUTCDate() + (isToday ? ' · today' : ''), isToday, headBg: isToday ? ink : 'transparent', headFg: isToday ? paper : ink,
         colBg: isToday ? sheet : 'transparent', allDay, dues: dd, top: [...dd.map((x) => ({ ...x, isDue: true, isEvent: false })), ...allDay.map((x) => ({ ...x, isDue: false, isEvent: true }))],
@@ -114,36 +116,44 @@ class Component extends DCLogic {
         pick: () => this.put({ week: off, picker: false }),
         days: [...Array(7)].map((_, i) => { const d = this.plus(rm, i); return { n: d.getUTCDate(), op: d.getUTCMonth() === first.getUTCMonth() ? 1 : 0.4, mark: this.iso(d) === this.iso(today) ? 'underline' : 'none' }; }) });
     }
-    const open = s.open ? this.events().find((e) => e.id === s.open) : null;
+    const open = s.open && !s.open.startsWith('due:') ? this.events().find((e) => e.id === s.open) : null;
+    const due = s.open && s.open.startsWith('due:') ? this.dues().find((d) => 'due:' + d.id === s.open) : null;
+    const dd = due ? this.day(due.date) : null;
     const od = open ? this.day(open.date) : null;
     const openState = open ? s.said[open.id] : null;
     const weekHasAny = days.some((d) => !d.empty);
     const token = s.copied === 'new' ? 'q7Rw2LmXc9' : 'k3Vx8NpTb4';
     return {
       paper, sheet, ink, stamp, line, hlText: '#1F2DBA', bar: night ? '#FFDDE4' : '#1F2DBA', barText: night ? '#121750' : stocks[s.area],
-      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, strong: strong[label], weight: s.area === label ? 600 : 400, on: s.area === label, pick: () => this.put({ area: label }) })),
+      areaOpen: !!s.amenu, toggleAreas: () => this.put({ amenu: !s.amenu, menu: false }), areaLabel: s.area === 'Everything' ? 'All areas' : s.area, areaDot: strong[s.area],
+      menuOpen: !!s.menu, toggleMenu: () => this.put({ menu: !s.menu, amenu: false }),
+      areas: ['Everything', 'Household', 'Business'].map((label) => ({ label: label === 'Everything' ? 'All' : label, longLabel: label === 'Everything' ? 'All areas' : label, strong: strong[label], weight: s.area === label ? 600 : 400, on: s.area === label, pick: () => this.put({ area: label, amenu: false }) })),
       weekTitle: 'Week ' + this.weekNo(mon), weekRange: range, prevWeek: () => this.put({ week: s.week - 1, picker: false }), nextWeek: () => this.put({ week: s.week + 1, picker: false }),
       notThisWeek: s.week !== 0, thisWeek: () => this.put({ week: 0, picker: false, month: 0 }),
       pickerOpen: s.picker, togglePicker: () => this.put({ picker: !s.picker, month: Math.floor((mon.getUTCFullYear() - 2026) * 12 + mon.getUTCMonth() - 11) }),
       pickerMonth: months[first.getUTCMonth()] + ' ' + first.getUTCFullYear(), prevMonth: () => this.put({ month: s.month - 1 }), nextMonth: () => this.put({ month: s.month + 1 }), pickRows: rows,
       wd: wd.map((n) => ({ n: n.slice(0, 2) })),
-      days, hours: [...Array(h1 - h0)].map((_, i) => ({ label: String(h0 + i).padStart(2, '0') + ':00', top: (i * HOUR) + 'px' })), gridH: ((h1 - h0) * HOUR) + 'px',
+      days, hours: [...Array(h1 - h0)].map((_, i) => ({ label: String(h0 + i).padStart(2, '0') + ':00', top: (i * 100 / (h1 - h0)) + '%' })), hourStep: (100 / (h1 - h0)) + '%',
       weekEmpty: !weekHasAny, weekCls: s.week % 2 ? 'a-in' : 'a-in2',
       notes: s.notes.map((n) => ({ ...n, undo: () => this.undo(n.id) })), hasNotes: s.notes.length > 0,
       // The opened event, in the side sheet (#323).
-      isOpen: !!open, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeEvent: () => this.close(),
-      openTitle: open ? open.title : '', openWhy: open ? open.why : '',
-      openMeta: open ? wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + ' ' + months[od.getUTCMonth()].slice(0, 3) + ' · ' + (open.allDay ? 'All day' : open.start + '–' + open.end) + ' · ' + open.area : '',
+      isOpen: !!open || !!due || s.feed, isEvent: !!open, isDue: !!due, isFeed: s.feed && !open && !due, openCls: s.closing ? 'a-slideout' : 'a-slidein', closeEvent: () => { if (s.feed) { this.put({ closing: true }); this.after(240, () => this.put({ feed: false, closing: false })); } else this.close(); },
+      openTitle: open ? open.title : due ? due.title : s.feed ? 'In your own calendar app' : '', openWhy: open ? open.why : due ? due.why : '',
+      openMeta: due ? due.kind + ' · due ' + wd[(dd.getUTCDay() + 6) % 7] + ' ' + dd.getUTCDate() + ' ' + months[dd.getUTCMonth()].slice(0, 3) + ' · ' + due.area : s.feed && !open ? 'Calendar' : open ? wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + ' ' + months[od.getUTCMonth()].slice(0, 3) + ' · ' + (open.allDay ? 'All day' : open.start + '–' + open.end) + ' · ' + open.area : '',
       openMaybe: !!(open && open.maybe && !openState), openKept: openState === 'Kept', openCancelled: openState === 'Cancelled',
       openFacts: open ? [['When', wd[(od.getUTCDay() + 6) % 7] + ' ' + od.getUTCDate() + ' ' + months[od.getUTCMonth()] + (open.allDay ? ', all day' : ', ' + open.start + ' to ' + open.end)], ['Where', open.where], ['Area', open.area]].map(([k, v]) => ({ k, v })) : [],
-      withRows: open ? [{ label: open.srcLabel, where: (open.src === 'mail' ? 'Mail' : 'Papers') + ' · ' + open.srcDate, mail: open.src === 'mail', paper: open.src === 'paper', reply: false, money: false, plain: false, out: false, inside: true }] : [],
+      withRows: due ? [{ label: due.src, where: due.srcWhere, mail: due.srcWhere.startsWith('Mail'), paper: due.srcWhere === 'Papers', money: due.srcWhere === 'Money', reply: false, plain: false, out: false, inside: true }] : open ? [{ label: open.srcLabel, where: (open.src === 'mail' ? 'Mail' : 'Papers') + ' · ' + open.srcDate, mail: open.src === 'mail', paper: open.src === 'paper', reply: false, money: false, plain: false, out: false, inside: true }] : [],
       subjects: open ? open.subjects.map((n) => ({ n })) : [],
       keepOpen: () => open && this.say(open.id, open.title + ' is in the calendar.', 'Kept'),
       wrongOpen: () => { if (!open) return; this.say(open.id, 'I took out ' + open.title.toLowerCase() + ". I won't propose it again.", 'Not right'); this.close(); },
       cancelOpen: () => open && this.say(open.id, open.title + ' is cancelled. It stays in the calendar, struck through.', 'Cancelled'),
       removeOpen: () => { if (!open) return; this.say(open.id, 'I removed ' + open.title.toLowerCase() + '.', 'Removed'); this.close(); },
       undoOpen: () => open && this.undo(open.id),
+      dueIsTodo: !!(due && due.kind === 'Todo'), dueSteps: due && due.steps ? due.steps.map((t, i) => ({ n: i + 1, text: t })) : [], dueDone: due && due.done ? due.done : '',
+      finishDue: () => { if (!due) return; this.say(due.id, due.title + '. Done.', 'Done'); this.close(); },
+      dueIsVat: !!(due && due.kind === 'VAT'),
       // In your own calendar app (CAL-001): the feed, and the public feed for Proton and Google Calendar.
+      openFeed: () => this.put({ feed: true, open: null, closing: false }), feedState: s.feedOn ? 'Public link on' : 'Home only', feedDot: s.feedOn ? '#2FC27D' : 'transparent',
       feedOn: s.feedOn, feedOff: !s.feedOn, toggleFeed: () => this.put({ feedOn: !s.feedOn }),
       feedSwitchBg: s.feedOn ? ink : 'transparent', feedKnob: s.feedOn ? '22px' : '2px', feedKnobBg: s.feedOn ? paper : ink,
       plainTitles: s.plainTitles, togglePlain: () => this.put({ plainTitles: !s.plainTitles }),

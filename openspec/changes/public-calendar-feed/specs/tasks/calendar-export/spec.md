@@ -6,7 +6,7 @@ A user whose feed is on SHALL be able to turn on "Also for Proton or Google Cale
 #### Scenario: CAL-005.a Turned on
 - **GIVEN** `alex`'s feed is on
 - **WHEN** `alex` turns on "Also for Proton or Google Calendar"
-- **THEN** the feed-only listener SHALL answer on port `8443`, the public URL SHALL be shown, and the audit log SHALL record the change by `alex`
+- **THEN** the feed-only listener SHALL answer on port `8443`, the public URL SHALL be shown, the calendar app link SHALL say `Public link on`, and the audit log SHALL record the change by `alex`
 
 #### Scenario: CAL-005.b Off by default and off again
 - **WHEN** no user has turned it on, or the last one turns it off
@@ -42,5 +42,5 @@ The runbook `docs/runbooks/calendar-feed.md` SHALL give the one `tailscale funne
 
 #### Scenario: CAL-008.a The command is shown
 - **GIVEN** `alex` just turned the public feed on
-- **WHEN** `alex` looks at the "In your own calendar app" block
+- **WHEN** `alex` opens the calendar app link on the Calendar
 - **THEN** it SHALL show `tailscale funnel --bg --https=8443 8443` and say where to paste the public URL in Proton Calendar and Google Calendar

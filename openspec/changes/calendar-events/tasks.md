@@ -11,7 +11,7 @@
 - [ ] 3.2 The Calendar API, today's events and events in the outlook on the Today API, events in the feed
 
 ## 4. Screens
-- [ ] 4.1 UI tests (pytest-playwright): EVT-007.a–d, EVT-012.a, EVT-008.a–c, EVT-009.a, BRF-020.b, UIX-025.b, UIX-025.d
+- [ ] 4.1 UI tests (pytest-playwright): EVT-007.a–e, EVT-012.a, EVT-008.a–c, EVT-009.a, BRF-020.b, UIX-025.b, UIX-025.d
 - [ ] 4.2 Calendar screen (wide grid, phone list, week picker), event sheet, new event form, Today block, rail entry
 - [ ] 4.3 Gallery: event block, due chip, week picker; `docs/ui.md` and `docs/redesign/` place list; prototype canvas
 
