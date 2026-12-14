@@ -320,6 +320,7 @@
     },
     "ARC-008.b": {
       "tests": {
+        "tests/integration/test_archive_folders.py::test_an_area_without_folders_gets_one_at_the_top": "5864011324acaf42",
         "tests/integration/test_archive_folders.py::test_extending_with_a_new_folder": "776b276d82175c81"
       },
       "text": "e5d99ac29ec85019"
