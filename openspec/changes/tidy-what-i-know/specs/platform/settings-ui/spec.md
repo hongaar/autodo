@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: CFG-034 Changing what I know
-Rules in What I know SHALL also list the area's learned examples (TUN-006) as learned from what you did, with Forget this and Undo and no Change. A fact or rule SHALL offer Change, which opens the side sheet with its text, "Always keep this in mind" (pin), for a fact "Never send this to an AI" (sensitive, MEM-004), and its area. Save SHALL apply them together, audited (MEM-013), and the row SHALL then show its pin, sensitivity and area.
+Rules in What I know SHALL also list the area's learned examples (TUN-006) as learned from what you did, with Forget this and Undo and no Change. A fact or rule SHALL offer Change, which opens the side sheet with its text and its area. Save SHALL apply both together, audited (MEM-014), and the row SHALL then show the new text and area.
 
 #### Scenario: CFG-034.a Changing a fact
 - **GIVEN** the fact `The spare key is with the neighbours` in `Household`, added by `alex`
-- **WHEN** `alex` opens its Change, edits the text to `The spare key is with the neighbours at number 12`, turns on "Always keep this in mind" and "Never send this to an AI", moves it to `Business` and saves
-- **THEN** the fact SHALL have the new text, be pinned, sensitive and in `Business`, its row SHALL say so, no model request SHALL carry it, and the audit log SHALL record each change
+- **WHEN** `alex` opens its Change, edits the text to `The spare key is with the neighbours at number 12`, moves it to `Business` and saves
+- **THEN** the fact SHALL have the new text and be in `Business`, its row SHALL say so, and the audit log SHALL record both changes
 
 #### Scenario: CFG-034.b Learned examples among the rules
 - **GIVEN** in `Household` an example of `mail.extract_actions` from `news@shop.example` with the subject `Sale ends tonight` and no todos

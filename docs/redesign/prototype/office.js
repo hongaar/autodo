@@ -105,15 +105,15 @@ class Component extends DCLogic {
       const told = (s.told || []).map((t, i) => ({ id: 't' + i, title: t, from: 'You told me just now', fresh: true }));
       const facts0 = [...told,
         { id: 'k8', title: 'The energy contract ends on 31 December 2026.', from: 'From the paper "Eneco, contract 2026"' },
-        { id: 'k9', title: 'VAT is due at the end of January, April, July and October.', from: 'You told me on 12 October', area: 'Business', pin: true },
+        { id: 'k9', title: 'VAT is due at the end of January, April, July and October.', from: 'You told me on 12 October', area: 'Business' },
         { id: 'k10', title: 'The parking permit has to be renewed every December.', from: 'From the paper "Parking permit"' },
-        { id: 'k13', title: 'The spare key is with the neighbours at number 12.', from: 'You told me on 2 November', secret: true }
+        { id: 'k13', title: 'The spare key is with the neighbours at number 12.', from: 'You told me on 2 November' }
       ];
       // A fact or rule as it is now: what was saved in the sheet wins over the sample.
-      const now = (k) => ({ ...k, title: F('t:' + k.id) ?? k.title, pin: F('pin:' + k.id) ?? !!k.pin, secret: F('sec:' + k.id) ?? !!k.secret, area: F('a:' + k.id) || k.area || 'Household' });
+      const now = (k) => ({ ...k, title: F('t:' + k.id) ?? k.title, area: F('a:' + k.id) || k.area || 'Household' });
       const known = (k0) => {
         const k = now(k0), g = gone(k.id, 'Forget this', 'Forgotten');
-        const meta = [k.from, k.area, ...(k.pin ? ['Always kept in mind'] : []), ...(k.secret ? ['Never sent to an AI'] : [])].join(' · ');
+        const meta = k.from + ' · ' + k.area;
         return R({ id: k.id, title: k.title, meta, ...g, stampText: g.stampText || (F('saved:' + k.id) ? 'Changed' : k.fresh ? 'Remembered' : ''),
           links: [...(F('x:' + k.id) || k.example ? [] : [B('Change', open('k:' + k.id))]), ...g.links] });
       };
@@ -131,17 +131,11 @@ class Component extends DCLogic {
             foot: 'Moving takes what I know about ' + p.title + ' along. Papers and mail about them stay where they are.', buttons: [] };
         }
         const k = now([...rules0, ...facts0].find((x) => 'k:' + x.id === key)), isFact = facts0.some((x) => x.id === k.id);
-        const d = (n, v) => F('d:' + n) ?? v, setD = (n) => () => setF('d:' + n, !d(n, n === 'pin' ? k.pin : k.secret));
         const area = F('d:area') || k.area;
-        const toggle = (n, title, line, on) => R({ id: 'tg-' + n, title, line, status: on ? 'On' : 'Off', links: [], actLabel: on ? 'Turn off' : 'Turn on', act: setD(n) });
-        const save = () => this.put({ sheet: null, f: { ...this.cur().f, ['t:' + k.id]: F('v:' + k.id) ?? k.title, ['pin:' + k.id]: d('pin', k.pin), ['sec:' + k.id]: d('sec', k.secret), ['a:' + k.id]: area, ['saved:' + k.id]: true, 'd:pin': undefined, 'd:sec': undefined, 'd:area': undefined } });
+        const save = () => this.put({ sheet: null, f: { ...this.cur().f, ['t:' + k.id]: F('v:' + k.id) ?? k.title, ['a:' + k.id]: area, ['saved:' + k.id]: true, 'd:area': undefined } });
         return { title: isFact ? 'Change this fact' : 'Change this rule',
           fields: [{ label: isFact ? 'What I know' : 'The rule', long: true, hint: '', type: 'text', value: F('v:' + k.id) ?? k.title, edit: (e) => setF('v:' + k.id, e.target.value) }],
           groups: [
-            { name: '', rows: [
-              toggle('pin', 'Always keep this in mind', 'I use it every time, even when there is little room.', d('pin', k.pin)),
-              ...(isFact ? [toggle('sec', 'Never send this to an AI', 'It stays here, for you. No AI model reads it, not even one on this computer.', d('sec', k.secret))] : [])
-            ] },
             { name: 'Area', rows: AREAS.map((a) => R({ id: 'ka-' + a, title: a, ...(a === area ? { status: 'Here' } : { actLabel: 'Move here', act: () => setF('d:area', a) }) })) }
           ],
           buttons: [{ label: 'Save', primary: true, go: save }, { label: 'Cancel', go: shut }] };
