@@ -1,11 +1,13 @@
 """Instances behind a TestClient: claimed (``site``) or fresh (``fresh``), with runtime parts.
 
-The app is a fake build (``fake_build``): an entry page and two assets, as ``npm run build``
-leaves them. ``Site.logged_in`` logs in through the API as the app does.
+The app is a fake build (``fake_build``): an entry page, two assets and the app's own public files
+(manifest and icons), as ``npm run build`` leaves them. ``Site.logged_in`` logs in through the API
+as the app does.
 """
 
 from __future__ import annotations
 
+import shutil
 import warnings
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -31,6 +33,8 @@ from tests.fixtures.hostprobe import FakeHostProbe
 from tests.fixtures.instance import PASSWORD, Clock, claim, new_instance
 
 ORIGIN = "https://testserver"
+PUBLIC = Path(__file__).parents[2] / "frontend" / "public"
+"""Files the build copies to its root as they are."""
 ENTRY = """<!doctype html>
 <html lang="en">
 <head><link rel="stylesheet" href="/assets/app.css"></head>
@@ -40,8 +44,10 @@ ENTRY = """<!doctype html>
 
 
 def fake_build(folder: Path) -> Path:
-    """What ``npm run build`` leaves behind, small: an entry page and two assets."""
+    """What ``npm run build`` leaves behind, small: an entry page, two assets, the public files."""
     (folder / "assets").mkdir(parents=True, exist_ok=True)
+    for public in PUBLIC.iterdir():
+        shutil.copy(public, folder / public.name)
     (folder / "index.html").write_text(ENTRY, encoding="utf-8")
     (folder / "assets" / "app.js").write_text("export {};\n", encoding="utf-8")
     (folder / "assets" / "app.css").write_text("body{}\n", encoding="utf-8")

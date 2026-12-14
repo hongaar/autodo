@@ -32,10 +32,15 @@ UNCLAIMED_PATHS = (
     "/healthz",
     "/tls",
     "/assets",
+    "/manifest.webmanifest",
+    "/icon.svg",
+    "/icon-192.png",
+    "/icon-512.png",
     "/api/firstrun/setup",
     "/api/tls",
 )
-"""Paths an unclaimed instance serves instead of redirecting to ``/setup`` (CTR-008.b)."""
+"""Paths an unclaimed instance serves instead of redirecting to ``/setup`` (CTR-008.b), and the app
+manifest with its icons (WEB-005.b)."""
 READER_PATHS = (
     "/api/firstrun/login",
     "/api/firstrun/passkey",
