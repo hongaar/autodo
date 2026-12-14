@@ -15,10 +15,10 @@ export const api = client<Endpoints>(endpoints);
 export type Value = Setting["value"];
 type T = (key: string, vars?: Vars) => string;
 
-/** A setting's own words in the catalogue: `setting.<key>.<part>`, one entry for all areas' papers. */
+/** A setting's own words in the catalogue: `setting.<key>.<part>`. */
 function own(t: T, setting: Setting, part: "name" | "help", fallback: string): string {
-  const key = `setting.${setting.key.replace(/^areas\.[^.]+\./, "areas.{area}.")}.${part}`;
-  const found = t(key, { area: setting.area ?? "" });
+  const key = `setting.${setting.key}.${part}`;
+  const found = t(key);
   return found === key ? fallback : found;
 }
 
@@ -34,9 +34,7 @@ export function settingHelp(t: T, setting: Setting): string {
 
 /** A choice's option as words: the catalogue's, else the option key itself. */
 export function optionLabel(t: T, setting: Setting, option: string): string {
-  const own = setting.key.startsWith("areas.")
-    ? `settings.option.paper.${option}`
-    : `settings.option.${setting.key}.${option}`;
+  const own = `settings.option.${setting.key}.${option}`;
   const found = t(own);
   return found === own ? option : found;
 }
@@ -115,7 +113,6 @@ export function problemLine(t: T, problem: Problem): string {
 const HEADER = [
   "# autodo settings. One setting on a line: key = value",
   "# A line you leave out keeps the value it has.",
-  "# The areas.<area> keys follow the area's name, so they change when an area is renamed.",
 ];
 
 /** The text with its comments in the page's language (LNG-002.e). Comments are ignored when the text is

@@ -298,6 +298,7 @@ can tell you have left the daily app.
 | What I may do | The trust setting, then every kind of action |
 | What I know | Facts, rules and preferences per area; people and things |
 | Connections | Mailboxes, the AI model and AI services, storage and backups |
+| Areas | Each area with its paper and what it is about (earlier versions kept); add, rename, make default, remove an empty one |
 | Privacy | What is sent to AI services, and how much it costs |
 | This installation | Name, network, certificate, system status, version, who can log in (picture or initial, passkeys), changes made here |
 | Your profile | Your name and picture, your password, your passkeys (added, last used, Remove, add one on this device), Log out |
@@ -316,7 +317,7 @@ Every setting has a key, a type, a default, a plain name and one line of help. T
 same values; changing one changes the other.
 
 **Settings (the easy view).** About a dozen settings, written as sentences with the control inside the
-sentence, grouped under You, Areas, Trust, Today, Look and Cost. A choice shows all its options as pills;
+sentence, grouped under You, Trust, Today, Look and Cost. Settings holds nothing another Back office section changes, so an area's paper is set in Areas. A choice shows all its options as pills;
 a wrong value is refused in a line under the sentence, which says what was kept. For example:
 - "I call you [Alex] and write in [English]."
 - "How much I do on my own: [I always ask first | I act when I am sure | I act whenever I can]." This one dial sets the level of every

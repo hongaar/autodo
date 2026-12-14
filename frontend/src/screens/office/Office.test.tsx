@@ -38,6 +38,7 @@ spec(["CFG-007.b"], "plain and apart from the daily app, on a phone and wide", a
     "What I may do",
     "What I know",
     "Connections",
+    "Areas",
     "Privacy",
     "This installation",
     "Your profile",
@@ -479,4 +480,83 @@ spec(["USR-011.a"], "a picture in Your profile", async () => {
   await waitFor(() =>
     expect(row("me").querySelector("[data-avatar]")).toHaveAttribute("data-avatar", "picture"),
   );
+});
+
+spec(["CFG-033.a"], "the list of areas, with their paper, what they are about and the default", async () => {
+  render(<TestApp at="/office/areas" />);
+  const house = await findRow("area-1");
+  expect(house).toHaveTextContent("Household");
+  expect(house).toHaveTextContent("Our family in Voorbeeld");
+  expect(house).toHaveTextContent("Default");
+  expect(house).toHaveTextContent("1,284 things");
+  expect(house.querySelector("[data-swatch]")).toHaveAttribute("data-swatch", "mint");
+  expect(row("area-2").querySelector("[data-swatch]")).toHaveAttribute("data-swatch", "sky");
+  expect(row("area-2")).not.toHaveTextContent("Default");
+  expect(row("area-add")).toHaveTextContent("Add an area");
+});
+
+spec(["CFG-033.b"], "adding an area and changing what it is about", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/areas" />);
+  await user.click(within(await findRow("area-add")).getByRole("button", { name: "Add an area" }));
+  const add = await screen.findByRole("region", { name: "Add an area" });
+  expect(add).toHaveTextContent("Its paper will be Butter.");
+  await user.type(within(add).getByLabelText("Name"), "Garden");
+  await user.type(within(add).getByLabelText("What this area is about"), "Allotment");
+  await user.click(within(add).getByRole("button", { name: "Add it" }));
+  await waitFor(() => expect(row("area-3")).toHaveTextContent("Garden"));
+  expect(row("area-3").querySelector("[data-swatch]")).toHaveAttribute("data-swatch", "butter");
+  await user.click(within(row("area-3")).getByRole("button", { name: "Open Garden" }));
+  const garden = await screen.findByRole("region", { name: "Garden" });
+  await user.clear(within(garden).getByLabelText("Name"));
+  await user.type(within(garden).getByLabelText("Name"), "Allotment garden");
+  await user.clear(within(garden).getByLabelText("What this area is about"));
+  await user.type(within(garden).getByLabelText("What this area is about"), "Allotment, plot 12");
+  await user.click(within(garden).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(row("area-3")).toHaveTextContent("Allotment, plot 12"));
+  await user.click(within(row("area-3")).getByRole("button", { name: "Open Allotment garden" }));
+  const opened = await screen.findByRole("region", { name: "Allotment garden" });
+  expect(opened).toHaveTextContent("Earlier versions of what it is about");
+  expect(opened).toHaveTextContent(/Written by Alex/);
+  await user.clear(within(opened).getByLabelText("Name"));
+  await user.type(within(opened).getByLabelText("Name"), "household");
+  await user.click(within(opened).getByRole("button", { name: "Save" }));
+  expect(await within(opened).findByRole("alert")).toHaveTextContent(
+    "There is already an area with that name.",
+  );
+});
+
+spec(["CFG-033.c"], "the default area and removing one", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/areas" />);
+  await user.click(within(await findRow("area-1")).getByRole("button", { name: "Open Household" }));
+  const house = await screen.findByRole("region", { name: "Household" });
+  expect(within(house).queryByRole("button", { name: "Make this the default" })).not.toBeInTheDocument();
+  await user.click(within(house).getByRole("button", { name: "Remove this area" }));
+  expect(await within(house).findByRole("alert")).toHaveTextContent(
+    "Household is the default area, so it stays.",
+  );
+  await user.click(within(row("area-2")).getByRole("button", { name: "Open Business" }));
+  const business = await screen.findByRole("region", { name: "Business" });
+  await user.click(within(business).getByRole("button", { name: "Make this the default" }));
+  await waitFor(() => expect(row("area-2")).toHaveTextContent("Default"));
+  expect(row("area-1")).not.toHaveTextContent("Default");
+  await user.click(within(row("area-1")).getByRole("button", { name: "Open Household" }));
+  const again = await screen.findByRole("region", { name: "Household" });
+  await user.click(within(again).getByRole("button", { name: "Remove this area" }));
+  expect(await within(again).findByRole("alert")).toHaveTextContent("Household still holds 1,284 things.");
+});
+
+spec(["CFG-033.d"], "picking a paper shows in the area switch at once", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/areas" />);
+  await user.click(within(await findRow("area-2")).getByRole("button", { name: "Open Business" }));
+  const business = await screen.findByRole("region", { name: "Business" });
+  for (const paper of ["mint", "sky", "butter", "lilac"])
+    expect(business.querySelector(`[data-row="paper-${paper}"] [data-swatch="${paper}"]`)).not.toBeNull();
+  expect(within(business).getByText("In use")).toBeInTheDocument();
+  await user.click(within(business).getByRole("button", { name: "Use Lilac" }));
+  await waitFor(() => expect(row("paper-lilac")).toHaveTextContent("In use"));
+  const answer = await shell.call("shell.get");
+  expect(answer.areas.find((a) => a.name === "Business")?.stock).toBe("lilac");
 });

@@ -21,6 +21,7 @@ SECTIONS = [
     "What I may do",
     "What I know",
     "Connections",
+    "Areas",
     "Privacy",
     "This installation",
     "Your profile",
@@ -328,7 +329,7 @@ def test_this_installation_shows_before_its_checks(world: World) -> None:
 @pytest.mark.spec("CFG-016.a", "CFG-016.c")
 def test_the_short_list(world: World) -> None:
     page = world.open("/settings")
-    for group in ("You", "Areas", "Trust", "Look", "Cost"):
+    for group in ("You", "Trust", "Look", "Cost"):
         expect(page.get_by_role("region", name=group)).to_be_visible()
     expect(page.get_by_role("region", name="Today")).to_have_count(0)
     night = page.get_by_role("radiogroup", name="Night shift")
@@ -337,6 +338,18 @@ def test_the_short_list(world: World) -> None:
     expect(night.get_by_role("radio", name="Always")).to_be_checked()
     expect(page.get_by_role("button", name="Save")).to_have_count(0)
     assert world.instance.setting_store.get("alex", "look.night_shift") == "always"
+
+
+@pytest.mark.spec("CFG-016.d")
+def test_no_area_paper_in_settings(world: World) -> None:
+    page = world.open("/settings")
+    expect(page.get_by_role("radiogroup", name="Night shift")).to_be_visible()
+    expect(page.get_by_role("region", name="Areas")).to_have_count(0)
+    expect(page.get_by_text(re.compile(r"\bis on\b"))).to_have_count(0)
+    page.goto(f"{world.url}/settings/all")
+    expect(page.get_by_text("mail.check_minutes", exact=True)).to_be_visible()
+    expect(page.get_by_text(re.compile(r"^areas\."))).to_have_count(0)
+    expect(page.get_by_text(re.compile("^Paper for"))).to_have_count(0)
 
 
 @pytest.mark.spec("CFG-017.a", "CFG-017.b", "CFG-017.c")

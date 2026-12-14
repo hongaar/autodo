@@ -254,6 +254,18 @@
   font: inherit;
 }
 
+.area {
+  min-height: calc(4 * 1.4em + 24px);
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  resize: vertical;
+}
+
 .form {
   display: grid;
   gap: 12px;
