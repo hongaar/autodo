@@ -50,6 +50,7 @@ from autodo.adapters.web.api.contracts.office import (
     DidQuery,
     DidState,
     Editable,
+    FolderName,
     Health,
     Home,
     How,
@@ -80,6 +81,8 @@ from autodo.adapters.web.api.contracts.office import (
     OlderConfirm,
     OlderCount,
     PaperChoice,
+    Papers,
+    PapersChoice,
     PasskeyOptions,
     PasskeyView,
     Password,
@@ -126,9 +129,11 @@ from autodo.instance import ActionRefused, Instance
 from autodo.llm import ActionRefused as ModelRefused
 from autodo.llm import KeyRefused
 from autodo.mail import ActionRefused as MailRefused
+from autodo.paper_copy import CopyRefused
 from autodo.passkeys import Passkey, PasskeyRefused
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
+from autodo.ports.cloud import inbox_folder
 from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
 from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.scopes import Source as MemorySource
@@ -651,6 +656,7 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             else ("choose" if instance.cloud.services() else "connect"),
             services=cloud_services(instance),
             backup=None if not cloud else getattr(instance.cloud.settings(), "driver", None),
+            papers=papers_row(instance),
         ),
     )
 
@@ -917,9 +923,36 @@ def remove_service(service: str, user: _deps.User, instance: Inst) -> Done:
 def cloud_services(instance: Instance) -> list[CloudServiceRow]:
     cloud = instance.cloud
     return [
-        CloudServiceRow(id=d.driver, label=cloud.label_of(d.driver), account=d.account)
+        CloudServiceRow(
+            id=d.driver,
+            label=cloud.label_of(d.driver),
+            account=d.account,
+            papers_folder=d.papers,
+            inbox=d.driver in cloud.drivers
+            and inbox_folder(cloud.drivers[d.driver], d.papers) is not None,
+        )
         for d in cloud.services()
     ]
+
+
+def papers_row(instance: Instance) -> Papers:
+    """Where papers are kept, for the Papers and backups group (STO-021)."""
+    copy = instance.paper_copy
+    place = copy.place()
+    if place == "this_computer":
+        folder: str | None = copy.folder.papers_location()
+    elif place == "nowhere":
+        folder = None
+    else:
+        service = instance.cloud.service(place)
+        folder = None if service is None else service.papers
+    return Papers(
+        place=place,
+        folder=folder,
+        inbox=instance.inbox.location() if instance.unlocked else None,
+        here=copy.folder.mounted(),
+        choices=copy.places() if instance.unlocked else [],
+    )
 
 
 @router.get("/connections/storage", response_model=CloudSignIn)
@@ -978,6 +1011,30 @@ def backup_target(body: BackupChoice, user: _deps.User, instance: Inst, web: Web
         raise ApiError(404, "not_found") from None
     if cloud.connected():
         web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))
+    return Done()
+
+
+@router.put("/connections/storage/papers", response_model=Done)
+def papers_place(body: PapersChoice, user: _deps.User, instance: Inst) -> Done:
+    """Where papers are kept (ARC-016, STO-021): a place needs ``confirm``. The ``paper-copy``
+    job is due at once and the scheduler runs it."""
+    try:
+        instance.paper_copy.set_place(user, body.place, confirm=body.confirm, remove=body.remove)
+    except CopyRefused as exc:
+        raise ApiError(422, exc.code) from None
+    return Done()
+
+
+@router.put("/connections/storage/{driver}/folder", response_model=Done)
+def papers_folder(driver: str, body: FolderName, user: _deps.User, instance: Inst) -> Done:
+    """Name a service's papers folder (STO-017.c)."""
+    cloud = instance.cloud
+    if cloud.service(driver) is None:
+        raise ApiError(404, "not_found")
+    try:
+        cloud.set_papers_folder(driver, body.name, user)
+    except CloudRefused:
+        raise ApiError(422, "invalid") from None
     return Done()
 
 

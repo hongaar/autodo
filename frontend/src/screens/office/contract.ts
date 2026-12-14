@@ -147,6 +147,10 @@ export interface CloudService {
   id: string;
   label: string;
   account: string;
+  /** The name of its papers folder (STO-017.c). */
+  papers_folder: string;
+  /** Whether it keeps an Inbox folder with the papers (STO-016). */
+  inbox: boolean;
 }
 
 /** Keeping a copy in the cloud from Connections (STO-018.c): the drivers, and the sign-in under way. */
@@ -244,6 +248,11 @@ export interface Editable {
   certificate: MailCertificate | null;
   tidy: Tidying;
   older: Older;
+}
+
+/** A service's papers folder name (STO-017.c). */
+export interface FolderName {
+  name: string;
 }
 
 export interface Health {
@@ -479,6 +488,27 @@ export interface PaperChoice {
   stock: "mint" | "sky" | "butter" | "lilac";
 }
 
+/** Where papers are kept (ARC-014, STO-021). */
+export interface Papers {
+  /** ``nowhere``, ``this_computer`` or a connected service's id. */
+  place: string;
+  /** Where the copy is, as the user sees it; ``None`` while papers stay only in autodo. */
+  folder: string | null;
+  /** Where the inbox folder is (INB-003), ``None`` without one. */
+  inbox: string | null;
+  /** Whether a folder on this computer is there for the papers (LCH-022). */
+  here: boolean;
+  /** The connected services that can keep the papers. */
+  choices: string[];
+}
+
+/** Where papers are kept (ARC-016): ``confirm`` after being told the copy is not encrypted; ``remove`` takes away the files autodo wrote when choosing ``nowhere``. */
+export interface PapersChoice {
+  place: string;
+  confirm?: boolean;
+  remove?: boolean;
+}
+
 /** WebAuthn options in their JSON form, with the PRF extension (design ``passkey-login``). */
 export interface PasskeyOptions {
   options: Record<string, unknown>;
@@ -632,6 +662,7 @@ export interface Storage {
   services: CloudService[];
   /** The id of the service the backup goes to. */
   backup: string | null;
+  papers: Papers;
 }
 
 export interface Subject {
@@ -876,6 +907,18 @@ export interface Endpoints {
     params: undefined;
     query: undefined;
     body: BackupChoice;
+    answer: Done;
+  };
+  "office.papers_place": {
+    params: undefined;
+    query: undefined;
+    body: PapersChoice;
+    answer: Done;
+  };
+  "office.papers_folder": {
+    params: { driver: string | number };
+    query: undefined;
+    body: FolderName;
     answer: Done;
   };
   "office.disconnect_storage": {
@@ -1130,6 +1173,8 @@ export const endpoints = {
   "office.storage": { method: "GET", path: "/office/connections/storage" },
   "office.connect_storage": { method: "POST", path: "/office/connections/storage" },
   "office.backup_target": { method: "PUT", path: "/office/connections/storage/backup" },
+  "office.papers_place": { method: "PUT", path: "/office/connections/storage/papers" },
+  "office.papers_folder": { method: "PUT", path: "/office/connections/storage/{driver}/folder" },
   "office.disconnect_storage": { method: "DELETE", path: "/office/connections/storage/{driver}" },
   "office.connection": { method: "GET", path: "/office/connections/{connection}" },
   "office.change": { method: "PUT", path: "/office/connections/{connection}" },

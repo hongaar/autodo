@@ -7,7 +7,7 @@ import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { AiGroups, type AiSheet, AiSheetView } from "./Ai";
-import type { Added, CloudService, NewMailbox, Preset } from "./contract";
+import type { Added, CloudService, NewMailbox, Papers, Preset } from "./contract";
 import { MailboxSheet, type MailboxView } from "./Mailbox";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
@@ -20,6 +20,7 @@ type Sheet =
   | { cloud: true }
   | { drive: string }
   | { backup: true }
+  | { papers: true }
   | AiSheet
   | null;
 
@@ -199,6 +200,11 @@ export function Connections({ onChange }: { onChange: () => void }) {
             </Button>
           </div>
           <Group name={t("connections.storage")}>
+            <PapersRow
+              papers={c.storage.papers}
+              services={c.storage.services}
+              onChange={() => setSheet({ papers: true })}
+            />
             <Row
               testId="storage"
               title={
@@ -282,10 +288,20 @@ export function Connections({ onChange }: { onChange: () => void }) {
         />
       )}
       {sheet && "cloud" in sheet && <Cloud onClose={close} onConnected={done} />}
+      {sheet && "papers" in sheet && c && (
+        <PapersSheet
+          papers={c.storage.papers}
+          services={c.storage.services}
+          onClose={close}
+          onDone={done}
+          onAdd={() => setSheet({ cloud: true })}
+        />
+      )}
       {sheet && "drive" in sheet && c && (
         <Drive
           service={c.storage.services.find((d) => d.id === sheet.drive)}
           backup={c.storage.backup === sheet.drive}
+          papers={c.storage.papers.place === sheet.drive}
           onClose={close}
           onDone={done}
         />
@@ -454,26 +470,49 @@ function Cloud({ onClose, onConnected }: { onClose: () => void; onConnected: () 
   );
 }
 
-/** A connected cloud storage service (STO-019): its account, and `Disconnect`, which asks first and deletes
- * nothing there (STO-018.b). */
+/** A connected cloud storage service (STO-019): its account, the name of its papers folder
+ * (STO-017.c), and `Disconnect`, which asks first and deletes nothing there (STO-018.b). */
 function Drive({
   service,
   backup,
+  papers,
   onClose,
   onDone,
 }: {
   service: CloudService | undefined;
   backup: boolean;
+  papers: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
   const t = useT();
   const [asking, setAsking] = useState(false);
+  const [folder, setFolder] = useState(service?.papers_folder ?? "");
+  const [refused, setRefused] = useState(false);
   if (!service) return null;
   const disconnect = async () => {
     await api.call("office.disconnect_storage", { params: { driver: service.id } });
     onDone();
   };
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    setRefused(false);
+    try {
+      await api.call("office.papers_folder", {
+        params: { driver: service.id },
+        body: { name: folder },
+      });
+      onDone();
+    } catch (error) {
+      if (error instanceof ApiError) setRefused(true);
+      else throw error;
+    }
+  };
+  const uses = [
+    backup && t("drive.uses.backup"),
+    papers && t("drive.uses.papers"),
+    papers && service.inbox && t("drive.uses.inbox"),
+  ].filter(Boolean);
   return (
     <Opened
       title={asking ? t("drive.disconnect.title", { label: service.label }) : service.label}
@@ -482,7 +521,10 @@ function Drive({
       <div className={styles.form} data-drive={service.id}>
         {asking ? (
           <>
-            <p>{t("drive.disconnect.line")}</p>
+            <p>
+              {uses.length > 0 && `${t("drive.disconnect.stops", { uses: uses.join(", ") })} `}
+              {t("drive.disconnect.line")}
+            </p>
             {backup && <p>{t("drive.disconnect.backup")}</p>}
             <div className={styles.links}>
               <Button kind="act" onClick={() => void disconnect()}>
@@ -492,15 +534,174 @@ function Drive({
             </div>
           </>
         ) : (
-          <>
-            <p>{t("drive.line", { account: service.account })}</p>
+          <form onSubmit={(e) => void save(e)}>
+            <p>{t(service.inbox ? "drive.line_inbox" : "drive.line", { account: service.account })}</p>
+            <label>
+              {t(service.inbox ? "drive.folder_inbox" : "drive.folder")}
+              <input
+                className={styles.field}
+                name="folder"
+                value={folder}
+                onChange={(e) => setFolder(e.target.value)}
+              />
+            </label>
+            <p>{t("drive.folder_hint")}</p>
+            {refused && <p role="alert">{t("drive.folder_refused")}</p>}
             <div className={styles.links}>
+              <Button kind="act" type="submit">
+                {t("action.save")}
+              </Button>
               <TextButton onClick={() => setAsking(true)}>
                 {t("drive.disconnect.ask", { label: service.label })}
               </TextButton>
             </div>
-          </>
+          </form>
         )}
+      </div>
+    </Opened>
+  );
+}
+
+/** Where papers are kept (ARC-014, STO-021), with the Inbox folder when there is one (INB-003). */
+function PapersRow({
+  papers,
+  services,
+  onChange,
+}: {
+  papers: Papers;
+  services: CloudService[];
+  onChange: () => void;
+}) {
+  const t = useT();
+  const service = services.find((d) => d.id === papers.place);
+  const links = <TextButton onClick={onChange}>{t("connections.change")}</TextButton>;
+  if (service)
+    return (
+      <Row
+        testId="papers"
+        title={t("keep.on_service", { label: service.label })}
+        line={`${t("keep.on_service_line", { folder: papers.folder ?? "" })}${papers.inbox ? ` ${t("keep.inbox_line")}` : ""}`}
+        state="fine"
+        stateText={t("connections.fine")}
+        links={links}
+      />
+    );
+  if (papers.place === "this_computer")
+    return (
+      <Row
+        testId="papers"
+        title={t("keep.here")}
+        line={`${t("keep.here_line", { folder: papers.folder ?? "" })} ${t("keep.inbox_line")}`}
+        state="fine"
+        stateText={t("connections.fine")}
+        links={links}
+      />
+    );
+  return (
+    <Row
+      testId="papers"
+      title={t("keep.none")}
+      line={t("keep.none_line")}
+      stateText={t("privacy.off")}
+      links={links}
+    />
+  );
+}
+
+/** Where papers are kept, chosen (ARC-016, STO-021): the sheet says first that the files there are
+ * not locked, so picking a place is the confirmation. Stopping asks whether to leave the files; the
+ * folder on this computer needs the launcher command while none is there (LCH-022). */
+function PapersSheet({
+  papers,
+  services,
+  onClose,
+  onDone,
+  onAdd,
+}: {
+  papers: Papers;
+  services: CloudService[];
+  onClose: () => void;
+  onDone: () => void;
+  onAdd: () => void;
+}) {
+  const t = useT();
+  const [step, setStep] = useState<"choose" | "here" | "off">("choose");
+  const put = async (place: string, remove = false) => {
+    await api.call("office.papers_place", { body: { place, confirm: true, remove } });
+    onDone();
+  };
+  const pick = (id: string) => {
+    if (id === "nowhere") setStep("off");
+    else if (id === "this_computer" && !papers.here) setStep("here");
+    else void put(id);
+  };
+  const option = (id: string, title: string, line: string) => (
+    <Row
+      key={id}
+      testId={`papers:${id}`}
+      title={title}
+      line={line}
+      state={papers.place === id ? "fine" : undefined}
+      stateText={papers.place === id ? t("backup.in_use") : undefined}
+      act={
+        papers.place !== id && (
+          <Button kind="act" onClick={() => pick(id)}>
+            {t("backup.use")}
+          </Button>
+        )
+      }
+    />
+  );
+  if (step === "here")
+    return (
+      <Opened title={t("keep.here_title")} onClose={onClose}>
+        <div className={styles.form} data-papers-here>
+          <p>{t("keep.here_how")}</p>
+          <p className={styles.code}>autodo papers ~/autodo-papers</p>
+          <div className={styles.links}>
+            <Button kind="act" onClick={() => void put("this_computer")}>
+              {t("keep.here_done")}
+            </Button>
+            <TextButton onClick={() => setStep("choose")}>{t("action.back")}</TextButton>
+          </div>
+        </div>
+      </Opened>
+    );
+  if (step === "off")
+    return (
+      <Opened title={t("keep.off_title")} onClose={onClose}>
+        <div className={styles.form} data-papers-off>
+          <p>{t("keep.off_line")}</p>
+          <div className={styles.links}>
+            <Button kind="act" onClick={() => void put("nowhere")}>
+              {t("keep.off_leave")}
+            </Button>
+            <TextButton onClick={() => void put("nowhere", true)}>{t("keep.off_remove")}</TextButton>
+            <TextButton onClick={() => setStep("choose")}>{t("action.back")}</TextButton>
+          </div>
+        </div>
+      </Opened>
+    );
+  return (
+    <Opened title={t("keep.title")} onClose={onClose}>
+      <div className={styles.form} data-papers>
+        <p>{t("keep.line")}</p>
+        <ul className={styles.rows}>
+          {services
+            .filter((d) => papers.choices.includes(d.id))
+            .map((d) =>
+              option(
+                d.id,
+                t("backup.in", { label: d.label }),
+                t("keep.in_folder", { folder: d.papers_folder }),
+              ),
+            )}
+          {option("this_computer", t("keep.option_here"), t("keep.option_here_line"))}
+          {option("nowhere", t("keep.option_none"), t("keep.option_none_line"))}
+        </ul>
+        <div className={styles.links}>
+          <TextButton onClick={onAdd}>{t("connections.drives.add")}</TextButton>
+        </div>
       </div>
     </Opened>
   );

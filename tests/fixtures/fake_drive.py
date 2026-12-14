@@ -171,6 +171,10 @@ class FakeHttp:
         if method == "DELETE":
             del g.files[found.id]
             return _response(204)
+        if method == "PATCH" and not match[1]:
+            # a metadata update, such as a new name
+            found.name = str(json.loads(raw or b"{}").get("name", found.name))
+            return _response(200, {"id": found.id})
         if method == "PATCH":
             if g.fail_upload(found.name):
                 return _response(500, {"error": {"code": 500}})

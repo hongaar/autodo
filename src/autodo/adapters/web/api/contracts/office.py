@@ -268,6 +268,25 @@ class CloudService(Model):
     id: str
     label: str
     account: str
+    papers_folder: str
+    """The name of its papers folder (STO-017.c)."""
+    inbox: bool
+    """Whether it keeps an Inbox folder with the papers (STO-016)."""
+
+
+class Papers(Model):
+    """Where papers are kept (ARC-014, STO-021)."""
+
+    place: str
+    """``nowhere``, ``this_computer`` or a connected service's id."""
+    folder: str | None
+    """Where the copy is, as the user sees it; ``None`` while papers stay only in autodo."""
+    inbox: str | None
+    """Where the inbox folder is (INB-003), ``None`` without one."""
+    here: bool
+    """Whether a folder on this computer is there for the papers (LCH-022)."""
+    choices: list[str]
+    """The connected services that can keep the papers."""
 
 
 class Storage(Model):
@@ -283,6 +302,7 @@ class Storage(Model):
     """The Cloud storage group (STO-004.b, STO-019)."""
     backup: str | None
     """The id of the service the backup goes to."""
+    papers: Papers
 
 
 class Connections(Model):
@@ -516,6 +536,21 @@ class CloudSignIn(Model):
 
 class CloudChoice(Model):
     driver: str
+
+
+class PapersChoice(Model):
+    """Where papers are kept (ARC-016): ``confirm`` after being told the copy is not encrypted;
+    ``remove`` takes away the files autodo wrote when choosing ``nowhere``."""
+
+    place: str
+    confirm: bool = False
+    remove: bool = False
+
+
+class FolderName(Model):
+    """A service's papers folder name (STO-017.c)."""
+
+    name: str
 
 
 class BackupChoice(Model):
@@ -778,6 +813,20 @@ ENDPOINTS = [
         "/office/connections/storage/backup",
         Done,
         body=BackupChoice,
+    ),
+    Endpoint(
+        "office.papers_place",
+        "PUT",
+        "/office/connections/storage/papers",
+        Done,
+        body=PapersChoice,
+    ),
+    Endpoint(
+        "office.papers_folder",
+        "PUT",
+        "/office/connections/storage/{driver}/folder",
+        Done,
+        body=FolderName,
     ),
     Endpoint("office.disconnect_storage", "DELETE", "/office/connections/storage/{driver}", Done),
     Endpoint("office.connection", "GET", "/office/connections/{connection}", Editable),

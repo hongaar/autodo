@@ -400,11 +400,11 @@ def test_papers_in_the_drive(started: tuple[Site, TestClient]) -> None:
     assert done.is_success
     found = state(client)
     assert found["papers"] == "drive" and "papers" in found["answered"]
-    assert site.instance.paper_copy.place() == "drive"
+    assert site.instance.paper_copy.place() == "google_drive"
     assert found["next"] != "papers"
     with site.instance.store.session() as session:
         codes = [e.code for e in session.list_events(0, 20)]
-    assert "paper_copy.drive" in codes
+    assert "paper_copy.service" in codes
 
 
 @pytest.mark.spec("CFG-030.b")

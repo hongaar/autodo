@@ -167,10 +167,11 @@ def test_known_files_and_the_archive_are_not_taken_again(i: Inboxed) -> None:
 @pytest.mark.spec("INB-003.c")
 def test_no_folder_on_google_drive(i: Inboxed) -> None:
     i.connect_google()
+    i.instance.paper_copy.set_place("alex", "google_drive", confirm=True)
     i.instance.inbox.set_default_scope("alex", i.household)
     status, message = i.sweep()
     assert status is JobStatus.SKIPPED
-    assert "the connected cloud storage has no inbox folder" in message
+    assert "the cloud storage that keeps the papers has no inbox folder" in message
     assert "Google Drive shows autodo only the files it created" in message
 
 
@@ -182,6 +183,18 @@ def test_no_sweep_without_a_default_scope(i: Inboxed) -> None:
     status, message = i.sweep()
     assert status is JobStatus.SKIPPED
     assert "choose a default area on the File inbox page" in message
+    assert len(i.proton.calls()) == before
+    assert i.instance.inbox.files() == []
+
+
+@pytest.mark.spec("INB-003.f")
+def test_no_folder_while_papers_stay_in_autodo(i: Inboxed) -> None:
+    i.connect_proton(papers=False)
+    i.drop("letter.pdf", pdf("Example Municipality"))
+    before = len(i.proton.calls())
+    status, message = i.sweep()
+    assert status is JobStatus.SKIPPED
+    assert "papers are kept only in autodo, so files are uploaded in the app" in message
     assert len(i.proton.calls()) == before
     assert i.instance.inbox.files() == []
 

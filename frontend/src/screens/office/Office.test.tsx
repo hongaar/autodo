@@ -436,6 +436,30 @@ spec(["CFG-013.b"], "no Check now while the check is off", async () => {
   expect(screen.getByRole("button", { name: "Look for new versions" })).toBeInTheDocument();
 });
 
+spec(["STO-021.b"], "papers only in the app, and a folder on this computer", async () => {
+  nothingConnected();
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const papers = await findRow("papers");
+  expect(papers).toHaveTextContent("Papers are not available outside the autodo app");
+  await user.click(within(papers).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Where your papers are kept" });
+  expect(sheet).toHaveTextContent("Those files are not locked");
+  await user.click(within(row("papers:this_computer")).getByRole("button", { name: "Use this" }));
+  const here = await screen.findByRole("region", { name: "A folder on your computer" });
+  expect(here).toHaveTextContent("autodo papers ~/autodo-papers");
+});
+
+spec(["STO-017.c"], "a cloud service's sheet names its papers folder", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/connections" />);
+  const drive = await findRow("drive:google_drive");
+  await user.click(within(drive).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Google Drive" });
+  expect(within(sheet).getByLabelText("The folder for papers")).toHaveValue("autodo papers");
+  expect(sheet).toHaveTextContent("leave the old one as it is");
+});
+
 // ── who can log in, Your profile (CFG-013.d, CFG-032, USR-010, USR-011) ────────────
 afterEach(() => withoutPasskeys());
 

@@ -68,7 +68,9 @@ class Inboxed:
         raise AssertionError(f"unexpected workload {request.workload}")
 
     # ── cloud storage and the inbox folder ──────────────────────────────────
-    def connect_proton(self, default: bool = True) -> None:
+    def connect_proton(self, default: bool = True, papers: bool = True) -> None:
+        """Connect Proton Drive and, with ``papers``, keep the papers there, so its inbox folder
+        is the one swept (INB-003)."""
         cloud = self.instance.cloud
         cloud.start("proton_drive", "alex")
         for _ in range(400):
@@ -77,6 +79,8 @@ class Inboxed:
             time.sleep(0.025)
         else:
             raise AssertionError("Proton Drive did not connect")
+        if papers:
+            self.instance.paper_copy.set_place("alex", "proton_drive", confirm=True)
         if default:
             self.instance.inbox.set_default_scope("alex", self.household)
 
@@ -91,7 +95,7 @@ class Inboxed:
 
     @property
     def inbox_dir(self) -> Path:
-        return self.proton.folder(self.instance.keys.vault_id) / "inbox"
+        return self.proton.state / "drive" / "my-files" / "autodo" / "autodo papers" / "Inbox"
 
     def drop(self, path: str, data: bytes) -> None:
         target = self.inbox_dir / path

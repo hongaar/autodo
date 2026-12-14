@@ -174,6 +174,12 @@ sections are a plain menu on the left.
   "Change" (which holds "Disconnect", asking first and deleting nothing there), then "Add cloud storage". The
   backup row is always there: "Backup, to your Google Drive" with "Make one now" and "Change" (any connected
   service, or no backup), or "No backup", which needs you.
+- The papers row, above the backup, is always there too: papers also kept in a connected service (in its papers
+  folder, `autodo papers` unless renamed on the service's "Change" sheet), in a folder on your computer, or "not
+  available outside the autodo app" (Off). Its "Change" sheet says first that those files are not locked; picking
+  the folder on your computer while none is there shows the launcher command `autodo papers ~/autodo-papers`, and
+  stopping asks whether to leave the files. The Inbox folder is mentioned only where it exists: in the papers
+  folder on Proton Drive, or in the folder on your computer.
 - AI has three rows: the model I use ("Choose another model"), searching by meaning (On with its model, or Off
   with "Turn on") and hiding names and numbers (On or Off; turning it off asks first, naming where the text
   would go). AI services lists each service with "Its models", "Change the key" for a key, and "Remove", then
@@ -182,7 +188,8 @@ sections are a plain menu on the left.
   service, with prices), a service's own models, adding a service (OpenRouter sign-in, a guided key with the
   provider's key page and a spend-limit tip, LM Studio or Ollama found here), a new key, a typed price, a
   mailbox's "Change" (its details, below), adding cloud storage (a sign-in, then
-  "Connecting…" while it is set up), a cloud service's "Change", and where the backup goes.
+  "Connecting…" while it is set up), a cloud service's "Change" (its papers folder name and "Disconnect"), where
+  the backup goes, and where papers are kept.
 - A mailbox's "Change" opens its details, each change saved straight away: the sign-in ("Change the sign-in";
   an empty password keeps the stored one), the certificate for a self-signed server (its fingerprint, "Trust
   it"), "Tidy this mailbox" (a switch, and its settings: labels, the folder for done mail) and "Bring in older

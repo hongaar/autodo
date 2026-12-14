@@ -315,7 +315,7 @@ class Component extends DCLogic {
         }
         if (k === 'papers:here') {
           // The launcher mounts the one host folder (LCH-022); the app can only point at the command.
-          return { title: 'A folder on your computer', lines: ['autodo runs in a closed box on your computer, so it can only reach a folder you give it. Run this in a terminal, then come back here:'], code: 'autodo papers ~/autodo-papers',
+          return { title: 'A folder on your computer', lines: ['I run in a closed box on your computer, so I can only reach a folder you give me. Run this in a terminal, then come back here:'], code: 'autodo papers ~/autodo-papers',
             buttons: [{ label: 'Done, I ran it', primary: true, go: () => this.put({ sheet: null, f: { ...this.cur().f, mounted: true, papers: 'here', 'saved:c6': true } }) }, { label: 'Back', go: open('papers') }] };
         }
         if (k === 'papers:off') {
