@@ -48,6 +48,8 @@ pull requests as `alpha#n`; they are not public.
    scenario ID, the gate passes, and the change is archived.
 4. The issue is closed when every change for it is merged. During the alpha that is all. From the first stable
    release, constitution P8 also needs a passing backup/restore round-trip test for the data the work adds.
+   That test is `tests/integration/test_round_trip.py`. It fails when a table has no rows, so work that adds
+   stored data gives it rows in the seed helper `tests/fixtures/round_trip.py` rather than writing a new test.
 
 ## Key decisions
 - One container per person per laptop; localhost by default, LAN opt-in, never exposed to the internet
