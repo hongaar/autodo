@@ -295,7 +295,7 @@ _FIRST_STABLE = Version(1, 0, 0)
 def previous_release(version: Version, tags: Sequence[str]) -> Version | None:
     """The newest release from ``1.0.0`` on before ``version``, from the ``v<version>`` git tags.
 
-    Release candidates before ``1.0.0`` have no upgrade path, so none of them is ever picked (REL-006).
+    Release candidates before ``1.0.0`` have no upgrade path, so none is ever picked (REL-006).
     """
     released = [parse_or_none(tag.removeprefix("v")) for tag in tags if tag.startswith("v")]
     older = [v for v in released if v is not None and _FIRST_STABLE <= v < version]
