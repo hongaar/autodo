@@ -39,6 +39,9 @@ export function InShort({ children }: { children: ReactNode }) {
   );
 }
 
+/** The icon of each place an item can live in, for a Related row. */
+export const PLACE_ICON = { mail: "envelope-simple", papers: "file-text", money: "coins" } as const;
+
 export interface RelatedItem {
   key: string;
   icon: IconName;
@@ -49,14 +52,18 @@ export interface RelatedItem {
   to?: string;
   /** An address outside the app, or a new message in the mail app. */
   href?: string;
+  /** Opens the item in place, beside what is on screen (a source under an answer in Find). */
+  onOpen?: () => void;
+  /** The item is the one opened now. */
+  current?: boolean;
 }
 
-/** The items that go with this one, one row each with its icon. */
-export function Related({ items }: { items: RelatedItem[] }) {
+/** The items that go with this one, one row each with its icon; `label` names them otherwise ("Where I got this"). */
+export function Related({ items, label }: { items: RelatedItem[]; label?: string }) {
   const t = useT();
   if (items.length === 0) return null;
   return (
-    <Section icon="paperclip" label={t("side.related")} data-related>
+    <Section icon="paperclip" label={label ?? t("side.related")} data-related>
       <ul className={styles.rows}>
         {items.map((item) => {
           const inner = (
@@ -64,16 +71,25 @@ export function Related({ items }: { items: RelatedItem[] }) {
               <Icon name={item.icon} />
               <span className={styles.rowLabel}>{item.label}</span>
               {item.where && <span className={styles.where}>{item.where}</span>}
-              {(item.to || item.href) && (
+              {(item.to || item.href || item.onOpen) && (
                 <span aria-hidden="true" className={styles.end}>
-                  {item.to ? "›" : "↗"}
+                  {item.href ? "↗" : "›"}
                 </span>
               )}
             </>
           );
           return (
             <li key={item.key}>
-              {item.to ? (
+              {item.onOpen ? (
+                <button
+                  type="button"
+                  className={`${styles.row} ${styles.button}`}
+                  aria-current={item.current || undefined}
+                  onClick={item.onOpen}
+                >
+                  {inner}
+                </button>
+              ) : item.to ? (
                 <Link to={item.to} className={styles.row}>
                   {inner}
                 </Link>

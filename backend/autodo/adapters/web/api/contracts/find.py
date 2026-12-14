@@ -136,9 +136,16 @@ class Asked(Model):
     at: datetime
 
 
+class AskedQuery(Model):
+    all: bool = False
+    """Every chat, for Show all, rather than the 5 most recent (CHT-019)."""
+
+
 class AskedBefore(Model):
     asked: list[Asked]
-    """The user's own questions from Find, newest first, at most 10 (CHT-019)."""
+    """The user's own chats from Find, newest first: the 5 most recent, or all of them (CHT-019)."""
+    more: int
+    """How many earlier chats Show all would add."""
     tries: list[str]
     """A few things to try: names of people and things autodo knows."""
 
@@ -152,5 +159,5 @@ ENDPOINTS = [
     Endpoint("find.ask_on", "POST", "/find/answers/{conversation}/ask", Answered, body=AskOn),
     Endpoint("find.stop", "POST", "/find/answers/{conversation}/stop", Answered),
     Endpoint("find.events", "GET", "/find/answers/{conversation}/events", None),
-    Endpoint("find.asked", "GET", "/find/asked", AskedBefore),
+    Endpoint("find.asked", "GET", "/find/asked", AskedBefore, query=AskedQuery),
 ]

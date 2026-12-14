@@ -1,23 +1,24 @@
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useT } from "../app/i18n";
 import styles from "./FindField.module.css";
 
 /**
- * The find-or-ask field (screens.md 7). Outside Find it opens Find, scoped to the place it is in
+ * The find-or-ask field (screens.md 7). Outside Find, focusing it opens Find, scoped to the place it is in
  * ("Find in mail, or ask"); Find itself replaces it with its own field.
  */
 export function FindField({ place }: { place?: "mail" | "papers" | "money" }) {
   const t = useT();
   const navigate = useNavigate();
+  const location = useLocation();
   const placeholder = t(place ? `find.placeholder.${place}` : "find.placeholder");
-  // Find searches while you type: the first key here goes on to Find with what is typed so far, and Find's own
-  // field takes over with the caret at the end, so typing never stops (screens.md 7).
+  // Focusing the field opens Find at once, with the recent chats and things to try; Find's own field takes over
+  // with the caret at the end, so typing never stops. Find's Close goes back to this screen (SRH-017).
   const go = (q: string) => {
     const query = new URLSearchParams();
     if (q) query.set("q", q);
     if (place) query.set("in", place);
     const text = query.toString();
-    navigate(text ? `/find?${text}` : "/find");
+    navigate(text ? `/find?${text}` : "/find", { state: { from: `${location.pathname}${location.search}` } });
   };
   return (
     <form
@@ -49,6 +50,7 @@ export function FindField({ place }: { place?: "mail" | "papers" | "money" }) {
         placeholder={placeholder}
         aria-label={placeholder}
         autoComplete="off"
+        onFocus={(event) => go(event.target.value.trim())}
         onChange={(event) => {
           if (event.target.value.trim()) go(event.target.value);
         }}

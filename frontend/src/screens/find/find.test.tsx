@@ -34,18 +34,48 @@ spec(["SRH-017.a"], "a word finds in groups, a question offers to ask and gets a
   expect(answer).toBeInTheDocument();
   const sources = screen.getByRole("heading", { name: "Where I got this" }).closest("section");
   if (!sources) throw new Error("no sources");
-  expect(within(sources).getByRole("link", { name: /Eneco, bill for November/ })).toHaveAttribute(
-    "href",
-    "/papers?paper=eneco",
-  );
+  expect(within(sources).getByRole("button", { name: /Eneco, bill for November/ })).toBeInTheDocument();
 });
 
-test("with nothing typed: things to try and the questions asked before", async () => {
+spec(["CHT-018.b"], "a source opens beside the chat, which stays as it was", async () => {
+  setWide(true);
   const user = userEvent.setup();
   render(<TestApp at="/find" />);
-  expect(await screen.findByRole("heading", { name: "Asked before" })).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Did Studio Vos pay the last invoice?" }));
+  await user.click(await screen.findByRole("button", { name: /How much did I spend on energy this year/ }));
+  await user.click(await screen.findByRole("button", { name: /Eneco, bill for November/ }));
+  expect(
+    await screen.findByRole("heading", { name: "Eneco, bill for November", level: 2 }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Open in Papers/ })).toHaveAttribute("href", "/papers?paper=eneco");
+  expect(screen.getByText(/€ 1.612,40 so far in 2026/)).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  expect(await screen.findByRole("textbox", { name: "Ask on about this" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Open in Papers/ })).not.toBeInTheDocument();
+});
+
+spec(["CHT-019.b"], "with nothing typed: the recent chats, Show all, then things to try", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/find" />);
+  const recent = (await screen.findByRole("heading", { name: "Recent chats" })).closest("section");
+  if (!recent) throw new Error("no recent chats");
+  expect(within(recent).getAllByRole("listitem")).toHaveLength(5);
+  await user.click(within(recent).getByRole("button", { name: "Show all 8 chats" }));
+  expect(
+    await within(recent).findByRole("button", { name: /When did we last pay the water board/ }),
+  ).toBeInTheDocument();
+  expect(within(recent).getAllByRole("listitem")).toHaveLength(8);
+  expect(screen.getByRole("heading", { name: "Find something" })).toBeInTheDocument();
+  await user.click(within(recent).getByRole("button", { name: /Did Studio Vos pay the last invoice/ }));
   expect(await screen.findByText(/Invoice 2026-031 for € 2.420,00/)).toBeInTheDocument();
+});
+
+spec(["SRH-017.b"], "focusing the find field opens Find; Close goes back where it came from", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/mail" />);
+  await user.click(await screen.findByRole("searchbox", { name: "Find in mail, or ask" }));
+  expect(await screen.findByRole("heading", { name: "Recent chats" })).toBeInTheDocument();
+  await user.click(screen.getByRole("link", { name: "Close" }));
+  expect(await screen.findByRole("searchbox", { name: "Find in mail, or ask" })).toBeInTheDocument();
 });
 
 test("a person or thing unfolds What I know, a sensitive fact hidden until asked", async () => {
@@ -88,7 +118,7 @@ test("amounts and days are written as on the screens", () => {
 test("an answer folds its steps under How I found this, and asks on in the same conversation", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/find" />);
-  await user.click(await screen.findByRole("button", { name: "How much did I spend on energy this year?" }));
+  await user.click(await screen.findByRole("button", { name: /How much did I spend on energy this year/ }));
   const how = await screen.findByRole("button", { name: "How I found this (2 steps)" });
   expect(screen.queryByText("Searched for “Eneco”: 11 found")).not.toBeInTheDocument();
   await user.click(how);

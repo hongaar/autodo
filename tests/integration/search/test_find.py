@@ -301,6 +301,22 @@ def test_only_my_own(s: Searching) -> None:
     assert sam.get(f"/api/find/answers/{other}").status_code == 404
 
 
+@pytest.mark.spec("CHT-019.b")
+def test_show_all(s: Searching) -> None:
+    s.scope()
+    s.rig.model("local-a", *(answer(f"Reply {n}") for n in range(7)))
+    s.rig.add("local-a", "local")
+    alex = api(s)
+    for n in range(7):
+        s.rig.claimed.clock.advance(minutes=1)  # type: ignore[attr-defined]
+        ask(alex, f"question number {n}")
+    newest = [f"question number {n}" for n in reversed(range(7))]
+    recent = alex.get("/api/find/asked").json()
+    assert ([a["question"] for a in recent["asked"]], recent["more"]) == (newest[:5], 2)
+    every = alex.get("/api/find/asked", params={"all": "true"}).json()
+    assert ([a["question"] for a in every["asked"]], every["more"]) == (newest, 0)
+
+
 # ── CHT-020 ────────────────────────────────────────────────────────────────
 @pytest.mark.spec("CHT-020.a")
 def test_not_known_cases() -> None:
