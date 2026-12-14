@@ -520,6 +520,16 @@ def areapick(fg, pos):
         {areaitems("{{ink}}")}
       </div>
     </details>"""
+def phonemenu():
+    """Your menu on a phone: your picture, top right, the same on every place (UIX-027)."""
+    return f"""<details style="position: relative">
+      <summary aria-label="Your menu" style="list-style: none; cursor: pointer; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex">{FACE}</summary>
+      <div class="a-in" style="position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 7; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; min-width: 190px">
+        <a href="Profile.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Your profile</a>
+        <a href="BackOffice.dc.html" style="padding: 12px; text-decoration: none; font-size: 16px">Back office</a>
+        <a href="#" style="padding: 12px; text-decoration: none; font-size: 16px">Log out</a>
+      </div>
+    </details>"""
 def chips():
     return f"""<div style="display: flex">
       {areapick("{{ink}}", "left: -4px; top: 100%")}
@@ -600,7 +610,7 @@ def daylist(px):
 rphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
-    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+    {phonemenu()}
   </div>
   <div style="padding: 6px 24px 0; display: flex; flex-direction: column; gap: 6px">
     <a href="Today.dc.html" style="align-self: flex-start; text-decoration: none; padding: 10px 0; font-size: 16px; display: flex; align-items: center; gap: 6px">{BACK}Today</a>
@@ -827,7 +837,7 @@ def mailbar():
 mphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
-    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+    {phonemenu()}
   </div>
   <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Mail</h1>
@@ -1152,7 +1162,7 @@ def paperbody(panel, today, head=True):
 pphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
-    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+    {phonemenu()}
   </div>
   <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Papers</h1>
@@ -1321,7 +1331,7 @@ def nostatement(px):
 yphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
     {chips()}
-    <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; background: {{{{ink}}}}; color: {{{{paper}}}}; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: center">A</span>
+    {phonemenu()}
   </div>
   <div style="padding: 18px 24px 0">
     <h1 style="margin: 0; font-weight: 600; font-size: 38px; line-height: 1; letter-spacing: -0.02em">Money</h1>
