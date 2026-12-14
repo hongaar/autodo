@@ -1030,7 +1030,6 @@ def paperbody(panel, today, head=True):
           </div>
           <div style="display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; font-size: 15px">
             <a href="#" style="padding: 8px 0; display: flex; gap: 6px; align-items: center">Open the original{OUT}</a>
-            <a href="#" style="padding: 8px 0">Something read wrong? Fix it</a>
           </div>
         </div>
       </div>
