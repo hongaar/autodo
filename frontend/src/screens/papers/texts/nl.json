@@ -45,5 +45,19 @@
   "papers.kind.statement": "Afschrift",
   "papers.kind.policy": "Polis",
   "papers.kind.letter": "Brief",
-  "papers.kind.other": "Anders"
+  "papers.kind.other": "Anders",
+  "papers.move": "Verplaatsen",
+  "papers.remove": "Weghalen",
+  "papers.move_to": "Verplaats het naar",
+  "papers.now_here": "Zit nu hier",
+  "papers.every_folder": "Alle mappen",
+  "papers.inside": "In {name}",
+  "papers.straight_in": "Direct in {name}",
+  "papers.new_folder_in": "Nieuwe map in {name}",
+  "papers.new_folder_name": "Een naam",
+  "papers.move_here": "Verplaats naar {where}",
+  "papers.moved": "Verplaatst naar {where}.",
+  "papers.move_refused": "Daar kan ik het niet neerzetten. Kies een andere map.",
+  "papers.removed": "{title} weggehaald.",
+  "papers.kept_until": "Bewaard tot {date}: rekeningen, bonnen en afschriften blijven zeven jaar, daarna kun je het weghalen."
 }

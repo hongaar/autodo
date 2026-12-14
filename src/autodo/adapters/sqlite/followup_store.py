@@ -503,7 +503,7 @@ class FollowupStoreMixin:
         ).first()
         return None if row is None or row[0] is None else int(row[0])
 
-    # ── folders (ARC-006) ───────────────────────────────────────────────────
+    # ── folders (ARC-023) ───────────────────────────────────────────────────
     def folders(self, scope_id: int) -> list[Folder]:
         rows = self.c.execute(
             select(t.folder).where(t.folder.c.scope_id == scope_id).order_by(t.folder.c.id)
@@ -534,14 +534,6 @@ class FollowupStoreMixin:
         )
         return _new_id(result)
 
-    def rename_folder(self, folder_id: int, name: str) -> None:
-        self.c.execute(update(t.folder).where(t.folder.c.id == folder_id).values(name=name))
-
-    def move_folder(self, folder_id: int, parent_id: int | None) -> None:
-        self.c.execute(
-            update(t.folder).where(t.folder.c.id == folder_id).values(parent_id=parent_id)
-        )
-
     def remove_folders(self, folder_ids: list[int]) -> None:
         """Remove folders, deepest first; their documents go back to the root."""
         if not folder_ids:
@@ -568,7 +560,7 @@ class FollowupStoreMixin:
         )
 
     def supersedes_pairs(self) -> list[tuple[int, int]]:
-        """``(newer, older)`` for every ``supersedes`` link between listed documents (ARC-011)."""
+        """``(newer, older)`` for every ``supersedes`` link between listed documents (ARC-024)."""
         newer, older = t.item.alias("newer"), t.item.alias("older")
         k = t.link.c
         rows = self.c.execute(

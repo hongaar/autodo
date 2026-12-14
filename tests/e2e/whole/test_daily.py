@@ -145,6 +145,46 @@ def test_a_paper_opened_and_corrected(world: World) -> None:
     expect(opened).to_contain_text("124.10")
 
 
+@pytest.mark.spec("ARC-025.a")
+def test_a_paper_moved_into_a_new_folder(world: World) -> None:
+    page = world.open("/papers/folders/bills/energy")
+    page.get_by_role("button", name="Eneco, bill for November").click()
+    opened = page.get_by_role("region", name="Eneco, bill for November")
+    opened.get_by_role("button", name="Move", exact=True).click()
+    picker = opened.get_by_role("group", name="Move it to")
+    expect(picker.locator('[data-move-folder="Bills"]')).to_contain_text("Now here")
+    picker.locator('[data-move-folder="Bills"]').click()
+    picker.get_by_role("button", name="New folder in Bills").click()
+    picker.get_by_placeholder("A name").fill("Water")
+    picker.get_by_role("button", name="Move to Bills, Water").click()
+    expect(opened.get_by_role("status")).to_contain_text("Moved to Bills, Water.")
+    expect(opened).to_contain_text("Household, Bills, Water.")
+    opened.get_by_role("button", name="Undo").click()
+    expect(opened).to_contain_text("Household, Bills, Energy.")
+
+
+@pytest.mark.spec("ARC-025.b")
+def test_a_paper_removed_and_put_back(world: World) -> None:
+    page = world.open("/papers/folders/school")
+    page.get_by_role("button", name="De Regenboog, trip form").click()
+    opened = page.get_by_role("region", name="De Regenboog, trip form")
+    opened.get_by_role("button", name="Remove").click()
+    note = page.get_by_role("status").filter(has_text="Removed De Regenboog, trip form.")
+    expect(note).to_be_visible()
+    expect(page.get_by_role("button", name="De Regenboog, trip form")).to_have_count(0)
+    note.get_by_role("button", name="Undo").click()
+    expect(page.get_by_role("button", name="De Regenboog, trip form")).to_be_visible()
+
+
+@pytest.mark.spec("ARC-025.c")
+def test_a_bill_says_until_when_it_is_kept(world: World) -> None:
+    page = world.open("/papers/folders/bills/energy")
+    page.get_by_role("button", name="Eneco, bill for November").click()
+    opened = page.get_by_role("region", name="Eneco, bill for November")
+    expect(opened.locator("[data-kept]")).to_contain_text("Kept until December 31, 2033")
+    expect(opened.get_by_role("button", name="Remove")).to_have_count(0)
+
+
 # ── Money ────────────────────────────────────────────────────────────────────────
 @pytest.mark.spec("LED-016.a", "LED-021.a")
 def test_household_money(world: World) -> None:

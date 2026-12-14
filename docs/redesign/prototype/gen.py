@@ -728,6 +728,9 @@ def papershome(px, cols):
     return f"""<sc-if value="{{{{isHome}}}}" hint-placeholder-val="{{{{true}}}}">
       <div class="{{{{viewCls}}}}" style="display: flex; flex-direction: column; gap: 22px">
         <button onClick="{{{{add}}}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; background: transparent; color: {{{{ink}}}}; border: 2px dashed {{{{ink}}}}; border-radius: 18px; padding: 16px; min-height: 60px; font-weight: 600; font-size: 16px">{PLUS}<span>{{{{addLabel}}}}</span><span style="font-weight: 400">a photo, a scan or a PDF</span></button>
+        <sc-if value="{{{{hasRemoved}}}}" hint-placeholder-val="{{{{false}}}}">
+          {doneline("Removed", "removedNote", "undoRemove")}
+        </sc-if>
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: -14px">
             <sc-if value="{{{{addedReading}}}}" hint-placeholder-val="{{{{false}}}}">
               <div class="fold a-unfold"><div>
@@ -811,6 +814,12 @@ def papershome(px, cols):
         </sc-if>
       </div>
     </sc-if>"""
+def doneline(word, text, undo):
+    return f"""<div style="display: flex; align-items: center; gap: 10px; padding: 4px 0">
+            <span class="a-thump" style="flex: none; {STAMP}">{word}</span>
+            <span style="font-size: 15px; line-height: 1.35; flex-grow: 1; min-width: 0">{{{{{text}}}}}</span>
+            <button onClick="{{{{{undo}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
+          </div>"""
 def paperbody(panel, today):
     mail=today.replace("Today","Mail")
     return f"""<div style="display: flex; flex-direction: column; gap: 6px">
@@ -851,7 +860,68 @@ def paperbody(panel, today):
       <div style="display: flex; flex-direction: column; gap: 4px">
         <div style="{M}">Where I put it, and why</div>
         <div style="font-size: 16px; line-height: 1.42">{{{{openFiled}}}}</div>
-        <a href="#" style="align-self: flex-start; font-size: 15px; padding: 10px 0">Put it somewhere else</a>
+        <sc-if value="{{{{hasMoved}}}}" hint-placeholder-val="{{{{false}}}}">
+          {doneline("Filed", "movedNote", "undoMove")}
+        </sc-if>
+        <sc-if value="{{{{notMoving}}}}" hint-placeholder-val="{{{{true}}}}">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; padding-top: 6px">
+            <button class="h-ink" onClick="{{{{startMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">Move</button>
+            <sc-if value="{{{{canRemove}}}}" hint-placeholder-val="{{{{false}}}}">
+              <button onClick="{{{{removePaper}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Remove</button>
+            </sc-if>
+          </div>
+          <sc-if value="{{{{hasKeep}}}}" hint-placeholder-val="{{{{true}}}}">
+            <p style="margin: 0; font-size: 14px; line-height: 1.42; opacity: .85">{{{{keepLine}}}}</p>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{{{isMoving}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div class="fold a-unfold"><div>
+            <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 14px 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 10px">
+              <sc-if value="{{{{atTop}}}}" hint-placeholder-val="{{{{true}}}}">
+                <div style="{M}">Move it to</div>
+                <div style="display: flex; flex-direction: column">
+                  <sc-for list="{{{{moveTops}}}}" as="f" hint-placeholder-count="5">
+                    <button class="h-row" onClick="{{{{f.open}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: transparent; color: {{{{ink}}}}; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding: 10px 4px; min-height: 52px; font-family: inherit">
+                      <span style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0">
+                        <span style="display: flex; gap: 8px; align-items: baseline"><span style="font-weight: 600; font-size: 16px">{{{{f.name}}}}</span><span style="{M}; font-size: 11px">{{{{f.here}}}}</span></span>
+                        <span style="font-size: 14px; line-height: 1.3; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{{{f.inside}}}}</span>
+                      </span>
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{{{inTop}}}}" hint-placeholder-val="{{{{false}}}}">
+                <button onClick="{{{{backToAll}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 6px 0; min-height: 40px; font-family: inherit; font-size: 15px; display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>All folders</button>
+                <div style="font-weight: 600; font-size: 20px; line-height: 1.2">{{{{moveFolder}}}}</div>
+                <div role="radiogroup" aria-label="{{{{moveFolder}}}}" style="display: flex; flex-direction: column">
+                  <sc-for list="{{{{moveSubs}}}}" as="r" hint-placeholder-count="4">
+                    <button role="radio" aria-checked="{{{{r.on}}}}" onClick="{{{{r.pick}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: transparent; color: {{{{ink}}}}; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding: 10px 4px; min-height: 52px; font-family: inherit">
+                      <span aria-hidden="true" style="flex: none; width: 18px; height: 18px; border-radius: 999px; border: 2px solid {{{{ink}}}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 999px; background: {{{{r.mark}}}}"></span></span>
+                      <span style="font-size: 16px; flex-grow: 1">{{{{r.label}}}}</span>
+                      <span style="{M}; font-size: 11px">{{{{r.here}}}}</span>
+                    </button>
+                  </sc-for>
+                  <sc-if value="{{{{newClosed}}}}" hint-placeholder-val="{{{{true}}}}">
+                    <button onClick="{{{{openNew}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: transparent; color: {{{{ink}}}}; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding: 10px 4px; min-height: 52px; font-family: inherit">{PLUS}<span style="font-size: 16px">{{{{newLabel}}}}</span></button>
+                  </sc-if>
+                  <sc-if value="{{{{newIsOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <label style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding: 10px 4px 4px; font-size: 15px">
+                      <span>{{{{newLabel}}}}</span>
+                      <input type="text" value="{{{{newName}}}}" onInput="{{{{typeNew}}}}" placeholder="A name" style="border: 2px solid {{{{ink}}}}; border-radius: 12px; background: transparent; color: inherit; font-family: inherit; font-size: 16px; padding: 10px 12px; min-height: 44px; box-sizing: border-box">
+                    </label>
+                  </sc-if>
+                </div>
+              </sc-if>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 2px">
+                <sc-if value="{{{{canMove}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <button class="h-ink" onClick="{{{{doMove}}}}" style="background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{moveLabel}}}}</button>
+                </sc-if>
+                <button onClick="{{{{cancelMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+              </div>
+            </div>
+          </div></div>
+        </sc-if>
       </div>"""
 pphone=f"""<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{{{paper}}}}; color: {{{{ink}}}}; {FONT}; display: flex; flex-direction: column; position: relative; overflow: hidden; transition: background-color .4s, color .4s">
   <div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px">
@@ -904,7 +974,8 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
     </aside>
   </sc-if>
 </div>"""
-PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("A paper added", {"added": 2}),
+PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("Moving a paper", {"open": "eneco", "moving": True, "moveTo": "Bills", "moveSub": "Telecom"}),
+          ("A paper you can remove", {"open": "trip"}), ("A paper added", {"added": 2}),
           ("Nothing filed yet", {"empty": True})]
 board("Papers", "Papers", "Papers", pphone, 390, 844, papersjs, RPROPS, PAPERS)
 board("PapersWide", "Papers, wide", "Papers", pwide, 1280, 860, papersjs, RPROPS, PAPERS)

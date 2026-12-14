@@ -1,4 +1,5 @@
-"""The Papers screen's endpoints (ARC-017 to ARC-021): the shelf, a folder, one paper, adding."""
+"""The Papers screen's endpoints (ARC-017 to ARC-021, ARC-025): the shelf, a folder, one paper,
+moving, removing and adding."""
 
 from __future__ import annotations
 
@@ -10,15 +11,19 @@ from starlette.concurrency import run_in_threadpool
 
 from autodo.adapters.web.api import _deps, _format
 from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api.contracts import Done
 from autodo.adapters.web.api.contracts.papers import (
     FOLDER_MAX,
     Added,
     Correction,
     FolderTile,
     FolderView,
+    Move,
+    Moved,
     PaperDetail,
     PaperRow,
     PapersHome,
+    Removed,
 )
 from autodo.adapters.web.security import FRAMED_BY_SELF
 from autodo.archive import ActionRefused
@@ -167,6 +172,11 @@ def _detail(papers: PapersService, item_id: int) -> PaperDetail:
                 "labels": [],
                 "moved_to": None,
             },
+            "keep_until": opened.keep_until,
+            "folders": [
+                {"path": c.path, "name": c.name, "parent": c.parent, "roomy": c.roomy}
+                for c in opened.folders
+            ],
         }
     )
 
@@ -213,6 +223,37 @@ def correct(
     except ActionRefused:
         raise ApiError(422, "invalid", {"value": "invalid"}) from None
     return _detail(papers, item_id)
+
+
+@router.put("/papers/{paper}/folder", response_model=Moved)
+def move(paper: str, body: Move, user: _deps.User, papers: Papers) -> Moved:
+    """Move a paper within its area (ARC-025); ``back`` undoes a move."""
+    item_id = _paper(papers, paper)
+    try:
+        came_from = papers.move(user, item_id, body.folder, body.back)
+    except ActionRefused:
+        raise ApiError(422, "invalid", {"folder": "invalid"}) from None
+    return Moved(came_from=came_from, paper=_detail(papers, item_id))
+
+
+@router.delete("/papers/{paper}", response_model=Removed)
+def remove(paper: str, user: _deps.User, papers: Papers) -> Removed:
+    """Remove a paper through ``archive.remove``, undoable (ARC-025, ARC-012)."""
+    item_id = _paper(papers, paper)
+    try:
+        action = papers.remove(user, item_id)
+    except ActionRefused:
+        raise ApiError(409, "kept") from None
+    return Removed(action=str(action))
+
+
+@router.post("/papers/removed/{action}/undo", response_model=Done)
+def undo_remove(action: str, user: _deps.User, papers: Papers) -> Done:
+    try:
+        papers.undo_remove(user, int(action))
+    except (ValueError, ActionRefused):
+        raise ApiError(409, "conflict") from None
+    return Done()
 
 
 def _added(got: Got) -> Added:

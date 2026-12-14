@@ -1,4 +1,4 @@
-"""Folder trees of a scope's archive: names, paths and resolving an answer (ARC-006, ARC-008).
+"""Folder trees of a scope's archive: names, paths and resolving an answer (ARC-008, ARC-023).
 
 Folders are data (P11): nothing here looks at what a folder is called, only at how the tree
 is shaped. Paths are shown and answered as names joined by `` / ``.
@@ -18,7 +18,7 @@ UNSORTED = "Unsorted"
 
 
 class FolderRejected(Exception):
-    """A folder change that breaks ARC-006. The message is user-facing."""
+    """A folder change that breaks ARC-023. The message is user-facing."""
 
 
 def check_name(raw: str) -> str:
@@ -80,10 +80,6 @@ class Tree:
             found += self.subtree(child)
         return found
 
-    def height(self, folder_id: int) -> int:
-        """How many levels the folder and its descendants take."""
-        return 1 + max((self.height(c) for c in self.children(folder_id)), default=0)
-
     def inside(self, folder_id: int | None, ancestor: int) -> bool:
         return (
             folder_id is not None
@@ -103,23 +99,20 @@ class Tree:
         walk(None)
         return found
 
-    def sibling(self, parent_id: int | None, name: str, but: int | None = None) -> int | None:
+    def sibling(self, parent_id: int | None, name: str) -> int | None:
         for child in self.children(parent_id):
-            if child != but and key(self.name(child)) == key(name):
+            if key(self.name(child)) == key(name):
                 return child
         return None
 
-    def check_place(self, parent_id: int | None, name: str, folder_id: int | None = None) -> None:
-        """A folder named ``name`` may sit under ``parent_id`` (ARC-006)."""
+    def check_place(self, parent_id: int | None, name: str) -> None:
+        """A new folder named ``name`` may sit under ``parent_id`` (ARC-023)."""
         if parent_id is not None and parent_id not in self.folders:
             raise FolderRejected("there is no such folder")
-        if folder_id is not None and parent_id is not None and self.inside(parent_id, folder_id):
-            raise FolderRejected("a folder cannot move into itself")
-        below = self.height(folder_id) if folder_id is not None else 1
         above = self.depth(parent_id) if parent_id is not None else 0
-        if above + below > DEPTH_MAX:
+        if above + 1 > DEPTH_MAX:
             raise FolderRejected(f"folders are at most {DEPTH_MAX} deep")
-        if self.sibling(parent_id, name, folder_id) is not None:
+        if self.sibling(parent_id, name) is not None:
             raise FolderRejected(f"there is a folder {name} here already")
 
     def find(self, path: str) -> int | None:

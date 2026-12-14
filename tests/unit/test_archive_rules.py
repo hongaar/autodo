@@ -1,4 +1,4 @@
-"""Folder trees and retention dates of the archive (core/archive; ARC-006, ARC-008, ARC-012)."""
+"""Folder trees and retention dates of the archive (core/archive; ARC-008, ARC-012, ARC-023)."""
 
 from __future__ import annotations
 
@@ -59,13 +59,11 @@ def test_placing_folders() -> None:
     t = tree()
     with pytest.raises(FolderRejected, match="at most 3 deep"):
         t.check_place(3, "Older")
-    with pytest.raises(FolderRejected, match="into itself"):
-        t.check_place(2, "Insurance", folder_id=1)
     with pytest.raises(FolderRejected, match="already"):
         t.check_place(None, "INSURANCE")
-    with pytest.raises(FolderRejected, match="at most 3 deep"):
-        t.check_place(4, "Insurance", folder_id=1)
-    t.check_place(4, "Car", folder_id=2)
+    with pytest.raises(FolderRejected, match="no such folder"):
+        t.check_place(99, "Car")
+    t.check_place(4, "Papers")
 
 
 def test_names() -> None:

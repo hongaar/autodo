@@ -1,6 +1,6 @@
 """Folders per scope, a folder and an OCRed object per document (document-archive).
 
-Existing documents stay in the scope's root, ``Unsorted`` (ARC-006).
+Existing documents stay in the scope's root, ``Unsorted`` (ARC-023).
 
 Revision ID: 0015
 Revises: 0014

@@ -1,4 +1,4 @@
-import { type ChangeEvent, useContext, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { client } from "../../app/api";
 import { LanguageContext, useT } from "../../app/i18n";
@@ -6,6 +6,7 @@ import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
+import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
@@ -15,6 +16,7 @@ import {
   type Added,
   type Endpoints,
   endpoints,
+  type FolderChoice,
   type FolderTile,
   type PaperDetail,
   type PaperRow,
@@ -230,12 +232,21 @@ function AddPaper({ onFiled }: { onFiled: () => void }) {
   );
 }
 
-function Home() {
+/** What changed on an opened paper, so the lists behind it load again, and a removal's done line. */
+interface Changes {
+  version: number;
+  note: ReactNode;
+}
+
+function Home({ changes }: { changes: Changes }) {
   const t = useT();
   const { area } = useShell();
-  const first = useAnswer(() => api.call("papers.home", { query: { area } }), [area]);
+  const first = useAnswer(() => api.call("papers.home", { query: { area } }), [area, changes.version]);
   const [year, setYear] = useYear(first.data?.years);
-  const home = useAnswer(() => api.call("papers.home", { query: { area, year } }), [area, year]);
+  const home = useAnswer(
+    () => api.call("papers.home", { query: { area, year } }),
+    [area, year, changes.version],
+  );
   const data = home.data ?? first.data;
   const fresh = data?.just_in.length ?? 0;
   const empty =
@@ -256,6 +267,7 @@ function Home() {
           home.reload();
         }}
       />
+      {changes.note}
       {empty && (
         <Sheet className={styles.empty} data-nothing-filed>
           <p className={styles.emptyHead}>{t("papers.nothing_filed")}</p>
@@ -281,7 +293,7 @@ function Home() {
   );
 }
 
-function Folder({ id }: { id: string }) {
+function Folder({ id, changes }: { id: string; changes: Changes }) {
   const t = useT();
   const { area } = useShell();
   const years = useAnswer(() => api.call("papers.home", { query: { area } }), [area]);
@@ -292,7 +304,7 @@ function Folder({ id }: { id: string }) {
         params: { folder: id },
         query: { area, year },
       }),
-    [id, area, year],
+    [id, area, year, changes.version],
   );
   const view = found.data;
   const when = year === null ? t("papers.when.all") : year === "older" ? t("papers.when.older") : year;
@@ -308,6 +320,7 @@ function Folder({ id }: { id: string }) {
         <>
           <Title>{view.name}</Title>
           <p className={styles.summary}>{t("papers.count", { count: total, when })}</p>
+          {changes.note}
           {years.data && <Years years={years.data.years} year={year} onChange={setYear} />}
           {view.subfolders.length > 0 && (
             <>
@@ -399,14 +412,184 @@ function ReadLine({
   );
 }
 
-function Paper({ id }: { id: string }) {
+/** A path as the page says it: ``Bills / Energy`` becomes ``Bills, Energy``. */
+function said(path: string): string {
+  return path.split(" / ").join(", ");
+}
+
+/** Move it to (ARC-025): the area's folders, then a folder's subfolders, or a new folder in it. */
+function MovePicker({
+  paper,
+  onMoved,
+  onCancel,
+}: {
+  paper: PaperDetail;
+  onMoved: (cameFrom: string, moved: PaperDetail) => void;
+  onCancel: () => void;
+}) {
+  const t = useT();
+  const here = paper.row.folder;
+  const [level, setLevel] = useState<FolderChoice | null>(null);
+  const [choice, setChoice] = useState<string | null>(null);
+  const [making, setMaking] = useState(false);
+  const [name, setName] = useState("");
+  const [refused, setRefused] = useState(false);
+  const inside = (parent: string | null) => paper.folders.filter((f) => f.parent === parent);
+  const holds = (f: FolderChoice) => here === f.path || here.startsWith(`${f.path} / `);
+  const stepInto = (f: FolderChoice) => {
+    setLevel(f);
+    setChoice(here === f.path || inside(f.path).some((c) => holds(c)) ? null : f.path);
+    setMaking(false);
+    setName("");
+    setRefused(false);
+  };
+  const back = () => {
+    const parent = level?.parent ? paper.folders.find((f) => f.path === level.parent) : undefined;
+    if (parent) stepInto(parent);
+    else setLevel(null);
+  };
+  const typed = name.trim();
+  const target = level ? (making ? (typed ? `${level.path} / ${typed}` : null) : (choice ?? null)) : null;
+  const move = async () => {
+    if (!target) return;
+    try {
+      const moved = await api.call("papers.move", {
+        params: { paper: paper.row.id },
+        body: { folder: target, back: false },
+      });
+      onMoved(moved.came_from, moved.paper);
+    } catch {
+      setRefused(true);
+    }
+  };
+  return (
+    <div role="group" aria-label={t("papers.move_to")} className={styles.move} data-move>
+      {!level ? (
+        <>
+          <p className={styles.moveHead}>{t("papers.move_to")}</p>
+          <ul className={styles.moveList}>
+            {inside(null).map((f) => (
+              <li key={f.path}>
+                <button
+                  type="button"
+                  className={styles.moveRow}
+                  onClick={() => stepInto(f)}
+                  data-move-folder={f.path}
+                >
+                  <span className={styles.moveName}>
+                    <span>
+                      <strong>{f.name}</strong>
+                      {holds(f) && <span className={styles.meta}> · {t("papers.now_here")}</span>}
+                    </span>
+                    {inside(f.path).length > 0 && (
+                      <span className={styles.moveInside}>
+                        {inside(f.path)
+                          .map((c) => c.name)
+                          .join(", ")}
+                      </span>
+                    )}
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <Button kind="plain" className={styles.moveBack} onClick={back} data-move-back>
+            <span aria-hidden="true">‹ </span>
+            {level.parent ?? t("papers.every_folder")}
+          </Button>
+          <p className={styles.moveTitle}>{level.name}</p>
+          <ul className={styles.moveList}>
+            {[level, ...inside(level.path)].map((f) => (
+              <li key={f.path} className={styles.moveChoice}>
+                <label className={styles.moveRow}>
+                  <input
+                    type="radio"
+                    name="move-to"
+                    checked={!making && choice === f.path}
+                    onChange={() => {
+                      setChoice(f.path);
+                      setMaking(false);
+                    }}
+                  />
+                  <span className={styles.moveName}>
+                    {f === level ? t("papers.straight_in", { name: level.name }) : f.name}
+                  </span>
+                  {here === f.path && <span className={styles.meta}>{t("papers.now_here")}</span>}
+                </label>
+                {f !== level && inside(f.path).length > 0 && (
+                  <Button
+                    kind="plain"
+                    onClick={() => stepInto(f)}
+                    aria-label={t("papers.inside", { name: f.name })}
+                  >
+                    ›
+                  </Button>
+                )}
+              </li>
+            ))}
+            {level.roomy && (
+              <li>
+                {making ? (
+                  <label className={styles.moveNew}>
+                    <span>{t("papers.new_folder_in", { name: level.name })}</span>
+                    <input
+                      value={name}
+                      placeholder={t("papers.new_folder_name")}
+                      onChange={(event) => setName(event.currentTarget.value)}
+                    />
+                  </label>
+                ) : (
+                  <button type="button" className={styles.moveRow} onClick={() => setMaking(true)}>
+                    <span aria-hidden="true">+</span>
+                    <span className={styles.moveName}>{t("papers.new_folder_in", { name: level.name })}</span>
+                  </button>
+                )}
+              </li>
+            )}
+          </ul>
+        </>
+      )}
+      {refused && <p role="alert">{t("papers.move_refused")}</p>}
+      <div className={styles.moveActions}>
+        {target && target !== here && (
+          <Button kind="act" onClick={() => void move()}>
+            {t("papers.move_here", { where: said(target) })}
+          </Button>
+        )}
+        <Button kind="plain" onClick={onCancel}>
+          {t("action.cancel")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Paper({
+  id,
+  onChanged,
+  onRemoved,
+}: {
+  id: string;
+  onChanged: () => void;
+  onRemoved: (action: string, title: string) => void;
+}) {
   const t = useT();
   const shell = useShell();
   const language = useContext(LanguageContext);
   const [search, setSearch] = useSearchParams();
   const found = useAnswer(() => api.call("papers.get", { params: { paper: id } }), [id]);
   const [paper, setPaper] = useState<PaperDetail>();
-  useEffect(() => setPaper(found.data), [found.data]);
+  const [moving, setMoving] = useState(false);
+  const [moved, setMoved] = useState<{ from: string; to: string }>();
+  useEffect(() => {
+    setPaper(found.data);
+    setMoving(false);
+    setMoved(undefined);
+  }, [found.data]);
   const close = () => {
     const next = new URLSearchParams(search);
     next.delete("paper");
@@ -463,6 +646,56 @@ function Paper({ id }: { id: string }) {
       <p data-where>
         <strong>{paper.where.where}.</strong> {paper.where.why}
       </p>
+      {moved && (
+        <DoneLine
+          stamp="filed"
+          text={t("papers.moved", { where: said(moved.to) })}
+          onUndo={async () => {
+            const back = await api.call("papers.move", {
+              params: { paper: paper.row.id },
+              body: { folder: moved.from, back: true },
+            });
+            setPaper(back.paper);
+            setMoved(undefined);
+            onChanged();
+          }}
+        />
+      )}
+      {moving ? (
+        <MovePicker
+          paper={paper}
+          onCancel={() => setMoving(false)}
+          onMoved={(from, after) => {
+            setPaper(after);
+            setMoving(false);
+            setMoved({ from, to: after.row.folder });
+            onChanged();
+          }}
+        />
+      ) : (
+        <div className={styles.paperActions}>
+          <Button kind="plain" className={styles.outline} onClick={() => setMoving(true)} data-move-start>
+            {t("papers.move")}
+          </Button>
+          {paper.keep_until === null && (
+            <Button
+              kind="plain"
+              onClick={async () => {
+                const removed = await api.call("papers.remove", { params: { paper: paper.row.id } });
+                onRemoved(removed.action, paper.row.title);
+                close();
+              }}
+            >
+              {t("papers.remove")}
+            </Button>
+          )}
+        </div>
+      )}
+      {!moving && paper.keep_until !== null && (
+        <p className={styles.kept} data-kept>
+          {t("papers.kept_until", { date: longDay(paper.keep_until, language) })}
+        </p>
+      )}
     </Opened>
   );
 }
@@ -474,13 +707,39 @@ export function Papers() {
   const folder = params["*"];
   const paper = search.get("paper");
   const navigate = useNavigate();
+  const t = useT();
+  const [version, setVersion] = useState(0);
+  const [removed, setRemoved] = useState<{ action: string; title: string }>();
+  const changed = () => setVersion((v) => v + 1);
+  const note = removed && (
+    <DoneLine
+      key={removed.action}
+      stamp="removed"
+      text={t("papers.removed", { title: removed.title })}
+      onUndo={async () => {
+        await api.call("papers.undo_remove", { params: { action: removed.action } });
+        setRemoved(undefined);
+        changed();
+      }}
+    />
+  );
+  const changes = { version, note };
   useEffect(() => {
     if (folder === "") navigate("/papers", { replace: true });
   }, [folder, navigate]);
   return (
     <div className={styles.papers} data-screen="papers">
-      {folder ? <Folder id={folder} /> : <Home />}
-      {paper && <Paper id={paper} />}
+      {folder ? <Folder id={folder} changes={changes} /> : <Home changes={changes} />}
+      {paper && (
+        <Paper
+          id={paper}
+          onChanged={changed}
+          onRemoved={(action, title) => {
+            setRemoved({ action, title });
+            changed();
+          }}
+        />
+      )}
     </div>
   );
 }
