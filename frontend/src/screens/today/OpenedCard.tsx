@@ -1,19 +1,17 @@
 import { useContext, useEffect, useState } from "react";
-import { Link } from "react-router";
-import { factKey, factValue } from "../../app/facts";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
-import { Button, Out } from "../../ui/Button";
+import { Out } from "../../ui/Button";
+import { Icon } from "../../ui/Icon";
 import { Opened } from "../../ui/Opened";
-import { Label, Prose } from "../../ui/Type";
-import { useWide } from "../../ui/useWide";
+import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/Side";
 import { Waiting } from "../../ui/Waiting";
 import { api } from "./api";
 import { type Presses, useTitle } from "./CardView";
 import { ChangeHow } from "./ChangeHow";
-import type { Card, CardDetail, Copyable, Draft } from "./contract";
+import type { Card, CardDetail, Copyable, Draft, FromMail, Link } from "./contract";
 import { Later } from "./Later";
 import styles from "./Today.module.css";
 
@@ -80,24 +78,62 @@ function useHow(id: string, found: CardDetail | undefined): [CardDetail | undefi
   return [written ?? found, writing];
 }
 
-/** A card, opened (BRF-012): how to do it first, then where it came from, what was read in it,
- * the actions, and the choices of "Change how this works" (BRF-017). */
+const ICON_OF = { mail: "envelope-simple", papers: "file-text", money: "coins" } as const;
+
+/** Related (#323): the items it came from, the mail on the web, and answering in the mail app. */
+function related(
+  t: (key: string, vars?: Record<string, string>) => string,
+  sources: Link[],
+  mail: FromMail | null,
+) {
+  const items: RelatedItem[] = sources.map((s) => ({
+    key: `${s.place}:${s.id}`,
+    icon: ICON_OF[s.place],
+    label: s.title,
+    where: t(`place.${s.place}`),
+    to: placePath(s.place, s.id),
+  }));
+  if (mail?.webmail) {
+    items.push({
+      key: "webmail",
+      icon: "envelope-simple",
+      label: t("side.webmail", { name: mail.webmail.name }),
+      href: mail.webmail.url,
+    });
+  }
+  if (mail) {
+    const subject = /^re:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject}`;
+    items.push({
+      key: "answer",
+      icon: "arrow-bend-up-left",
+      label: t("side.answer"),
+      href: `mailto:${mail.address}?subject=${encodeURIComponent(subject)}`,
+    });
+  }
+  return items;
+}
+
+/** A card, opened (BRF-012, #323): In short first, then how to do it, the mail it came from (BRF-019),
+ * Related, and "Change how this works" with "This isn't for me" in it (BRF-017). In Mail it opens over
+ * its mail, with `back` as the way back (MTR-030.a). */
 export function OpenedCard({
   id,
   onClose,
   presses,
   onDrop,
+  back,
 }: {
   id: string;
   onClose: () => void;
   presses: Presses;
   onDrop: (card: Card) => void;
+  /** The way back to where it was opened from (the mail's subject in Mail). */
+  back?: { label: string; onBack: () => void };
 }) {
   const t = useT();
   const titleOf = useTitle();
   const language = useContext(LanguageContext);
   const { areaById } = useShell();
-  const wide = useWide();
   const found = useAnswer(() => api.call("today.card", { params: { card: id } }), [id]);
   const [detail, writing] = useHow(id, found.data);
   const [changing, setChanging] = useState(false);
@@ -108,128 +144,111 @@ export function OpenedCard({
       </Opened>
     );
   }
-  const { card } = detail;
+  const { card, mail } = detail;
   const title = titleOf(card);
   const actions = (
     <>
-      <Button kind="act" onClick={() => presses.done(card)}>
+      <button type="button" className={styles.barButton} onClick={() => presses.done(card)}>
+        <Icon name="check-circle" />
         {card.done_label ?? t("today.done")}
-      </Button>
-      {card.can_later && <Later title={title} outlined onLater={(until) => presses.later(card, until)} />}
-      {card.can_drop && wide && (
-        <button type="button" className={styles.dropLink} onClick={() => onDrop(card)}>
-          {t("reply.not_for_me")}
-        </button>
-      )}
+      </button>
+      {card.can_later && <Later title={title} inBar onLater={(until) => presses.later(card, until)} />}
     </>
   );
   const area = areaById(card.area)?.name;
   const meta = [t(`today.meta.${card.problem ? "problem" : card.kind}`), area].filter(Boolean).join(" · ");
+  const how =
+    card.kind === "do" ||
+    detail.steps.length > 0 ||
+    detail.go ||
+    detail.copy_values.length > 0 ||
+    detail.draft;
+  const date = (at: string) =>
+    new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(new Date(at));
   return (
-    <Opened title={title} meta={meta} onClose={onClose} actions={actions}>
+    <Opened title={title} meta={meta} onClose={onClose} actions={actions} reading={mail !== null}>
       <div data-opened-card={card.id}>
-        {detail.body && <Prose>{detail.body}</Prose>}
-        {(card.kind === "do" ||
-          detail.steps.length > 0 ||
-          detail.go ||
-          detail.copy_values.length > 0 ||
-          detail.draft) && (
-          <section className={styles.where} data-how>
-            <Label>
-              <mark className={styles.mark}>{t("today.how.title")}</mark>
-            </Label>
-            {writing === "writing" && (
-              <p className={styles.small} role="status">
-                {t("today.how.writing")}
-              </p>
-            )}
-            {writing === "failed" && detail.steps.length === 0 && (
-              <p className={styles.small} role="status">
-                {t("today.how.failed")}
-              </p>
-            )}
-            {detail.steps.length > 0 && (
-              <ol className={styles.stepList}>
-                {detail.steps.map((step, i) => (
-                  <li key={step}>
-                    <span className={styles.stepNumber} aria-hidden="true">
-                      {i + 1}.
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {detail.go && (
-              <a className={styles.go} href={detail.go.url} target="_blank" rel="noopener noreferrer">
-                {detail.go.label ?? t("today.opened.go", { site: new URL(detail.go.url).hostname })}
-                <Out />
-              </a>
-            )}
-            {detail.copy_values.map((item) => (
-              <CopyRow key={item.key} item={item} wrote />
-            ))}
-            {detail.draft && (
-              <div className={styles.draft} data-draft>
-                <CopyRow item={{ key: t("today.opened.draft"), value: detail.draft.body }} />
-                <a className={styles.go} href={mailto(detail.draft)}>
-                  {t("today.opened.write")}
+        {back && (
+          <button type="button" className={styles.backLink} onClick={back.onBack} data-back>
+            <Icon name="caret-left" size={16} />
+            {back.label}
+          </button>
+        )}
+        {detail.body && <InShort>{detail.body}</InShort>}
+        {how && (
+          <Section icon="signpost" label={t("side.how")} data-how>
+            <div className={styles.how}>
+              {writing === "writing" && (
+                <p className={styles.small} role="status">
+                  {t("today.how.writing")}
+                </p>
+              )}
+              {writing === "failed" && detail.steps.length === 0 && (
+                <p className={styles.small} role="status">
+                  {t("today.how.failed")}
+                </p>
+              )}
+              {detail.steps.length > 0 && (
+                <ol className={styles.stepList}>
+                  {detail.steps.map((step, i) => (
+                    <li key={step}>
+                      <span className={styles.stepNumber} aria-hidden="true">
+                        {i + 1}.
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {detail.copy_values.map((item) => (
+                <CopyRow key={item.key} item={item} wrote />
+              ))}
+              {detail.draft && (
+                <div className={styles.draft} data-draft>
+                  <CopyRow item={{ key: t("today.opened.draft"), value: detail.draft.body }} />
+                  <a className={styles.go} href={mailto(detail.draft)}>
+                    {t("today.opened.write")}
+                    <Out />
+                  </a>
+                </div>
+              )}
+              {detail.go && (
+                <a className={styles.go} href={detail.go.url} target="_blank" rel="noopener noreferrer">
+                  {detail.go.label ?? t("today.opened.go", { site: new URL(detail.go.url).hostname })}
                   <Out />
                 </a>
-              </div>
-            )}
-            <p className={styles.small}>{t("today.opened.never")}</p>
-          </section>
-        )}
-        {detail.sources.length > 0 && (
-          <section>
-            <Label>{t("section.where_from")}</Label>
-            <div className={styles.sources}>
-              {detail.sources.map((s) => (
-                <Link key={`${s.place}:${s.id}`} to={placePath(s.place, s.id)}>
-                  {s.title}
-                </Link>
-              ))}
+              )}
+              <p className={styles.small}>{t("today.opened.never")}</p>
             </div>
-          </section>
+          </Section>
         )}
-        {detail.facts.length > 0 && (
-          <section>
-            <Label>{t("section.what_i_read")}</Label>
-            <dl className={styles.facts}>
-              {detail.facts.map((f) => (
-                <div key={f.key}>
-                  <dt data-autodo-wrote={!f.word || undefined}>{factKey(t, f)}</dt>{" "}
-                  <dd>{factValue(t, f, language)}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+        {mail && (
+          <Section icon="envelope-simple" label={t("side.mail_from")} data-from-mail>
+            <MailText
+              fold
+              head={{ from: mail.sender, date: date(mail.at), subject: mail.subject }}
+              blocks={mail.body}
+            />
+          </Section>
         )}
-        <div className={styles.secondary}>
-          {card.can_drop && !wide && (
-            <button
-              type="button"
-              className={`${styles.dropLink} ${styles.dropTail}`}
-              onClick={() => onDrop(card)}
-            >
-              {t("reply.not_for_me")}
-            </button>
-          )}
-          {detail.choices ? (
-            <button
-              type="button"
-              className={styles.changeLink}
-              aria-expanded={changing}
-              onClick={() => setChanging(!changing)}
-            >
-              {t("today.opened.change")}
-            </button>
-          ) : (
-            <Link to="/office">{t("today.opened.change")}</Link>
-          )}
-        </div>
-        {changing && detail.choices && <ChangeHow card={card.id} area={area} start={detail.choices} />}
+        <Related items={related(t, detail.sources, mail)} />
+        <button
+          type="button"
+          className={styles.changeLink}
+          aria-expanded={changing}
+          onClick={() => setChanging(!changing)}
+        >
+          <Icon name="graduation-cap" size={20} />
+          {t("side.change")}
+        </button>
+        {changing && (
+          <ChangeHow
+            card={card.id}
+            area={area}
+            start={detail.choices}
+            onDrop={card.can_drop ? () => onDrop(card) : undefined}
+          />
+        )}
       </div>
     </Opened>
   );

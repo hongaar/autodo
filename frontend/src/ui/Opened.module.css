@@ -60,7 +60,23 @@
 }
 
 .side .top {
-  padding: 16px 10px 0 var(--gutter);
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 10px 0 var(--gutter);
+}
+
+/* On a wide screen the meta and the title sit at the top, beside the close button (#323). */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-grow: 1;
+  min-width: 0;
+  padding-top: 10px;
+}
+
+.head .title {
+  margin: 0 0 4px;
 }
 
 .meta {
@@ -107,6 +123,10 @@
   flex: 1;
   overflow-y: auto;
   padding: 4px var(--gutter) 20px;
+}
+
+.side .body {
+  padding-top: 16px;
 }
 
 .title {

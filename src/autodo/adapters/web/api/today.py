@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 
 from autodo.adapters.web.api import _deps
 from autodo.adapters.web.api._errors import ApiError
+from autodo.adapters.web.api._mailtext import from_mail
 from autodo.adapters.web.api.contracts._common import Fact
 from autodo.adapters.web.api.contracts.today import (
     AnswerChoice,
@@ -40,7 +41,7 @@ def _health(web: Web) -> Health:
     return web.health_report
 
 
-def _card(c: Found) -> Card:
+def card_of(c: Found) -> Card:
     return Card.model_validate(
         {
             "id": c.id,
@@ -76,7 +77,7 @@ def _today(report: Report) -> Today:
             "today": report.today,
             "weather": report.weather,
             "without_fog": report.without_fog,
-            "cards": [_card(c) for c in report.cards],
+            "cards": [card_of(c) for c in report.cards],
             "outlook": [
                 {
                     "day": c.day,
@@ -134,9 +135,10 @@ def _detail(instance: Instance, web: Web, card: str) -> CardDetail:
     except CardGone:
         raise ApiError(404, "not_found") from None
     opened = instance.today.opened(found)
+    mail = next((from_mail(instance, i) for p, i, _ in opened.sources if p == "mail"), None)
     return CardDetail.model_validate(
         {
-            "card": _card(found),
+            "card": card_of(found),
             "body": opened.body,
             "facts": [Fact.of(k, v) for k, v in opened.facts],
             "steps": list(opened.steps),
@@ -145,7 +147,12 @@ def _detail(instance: Instance, web: Web, card: str) -> CardDetail:
             "draft": None
             if opened.draft is None
             else {"to": opened.draft_to, "subject": opened.draft_subject, "body": opened.draft},
-            "sources": [{"place": p, "id": str(i), "title": t} for p, i, t in opened.sources],
+            "sources": [
+                {"place": p, "id": str(i), "title": t}
+                for p, i, t in opened.sources
+                if not (p == "mail" and mail is not None and str(i) == mail.id)
+            ],
+            "mail": mail,
             "writes_how": instance.today.writes_how(found),
             "choices": _choices(instance.today.choices(found)),
         }

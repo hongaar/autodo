@@ -50,3 +50,10 @@
     opacity: 1;
   }
 }
+
+/* A small menu that opens out of a card (Tomorrow's later choices) is not cut off, and sits above the next
+   card. */
+.card:has([data-pop]) {
+  overflow: visible;
+  z-index: 6;
+}

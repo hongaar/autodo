@@ -118,3 +118,11 @@
   top: 12px;
   right: 16px;
 }
+
+/* The side sheet parts, at a sheet's width (#323). */
+.side {
+  max-width: 456px;
+  padding: 16px 20px;
+  border-radius: var(--radius-sheet);
+  background: var(--sheet);
+}

@@ -11,14 +11,21 @@ import { type Language, LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
-import { Arrow, Button, Out } from "../../ui/Button";
+import { Button } from "../../ui/Button";
 import { DoneLine } from "../../ui/Done";
 import { Opened } from "../../ui/Opened";
 import { FilterRow, Tag } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
-import { Label, Title } from "../../ui/Type";
+import { InShort, MailText, Related, type RelatedItem, Section } from "../../ui/Side";
+import type { StampWord } from "../../ui/Stamp";
+import { Title } from "../../ui/Type";
 import { Waiting } from "../../ui/Waiting";
-import { type Block, type Endpoints, endpoints, type MailRow, type Run } from "./contract";
+import { api as today } from "../today/api";
+import { CardView, type Presses, useTitle } from "../today/CardView";
+import type { Card as TodayCard } from "../today/contract";
+import type { Until } from "../today/Later";
+import { OpenedCard } from "../today/OpenedCard";
+import { type Endpoints, endpoints, type MailRow } from "./contract";
 import styles from "./Mail.module.css";
 
 const api = client<Endpoints>(endpoints);
@@ -85,80 +92,6 @@ function Row({
         </Link>
       </Card>
     </li>
-  );
-}
-
-function site(href: string): string {
-  if (href.startsWith("mailto:")) return href.slice("mailto:".length).split("?")[0] ?? href;
-  try {
-    return new URL(href).hostname.replace(/^www\./, "");
-  } catch {
-    return href;
-  }
-}
-
-function Runs({ runs }: { runs: Run[] }) {
-  return (
-    <>
-      {runs.map((r, i) =>
-        r.href ? (
-          <a key={i} href={r.href} title={site(r.href)} target="_blank" rel="noopener noreferrer">
-            {r.text}
-            <Out />
-          </a>
-        ) : (
-          <span key={i}>{r.text}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-/** A mail for reading (MIN-014, MTR-027): built from words and links, never from the mail's HTML. */
-function Reading({ blocks }: { blocks: Block[] }) {
-  return (
-    <div className={styles.body} data-mail-body>
-      {blocks.map((b, i) => {
-        switch (b.kind) {
-          case "heading":
-            return (
-              <h3 key={i}>
-                <Runs runs={b.runs} />
-              </h3>
-            );
-          case "item":
-            return (
-              <p key={i} className={styles.item}>
-                <span aria-hidden="true">•</span>
-                <span>
-                  <Runs runs={b.runs} />
-                </span>
-              </p>
-            );
-          case "quote":
-            return (
-              <blockquote key={i}>
-                <Runs runs={b.runs} />
-              </blockquote>
-            );
-          case "pair":
-            return (
-              <p key={i} className={styles.pair} data-mail-pair>
-                <span className={styles.pairLabel}>{b.label}</span>
-                <span>
-                  <Runs runs={b.runs} />
-                </span>
-              </p>
-            );
-          default:
-            return (
-              <p key={i}>
-                <Runs runs={b.runs} />
-              </p>
-            );
-        }
-      })}
-    </div>
   );
 }
 
@@ -234,6 +167,65 @@ function MoveArea({
   );
 }
 
+type Kind = "action" | "fyi" | "noise";
+const KINDS: Kind[] = ["action", "fyi", "noise"];
+
+interface TodoLine {
+  card: TodayCard;
+  stamp: StampWord;
+  text: string;
+}
+
+/** A mail's todos (MTR-030.a): each a card with `Show me how`, its done words and `Tomorrow`, as on
+ * Today; a press leaves a line with Undo. */
+function useTodoPresses(reload: () => void, openTodo: (card: TodayCard) => void) {
+  const t = useT();
+  const titleOf = useTitle();
+  const [lines, setLines] = useState<TodoLine[]>([]);
+  const [failed, setFailed] = useState(false);
+  const press = async (card: TodayCard, call: () => Promise<unknown>, stamp: StampWord, text: string) => {
+    setFailed(false);
+    try {
+      await call();
+      setLines((now) => [...now.filter((l) => l.card.id !== card.id), { card, stamp, text }]);
+      reload();
+    } catch {
+      setFailed(true);
+    }
+  };
+  const presses: Presses = {
+    open: openTodo,
+    done: (card) =>
+      void press(
+        card,
+        () => today.call("today.done", { params: { card: card.id } }),
+        card.stamp,
+        t("today.line.done", { title: titleOf(card) }),
+      ),
+    answer: () => {},
+    later: (card, until: Until) =>
+      void press(
+        card,
+        () => today.call("today.later", { params: { card: card.id }, body: { until } }),
+        "later",
+        t(`later.${until}`, { title: titleOf(card).toLowerCase() }),
+      ),
+  };
+  const drop = (card: TodayCard) =>
+    void press(
+      card,
+      () => today.call("today.not_for_me", { params: { card: card.id } }),
+      "done",
+      t("today.line.dropped"),
+    );
+  const undo = async (line: TodoLine) => {
+    await today.call("today.undo", { params: { card: line.card.id } });
+    setLines((now) => now.filter((l) => l !== line));
+    reload();
+  };
+  return { presses, drop, lines, undo, failed };
+}
+
 function OpenedMail({
   id,
   onClose,
@@ -250,6 +242,13 @@ function OpenedMail({
   const shell = useShell();
   const { data, error, reload } = useAnswer(() => api.call("mail.get", { params: { mail: id } }), [id]);
   const [refused, setRefused] = useState<string>();
+  const [todo, setTodo] = useState<string>();
+  const [answered, setAnswered] = useState<Kind>();
+  const changed = () => {
+    reload();
+    onMoved();
+  };
+  const todos = useTodoPresses(changed, (card) => setTodo(card.id));
   if (error) {
     return (
       <Opened title={t("place.mail")} onClose={onClose}>
@@ -265,7 +264,31 @@ function OpenedMail({
     );
   }
   const subject = data.subject.replace(/^Re: /, "");
+  if (todo) {
+    const back = () => setTodo(undefined);
+    const after = (act: (card: TodayCard) => void) => (card: TodayCard) => {
+      act(card);
+      back();
+    };
+    return (
+      <OpenedCard
+        id={todo}
+        onClose={onClose}
+        back={{ label: subject, onBack: back }}
+        presses={{
+          ...todos.presses,
+          done: after(todos.presses.done),
+          later: (card, until) => {
+            todos.presses.later(card, until);
+            back();
+          },
+        }}
+        onDrop={after(todos.drop)}
+      />
+    );
+  }
   const area = shell.several ? shell.areaById(data.row.area)?.name : undefined;
+  const meta = [data.row.sender, day(data.row.at, language), area].filter(Boolean).join(" · ");
   const reply = `mailto:${data.address}?subject=${encodeURIComponent(data.subject)}`;
   const putAway = async () => {
     try {
@@ -275,109 +298,131 @@ function OpenedMail({
       setRefused(found instanceof ApiError ? found.code : "failed");
     }
   };
+  const answer = async (kind: Kind) => {
+    try {
+      await api.call("mail.kind", { params: { mail: id }, body: { kind } });
+      setAnswered(kind);
+      changed();
+    } catch (found) {
+      setRefused(found instanceof ApiError ? found.code : "failed");
+    }
+  };
+  const related: RelatedItem[] = [
+    ...data.attachments.map((a) => ({
+      key: `paper:${a.name}`,
+      icon: "file-text" as const,
+      label: a.name,
+      where: a.paper ? t("place.papers") : undefined,
+      to: a.paper ? placePath("papers", a.paper) : undefined,
+    })),
+    ...(data.webmail
+      ? [
+          {
+            key: "webmail",
+            icon: "envelope-simple" as const,
+            label: t("side.webmail", { name: data.webmail.name }),
+            href: data.webmail.url,
+          },
+        ]
+      : []),
+    { key: "answer", icon: "arrow-bend-up-left", label: t("side.answer"), href: reply },
+  ];
+  const today = new Date().toISOString().slice(0, 10);
   return (
     <Opened
       title={subject}
+      meta={meta}
       onClose={onClose}
       reading
       actions={
-        <>
-          {data.can_put_away && (
-            <Button kind="act" onClick={putAway}>
-              {t("mail.put_away")}
-            </Button>
-          )}
-          {data.card && <span className={styles.stays}>{t("mail.stays")}</span>}
-        </>
+        data.can_put_away ? (
+          <Button kind="act" onClick={putAway}>
+            {t("mail.put_away")}
+          </Button>
+        ) : data.todos.length > 0 ? (
+          <span className={styles.stays}>{t("mail.stays")}</span>
+        ) : data.asks_kind ? (
+          <span className={styles.stays}>{t("mail.stays.question")}</span>
+        ) : undefined
       }
     >
-      <p className={styles.from}>
-        {data.row.sender} · <time dateTime={data.row.at}>{day(data.row.at, language)}</time>
-        {area && <> · {area}</>}
-      </p>
       {refused && <p role="alert">{t(`error.${refused}`)}</p>}
-      {(data.in_short || data.card) && (
-        <div className={styles.short}>
-          {data.in_short && (
-            <>
-              <span className={styles.highlight}>{t("mail.in_short")}</span>
-              <p>{data.in_short}</p>
-            </>
-          )}
-          {data.card_id ? (
-            <Link to={`/card/${encodeURIComponent(data.card_id)}`} className={styles.card}>
-              {t("mail.go_to_todo")}
-              <Arrow />
-            </Link>
+      {data.in_short && <InShort>{data.in_short}</InShort>}
+      {(data.todos.length > 0 || todos.lines.length > 0) && (
+        <Section
+          icon="check-circle"
+          label={data.todos.length > 1 ? t("side.todos", { count: data.todos.length }) : t("side.todo")}
+          data-mail-todos
+        >
+          {data.todos.map((card) => (
+            <CardView
+              key={card.id}
+              card={card}
+              today={today}
+              current={false}
+              leaving={undefined}
+              stillFails={false}
+              presses={todos.presses}
+            />
+          ))}
+          {todos.lines.map((line) => (
+            <DoneLine
+              key={line.card.id}
+              stamp={line.stamp}
+              text={line.text}
+              onUndo={() => void todos.undo(line)}
+            />
+          ))}
+          {todos.failed && <p role="alert">{t("error.failed")}</p>}
+        </Section>
+      )}
+      {(data.asks_kind || answered) && (
+        <Section icon="question" label={t("side.question")} data-mail-question>
+          {answered ? (
+            <DoneLine stamp="noted" text={t(`mail.kind.line.${answered}`)} />
           ) : (
-            data.card && <p className={styles.cardLine}>{t("mail.card", { title: data.card })}</p>
+            <div className={styles.question}>
+              <p className={styles.questionText}>{t("mail.kind.question")}</p>
+              <p className={styles.questionWhy}>{t("mail.kind.why")}</p>
+              <div className={styles.answers}>
+                {KINDS.map((kind) => (
+                  <Button key={kind} kind="act" onClick={() => void answer(kind)}>
+                    {t(`mail.kind.${kind}`)}
+                  </Button>
+                ))}
+              </div>
+            </div>
           )}
-        </div>
+        </Section>
       )}
       {data.body.length > 0 && (
-        <section className={styles.mailText}>
-          <Label>{t("mail.text")}</Label>
-          <Reading blocks={data.body} />
-        </section>
+        <Section icon="article" label={t("side.the_mail")}>
+          <MailText blocks={data.body} />
+        </Section>
       )}
-      {data.attachments.length > 0 && (
-        <section>
-          <Label>{t("mail.attachments")}</Label>
-          <ul className={styles.attachments}>
-            {data.attachments.map((a) => (
-              <li key={a.name}>
-                {a.paper ? (
-                  <Link to={placePath("papers", a.paper)}>
-                    {t("mail.attachment.paper", { name: a.name })}
-                  </Link>
-                ) : (
-                  a.name
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <section>
+      <Related items={related} />
+      <Section icon="folder-simple" label={t("side.where")} data-mail-where>
         {data.where && (
-          <>
-            <Label>{t("mail.where")}</Label>
-            <p className={styles.where}>
-              {[
-                data.where.where,
-                data.where.labels.length > 0 &&
-                  t("mail.where.labelled", { labels: data.where.labels.join(", ") }),
-                data.where.moved_to && t("mail.where.moved", { folder: data.where.moved_to }),
-              ]
-                .filter(Boolean)
-                .join(", ")}
-              . {data.where.why}
-            </p>
-          </>
+          <p className={styles.where}>
+            {[
+              data.where.where,
+              data.where.labels.length > 0 &&
+                t("mail.where.labelled", { labels: data.where.labels.join(", ") }),
+              data.where.moved_to && t("mail.where.moved", { folder: data.where.moved_to }),
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            . {data.where.why}
+          </p>
         )}
-        <div className={styles.links}>
-          {data.webmail && (
-            <a href={data.webmail.url} target="_blank" rel="noopener noreferrer" data-webmail>
-              {t("mail.webmail", { name: data.webmail.name })}
-              <Out />
-            </a>
-          )}
-          <a href={reply} target="_blank" rel="noopener noreferrer">
-            {t("mail.answer")}
-            <Out />
-          </a>
-        </div>
         <MoveArea
           id={id}
           area={data.row.area}
           papers={data.attachments.filter((a) => a.paper).length}
-          todo={!!data.card}
-          onMoved={() => {
-            reload();
-            onMoved();
-          }}
+          todo={data.todos.length > 0}
+          onMoved={changed}
         />
-      </section>
+      </Section>
     </Opened>
   );
 }

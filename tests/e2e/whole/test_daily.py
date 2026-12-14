@@ -46,27 +46,36 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     page.get_by_role("link", name=re.compile("^De Kleine Beer")).click()
     opened = page.get_by_role("region", name="Renewal 2027")
     expect(opened).to_contain_text("The daycare contract for 2027 is ready to sign.")
-    expect(opened.get_by_role("link", name="Go to todo")).to_be_visible()
-    paper = opened.get_by_role("link", name="Renewal-2027.pdf, in Papers")
+    expect(opened.get_by_role("region", name="To do")).to_contain_text("Sign the daycare renewal")
+    paper = opened.get_by_role("link", name=re.compile("^Renewal-2027.pdf"))
     expect(paper).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
     expect(opened).to_contain_text("Household. It is from De Kleine Beer")
-    expect(opened.get_by_role("link", name="Answer in your mail app")).to_have_attribute(
+    expect(
+        opened.get_by_role("link", name=re.compile("Answer in your mail app"))
+    ).to_have_attribute(
         "href", re.compile(r"^mailto:info@dekleinebeer\.example\?subject=Re%3A%20Renewal%202027")
     )
     expect(opened.get_by_role("button", name="Read it, put it away")).to_have_count(0)
-    expect(opened).to_contain_text("It goes away when the card on Today is done.")
+    expect(opened).to_contain_text("I put it away when its todos are done.")
     paper.click()
     expect(page.get_by_role("region", name="De Kleine Beer, renewal 2027")).to_be_visible()
 
 
-@pytest.mark.spec("MTR-024.b")
+@pytest.mark.spec("MTR-024.b", "MTR-030.a")
 def test_from_a_mail_to_its_todo(world: World) -> None:
     page = world.open("/mail")
     page.get_by_role("link", name=re.compile("^De Kleine Beer")).click()
-    page.get_by_role("region", name="Renewal 2027").get_by_role("link", name="Go to todo").click()
+    mail = page.get_by_role("region", name="Renewal 2027")
+    expect(mail.get_by_role("link", name="Go to todo")).to_have_count(0)
+    mail.get_by_role("region", name="To do").get_by_role("button", name="How to sign").click()
     opened = page.get_by_role("region", name="Sign the daycare renewal")
     expect(opened.locator("[data-opened-card]")).to_be_visible()
-    expect(page).to_have_url(re.compile(r"/card/todo%3A\d+$|/card/todo:\d+$"))
+    expect(opened.get_by_role("region", name="How to do it")).to_be_visible()
+    expect(page).to_have_url(re.compile(r"/mail/\d+$"))
+    opened.get_by_role("button", name="Renewal 2027").click()
+    mail = page.get_by_role("region", name="Renewal 2027")
+    mail.get_by_role("region", name="To do").get_by_role("button", name="I've signed it").click()
+    expect(mail.get_by_role("status").filter(has_text="Sign the daycare renewal")).to_be_visible()
 
 
 @pytest.mark.spec("MTR-023.a")
@@ -238,7 +247,7 @@ def test_a_mail_moved_to_another_area(world: World) -> None:
     line = opened.get_by_role("status").filter(has_text="Moved to Business, with its paper.")
     expect(line).to_be_visible()
     expect(opened).to_contain_text("Business")
-    paper = opened.get_by_role("link", name="Eneco-2026-11.pdf, in Papers")
+    paper = opened.get_by_role("link", name=re.compile("^Eneco-2026-11.pdf"))
     line.get_by_role("button", name="Undo").click()
     expect(opened.get_by_role("status")).to_have_count(0)
     expect(opened.locator("p").filter(has_text="Household")).not_to_have_count(0)

@@ -938,11 +938,11 @@ export const mock: Mocks<Endpoints> = {
       {
         id: "p1",
         at: at(today, "08:12"),
-        workload: "mail.summarise",
+        workload: "memory.update",
         fields: ["subject", "body"],
         masked: 8,
       },
-      { id: "p2", at: at(today, "08:12"), workload: "archive.read", fields: ["text"], masked: 4 },
+      { id: "p2", at: at(today, "08:12"), workload: "todo.how", fields: ["text"], masked: 4 },
       { id: "p3", at: at(today, "07:40"), workload: "mail.triage", fields: ["subject", "body"], masked: 3 },
     ],
   }),

@@ -75,12 +75,12 @@ spec(["BRF-010.d"], "a plain todo opens first, and is done from the card", async
   const buttons = within(card)
     .getAllByRole("button")
     .map((b) => b.textContent);
-  expect(buttons.slice(0, 2)).toEqual(["Open it", "I've booked it"]);
+  expect(buttons.slice(0, 2)).toEqual(["Show me how", "I've booked it"]);
   await user.click(within(card).getByRole("button", { name: "I've booked it" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Done");
 });
 
-spec(["BRF-010.c"], "next week is reachable from the keyboard and named", async () => {
+spec(["BRF-010.c"], "in three days and next week are reachable from the keyboard and named", async () => {
   resetTodayMock(only("daycare"));
   render(<TestApp at="/" />);
   await screen.findByRole("heading", { name: "Sign the daycare renewal" });
@@ -88,7 +88,10 @@ spec(["BRF-010.c"], "next week is reachable from the keyboard and named", async 
   const tomorrow = screen.getByRole("button", { name: "Tomorrow: Sign the daycare renewal" });
   expect(screen.queryByRole("button", { name: /Next week/ })).toBeNull();
   while (document.activeElement !== tomorrow) await user.tab();
+  const three = screen.getByRole("button", { name: "In three days: Sign the daycare renewal" });
   const next = screen.getByRole("button", { name: "Next week: Sign the daycare renewal" });
+  await user.tab();
+  expect(document.activeElement).toBe(three);
   await user.tab();
   expect(document.activeElement).toBe(next);
   await user.keyboard("{Enter}");
@@ -140,11 +143,12 @@ spec(
     }
     expect(within(opened).getByRole("link", { name: /Tandartspraktijk Linde/ })).toBeInTheDocument();
     expect(within(opened).getByRole("button", { name: "I've paid it" })).toBeInTheDocument();
-    expect(within(opened).getByRole("button", { name: "This isn't for me" })).toBeInTheDocument();
     expect(within(opened).getByRole("button", { name: "Change how this works" })).toBeInTheDocument();
+    expect(within(opened).getByRole("region", { name: "In short" })).toBeInTheDocument();
     const how = within(opened).getByRole("heading", { name: "How to do it" });
-    const from = within(opened).getByRole("heading", { name: "Where this came from" });
-    expect(how.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const related = within(opened).getByRole("region", { name: "Related" });
+    expect(within(related).getByRole("link", { name: /Tandartspraktijk Linde/ })).toBeInTheDocument();
+    expect(how.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   },
 );
 
@@ -158,15 +162,48 @@ spec(["BRF-012.c"], "steps are written for a todo without them", async () => {
     why: "",
     doneLabel: "It's done",
     stamp: "done",
-    sources: [{ place: "mail", id: "news", title: "Please confirm your subscription" }],
+    sources: [{ place: "mail", id: "beer", title: "Please confirm your subscription" }],
   };
   resetTodayMock([plain]);
   render(<TestApp at="/card/news" />);
   const opened = await screen.findByRole("region", { name: "Confirm the newsletter subscription" });
   expect(await within(opened).findByText("Press Confirm in it.")).toBeInTheDocument();
   const how = within(opened).getByRole("heading", { name: "How to do it" });
-  const from = within(opened).getByRole("heading", { name: "Where this came from" });
+  const from = within(opened).getByRole("heading", { name: "The mail it came from" });
   expect(how.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+spec(["BRF-019.a"], "the mail it came from, inside the todo", async () => {
+  resetTodayMock(only("daycare"));
+  render(<TestApp at="/card/daycare" />);
+  const user = userEvent.setup();
+  const opened = await screen.findByRole("region", { name: "Sign the daycare renewal" });
+  const mail = within(opened).getByRole("region", { name: "The mail it came from" });
+  expect(within(mail).getByText(/De Kleine Beer/)).toBeInTheDocument();
+  expect(within(mail).getByText("Renewal 2027")).toBeInTheDocument();
+  expect(within(mail).getByText("Dear parents,")).toBeInTheDocument();
+  expect(within(mail).queryByText(/Kind regards/)).toBeNull();
+  expect(opened.querySelector('a[href="/mail/beer"]')).toBeNull();
+  expect(within(opened).getByRole("link", { name: /Answer in your mail app/ })).toHaveAttribute(
+    "href",
+    expect.stringMatching(/^mailto:info@dekleinebeer\.example\?subject=Re%3A%20Renewal%202027/),
+  );
+  await user.click(within(mail).getByRole("button", { name: "Show the whole mail" }));
+  expect(within(mail).getByText(/Kind regards/)).toBeInTheDocument();
+});
+
+spec(["BRF-017.d"], "this isn't for me sits under change how this works", async () => {
+  resetTodayMock(only("dentist"));
+  render(<TestApp at="/card/dentist" />);
+  const user = userEvent.setup();
+  const opened = await screen.findByRole("region", { name: "The dentist bill is due today" });
+  expect(within(opened).queryByRole("button", { name: "This isn't for me" })).toBeNull();
+  await user.click(within(opened).getByRole("button", { name: "Change how this works" }));
+  const change = opened.querySelector("[data-change]") as HTMLElement;
+  const drop = within(change).getByRole("button", { name: "This isn't for me" });
+  expect(within(change).getAllByRole("button")[0]).toBe(drop);
+  await user.click(drop);
+  expect(await screen.findByText("Dropped. I won't bring this one up again.")).toBeInTheDocument();
 });
 
 spec(["BRF-017.a"], "change how this works: never for this area, and back", async () => {
