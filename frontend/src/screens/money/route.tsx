@@ -10,6 +10,7 @@ import { Opened } from "../../ui/Opened";
 import { Tag } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
 import { Label, Prose, Title } from "../../ui/Type";
+import { Waiting } from "../../ui/Waiting";
 import {
   type Account,
   type Money as Amount,
@@ -259,7 +260,7 @@ function Payment({ id, onClose }: { id: string; onClose: () => void }) {
   if (!p) {
     return (
       <Opened title={found.error ? t("money.not_found") : t("money.loading")} onClose={onClose}>
-        {null}
+        {found.error ? null : <Waiting />}
       </Opened>
     );
   }
@@ -329,7 +330,7 @@ function Money() {
     <div className={styles.money}>
       <div className={styles.list}>
         <Title>{t("money.title")}</Title>
-        {!data && <Prose>{home.error ? t("money.failed") : t("money.loading")}</Prose>}
+        {!data && (home.error ? <Prose>{t("money.failed")}</Prose> : <Waiting line={t("money.loading")} />)}
         {data && data.accounts.length === 0 && data.payments.rows.length === 0 && (
           <Sheet className={styles.empty} data-no-statement>
             <p className={styles.emptyHead}>{t("money.no_statement")}</p>

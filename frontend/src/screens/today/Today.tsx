@@ -12,6 +12,7 @@ import { Fold } from "../../ui/Fold";
 import { after, FRESH_MS, LEAVE_MS, UNDO_MS } from "../../ui/motion";
 import type { StampWord } from "../../ui/Stamp";
 import { Headline, Label } from "../../ui/Type";
+import { Waiting } from "../../ui/Waiting";
 import { api } from "./api";
 import { CardView, type Presses, useTitle } from "./CardView";
 import type { Card, OutlookItem, Pressed, PutAway, Today as TodayData } from "./contract";
@@ -289,7 +290,7 @@ export function Today() {
   };
 
   if (!data) {
-    return <p className={styles.prose}>{loaded.error ? t("error.unreachable") : t("loading")}</p>;
+    return loaded.error ? <p className={styles.prose}>{t("error.unreachable")}</p> : <Waiting />;
   }
   const shown = more ? data.cards : data.cards.slice(0, SHOWN);
   const hidden = data.cards.length - shown.length;

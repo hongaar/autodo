@@ -34,6 +34,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 @keyframes sweep{from{background-size:0 100%}}
 @keyframes pop{50%{scale:1.1}}
 @keyframes blink{50%{opacity:.35}}
+@keyframes scrib{0%{stroke-dashoffset:1}55%,72%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
 .a-in{animation:in .4s ease-out both}.a-in2{animation:in2 .4s ease-out both}
 .a-up{animation:up .34s cubic-bezier(.2,.8,.2,1) both}.a-down{animation:down .24s ease-in both}
 .a-slidein{animation:slidein .34s cubic-bezier(.2,.8,.2,1) both}.a-slideout{animation:slideout .24s ease-in both}
@@ -45,6 +46,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #FFF0
 .a-sweep{animation:sweep .6s ease-out both}
 .a-pop{animation:pop .3s}
 .a-blink{animation:blink 1s infinite}
+.a-scrib path{stroke-dasharray:1;animation:scrib 2.2s cubic-bezier(.45,.05,.4,1) infinite}
 .later .pop{visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}.later:hover .pop,.later>button:focus-visible+.pop{visibility:visible;opacity:1;transition:opacity .2s .7s,visibility 0s .7s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>'''
@@ -2225,6 +2227,8 @@ board("SetupWide", "Setup, wide", "Before the report", ewide, 1280, 860, entryjs
 board("TlsWide", "Security certificate", "Before the report", ewide, 1280, 860, entryjs, RPROPS, [("The certificate", {"screen": "tls"})])
 
 # ---------------------------------------------------------------- the kit (the app's component page at /gallery)
+# The waiting mark (guidelines §4 Motion): ink loops drawn, wiped and drawn again; still with reduced motion.
+SCRIB = '<svg class="a-scrib" width="136" height="40" viewBox="0 0 136 40" aria-hidden="true"><path pathLength="1" d="M2 30 C 12 30, 24 18, 20 10 C 17 4, 8 8, 10 18 C 12 28, 22 31, 28 30 C 36 30, 48 18, 44 10 C 41 4, 32 8, 34 18 C 36 28, 46 31, 52 30 C 60 30, 72 18, 68 10 C 65 4, 56 8, 58 18 C 60 28, 70 31, 76 30 C 84 30, 96 18, 92 10 C 89 4, 80 8, 82 18 C 84 28, 94 31, 100 30 C 108 30, 120 18, 116 10 C 113 4, 104 8, 106 18 C 108 28, 118 31, 124 30 C 128 29, 132 26, 134 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>'
 def kitpanel(name, paper, sheet, ink, stamp, edge):
     L = f"{M}; margin: 6px 0 0"
     btn = lambda bg, fg, label, extra="": f'<button style="background: {bg}; color: {fg}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; {extra}">{label}</button>'
@@ -2249,7 +2253,8 @@ def kitpanel(name, paper, sheet, ink, stamp, edge):
   <div style="background: {sheet}; border-radius: 14px; outline: 2px solid {ink}; padding: 12px 14px"><b>Studio Vos</b><div style="font-size: 15px">Open in the side sheet: the full ink ring.</div></div>
   <div style="{L}">Done line, and lines that say how it went</div>
   <div style="display: flex; align-items: center; gap: 10px">{stampw("Paid")}<span style="flex: 1">Dentist bill paid.</span>{quiet("Undo")}</div>
-  <p style="margin: 0; font-size: 15px; opacity: .8">One moment.</p>
+  <div style="{L}">Waiting: the one mark that loops, until the page is there</div>
+  <div role="status" style="display: flex; align-items: center; gap: 14px">{SCRIB}<span style="font-size: 16px; font-weight: 500">I'm adding it up.</span></div>
   <p role="alert" style="margin: 0; font-size: 15px; color: {stamp}; font-weight: 600">That didn't work on my side, and nothing was changed. Try again.</p>
   <div style="{L}">Find or ask</div>
   <label style="display: flex; align-items: center; gap: 10px; background: {sheet}; border-radius: 14px; padding: 0 14px; min-height: 48px">{SEARCH}<span style="opacity: .6">Find in mail, or ask</span></label>
@@ -2260,7 +2265,7 @@ kitboard = f"""<div style="min-height: 100vh; box-sizing: border-box; background
   <p style="margin: 0; font-size: 16px; color: #1F2DBA">The app's component page at /gallery, as a board: every piece in its states, light and night. The page in the app adds a switch that forces hover, focus and pressed, large text, every paper and replay buttons for the motion.</p>
   <div style="display: flex; gap: 20px; align-items: flex-start">{kitpanel("Light, pink", "#FFDDE4", "#FFF6F7", "#1F2DBA", "#C2271D", "#2FC27D")}{kitpanel("Night", "#121750", "#1C2370", "#FFDDE4", "#FF9A90", "#4A9DFF")}</div>
 </div>"""
-board("Kit", "The kit (component page)", "The kit", kitboard, 1280, 1200, kitjs, RPROPS)
+board("Kit", "The kit (component page)", "The kit", kitboard, 1280, 1260, kitjs, RPROPS)
 
 # ---------------------------------------------------------------- the canvas layout
 # One row per group, labelled; phone boards first, then the wide ones. canvas.py merges this into the live canvas.json.

@@ -9,6 +9,7 @@ import { Button, Out } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { Label, Prose } from "../../ui/Type";
 import { useWide } from "../../ui/useWide";
+import { Waiting } from "../../ui/Waiting";
 import { api } from "./api";
 import { type Presses, useTitle } from "./CardView";
 import { ChangeHow } from "./ChangeHow";
@@ -103,7 +104,7 @@ export function OpenedCard({
   if (!detail) {
     return (
       <Opened title={found.error ? t("today.opened.gone") : t("loading")} onClose={onClose}>
-        {null}
+        {found.error ? null : <Waiting />}
       </Opened>
     );
   }
