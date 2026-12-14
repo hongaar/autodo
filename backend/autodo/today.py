@@ -436,9 +436,9 @@ class TodayService:
 
     def _newest_too_old(self, now: datetime) -> tuple[datetime, str] | None:
         """On a reader: the newest generation in the cloud folder, when older than 48 hours
-        (STO-012.c)."""
+        (STO-012.c). Unknown until the first lease step is in: Today does not wait for it."""
         instance = self.instance
-        if not instance.cloud.connected() or instance.holds_lease():
+        if not instance.cloud.connected() or instance.sharing.holds_lease_if_known() is not False:
             return None
         newest = instance.sharing.newest()
         return newest if newest is not None and now - newest[0] > SYNC_MAX_AGE else None
