@@ -770,6 +770,7 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
     llm = instance.llm
     uses = llm.uses_this_month()
     settings = llm.settings()
+    limit = llm.limit_micro()
     backup_at, sync_failed = sync_state(instance)
     cloud = instance.cloud.label() if instance.cloud.connected() else None
     storage_state: State = "needs_you" if sync_failed or not cloud else "fine"  # STO-018
@@ -800,6 +801,8 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             model=ai_choice(instance, settings.model, False, uses),
             search=ai_choice(instance, settings.embedding_model, True, uses),
             hide_names=settings.hide_names,
+            spent=minor(llm.spent_micro(), llm.currency()),
+            limit=None if limit is None else minor(limit, llm.currency()),
         ),
         services=[ai_service(instance, c) for c in llm.services()],
         storage=Storage(

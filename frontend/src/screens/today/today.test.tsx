@@ -230,7 +230,7 @@ spec(["BRF-017.a"], "change how this works: never for this area, and back", asyn
   );
   expect(within(opened).getByRole("link", { name: "All settings behind this" })).toHaveAttribute(
     "href",
-    "/settings/all?only=trust.level,mail.check_minutes",
+    "/settings?only=trust.level,mail.check_minutes",
   );
 });
 

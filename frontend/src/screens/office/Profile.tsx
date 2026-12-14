@@ -10,9 +10,11 @@ import { Avatar } from "../../ui/Avatar";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { useBusy } from "../../ui/useBusy";
+import { useSettings } from "../settings/useSettings";
 import type { PasskeyView } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, pictureOf, Row, SectionHead, TextButton, useFormat } from "./parts";
+import { SettingRow } from "./SettingRows";
 
 type Sheet = "name" | "picture" | "password" | null;
 type Adding = "busy" | "added" | "no_prf" | "failed" | undefined;
@@ -39,12 +41,13 @@ export function ProfilePage() {
   );
 }
 
-/** Your profile (CFG-032): your name and picture (USR-011), your password (USR-002), your passkeys (USR-010) and
+/** Your profile (CFG-032): your name and picture (USR-011), your look (CFG-039), your password (USR-002), your passkeys (USR-010) and
  * Log out. */
 export function Profile() {
   const t = useT();
   const f = useFormat();
   const answer = useAnswer(() => api.call("office.profile"), []);
+  const look = useSettings();
   const { refresh } = useShell();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [version, setVersion] = useState(0);
@@ -122,6 +125,13 @@ export function Profile() {
               }
             />
           </Group>
+          {look.settings && (
+            <Group name={t("profile.look")}>
+              <SettingRow store={look} settingKey="look.night_shift" />
+              <SettingRow store={look} settingKey="look.text_size" />
+              <SettingRow store={look} settingKey="look.motion" />
+            </Group>
+          )}
           <Group name={t("profile.password")}>
             <Row
               testId="password"

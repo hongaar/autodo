@@ -2,6 +2,7 @@ import { useContext } from "react";
 import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { proposalText } from "../../app/sentence";
+import { useClock } from "../../app/shell-state";
 import { Button, OpenLink } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
 import { Card as Sheet } from "../../ui/Sheet";
@@ -54,10 +55,11 @@ export function useTitle(): (card: Card) => string {
 export function useWhy(): (card: Card, today: string) => string {
   const t = useT();
   const language = useContext(LanguageContext);
+  const clock = useClock();
   return (card, today) => {
     if (card.why) return card.why;
     if (card.since) {
-      const time = new Date(card.since).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" });
+      const time = clock(new Date(card.since), language);
       const next = problemText(t, "today.problem.next", card);
       return next ? `${t("today.why.since", { time })} ${next}` : t("today.why.since", { time });
     }

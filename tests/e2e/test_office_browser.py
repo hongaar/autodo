@@ -13,6 +13,7 @@ SECTIONS = [
     "What I know",
     "Connections",
     "Areas",
+    "Regional settings",
     "Privacy",
     "This installation",
     "Settings",
@@ -24,7 +25,7 @@ def test_through_the_back_office(app: App, browser: Browser) -> None:  # noqa: F
     page = log_in(context, app.url, "/office")
     menu = page.get_by_role("navigation", name="Sections")
     for name in SECTIONS:
-        expect(menu.get_by_role("link", name=name)).to_be_visible()
+        expect(menu.get_by_role("link", name=name, exact=True)).to_be_visible()
     expect(page.get_by_role("navigation", name="Places")).to_have_count(0)
 
     menu.get_by_role("link", name="What I know").click()

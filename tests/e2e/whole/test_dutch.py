@@ -162,7 +162,7 @@ def test_dutch_formats(dutch: World) -> None:
 @pytest.mark.spec("LNG-002.d")
 def test_messages_after_an_action_are_translated(dutch: World) -> None:
     before = dutch.instance.setting_store.get("alex", "computer.name")
-    page = open_nl(dutch, "/settings/all")
+    page = open_nl(dutch, "/settings")
     row = page.locator('[data-row="computer.name"]')
     field = row.get_by_role("textbox")
     field.fill("")

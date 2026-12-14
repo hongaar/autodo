@@ -14,15 +14,13 @@ interface Props {
   onSet: (value: Value) => Promise<string | null>;
   /** Called with the refusal line of a field, or `null` once it is fine again. */
   onRefusal: (line: string | null) => void;
-  /** Inside a sentence: the field is as wide as its value. */
-  inline?: boolean;
   /** The name for assistive technology when no label is next to the control. */
   label: string;
   describedBy?: string;
 }
 
 /** The control of one setting, by its kind: pills for a choice or a switch, a field otherwise. */
-export function Control({ setting, onSet, onRefusal, inline, label, describedBy }: Props) {
+export function Control({ setting, onSet, onRefusal, label, describedBy }: Props) {
   const t = useT();
   if (setting.kind === "choice" || setting.kind === "switch") {
     const choices =
@@ -55,18 +53,11 @@ export function Control({ setting, onSet, onRefusal, inline, label, describedBy 
     );
   }
   return (
-    <Field
-      setting={setting}
-      onSet={onSet}
-      onRefusal={onRefusal}
-      inline={inline}
-      label={label}
-      describedBy={describedBy}
-    />
+    <Field setting={setting} onSet={onSet} onRefusal={onRefusal} label={label} describedBy={describedBy} />
   );
 }
 
-function Field({ setting, onSet, onRefusal, inline, label, describedBy }: Props) {
+function Field({ setting, onSet, onRefusal, label, describedBy }: Props) {
   const [draft, setDraft] = useState(raw(setting.value));
   const [bad, setBad] = useState(false);
   const id = useId();
@@ -89,12 +80,10 @@ function Field({ setting, onSet, onRefusal, inline, label, describedBy }: Props)
     if (refused !== null) setDraft(raw(setting.value));
     onRefusal(refused);
   };
-  const width = setting.kind === "number" ? 4 : Math.min(Math.max(draft.length + 2, 6), 24);
   return (
     <input
       id={id}
       className={`${styles.field} ${bad ? styles.bad : ""}`}
-      style={inline ? { width: `${width}ch` } : undefined}
       value={draft}
       inputMode={setting.kind === "number" ? "numeric" : setting.kind === "amount" ? "decimal" : "text"}
       aria-label={label}

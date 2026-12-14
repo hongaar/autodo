@@ -29,7 +29,7 @@ identifiers. These guardrails enforce that:
   refuses to start if either resolves inside one
 - the dev container mounts the repository only, never the data, the secrets or host keyrings
 - `.gitignore`
-- gitleaks in pre-commit and CI
+- betterleaks in pre-commit and CI
 - a fixture lint that rejects real-looking IBANs, BSNs and email addresses outside `tests/fixtures/synthetic/`
 - Claude Code deny rules on data locations
 

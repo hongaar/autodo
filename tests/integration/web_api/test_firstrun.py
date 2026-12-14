@@ -143,7 +143,7 @@ def test_choosing_dutch(fresh: Site, built: Path) -> None:
     assert done.status_code == 200, done.text
     assert call(client, "GET", "/settings").json()["settings"]
     values = {s["key"]: s["value"] for s in call(client, "GET", "/settings").json()["settings"]}
-    assert values["you.language"] == "nl"
+    assert values["region.language"] == "nl"
 
 
 @pytest.mark.spec("CFG-020.c")

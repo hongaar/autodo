@@ -212,7 +212,7 @@
     },
     "API-006.a": {
       "tests": {
-        "tests/integration/web_api/test_web_api.py::test_the_shell_knows_alex": "a4cf841a49bc90ff"
+        "tests/integration/web_api/test_web_api.py::test_the_shell_knows_alex": "4c68ca5b421caa05"
       },
       "text": "ff54198e05e9928f"
     },
@@ -320,6 +320,7 @@
     },
     "ARC-008.b": {
       "tests": {
+        "tests/integration/test_archive_folders.py::test_an_area_without_folders_gets_one_at_the_top": "5864011324acaf42",
         "tests/integration/test_archive_folders.py::test_extending_with_a_new_folder": "776b276d82175c81"
       },
       "text": "e5d99ac29ec85019"
@@ -1052,7 +1053,7 @@
     },
     "BRF-017.a": {
       "tests": {
-        "frontend/src/screens/today/today.test.tsx::change how this works: never for this area, and back": "1dc5d5d67284c3fd",
+        "frontend/src/screens/today/today.test.tsx::change how this works: never for this area, and back": "452a8c9773d1b1d4",
         "tests/integration/test_todo_how.py::test_never_for_this_area_and_back": "a72000b21989ef37"
       },
       "text": "0d65fb6f925a7b9a"
@@ -1147,11 +1148,11 @@
         "tests/integration/web_api/test_office.py::test_state_at_a_glance": "ca925fa16d30b49a",
         "tests/integration/web_api/test_office.py::test_the_list_of_areas": "77a8ad787ddf010c"
       },
-      "text": "36c4fea23ecd4e7f"
+      "text": "07a79fc72688a574"
     },
     "CFG-007.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "ba3ecd097c0dad44",
+        "frontend/src/screens/office/Office.test.tsx::plain and apart from the daily app, on a phone and wide": "d4e408acc7daf263",
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1"
       },
       "text": "a54f835f7a62aa7b"
@@ -1340,7 +1341,7 @@
     },
     "CFG-013.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "9ccea5f02658bc04",
+        "frontend/src/screens/office/Office.test.tsx::no Check now while the check is off": "67b7933690d7cd4b",
         "tests/e2e/whole/test_office.py::test_no_check_while_it_is_off": "4e7f7fe4d6b636c1",
         "tests/integration/web_api/test_office.py::test_no_check_while_it_is_off": "17bac0f39f0ae6a0"
       },
@@ -1365,53 +1366,39 @@
       },
       "text": "b51330592697f90a"
     },
-    "CFG-016.a": {
-      "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::a choice shows its options as pills and sets at once": "6bda76fa9f4b951d",
-        "tests/e2e/whole/test_office.py::test_the_short_list": "eec38fb5157a94a6"
-      },
-      "text": "f53a73f6101059d5"
-    },
-    "CFG-016.b": {
-      "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::a refused number says what was kept": "b08fa2060ca80ea4"
-      },
-      "text": "6a8d4bfb65c5e38f"
-    },
-    "CFG-016.c": {
-      "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::a sentence shows only when its setting is registered": "977f1f828f2a88a2",
-        "tests/e2e/whole/test_office.py::test_the_short_list": "eec38fb5157a94a6"
-      },
-      "text": "991c5a9533ec29e8"
-    },
-    "CFG-016.d": {
-      "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::no area's paper in Settings": "6ccdedfa37f05c1a",
-        "tests/e2e/whole/test_office.py::test_no_area_paper_in_settings": "bfc53826f47d170f"
-      },
-      "text": "b46829ceb3f4e099"
-    },
     "CFG-017.a": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::search covers keys, names and help": "c9de54fd6acbd861",
-        "tests/e2e/whole/test_office.py::test_all_settings": "c00b3b2e3ee7d32c"
+        "frontend/src/screens/settings/settings.test.tsx::search covers keys, names and help": "c43c485bc9167f31",
+        "tests/e2e/whole/test_office.py::test_all_settings": "d16fd4625eb79d03"
       },
       "text": "77b282015a0f3b87"
     },
     "CFG-017.b": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::changed only, and reset": "c12feeeff498bd95",
-        "tests/e2e/whole/test_office.py::test_all_settings": "c00b3b2e3ee7d32c"
+        "frontend/src/screens/settings/settings.test.tsx::changed only, and reset": "7d520f86e3b366b2",
+        "tests/e2e/whole/test_office.py::test_all_settings": "d16fd4625eb79d03"
       },
       "text": "7e10dbe49205577a"
     },
     "CFG-017.c": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::one store, every view": "586ff04097fff025",
-        "tests/e2e/whole/test_office.py::test_all_settings": "c00b3b2e3ee7d32c"
+        "frontend/src/screens/settings/settings.test.tsx::one store, every view": "93c27f3a131f69f4",
+        "tests/e2e/whole/test_office.py::test_all_settings": "d16fd4625eb79d03"
       },
-      "text": "de454b7921d68a38"
+      "text": "73997e0a94ae2a78"
+    },
+    "CFG-017.d": {
+      "tests": {
+        "frontend/src/screens/settings/settings.test.tsx::the table is the page: every setting, no short list, no area paper": "24dbe0ae5e582586",
+        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "09d5d5a7e2a8da87"
+      },
+      "text": "40f2526e67b5d54a"
+    },
+    "CFG-017.e": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_the_table_is_the_page": "09d5d5a7e2a8da87"
+      },
+      "text": "8f5c658ef125c2c4"
     },
     "CFG-018.a": {
       "tests": {
@@ -1422,14 +1409,14 @@
     },
     "CFG-018.b": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::saving says what changes, and the table shows it": "fabe00a77b9b3ad3",
+        "frontend/src/screens/settings/settings.test.tsx::saving says what changes, and the table shows it": "9597c5eb78882364",
         "tests/e2e/whole/test_office.py::test_edit_as_text": "d698eee2737876ca"
       },
       "text": "2be0345b21444c66"
     },
     "CFG-019.a": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::from a thing to its settings": "85a3bdd29e54e956"
+        "frontend/src/screens/settings/settings.test.tsx::from a thing to its settings": "f97b94df865e5412"
       },
       "text": "ea68be066ea00ecb"
     },
@@ -1461,9 +1448,9 @@
     },
     "CFG-020.e": {
       "tests": {
-        "tests/integration/web_api/test_firstrun.py::test_choosing_dutch": "101531ceda1a1888"
+        "tests/integration/web_api/test_firstrun.py::test_choosing_dutch": "4c5505f44f6fbd79"
       },
-      "text": "74731483e0f55050"
+      "text": "e22d71dd83104e0c"
     },
     "CFG-021.a": {
       "tests": {
@@ -1521,10 +1508,10 @@
     "CFG-023.a": {
       "tests": {
         "frontend/src/screens/firstrun/FirstRun.test.tsx::Next stays faded until there is a name, and the next question is in Dutch": "2778a2355f527efb",
-        "tests/e2e/whole/test_firstrun.py::test_a_name_is_needed_and_the_language_follows": "766c1dc82743b1f8",
+        "tests/e2e/whole/test_firstrun.py::test_a_name_is_needed_and_the_language_follows": "b7fea241a40cfd66",
         "tests/integration/web_api/test_firstrun.py::test_a_name_is_needed": "319008e7e5877d25"
       },
-      "text": "28660b8e57f9a6e2"
+      "text": "239b0854be992dfb"
     },
     "CFG-024.a": {
       "tests": {
@@ -1714,7 +1701,7 @@
     },
     "CFG-034.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "6ae540d27d56a3a4",
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "bd11f34c693af7d6",
         "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
       },
       "text": "84c17b98b85bd217"
@@ -1760,6 +1747,37 @@
         "tests/integration/web_api/test_office.py::test_maybe_the_same": "00af972e6dbebdbc"
       },
       "text": "6150bb366bc9e908"
+    },
+    "CFG-037.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Regional settings: the language and the time format for everyone": "ae1e95c5d3d1ce9b",
+        "tests/e2e/whole/test_office.py::test_regional_settings": "7eac6897bd6ed180",
+        "tests/integration/web_api/test_regional.py::test_the_language_is_for_everyone": "9a5f4c09726fb5b9"
+      },
+      "text": "2f017b8b89b359e6"
+    },
+    "CFG-037.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Regional settings: the language and the time format for everyone": "ae1e95c5d3d1ce9b",
+        "tests/e2e/whole/test_office.py::test_regional_settings": "7eac6897bd6ed180",
+        "tests/integration/web_api/test_regional.py::test_the_time_format_is_for_everyone": "8f6813483c104416"
+      },
+      "text": "5f36c8165ba3b8de"
+    },
+    "CFG-038.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Connections: what AI may cost, and changing the limit": "6c797679c8eb6783",
+        "tests/e2e/whole/test_office.py::test_what_ai_may_cost": "d7d8a4fd98bfb431",
+        "tests/integration/web_api/test_regional.py::test_changing_what_ai_may_cost": "09c73c9e32309984"
+      },
+      "text": "e539a8e90ca33e68"
+    },
+    "CFG-039.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Your profile: your look, applied at once": "492342ebcb50e120",
+        "tests/e2e/whole/test_office.py::test_your_look_in_your_profile": "42ef1fc068a55f94"
+      },
+      "text": "631713c31e495bbf"
     },
     "CHT-001.a": {
       "tests": {
@@ -2863,7 +2881,13 @@
       "tests": {
         "tests/devtools/test_publishing_guardrails.py::test_missing_or_shallow_history_scan_fails": "d0b925500d58771e"
       },
-      "text": "245f95a0d0c435a9"
+      "text": "27894ebed5b5ca91"
+    },
+    "GRD-012.b": {
+      "tests": {
+        "tests/devtools/test_publishing_guardrails.py::test_scan_without_the_repository_config_fails": "4b764136b472de32"
+      },
+      "text": "44dcd816ff60012f"
     },
     "GRD-013.a": {
       "tests": {
@@ -4016,9 +4040,9 @@
     },
     "LNG-001.a": {
       "tests": {
-        "tests/integration/web_api/test_web_api.py::test_existing_instances_stay_english": "f9e18ff8f613b2dc"
+        "tests/integration/web_api/test_web_api.py::test_existing_instances_stay_english": "ff1ddfa69e12b00e"
       },
-      "text": "755bf3d80fa9d31f"
+      "text": "8c20148409c43be2"
     },
     "LNG-001.b": {
       "tests": {
@@ -4052,7 +4076,7 @@
     },
     "LNG-002.d": {
       "tests": {
-        "tests/e2e/whole/test_dutch.py::test_messages_after_an_action_are_translated": "0e6fd038c1adae26"
+        "tests/e2e/whole/test_dutch.py::test_messages_after_an_action_are_translated": "fbe940a7992ae305"
       },
       "text": "1e5364ee663bb6d5"
     },
@@ -4162,6 +4186,21 @@
         "tests/devtools/test_llm_eval_harness.py::test_accuracy_per_language": "91c2f420590de133"
       },
       "text": "729db47c5850b8c2"
+    },
+    "LNG-012.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::times follow the instance's time format": "f0ec16ff65bee6e1",
+        "tests/e2e/whole/test_office.py::test_regional_settings": "7eac6897bd6ed180",
+        "tests/integration/web_api/test_regional.py::test_the_time_format_is_for_everyone": "8f6813483c104416"
+      },
+      "text": "f98de034ff4005cd"
+    },
+    "LNG-012.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::times follow the instance's time format": "f0ec16ff65bee6e1",
+        "tests/integration/web_api/test_regional.py::test_the_time_format_is_for_everyone": "8f6813483c104416"
+      },
+      "text": "2431c0b6555560ab"
     },
     "LNK-001.a": {
       "tests": {
@@ -7538,7 +7577,7 @@
         "tests/e2e/test_a11y.py::test_every_screen_passes_the_accessibility_check": "33f4cdc1cd23d75a",
         "tests/e2e/test_a11y.py::test_setting_up_passes_the_accessibility_check": "15587568d1550159"
       },
-      "text": "da4d3934e1035ac4"
+      "text": "4300a8c916cfad0d"
     },
     "UIX-024.a": {
       "tests": {
@@ -7633,9 +7672,9 @@
     },
     "UIX-030.a": {
       "tests": {
-        "frontend/src/screens/settings/settings.test.tsx::a pressed pill changes the page at once": "93c8f5fcc2f13cb2"
+        "frontend/src/screens/settings/settings.test.tsx::a pressed pill changes the page at once": "f5e3492613382dff"
       },
-      "text": "eea10015d9530875"
+      "text": "6e11aea117a88ca5"
     },
     "UIX-030.b": {
       "tests": {
@@ -7645,9 +7684,9 @@
     },
     "UIX-030.c": {
       "tests": {
-        "tests/e2e/whole/test_office.py::test_the_look_stays_after_a_reload": "58788fb29911e3ef"
+        "tests/e2e/whole/test_office.py::test_the_look_stays_after_a_reload": "c0cdfa180a8ffd99"
       },
-      "text": "0e07a49c6fee3425"
+      "text": "03a3ca66a563d834"
     },
     "UIX-031.a": {
       "tests": {

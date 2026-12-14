@@ -2,71 +2,29 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TestApp } from "../../app/App";
 import { spec } from "../../test/spec";
-import { resetSettingsMock, withoutSetting } from "./mock";
+import { resetSettingsMock } from "./mock";
 import { api } from "./model";
 
 beforeEach(() => resetSettingsMock());
 
-async function sentence(text: RegExp) {
-  return (await screen.findByText(text)).closest("div") as HTMLElement;
-}
-
-spec(["CFG-016.a"], "a choice shows its options as pills and sets at once", async () => {
-  const user = userEvent.setup();
-  render(<TestApp at="/settings" />);
-  const night = await screen.findByRole("radiogroup", { name: "Night shift" });
-  const pills = within(night).getAllByRole("radio");
-  expect(pills.map((p) => p.textContent)).toEqual(["Follow this device", "Always", "Never"]);
-  expect(within(night).getByRole("radio", { name: "Follow this device" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
-  expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
-  await user.click(within(night).getByRole("radio", { name: "Always" }));
-  await waitFor(() =>
-    expect(within(night).getByRole("radio", { name: "Always" })).toHaveAttribute("aria-checked", "true"),
-  );
-  const stored = (await api.call("settings.list")).settings.find((s) => s.key === "look.night_shift");
-  expect(stored?.value).toBe("always");
-});
-
-spec(["CFG-016.b"], "a refused number says what was kept", async () => {
-  const user = userEvent.setup();
-  render(<TestApp at="/settings" />);
-  const field = await screen.findByRole("textbox", { name: 'What "soon" means' });
-  await user.clear(field);
-  await user.type(field, "45");
-  await user.tab();
-  const line = await screen.findByText("This has to be from 2 to 30. I kept 7.");
-  expect(line).toHaveAttribute("data-refusal");
-  expect(line.closest("div")).toHaveTextContent('"Soon" means the next');
-  expect(field).toHaveValue("7");
-  const stored = (await api.call("settings.list")).settings.find((s) => s.key === "today.soon_days");
-  expect(stored?.value).toBe(7);
-});
-
-spec(["CFG-016.c"], "a sentence shows only when its setting is registered", async () => {
-  withoutSetting("today.soon_days");
-  render(<TestApp at="/settings" />);
-  const today = await screen.findByRole("region", { name: "Today" });
-  expect(within(today).queryByText(/"Soon" means/)).not.toBeInTheDocument();
-  expect(within(today).getByText(/comes back at/)).toBeInTheDocument();
-  expect(screen.getByText(/I call you/)).toBeInTheDocument();
-  expect(await sentence(/Night shift/)).toBeInTheDocument();
-});
-
-spec(["CFG-016.d"], "no area's paper in Settings", async () => {
+spec(["CFG-017.d"], "the table is the page: every setting, no short list, no area paper", async () => {
   render(<TestApp at="/settings" />);
   expect(await screen.findByRole("region", { name: "Look" })).toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "Areas" })).not.toBeInTheDocument();
-  expect(screen.queryByText(/is on/)).not.toBeInTheDocument();
-  const keys = (await api.call("settings.list")).settings.map((s) => s.key);
-  expect(keys.filter((k) => k.startsWith("areas."))).toEqual([]);
+  expect(screen.queryByRole("radiogroup", { name: "View" })).not.toBeInTheDocument();
+  const rows = () => [...document.querySelectorAll("[data-row]")].map((r) => r.getAttribute("data-row"));
+  expect(rows()).toEqual(expect.arrayContaining(["look.night_shift", "region.language", "ai.monthly_limit"]));
+  expect(rows().filter((k) => k?.startsWith("areas."))).toEqual([]);
+  const night = screen.getByRole("radiogroup", { name: "Night shift" });
+  expect(
+    within(night)
+      .getAllByRole("radio")
+      .map((p) => p.textContent),
+  ).toEqual(["Follow this device", "Always", "Never"]);
 });
 
 spec(["CFG-017.a"], "search covers keys, names and help", async () => {
   const user = userEvent.setup();
-  render(<TestApp at="/settings/all" />);
+  render(<TestApp at="/settings" />);
   const search = await screen.findByRole("searchbox", { name: "Search settings" });
   const total = (await api.call("settings.list")).settings.length;
   await user.type(search, "minutes");
@@ -81,7 +39,7 @@ spec(["CFG-017.a"], "search covers keys, names and help", async () => {
 
 spec(["CFG-017.b"], "changed only, and reset", async () => {
   const user = userEvent.setup();
-  render(<TestApp at="/settings/all" />);
+  render(<TestApp at="/settings" />);
   const toggle = await screen.findByRole("button", { name: "Changed only (3)" });
   await user.click(toggle);
   const changed = () => [...document.querySelectorAll("[data-row]")].map((r) => r.getAttribute("data-row"));
@@ -97,17 +55,17 @@ spec(["CFG-017.b"], "changed only, and reset", async () => {
 
 spec(["CFG-017.c"], "one store, every view", async () => {
   const user = userEvent.setup();
-  const view = render(<TestApp at="/settings/all" />);
+  const view = render(<TestApp at="/settings" />);
   const motion = await screen.findByRole("radiogroup", { name: "Things move when they change" });
-  await user.click(within(motion).getByRole("radio", { name: "off" }));
+  await user.click(within(motion).getByRole("radio", { name: "Off" }));
   await waitFor(() =>
-    expect(within(motion).getByRole("radio", { name: "off" })).toHaveAttribute("aria-checked", "true"),
+    expect(within(motion).getByRole("radio", { name: "Off" })).toHaveAttribute("aria-checked", "true"),
   );
   view.unmount();
-  const short = render(<TestApp at="/settings" />);
+  const profile = render(<TestApp at="/profile" />);
   const again = await screen.findByRole("radiogroup", { name: "Things move when they change" });
-  expect(within(again).getByRole("radio", { name: "off" })).toHaveAttribute("aria-checked", "true");
-  short.unmount();
+  expect(within(again).getByRole("radio", { name: "Off" })).toHaveAttribute("aria-checked", "true");
+  profile.unmount();
   render(<TestApp at="/settings/text" />);
   const text = (await screen.findByRole("textbox", { name: "Settings as text" })) as HTMLTextAreaElement;
   expect(text.value).toContain("look.motion = off");
@@ -147,7 +105,7 @@ spec(["CFG-018.b"], "saving says what changes, and the table shows it", async ()
   await user.click(save);
   expect(await screen.findByText("Saved. One setting changed.")).toBeInTheDocument();
   view.unmount();
-  render(<TestApp at="/settings/all" />);
+  render(<TestApp at="/settings" />);
   const field = await screen.findByRole("textbox", { name: "How often I look for new mail" });
   expect(field).toHaveValue("20");
   const row = field.closest("[data-row]") as HTMLElement;
@@ -156,7 +114,7 @@ spec(["CFG-018.b"], "saving says what changes, and the table shows it", async ()
 
 spec(["CFG-019.a"], "from a thing to its settings", async () => {
   const user = userEvent.setup();
-  render(<TestApp at="/settings/all?only=mail.check_minutes,mail.noise_folder,mail.not_here" />);
+  render(<TestApp at="/settings?only=mail.check_minutes,mail.noise_folder,mail.not_here" />);
   await screen.findByText("Showing the settings behind one thing.");
   const rows = () => [...document.querySelectorAll("[data-row]")].map((r) => r.getAttribute("data-row"));
   expect(rows()).toEqual(["mail.check_minutes", "mail.noise_folder"]);
@@ -169,18 +127,20 @@ spec(["UIX-030.a"], "a pressed pill changes the page at once", async () => {
   const user = userEvent.setup();
   const root = document.documentElement;
   delete root.dataset.motion;
-  render(<TestApp at="/settings" />);
+  const profile = render(<TestApp at="/profile" />);
   const night = await screen.findByRole("radiogroup", { name: "Night shift" });
   await user.click(within(night).getByRole("radio", { name: "Always" }));
   await waitFor(() => expect(root).toHaveAttribute("data-theme", "dark"));
   const text = screen.getByRole("radiogroup", { name: "Text size" });
-  await user.click(within(text).getByRole("radio", { name: "large" }));
+  await user.click(within(text).getByRole("radio", { name: "Large" }));
   await waitFor(() => expect(root).toHaveAttribute("data-text", "large"));
   const motion = screen.getByRole("radiogroup", { name: "Things move when they change" });
-  await user.click(within(motion).getByRole("radio", { name: "off" }));
+  await user.click(within(motion).getByRole("radio", { name: "Off" }));
   await waitFor(() => expect(root).toHaveAttribute("data-motion", "off"));
-  const language = screen.getByRole("radiogroup", { name: "Language" });
+  profile.unmount();
+  render(<TestApp at="/office/region" />);
+  const language = await screen.findByRole("radiogroup", { name: "Language" });
   await user.click(within(language).getByRole("radio", { name: "Nederlands" }));
   await waitFor(() => expect(root).toHaveAttribute("lang", "nl"));
-  expect(await screen.findByRole("heading", { name: "Instellingen" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Regio-instellingen" })).toBeInTheDocument();
 });

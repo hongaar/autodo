@@ -15,7 +15,7 @@ most projects. [docs/constitution.md](docs/constitution.md) overrides everything
 The repository, issues and pull requests never contain real data: no real names, mail, IBANs, BSNs, documents,
 screenshots of a real instance or credentials. Fixtures use fake names, `example.com` addresses and test IBANs.
 Values that look sensitive are built at runtime in tests, not written as literals. The guardrail lint and
-gitleaks enforce this on every commit.
+betterleaks enforce this on every commit.
 
 autodo is a generic product. Write specs, docs and examples for roles ("a small Dutch BV", "a second person in
 the household"), not for your own setup.

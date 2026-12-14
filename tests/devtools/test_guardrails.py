@@ -321,7 +321,7 @@ def test_the_launcher_e2e_test_uses_a_throwaway_instance(tmp_path: Path) -> None
 
 @pytest.mark.spec("GRD-008.a")
 @pytest.mark.parametrize(
-    "hook_id", ["gitleaks", "guardrails", "openspec-validate", "spec-trace-static"]
+    "hook_id", ["betterleaks", "guardrails", "openspec-validate", "spec-trace-static"]
 )
 def test_missing_hook_fails_selfcheck(tmp_path: Path, hook_id: str) -> None:
     original = (REPO_ROOT / ".pre-commit-config.yaml").read_text()

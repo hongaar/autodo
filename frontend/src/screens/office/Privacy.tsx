@@ -34,6 +34,7 @@ export function Privacy() {
                   : t("privacy.cost.no_limit", { spent: f.money(p.spent) })
               }
               line={p.limit ? t("privacy.cost.line", { limit: f.money(p.limit) }) : undefined}
+              links={<TextButton onClick={toConnections}>{t("privacy.cost.change")}</TextButton>}
             />
           </Group>
           <Group name={t("privacy.before")}>

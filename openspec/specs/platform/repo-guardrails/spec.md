@@ -108,7 +108,7 @@ An import contract SHALL forbid `autodo.core` and `autodo.ports` from importing 
 - **THEN** it SHALL pass
 
 ### Requirement: GRD-008 Pre-commit runs the guardrails
-The guardrail self-check SHALL verify that the pre-commit configuration contains these hooks: gitleaks, the guardrail lint, `openspec validate --strict`, and `spec_trace --static`.
+The guardrail self-check SHALL verify that the pre-commit configuration contains these hooks: betterleaks, the guardrail lint, `openspec validate --strict`, and `spec_trace --static`.
 
 #### Scenario: GRD-008.a Missing hook fails the self-check
 - **WHEN** a pre-commit configuration lacks one of the required hooks
@@ -170,11 +170,15 @@ The repository SHALL contain a `THIRD_PARTY_NOTICES` file listing every runtime 
 - **THEN** it SHALL name the missing dependency and exit non-zero
 
 ### Requirement: GRD-012 CI scans the full history for secrets
-The guardrail self-check SHALL verify that the CI workflow runs gitleaks over the full git history (a checkout with `fetch-depth: 0`) on push and on pull request, at the version pinned in `.pre-commit-config.yaml`.
+The guardrail self-check SHALL verify that the CI workflow runs betterleaks over the full git history (a checkout with `fetch-depth: 0`) on push and on pull request, at the version pinned in `.pre-commit-config.yaml`, and that both that scan and the pre-commit hook use the repository's betterleaks config `.betterleaks.toml`.
 
 #### Scenario: GRD-012.a Missing or shallow history scan fails the self-check
-- **WHEN** the CI workflow has no gitleaks step, or that step's checkout is shallow, or its gitleaks version differs from the pre-commit pin
+- **WHEN** the CI workflow has no betterleaks history scan, or that scan's checkout is shallow, or its betterleaks version differs from the pre-commit pin
 - **THEN** the self-check SHALL report which condition fails and exit non-zero
+
+#### Scenario: GRD-012.b A scan without the repository config fails the self-check
+- **WHEN** the CI history scan or the pre-commit betterleaks hook does not pass `--config .betterleaks.toml`
+- **THEN** the self-check SHALL name the scan that runs without the repository config and exit non-zero, and the repository's own configuration SHALL pass
 
 ### Requirement: GRD-013 The stable instance is off limits to agents
 The guardrail self-check SHALL verify that `.claude/settings.json` denies the Read, Edit and Write tools on every known location of the `autodo-state*` volumes for Docker and Podman, rootful and rootless, and Docker Desktop on WSL2, and denies the shell commands that exec into, copy from, mount or manage the `autodo` instance and its volumes, and the launcher's commands on the default instance. Launcher tests SHALL default to a throwaway instance.

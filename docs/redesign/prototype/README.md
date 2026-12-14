@@ -17,7 +17,7 @@ kit (the component page at `/gallery`) is a board too.
   play their steps and thinking, Stop, asking on, asked before). On every
   other board the find field is a link to this board; `page()` in `gen.py` makes that swap.
 - `office.js`: the same for the Back office (the sections, the trust setting, the level per kind of action).
-- `settings.js`: the same for Settings (one list of settings behind the short list, the table and the text).
+- `settings.js`: the same for Settings (one list of every setting, as the table and as text).
 - `firstrun.js`: the same for the first run (hello, four questions, the first report).
 - `entry.js`: the same for the screens before the app (Log in, Setup, Recovery, the certificate page).
 - `gen.py`: the markup. Each `board(name, title, group, …, views)` call registers one board with its View

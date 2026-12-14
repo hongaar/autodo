@@ -13,6 +13,7 @@ from autodo.adapters.web.api.contracts import Done
 from autodo.adapters.web.api.contracts.shell import AreaChoice, Shell
 from autodo.core.scopes.stocks import STOCKS
 from autodo.instance import ActionRefused, Instance
+from autodo.settings.region import TIME_FORMAT_SETTING
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
@@ -26,6 +27,7 @@ def shell(user: _deps.User, instance: Inst) -> Shell:
             "name": instance.setting_store.get(user, "you.name"),
             "picture": instance.profile.has_picture(user),
             "language": instance.language(),
+            "time_format": instance.setting_store.get(user, TIME_FORMAT_SETTING),
             "theme": instance.theme(user),
             "text_size": instance.setting_store.get(user, "look.text_size"),
             "motion": instance.setting_store.get(user, "look.motion"),
