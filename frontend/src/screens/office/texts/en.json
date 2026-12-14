@@ -656,6 +656,7 @@
   "older.refused": "I couldn't count them. Check the number of days, 1 to 365, and try again.",
   "office.section.areas": "Areas",
   "office.state.areas": "{names}. {default} is the default.",
+  "office.state.areas.none": "No areas yet.",
   "areas.intro": "Your areas keep the parts of your life apart. Each has its own paper, and what you write about it helps me decide where mail and papers go.",
   "areas.yours": "Your areas",
   "areas.no_charter": "Nothing written about it yet.",

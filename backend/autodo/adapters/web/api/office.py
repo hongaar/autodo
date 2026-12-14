@@ -225,7 +225,8 @@ def sync_state(instance: Instance) -> tuple[datetime | None, bool]:
 def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
     since = start_of_yesterday(instance.clock())
     recent = [a for a in done_actions(instance) if a.created_at >= since]
-    view = [instance.scopes.memory(a.id) for a in instance.scopes.areas()]
+    areas = instance.scopes.areas()
+    view = [instance.scopes.memory(a.id) for a in areas]
     week = instance.clock() - timedelta(days=7)
     learned = [
         x
@@ -267,8 +268,8 @@ def home(user: _deps.User, instance: Inst, web: WebApp) -> Home:
             else sum(r.status is not Status.OK for r in report.results),
         ),
         areas=AreasState(
-            names=[a.name for a in instance.scopes.areas()],
-            default=instance.scopes.default_area().name,
+            names=[a.name for a in areas],
+            default=next((a.name for a in areas if a.is_default), None),
         ),
     )
 

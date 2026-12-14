@@ -56,8 +56,8 @@ class InstallationState(Model):
 class AreasState(Model):
     names: list[str]
     """Every area's name, in name order."""
-    default: str
-    """The default area's name (SCP-011)."""
+    default: str | None
+    """The default area's name (SCP-011), or none while there is no area yet."""
 
 
 class Home(Model):
