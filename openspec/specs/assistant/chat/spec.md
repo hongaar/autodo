@@ -65,14 +65,6 @@ Workloads and tools SHALL be able to raise a question in a scope, with a text an
 - **WHEN** `alex` drops an open question with `This isn't for me`
 - **THEN** it SHALL no longer be open, and its scope SHALL get an episode `ignored` naming it
 
-### Requirement: CHT-007 Feedback on replies
-A vote on a reply SHALL be recorded as agreement or disagreement against the model that produced it (MSC-006). A later vote SHALL replace an earlier one.
-
-#### Scenario: CHT-007.a A thumbs down
-- **GIVEN** a reply answered by a local model
-- **WHEN** a user votes against it
-- **THEN** the outcomes of MSC-006 SHALL count one disagreement for that model on `chat.respond`
-
 ### Requirement: CHT-016 Subjects in the chat context
 After the scope's effective context, a `chat.respond` request SHALL list the subjects of the instance that are not merged, each with its name, kind, scope and id: those of the conversation's scope first, then the rest by scope and name. The list SHALL hold at most 50 subjects and SHALL be left out first when the request is over the context size.
 

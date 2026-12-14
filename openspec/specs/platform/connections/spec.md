@@ -227,18 +227,6 @@ A model of an `openai_compatible` service SHALL be an embedding model when its s
 - **WHEN** a user asks a question in Find
 - **THEN** the answer SHALL be made by `local-chat`, and `laptop-embed` SHALL get no chat request
 
-### Requirement: CON-016 A mailbox's web mail
-A mail connection SHALL hold the web mail where its mail can be opened: `Proton Mail`, `Gmail` or none. The presets SHALL fill it in: `Proton Mail` for `Proton Bridge`, `Gmail` for `Gmail` and none for `Other IMAP server`. A new mailbox SHALL take the one it is given, and a change to it SHALL be recorded in the audit log. It SHALL only make the app show a link the user can follow (MTR-026); autodo SHALL make no request to the web mail.
-
-#### Scenario: CON-016.a The presets fill it in
-- **WHEN** the presets `Proton Bridge`, `Gmail` and `Other IMAP server` are read
-- **THEN** their web mail SHALL be `Proton Mail`, `Gmail` and none
-
-#### Scenario: CON-016.b Changing it
-- **GIVEN** a mail connection added with the `Other IMAP server` preset
-- **WHEN** a user changes its web mail to `Proton Mail`
-- **THEN** the connection SHALL keep `Proton Mail`, and the audit log SHALL record the change
-
 ### Requirement: CON-021 AI services and their models
 A user SHALL pick a model from the list its AI service reports, not type its id. The list SHALL be fetched when the service is added or checked, and when the picker opens with a list over a day old, from `GET /v1/models`, or `GET /api/v1/models` for OpenRouter and LM Studio, whose `embedding` models SHALL be marked so. Each model SHALL show its name, whether it is on this computer, and its price (CON-019). A chosen model missing from the list SHALL make its service say `Needs you`.
 
@@ -334,3 +322,15 @@ The name, base URL, key and typed prices of a service of this instance or a port
 - **GIVEN** a service whose model is chosen, with entries in the egress log
 - **WHEN** a user removes it
 - **THEN** `ai.model` SHALL name nothing, calls SHALL wait with the reason `no model chosen`, and the egress log SHALL still hold its entries under its name marked `removed`
+
+### Requirement: CON-022 A mailbox's web mail comes from its preset
+A mail connection SHALL hold the web mail its preset gives it: `Proton Mail` for `Proton Bridge`, `Gmail` for `Gmail` and none for `Other IMAP server`. It SHALL NOT be a setting: changing a connection SHALL keep it. It SHALL only make the app show a link the user can follow (MTR-026); autodo SHALL make no request to the web mail.
+
+#### Scenario: CON-022.a The presets fill it in
+- **WHEN** mailboxes are added with the presets `Proton Bridge`, `Gmail` and `Other IMAP server`
+- **THEN** their web mail SHALL be `Proton Mail`, `Gmail` and none
+
+#### Scenario: CON-022.b Changing a mailbox keeps it
+- **GIVEN** a mailbox added with the `Proton Bridge` preset
+- **WHEN** a user changes its sign-in
+- **THEN** its web mail SHALL still be `Proton Mail`, and neither its sheet nor the API SHALL offer a way to change it

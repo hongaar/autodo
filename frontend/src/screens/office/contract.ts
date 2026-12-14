@@ -97,6 +97,11 @@ export interface Certificate {
   fingerprint: string | null;
 }
 
+export interface CertificateTrust {
+  /** The fingerprint the sheet showed; refused when the server now shows another. */
+  fingerprint: string;
+}
+
 /** One audit entry (USR-009): the frontend writes the sentence from ``code`` and ``facts``. */
 export interface Change {
   at: string;
@@ -233,13 +238,16 @@ export interface Done {
   ok: true;
 }
 
-/** A mailbox as its Change sheet starts (CFG-011.e). The stored password is never part of it. */
+/** A mailbox's details sheet (CFG-034, CFG-011.e). The stored password is never part of it. */
 export interface Editable {
   id: string;
   name: string;
   host: string;
   port: number;
   username: string;
+  certificate: MailCertificate | null;
+  tidy: Tidying;
+  older: Older;
 }
 
 /** A service's papers folder name (STO-017.c). */
@@ -342,13 +350,21 @@ export interface Login {
   passkeys: number;
 }
 
+/** The certificate its server shows, when it needs trusting or was trusted (CON-009). */
+export interface MailCertificate {
+  state: "trusted" | "not_trusted" | "changed";
+  /** SHA-256 in lowercase hex: the one to trust, or the trusted one. */
+  fingerprint: string;
+}
+
 export interface Mailbox {
   id: string;
   /** The address or the name the user gave it. */
   name: string;
   area: number | null;
   state: "fine" | "needs_you";
-  action: "sign_in" | null;
+  /** ``check_certificate`` while its server's certificate is not trusted yet, or changed (CFG-034). */
+  action: "sign_in" | "check_certificate" | null;
   last_read: string | null;
 }
 
@@ -414,10 +430,8 @@ export interface NewMailbox {
   password: string;
   /** The area new mail goes to; the default area when left out. */
   area?: number | null;
-  /** The preset the form started from: it fills in the mailbox action settings (CON-011.d). */
+  /** The preset the form started from: it fills in the mailbox action settings (CON-011.d) and its web mail (CON-022). */
   preset?: "proton-bridge" | "gmail" | "other";
-  /** Where its mail can be opened on the web (CON-016); the preset's when left out. */
-  webmail?: "proton" | "gmail" | "" | null;
 }
 
 export interface NewPasskey {
@@ -436,6 +450,32 @@ export interface NewService {
 
 export interface OfferAnswer {
   accept: boolean;
+}
+
+/** Mail older than the mailbox (MIN-005, MIN-006). */
+export interface Older {
+  /** Where the mail it reads starts: when the mailbox was added, or the start of a backfill. */
+  since: string;
+  /** The days of a confirmed backfill still being brought in. */
+  bringing_in: number | null;
+}
+
+export interface OlderAsk {
+  /** 1 to 365. */
+  days: number;
+}
+
+export interface OlderConfirm {
+  days: number;
+  /** Also tidy these (MTR-007). */
+  tidy?: boolean;
+}
+
+export interface OlderCount {
+  days: number;
+  count: number;
+  /** Bytes, all mailboxes together. */
+  size: number;
 }
 
 /** Another autodo's data in a cloud account (SHR-014), by its login names. */
@@ -688,6 +728,26 @@ export interface Switch {
 /** Taking over from a computer not seen for the time to live, after being told (SHR-006). */
 export interface TakeOver {
   confirm?: boolean;
+}
+
+export interface TidyChange {
+  on: boolean;
+  label_mode: "keywords" | "label mailboxes" | "off";
+  label_prefix?: string;
+  completed_folder: string;
+  folder_prefix?: string;
+  noise_folder?: string;
+}
+
+/** Tidy this mailbox and its settings (CON-012). */
+export interface Tidying {
+  on: boolean;
+  label_mode: "keywords" | "label mailboxes" | "off";
+  label_prefix: string;
+  /** A folder name, or ``\Archive`` or ``\All`` for the one the server marks. */
+  completed_folder: string;
+  folder_prefix: string;
+  noise_folder: string;
 }
 
 export interface TrustChoice {
@@ -990,6 +1050,30 @@ export interface Endpoints {
     body: undefined;
     answer: Checked;
   };
+  "office.trust_certificate": {
+    params: { connection: string | number };
+    query: undefined;
+    body: CertificateTrust;
+    answer: Checked;
+  };
+  "office.tidy": {
+    params: { connection: string | number };
+    query: undefined;
+    body: TidyChange;
+    answer: Done;
+  };
+  "office.count_older": {
+    params: { connection: string | number };
+    query: undefined;
+    body: OlderAsk;
+    answer: OlderCount;
+  };
+  "office.bring_in_older": {
+    params: { connection: string | number };
+    query: undefined;
+    body: OlderConfirm;
+    answer: Done;
+  };
   "office.remove": {
     params: { connection: string | number };
     query: undefined;
@@ -1208,6 +1292,10 @@ export const endpoints = {
   "office.connection": { method: "GET", path: "/office/connections/{connection}" },
   "office.change": { method: "PUT", path: "/office/connections/{connection}" },
   "office.check": { method: "POST", path: "/office/connections/{connection}/check" },
+  "office.trust_certificate": { method: "POST", path: "/office/connections/{connection}/certificate" },
+  "office.tidy": { method: "PUT", path: "/office/connections/{connection}/tidy" },
+  "office.count_older": { method: "POST", path: "/office/connections/{connection}/older/count" },
+  "office.bring_in_older": { method: "POST", path: "/office/connections/{connection}/older" },
   "office.remove": { method: "DELETE", path: "/office/connections/{connection}" },
   "office.backup": { method: "POST", path: "/office/connections/backup" },
   "office.privacy": { method: "GET", path: "/office/privacy" },

@@ -282,11 +282,6 @@ def test_correcting_the_category(t: Triaged) -> None:
     call_id = _triage(t, "Misread").call_id
     assert call_id is not None
     t.instance.mail.set_category("alex", item_id, "action")
-    with t.instance.store.session() as session:
-        feedback = session.c.exec_driver_sql(
-            "SELECT user_name, outcome FROM model_feedback WHERE call_id = ?", (call_id,)
-        ).all()
-    assert [tuple(r) for r in feedback] == [("alex", "disagree")]
     after = {a.id: a for a in t.actions("Misread")}
     assert all(after[a.id].state is State.REJECTED for a in before)
     new = [a for a in after.values() if a.id not in {b.id for b in before}]

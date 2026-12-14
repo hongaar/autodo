@@ -474,7 +474,6 @@ chat_message = Table(
     Column("text", Text, nullable=False),
     Column("call_id", Text),
     Column("tool_events", Text, nullable=False),
-    Column("vote", Text),
     Column("state", Text, nullable=False),
     Column("waiting_reason", Text),
     Column("at", Text, nullable=False),
@@ -507,17 +506,6 @@ briefing_visit = Table(
     Column("user_name", Text, primary_key=True),
     Column("previous_at", Text),
     Column("last_at", Text, nullable=False),
-    sqlite_strict=True,
-)
-
-model_feedback = Table(
-    "model_feedback",
-    metadata,
-    Column("call_id", Text, nullable=False),
-    Column("user_name", Text, nullable=False),
-    Column("outcome", Text, nullable=False),
-    Column("at", Text, nullable=False),
-    PrimaryKeyConstraint("call_id", "user_name"),
     sqlite_strict=True,
 )
 

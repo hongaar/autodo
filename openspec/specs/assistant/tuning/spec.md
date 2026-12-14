@@ -44,12 +44,12 @@ threshold but below its value's bar SHALL get the value's fallback, with the rea
 ### Requirement: TUN-004 Examples from corrections
 When a user corrects an item's tunable output through the workload's own way of correcting it, an example SHALL be stored in the item's area: the declared input fields, the
 value, who made it and when, and a link to the item. An item SHALL have at most one example per workload; a
-later one SHALL replace it. Episodes, feedback and personal eval cases SHALL be recorded as before.
+later one SHALL replace it. Episodes and personal eval cases SHALL be recorded as before.
 
 #### Scenario: TUN-004.a A correction becomes an example
 - **GIVEN** an item in `Household` from `news@shop.example` with the subject `Sale ends tonight`, sorted `urgent`
 - **WHEN** `alex` corrects it to `junk`
-- **THEN** `Household` SHALL have an example of `example.sort` with that sender, that subject and `junk`, by `alex`, linked to the item, and the episode, feedback and personal eval case SHALL be recorded as before
+- **THEN** `Household` SHALL have an example of `example.sort` with that sender, that subject and `junk`, by `alex`, linked to the item, and the episode and personal eval case SHALL be recorded as before
 
 #### Scenario: TUN-004.b The same item is one example
 - **GIVEN** that example
@@ -131,12 +131,12 @@ workload's request. A stop SHALL NOT change the model's sampling temperature.
 - **THEN** the `example.sort` request SHALL carry the `Strict` sentence for `urgent`, and the `scope.assign` request SHALL NOT
 
 ### Requirement: TUN-013 A preview changes nothing
-A preview SHALL NOT change any item, propose or apply any action, or record any feedback,
+A preview SHALL NOT change any item, propose or apply any action, or record any
 episode or example. Its calls SHALL be measured (MSC-010) and logged (LLM-009) as `preview`.
 
 #### Scenario: TUN-013.a A preview changes nothing
 - **GIVEN** that preview has finished
-- **WHEN** the items, the action log, the episodes, the examples and the scoreboard are read
+- **WHEN** the items, the action log, the episodes and the examples are read
 - **THEN** none of them SHALL have changed, and the egress and call logs SHALL hold the 20 calls marked `preview`
 
 ### Requirement: TUN-016 Previewing an extraction

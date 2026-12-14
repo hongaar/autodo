@@ -201,7 +201,9 @@ class Mailbox(Model):
     """The address or the name the user gave it."""
     area: int | None
     state: State
-    action: Literal["sign_in"] | None
+    action: Literal["sign_in", "check_certificate"] | None
+    """``check_certificate`` while its server's certificate is not trusted yet, or changed
+    (CFG-034)."""
     last_read: datetime | None
 
 
@@ -353,9 +355,8 @@ class NewMailbox(Model):
     area: int | None = None
     """The area new mail goes to; the default area when left out."""
     preset: Literal["proton-bridge", "gmail", "other"] = "other"
-    """The preset the form started from: it fills in the mailbox action settings (CON-011.d)."""
-    webmail: Literal["proton", "gmail", ""] | None = None
-    """Where its mail can be opened on the web (CON-016); the preset's when left out."""
+    """The preset the form started from: it fills in the mailbox action settings (CON-011.d) and
+    its web mail (CON-022)."""
 
 
 class Preset(Model):
@@ -385,15 +386,46 @@ class Switch(Model):
     on: bool
 
 
+class MailCertificate(Model):
+    """The certificate its server shows, when it needs trusting or was trusted (CON-009)."""
+
+    state: Literal["trusted", "not_trusted", "changed"]
+    fingerprint: str
+    """SHA-256 in lowercase hex: the one to trust, or the trusted one."""
+
+
+class Tidying(Model):
+    """Tidy this mailbox and its settings (CON-012)."""
+
+    on: bool
+    label_mode: Literal["keywords", "label mailboxes", "off"]
+    label_prefix: str
+    completed_folder: str
+    """A folder name, or ``\\Archive`` or ``\\All`` for the one the server marks."""
+    folder_prefix: str
+    noise_folder: str
+
+
+class Older(Model):
+    """Mail older than the mailbox (MIN-005, MIN-006)."""
+
+    since: datetime
+    """Where the mail it reads starts: when the mailbox was added, or the start of a backfill."""
+    bringing_in: int | None
+    """The days of a confirmed backfill still being brought in."""
+
+
 class Editable(Model):
-    """A mailbox as its Change sheet starts (CFG-011.e). The stored password is never part of
-    it."""
+    """A mailbox's details sheet (CFG-034, CFG-011.e). The stored password is never part of it."""
 
     id: str
     name: str
     host: str
     port: int
     username: str
+    certificate: MailCertificate | None
+    tidy: Tidying
+    older: Older
 
 
 class ConnectionChange(Model):
@@ -404,6 +436,38 @@ class ConnectionChange(Model):
     port: int | None = None
     username: str = ""
     password: str = ""
+
+
+class CertificateTrust(Model):
+    fingerprint: str
+    """The fingerprint the sheet showed; refused when the server now shows another."""
+
+
+class TidyChange(Model):
+    on: bool
+    label_mode: Literal["keywords", "label mailboxes", "off"]
+    label_prefix: str = ""
+    completed_folder: str
+    folder_prefix: str = ""
+    noise_folder: str = "Noise"
+
+
+class OlderAsk(Model):
+    days: int
+    """1 to 365."""
+
+
+class OlderCount(Model):
+    days: int
+    count: int
+    size: int
+    """Bytes, all mailboxes together."""
+
+
+class OlderConfirm(Model):
+    days: int
+    tidy: bool = False
+    """Also tidy these (MTR-007)."""
 
 
 # ── AI services and models (CFG-011.i to .k, CON-021 to CON-020) ─────────────────
@@ -852,6 +916,28 @@ ENDPOINTS = [
         "office.change", "PUT", "/office/connections/{connection}", Checked, body=ConnectionChange
     ),
     Endpoint("office.check", "POST", "/office/connections/{connection}/check", Checked),
+    Endpoint(
+        "office.trust_certificate",
+        "POST",
+        "/office/connections/{connection}/certificate",
+        Checked,
+        body=CertificateTrust,
+    ),
+    Endpoint("office.tidy", "PUT", "/office/connections/{connection}/tidy", Done, body=TidyChange),
+    Endpoint(
+        "office.count_older",
+        "POST",
+        "/office/connections/{connection}/older/count",
+        OlderCount,
+        body=OlderAsk,
+    ),
+    Endpoint(
+        "office.bring_in_older",
+        "POST",
+        "/office/connections/{connection}/older",
+        Done,
+        body=OlderConfirm,
+    ),
     Endpoint("office.remove", "DELETE", "/office/connections/{connection}", Done),
     Endpoint("office.backup", "POST", "/office/connections/backup", Done),
     Endpoint("office.privacy", "GET", "/office/privacy", Privacy),

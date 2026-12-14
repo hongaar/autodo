@@ -6,6 +6,7 @@ import { areaId, eur, inArea } from "../../world/answers";
 import type {
   AiChoice,
   DidLine,
+  Editable,
   Endpoints,
   Kind,
   KnownItem,
@@ -18,7 +19,8 @@ import type {
 
 /**
  * The Back office's mock answers, ported from docs/redesign/prototype/office.js. Alex's world as on every
- * other screen: Household and Business, alex@example.com and studio@example.com, Eneco, Studio Vos.
+ * other screen: Household and Business, alex@example.com, studio@example.com and home@example.com behind Proton
+ * Bridge, Eneco, Studio Vos.
  */
 
 const at = (day: string, time: string) => `${day}T${time}:00Z`;
@@ -171,7 +173,45 @@ const state = {
   picture: true,
   passkeys: [] as PasskeyView[],
   logins: ["alex", "sam"],
+  /** home@example.com sits behind Proton Bridge, whose certificate no public authority signed. */
+  certTrusted: false,
+  tidy: new Map<string, Editable["tidy"]>(),
+  bringingIn: new Map<string, number>(),
 };
+
+const FINGERPRINT = "4f9a31c27e05d8b60a11935ce247bf682d90c47a13e8560bf13da96284ce075b";
+const MAILBOXES: Record<string, { name: string; host: string; port: number; folder: string }> = {
+  "mail:1": { name: "alex@example.com", host: "imap.gmail.com", port: 993, folder: "\\All" },
+  "mail:2": { name: "studio@example.com", host: "imap.example.com", port: 993, folder: "\\Archive" },
+  "mail:3": { name: "home@example.com", host: "127.0.0.1", port: 1143, folder: "\\Archive" },
+};
+
+const STUDIO = { name: "studio@example.com", host: "imap.example.com", port: 993, folder: "\\Archive" };
+
+function mailbox(id: string): Editable {
+  const box = MAILBOXES[id] ?? STUDIO;
+  const tidy = state.tidy.get(id) ?? {
+    on: false,
+    label_mode: id === "mail:2" ? ("keywords" as const) : ("label mailboxes" as const),
+    label_prefix: id === "mail:3" ? "Labels/" : "",
+    completed_folder: box.folder,
+    folder_prefix: id === "mail:3" ? "Folders/" : "",
+    noise_folder: "Noise",
+  };
+  return {
+    id,
+    name: box.name,
+    host: box.host,
+    port: box.port,
+    username: box.name,
+    certificate:
+      id === "mail:3"
+        ? { state: state.certTrusted ? "trusted" : "not_trusted", fingerprint: FINGERPRINT }
+        : null,
+    tidy,
+    older: { since: at("2026-12-03", "09:00"), bringing_in: state.bringingIn.get(id) ?? null },
+  };
+}
 
 /** Alex's passkeys as the mocks start: two in use, one for an address no longer used (USR-010.g). */
 function startingPasskeys(): PasskeyView[] {
@@ -299,6 +339,9 @@ export function resetOfficeMock(): void {
   state.picture = true;
   state.passkeys = startingPasskeys();
   state.logins = ["alex", "sam"];
+  state.certTrusted = false;
+  state.tidy.clear();
+  state.bringingIn.clear();
   remembered.length = 0;
   forgotten.clear();
 }
@@ -587,6 +630,14 @@ export const mock: Mocks<Endpoints> = {
         action: "sign_in",
         last_read: at("2026-12-07", "18:00"),
       },
+      {
+        id: "mail:3",
+        name: "home@example.com",
+        area: 1,
+        state: state.certTrusted ? "fine" : "needs_you",
+        action: state.certTrusted ? null : "check_certificate",
+        last_read: state.certTrusted ? at(today, "09:01") : null,
+      },
     ],
     banks: state.banks ? [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }] : [],
     ai: { model: choice(state.model, 280), search: choice(state.search, 0), hide_names: state.hideNames },
@@ -646,14 +697,29 @@ export const mock: Mocks<Endpoints> = {
     ],
   }),
   "office.add_mailbox": () => ({ id: "mail:3", state: "fine" }),
-  "office.connection": ({ params }) => ({
-    id: String(params.connection),
-    name: "studio@example.com",
-    host: "imap.example.com",
-    port: 993,
-    username: "studio@example.com",
-  }),
+  "office.connection": ({ params }) => mailbox(String(params.connection)),
   "office.change": () => ({ state: "fine" }),
+  "office.trust_certificate": ({ body }) => {
+    if (body.fingerprint !== FINGERPRINT) throw new ApiError(409, "conflict");
+    state.certTrusted = true;
+    return { state: "fine" };
+  },
+  // studio@example.com has no folder marked for done mail (CON-012.b).
+  "office.tidy": ({ params, body }) => {
+    const id = String(params.connection);
+    if (body.on && id === "mail:2" && body.completed_folder === "\\Archive")
+      throw new ApiError(422, "refused");
+    state.tidy.set(id, { label_prefix: "", folder_prefix: "", noise_folder: "Noise", ...body });
+    return ok;
+  },
+  "office.count_older": ({ body }) => {
+    if (body.days < 1 || body.days > 365) throw new ApiError(422, "refused");
+    return { days: body.days, count: 312, size: 48 * 1024 * 1024 };
+  },
+  "office.bring_in_older": ({ params, body }) => {
+    state.bringingIn.set(String(params.connection), body.days);
+    return ok;
+  },
   "office.ai_models": () => ({
     services: state.services.map((id) => serviceModels(id as MockService)),
   }),

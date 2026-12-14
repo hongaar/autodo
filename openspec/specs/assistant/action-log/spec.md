@@ -4,7 +4,7 @@
 
 The record of everything the assistant does or proposes (constitution P16, ADR 0010): who, where, which tool,
 with which inputs and why, which models were used, and what became of it. The proposal queue, "Why?" and
-"Undo" all work from this log, and its outcomes feed memory and model scores.
+"Undo" all work from this log, and its outcomes feed memory.
 
 ## Requirements
 
@@ -76,14 +76,6 @@ An `applied` action of an `internal` or `external_reversible` tool SHALL offer U
 - **WHEN** a user undoes it
 - **THEN** the action SHALL stay `applied` and the undo SHALL be refused
 
-### Requirement: ACT-007 Outcomes feed learning
-When a user approves, edits, rejects or undoes an action of the assistant, an episode SHALL be recorded in the action's scope (MEM-003) with the outcome `approved`, `corrected`, `rejected` or `undone`, naming the action. When the action came from a workload call, the same outcome SHALL be recorded as feedback against the model that produced it (MSC-006).
-
-#### Scenario: ACT-007.a An undo becomes an episode and feedback
-- **GIVEN** an applied action in `Household` that came from a call answered by a local model
-- **WHEN** a user undoes it
-- **THEN** `Household` SHALL get an episode `undone` naming the action, and the scoreboard SHALL count one disagreement for that model and workload
-
 ### Requirement: ACT-008 Proposals are questions on Today
 Every `proposed` action SHALL be a card on Today (BRF-008), in its scope's area, with the tool's name code and the action's reason. For a reversible tool the card SHALL be a `question` whose answers approve or reject it (ACT-003). For an `external_irreversible` tool it SHALL be a `do` card that opens the action's details, where approving says it cannot be undone. A `stale` action SHALL leave Today. There SHALL be no other place in the app to decide on proposals.
 
@@ -100,7 +92,7 @@ Every `proposed` action SHALL be a card on Today (BRF-008), in its scope's area,
 #### Scenario: ACT-008.c No is a rejection
 - **GIVEN** a proposed `example.rename` action
 - **WHEN** `alex` presses its no answer on Today
-- **THEN** the action SHALL be `rejected`, the tool SHALL NOT run, and an episode `rejected` SHALL be recorded (ACT-007)
+- **THEN** the action SHALL be `rejected`, the tool SHALL NOT run, and an episode `rejected` SHALL be recorded (ACT-014)
 
 ### Requirement: ACT-009 The receipt
 The receipt API SHALL list, newest first and grouped by day, every action the assistant applied, whether on its own or after a user approved it, and every finished run of a job that declares a receipt line (the nightly backup). Each line SHALL carry its time, place, area, how it came about (`own` or `asked`), the tool's name code with the titles it names, its reason, and whether it can be put back. It SHALL be filterable by place and by how, with the count per place.
@@ -161,3 +153,11 @@ The receipt SHALL be a screen of the app opened from Put away on Today, with a w
 - **GIVEN** the synthetic world with a line for a filed paper
 - **WHEN** a user opens the receipt from Put away, picks the Papers tab and presses Put it back on that line
 - **THEN** the line SHALL be struck through and stamped `Put back`, the Papers count SHALL drop by one, and pressing its undo SHALL restore both
+
+### Requirement: ACT-014 Outcomes become episodes
+When a user approves, edits, rejects or undoes an action of the assistant, an episode SHALL be recorded in the action's scope (MEM-003) with the outcome `approved`, `corrected`, `rejected` or `undone`, naming the action.
+
+#### Scenario: ACT-014.a An undo becomes an episode
+- **GIVEN** an applied action in `Household` that came from a workload call
+- **WHEN** a user undoes it
+- **THEN** `Household` SHALL get an episode `undone` naming the action

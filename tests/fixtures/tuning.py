@@ -219,7 +219,7 @@ class Sorting:
         return self.instance.scopes.item(item_id).scope_id, self.data(item_id)
 
     def correct(self, by: str, item_id: int, value: str) -> None:
-        """The workload's own correction: episode, feedback, eval case, then the example."""
+        """The workload's own correction: an episode, then the example."""
         thing = self.things[item_id]
         instance = self.instance
         at = instance.attribution(f"user:{by}")
@@ -233,8 +233,6 @@ class Sorting:
                 Outcome.CORRECTED,
                 at,
             )
-            if thing.call_id is not None:
-                session.set_feedback(thing.call_id, by, "disagree", at.at)
         thing.value, thing.reason = value, f"set by {by}"
         instance.tuning.remember(at.actor, scope_id, SORT, item_id, self.data(item_id), value)
 
