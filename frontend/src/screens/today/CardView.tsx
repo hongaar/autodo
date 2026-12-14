@@ -3,6 +3,7 @@ import { LanguageContext, useT } from "../../app/i18n";
 import { placePath } from "../../app/places";
 import { proposalText } from "../../app/sentence";
 import { Button, OpenLink } from "../../ui/Button";
+import { Icon } from "../../ui/Icon";
 import { Card as Sheet } from "../../ui/Sheet";
 import { Stamp, type StampWord } from "../../ui/Stamp";
 import type { Card } from "./contract";
@@ -68,7 +69,7 @@ export function useWhy(): (card: Card, today: string) => string {
 }
 
 /** One card with one next step (BRF-010): answers act here, anything else opens; a todo has its
- * done words second. */
+ * done words second, beside Tomorrow, both plain with an icon (#323). */
 export function CardView({
   card,
   today,
@@ -119,18 +120,17 @@ export function CardView({
     );
   } else {
     step = (
-      <>
-        <Button kind="open" onClick={() => presses.open(card)}>
-          {card.open_label ?? t("today.open")}
-        </Button>
-        {card.kind === "do" && (
-          <Button kind="plain" onClick={() => presses.done(card)}>
-            {card.done_label ?? t("today.done")}
-          </Button>
-        )}
-      </>
+      <Button kind="open" onClick={() => presses.open(card)}>
+        {card.open_label ?? t("today.open")}
+      </Button>
     );
   }
+  const done = !card.problem && !card.goes_to && card.kind === "do" && (
+    <button type="button" className={styles.cardAction} onClick={() => presses.done(card)}>
+      <Icon name="check-circle" size={17} />
+      {card.done_label ?? t("today.done")}
+    </button>
+  );
   return (
     <Sheet
       area={card.area}
@@ -150,7 +150,12 @@ export function CardView({
       )}
       <div className={styles.steps}>
         {step}
-        {card.can_later && <Later title={title} onLater={(until) => presses.later(card, until)} />}
+        {(done || card.can_later) && (
+          <span className={styles.cardActions}>
+            {done}
+            {card.can_later && <Later title={title} onLater={(until) => presses.later(card, until)} />}
+          </span>
+        )}
       </div>
       {leaving && (
         <span className={styles.stamp}>

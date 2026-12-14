@@ -93,8 +93,9 @@ def test_an_opened_card_has_its_kind_and_area_and_actions_in_the_bar(world: Worl
     expect(sheet.locator("[data-opened-meta]")).to_have_text("To do · Household")
     tomorrow = sheet.get_by_role("button", name=f"Tomorrow: {title}")
     tomorrow.hover()
+    expect(sheet.get_by_role("button", name=f"In three days: {title}")).to_be_visible()
     expect(sheet.get_by_role("button", name=f"Next week: {title}")).to_be_visible()
-    expect(sheet.get_by_role("button", name="This isn't for me")).to_be_visible()
+    expect(sheet.get_by_role("button", name="This isn't for me")).to_have_count(0)
     page.keyboard.press("Escape")
     expect(sheet).to_have_count(0)
 
@@ -105,8 +106,11 @@ def test_next_week_without_a_mouse(world: World) -> None:
     title = "Sign the daycare renewal"
     tomorrow = page.get_by_role("button", name=f"Tomorrow: {title}")
     tomorrow.focus()
+    three = page.get_by_role("button", name=f"In three days: {title}")
     next_week = page.get_by_role("button", name=f"Next week: {title}")
     expect(next_week).to_be_visible()
+    page.keyboard.press("Tab")
+    expect(three).to_be_focused()
     page.keyboard.press("Tab")
     expect(next_week).to_be_focused()
 
@@ -168,13 +172,15 @@ def test_no_more_todos_from_a_sender_on_the_card(world: World) -> None:
     assert world.instance.tuning.lines(scope, "mail.extract_actions") == []
 
 
-@pytest.mark.spec("BRF-011.d")
+@pytest.mark.spec("BRF-011.d", "BRF-017.d")
 def test_this_isnt_for_me(world: World) -> None:
     page = world.open()
     title = "The school wants the trip form back"
     page.get_by_role("button", name=re.compile(r"^and \d+ more$")).click()
-    card(page, title).get_by_role("button", name="Open it").click()
+    card(page, title).get_by_role("button", name="Show me how").click()
     opened = page.get_by_role("region", name=title)
+    expect(opened.get_by_role("button", name="This isn't for me")).to_have_count(0)
+    opened.get_by_role("button", name="Change how this works").click()
     opened.get_by_role("button", name="This isn't for me").click()
     dropped = page.get_by_role("status").filter(has_text="Dropped.")
     expect(dropped).to_be_visible()

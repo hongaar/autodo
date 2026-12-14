@@ -142,39 +142,54 @@
 
 .later {
   position: relative;
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
 }
 
-.quiet {
-  min-height: var(--control);
-  padding: 0 2px;
+/* A todo card's done and Tomorrow: plain words with an icon, side by side, no border (#323). */
+.cardActions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.cardAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 6px;
   background: none;
   border: 0;
+  border-radius: 10px;
   color: var(--ink);
   font-family: var(--display);
   font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  transition: transform var(--press) var(--ease);
 }
 
-/* "Tomorrow" in an opened card's bar: an outlined button (prototype donebar). */
-.laterInBar {
-  margin-left: 0;
+.cardAction:active,
+.barButton:active {
+  transform: scale(0.96);
 }
 
-.outlined {
-  min-height: var(--control);
-  padding: 0 14px;
-  background: transparent;
-  color: var(--ink);
-  border: 2px solid var(--ink);
+/* Done and Tomorrow in an opened sheet's bar: one filled style (#323). */
+.barButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px;
+  background: var(--highlighter);
+  color: var(--highlighter-ink);
+  border: 0;
   border-radius: var(--radius-control);
   font-family: var(--display);
   font-size: 15px;
@@ -187,46 +202,27 @@
   transition: transform var(--press) var(--ease);
 }
 
-.outlined:active {
-  transform: scale(0.96);
-}
-
-.laterInBar /* On a phone "This isn't for me" sits under the details, on a wide screen at the right of the bar. */
-.dropLink.dropTail {
-  margin-left: 0;
-  padding: 0;
-}
-
-/* The panel is a sheet on the phone's paper. */
-:global([data-opened="full"]) .where {
-  background: var(--sheet);
-}
-
-.nextWeek {
-  right: auto;
-  left: 0;
-}
-
-/* "This isn't for me" at the right of the bar. */
-.dropLink {
-  margin-left: auto;
-  min-height: var(--control);
-  padding: 0 6px;
-  background: none;
-  border: 0;
-  color: var(--ink);
-  font-family: var(--display);
-  font-size: 15px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.nextWeek {
+/* In three days and Next week: a small panel under Tomorrow on a card, above it in a bar. */
+.laterMenu {
   position: absolute;
-  right: 0;
-  bottom: calc(100% + 4px);
-  z-index: 2;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+}
+
+.laterInBar .laterMenu {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.laterChoice {
   min-height: var(--control);
   padding: 0 14px;
   white-space: nowrap;
@@ -281,6 +277,34 @@
   color: var(--highlighter-ink);
   padding: 2px 6px;
   border-radius: 4px;
+}
+
+/* How to do it: an ink outline around the steps, what to copy and where to go (#323). */
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sheet);
+}
+
+/* The way back to the mail a todo was opened from (MTR-030.a). */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control);
+  margin: -8px 0 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .stepList {
@@ -454,8 +478,11 @@
   margin-top: 0;
 }
 
-/* "Change how this works": a quiet link that unfolds the choices under it (BRF-017). */
+/* "Change how this works": a quiet link with the learning icon that unfolds the choices under it (BRF-017). */
 .changeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-height: var(--control);
   padding: 0;
   background: none;

@@ -9,10 +9,12 @@ import { Button, OpenLink } from "../Button";
 import { DoneLine } from "../Done";
 import { FindField } from "../FindField";
 import { Fold, type FoldState } from "../Fold";
+import { Icon } from "../Icon";
 import { after, LEAVE_MS, UNDO_MS } from "../motion";
 import { Opened } from "../Opened";
 import { FilterRow, Tag } from "../Pill";
 import { Card, Sheet } from "../Sheet";
+import { InShort, MailText, Related, Section } from "../Side";
 import { Stamp, type StampWord } from "../Stamp";
 import { Steps } from "../Steps";
 import { Swatch } from "../Swatch";
@@ -106,10 +108,72 @@ function Pieces({ theme }: { theme: string }) {
           {t("today.checking")}
         </Button>
       </div>
-      <Label as="h3">Tomorrow, with Next week</Label>
+      <Label as="h3">Tomorrow, with In three days and Next week</Label>
       <div className={styles.line}>
         <Later title={`Tomorrow (${theme})`} onLater={() => {}} />
-        <Later title={`Tomorrow, outlined (${theme})`} onLater={() => {}} outlined />
+        <Later title={`Tomorrow, in a bar (${theme})`} onLater={() => {}} inBar />
+      </div>
+
+      <Label>Side sheet parts</Label>
+      <div className={styles.side}>
+        <InShort>De Kleine Beer renews for 2027. Two days a week, same hours.</InShort>
+        <Section icon="envelope-simple" label={t("side.mail_from")}>
+          <MailText
+            fold
+            head={{ from: "De Kleine Beer", date: "2 Dec", subject: "Renewal 2027" }}
+            blocks={[
+              "Dear parents,",
+              "The contract for 2027 is ready in the parent portal.",
+              "Kind regards",
+            ].map((text) => ({ kind: "paragraph", runs: [{ text, href: null }], label: "" }))}
+          />
+        </Section>
+        <Related
+          items={[
+            {
+              key: "paper",
+              icon: "file-text",
+              label: "Renewal-2027.pdf",
+              where: t("place.papers"),
+              to: "/gallery",
+            },
+            {
+              key: "money",
+              icon: "coins",
+              label: "Payment of € 240,00",
+              where: t("place.money"),
+              to: "/gallery",
+            },
+            {
+              key: "answer",
+              icon: "arrow-bend-up-left",
+              label: t("side.answer"),
+              href: "mailto:info@example.com",
+            },
+          ]}
+        />
+        <div className={styles.line}>
+          {(
+            [
+              "check-circle",
+              "alarm",
+              "envelope-simple",
+              "file-text",
+              "coins",
+              "sparkle",
+              "signpost",
+              "article",
+              "paperclip",
+              "question",
+              "folder-simple",
+              "arrow-bend-up-left",
+              "eye",
+              "graduation-cap",
+            ] as const
+          ).map((name) => (
+            <Icon key={name} name={name} size={24} />
+          ))}
+        </div>
       </div>
 
       <Label>Filter row</Label>

@@ -1,25 +1,26 @@
 import { useRef, useState } from "react";
 import { useT } from "../../app/i18n";
+import { Icon } from "../../ui/Icon";
 import styles from "./Today.module.css";
 
-export type Until = "tomorrow" | "next_week";
+export type Until = "tomorrow" | "three_days" | "next_week";
 
 const HOLD_MS = 480;
 const REST_MS = 700;
 
 /**
- * "Tomorrow", with "Next week" shown by holding it, resting the pointer on it, or keyboard focus
- * (BRF-010, guidelines §2). "Next week" follows "Tomorrow" in the page, so Tab reaches it.
+ * "Tomorrow", with "In three days" and "Next week" shown by holding it, resting the pointer on it, or
+ * keyboard focus (BRF-010, guidelines §2). They follow "Tomorrow" in the page, so Tab reaches them.
  */
 export function Later({
   onLater,
   title,
-  outlined = false,
+  inBar = false,
 }: {
   onLater: (until: Until) => void;
   title: string;
-  /** An outlined button, as in an opened card's bar; else a quiet link at the card's right. */
-  outlined?: boolean;
+  /** In a sheet's bar: a filled button like Done, its choices opening upwards; else a plain one on a card. */
+  inBar?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -34,7 +35,7 @@ export function Later({
     <span
       role="group"
       aria-label={t("today.later.label")}
-      className={`${styles.later} ${outlined ? styles.laterInBar : ""}`}
+      className={`${styles.later} ${inBar ? styles.laterInBar : ""}`}
       onPointerLeave={() => {
         stop();
         setOpen(false);
@@ -45,7 +46,7 @@ export function Later({
     >
       <button
         type="button"
-        className={outlined ? styles.outlined : styles.quiet}
+        className={inBar ? styles.barButton : styles.cardAction}
         aria-expanded={open}
         aria-label={`${t("action.tomorrow")}: ${title}`}
         onFocus={() => setOpen(true)}
@@ -69,17 +70,28 @@ export function Later({
           onLater("tomorrow");
         }}
       >
+        <Icon name="alarm" size={inBar ? 18 : 17} />
         {t("action.tomorrow")}
       </button>
       {open && (
-        <button
-          type="button"
-          className={styles.nextWeek}
-          aria-label={`${t("action.next_week")}: ${title}`}
-          onClick={() => onLater("next_week")}
-        >
-          {t("action.next_week")}
-        </button>
+        <span className={styles.laterMenu} data-pop>
+          <button
+            type="button"
+            className={styles.laterChoice}
+            aria-label={`${t("action.three_days")}: ${title}`}
+            onClick={() => onLater("three_days")}
+          >
+            {t("action.three_days")}
+          </button>
+          <button
+            type="button"
+            className={styles.laterChoice}
+            aria-label={`${t("action.next_week")}: ${title}`}
+            onClick={() => onLater("next_week")}
+          >
+            {t("action.next_week")}
+          </button>
+        </span>
       )}
     </span>
   );

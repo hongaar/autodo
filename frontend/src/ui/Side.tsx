@@ -1,0 +1,215 @@
+/**
+ * The parts every side sheet is built from (#323, docs/ui.md "Side sheets"): a section's label always sits
+ * above its box, with one icon per kind of thing; In short on yellow; the mail's own text in a thin frame;
+ * Related as rows that end in › inside the app or ↗ outside it.
+ */
+
+import { type ReactNode, useState } from "react";
+import { Link } from "react-router";
+import { useT } from "../app/i18n";
+import { Out } from "./Button";
+import { Icon, type IconName } from "./Icon";
+import styles from "./Side.module.css";
+
+/** One section of a side sheet: its label, an icon and the words, above its box. */
+export function Section({
+  icon,
+  label,
+  children,
+  ...rest
+}: { icon: IconName; label: string; children: ReactNode } & Record<`data-${string}`, unknown>) {
+  return (
+    <section className={styles.section} aria-label={label} {...rest}>
+      <h3 className={styles.label}>
+        <Icon name={icon} size={15} />
+        <span>{label}</span>
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** autodo's own summary, first in a sheet, on yellow. */
+export function InShort({ children }: { children: ReactNode }) {
+  const t = useT();
+  return (
+    <Section icon="sparkle" label={t("side.in_short")} data-in-short>
+      <p className={styles.inShort}>{children}</p>
+    </Section>
+  );
+}
+
+export interface RelatedItem {
+  key: string;
+  icon: IconName;
+  label: string;
+  /** Where it lives in the app ("Papers"), shown small at the right. */
+  where?: string;
+  /** A place inside the app. */
+  to?: string;
+  /** An address outside the app, or a new message in the mail app. */
+  href?: string;
+}
+
+/** The items that go with this one, one row each with its icon. */
+export function Related({ items }: { items: RelatedItem[] }) {
+  const t = useT();
+  if (items.length === 0) return null;
+  return (
+    <Section icon="paperclip" label={t("side.related")} data-related>
+      <ul className={styles.rows}>
+        {items.map((item) => {
+          const inner = (
+            <>
+              <Icon name={item.icon} />
+              <span className={styles.rowLabel}>{item.label}</span>
+              {item.where && <span className={styles.where}>{item.where}</span>}
+              {(item.to || item.href) && (
+                <span aria-hidden="true" className={styles.end}>
+                  {item.to ? "›" : "↗"}
+                </span>
+              )}
+            </>
+          );
+          return (
+            <li key={item.key}>
+              {item.to ? (
+                <Link to={item.to} className={styles.row}>
+                  {inner}
+                </Link>
+              ) : !item.href ? (
+                <span className={`${styles.row} ${styles.plain}`}>{inner}</span>
+              ) : (
+                <a
+                  href={item.href}
+                  className={styles.row}
+                  {...(item.href?.startsWith("mailto:")
+                    ? {}
+                    : { target: "_blank", rel: "noopener noreferrer" })}
+                >
+                  {inner}
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+/** One block of a mail for reading (MIN-014), as every screen's contract has it. */
+export interface MailBlock {
+  kind: "heading" | "paragraph" | "item" | "quote" | "pair";
+  runs: { text: string; href: string | null }[];
+  label: string;
+}
+
+function site(href: string): string {
+  if (href.startsWith("mailto:")) return href.slice("mailto:".length).split("?")[0] ?? href;
+  try {
+    return new URL(href).hostname.replace(/^www\./, "");
+  } catch {
+    return href;
+  }
+}
+
+function Runs({ runs }: { runs: MailBlock["runs"] }) {
+  return (
+    <>
+      {runs.map((r, i) =>
+        r.href ? (
+          <a key={i} href={r.href} title={site(r.href)} target="_blank" rel="noopener noreferrer">
+            {r.text}
+            <Out />
+          </a>
+        ) : (
+          <span key={i}>{r.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** A mail's blocks, built from words and links, never from the mail's HTML (MIN-014, MTR-027). */
+function Blocks({ blocks }: { blocks: MailBlock[] }) {
+  return (
+    <>
+      {blocks.map((b, i) => {
+        switch (b.kind) {
+          case "heading":
+            return (
+              <h4 key={i}>
+                <Runs runs={b.runs} />
+              </h4>
+            );
+          case "item":
+            return (
+              <p key={i} className={styles.item}>
+                <span aria-hidden="true">•</span>
+                <span>
+                  <Runs runs={b.runs} />
+                </span>
+              </p>
+            );
+          case "quote":
+            return (
+              <blockquote key={i}>
+                <Runs runs={b.runs} />
+              </blockquote>
+            );
+          case "pair":
+            return (
+              <p key={i} className={styles.pair} data-mail-pair>
+                <span className={styles.pairLabel}>{b.label}</span>
+                <span>
+                  <Runs runs={b.runs} />
+                </span>
+              </p>
+            );
+          default:
+            return (
+              <p key={i}>
+                <Runs runs={b.runs} />
+              </p>
+            );
+        }
+      })}
+    </>
+  );
+}
+
+/** A mail's own text in its frame: sender, date and subject on top when `head` is given; with `fold`,
+ * the first two blocks until `Show the whole mail` (BRF-019). */
+export function MailText({
+  head,
+  blocks,
+  fold = false,
+}: {
+  head?: { from: string; date: string; subject: string };
+  blocks: MailBlock[];
+  fold?: boolean;
+}) {
+  const t = useT();
+  const [whole, setWhole] = useState(!fold);
+  return (
+    <>
+      <div className={styles.frame} data-mail-body>
+        {head && (
+          <div className={styles.frameHead}>
+            <span className={styles.frameFrom}>
+              {head.from} · {head.date}
+            </span>
+            <span className={styles.frameSubject}>{head.subject}</span>
+          </div>
+        )}
+        <Blocks blocks={whole ? blocks : blocks.slice(0, 2)} />
+      </div>
+      {fold && blocks.length > 2 && (
+        <button type="button" className={styles.quiet} aria-expanded={whole} onClick={() => setWhole(!whole)}>
+          {t(whole ? "side.show_less" : "side.show_whole")}
+        </button>
+      )}
+    </>
+  );
+}

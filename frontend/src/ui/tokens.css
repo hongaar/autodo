@@ -17,6 +17,8 @@
   --highlighter-ink: #1f2dba;
   --highlighter-hover: #ffe81a;
   --stamp: #c2271d;
+  --in-short: #fff7b0;
+  --in-short-ink: #1f2dba;
   --paper: var(--pink);
   --sheet: #fff6f7;
   --plain: #fff6f7;
@@ -56,6 +58,8 @@
   --ink: #ffdde4;
   --ink-deep: #ffffff;
   --stamp: #ff9a90;
+  --in-short: color-mix(in srgb, #fff04d 18%, #1c2370);
+  --in-short-ink: #ffdde4;
   --bar: #ffdde4;
   --bar-text: #121750;
   --rail: #1c2370;
@@ -71,6 +75,8 @@
     --ink: #ffdde4;
     --ink-deep: #ffffff;
     --stamp: #ff9a90;
+    --in-short: color-mix(in srgb, #fff04d 18%, #1c2370);
+    --in-short-ink: #ffdde4;
     --bar: #ffdde4;
     --bar-text: #121750;
     --rail: #1c2370;

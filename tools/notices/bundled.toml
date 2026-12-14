@@ -27,6 +27,14 @@ where = "statically linked into the sqlcipher3 wheel"
 url = "https://github.com/openssl/openssl"
 text = "openssl-Apache-2.0.txt"
 
+[[bundled]]
+name = "Phosphor Icons (@phosphor-icons/core)"
+version = "2.1.1"
+licence = "MIT"
+where = "copied into the app's frontend/src/ui/icons.ts (the side sheets' icons)"
+url = "https://github.com/phosphor-icons/core"
+text = "phosphor-icons-MIT.txt"
+
 # Packages whose metadata names no licence; checked against the licence file in the wheel.
 [licence_overrides]
 sqlcipher3 = "Zlib"

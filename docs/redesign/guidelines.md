@@ -43,7 +43,7 @@ the edges go.
 1. **State headline.** One weather phrase (section 3) and one sentence. This is the whole answer to "how am
    I doing?".
 2. **Needs you.** Cards, most urgent first. Each card has a title, one line of why or when, exactly one
-   primary next step, and "Tomorrow" to push it away (hold or hover for "Next week"). At most three are shown; the
+   primary next step, and "Tomorrow" to push it away (hold or hover for "In three days" and "Next week"). At most three are shown; the
    rest fold into "and 4 more". There are two kinds:
    - a **thing to do** (sign, pay, reply, book). The line under the title says when and **where**: "Due
      Friday. Sign it in the parent portal.";
@@ -60,13 +60,14 @@ Colour says what a button does, so you can tell before you press:
 | On the card | What it does |
 |---|---|
 | **Yellow** button in your words ("I've returned it", "Home", "Business") | Acts right there: finishes the thing or answers the question. The card gets its stamp and leaves |
-| **Ink** button ("Payment details →", "Open it") | Opens the card, because there is something to copy, read or do first. On a todo card it comes first |
-| The done words as plain text ("It's done") | On a todo card, next to the ink button: finishes it without opening it. The card gets its stamp and leaves |
-| "Tomorrow", plain text at the right | Puts the card off until tomorrow. Holding it (phone) or resting the pointer on it for a moment (wide; holding the click works too) shows "Next week" above it. Passing over it shows nothing |
+| **Ink** button ("Payment details →", "Show me how →") | Opens the card, because there is something to copy, read or do first. On a todo card it comes first |
+| The done words with a tick ("✓ It's done") | On a todo card, next to the ink button: finishes it without opening it. The card gets its stamp and leaves |
+| "Tomorrow" with an alarm clock, beside the done words | Puts the card off until tomorrow. Holding it (phone) or resting the pointer on it for a moment (wide; holding the click works too) shows "In three days" and "Next week" in a small panel under it. Passing over it shows nothing |
 
-"Tomorrow" on an opened card (bottom sheet, full screen, side sheet) works the same way: hold or hover for
-"Next week". Holding is the owner's choice for the pointer and touch; the app must still make "Next week"
-reachable by keyboard (focus on "Tomorrow" shows it) and to a screen reader.
+The done words and "Tomorrow" are plain words with an icon, side by side, no border. "Tomorrow" in an opened
+card's bar works the same way, its choices opening upwards. Holding is the owner's choice for the pointer and
+touch; the app must still make the choices reachable by keyboard (focus on "Tomorrow" shows them) and to a
+screen reader.
 
 A press that takes a while makes its button busy: its words say what is happening ("Checking…"), and it takes
 no second press. No spinner.
@@ -79,22 +80,41 @@ plain text.
 - **On a phone** an opened card fills the whole screen.
 - **On a wide screen** both open as a side sheet on the right. It has its own scroll and its own done bar;
   the report stays where it was behind it, not dimmed. The sheet floats: 12px in from the edges, a `sheet`
-  panel with a 2px ink outline and 26px corners, so it never blends into the report. Its done bar is a tray in
-  the paper colour with 18px corners; buttons keep their natural width (yellow done, outlined "Tomorrow",
-  "This isn't for me" at the right). The opened card gets an ink outline on the report.
+  panel with a 2px ink outline and 26px corners, so it never blends into the report. Its kind, area and title
+  sit at the top, beside the close button. Its done bar is a tray in the paper colour with 18px corners; done
+  and "Tomorrow" are both yellow with their icon, and keep their natural width. The opened card gets an ink
+  outline on the report.
 
-The full card, top to bottom:
-1. Title and autodo's short read of it ("only the dates changed").
-2. **How to do it.** Numbered steps in sentences, read from the mail and what autodo knows of the area (its
-   rules, facts and earlier answers), and whatever gets you there fastest: a button that opens the portal,
-   site or file; or the payment details or drafted text, each with Copy. A todo that came without steps gets
-   them written once, the first time it is opened ("Writing how to do it…"). autodo never does the
-   irreversible part itself, so this block is how the user finishes the job quickly.
-3. **Where this came from.** The mail and the paper it was read from, as links.
-4. **What I read in it.** The facts, in mono.
-5. "This isn't for me" (autodo was wrong; it drops the card and learns) and "Change how this works", which
-   unfolds the choices on the card itself (see "Change this from where you are").
+The full card, top to bottom (one way to build every side sheet, see "Side sheets" below):
+1. Title, then **In short**: autodo's short read of it ("only the dates changed"), on yellow.
+2. **How to do it.** In an ink outline: numbered steps in sentences, read from the mail and what autodo knows
+   of the area (its rules, facts and earlier answers), and whatever gets you there fastest: a button that
+   opens the portal, site or file; or the payment details or drafted text, each with Copy. A todo that came
+   without steps gets them written once, the first time it is opened ("Writing how to do it…"). autodo never
+   does the irreversible part itself, so this block is how the user finishes the job quickly.
+3. **The mail it came from.** For a todo from a mail: the mail itself, its sender, date and subject on top,
+   then the start of its text with "Show the whole mail". No link to the mail: it is right here.
+4. **Related.** The papers and payments it came from, the mail on the web and "Answer in your mail app".
+5. "Change how this works", with a graduation cap: it unfolds the choices on the card itself (see "Change this
+   from where you are"), first "This isn't for me" (autodo was wrong; it drops the card and learns).
 6. A bar with the done button in the user's words ("I've signed it") and "Tomorrow".
+
+### Side sheets
+Every side sheet (a todo, a mail, a paper, a payment) is built from the same parts, in the same order where
+they apply: In short, the todos or the question, how to do it, the thing itself (the mail's text, the paper),
+Related, Where I put it, and "Change how this works".
+- A section's label is always above its box: the words in the mono label style with one icon, never inside
+  the box.
+- One icon per kind of thing, the same everywhere, from Phosphor (MIT) in its duotone weight with the light
+  layer in the highlighter yellow: In short ✦ sparkle, How to do it signpost, the mail's text article, a mail
+  envelope, a paper file, money coins, Related paperclip, Where I put it folder, a question, a todo or done
+  ticked circle, Tomorrow alarm clock, Answer reply arrow, Change how this works graduation cap. Carets and
+  arrows use the regular weight.
+- Boxes per kind: In short on soft yellow; How to do it in a 2px ink outline; the mail's own text in a thin
+  frame in the device's sans; a todo or a question on its own card; Related as rows, each with its icon, its
+  name underlined, where it lives in small mono, then › inside the app or ↗ outside it.
+- A mail's todos sit on the mail, each a todo card with "Show me how →", the done words and "Tomorrow".
+  "Show me how" opens the todo in the same sheet, with the mail's subject as the way back.
 
 A thing to do without a known place is not ready to be a card: autodo asks where, once, as a question.
 
@@ -233,7 +253,7 @@ height; nothing jumps.
 | Undo | The card opens back in its place while its line folds shut |
 | An arrow button | The full screen slides in from the right, and back out on "Today" |
 | Wide: any card opened | The side sheet slides in from the right edge |
-| "and 2 more", the menu, "Next week" | They drop in next to the thing that was pressed |
+| "and 2 more", the menu, "In three days" and "Next week" | They drop in next to the thing that was pressed |
 | An area is picked | The paper changes colour gradually |
 | Copy | The button reads "Copied" with a small pop |
 | Any button pressed | It dips slightly (scales to 96% for 0.12s) |
@@ -261,7 +281,7 @@ A pointer that can hover shows what is pressable; a touch screen never depends o
 | A place in the rail that is not current | A light wash of the rail's text colour |
 | A row that opens something | A soft ink ring (35%), which becomes the full ink ring once it is open |
 | An item in a menu | Fills with `paper` |
-| "Tomorrow" | After 0.7s, "Next week" drops in above it (hold does the same on touch) |
+| "Tomorrow" | After 0.7s, "In three days" and "Next week" drop in under it, above it in a bar (hold does the same on touch) |
 
 Hover never changes size or position, so nothing under the pointer moves.
 

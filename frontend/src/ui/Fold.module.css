@@ -46,3 +46,14 @@
     opacity: 1;
   }
 }
+
+/* A small menu that opens out of a folded thing (Tomorrow's later choices) is not cut off, and sits above
+   what follows. */
+.fold:has([data-pop]) {
+  position: relative;
+  z-index: 6;
+}
+
+.fold > div:has([data-pop]) {
+  overflow: visible;
+}

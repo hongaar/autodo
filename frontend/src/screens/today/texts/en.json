@@ -12,7 +12,7 @@
 
   "today.cards": "What needs you",
   "today.done": "It's done",
-  "today.open": "Open it",
+  "today.open": "Show me how",
   "today.open.mail": "Look at the mail",
   "today.ask": "Answer in Find or ask",
   "today.fix.connections": "Open Connections",
@@ -49,7 +49,7 @@
   "today.why.overdue": "Was due {date}.",
   "today.why.due": "Due {date}.",
   "today.why.since": "Since {time}.",
-  "today.later.label": "Put off: tomorrow, or hold for next week",
+  "today.later.label": "Put off: tomorrow, in three days or next week",
 
   "answer.yes": "Yes",
   "answer.no": "No",
