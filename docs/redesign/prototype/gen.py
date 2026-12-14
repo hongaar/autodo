@@ -2356,6 +2356,8 @@ board("TlsWide", "Security certificate", "Before the report", ewide, 1280, 860, 
 # ---------------------------------------------------------------- the kit (the app's component page at /gallery)
 # The waiting mark (guidelines §4 Motion): ink loops drawn, wiped and drawn again; still with reduced motion.
 SCRIB = '<svg class="a-scrib" width="136" height="40" viewBox="0 0 136 40" aria-hidden="true"><path pathLength="1" d="M2 30 C 12 30, 24 18, 20 10 C 17 4, 8 8, 10 18 C 12 28, 22 31, 28 30 C 36 30, 48 18, 44 10 C 41 4, 32 8, 34 18 C 36 28, 46 31, 52 30 C 60 30, 72 18, 68 10 C 65 4, 56 8, 58 18 C 60 28, 70 31, 76 30 C 84 30, 96 18, 92 10 C 89 4, 80 8, 82 18 C 84 28, 94 31, 100 30 C 108 30, 120 18, 116 10 C 113 4, 104 8, 106 18 C 108 28, 118 31, 124 30 C 128 29, 132 26, 134 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>'
+# The small scribble on a busy button: the first three loops, half size, in the button's own ink.
+MINI = '<svg class="a-scrib" width="39" height="16" viewBox="0 2 78 32" aria-hidden="true"><path pathLength="1" d="M2 30 C 12 30, 24 18, 20 10 C 17 4, 8 8, 10 18 C 12 28, 22 31, 28 30 C 36 30, 48 18, 44 10 C 41 4, 32 8, 34 18 C 36 28, 46 31, 52 30 C 60 30, 72 18, 68 10 C 65 4, 56 8, 58 18 C 60 28, 70 31, 76 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>'
 def kitpanel(name, paper, sheet, ink, stamp, edge):
     L = f"{M}; margin: 6px 0 0"
     btn = lambda bg, fg, label, extra="": f'<button style="background: {bg}; color: {fg}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; {extra}">{label}</button>'
@@ -2370,6 +2372,8 @@ def kitpanel(name, paper, sheet, ink, stamp, edge):
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn("#FFF04D", "#1F2DBA", "I've paid it")}{btn("#FFE81A", "#1F2DBA", "Hover")}{btn("#FFF04D", "#1F2DBA", "Pressed", "scale: .96")}{btn("#FFF04D", "#1F2DBA", "Disabled", "opacity: .45")}</div>
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn(ink, sheet, "How to sign" + ARROW)}{btn("#0E1670" if ink == "#1F2DBA" else ink, sheet, "Hover" + ARROW)}{quiet("Tomorrow")}{quiet("Hover", "opacity: .8")}</div>
   <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="border: 2px solid {ink}; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Tomorrow</span><span style="background: {sheet}; border: 2px solid {ink}; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 15px">Next week</span><span style="outline: 3px solid {ink}; outline-offset: 2px; border-radius: 12px; padding: 10px 16px; font-weight: 600; font-size: 15px">Focus ring</span></div>
+  <div style="{L}">Busy: after 0.4s a small scribble, until the press is done</div>
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">{btn("#FFF04D", "#1F2DBA", "Add a passkey" + MINI, "cursor: progress")}{btn(ink, sheet, "Log in with a passkey" + MINI, "cursor: progress")}{quiet("Remove" + MINI, "display: inline-flex; align-items: center; gap: 8px; text-decoration: none; cursor: progress")}</div>
   <div style="{L}">Pills, tabs and the paper choice</div>
   <div style="display: flex; flex-wrap: wrap; gap: 6px">{pill("Needs you 3", True)}{pill("For reading 4", False)}{pill("Hover", False, f"background: {sheet}")}{pill("2026", True, "font-family: 'DM Mono', monospace; font-size: 12px; text-transform: uppercase")}{pill("Mint", True, "background: #CFF3DD; color: #1F2DBA")}</div>
   <div style="display: flex; gap: 4px; border-bottom: 2px solid {ink}"><span style="background: {ink}; color: {sheet}; border-radius: 12px 12px 0 0; padding: 10px 14px; {M}">Needs you 3</span><span style="padding: 10px 14px; {M}">For reading 4</span></div>
@@ -2392,7 +2396,7 @@ kitboard = f"""<div style="min-height: 100vh; box-sizing: border-box; background
   <p style="margin: 0; font-size: 16px; color: #1F2DBA">The app's component page at /gallery, as a board: every piece in its states, light and night. The page in the app adds a switch that forces hover, focus and pressed, large text, every paper and replay buttons for the motion.</p>
   <div style="display: flex; gap: 20px; align-items: flex-start">{kitpanel("Light, pink", "#FFDDE4", "#FFF6F7", "#1F2DBA", "#C2271D", "#2FC27D")}{kitpanel("Night", "#121750", "#1C2370", "#FFDDE4", "#FF9A90", "#4A9DFF")}</div>
 </div>"""
-board("Kit", "The kit (component page)", "The kit", kitboard, 1280, 1260, kitjs, RPROPS)
+board("Kit", "The kit (component page)", "The kit", kitboard, 1280, 1330, kitjs, RPROPS)
 
 # ---------------------------------------------------------------- the canvas layout
 # One row per group, labelled; phone boards first, then the wide ones. canvas.py merges this into the live canvas.json.

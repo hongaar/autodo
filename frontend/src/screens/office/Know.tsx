@@ -6,6 +6,7 @@ import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import type { StampWord } from "../../ui/Stamp";
+import { useBusy } from "../../ui/useBusy";
 import type { KnownItem, Subject } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
@@ -45,6 +46,7 @@ export function Know({ onChange }: { onChange: () => void }) {
   };
 
   // With All areas chosen, the API puts it in the default area.
+  const [saving, whileSaving] = useBusy();
   const remember = async () => {
     const said = text.trim();
     if (!said) return;
@@ -210,7 +212,7 @@ export function Know({ onChange }: { onChange: () => void }) {
         className={styles.tell}
         onSubmit={(event) => {
           event.preventDefault();
-          void remember();
+          void whileSaving(() => remember());
         }}
       >
         <label className="visually-hidden" htmlFor="tell">
@@ -223,7 +225,7 @@ export function Know({ onChange }: { onChange: () => void }) {
           placeholder={t("know.tell")}
           onChange={(e) => setText(e.target.value)}
         />
-        <Button type="submit" kind="act" disabled={!text.trim()}>
+        <Button type="submit" kind="act" disabled={!text.trim()} busy={saving}>
           {t("know.remember")}
         </Button>
       </form>
@@ -320,6 +322,7 @@ function ItemSheet({
   const [text, setText] = useState(item.text);
   const [area, setArea] = useState(item.area);
   const [refused, setRefused] = useState(false);
+  const [saving, whileSaving] = useBusy();
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (area === null) return;
@@ -332,7 +335,11 @@ function ItemSheet({
   const fact = item.kind === "fact";
   return (
     <Opened title={t(fact ? "know.change.fact" : "know.change.rule")} onClose={onClose}>
-      <form className={styles.form} onSubmit={(e) => void save(e)} data-know-sheet={item.id}>
+      <form
+        className={styles.form}
+        onSubmit={(e) => void whileSaving(() => save(e))}
+        data-know-sheet={item.id}
+      >
         <label>
           {t(fact ? "know.field.fact" : "know.field.rule")}
           <textarea
@@ -346,7 +353,7 @@ function ItemSheet({
         <AreaChoice current={area} onPick={setArea} />
         {refused && <p role="alert">{t("know.refused")}</p>}
         <div className={styles.links}>
-          <Button type="submit" kind="act" disabled={!text.trim()}>
+          <Button type="submit" kind="act" disabled={!text.trim()} busy={saving}>
             {t("know.save")}
           </Button>
           <TextButton onClick={onClose}>{t("know.cancel")}</TextButton>

@@ -39,6 +39,8 @@ export function Setup() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [language, setLanguage] = useState<Language>("en");
   const [offerTo, setOfferTo] = useState<string>();
+  /** What is on its way: "form" for a step's own button, or a driver's id; its button is busy meanwhile. */
+  const [busy, setBusy] = useState<string>();
   const value = (name: string) => values[name] ?? "";
   const set = (name: string) => (v: string) => setValues((old) => ({ ...old, [name]: v }));
   const reload = useCallback(async () => {
@@ -75,8 +77,10 @@ export function Setup() {
     work: () => Promise<unknown>,
     onError: (found: ReturnType<typeof code>) => string,
     onTo: (to: string) => void | Promise<void> = leaveTo,
+    what = "form",
   ) => {
     setError(undefined);
+    setBusy(what);
     try {
       const answer = await work();
       if (answer && typeof answer === "object" && "to" in answer) {
@@ -93,6 +97,8 @@ export function Setup() {
         return;
       }
       setError(failed.code === "storage_not_empty" ? t("setup.storage_not_empty") : onError(failed));
+    } finally {
+      setBusy(undefined);
     }
   };
   const back = state.step !== "token" && state.step !== "start" && (
@@ -103,6 +109,8 @@ export function Setup() {
           void run(
             () => api.call("firstrun.setup_back"),
             () => "",
+            leaveTo,
+            "back",
           )
         }
       >
@@ -132,7 +140,7 @@ export function Setup() {
           <p className={styles.big}>{t("setup.token.line")}</p>
           <Field name="token" label={t("setup.token.field")} value={value("token")} onChange={set("token")} />
           {alert}
-          <Button kind="open" type="submit">
+          <Button kind="open" type="submit" busy={busy === "form"}>
             {t("setup.go_on")}
           </Button>
         </Form>
@@ -203,7 +211,7 @@ export function Setup() {
             onChange={setLanguage}
           />
           {alert}
-          <Button kind="open" type="submit">
+          <Button kind="open" type="submit" busy={busy === "form"}>
             {t("setup.go_on")}
           </Button>
         </Form>
@@ -247,7 +255,7 @@ export function Setup() {
             autoComplete="new-password"
           />
           {alert}
-          <Button kind="open" type="submit">
+          <Button kind="open" type="submit" busy={busy === "form"}>
             {t("setup.go_on")}
           </Button>
         </Form>
@@ -283,7 +291,7 @@ export function Setup() {
             onChange={set("last")}
           />
           {alert}
-          <Button kind="act" type="submit">
+          <Button kind="act" type="submit" busy={busy === "form"}>
             {t("setup.sheet.done")}
           </Button>
         </Form>
@@ -316,8 +324,11 @@ export function Setup() {
                     void run(
                       () => api.call("firstrun.setup_cloud", { body: { driver: d.id } }),
                       () => "",
+                      leaveTo,
+                      d.id,
                     )
                   }
+                  busy={busy === d.id}
                 >
                   {t("firstrun.backup.sign_in", { label: d.label })}
                 </Button>
@@ -377,7 +388,7 @@ export function Setup() {
             type="password"
           />
           {alert}
-          <Button kind="open" type="submit">
+          <Button kind="open" type="submit" busy={busy === "form"}>
             {t("setup.go_on")}
           </Button>
         </Form>

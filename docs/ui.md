@@ -208,7 +208,7 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | Component | Use |
 |---|---|
 | `Sheet`, `Card` | The page's sheet; a card or row, with its area's edge in All areas |
-| `Button`, `OpenLink` | Yellow (does it), ink (goes on), quiet (the rest); a link that opens a thing. `busy` while a slow press is on its way: its words say so ("Checking…") and it takes no second press |
+| `Button`, `OpenLink` | Yellow (does it), ink (goes on), quiet (the rest); a link that opens a thing. `busy` while a press waits on the server: it takes no second press, and after 0.4s the small scribble (`BusyMark`) follows its words, in place of an ink button's arrow. `useBusy()` gives `busy` for a press; the quiet `TextButton` in office rows takes `busy` too |
 | `Stamp` | A rubber stamp for a state that can't wait (Due, Overdue) |
 | `FilterRow`, `Tag` | Pills to narrow a list (arrow keys move, one can be cleared); a plain tag |
 | `Headline`, `Title`, `Label`, `Prose` | Type by role |
@@ -218,7 +218,7 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | `Icon` | One icon per kind of thing, from Phosphor (MIT, in `ui/icons.ts`, the same files as the prototype's `icons/`), its light layer in the highlighter yellow |
 | `DoneLine` | What was done, with Undo |
 | `Fold` | Something that folds open or shut at its real height (a card leaving, its line, Undo) |
-| `Waiting` | The waiting mark while something loads, after 0.4s; `line` is a screen's own words beside it (guidelines §4 Motion) |
+| `Waiting` | The waiting mark while something loads, after 0.4s; `line` is a screen's own words beside it (guidelines §4 Motion). `BusyMark` is its first three loops at half size, for a busy button |
 | `FindField` | The find field, scoped to the place it sits in |
 | `Steps` | What an answer does while it runs: one mono line per step under an ink rule, the running one blinking, the model's thinking folded behind "Show what I was thinking" |
 | `Swatch` | A small square of an area's paper, beside each paper choice and on an area's row in Back office, Areas |

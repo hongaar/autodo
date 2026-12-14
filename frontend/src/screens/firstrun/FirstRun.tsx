@@ -233,7 +233,7 @@ function Mail({ state, number, total, onBack, onDone, reload }: QuestionProps) {
             <Field name="host" label={t("firstrun.mail.host")} value={host} onChange={setHost} />
           )}
           <div className={styles.row}>
-            <Button kind="act" disabled={busy} onClick={() => void connect()}>
+            <Button kind="act" busy={busy} onClick={() => void connect()}>
               {t("firstrun.mail.connect")}
             </Button>
             {busy && <span role="status">{t("firstrun.mail.connecting")}</span>}
@@ -367,7 +367,7 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
           {service.work.length === 0 && <p className={styles.small}>{t("firstrun.ai.no_models")}</p>}
           {failed && <p role="alert">{t("firstrun.ai.failed")}</p>}
           <div className={styles.row}>
-            <Button kind="act" disabled={busy || !model} onClick={() => void use()}>
+            <Button kind="act" busy={busy} disabled={!model} onClick={() => void use()}>
               {t("firstrun.ai.use")}
             </Button>
           </div>
@@ -380,7 +380,7 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
           <Field name="code" label={t("firstrun.ai.code")} value={code} onChange={setCode} />
           {failed && <p role="alert">{t("firstrun.ai.failed")}</p>}
           <div className={styles.row}>
-            <Button kind="plain" disabled={busy || !code.trim()} onClick={() => void paste()}>
+            <Button kind="plain" busy={busy} disabled={!code.trim()} onClick={() => void paste()}>
               {t("firstrun.ai.use_code")}
             </Button>
           </div>
@@ -444,7 +444,8 @@ function Ai({ state, number, total, onBack, onDone, reload }: QuestionProps) {
           <div className={styles.row}>
             <Button
               kind="act"
-              disabled={busy || (way === "key" && !key.trim())}
+              busy={busy}
+              disabled={way === "key" && !key.trim()}
               onClick={() => void connect()}
             >
               {t(way === "openrouter" ? "firstrun.ai.sign_in" : "firstrun.ai.connect")}

@@ -4,6 +4,7 @@ import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
+import { useBusy } from "../../ui/useBusy";
 import type { AiService, AiState, ModelChoice, ModelPrice, NewService, ServiceModels } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, TextButton, useFormat } from "./parts";
@@ -594,7 +595,7 @@ function AddKey({
         )}
         {refused && <p role="alert">{t("ai.key.refused")}</p>}
         <div className={styles.links}>
-          <Button type="submit" kind="act" disabled={busy || !key.trim()}>
+          <Button type="submit" kind="act" busy={busy} disabled={!key.trim()}>
             {t("ai.key.check")}
           </Button>
           <Button kind="plain" onClick={() => open({ ai: "add" })}>
@@ -651,7 +652,7 @@ function KeySheet({
           <KeyField value={key} onChange={setKey} hint={kind ? t(`ai.key.hint.${kind}`) : ""} />
         )}
         {refused && <p role="alert">{t("ai.key.refused")}</p>}
-        <Button type="submit" kind="act" disabled={busy || !key.trim()}>
+        <Button type="submit" kind="act" busy={busy} disabled={!key.trim()}>
           {t("ai.key.check")}
         </Button>
       </form>
@@ -675,6 +676,7 @@ function PriceSheet({
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
   const [refused, setRefused] = useState(false);
+  const [saving, whileSaving] = useBusy();
   const save = async (event: FormEvent) => {
     event.preventDefault();
     try {
@@ -703,12 +705,16 @@ function PriceSheet({
   );
   return (
     <Opened title={t("ai.price.title", { model })} onClose={onClose}>
-      <form className={styles.form} onSubmit={save} data-price={model}>
+      <form
+        className={styles.form}
+        onSubmit={(event) => void whileSaving(() => save(event))}
+        data-price={model}
+      >
         <p>{t("ai.price.line")}</p>
         {field("input", t("ai.price.input"), input, setInput)}
         {field("output", t("ai.price.output"), output, setOutput)}
         {refused && <p role="alert">{t("change.refused")}</p>}
-        <Button type="submit" kind="act">
+        <Button type="submit" kind="act" busy={saving}>
           {t("change.save")}
         </Button>
       </form>
@@ -826,6 +832,7 @@ function AddOpenRouter({
       else throw error;
     }
   };
+  const [saving, whileSaving] = useBusy();
   const paste = async (event: FormEvent) => {
     event.preventDefault();
     setRefused(false);
@@ -844,7 +851,7 @@ function AddOpenRouter({
           <>
             <p role="status">{t("ai.add.openrouter.waiting")}</p>
             <p>{t("ai.add.openrouter.waiting_line")}</p>
-            <form className={styles.form} onSubmit={paste}>
+            <form className={styles.form} onSubmit={(event) => void whileSaving(() => paste(event))}>
               <label>
                 {t("ai.add.openrouter.code")}
                 <input
@@ -855,7 +862,7 @@ function AddOpenRouter({
                   onChange={(e) => setCode(e.target.value)}
                 />
               </label>
-              <Button type="submit" kind="plain" disabled={!code.trim()}>
+              <Button type="submit" kind="plain" disabled={!code.trim()} busy={saving}>
                 {t("ai.add.openrouter.use_code")}
               </Button>
             </form>

@@ -99,10 +99,13 @@ function Pieces({ theme }: { theme: string }) {
           {t("action.tomorrow")}
         </Button>
       </div>
-      <Label as="h3">Busy</Label>
+      <Label as="h3">Busy: after 0.4s a small scribble, until the press is done</Label>
       <div className={styles.line}>
         <Button kind="act" busy>
-          Connecting…
+          Add a passkey
+        </Button>
+        <Button kind="open" busy>
+          Log in with a passkey
         </Button>
         <Button kind="plain" busy>
           {t("today.checking")}

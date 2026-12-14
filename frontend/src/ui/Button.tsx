@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router";
 import styles from "./Button.module.css";
+import { BusyMark } from "./Waiting";
 
 /**
  * The three kinds of button (screens.md, rules on every screen): yellow acts right here and now, ink
@@ -11,7 +12,10 @@ export type ButtonKind = "act" | "open" | "plain";
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   kind?: ButtonKind;
   children: ReactNode;
-  /** The press is being done: it takes no second press, and its words say what is happening ("Checking…"). */
+  /**
+   * The press is being done: it takes no second press, and after 0.4s a small scribble follows its words (in place
+   * of an ink button's arrow) until it is done.
+   */
   busy?: boolean;
 }
 
@@ -73,7 +77,7 @@ export function Button({
       {...rest}
     >
       {children}
-      {kind === "open" && <Arrow />}
+      {busy ? <BusyMark /> : kind === "open" && <Arrow />}
     </button>
   );
 }

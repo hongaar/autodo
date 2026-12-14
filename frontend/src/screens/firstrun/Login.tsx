@@ -4,6 +4,7 @@ import { ApiError, client } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { type Answered, markOffered, offeredHere, passkeysWork, pickPasskey } from "../../app/passkeys";
 import { Button } from "../../ui/Button";
+import { useBusy } from "../../ui/useBusy";
 import { type Endpoints as OfficeEndpoints, endpoints as officeEndpoints } from "../office/contract";
 import { type Endpoints, endpoints, type PasskeyPossible } from "./contract";
 import { Field, Frame } from "./Frame";
@@ -75,12 +76,15 @@ export function Login() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(undefined);
+    setBusy(true);
     try {
       const { to } = await api.call("firstrun.login", { body: { user, password, next } });
       await offerOrLeave(to);
     } catch (found) {
       failed(found, "login.wrong_login");
       setPassword("");
+    } finally {
+      setBusy(false);
     }
   };
   const withPasskey = async () => {
@@ -127,7 +131,7 @@ export function Login() {
             </p>
           )}
           <div className={styles.row}>
-            <Button kind="open" onClick={() => void withPasskey()} disabled={busy}>
+            <Button kind="open" onClick={() => void withPasskey()} busy={busy}>
               {t("login.passkey.submit")}
             </Button>
           </div>
@@ -159,7 +163,7 @@ export function Login() {
           error={error}
         />
         <div className={styles.row}>
-          <Button kind="open" type="submit">
+          <Button kind="open" type="submit" busy={busy}>
             {t("login.submit")}
           </Button>
           <Link to="/recovery">{t("login.forgot")}</Link>
@@ -181,6 +185,7 @@ export function Recovery() {
   const [error, setError] = useState<string>();
   const set = (name: keyof typeof values) => (value: string) =>
     setValues((old) => ({ ...old, [name]: value }));
+  const [saving, whileSaving] = useBusy();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(undefined);
@@ -209,7 +214,7 @@ export function Recovery() {
   };
   return (
     <Frame>
-      <form onSubmit={(event) => void submit(event)} data-view="recovery">
+      <form onSubmit={(event) => void whileSaving(() => submit(event))} data-view="recovery">
         <h1 className={styles.question}>{t("recovery.title")}</h1>
         <p className={styles.big}>{t("recovery.line")}</p>
         <Field name="recovery-key" label={t("recovery.key")} value={values.key} onChange={set("key")} />
@@ -229,7 +234,7 @@ export function Recovery() {
           type="password"
           error={error}
         />
-        <Button kind="open" type="submit">
+        <Button kind="open" type="submit" busy={saving}>
           {t("recovery.submit")}
         </Button>
       </form>
