@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "../../app/api";
 import { useT } from "../../app/i18n";
 import { Button, OpenLink } from "../../ui/Button";
+import { Waiting } from "../../ui/Waiting";
 import type { Checked, Problem } from "./contract";
 import { api, commentsIn, problemLine } from "./model";
 import styles from "./settings.module.css";
@@ -62,7 +63,7 @@ export function AsText({ store }: { store: Store }) {
     }
   };
 
-  if (base === undefined) return <p>{t("settings.loading")}</p>;
+  if (base === undefined) return <Waiting line={t("settings.loading")} />;
   return (
     <div className={styles.text}>
       <div className={styles.tools}>

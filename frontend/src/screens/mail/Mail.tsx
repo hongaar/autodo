@@ -17,6 +17,7 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow, Tag } from "../../ui/Pill";
 import { Card } from "../../ui/Sheet";
 import { Label, Title } from "../../ui/Type";
+import { Waiting } from "../../ui/Waiting";
 import { type Block, type Endpoints, endpoints, type MailRow, type Run } from "./contract";
 import styles from "./Mail.module.css";
 
@@ -259,7 +260,7 @@ function OpenedMail({
   if (!data) {
     return (
       <Opened title={t("loading")} onClose={onClose}>
-        <p>{t("loading")}</p>
+        <Waiting />
       </Opened>
     );
   }

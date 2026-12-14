@@ -223,7 +223,7 @@ people read is under 12px and content is at least 15px. Controls are 44px high.
 
 ### Motion
 Every action shows where its result went. Motion is short (0.25 to 0.45s; a card leaving takes about a
-second including its stamp) and never loops. Things that change height fold open and shut at their real
+second including its stamp) and never loops, except for the waiting mark, which loops only until the page is there. Things that change height fold open and shut at their real
 height; nothing jumps.
 
 | When | What moves |
@@ -238,10 +238,11 @@ height; nothing jumps.
 | Copy | The button reads "Copied" with a small pop |
 | Any button pressed | It dips slightly (scales to 96% for 0.12s) |
 | Another place or Back office section opens | The page fades in and rises 6px (0.25s). Opening an item inside the same place (a card, a mail) does not move the page under it |
+| Something takes a moment to load | After 0.4s, the waiting mark: a pen scribbles a row of ink loops, wipes them and starts again (2.2s). A screen's own line stands next to it ("I'm adding it up."); without one, "One moment." is for screen readers only |
 | A look setting is pressed | The page changes at once, without a reload: night shift, text size, motion, language and an area's paper (UIX-030) |
 
 With "reduce motion" set on the device, or "Things move when they change" off in Settings, nothing animates and
-every change is instant.
+every change is instant. The waiting mark then shows its loops drawn and keeps still.
 
 Timings, as the prototype's `logic.js` runs them: the stamp lands 0.05s after the press and takes 0.34s
 (it thumps: from twice its size to a little small, then its size); the card folds shut from 0.5s, in 0.45s; its

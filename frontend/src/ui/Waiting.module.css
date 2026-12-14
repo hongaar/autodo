@@ -1,0 +1,43 @@
+/* The waiting mark (guidelines §4 Motion): ink loops that are drawn, wiped and drawn again. */
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 40px;
+  color: var(--ink);
+}
+
+.mark {
+  flex-shrink: 0;
+}
+
+.mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  /* Drawn, as it stays when the page keeps still. */
+  stroke-dashoffset: 0;
+  animation: scribble 2.2s cubic-bezier(0.45, 0.05, 0.4, 1) infinite;
+}
+
+.line {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* The pen draws the loops, holds, then the line wipes away from where it started. */
+@keyframes scribble {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  55%,
+  72% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
