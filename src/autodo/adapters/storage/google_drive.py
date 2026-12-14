@@ -168,6 +168,8 @@ class GoogleDrive:
     name: str = DRIVER
     label: str = LABEL
     hosts: tuple[str, ...] = HOSTS
+    papers: bool = True
+    """Its folders can keep the readable copy of the papers (STO-017)."""
 
     def __init__(
         self,
@@ -306,6 +308,7 @@ class GoogleDriveFolder:
         self.service = service
         self.folder_name = folder_name
         self.vault_id = vault_id
+        self.papers_name = PAPERS
         self._lock = threading.RLock()
         self._ids: dict[str, str] | None = None
         self.folder_id = self._find_or_create_folder()
@@ -414,7 +417,7 @@ class GoogleDriveFolder:
 
     # ── the readable copy of the papers (STO-017) ───────────────────────────
     def papers_location(self) -> str:
-        return f"{PAPERS} in Google Drive"
+        return f"{self.papers_name} in Google Drive"
 
     def _papers_root(self, create: bool) -> str | None:
         files = self.service.files()
@@ -424,11 +427,15 @@ class GoogleDriveFolder:
         )
         found = _execute(files.list(q=query, spaces="drive", fields="files(id, name)"))
         for item in found.get("files", []):
+            if item.get("name") != self.papers_name:
+                # a user picked another name: the same folder is renamed (STO-017.c)
+                body = {"name": self.papers_name}
+                _execute(files.update(fileId=str(item["id"]), body=body, fields="id"))
             return str(item["id"])
         if not create:
             return None
         body = {
-            "name": PAPERS,
+            "name": self.papers_name,
             "mimeType": FOLDER_MIME,
             "appProperties": {PAPERS_PROPERTY: self.vault_id},
         }

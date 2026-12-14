@@ -626,10 +626,16 @@ class Instance:
         drivers = self.options.cloud_drivers
         return CloudService(self, default_drivers() if drivers is None else drivers)
 
-    def set_cloud(self, cloud: CloudSettings | None) -> None:
-        """Store the connected cloud driver in ``instance.json`` (STO-004)."""
+    def set_cloud(
+        self, cloud: CloudSettings | None, drives: tuple[CloudSettings, ...] | None = None
+    ) -> None:
+        """Store the backup target and, if given, the connected services in ``instance.json``
+        (STO-004, STO-019). A backup target is always one of the services."""
         with self._lock:
-            new = replace(self.settings, cloud=cloud)
+            listed = self.settings.drives if drives is None else drives
+            if cloud is not None and all(d.driver != cloud.driver for d in listed):
+                listed = (*listed, cloud)
+            new = replace(self.settings, cloud=cloud, drives=listed)
             save_settings(self.paths, new)
             self._settings = new
 
@@ -834,6 +840,8 @@ class Instance:
             intervals[INBOX_JOB] = INBOX_INTERVAL
         if self.unlocked and self.paper_copy.place() == "this_computer":
             intervals[PAPER_COPY_JOB] = PAPER_COPY_INTERVAL
+        elif self.unlocked and self.paper_copy.on_service() is not None:
+            intervals[PAPER_COPY_JOB] = CLOUD_INTERVALS["sync"]  # ARC-014.d
         if self.unlocked and self.fx_rates.enabled():
             intervals[FX_JOB] = FX_INTERVAL
         if self.unlocked and self.search.embeds():
@@ -879,13 +887,7 @@ class Instance:
         elif job == PAPER_COPY_JOB:
             work = self.paper_copy.update
         elif job == "sync":
-            synced = self.cloud.work(job, interrupted)
-
-            def work() -> str:
-                done = synced()
-                if self.holds_lease() and self.paper_copy.place() == "drive":
-                    return f"{done}; {self.paper_copy.update()}"
-                return done
+            work = self.cloud.work(job, interrupted)
 
         else:
             work = self.cloud.work(job, interrupted)

@@ -34,7 +34,7 @@ from autodo.core import auth, generations, lease, objects
 from autodo.core.generations import GenerationId, Manifest
 from autodo.core.jobs import JobFailed
 from autodo.core.lease import LeaseRecord, State
-from autodo.core.vault import HEADER_NAME, Keys, Vault, WrongSecret
+from autodo.core.vault import HEADER_NAME, Header, Keys, Vault, VaultError, WrongSecret
 from autodo.ports.cloud import CloudDriver
 from autodo.ports.storage import (
     Capabilities,
@@ -147,6 +147,15 @@ class Source:
         except StorageError as exc:
             raise RestoreFailed(f"{self.driver.label} could not be read: {exc}") from None
         return [v for v in found if v != exclude]
+
+    def users(self, vault_id: str) -> list[str]:
+        """The login names of a vault folder, from its header, to show it before unlocking
+        (SHR-014); none when it holds no readable header."""
+        try:
+            header = self.folder(vault_id).get(generations.VAULT_HEADER)
+            return list(Header.from_bytes(header).users)
+        except (ObjectMissing, StorageError, VaultError):
+            return []
 
     def folder(self, vault_id: str) -> StorageBackend:
         try:
@@ -299,6 +308,7 @@ class Source:
                 secrets.token_hex(16),
                 StorageSettings(LOCAL_DIR, storage),
                 cloud=CloudSettings(self.driver.name, self.account),
+                drives=(CloudSettings(self.driver.name, self.account),),
                 written_by_version=running_version(),
                 language=language,
             )
@@ -342,6 +352,7 @@ class Source:
                 old_settings,
                 instance_id=secrets.token_hex(16),
                 cloud=CloudSettings(self.driver.name, self.account),
+                drives=(CloudSettings(self.driver.name, self.account),),
             )
             save_settings(paths, settings)
             instance.reload()

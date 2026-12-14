@@ -29,8 +29,10 @@ from autodo.adapters.web.api.contracts.office import (
     Areas,
     AreasState,
     AreaView,
+    BackupChoice,
     Bank,
     Certificate,
+    CertificateTrust,
     Change,
     Changes,
     CharterView,
@@ -48,6 +50,7 @@ from autodo.adapters.web.api.contracts.office import (
     DidQuery,
     DidState,
     Editable,
+    FolderName,
     Health,
     Home,
     How,
@@ -60,6 +63,7 @@ from autodo.adapters.web.api.contracts.office import (
     LevelChoice,
     Login,
     Mailbox,
+    MailCertificate,
     May,
     ModelChoice,
     ModelMark,
@@ -72,7 +76,15 @@ from autodo.adapters.web.api.contracts.office import (
     NewPasskey,
     NewService,
     OfferAnswer,
+    Older,
+    OlderAsk,
+    OlderConfirm,
+    OlderCount,
+    OtherData,
+    OtherDataList,
     PaperChoice,
+    Papers,
+    PapersChoice,
     PasskeyOptions,
     PasskeyView,
     Password,
@@ -85,12 +97,15 @@ from autodo.adapters.web.api.contracts.office import (
     Profile,
     ProfileState,
     Remember,
+    Replacement,
     Said,
     SearchPick,
     Sent,
     ServiceHow,
     ServiceKey,
     ServiceModels,
+    Sharing,
+    SharingVersion,
     SignInCode,
     SignInStart,
     Source,
@@ -98,8 +113,15 @@ from autodo.adapters.web.api.contracts.office import (
     Storage,
     Subject,
     Switch,
+    TakeOver,
+    TidyChange,
+    Tidying,
     TrustChoice,
     Version,
+    VersionPick,
+)
+from autodo.adapters.web.api.contracts.office import (
+    CloudService as CloudServiceRow,
 )
 from autodo.adapters.web.presets import BY_KEY, MAIL_PRESET, MAIL_PRESETS
 from autodo.assistant import LOCKED, NEVER, KindRow
@@ -114,13 +136,19 @@ from autodo.instance import ActionRefused, Instance
 from autodo.llm import ActionRefused as ModelRefused
 from autodo.llm import KeyRefused
 from autodo.mail import ActionRefused as MailRefused
+from autodo.paper_copy import CopyRefused
 from autodo.passkeys import Passkey, PasskeyRefused
 from autodo.ports.assistant import ASSISTANT, Action
 from autodo.ports.assistant import State as ActionState
+from autodo.ports.cloud import inbox_folder
 from autodo.ports.llm import ModelInfo, PriceSource, ProviderKind, Service
+from autodo.ports.mail import MailConnectionRecord
 from autodo.ports.scopes import Source as MemorySource
 from autodo.profile import PICTURE_TYPE, ProfileRefused
+from autodo.restore import RestoreFailed, unsaved
+from autodo.restore import Source as CloudSource
 from autodo.scopes import ActionRefused as Refused
+from autodo.sharing import LeaseRefused, Mode
 
 if TYPE_CHECKING:
     from autodo.adapters.web.app import Web
@@ -134,6 +162,7 @@ WebApp = Annotated["Web", Depends(_deps.web)]
 PAGE = 100
 SCAN = 1000
 REACHABLE = "reachable"
+CERTIFICATE_STATES = ("certificate not trusted", "certificate changed")
 SYNC_JOB = "sync"
 RELEASE_JOB = "release-check"
 DOCUMENT_SOURCE = "document:"
@@ -605,7 +634,9 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
                 name=c.name,
                 area=areas.area_of(c.scope_id),
                 state="fine" if c.state in (None, REACHABLE) else "needs_you",
-                action=None if c.state in (None, REACHABLE) else "sign_in",
+                action=None
+                if c.state in (None, REACHABLE)
+                else ("check_certificate" if c.state in CERTIFICATE_STATES else "sign_in"),
                 last_read=c.last_success_at,
             )
             for c in instance.mail.connections()
@@ -630,7 +661,13 @@ def connections(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> C
             cloud=cloud,
             backup_at=backup_at,
             state=storage_state,
-            action=("try_again" if sync_failed else "make_backup") if cloud else "connect",
+            action=("try_again" if sync_failed else "make_backup")
+            if cloud
+            else ("choose" if instance.cloud.services() else "connect"),
+            services=cloud_services(instance),
+            backup=None if not cloud else getattr(instance.cloud.settings(), "driver", None),
+            papers=papers_row(instance),
+            sharing=sharing_row(instance),
         ),
     )
 
@@ -667,7 +704,7 @@ def add_mailbox(body: NewMailbox, user: _deps.User, instance: Inst) -> Added:
             str(area),
             False,
             MAIL_PRESET[body.preset].tidy(),
-            MAIL_PRESET[body.preset].webmail if body.webmail is None else body.webmail,
+            MAIL_PRESET[body.preset].webmail,
         )
     except (ActionRefused, MailRefused, ModelRefused):
         raise ApiError(422, "refused") from None
@@ -894,35 +931,79 @@ def remove_service(service: str, user: _deps.User, instance: Inst) -> Done:
     return Done()
 
 
+def cloud_services(instance: Instance) -> list[CloudServiceRow]:
+    cloud = instance.cloud
+    return [
+        CloudServiceRow(
+            id=d.driver,
+            label=cloud.label_of(d.driver),
+            account=d.account,
+            papers_folder=d.papers,
+            inbox=d.driver in cloud.drivers
+            and inbox_folder(cloud.drivers[d.driver], d.papers) is not None,
+        )
+        for d in cloud.services()
+    ]
+
+
+def papers_row(instance: Instance) -> Papers:
+    """Where papers are kept, for the Papers and backups group (STO-021)."""
+    copy = instance.paper_copy
+    place = copy.place()
+    if place == "this_computer":
+        folder: str | None = copy.folder.papers_location()
+    elif place == "nowhere":
+        folder = None
+    else:
+        service = instance.cloud.service(place)
+        folder = None if service is None else service.papers
+    return Papers(
+        place=place,
+        folder=folder,
+        inbox=instance.inbox.location() if instance.unlocked else None,
+        here=copy.folder.mounted(),
+        choices=copy.places() if instance.unlocked else [],
+    )
+
+
 @router.get("/connections/storage", response_model=CloudSignIn)
 def storage(user: _deps.User, instance: Inst, web: WebApp) -> CloudSignIn:
-    """Keep a copy in the cloud (STO-018.c): the drivers, and the sign-in this user started,
-    followed here as in First run (STO-006). Once signed in, the first copy starts."""
+    """The Cloud storage group (STO-004.b, STO-019): the drivers, the connected services, and the
+    sign-in this user started, followed here as in First run (STO-006). The connect itself runs in
+    the background (STO-020); once it is done the first copy starts."""
     cloud = instance.cloud
     pending = cloud.pending()
     failed = False
     if pending is not None and pending.by == user:
         try:
-            if cloud.poll():
+            if cloud.poll() and cloud.connected():
                 web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))
         except CloudRefused:
             cloud.cancel()
             failed = True
     pending = cloud.pending()
-    prompt = pending.sign_in.prompt if pending is not None and pending.by == user else None
+    mine = pending is not None and pending.by == user
+    prompt = pending.sign_in.prompt if mine and pending is not None else None
+    found = cloud.settings()
     return CloudSignIn(
         connected=cloud.connected(),
         drivers=[CloudDriver(id=key, label=label) for key, label in cloud.choices()],
-        pending=None if prompt is None else CloudPrompt(url=prompt.url, code=prompt.code),
+        services=cloud_services(instance),
+        backup=found.driver if found is not None and cloud.connected() else None,
+        pending=None
+        if prompt is None or cloud.connecting()
+        else CloudPrompt(url=prompt.url, code=prompt.code),
+        connecting=mine and cloud.connecting(),
         failed=failed,
     )
 
 
 @router.post("/connections/storage", response_model=Done)
 def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done:
-    """Start the provider's sign-in (STO-006); ``GET /office/connections/storage`` follows it."""
+    """Start the provider's sign-in (STO-006); ``GET /office/connections/storage`` follows it.
+    A service already connected is refused (STO-019.a)."""
     cloud = instance.cloud
-    if cloud.connected():
+    if any(d.driver == body.driver for d in cloud.services()):
         raise ApiError(409, "conflict")
     try:
         cloud.start(body.driver, user)
@@ -931,15 +1012,239 @@ def connect_storage(body: CloudChoice, user: _deps.User, instance: Inst) -> Done
     return Done()
 
 
+@router.put("/connections/storage/backup", response_model=Done)
+def backup_target(body: BackupChoice, user: _deps.User, instance: Inst, web: WebApp) -> Done:
+    """Send the backup to another connected service, or nowhere (STO-018.d)."""
+    cloud = instance.cloud
+    try:
+        cloud.set_backup(body.driver, user)
+    except CloudRefused:
+        raise ApiError(404, "not_found") from None
+    if cloud.connected():
+        web.context.start_job(lambda: instance.run_job(SYNC_JOB, started_by=user))
+    return Done()
+
+
+@router.put("/connections/storage/papers", response_model=Done)
+def papers_place(body: PapersChoice, user: _deps.User, instance: Inst) -> Done:
+    """Where papers are kept (ARC-016, STO-021): a place needs ``confirm``. The ``paper-copy``
+    job is due at once and the scheduler runs it."""
+    try:
+        instance.paper_copy.set_place(user, body.place, confirm=body.confirm, remove=body.remove)
+    except CopyRefused as exc:
+        raise ApiError(422, exc.code) from None
+    return Done()
+
+
+@router.put("/connections/storage/{driver}/folder", response_model=Done)
+def papers_folder(driver: str, body: FolderName, user: _deps.User, instance: Inst) -> Done:
+    """Name a service's papers folder (STO-017.c)."""
+    cloud = instance.cloud
+    if cloud.service(driver) is None:
+        raise ApiError(404, "not_found")
+    try:
+        cloud.set_papers_folder(driver, body.name, user)
+    except CloudRefused:
+        raise ApiError(422, "invalid") from None
+    return Done()
+
+
+def _version(
+    stem: str, machine: str, user: str, at: datetime, rows: dict[str, int]
+) -> SharingVersion:
+    return SharingVersion(
+        stem=stem,
+        machine=machine,
+        user=user,
+        at=at,
+        papers=rows.get("document", 0),
+        mails=rows.get("mail_message", 0),
+        payments=rows.get("bank_transaction", 0),
+    )
+
+
+def sharing_row(instance: Instance) -> Sharing | None:
+    """Who makes the changes (SHR-012, SHR-013): only once another computer uses the data."""
+    if not instance.unlocked or not instance.cloud.connected():
+        return None
+    sharing = instance.sharing
+    if sharing.mode is Mode.FORKED:
+        versions = [
+            _version(b.stem, b.machine, b.user, b.created_at, b.row_counts)
+            for b in sharing.branches()
+        ]
+        return Sharing(
+            state="two_versions", who=None, machine=None, since=None, seen=None,
+            versions=versions, set_aside=[],
+        )  # fmt: skip
+    machines = {p.instance_id: p.machine for p in sharing.peers()}
+    aside = [
+        _version(a.stem, machines.get(a.instance_id, a.instance_id), "", a.created_at, a.row_counts)
+        for a in sharing.set_asides
+    ]
+    if not any(not p.this for p in sharing.peers()) and not aside:
+        return None
+
+    def row(state: str, who: str | None = None, machine: str | None = None,
+            since: datetime | None = None, seen: datetime | None = None) -> Sharing:  # fmt: skip
+        return Sharing(
+            state=state,  # type: ignore[arg-type]
+            who=who, machine=machine, since=since, seen=seen, versions=[], set_aside=aside,
+        )  # fmt: skip
+
+    if sharing.mode is Mode.HOLDER:
+        asking = sharing.handover_request()
+        if asking is None:
+            return row("here")
+        return row("asked", asking.handover_by or asking.user, asking.machine)
+    if sharing.mode is Mode.CLAIMING:
+        return row("claiming")
+    gone = sharing.stale_holder()
+    if gone is not None:
+        return row("holder_gone", gone.user, gone.machine, gone.claimed_at, gone.heartbeat)
+    holder = sharing.holder()
+    who, machine = (holder.user, holder.machine) if holder else (None, None)
+    since = (holder.claimed_at or holder.heartbeat) if holder else None
+    seen = holder.heartbeat if holder else None
+    if sharing.requested():
+        return row("asking", who, machine, since, seen)
+    if sharing.request_lapsed():
+        return row("lapsed", who, machine, since, seen)
+    return row("reader", who, machine, since, seen)
+
+
+def _lease(action: Callable[[], object]) -> Done:
+    try:
+        action()
+    except LeaseRefused:
+        raise ApiError(409, "conflict") from None
+    return Done()
+
+
+@router.post("/sharing/ask", response_model=Done)
+def ask_lease(user: _deps.User, instance: Inst) -> Done:
+    """Ask the computer that makes the changes to hand over (SHR-005, SHR-012)."""
+    return _lease(lambda: instance.sharing.request_handover(user))
+
+
+@router.delete("/sharing/ask", response_model=Done)
+def withdraw_ask(_user: _deps.User, instance: Inst) -> Done:
+    return _lease(instance.sharing.withdraw_request)
+
+
+@router.post("/sharing/hand_over", response_model=Done)
+def hand_over(user: _deps.User, instance: Inst) -> Done:
+    """Hand the changes over to the computer that asks (SHR-005.a)."""
+    return _lease(lambda: instance.sharing.hand_over(user))
+
+
+@router.post("/sharing/take_over", response_model=Done)
+def take_over(body: TakeOver, user: _deps.User, instance: Inst) -> Done:
+    """Take over from a computer not seen for the time to live, once confirmed (SHR-006)."""
+    if not body.confirm:
+        raise ApiError(422, "confirm")
+    return _lease(lambda: instance.sharing.take_over(user))
+
+
+@router.post("/sharing/choose", response_model=Done)
+def choose_version(body: VersionPick, user: _deps.User, instance: Inst) -> Done:
+    """Go on with one version; the other is set aside (SHR-008.b, SHR-013.a)."""
+    return _lease(lambda: instance.sharing.resolve(user, body.stem))
+
+
+@router.post("/sharing/set_aside/delete", response_model=Done)
+def delete_set_aside(body: VersionPick, user: _deps.User, instance: Inst) -> Done:
+    """Delete a set-aside version, on request (SHR-008.c, SHR-013.b)."""
+    return _lease(lambda: instance.sharing.delete_set_aside(user, body.stem))
+
+
+def _source(instance: Instance, driver: str) -> CloudSource:
+    cloud = instance.cloud
+    service = cloud.service(driver)
+    if service is None or driver not in cloud.drivers:
+        raise ApiError(404, "not_found")
+    return CloudSource(instance, cloud.drivers[driver], cloud.credentials(driver), service.account)
+
+
+@router.get("/sharing/other/{driver}", response_model=OtherDataList)
+def other_data(driver: str, _user: _deps.User, instance: Inst) -> OtherDataList:
+    """The account's other autodo data (SHR-011.d, SHR-014), and whether changes here are in no
+    cloud copy yet (SHR-011.b)."""
+    source = _source(instance, driver)
+    try:
+        found = source.vaults(exclude=instance.keys.vault_id)
+    except RestoreFailed:
+        raise ApiError(409, "unreachable") from None
+    run = instance.histories().get("sync")
+    last = None if run is None else run.last_success
+    return OtherDataList(
+        vaults=[OtherData(id=v, users=source.users(v)) for v in found],
+        unsaved=unsaved(instance) is not None,
+        synced_at=None if last is None else (last.finished_at or last.started_at),
+    )
+
+
+@router.post("/sharing/other/{driver}", response_model=Done)
+def replace_data(driver: str, body: Replacement, _user: _deps.User, instance: Inst) -> Done:
+    """Replace this computer's data with the chosen vault (SHR-011, SHR-014). The person logs in
+    to the new data afterwards."""
+    source = _source(instance, driver)
+    if unsaved(instance) is not None and not body.acknowledge:
+        raise ApiError(422, "unsaved")
+    try:
+        unlocked = source.unlock(body.vault, body.user, body.password)
+        source.commit_replace(unlocked, source.stage(unlocked))
+    except RestoreFailed:
+        raise ApiError(422, "refused") from None
+    return Done()
+
+
+@router.delete("/connections/storage/{driver}", response_model=Done)
+def disconnect_storage(driver: str, user: _deps.User, instance: Inst) -> Done:
+    """Forget one service's sign-in; nothing in its folder is deleted (STO-018.b, STO-019.b)."""
+    cloud = instance.cloud
+    if all(d.driver != driver for d in cloud.services()):
+        raise ApiError(404, "not_found")
+    cloud.disconnect(user, driver)
+    return Done()
+
+
 @router.get("/connections/{connection}", response_model=Editable)
 def connection(connection: str, _user: _deps.User, instance: Inst) -> Editable:
-    """A mailbox as its Change sheet starts (CFG-011.e), without its password."""
+    """A mailbox's details sheet (CFG-034, CFG-011.e), without its password."""
     number = mailbox_of(connection)
     try:
         box = instance.mail.connection(number)
     except MailRefused:
         raise ApiError(404, "not_found") from None
-    return Editable(id=connection, name=box.name, host=box.host, port=box.port, username=box.user)
+    since, busy = instance.mail.older(number)
+    return Editable(
+        id=connection,
+        name=box.name,
+        host=box.host,
+        port=box.port,
+        username=box.user,
+        certificate=certificate_of(box),
+        tidy=Tidying(
+            on=box.tidy,
+            label_mode=box.label_mode,  # pyright: ignore[reportArgumentType]
+            label_prefix=box.label_prefix,
+            completed_folder=box.completed_folder,
+            folder_prefix=box.folder_prefix,
+            noise_folder=box.noise_folder,
+        ),
+        older=Older(since=since, bringing_in=busy),
+    )
+
+
+def certificate_of(box: MailConnectionRecord) -> MailCertificate | None:
+    """The certificate to trust while one is waiting, else the trusted one (CON-009)."""
+    if box.pending_cert is not None and box.state in CERTIFICATE_STATES:
+        state = "changed" if box.state == "certificate changed" else "not_trusted"
+        return MailCertificate(state=state, fingerprint=box.pending_cert.fingerprint)
+    if box.pinned:
+        return MailCertificate(state="trusted", fingerprint=box.pinned)
+    return None
 
 
 @router.put("/connections/{connection}", response_model=Checked)
@@ -969,6 +1274,56 @@ def check(connection: str, user: _deps.User, instance: Inst) -> Checked:
     except MailRefused:
         raise ApiError(404, "not_found") from None
     return Checked(state="fine" if ok else "needs_you")
+
+
+@router.post("/connections/{connection}/certificate", response_model=Checked)
+def trust_certificate(
+    connection: str, body: CertificateTrust, user: _deps.User, instance: Inst
+) -> Checked:
+    """Trust the certificate the sheet showed, then check the mailbox again (CON-009, CFG-034.a)."""
+    number = mailbox_of(connection)
+    try:
+        instance.mail.trust_certificate(user, number, body.fingerprint)
+        ok = instance.mail.test_connection(user, number).ok
+    except MailRefused:
+        raise ApiError(409, "conflict") from None
+    return Checked(state="fine" if ok else "needs_you")
+
+
+@router.put("/connections/{connection}/tidy", response_model=Done)
+def tidy(connection: str, body: TidyChange, user: _deps.User, instance: Inst) -> Done:
+    """Tidy this mailbox and its settings; turning it on checks the server (CON-012, CFG-034.b)."""
+    number = mailbox_of(connection)
+    try:
+        instance.mail.set_tidy(
+            user, number, body.on, body.label_mode, body.label_prefix, body.completed_folder,
+            body.folder_prefix, body.noise_folder,
+        )  # fmt: skip
+    except MailRefused as exc:
+        raise ApiError(422, "refused", {"tidy": str(exc)}) from None
+    return Done()
+
+
+@router.post("/connections/{connection}/older/count", response_model=OlderCount)
+def count_older(connection: str, body: OlderAsk, _user: _deps.User, instance: Inst) -> OlderCount:
+    """Count the mail of the last N days on the server; nothing is imported (MIN-006.a)."""
+    number = mailbox_of(connection)
+    try:
+        found = instance.mail.estimate(number, str(body.days))
+    except MailRefused as exc:
+        raise ApiError(422, "refused", {"days": str(exc)}) from None
+    return OlderCount(days=found.days, count=found.count, size=found.size)
+
+
+@router.post("/connections/{connection}/older", response_model=Done)
+def bring_in_older(connection: str, body: OlderConfirm, user: _deps.User, instance: Inst) -> Done:
+    """Confirm the backfill; the next sweeps bring the mail in (MIN-006.b, CFG-034.c)."""
+    number = mailbox_of(connection)
+    try:
+        instance.mail.confirm_backfill(user, number, str(body.days), body.tidy)
+    except MailRefused as exc:
+        raise ApiError(422, "refused", {"days": str(exc)}) from None
+    return Done()
 
 
 @router.delete("/connections/{connection}", response_model=Done)

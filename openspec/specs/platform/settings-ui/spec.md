@@ -77,7 +77,7 @@ What I know SHALL show three lists, People and things, Rules and Facts, each ite
 - **THEN** the fact SHALL be stored in `Household` without asking which area
 
 ### Requirement: CFG-011 Connections
-Connections SHALL list mailboxes, bank accounts, the AI part, AI services, and papers and backups. Each row SHALL have a state word and at most one action of its own. The AI part SHALL show the chosen model (LLM-020), searching by meaning (LLM-021) and *Hide names first* (RED-011), each On or Off where it can be off. Adding, changing and choosing SHALL open in a side sheet, never in the rows. A stored password or key SHALL never be shown or sent to the browser. An empty group SHALL say so.
+Connections SHALL list mailboxes, bank accounts, the AI part, AI services, cloud storage, papers and backups. Each row SHALL have a state word and at most one action of its own. The AI part SHALL show the chosen model (LLM-020), searching by meaning (LLM-021) and *Hide names first* (RED-011), each On or Off where it can be off. Adding, changing and choosing SHALL open in a side sheet. A stored password or key SHALL never be shown or sent to the browser. An empty group SHALL say so.
 
 #### Scenario: CFG-011.a A mailbox that needs you
 - **GIVEN** the mail connection `studio@example.com` whose last sign-in was refused
@@ -91,7 +91,8 @@ Connections SHALL list mailboxes, bank accounts, the AI part, AI services, and p
 #### Scenario: CFG-011.c Papers and backups
 - **GIVEN** cloud storage on a fake Google Drive, last synced today at 03:00
 - **WHEN** a user opens Connections
-- **THEN** papers and backups SHALL say that the data is kept on this computer with an encrypted copy in Google Drive, last made at 03:00, with `Make one now`
+- **THEN** the Cloud storage group SHALL list Google Drive with its account, and the backup row SHALL say that an
+  encrypted copy is kept in Google Drive, last made at 03:00, with `Make one now` and `Change`
 
 #### Scenario: CFG-011.d The bank
 - **GIVEN** a ledger account `Fakebank, current account` whose last statement file is from 8 December
@@ -100,8 +101,8 @@ Connections SHALL list mailboxes, bank accounts, the AI part, AI services, and p
 
 #### Scenario: CFG-011.e Changing a mailbox
 - **GIVEN** the mail connection `studio@example.com` on `imap.example.com`
-- **WHEN** a user presses `Change` on its row
-- **THEN** a sheet SHALL open with its address, server and port filled in and an empty password field, and the stored password SHALL NOT be in the answer
+- **WHEN** a user presses `Change` on its row and then `Change the sign-in`
+- **THEN** a sheet SHALL open with its address, server and port filled in and an empty password field, and the stored password SHALL NOT be in any answer
 - **AND WHEN** the user changes the server and saves with the password field empty
 - **THEN** the mailbox SHALL keep its password, use the new server, be tested again, and the audit log SHALL record the change
 
@@ -489,3 +490,27 @@ default, or be removed. A refused change SHALL say why and change nothing.
 - **WHEN** `alex` opens `Business` in Areas and picks the paper `lilac`
 - **THEN** the papers SHALL show a swatch each, `lilac` SHALL be marked in use, and back on Today without a reload
   the page SHALL be lilac
+
+### Requirement: CFG-034 A mailbox's details
+`Change` on a mailbox SHALL open its details sheet: its sign-in, its server's certificate when no public authority signed it (CON-009), `Tidy this mailbox` with its settings (CON-012) and `Bring in older mail` (MIN-006), each saved on its own. A mailbox whose certificate is not trusted yet, or changed, SHALL say "Needs you" with the one action `Check the certificate`.
+
+#### Scenario: CFG-034.a A certificate to trust
+- **GIVEN** a test IMAP server with a self-signed certificate, added as the mailbox `home@example.com`
+- **WHEN** a user opens Connections
+- **THEN** its row SHALL say "Needs you" with the one action `Check the certificate`, which opens a sheet showing the certificate's SHA-256 fingerprint
+- **AND WHEN** the user presses `Trust it`
+- **THEN** the mailbox SHALL be checked again and say "Fine", and the audit log SHALL record who trusted which fingerprint
+
+#### Scenario: CFG-034.b Tidying a mailbox
+- **GIVEN** a mailbox whose server has no mailbox with the attribute `\Archive`, with the completed folder `\Archive`
+- **WHEN** a user presses `Turn on` on `Tidy this mailbox` in its sheet
+- **THEN** it SHALL stay Off and say that the folder for done mail was not found on the server
+- **AND WHEN** the user sets the completed folder to `Done`, which exists on the server, and turns it on
+- **THEN** it SHALL say On, and the audit log SHALL record it
+
+#### Scenario: CFG-034.c Bringing in older mail
+- **GIVEN** a mailbox whose `INBOX` holds 12 messages from the last 30 days and 8 older ones, none imported
+- **WHEN** a user presses `Bring in older mail` in its sheet, enters 30 days and presses `Count them`
+- **THEN** the sheet SHALL say 12 mails and their total size, and nothing SHALL be imported yet
+- **AND WHEN** the user presses `Bring them in`
+- **THEN** the backfill SHALL be confirmed for 30 days (MIN-006.b), and the sheet SHALL say the mails are being brought in

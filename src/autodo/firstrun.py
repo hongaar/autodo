@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 from autodo.core.assistant.tools import Trust
 from autodo.core.mail.triage import ACTION, DOCUMENT, FYI, NOISE
 from autodo.mail import SWEEP_JOB
-from autodo.paper_copy import PLACES as COPY_PLACES
+from autodo.paper_copy import NOWHERE, THIS_COMPUTER
 from autodo.release_check import JOB as RELEASE_JOB
 
 if TYPE_CHECKING:
@@ -162,7 +162,9 @@ class FirstRun:
         return self.instance.assistant.trust().value
 
     def copy_to(self) -> str:
-        return self.instance.paper_copy.place()
+        """The first-run answer: ``drive`` for papers kept on a service."""
+        found = self.instance.paper_copy.place()
+        return found if found in (NOWHERE, THIS_COMPUTER) else "drive"
 
     # ── answers ──────────────────────────────────────────────────────────
     def answer_you(self, user: str, name: str, language: str) -> None:
@@ -186,8 +188,8 @@ class FirstRun:
 
     def answer_papers(self, user: str, place: str, confirmed: bool) -> None:
         """``papers.copy_to``; a place needs the confirmation that the copy is not encrypted
-        (CFG-030, ARC-016). The drive needs a connected drive, the folder a mounted one."""
-        if place not in COPY_PLACES:
+        (CFG-030, ARC-016). The drive is the backup's service, the folder a mounted one."""
+        if place not in (NOWHERE, THIS_COMPUTER, "drive"):
             raise FirstRunRefused("unknown")
         if place != "nowhere" and not confirmed:
             raise FirstRunRefused("confirm")
@@ -195,6 +197,9 @@ class FirstRun:
             raise FirstRunRefused("no_drive")
         if place == "this_computer" and papers_folder() is None:
             raise FirstRunRefused("no_folder")
+        backup = self.instance.cloud.settings()
+        if place == "drive" and backup is not None:
+            place = backup.driver
         self.instance.paper_copy.set_place(user, place, confirm=confirmed)
         self._mark(user, "papers", ANSWERED)
 

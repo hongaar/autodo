@@ -144,7 +144,33 @@ def inbox_of(backend: object) -> InboxFolder | None:
 
 
 PAPERS = "autodo papers"
-"""The folder next to the vault folder that holds the readable copy of the papers (STO-017)."""
+"""The default name of the folder next to the vault folder that holds the readable copy of the
+papers (STO-017); a user can pick another."""
+INBOX_FOLDER = "Inbox"
+"""The inbox folder inside the papers folder (STO-016, INB-003). The copy never writes there."""
+FOLDER_NAME_MAX = 80
+
+
+class InvalidFolderName(StorageError):
+    def __init__(self, name: str) -> None:
+        self.name = name
+        super().__init__(f"{name!r} can't be used as a folder name")
+
+
+def check_folder_name(name: str) -> str:
+    """The papers folder name a user typed, trimmed; refused when a file system wouldn't take it
+    as one folder (STO-017)."""
+    found = name.strip()
+    if (
+        not found
+        or len(found) > FOLDER_NAME_MAX
+        or found.startswith(".")
+        or found.endswith(".")
+        or any(c in found for c in '/\\:*?"<>|')
+        or any(ord(c) < 32 or ord(c) == 127 for c in found)
+    ):
+        raise InvalidFolderName(name)
+    return found
 
 
 class InvalidPapersPath(StorageError):
@@ -170,7 +196,10 @@ def check_papers_path(path: str) -> str:
 
 class PapersFolder(Protocol):
     """Where the readable copy of the papers is kept (ARC-014, ARC-015, STO-017): a folder on
-    this computer or ``autodo papers`` in cloud storage. Plain files only, never read back."""
+    this computer or the papers folder in cloud storage. Plain files only, never read back."""
+
+    papers_name: str
+    """The papers folder's name in cloud storage, set by whoever opened the backend."""
 
     def papers_location(self) -> str:
         """Where the folder is, as the user sees it."""

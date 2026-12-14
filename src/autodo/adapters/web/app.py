@@ -40,8 +40,10 @@ READER_PATHS = (
     "/api/firstrun/login",
     "/api/firstrun/passkey",
     "/api/shell/logout",
+    "/api/office/sharing",
 )
-"""What a computer without the write lease may still post: logging in and out (SHR-004)."""
+"""What a computer without the write lease may still post: logging in and out, and the sharing
+actions (SHR-004, SHR-012 to SHR-014)."""
 
 
 @dataclass(frozen=True)

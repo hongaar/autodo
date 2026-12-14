@@ -6,6 +6,7 @@ import { areaId, eur, inArea } from "../../world/answers";
 import type {
   AiChoice,
   DidLine,
+  Editable,
   Endpoints,
   Kind,
   KnownItem,
@@ -13,11 +14,13 @@ import type {
   ModelPrice,
   PasskeyView,
   ServiceModels,
+  Sharing,
 } from "./contract";
 
 /**
  * The Back office's mock answers, ported from docs/redesign/prototype/office.js. Alex's world as on every
- * other screen: Household and Business, alex@example.com and studio@example.com, Eneco, Studio Vos.
+ * other screen: Household and Business, alex@example.com, studio@example.com and home@example.com behind Proton
+ * Bridge, Eneco, Studio Vos.
  */
 
 const at = (day: string, time: string) => `${day}T${time}:00Z`;
@@ -170,7 +173,45 @@ const state = {
   picture: true,
   passkeys: [] as PasskeyView[],
   logins: ["alex", "sam"],
+  /** home@example.com sits behind Proton Bridge, whose certificate no public authority signed. */
+  certTrusted: false,
+  tidy: new Map<string, Editable["tidy"]>(),
+  bringingIn: new Map<string, number>(),
 };
+
+const FINGERPRINT = "4f9a31c27e05d8b60a11935ce247bf682d90c47a13e8560bf13da96284ce075b";
+const MAILBOXES: Record<string, { name: string; host: string; port: number; folder: string }> = {
+  "mail:1": { name: "alex@example.com", host: "imap.gmail.com", port: 993, folder: "\\All" },
+  "mail:2": { name: "studio@example.com", host: "imap.example.com", port: 993, folder: "\\Archive" },
+  "mail:3": { name: "home@example.com", host: "127.0.0.1", port: 1143, folder: "\\Archive" },
+};
+
+const STUDIO = { name: "studio@example.com", host: "imap.example.com", port: 993, folder: "\\Archive" };
+
+function mailbox(id: string): Editable {
+  const box = MAILBOXES[id] ?? STUDIO;
+  const tidy = state.tidy.get(id) ?? {
+    on: false,
+    label_mode: id === "mail:2" ? ("keywords" as const) : ("label mailboxes" as const),
+    label_prefix: id === "mail:3" ? "Labels/" : "",
+    completed_folder: box.folder,
+    folder_prefix: id === "mail:3" ? "Folders/" : "",
+    noise_folder: "Noise",
+  };
+  return {
+    id,
+    name: box.name,
+    host: box.host,
+    port: box.port,
+    username: box.name,
+    certificate:
+      id === "mail:3"
+        ? { state: state.certTrusted ? "trusted" : "not_trusted", fingerprint: FINGERPRINT }
+        : null,
+    tidy,
+    older: { since: at("2026-12-03", "09:00"), bringing_in: state.bringingIn.get(id) ?? null },
+  };
+}
 
 /** Alex's passkeys as the mocks start: two in use, one for an address no longer used (USR-010.g). */
 function startingPasskeys(): PasskeyView[] {
@@ -293,10 +334,14 @@ export function resetOfficeMock(): void {
   state.check = true;
   state.banks = true;
   state.cloud = true;
+  sharing = null;
   state.called = "Alex";
   state.picture = true;
   state.passkeys = startingPasskeys();
   state.logins = ["alex", "sam"];
+  state.certTrusted = false;
+  state.tidy.clear();
+  state.bringingIn.clear();
   remembered.length = 0;
   forgotten.clear();
 }
@@ -311,7 +356,48 @@ export function releaseCheckOff(): void {
   state.check = false;
 }
 
+/** The cloud storage service of the examples (STO-019). */
+const DRIVE = {
+  id: "google_drive",
+  label: "Google Drive",
+  account: "alex@example.com",
+  papers_folder: "autodo papers",
+  inbox: false,
+};
+
+/** Where papers are kept: in the drive when there is one, else only in the app (STO-021). */
+function papersRow() {
+  return state.cloud
+    ? { place: DRIVE.id, folder: DRIVE.papers_folder, inbox: null, here: false, choices: [DRIVE.id] }
+    : { place: "nowhere", folder: null, inbox: null, here: false, choices: [] };
+}
+
 /** No ledger account yet, and no cloud storage: the empty Bank group and `Keep a copy in the cloud`. */
+let sharing: Sharing | null = null;
+
+/** Another computer uses the data (SHR-012, SHR-013): the sharing row in a given state. */
+export function shared(state: Sharing["state"]): void {
+  const version = (machine: string, user: string, papers: number) => ({
+    stem: `stem-${machine}`,
+    machine,
+    user,
+    at: at(today, "09:40"),
+    papers,
+    mails: 210,
+    payments: 96,
+  });
+  sharing = {
+    state,
+    who: state === "asked" ? "sam" : "alex",
+    machine: state === "asked" ? "sam-laptop" : "alex-laptop",
+    since: at(today, "08:00"),
+    seen: at(today, "09:12"),
+    versions:
+      state === "two_versions" ? [version("alex-laptop", "alex", 41), version("sam-laptop", "sam", 43)] : [],
+    set_aside: [],
+  };
+}
+
 export function nothingConnected(): void {
   state.banks = false;
   state.cloud = false;
@@ -544,6 +630,14 @@ export const mock: Mocks<Endpoints> = {
         action: "sign_in",
         last_read: at("2026-12-07", "18:00"),
       },
+      {
+        id: "mail:3",
+        name: "home@example.com",
+        area: 1,
+        state: state.certTrusted ? "fine" : "needs_you",
+        action: state.certTrusted ? null : "check_certificate",
+        last_read: state.certTrusted ? at(today, "09:01") : null,
+      },
     ],
     banks: state.banks ? [{ id: "bank:1", last4: "4321", area: 1, last_statement: "2026-12-08" }] : [],
     ai: { model: choice(state.model, 280), search: choice(state.search, 0), hide_names: state.hideNames },
@@ -566,8 +660,22 @@ export const mock: Mocks<Endpoints> = {
           backup_at: at(today, "03:00"),
           state: "fine",
           action: "make_backup",
+          services: [DRIVE],
+          backup: DRIVE.id,
+          papers: papersRow(),
+          sharing,
         }
-      : { where: "this_computer", cloud: null, backup_at: null, state: "needs_you", action: "connect" },
+      : {
+          where: "this_computer",
+          cloud: null,
+          backup_at: null,
+          state: "needs_you",
+          action: "connect",
+          services: [],
+          backup: null,
+          papers: papersRow(),
+          sharing: null,
+        },
   }),
   "office.presets": () => ({
     mailboxes: [
@@ -589,14 +697,29 @@ export const mock: Mocks<Endpoints> = {
     ],
   }),
   "office.add_mailbox": () => ({ id: "mail:3", state: "fine" }),
-  "office.connection": ({ params }) => ({
-    id: String(params.connection),
-    name: "studio@example.com",
-    host: "imap.example.com",
-    port: 993,
-    username: "studio@example.com",
-  }),
+  "office.connection": ({ params }) => mailbox(String(params.connection)),
   "office.change": () => ({ state: "fine" }),
+  "office.trust_certificate": ({ body }) => {
+    if (body.fingerprint !== FINGERPRINT) throw new ApiError(409, "conflict");
+    state.certTrusted = true;
+    return { state: "fine" };
+  },
+  // studio@example.com has no folder marked for done mail (CON-012.b).
+  "office.tidy": ({ params, body }) => {
+    const id = String(params.connection);
+    if (body.on && id === "mail:2" && body.completed_folder === "\\Archive")
+      throw new ApiError(422, "refused");
+    state.tidy.set(id, { label_prefix: "", folder_prefix: "", noise_folder: "Noise", ...body });
+    return ok;
+  },
+  "office.count_older": ({ body }) => {
+    if (body.days < 1 || body.days > 365) throw new ApiError(422, "refused");
+    return { days: body.days, count: 312, size: 48 * 1024 * 1024 };
+  },
+  "office.bring_in_older": ({ params, body }) => {
+    state.bringingIn.set(String(params.connection), body.days);
+    return ok;
+  },
   "office.ai_models": () => ({
     services: state.services.map((id) => serviceModels(id as MockService)),
   }),
@@ -632,12 +755,61 @@ export const mock: Mocks<Endpoints> = {
     return ok;
   },
   "office.storage": () => ({
-    connected: false,
-    drivers: [{ id: "google_drive", label: "Google Drive" }],
-    pending: { url: "https://www.example.com/device", code: "ABCD-EFGH" },
+    connected: state.cloud,
+    drivers: [
+      { id: "google_drive", label: "Google Drive" },
+      { id: "proton_drive", label: "Proton Drive" },
+    ],
+    services: state.cloud ? [DRIVE] : [],
+    backup: state.cloud ? DRIVE.id : null,
+    pending: state.cloud ? null : { url: "https://www.example.com/device", code: "ABCD-EFGH" },
+    connecting: false,
     failed: false,
   }),
   "office.connect_storage": () => ok,
+  "office.backup_target": () => ok,
+  "office.papers_place": () => ok,
+  "office.papers_folder": () => ok,
+  "office.ask_lease": () => {
+    if (sharing) sharing = { ...sharing, state: "asking" };
+    return ok;
+  },
+  "office.withdraw_ask": () => {
+    if (sharing) sharing = { ...sharing, state: "reader" };
+    return ok;
+  },
+  "office.hand_over": () => {
+    if (sharing) sharing = { ...sharing, state: "reader", who: "sam", machine: "sam-laptop" };
+    return ok;
+  },
+  "office.take_over": () => {
+    if (sharing) sharing = { ...sharing, state: "claiming" };
+    return ok;
+  },
+  "office.choose_version": ({ body }) => {
+    if (sharing) {
+      const other = sharing.versions.filter((v) => v.stem !== body.stem);
+      sharing = { ...sharing, state: "here", versions: [], set_aside: other };
+    }
+    return ok;
+  },
+  "office.delete_set_aside": () => {
+    if (sharing) sharing = { ...sharing, set_aside: [] };
+    return ok;
+  },
+  "office.other_data": () => ({
+    vaults: [{ id: "vault-kim", users: ["kim"] }],
+    unsaved: true,
+    synced_at: at(today, "07:30"),
+  }),
+  "office.replace_data": ({ body }) => {
+    if (body.password !== "synthetic-password") throw new ApiError(422, "refused");
+    return ok;
+  },
+  "office.disconnect_storage": () => {
+    state.cloud = false;
+    return ok;
+  },
   "office.check": () => ({ state: "fine" }),
   "office.remove": () => ok,
   "office.backup": () => ok,
