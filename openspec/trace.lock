@@ -320,6 +320,7 @@
     },
     "ARC-008.b": {
       "tests": {
+        "tests/integration/test_archive_folders.py::test_an_area_without_folders_gets_one_at_the_top": "5864011324acaf42",
         "tests/integration/test_archive_folders.py::test_extending_with_a_new_folder": "776b276d82175c81"
       },
       "text": "e5d99ac29ec85019"
@@ -1046,7 +1047,7 @@
     },
     "BRF-016.b": {
       "tests": {
-        "tests/e2e/whole/test_today.py::test_checking_again_shows_it_is_busy": "c0ef9c2f7726f6fe"
+        "tests/e2e/whole/test_today.py::test_checking_again_shows_it_is_busy": "6b4f7cbb2ce40f35"
       },
       "text": "d819308c61205ae2"
     },
@@ -1143,6 +1144,7 @@
     "CFG-007.a": {
       "tests": {
         "tests/e2e/whole/test_office.py::test_the_back_office_from_your_menu": "aea62800e453edc1",
+        "tests/integration/web_api/test_office.py::test_home_with_no_area_yet": "7e1d8e0c39d97e59",
         "tests/integration/web_api/test_office.py::test_state_at_a_glance": "ca925fa16d30b49a",
         "tests/integration/web_api/test_office.py::test_the_list_of_areas": "77a8ad787ddf010c"
       },
@@ -2848,7 +2850,13 @@
       "tests": {
         "tests/devtools/test_publishing_guardrails.py::test_missing_or_shallow_history_scan_fails": "d0b925500d58771e"
       },
-      "text": "245f95a0d0c435a9"
+      "text": "27894ebed5b5ca91"
+    },
+    "GRD-012.b": {
+      "tests": {
+        "tests/devtools/test_publishing_guardrails.py::test_scan_without_the_repository_config_fails": "4b764136b472de32"
+      },
+      "text": "44dcd816ff60012f"
     },
     "GRD-013.a": {
       "tests": {

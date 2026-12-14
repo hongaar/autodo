@@ -52,7 +52,7 @@ _E2E_INSTANCE = re.compile(r'^INSTANCE="?(?P<name>[^"\s]*)', re.MULTILINE)
 
 # hook id -> text its entry must contain (None: any entry, e.g. a remote hook)
 REQUIRED_HOOKS: dict[str, str | None] = {
-    "gitleaks": None,
+    "betterleaks": None,
     "guardrails": "tools.guardrails check",
     "openspec-validate": "openspec validate --all --strict",
     "spec-trace-static": "tools.spec_trace --static",
@@ -183,28 +183,45 @@ def check_workflow_triggers(workflows: Path) -> list[str]:
 
 # ── GRD-012 history secret scan ────────────────────────────────────────────
 
-HISTORY_SCAN = "gitleaks git"
+HISTORY_SCAN = "betterleaks git"
+SCAN_CONFIG = ".betterleaks.toml"
+_CONFIG_ARG = re.compile(r"(?:--config|-c)(?:=|\s+)['\"]?(?P<path>[^'\"\s]+)")
 
 
-def _precommit_rev(path: Path, hook_id: str) -> str | None:
+def _precommit_hook(path: Path, hook_id: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
     config = cast(dict[str, Any], yaml.safe_load(path.read_text(encoding="utf-8")) or {})
     for repo in cast(list[dict[str, Any]], config.get("repos", [])):
-        if any(h.get("id") == hook_id for h in cast(list[dict[str, Any]], repo.get("hooks", []))):
-            return str(repo.get("rev", "")).removeprefix("v") or None
+        for hook in cast(list[dict[str, Any]], repo.get("hooks", [])):
+            if hook.get("id") == hook_id:
+                return repo, hook
     return None
+
+
+def _uses_config(command: str) -> bool:
+    return any(m["path"].removeprefix("./") == SCAN_CONFIG for m in _CONFIG_ARG.finditer(command))
 
 
 def check_history_scan(ci: Path, precommit: Path) -> list[str]:
     try:
         workflow = cast(dict[Any, Any], yaml.safe_load(ci.read_text(encoding="utf-8")) or {})
-        pinned = _precommit_rev(precommit, "gitleaks")
+        found = _precommit_hook(precommit, "betterleaks")
     except (OSError, yaml.YAMLError) as exc:
         return [f"{ci}: cannot read workflow: {exc}"]
+    problems: list[str] = []
+    pinned: str | None = None
+    if found is not None:
+        repo, hook = found
+        pinned = str(repo.get("rev", "")).removeprefix("v") or None
+        args = " ".join(str(a) for a in cast(list[Any], hook.get("args") or []))
+        if not _uses_config(args):
+            problems.append(
+                f"{precommit}: the betterleaks hook runs without --config {SCAN_CONFIG}"
+            )
     for name, job in cast(dict[str, Any], workflow.get("jobs", {}) or {}).items():
         steps = cast(list[dict[str, Any]], cast(dict[str, Any], job).get("steps", []) or [])
-        if not any(HISTORY_SCAN in str(step.get("run", "")) for step in steps):
+        scans = [str(s.get("run", "")) for s in steps if HISTORY_SCAN in str(s.get("run", ""))]
+        if not scans:
             continue
-        problems: list[str] = []
         checkouts = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")]
         if not checkouts or any(
             cast(dict[str, Any], s.get("with") or {}).get("fetch-depth") != 0 for s in checkouts
@@ -214,13 +231,19 @@ def check_history_scan(ci: Path, precommit: Path) -> list[str]:
             str(k): str(v)
             for k, v in cast(dict[Any, Any], cast(dict[str, Any], job).get("env") or {}).items()
         }
-        if env.get("GITLEAKS_VERSION") != pinned:
+        if env.get("BETTERLEAKS_VERSION") != pinned:
             problems.append(
-                f"{ci}: job {name} runs gitleaks {env.get('GITLEAKS_VERSION')},"
+                f"{ci}: job {name} runs betterleaks {env.get('BETTERLEAKS_VERSION')},"
                 f" pre-commit pins {pinned}"
             )
+        for run in scans:
+            line = next(ln for ln in run.splitlines() if HISTORY_SCAN in ln)
+            if not _uses_config(line):
+                problems.append(
+                    f"{ci}: job {name} runs '{HISTORY_SCAN}' without --config {SCAN_CONFIG}"
+                )
         return problems
-    return [f"{ci}: no job runs '{HISTORY_SCAN}' over the full history"]
+    return [*problems, f"{ci}: no job runs '{HISTORY_SCAN}' over the full history"]
 
 
 # ── GRD-010 dev container ──────────────────────────────────────────────────
