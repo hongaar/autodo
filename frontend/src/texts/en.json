@@ -1,6 +1,7 @@
 {
   "app.name": "autodo",
   "place.today": "Today",
+  "place.calendar": "Calendar",
   "place.mail": "Mail",
   "place.papers": "Papers",
   "place.money": "Money",
@@ -67,6 +68,7 @@
   "stamp.not_added": "Not added",
   "stamp.check": "Check",
   "stamp.waiting": "Waiting",
+  "stamp.cancelled": "Cancelled",
   "stamp.put_together": "Put together",
   "later.tomorrow": "Back tomorrow: {title}.",
   "later.three_days": "Back in three days: {title}.",

@@ -1,6 +1,7 @@
 {
   "app.name": "autodo",
   "place.today": "Vandaag",
+  "place.calendar": "Agenda",
   "place.mail": "Mail",
   "place.papers": "Papieren",
   "place.money": "Geld",
@@ -67,6 +68,7 @@
   "stamp.not_added": "Niet toegevoegd",
   "stamp.check": "Controleer",
   "stamp.waiting": "Wacht",
+  "stamp.cancelled": "Afgezegd",
   "stamp.put_together": "Samengevoegd",
   "later.tomorrow": "Morgen terug: {title}.",
   "later.three_days": "Over drie dagen terug: {title}.",

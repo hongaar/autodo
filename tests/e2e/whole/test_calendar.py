@@ -1,0 +1,186 @@
+"""The Calendar, the whole app (EVT-007 to EVT-009, EVT-012, BRF-020.b, UIX-025.d)."""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+from playwright.sync_api import Locator, Page, expect
+
+from tests.e2e.whole.conftest import PHONE, World
+
+DASH = "\u2013"
+
+
+def screen(page: Page) -> Locator:
+    return page.locator("[data-screen=calendar]")
+
+
+def event(page: Page, title: str) -> Locator:
+    return screen(page).locator("[data-event]").filter(has_text=title)
+
+
+def header(page: Page) -> Locator:
+    return page.locator("[data-week-title]")
+
+
+def stay(page: Page) -> None:
+    """Mark the page, so a full page load shows: the mark is gone."""
+    page.evaluate("() => { window.stillHere = true; }")
+
+
+def stayed(page: Page) -> bool:
+    return page.evaluate("() => window.stillHere") is True
+
+
+@pytest.mark.spec("EVT-007.a")
+def test_the_week_fills_a_wide_window(world: World) -> None:
+    page = world.open("/calendar")
+    expect(screen(page).locator("[data-view=grid]")).to_be_visible()
+    heads = screen(page).locator("[data-day-head]")
+    expect(heads).to_have_count(7)
+    expect(heads.first).to_contain_text("Mon")
+    expect(heads.first).to_contain_text("7")
+    expect(heads.last).to_contain_text("Sun")
+    expect(heads.last).to_contain_text("13")
+    expect(page.locator("[data-day-head='2026-12-09']")).to_have_attribute("aria-current", "date")
+    expect(event(page, "Parents' evening")).to_contain_text("16:00")
+    band = page.locator("[data-band='2026-12-11']")
+    expect(band.get_by_role("button", name="Sign the daycare renewal")).to_be_visible()
+    expect(screen(page).get_by_role("checkbox")).to_have_count(0)
+    scrolls = page.evaluate("() => document.scrollingElement.scrollHeight > window.innerHeight + 1")
+    assert scrolls is False
+
+
+@pytest.mark.spec("EVT-007.b")
+def test_the_week_as_a_list_on_a_phone(world: World) -> None:
+    page = world.open("/calendar", viewport=PHONE)
+    expect(screen(page).locator("[data-view=list]")).to_be_visible()
+    expect(page.locator("[data-list-day='2026-12-07']")).to_contain_text(f"Mon 7{DASH}Tue 8")
+    expect(page.locator("[data-list-day='2026-12-08']")).to_have_count(0)
+    expect(page.get_by_role("button", name="Area")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("menu", re.I))).to_be_visible()
+    expect(page.get_by_role("button", name="Calendar app link")).to_be_visible()
+    expect(page.get_by_role("button", name="New event")).to_be_visible()
+    places = page.get_by_role("navigation", name="Places")
+    expect(places.get_by_role("link")).to_have_count(4)
+
+
+@pytest.mark.spec("EVT-007.c")
+def test_keep_a_maybe(world: World) -> None:
+    page = world.open("/calendar", viewport=PHONE)
+    stay(page)
+    delivery = event(page, "Washing machine delivery")
+    expect(delivery).to_have_attribute("data-state", "proposed")
+    delivery.get_by_role("button", name="Keep").click()
+    expect(delivery).to_have_attribute("data-state", "planned")
+    expect(delivery.locator("[data-maybe]")).to_have_count(0)
+    assert stayed(page)
+
+
+@pytest.mark.spec("EVT-007.d")
+def test_a_due_todo_opens_in_the_side_sheet(world: World) -> None:
+    page = world.open("/calendar")
+    page.get_by_role("button", name="Sign the daycare renewal").click()
+    sheet = page.locator("[data-opened]")
+    expect(sheet.get_by_role("heading", name="Sign the daycare renewal")).to_be_visible()
+    expect(sheet.get_by_role("button", name="I've signed it")).to_be_visible()
+    expect(screen(page).locator("[data-view=grid]")).to_be_visible()
+
+
+@pytest.mark.spec("EVT-007.e")
+def test_the_calendar_app_link(world: World) -> None:
+    world.instance.calendar.new_url("alex")
+    page = world.open("/calendar")
+    page.get_by_role("button", name="Calendar app link").click()
+    sheet = page.locator("[data-feed-sheet]")
+    expect(sheet).to_have_attribute("data-on", "true")
+    sheet.get_by_role("button", name="Make a new link").click()
+    expect(sheet.locator("[data-feed-url]")).to_contain_text(re.compile(r"/calendar/.+\.ics"))
+    expect(sheet.locator("[data-feed-url]").get_by_role("button", name="Copy")).to_be_visible()
+    expect(screen(page).locator("[data-view=grid]")).to_be_visible()
+
+
+@pytest.mark.spec("EVT-012.a")
+def test_next_picked_and_back(world: World) -> None:
+    page = world.open("/calendar")
+    stay(page)
+    expect(header(page)).to_contain_text("Week 50")
+    page.get_by_role("button", name="Next week").click()
+    expect(header(page)).to_contain_text("Week 51")
+    expect(page).to_have_url(re.compile(r"week=2026-W51"))
+    header(page).click()
+    picker = page.get_by_role("dialog", name="Pick a week")
+    picker.get_by_role("button", name="Next month").click()
+    picker.locator("[data-pick='2027-W01']").click()
+    expect(header(page)).to_contain_text("Week 1")
+    expect(header(page)).to_contain_text(f"4{DASH}10 January")
+    page.get_by_role("button", name="This week").click()
+    expect(header(page)).to_contain_text("Week 50")
+    assert stayed(page)
+
+
+@pytest.mark.spec("EVT-008.a", "EVT-008.c")
+def test_an_event_opened(world: World) -> None:
+    page = world.open("/calendar")
+    event(page, "Parents' evening").click()
+    sheet = page.locator("[data-event-sheet]")
+    expect(
+        page.locator("[data-opened]").get_by_role("heading", name="Parents' evening")
+    ).to_be_visible()
+    expect(sheet.locator("[data-when]")).to_contain_text(f"16:00{DASH}16:30")
+    expect(sheet.locator("[data-place]")).to_contain_text("De Regenboog")
+    source = sheet.get_by_role("region", name="Where it came from").get_by_role("link")
+    expect(source).to_have_count(1)
+    source.click()
+    expect(page).to_have_url(re.compile(r"/mail/"))
+
+
+@pytest.mark.spec("EVT-008.b")
+def test_cancel_it_with_undo(world: World) -> None:
+    page = world.open("/calendar")
+    event(page, "Parents' evening").click()
+    page.locator("[data-event-sheet]").get_by_role("button", name="Cancel it").click()
+    block = (
+        screen(page).locator("[data-view=grid] [data-event]").filter(has_text="Parents' evening")
+    )
+    expect(block).to_have_attribute("data-state", "cancelled")
+    page.locator("[data-event-sheet]").get_by_role("button", name="Undo").click()
+    expect(block).to_have_attribute("data-state", "planned")
+
+
+@pytest.mark.spec("EVT-009.a")
+def test_a_new_event_by_hand(world: World) -> None:
+    page = world.open("/calendar")
+    page.get_by_role("button", name="New event").click()
+    form = page.locator("[data-event-form]")
+    form.get_by_label("What").fill("Dentist check-up")
+    form.get_by_label("Date").fill("2026-12-22")
+    form.get_by_label("From").fill("08:45")
+    form.get_by_label("Until").fill("09:15")
+    form.get_by_role("button", name="Save").click()
+    expect(header(page)).to_contain_text("Week 52")
+    expect(event(page, "Dentist check-up")).to_have_count(2)
+    with world.instance.store.session() as session:
+        made = session.actions(tool="event.create", actor="user:alex")
+    assert [a.inputs["title"] for a in made] == ["Dentist check-up"]
+
+
+@pytest.mark.spec("BRF-020.b")
+def test_from_today_to_the_calendar(world: World) -> None:
+    page = world.open("/")
+    block = page.locator("[data-today-events]")
+    expect(block.locator("[data-event]")).to_have_count(2)
+    block.get_by_role("link", name="Calendar", exact=True).click()
+    expect(page).to_have_url(re.compile(r"/calendar$"))
+    expect(header(page)).to_contain_text("Week 50")
+
+
+@pytest.mark.spec("UIX-025.d")
+def test_the_calendar_in_the_rail(world: World) -> None:
+    page = world.open("/")
+    places = page.get_by_role("navigation", name="Places")
+    places.get_by_role("link", name="Calendar").click()
+    expect(page).to_have_url(re.compile(r"/calendar$"))
+    expect(screen(page)).to_be_visible()
+    expect(places.get_by_role("link", name="Calendar")).to_have_attribute("aria-current", "page")

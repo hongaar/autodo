@@ -22,7 +22,8 @@ export type StampWord =
   | "put_together"
   | "not_added"
   | "check"
-  | "waiting";
+  | "waiting"
+  | "cancelled";
 
 /** The reward: a rotated, outlined, uppercase word in stamp red when something is finished. */
 export function Stamp({

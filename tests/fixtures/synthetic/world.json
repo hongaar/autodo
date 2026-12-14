@@ -1273,5 +1273,103 @@
         }
       ]
     }
+  ],
+  "events": [
+    {
+      "id": "delivery",
+      "area": "household",
+      "title": "Washing machine delivery",
+      "day": "2026-12-09",
+      "start": "13:00",
+      "end": "17:00",
+      "place": "Home",
+      "state": "proposed",
+      "mail": "kantoor",
+      "paper": null
+    },
+    {
+      "id": "evening",
+      "area": "household",
+      "title": "Parents' evening",
+      "day": "2026-12-09",
+      "start": "16:00",
+      "end": "16:30",
+      "place": "De Regenboog, room 5",
+      "state": "planned",
+      "mail": "regenboog",
+      "paper": null
+    },
+    {
+      "id": "vos",
+      "area": "business",
+      "title": "Call with Studio Vos",
+      "day": "2026-12-10",
+      "start": "10:00",
+      "end": "11:00",
+      "place": "Video call, link in the mail",
+      "state": "planned",
+      "mail": "vos",
+      "paper": null
+    },
+    {
+      "id": "swim",
+      "area": "household",
+      "title": "Swimming diploma A",
+      "day": "2026-12-12",
+      "start": "10:15",
+      "end": "11:00",
+      "place": "Zwembad De Wetering",
+      "state": "planned",
+      "mail": null,
+      "paper": null
+    },
+    {
+      "id": "accountant",
+      "area": "business",
+      "title": "Year end with the accountant",
+      "day": "2026-12-15",
+      "start": "09:30",
+      "end": "10:30",
+      "place": "Kerkstraat 3",
+      "state": "planned",
+      "mail": null,
+      "paper": null
+    },
+    {
+      "id": "museum",
+      "area": "household",
+      "title": "Museum trip, group 5",
+      "day": "2026-12-17",
+      "start": null,
+      "end": null,
+      "place": "Rijksmuseum",
+      "state": "planned",
+      "mail": null,
+      "paper": "trip"
+    },
+    {
+      "id": "dinner",
+      "area": "household",
+      "title": "Christmas dinner at school",
+      "day": "2026-12-17",
+      "start": "17:30",
+      "end": "19:00",
+      "place": "De Regenboog",
+      "state": "proposed",
+      "mail": "regenboog",
+      "paper": null
+    },
+    {
+      "id": "dentist",
+      "area": "household",
+      "title": "Dentist check-up",
+      "day": "2026-12-22",
+      "start": "08:45",
+      "end": "09:15",
+      "place": "Tandartspraktijk Linde",
+      "state": "planned",
+      "mail": "linde",
+      "paper": null
+    }
   ]
 }

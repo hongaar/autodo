@@ -8,8 +8,10 @@ import { AreaSwitch, YourMenu } from "./Menus";
 import type { PlaceName, ScreenRoute } from "./routes";
 import styles from "./Shell.module.css";
 
-const PLACES: { name: PlaceName; to: string }[] = [
+/** The places; Calendar sits below Today in the rail only, the phone bar keeps its four tabs (UIX-025). */
+const PLACES: { name: PlaceName; to: string; wideOnly?: boolean }[] = [
   { name: "today", to: "/" },
+  { name: "calendar", to: "/calendar", wideOnly: true },
   { name: "mail", to: "/mail" },
   { name: "papers", to: "/papers" },
   { name: "money", to: "/money" },
@@ -35,7 +37,7 @@ function Places({ current, wide }: { current: PlaceName | undefined; wide: boole
   const t = useT();
   return (
     <nav aria-label={t("nav.label")} className={wide ? styles.railNav : styles.tabs}>
-      {PLACES.map(({ name, to }) => (
+      {PLACES.filter((p) => wide || !p.wideOnly).map(({ name, to }) => (
         <Link
           key={name}
           to={to}
@@ -116,7 +118,7 @@ export function Shell() {
             <YourMenu wide />
           </div>
         </aside>
-        <div className={styles.page}>
+        <div className={styles.page} data-fill={route?.fill || undefined}>
           {route?.path !== "/find" && (
             <div className={styles.findTop}>
               <FindField place={findIn} />

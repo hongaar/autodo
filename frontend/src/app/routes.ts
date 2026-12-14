@@ -5,7 +5,7 @@
 
 import type { ReactNode } from "react";
 
-export type PlaceName = "today" | "mail" | "papers" | "money";
+export type PlaceName = "today" | "calendar" | "mail" | "papers" | "money";
 
 export interface ScreenRoute {
   /** The screen's address, e.g. `"/mail"` or `"/mail/:mail"`. */
@@ -15,6 +15,8 @@ export interface ScreenRoute {
   place?: PlaceName;
   /** `daily` sits in the bar or rail; `plain` is the Back office and First run, without them. */
   chrome?: "daily" | "plain";
+  /** On a wide screen the screen fills the window below the find field, and the page does not scroll (EVT-007.a). */
+  fill?: boolean;
 }
 
 const modules = import.meta.glob<{ route: ScreenRoute | ScreenRoute[] }>(
