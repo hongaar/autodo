@@ -22,6 +22,7 @@ import mimetypes
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from autodo.core.assistant.tools import Call, Effect, Kind, Level, Place, Tool
@@ -65,6 +66,14 @@ GOOGLE_HINT = (
 
 class InboxRefused(Exception):
     """The inbox can't do what was asked. The message is user-facing."""
+
+
+@dataclass(frozen=True, slots=True)
+class Checked:
+    """What an answer changed, to undo it: the area the file was in, and its mark."""
+
+    came_from: int
+    mark: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,10 +190,40 @@ class InboxService:
         with self._session() as session:
             return bool(session.waiting_inbox_files())
 
-    # ── the pages ───────────────────────────────────────────────────────────
-    def files(self) -> list[InboxFile]:
+    # ── on Papers (ARC-026) ─────────────────────────────────────────────────
+    def looks(self, since: datetime) -> list[InboxFile]:
+        """Files from the Inbox folder since ``since`` that need a look, newest first."""
         with self._session() as session:
-            return session.inbox_files()
+            return session.inbox_folder_looks(since)
+
+    def is_statement(self, row: InboxFile) -> bool:
+        """Whether a file is a bank statement, read from its kept content (LED-015)."""
+        return self.instance.ledger.is_statement(self._objects().get(row.sha256))
+
+    def check(self, by: str, item_id: int, scope_id: int, back: str | None = None) -> Checked:
+        """Answer an unsure area: its own keeps it, another moves the file and its papers there
+        keeping their folders (ARC-027). ``back`` undoes an answer: ``scope_id`` is the area it
+        came from and ``back`` the mark to put back."""
+        row = self.file(item_id)
+        if row is None or row.origin != CLOUD_FOLDER:
+            raise InboxRefused("there is no such file from the Inbox folder")
+        if back is None and row.needs_review is None:
+            raise InboxRefused("this file was answered already")
+        scopes = self.instance.scopes
+        mark = row.needs_review
+        if scope_id != row.scope_id:
+            for doc in self.instance.archive.documents_from(item_id):
+                self.instance.archive.move(
+                    by, doc.item_id, None, area=scope_id, back=back is not None
+                )
+            with self._session() as session:
+                item = session.get_item(item_id)
+                assert item is not None  # noqa: S101 - an inbox file is an item
+                scopes.record_move(session, item, scope_id, by, back=back is not None)
+        with self._session() as session:
+            # Undone, it is the sweep's unsure placement again (SCP-007.c).
+            session.place_item(item_id, scope_id, f"user:{by}" if back is None else ACTOR, back)
+        return Checked(row.scope_id, mark)
 
     def file(self, item_id: int) -> InboxFile | None:
         with self._session() as session:

@@ -18,6 +18,19 @@ export interface Added {
   error: string | null;
 }
 
+export interface CheckArea {
+  /** The area it is for: its own keeps it there, another moves it with its papers (ARC-026). */
+  area: number;
+  /** To undo an answer: the ``mark`` it returned; ``area`` is then the area it came from. */
+  undo?: string | null;
+}
+
+export interface Checked {
+  /** The area it was in, to undo with ``undo``. */
+  came_from: number;
+  mark: string;
+}
+
 export interface Correction {
   value: string;
 }
@@ -38,8 +51,9 @@ export interface Fact {
   day: string | null;
 }
 
-/** A folder of the paper's area it can be moved to (ARC-025), listed depth first. */
+/** A folder it can be moved to, area by area, each listed depth first (ARC-025, ARC-027). */
 export interface FolderChoice {
+  area: number;
   /** ``Bills / Energy``. */
   path: string;
   name: string;
@@ -74,6 +88,21 @@ export interface FolderView {
   more: number;
 }
 
+/** A file from the Inbox folder that needs a look (ARC-026). */
+export interface InboxLook {
+  /** The inbox file. */
+  id: string;
+  name: string;
+  area: number | null;
+  kind: "not_added" | "check" | "waiting";
+  /** For ``not_added``: whether it is a bank statement, so it could not go to Money. */
+  statement: boolean;
+  /** For ``check``: the paper it became. */
+  paper: string | null;
+  /** For ``check``: that paper's folder, ``Letters / Municipality``. */
+  folder: string | null;
+}
+
 /** A link to another thing in the app. */
 export interface Link {
   place: "mail" | "papers" | "money";
@@ -82,8 +111,10 @@ export interface Link {
 }
 
 export interface Move {
-  /** ``Bills / Energy``: an existing folder of its area, or one new folder inside one. */
-  folder: string;
+  /** ``Bills / Energy``: an existing folder of the area, or one new folder inside one. None keeps its folder path, made in the other area where missing (ARC-027). */
+  folder?: string | null;
+  /** Another area to move it to (ARC-027); none keeps its own. */
+  area?: number | null;
   /** Undo a move: the folder is made again if the move tidied it away (ARC-023). */
   back?: boolean;
 }
@@ -91,6 +122,8 @@ export interface Move {
 export interface Moved {
   /** The folder it was in, ``Bills / Energy``, to move it back with ``back``. */
   came_from: string;
+  /** The area it was in, to move it back with ``back``. */
+  came_from_area: number;
   paper: PaperDetail;
 }
 
@@ -107,7 +140,7 @@ export interface PaperDetail {
   where: WhereAndWhy;
   /** For a business record still kept, until when: it can't be removed before (ARC-012). */
   keep_until: string | null;
-  /** Where it can be moved (ARC-025). */
+  /** Where it can be moved, in every area (ARC-025, ARC-027). */
   folders: FolderChoice[];
 }
 
@@ -127,6 +160,8 @@ export interface PapersHome {
   years: string[];
   folders: FolderTile[];
   just_in: PaperRow[];
+  /** Files from the Inbox folder of the last 7 days that need a look, newest first. */
+  inbox: InboxLook[];
 }
 
 export interface PapersQuery {
@@ -206,6 +241,12 @@ export interface Endpoints {
     body: undefined;
     answer: Added;
   };
+  "papers.inbox_area": {
+    params: { file: string | number };
+    query: undefined;
+    body: CheckArea;
+    answer: Checked;
+  };
   "papers.added": {
     params: { paper: string | number };
     query: undefined;
@@ -224,5 +265,6 @@ export const endpoints = {
   "papers.remove": { method: "DELETE", path: "/papers/{paper}" },
   "papers.undo_remove": { method: "POST", path: "/papers/removed/{action}/undo" },
   "papers.add": { method: "POST", path: "/papers" },
+  "papers.inbox_area": { method: "PUT", path: "/papers/inbox/{file}/area" },
   "papers.added": { method: "GET", path: "/papers/added/{paper}" },
 } as const;

@@ -64,6 +64,9 @@
   "stamp.removed": "Removed",
   "stamp.changed": "Changed",
   "stamp.moved": "Moved",
+  "stamp.not_added": "Not added",
+  "stamp.check": "Check",
+  "stamp.waiting": "Waiting",
   "stamp.put_together": "Put together",
   "later.tomorrow": "Back tomorrow: {title}.",
   "later.next_week": "Back next week: {title}.",
@@ -105,7 +108,6 @@
   "fact.paper": "Paper",
   "fact.none_yet": "None yet",
   "error.load": "I couldn't open this part, and nothing was changed.",
-
   "kind.file_paper": "filing papers",
   "kind.file_inbox": "filing from the inbox folder",
   "kind.mail_move": "putting mail away",
@@ -180,5 +182,7 @@
   "autonomy.trust.when_sure": "act when sure",
   "autonomy.trust.whenever_can": "act whenever I can",
   "autonomy.kind_level.ask": "ask first",
-  "autonomy.kind_level.do": "do it, then tell"
+  "autonomy.kind_level.do": "do it, then tell",
+  "steps.thinking.show": "Show what I was thinking",
+  "steps.thinking.hide": "Hide what I was thinking"
 }

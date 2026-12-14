@@ -216,6 +216,7 @@ full sheet on a phone and a side sheet on a wide screen; Escape closes it and fo
 | `DoneLine` | What was done, with Undo |
 | `Fold` | Something that folds open or shut at its real height (a card leaving, its line, Undo) |
 | `FindField` | The find field, scoped to the place it sits in |
+| `Steps` | What an answer does while it runs: one mono line per step under an ink rule, the running one blinking, the model's thinking folded behind "Show what I was thinking" |
 | `Swatch` | A small square of an area's paper, beside each paper choice and on an area's row in Back office, Areas |
 | `Avatar` | A person's round picture, or their initial in an ink circle; `big` (72 px) at the top of Your profile, 44 px in a list and on the phone's menu button, `small` (32 px) next to your name in the rail |
 

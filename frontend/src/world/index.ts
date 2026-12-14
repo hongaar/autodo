@@ -491,6 +491,35 @@ export const world: World = {
       why: "Final, nothing to do.",
     },
   ],
+  inbox: [
+    {
+      id: "statement-q4",
+      name: "Statement Q4.xml",
+      area: "household",
+      kind: "not_added",
+      statement: true,
+      paper: null,
+      at: "2026-12-07T08:00:00Z",
+    },
+    {
+      id: "scan-assessment",
+      name: "Scan assessment 2024.pdf",
+      area: "household",
+      kind: "check",
+      statement: false,
+      paper: "tax24",
+      at: "2026-12-08T07:30:00Z",
+    },
+    {
+      id: "quote",
+      name: "quote-2026-114.pdf",
+      area: "business",
+      kind: "waiting",
+      statement: false,
+      paper: null,
+      at: "2026-12-08T08:15:00Z",
+    },
+  ],
   folders: [
     {
       name: "Bills",

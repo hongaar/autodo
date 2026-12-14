@@ -90,19 +90,44 @@ class Question(Model):
     """The area in view; ``None`` (All areas) asks in the default area (design D2)."""
 
 
-class Answered(Model):
-    id: str
-    """The conversation the question started (CHT-017)."""
-    area: int | None
+class Step(Model):
+    """One step of an answer: a tool it used, what about, and what came of it (CHT-022)."""
+
+    tool: str
+    about: str
+    summary: str
+    """``2 found``, ``proposed``, or why it failed."""
+    failed: bool
+
+
+class Turn(Model):
+    """One question of the conversation and its answer (CHT-025)."""
+
     question: str
-    state: Literal["answered", "waiting"]
-    """``waiting``: no model could answer now; ``text`` says why."""
+    state: Literal["running", "answered", "stopped", "waiting"]
+    """``running``: follow it live; ``stopped``: the user stopped it (CHT-024); ``waiting``: no
+    model could answer now, ``text`` says why."""
     text: str
     """autodo's answer in prose."""
     known: bool
     """``False`` when autodo said it does not know (CHT-020)."""
     sources: list[Link]
     """Where I got this: only items the answer saw (CHT-018)."""
+    steps: list[Step]
+    """How I found this, kept with the reply (CHT-022)."""
+
+
+class Answered(Model):
+    id: str
+    """The conversation the question started (CHT-017)."""
+    area: int | None
+    question: str
+    """The first question: how Asked before lists it (CHT-019)."""
+    turns: list[Turn]
+
+
+class AskOn(Model):
+    question: str
 
 
 class Asked(Model):
@@ -124,5 +149,8 @@ ENDPOINTS = [
     Endpoint("find.subject", "GET", "/find/subjects/{subject}", Subject),
     Endpoint("find.ask", "POST", "/find/ask", Answered, body=Question),
     Endpoint("find.answer", "GET", "/find/answers/{conversation}", Answered),
+    Endpoint("find.ask_on", "POST", "/find/answers/{conversation}/ask", Answered, body=AskOn),
+    Endpoint("find.stop", "POST", "/find/answers/{conversation}/stop", Answered),
+    Endpoint("find.events", "GET", "/find/answers/{conversation}/events", None),
     Endpoint("find.asked", "GET", "/find/asked", AskedBefore),
 ]

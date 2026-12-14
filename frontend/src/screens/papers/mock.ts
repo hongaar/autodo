@@ -1,7 +1,15 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
 import { areaId, inArea } from "../../world/answers";
-import type { Added, Endpoints, FolderChoice, FolderTile, PaperDetail, PaperRow } from "./contract";
+import type {
+  Added,
+  Endpoints,
+  FolderChoice,
+  FolderTile,
+  InboxLook,
+  PaperDetail,
+  PaperRow,
+} from "./contract";
 
 type Paper = (typeof world.papers)[number];
 type Year = "2026" | "2025" | "older";
@@ -13,8 +21,9 @@ function fact(p: Paper): string | null {
   return found ? found[1] : null;
 }
 
-/** Where a paper was moved to in this session, by id (ARC-025). */
+/** Where a paper was moved to in this session, by id (ARC-025, ARC-027). */
 const moved: Record<string, string> = {};
+const movedArea: Record<string, number> = {};
 const removed = new Set<string>();
 /** The world's business records: kept seven years, so no Remove (ARC-012). */
 const KEPT = new Set(["Bills", "Receipts", "Invoices", "Tax"]);
@@ -22,7 +31,7 @@ const KEPT = new Set(["Bills", "Receipts", "Invoices", "Tax"]);
 function row(p: Paper): PaperRow {
   return {
     id: p.id,
-    area: areaId(p.area),
+    area: movedArea[p.id] ?? areaId(p.area),
     title: p.title,
     day: p.day,
     folder: moved[p.id] ?? `${p.folder} / ${p.sub}`,
@@ -30,10 +39,20 @@ function row(p: Paper): PaperRow {
   };
 }
 
-const choices: FolderChoice[] = world.folders.flatMap((f) => [
-  { path: f.name, name: f.name, parent: null, roomy: true },
-  ...f.subs.map((sub) => ({ path: `${f.name} / ${sub}`, name: sub, parent: f.name, roomy: true })),
-]);
+const choices: FolderChoice[] = world.areas.flatMap((a, side) =>
+  world.folders
+    .filter((f) => f.counts["2026"][side] || f.counts["2025"][side])
+    .flatMap((f) => [
+      { area: a.id, path: f.name, name: f.name, parent: null, roomy: true },
+      ...f.subs.map((sub) => ({
+        area: a.id,
+        path: `${f.name} / ${sub}`,
+        name: sub,
+        parent: f.name,
+        roomy: true,
+      })),
+    ]),
+);
 
 function inYear(p: Paper, year: string | null | undefined): boolean {
   if (!year) return true;
@@ -79,6 +98,26 @@ function paperOf(id: unknown): Paper {
   return p;
 }
 
+/** Files from the Inbox folder that need a look (ARC-026), newest first; answered ones by id. */
+function looks(): InboxLook[] {
+  return [...world.inbox]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .filter((x) => !answered.has(x.id))
+    .map((x) => {
+      const paper = world.papers.find((p) => p.id === x.paper);
+      return {
+        id: x.id,
+        name: x.name,
+        area: areaId(x.area),
+        kind: x.kind,
+        statement: x.statement,
+        paper: paper?.id ?? null,
+        folder: paper ? `${paper.folder} / ${paper.sub}` : null,
+      };
+    });
+}
+const answered = new Set<string>();
+
 let added: Added | null = null;
 const corrections: Record<string, Record<string, string>> = {};
 
@@ -93,7 +132,14 @@ export const mock: Mocks<Endpoints> = {
     just_in: world.papers
       .filter((p) => p.fresh && !removed.has(p.id) && inArea(p.area, query?.area))
       .map(row),
+    inbox: looks().filter((x) => query?.area === undefined || query.area === null || x.area === query.area),
   }),
+  "papers.inbox_area": ({ params, body }) => {
+    const id = String(params.file);
+    if (body.undo) answered.delete(id);
+    else answered.add(id);
+    return { came_from: areaId("household") ?? 0, mark: "low confidence" };
+  },
   "papers.folder": ({ params, query }) => {
     const [top, sub] = String(params.folder).split("/");
     const folder = world.folders.find((f) => key(f.name) === top);
@@ -145,9 +191,10 @@ export const mock: Mocks<Endpoints> = {
   },
   "papers.move": ({ params, body }) => {
     const p = paperOf(params.paper);
-    const cameFrom = row(p).folder;
-    moved[p.id] = body.folder;
-    return { came_from: cameFrom, paper: detail(p) };
+    const before = row(p);
+    moved[p.id] = body.folder ?? before.folder;
+    if (body.area !== null && body.area !== undefined) movedArea[p.id] = body.area;
+    return { came_from: before.folder, came_from_area: before.area ?? 0, paper: detail(p) };
   },
   "papers.remove": ({ params }) => {
     removed.add(String(params.paper));

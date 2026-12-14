@@ -307,3 +307,29 @@ def test_header_text_is_given_literally(m: Mail) -> None:
     t.sweep()
     found = m.client.get(f"/api/mail/{m.id('<b>Hello</b>')}").json()
     assert found["subject"] == "Re: <b>Hello</b>"
+
+
+# ── MTR-028 moving a mail to another area ──────────────────────────────────
+def test_the_api_moves_a_mail_with_its_card_and_paper(m: Mail) -> None:
+    t = m.t
+    t.level("archive.file", "act_with_undo")
+    t.decisions[RENEWAL] = ("action", 0.9, "asks to sign the renewal")
+    t.todos[RENEWAL] = ([("Sign the daycare renewal", "")], 0.9)
+    t.fields["Renewal-2027.pdf"] = {"type": "contract", "title": "Renewal 2027"}
+    t.deliver(RENEWAL, attachments=(("Renewal-2027.pdf", PDF, invoice_pdf()),))
+    t.sweep()
+    mail = t.mail(RENEWAL).item_id
+    (todo,) = t.instance.todos.following(mail)
+    (paper,) = t.instance.archive.documents_from(mail)
+    url = f"/api/mail/{mail}/area"
+    moved = m.client.put(url, json={"area": t.bv}, headers={"Origin": ORIGIN})
+    assert moved.status_code == 200, moved.text
+    assert moved.json() == {"came_from_area": t.household}
+    scope = t.instance.scopes.item
+    assert [scope(i).scope_id for i in (mail, todo.item_id, paper.item_id)] == [t.bv] * 3
+    assert m.client.get(f"/api/mail/{mail}").json()["row"]["area"] == t.bv
+    back = m.client.put(url, json={"area": t.household, "back": True}, headers={"Origin": ORIGIN})
+    assert back.status_code == 200, back.text
+    assert [scope(i).scope_id for i in (mail, todo.item_id, paper.item_id)] == [t.household] * 3
+    unknown = m.client.put(url, json={"area": 9999}, headers={"Origin": ORIGIN})
+    assert unknown.status_code == 422

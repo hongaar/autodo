@@ -335,3 +335,45 @@ The Papers API SHALL move a paper within its area, to an existing folder or one 
 - **GIVEN** a paper in `Household` under `Housing`, and the folder `Insurance / Travel / Europe`
 - **WHEN** the Papers API is asked to move it to `Insurance / Travel / Europe / Spain`, or to `Pets / Dogs` where there is no `Pets`
 - **THEN** it SHALL be refused and the paper SHALL stay where it was
+
+### Requirement: ARC-027 Moving a paper to another area
+The Papers API SHALL move a paper to another area (SCP-006), undoable. Without a folder it SHALL keep its folder path there, and the folders it needs SHALL be made there. With more than one area, the opened paper's `Move` (ARC-025) SHALL first show the areas, the paper's own chosen, and then the folders of the chosen area; the done line SHALL name the area.
+
+#### Scenario: ARC-027.a Moving to another area keeps the folder
+- **GIVEN** the paper `Tandartspraktijk Linde, bill 2026-1187` in `Household` under `Bills / Health`, and the area `Business` without a folder `Bills`
+- **WHEN** the Papers API is asked to move it to `Business` without a folder
+- **THEN** it SHALL sit in `Business` under `Bills / Health`, and the audit log SHALL record the move
+
+#### Scenario: ARC-027.b Picking a folder in the other area
+- **GIVEN** the areas `Household` and `Business`, the paper of ARC-027.a, and the folder `Receipts / Costs` in `Business`
+- **WHEN** `alex` opens it, presses `Move`, picks `Business`, then `Receipts` and `Costs`, and moves it
+- **THEN** it SHALL sit in `Business` under `Receipts / Costs`, and the screen SHALL show `Moved to Business, Receipts, Costs.` with `Undo`
+
+### Requirement: ARC-026 Inbox folder files that need a look
+The Papers API SHALL return the files taken from the Inbox folder (INB-003) in the last 7 days that need a look, in the areas in view, newest first: `not added` for a file marked `failed` (INB-005), saying whether it is a bank statement; `waiting` for a file marked `waiting`; and `check` for a filed file whose area `scope.assign` was unsure of (INB-004.c) and that no user has answered, with its paper and that paper's folder. Uploads, duplicates and files filed without doubt SHALL NOT be listed.
+
+#### Scenario: ARC-026.a What needs a look
+- **GIVEN** the areas `Household` and `Example BV`, and from the Inbox folder into `Household`: a statement whose balances do not add up taken 2 days ago, a PDF filed without doubt and a duplicate of it, a PDF that `scope.assign` placed with confidence `0.3` and that was filed under `Letters`, then a PDF waiting for a model, and a statement whose balances do not add up taken 8 days ago; and an upload that failed
+- **WHEN** the Papers API returns the home for all areas, and for `Example BV`
+- **THEN** for all areas it SHALL list three files, newest first: the waiting PDF as `waiting`, the unsure PDF as `check` with its paper and the folder `Letters`, and the recent statement as `not added` marked a statement; and for `Example BV` it SHALL list none
+
+### Requirement: ARC-028 Answering which area an Inbox folder file is for
+A user SHALL answer a `check` file (ARC-026) with an area. Its own area SHALL clear the doubt; another area SHALL move the file and the papers filed from it there, each keeping its folder (ARC-027). Undoing an answer SHALL put the area, the folder and the doubt back.
+
+#### Scenario: ARC-028.a Yes keeps it where it is
+- **GIVEN** the unsure PDF of ARC-026.a
+- **WHEN** `alex` answers `Household` for it
+- **THEN** it and its paper SHALL stay in `Household` and the PDF SHALL no longer be listed; and after `alex` undoes the answer it SHALL be listed as `check` again
+
+#### Scenario: ARC-028.b Another area moves it with its paper
+- **GIVEN** the unsure PDF of ARC-026.a, and `Example BV` without a folder `Letters`
+- **WHEN** `alex` answers `Example BV` for it
+- **THEN** the file and its paper SHALL belong to `Example BV`, the paper SHALL sit in `Letters` there, and the file SHALL no longer be listed; and after `alex` undoes the answer the file and the paper SHALL be in `Household` under `Letters`, and the file SHALL be listed as `check` again
+
+### Requirement: ARC-029 Inbox folder files on Papers
+Papers SHALL show the files of ARC-026 under `From your Inbox folder`, below `Add a paper`, and its summary line SHALL count them instead of saying that everything is filed. A `check` file SHALL offer `Yes, <its area>` and `Move to another area`, which shows a button per other area that moves it at once, as an opened mail does (MTR-029). An answer SHALL leave a done line with `Undo`.
+
+#### Scenario: ARC-029.a Answering on Papers
+- **GIVEN** the areas `Household` and `Business`, and three files from the Inbox folder that need a look, one of them a `check` file in `Household`
+- **WHEN** a user opens Papers, presses `Move to another area` on the `check` file, then `Business`
+- **THEN** the summary line SHALL first say that 3 files from the Inbox folder need a look, the file SHALL have offered `Yes, Household`, and after the move a done line SHALL name `Business` with `Undo` and the summary line SHALL say 2

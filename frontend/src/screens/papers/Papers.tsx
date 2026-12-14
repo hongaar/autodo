@@ -11,6 +11,7 @@ import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { Card, Sheet } from "../../ui/Sheet";
 import { Stamp } from "../../ui/Stamp";
+import { Swatch } from "../../ui/Swatch";
 import { Label, Prose, Title } from "../../ui/Type";
 import {
   type Added,
@@ -18,6 +19,7 @@ import {
   endpoints,
   type FolderChoice,
   type FolderTile,
+  type InboxLook,
   type PaperDetail,
   type PaperRow,
 } from "./contract";
@@ -232,6 +234,135 @@ function AddPaper({ onFiled }: { onFiled: () => void }) {
   );
 }
 
+/** One Check answer, to undo it: the file, where it was, the mark it had, and where it went. */
+interface Answered {
+  file: InboxLook;
+  from: number;
+  mark: string;
+  to: number;
+}
+
+/**
+ * Files from the Inbox folder that need a look (ARC-026, ARC-029): not added, waiting, or Check, which asks
+ * whether its area is right; another area is picked as an opened mail moves (MTR-029), at once.
+ */
+function InboxLooks({ looks, onChanged }: { looks: InboxLook[]; onChanged: () => void }) {
+  const t = useT();
+  const shell = useShell();
+  const [, setSearch] = useSearchParams();
+  const [asking, setAsking] = useState<string>();
+  const [answered, setAnswered] = useState<Answered>();
+  if (looks.length === 0 && !answered) return null;
+  const answer = async (file: InboxLook, to: number) => {
+    const done = await api.call("papers.inbox_area", { params: { file: file.id }, body: { area: to } });
+    setAsking(undefined);
+    setAnswered({ file, from: done.came_from, mark: done.mark, to });
+    onChanged();
+  };
+  const undo = async (was: Answered) => {
+    await api.call("papers.inbox_area", {
+      params: { file: was.file.id },
+      body: { area: was.from, undo: was.mark },
+    });
+    setAnswered(undefined);
+    onChanged();
+  };
+  const areaName = (id: number | null) => (id === null ? "" : (shell.areaById(id)?.name ?? ""));
+  return (
+    <section className={styles.looks} aria-label={t("papers.inbox")} data-inbox-looks>
+      <Label>{t("papers.inbox")}</Label>
+      {answered && (
+        <DoneLine
+          key={answered.file.id}
+          stamp={answered.to === answered.from ? "done" : "moved"}
+          text={
+            answered.to === answered.from
+              ? t("papers.inbox.kept", { name: answered.file.name, area: areaName(answered.to) })
+              : t("papers.inbox.moved", {
+                  name: answered.file.name,
+                  where: [areaName(answered.to), said(answered.file.folder ?? "")].filter(Boolean).join(", "),
+                })
+          }
+          onUndo={() => void undo(answered)}
+        />
+      )}
+      <ul className={styles.rows}>
+        {looks.map((look) => {
+          const area = areaName(look.area);
+          const others = (shell.shell?.areas ?? []).filter((a) => a.id !== look.area);
+          return (
+            <li key={look.id}>
+              <Card area={look.area} className={styles.look} data-look={look.kind}>
+                <span className={styles.lookHead}>
+                  <strong className={styles.lookName}>{look.name}</strong>
+                  <Stamp word={look.kind} />
+                </span>
+                <span>
+                  {look.kind === "not_added"
+                    ? t(look.statement ? "papers.inbox.not_added.statement" : "papers.inbox.not_added")
+                    : look.kind === "waiting"
+                      ? t("papers.inbox.waiting")
+                      : t("papers.inbox.check", { area, folder: said(look.folder ?? "") })}
+                </span>
+                {look.kind === "check" &&
+                  (asking === look.id ? (
+                    <div role="group" aria-label={t("papers.inbox.move_to")} className={styles.lookMove}>
+                      <Label>{t("papers.inbox.move_to")}</Label>
+                      <div className={styles.lookActions}>
+                        {others.map((a) => (
+                          <Button
+                            key={a.id}
+                            kind="act"
+                            onClick={() => void answer(look, a.id)}
+                            data-move-to={a.name}
+                          >
+                            <Swatch stock={a.stock} />
+                            {a.name}
+                          </Button>
+                        ))}
+                        <Button kind="plain" onClick={() => setAsking(undefined)}>
+                          {t("action.cancel")}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={styles.lookActions}>
+                      {look.area !== null && (
+                        <Button
+                          kind="act"
+                          onClick={() => void answer(look, look.area as number)}
+                          data-look-yes
+                        >
+                          {t("papers.inbox.yes", { area })}
+                        </Button>
+                      )}
+                      {others.length > 0 && (
+                        <Button
+                          kind="plain"
+                          className={styles.outline}
+                          onClick={() => setAsking(look.id)}
+                          data-move-start
+                        >
+                          {t("papers.inbox.move")}
+                        </Button>
+                      )}
+                      {look.paper && (
+                        <Button kind="plain" onClick={() => setSearch({ paper: look.paper as string })}>
+                          {t("papers.open_it")}
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                <span className={styles.lookArea}>{area}</span>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** What changed on an opened paper, so the lists behind it load again, and a removal's done line. */
 interface Changes {
   version: number;
@@ -249,25 +380,29 @@ function Home({ changes }: { changes: Changes }) {
   );
   const data = home.data ?? first.data;
   const fresh = data?.just_in.length ?? 0;
+  const looks = data?.inbox ?? [];
   const empty =
-    first.data !== undefined && first.data.folders.length === 0 && first.data.just_in.length === 0;
+    first.data !== undefined &&
+    first.data.folders.length === 0 &&
+    first.data.just_in.length === 0 &&
+    first.data.inbox.length === 0;
+  const reload = () => {
+    first.reload();
+    home.reload();
+  };
   return (
     <>
       <Title>{t("place.papers")}</Title>
-      <p className={styles.summary}>
+      <p className={styles.summary} data-summary>
         {empty
           ? t("papers.no_papers")
-          : fresh
-            ? t("papers.came_in", { count: fresh })
-            : t("papers.nothing_new")}
+          : `${fresh ? t("papers.came_in", { count: fresh }) : t("papers.nothing_new")} ${
+              looks.length ? t("papers.inbox.count", { count: looks.length }) : t("papers.all_filed")
+            }`}
       </p>
-      <AddPaper
-        onFiled={() => {
-          first.reload();
-          home.reload();
-        }}
-      />
+      <AddPaper onFiled={reload} />
       {changes.note}
+      <InboxLooks looks={looks} onChanged={reload} />
       {empty && (
         <Sheet className={styles.empty} data-nothing-filed>
           <p className={styles.emptyHead}>{t("papers.nothing_filed")}</p>
@@ -417,25 +552,49 @@ function said(path: string): string {
   return path.split(" / ").join(", ");
 }
 
-/** Move it to (ARC-025): the area's folders, then a folder's subfolders, or a new folder in it. */
+/** Where a paper went, as the page says it: ``Business, Receipts, Costs`` (ARC-027). */
+export interface Moved {
+  from: string;
+  fromArea: number;
+  to: string;
+  toArea: number | null;
+}
+
+/**
+ * Move it to (ARC-025, ARC-027): with several areas, the area first; then the area's folders, a folder's
+ * subfolders, or a new folder in it. In another area it can go without a folder: it keeps its path there.
+ */
 function MovePicker({
   paper,
   onMoved,
   onCancel,
 }: {
   paper: PaperDetail;
-  onMoved: (cameFrom: string, moved: PaperDetail) => void;
+  onMoved: (moved: Moved, after: PaperDetail) => void;
   onCancel: () => void;
 }) {
   const t = useT();
-  const here = paper.row.folder;
+  const shell = useShell();
+  const own = paper.row.area ?? 0;
+  const [area, setArea] = useState(own);
+  const other = area !== own;
+  const here = other ? "" : paper.row.folder;
   const [level, setLevel] = useState<FolderChoice | null>(null);
   const [choice, setChoice] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [name, setName] = useState("");
   const [refused, setRefused] = useState(false);
-  const inside = (parent: string | null) => paper.folders.filter((f) => f.parent === parent);
+  const folders = paper.folders.filter((f) => f.area === area);
+  const inside = (parent: string | null) => folders.filter((f) => f.parent === parent);
   const holds = (f: FolderChoice) => here === f.path || here.startsWith(`${f.path} / `);
+  const pickArea = (to: number) => {
+    setArea(to);
+    setLevel(null);
+    setChoice(null);
+    setMaking(false);
+    setName("");
+    setRefused(false);
+  };
   const stepInto = (f: FolderChoice) => {
     setLevel(f);
     setChoice(here === f.path || inside(f.path).some((c) => holds(c)) ? null : f.path);
@@ -444,29 +603,55 @@ function MovePicker({
     setRefused(false);
   };
   const back = () => {
-    const parent = level?.parent ? paper.folders.find((f) => f.path === level.parent) : undefined;
+    const parent = level?.parent ? folders.find((f) => f.path === level.parent) : undefined;
     if (parent) stepInto(parent);
     else setLevel(null);
   };
   const typed = name.trim();
   const target = level ? (making ? (typed ? `${level.path} / ${typed}` : null) : (choice ?? null)) : null;
+  const ready = level ? !!target && target !== here : other;
+  const areaName = shell.areaById(area)?.name ?? "";
+  const where = (other ? [areaName] : []).concat(said(target ?? paper.row.folder)).join(", ");
   const move = async () => {
-    if (!target) return;
+    if (!ready) return;
     try {
       const moved = await api.call("papers.move", {
         params: { paper: paper.row.id },
-        body: { folder: target, back: false },
+        body: { folder: target, area: other ? area : null, back: false },
       });
-      onMoved(moved.came_from, moved.paper);
+      onMoved(
+        {
+          from: moved.came_from,
+          fromArea: moved.came_from_area,
+          to: moved.paper.row.folder,
+          toArea: other ? area : null,
+        },
+        moved.paper,
+      );
     } catch {
       setRefused(true);
     }
   };
+  const areas = shell.shell?.areas ?? [];
   return (
     <div role="group" aria-label={t("papers.move_to")} className={styles.move} data-move>
+      {shell.several && (
+        <>
+          <p className={styles.moveHead}>{t("papers.area")}</p>
+          <FilterRow
+            label={t("papers.area")}
+            choices={areas.map((a) => ({ value: String(a.id), label: a.name, tint: a.stock }))}
+            value={String(area)}
+            onChange={(to) => pickArea(Number(to))}
+            look="small"
+          />
+        </>
+      )}
       {!level ? (
         <>
-          <p className={styles.moveHead}>{t("papers.move_to")}</p>
+          <p className={styles.moveHead}>
+            {other ? t("papers.move_in", { area: areaName }) : t("papers.move_to")}
+          </p>
           <ul className={styles.moveList}>
             {inside(null).map((f) => (
               <li key={f.path}>
@@ -555,9 +740,9 @@ function MovePicker({
       )}
       {refused && <p role="alert">{t("papers.move_refused")}</p>}
       <div className={styles.moveActions}>
-        {target && target !== here && (
+        {ready && (
           <Button kind="act" onClick={() => void move()}>
-            {t("papers.move_here", { where: said(target) })}
+            {t("papers.move_here", { where })}
           </Button>
         )}
         <Button kind="plain" onClick={onCancel}>
@@ -584,7 +769,7 @@ function Paper({
   const found = useAnswer(() => api.call("papers.get", { params: { paper: id } }), [id]);
   const [paper, setPaper] = useState<PaperDetail>();
   const [moving, setMoving] = useState(false);
-  const [moved, setMoved] = useState<{ from: string; to: string }>();
+  const [moved, setMoved] = useState<Moved>();
   useEffect(() => {
     setPaper(found.data);
     setMoving(false);
@@ -649,11 +834,15 @@ function Paper({
       {moved && (
         <DoneLine
           stamp="filed"
-          text={t("papers.moved", { where: said(moved.to) })}
+          text={t("papers.moved", {
+            where: [moved.toArea === null ? "" : (shell.areaById(moved.toArea)?.name ?? ""), said(moved.to)]
+              .filter(Boolean)
+              .join(", "),
+          })}
           onUndo={async () => {
             const back = await api.call("papers.move", {
               params: { paper: paper.row.id },
-              body: { folder: moved.from, back: true },
+              body: { folder: moved.from, area: moved.fromArea, back: true },
             });
             setPaper(back.paper);
             setMoved(undefined);
@@ -665,10 +854,10 @@ function Paper({
         <MovePicker
           paper={paper}
           onCancel={() => setMoving(false)}
-          onMoved={(from, after) => {
+          onMoved={(done, after) => {
             setPaper(after);
             setMoving(false);
-            setMoved({ from, to: after.row.folder });
+            setMoved(done);
             onChanged();
           }}
         />

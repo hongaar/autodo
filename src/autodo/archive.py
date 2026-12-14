@@ -880,49 +880,60 @@ class ArchiveService:
             at,
         )
 
-    def move(self, by: str, item_id: int, path: str, *, back: bool = False) -> str:
-        """Move a document within its scope; a correction (ARC-008.c, ARC-025).
+    def move(
+        self,
+        by: str,
+        item_id: int,
+        path: str | None,
+        *,
+        area: int | None = None,
+        back: bool = False,
+    ) -> tuple[str, int]:
+        """Move a document to a folder, in its scope or another; a correction (ARC-025, ARC-027).
 
         ``path`` is an existing folder or one new folder inside one, as filing may (ARC-008).
+        Without a path it keeps its folder path, made in ``area`` where missing (ARC-027.a).
+        Another ``area`` moves the item there with its open todos (SCP-006, SCP-016).
         With ``back`` it undoes a move: the folder is made again where the move tidied it away,
-        and no correction is recorded. Returns the folder it came from.
+        and no correction is recorded. Returns the folder and the scope it came from.
         """
         found = self.document(item_id)
+        scope_id = found.scope_id if area is None else area
+        other = scope_id != found.scope_id
         at = self._at(f"user:{by}")
         with self._session() as session:
-            tree = self._tree(session, found.scope_id)
-            came_from = tree.path(found.folder_id)
-            names = parts(path)
-            if back:
-                to = (
-                    None
-                    if names == [UNSORTED]
-                    else self._rebuild(session, found.scope_id, names, at)
-                )
+            if other and session.get_scope(scope_id) is None:
+                raise ActionRefused("there is no such area")
+            came_from = self._tree(session, found.scope_id).path(found.folder_id)
+            names = parts(came_from if path is None else path)
+            if back or path is None:
+                to = None if names == [UNSORTED] else self._rebuild(session, scope_id, names, at)
             else:
-                place = resolve(tree, path)
+                place = resolve(self._tree(session, scope_id), path)
                 if place.is_new:
-                    to = session.add_folder(
-                        found.scope_id, place.new_parent, place.new_name, None, at
-                    )
+                    to = session.add_folder(scope_id, place.new_parent, place.new_name, None, at)
                 elif place.folder_id is None and names and names != [UNSORTED]:
                     raise ActionRefused("choose a folder of this area, or one new folder in it")
                 else:
                     to = place.folder_id
-            if to == found.folder_id:
-                return came_from
+            if to == found.folder_id and not other:
+                return came_from, found.scope_id
+            if other:
+                item = session.get_item(item_id)
+                assert item is not None  # noqa: S101 - a document is an item
+                self.instance.scopes.record_move(session, item, scope_id, by, back=back)
             session.set_document_folder(item_id, to)
             self._tidy(session, found.folder_id)
             session.add_event(
                 at,
                 "document",
                 "document.moved",
-                {"title": found.title, "path": self._tree(session, found.scope_id).path(to)},
+                {"title": found.title, "path": self._tree(session, scope_id).path(to)},
                 str(item_id),
             )
-            if not back:
+            if not back and not other:
                 self._correct(session, found, "folder corrected by the user", at)
-        return came_from
+        return came_from, found.scope_id
 
     def set_fields(self, by: str, item_id: int, form: Mapping[str, str]) -> None:
         found = self.document(item_id)

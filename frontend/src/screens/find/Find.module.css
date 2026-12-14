@@ -173,10 +173,94 @@
   gap: 12px;
 }
 
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The question, as said: a bubble on the right, like a chat (CHT-025). */
 .question {
+  align-self: flex-end;
+  max-width: 85%;
   margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 4px var(--radius-sheet);
+  background: var(--sheet);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.stopped {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
   font-size: 15px;
-  font-style: italic;
+  font-weight: 600;
+}
+
+.askOn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--radius-sheet);
+  background: var(--sheet);
+}
+
+.askOn:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.askOnField {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16px;
+}
+
+.askOnField::placeholder {
+  color: var(--ink);
+  opacity: 0.75;
+}
+
+/* Stop: ink, with a square, while an answer runs (CHT-024). */
+.stop {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stopMark {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: currentColor;
 }
 
 .thinking {

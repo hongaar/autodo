@@ -18,7 +18,8 @@ from autodo.core.archive.folders import Tree
 from autodo.core.objects import ObjectStore
 from autodo.ports.archive import DocumentFields
 from autodo.ports.assistant import ASSISTANT
-from tools.world.parts import made
+from autodo.ports.inbox import InboxState
+from tools.world.parts import inbox, made
 
 if TYPE_CHECKING:
     from autodo.instance import Instance
@@ -81,6 +82,7 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         for line in world["receipt"]
         if line.get("paper") and line["how"] == "own"
     }
+    unsure = inbox.checks(world)
     for folder in world["folders"]:
         for key in by_key.values():
             _folder(instance, login, key, [folder["name"]])
@@ -92,6 +94,11 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         data = _pdf(paper["title"], *(f"{k}: {v}" for k, v in paper["facts"]))
         if paper["id"] in attached:
             source, name = attached[paper["id"]]
+        elif paper["id"] in unsure:
+            source, name = (
+                inbox.record(instance, area, unsure[paper["id"]]),
+                unsure[paper["id"]]["name"],
+            )
         else:
             name = f"{paper['id']}.pdf"
             at = instance.attribution(f"user:{login}")
@@ -129,3 +136,6 @@ def seed(instance: Instance, world: dict[str, Any]) -> None:
         if done.result is None:
             raise RuntimeError(f"the world's paper {paper['title']} was not filed: {done.error}")
         papers[paper["id"]] = int(done.result["document_id"])
+        if paper["id"] in unsure:
+            with instance.store.session() as session:
+                session.set_inbox_state(source, InboxState.FILED, None, done.action_id)

@@ -1,10 +1,13 @@
-"""Find or ask (change redesign-find-or-ask): SRH-013 to SRH-016 and CHT-017 to CHT-020, through
-the Find service and its API. Synthetic data only (constitution P2)."""
+"""Find or ask: SRH-013 to SRH-016 and CHT-017 to CHT-025, through the Find service and its API.
+Synthetic data only (constitution P2)."""
 
 from __future__ import annotations
 
+import json
+import threading
+import time
 import warnings
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from itertools import count
 from pathlib import Path
 from typing import Any
@@ -16,7 +19,9 @@ with warnings.catch_warnings():
     from fastapi.testclient import TestClient
 
 from autodo.adapters.web.app import create_web_app
+from autodo.chat import ChatService
 from autodo.core.llm.evals import packaged_eval_set
+from autodo.ports.llm import ModelAnswer, ModelRequest
 from tests.fixtures.search import Searching, searching
 from tests.fixtures.site import ORIGIN, PASSWORD
 from tests.fixtures.synthetic.camt import EXAMPLE_HOUSEHOLD, Entry, Statement, camt053
@@ -43,6 +48,43 @@ def api(s: Searching, user: str = "alex") -> TestClient:
     )
     assert found.login(client, user).status_code == 200  # type: ignore[attr-defined]
     return client
+
+
+def done(client: TestClient, got: dict[str, Any], wait_s: float = 10.0) -> dict[str, Any]:
+    """The conversation once no answer in it runs any more (CHT-021)."""
+    end = time.monotonic() + wait_s
+    while any(t["state"] == "running" for t in got["turns"]):
+        assert time.monotonic() < end, "the answer kept running"
+        time.sleep(0.02)
+        got = client.get(f"/api/find/answers/{got['id']}").json()
+    return got
+
+
+def ask(client: TestClient, question: str, **more: Any) -> dict[str, Any]:
+    """Ask from Find and wait for the answer; the conversation."""
+    asked = client.post("/api/find/ask", json={"question": question, **more})
+    assert asked.status_code == 200, asked.text
+    return done(client, asked.json())
+
+
+def events(
+    client: TestClient, conversation: str, after: int = 0
+) -> list[tuple[str, dict[str, Any]]]:
+    """The server-sent events of an answer, until its end."""
+    found: list[tuple[str, dict[str, Any]]] = []
+    url = f"/api/find/answers/{conversation}/events?after={after}"
+    with client.stream("GET", url) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        kind = ""
+        for line in response.iter_lines():
+            if line.startswith("event: "):
+                kind = line.removeprefix("event: ")
+            elif line.startswith("data: "):
+                found.append((kind, json.loads(line.removeprefix("data: "))))
+                if kind == "end":
+                    break
+    return found
 
 
 def payments(s: Searching, scope_id: int, *entries: tuple[str, str, str]) -> list[int]:
@@ -196,13 +238,10 @@ def test_a_question_answered(s: Searching) -> None:
         answer("You spent € 1.612,40 on energy so far this year."),
     )
     s.rig.add("local-a", "local")
-    asked = api(s).post(
-        "/api/find/ask", json={"question": "How much did I spend on energy this year?"}
-    )
-    assert asked.status_code == 200, asked.text
-    got = asked.json()
-    assert got["text"] == "You spent € 1.612,40 on energy so far this year."
-    assert (got["state"], got["known"], got["area"]) == ("answered", True, home.id)
+    got = ask(api(s), "How much did I spend on energy this year?")
+    [turn] = got["turns"]
+    assert turn["text"] == "You spent € 1.612,40 on energy so far this year."
+    assert (turn["state"], turn["known"], got["area"]) == ("answered", True, home.id)
     conversation = s.instance.chat.view(int(got["id"]))
     assert conversation.conversation.user == "alex"
     assert conversation.scope == "Household"
@@ -221,24 +260,21 @@ def test_sources_are_links(s: Searching) -> None:
         answer("The November bill was € 142,10.", sources=[paper, 987654]),
     )
     s.rig.add("local-a", "local")
-    got = (
-        api(s).post("/api/find/ask", json={"question": "What was the November energy bill?"}).json()
-    )
-    assert got["sources"] == [
+    client = api(s)
+    got = ask(client, "What was the November energy bill?")
+    assert got["turns"][0]["sources"] == [
         {"place": "papers", "id": str(paper), "title": "Eneco, bill November"}
     ]
-    again = api(s).get(f"/api/find/answers/{got['id']}").json()
-    assert again["sources"] == got["sources"]
+    again = client.get(f"/api/find/answers/{got['id']}").json()
+    assert again["turns"][0]["sources"] == got["turns"][0]["sources"]
 
 
 def test_an_answer_that_names_nothing_shows_nothing(s: Searching) -> None:
     eneco(s)
     s.rig.model("local-a", answer("I can't answer that from what I have.", known=False))
     s.rig.add("local-a", "local")
-    got = (
-        api(s).post("/api/find/ask", json={"question": "What is the water company called?"}).json()
-    )
-    assert (got["sources"], got["known"]) == ([], False)
+    [turn] = ask(api(s), "What is the water company called?")["turns"]
+    assert (turn["sources"], turn["known"]) == ([], False)
 
 
 # ── CHT-019 ────────────────────────────────────────────────────────────────
@@ -255,7 +291,7 @@ def test_only_my_own(s: Searching) -> None:
         (alex, "second question here"),
     ):
         s.rig.claimed.clock.advance(minutes=1)  # type: ignore[attr-defined]
-        assert client.post("/api/find/ask", json={"question": question}).status_code == 200
+        ask(client, question)
     asked = alex.get("/api/find/asked").json()
     assert [a["question"] for a in asked["asked"]] == [
         "second question here",
@@ -286,8 +322,173 @@ def test_an_answer_outlives_the_request(s: Searching) -> None:
         answer("Found 2 items"),
     )
     s.rig.add("local-a", "local")
-    asked = api(s).post("/api/find/ask", json={"question": "What do I have from Eneco?"})
+    client = api(s)
+    asked = client.post("/api/find/ask", json={"question": "What do I have from Eneco?"})
     assert asked.status_code == 200, asked.text
-    again = api(s).get(f"/api/find/answers/{asked.json()['id']}").json()
-    assert (again["state"], again["text"]) == ("answered", "Found 2 items")
+    again = done(client, asked.json())
+    assert [(t["state"], t["text"]) for t in again["turns"]] == [("answered", "Found 2 items")]
     assert len(local.received) == 2
+
+
+# ── CHT-021.b, CHT-022 to CHT-025: the answer as a chat ────────────────────
+def gated(reply: dict[str, Any], gate: threading.Event) -> Callable[[ModelRequest], dict[str, Any]]:
+    """An answer the fake model gives only once ``gate`` is set."""
+
+    def wait(_request: ModelRequest) -> dict[str, Any]:
+        assert gate.wait(10), "the test never let the model answer"
+        return reply
+
+    return wait
+
+
+def run_of(s: Searching, conversation: str) -> Any:
+    run = s.instance.chat.runner.get(int(conversation))
+    assert run is not None
+    return run
+
+
+def until(check: Callable[[], bool], wait_s: float = 10.0) -> None:
+    end = time.monotonic() + wait_s
+    while not check():
+        assert time.monotonic() < end, "it never happened"
+        time.sleep(0.02)
+
+
+@pytest.mark.spec("CHT-022.a", "CHT-022.b")
+def test_steps_in_the_order_they_happen(s: Searching) -> None:
+    eneco(s)
+    s.rig.model("small-1", answer("", ("search.find", {"text": "eneco"})), answer("Found 2 items"))
+    s.rig.add("small-1", "cloud")
+    s.rig.hide("Noor Jansen")
+    client = api(s)
+    asked = client.post("/api/find/ask", json={"question": "What do I have from Eneco?"}).json()
+    kinds = [
+        (k, d) for k, d in events(client, asked["id"]) if k in ("hiding_names", "tool", "reply")
+    ]
+    assert [k for k, _d in kinds][:3] == ["hiding_names", "tool", "hiding_names"]
+    assert kinds[-1][0] == "reply" and kinds[-1][1]["text"] == "Found 2 items"
+    tool = kinds[1][1]
+    assert (tool["tool"], tool["about"]) == ("search.find", "eneco")
+    assert tool["summary"].endswith("found")
+    again = client.get(f"/api/find/answers/{asked['id']}").json()
+    [step] = again["turns"][0]["steps"]
+    assert (step["tool"], step["about"], step["summary"]) == (
+        "search.find",
+        "eneco",
+        tool["summary"],
+    )
+    assert any(a["id"] == asked["id"] for a in client.get("/api/find/asked").json()["asked"])
+
+
+@pytest.mark.spec("CHT-021.b")
+def test_coming_back_mid_answer(s: Searching) -> None:
+    eneco(s)
+    gate = threading.Event()
+    s.rig.model(
+        "local-a",
+        answer("", ("search.find", {"text": "eneco"})),
+        gated(answer("Found 2 items"), gate),
+    )
+    s.rig.add("local-a", "local")
+    client = api(s)
+    asked = client.post("/api/find/ask", json={"question": "What do I have from Eneco?"}).json()
+    until(lambda: any(e.kind == "tool" for e in run_of(s, asked["id"]).events))
+    assert client.get(f"/api/find/answers/{asked['id']}").json()["turns"][0]["state"] == "running"
+    threading.Timer(0.2, gate.set).start()
+    kinds = [k for k, _d in events(client, asked["id"])]
+    assert kinds.index("tool") < kinds.index("reply") < kinds.index("end")
+
+
+@pytest.mark.spec("CHT-023.a", "CHT-023.b")
+def test_thinking_is_shown_but_not_kept(s: Searching) -> None:
+    eneco(s)
+    thinking = "The bills are in Papers."
+    reply = json.dumps(answer("Found 2 items"))
+    s.rig.model("local-a", ModelAnswer(reply, 10, 5, 5, b"", thinking=thinking))
+    s.rig.add("local-a", "local")
+    client = api(s)
+    asked = client.post("/api/find/ask", json={"question": "What do I have from Eneco?"}).json()
+    seen = events(client, asked["id"])
+    kinds = [k for k, _d in seen]
+    assert ("thinking", {"text": thinking}) in seen
+    assert kinds.index("thinking") < kinds.index("reply")
+    again = done(client, asked)
+    assert thinking not in json.dumps(again)
+    with s.instance.store.session() as session:
+        messages = session.messages(int(asked["id"]))
+        kept = session.get_conversation(int(asked["id"]))
+    assert all(
+        thinking not in m.text and thinking not in json.dumps(m.tool_events) for m in messages
+    )
+    assert kept is not None and thinking not in json.dumps(kept.answers)
+
+
+@pytest.mark.spec("CHT-024.a")
+def test_stopped_after_a_step(s: Searching, monkeypatch: pytest.MonkeyPatch) -> None:
+    eneco(s)
+    local = s.rig.model(
+        "local-a", answer("", ("search.find", {"text": "eneco"})), answer("Found 2 items")
+    )
+    s.rig.add("local-a", "local")
+    stepped, go_on = threading.Event(), threading.Event()
+    run_tool = ChatService._run_tool  # pyright: ignore[reportPrivateUsage]
+
+    def slow_tool(self: ChatService, *args: Any) -> dict[str, Any]:
+        event = run_tool(self, *args)
+        stepped.set()
+        assert go_on.wait(10)
+        return event
+
+    monkeypatch.setattr(ChatService, "_run_tool", slow_tool)
+    client = api(s)
+    asked = client.post("/api/find/ask", json={"question": "What do I have from Eneco?"}).json()
+    assert stepped.wait(10)
+    assert client.post(f"/api/find/answers/{asked['id']}/stop").status_code == 200
+    go_on.set()
+    [turn] = done(client, asked)["turns"]
+    assert (turn["state"], turn["text"], turn["sources"]) == ("stopped", "Stopped.", [])
+    assert [st["tool"] for st in turn["steps"]] == ["search.find"]
+    assert len(local.received) == 1
+
+
+@pytest.mark.spec("CHT-024.b")
+def test_not_someone_elses_answer(s: Searching) -> None:
+    s.scope()
+    gate = threading.Event()
+    s.rig.model("local-a", gated(answer("Done"), gate))
+    s.rig.add("local-a", "local")
+    s.instance.add_user("alex", "sam", PASSWORD, PASSWORD)
+    alex, sam = api(s), api(s, "sam")
+    asked = alex.post("/api/find/ask", json={"question": "What is due this week?"}).json()
+    assert sam.post(f"/api/find/answers/{asked['id']}/stop").status_code == 404
+    gate.set()
+    [turn] = done(alex, asked)["turns"]
+    assert (turn["state"], turn["text"]) == ("answered", "Done")
+
+
+@pytest.mark.spec("CHT-025.a")
+def test_a_follow_up_carries_the_earlier_turns(s: Searching) -> None:
+    s.scope()
+    model = s.rig.model(
+        "local-a",
+        answer("You spent € 1.612,40 so far this year."),
+        answer("In 2025 you spent € 1.648,90."),
+    )
+    s.rig.add("local-a", "local")
+    client = api(s)
+    first = ask(client, "How much did I spend on energy this year?")
+    on = client.post(f"/api/find/answers/{first['id']}/ask", json={"question": "And last year?"})
+    assert on.status_code == 200, on.text
+    got = done(client, on.json())
+    assert [(t["question"], t["text"]) for t in got["turns"]] == [
+        ("How much did I spend on energy this year?", "You spent € 1.612,40 so far this year."),
+        ("And last year?", "In 2025 you spent € 1.648,90."),
+    ]
+    sent = json.loads(model.received[-1].input_json)["messages"]
+    assert [m["text"] for m in sent] == [
+        "How much did I spend on energy this year?",
+        "You spent € 1.612,40 so far this year.",
+        "And last year?",
+    ]
+    asked = client.get("/api/find/asked").json()["asked"]
+    assert [a["question"] for a in asked] == ["How much did I spend on energy this year?"]

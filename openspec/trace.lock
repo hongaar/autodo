@@ -507,7 +507,7 @@
     },
     "ARC-023.a": {
       "tests": {
-        "tests/integration/test_archive_folders.py::test_a_move_empties_a_folder": "c171e2a00f779f81"
+        "tests/integration/test_archive_folders.py::test_a_move_empties_a_folder": "26c4b2698afc4b8e"
       },
       "text": "7b154455c793736f"
     },
@@ -556,6 +556,42 @@
         "tests/integration/web_api/test_papers.py::test_the_api_refuses_a_move_to_no_possible_place": "c781e92c2e8692de"
       },
       "text": "87630068e380de90"
+    },
+    "ARC-026.a": {
+      "tests": {
+        "tests/integration/web_api/test_papers.py::test_what_needs_a_look": "f465904b3dbee97b"
+      },
+      "text": "8856c0698a2af703"
+    },
+    "ARC-027.a": {
+      "tests": {
+        "tests/integration/test_move_area.py::test_moving_to_another_area_keeps_the_folder": "0b776c6acd8918cd"
+      },
+      "text": "dcc1345be664d4d0"
+    },
+    "ARC-027.b": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_paper_moved_to_another_area": "d5e21067b5a289b8"
+      },
+      "text": "66bc1012792cd8b9"
+    },
+    "ARC-028.a": {
+      "tests": {
+        "tests/integration/web_api/test_papers.py::test_yes_keeps_it_where_it_is": "58dd716918b35995"
+      },
+      "text": "8de52782925f45e8"
+    },
+    "ARC-028.b": {
+      "tests": {
+        "tests/integration/web_api/test_papers.py::test_another_area_moves_it_with_its_paper": "5c002740adb39a2c"
+      },
+      "text": "f2611c37ac08cd30"
+    },
+    "ARC-029.a": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_an_inbox_folder_file_answered_on_papers": "fb88e23750c53fff"
+      },
+      "text": "0df9146aa62c12a2"
     },
     "AUT-001.a": {
       "tests": {
@@ -1757,19 +1793,19 @@
     },
     "CHT-017.a": {
       "tests": {
-        "tests/integration/search/test_find.py::test_a_question_answered": "fb93ad7601436bd3"
+        "tests/integration/search/test_find.py::test_a_question_answered": "5424cb7f57daf14c"
       },
       "text": "c45aa290645a0eed"
     },
     "CHT-018.a": {
       "tests": {
-        "tests/integration/search/test_find.py::test_sources_are_links": "505d5e1e80776fb6"
+        "tests/integration/search/test_find.py::test_sources_are_links": "d53e56c4a5726962"
       },
       "text": "07028e3369a51422"
     },
     "CHT-019.a": {
       "tests": {
-        "tests/integration/search/test_find.py::test_only_my_own": "299eb84d7f749a87"
+        "tests/integration/search/test_find.py::test_only_my_own": "7797e4fc93cf8522"
       },
       "text": "3d33988654af8982"
     },
@@ -1781,9 +1817,75 @@
     },
     "CHT-021.a": {
       "tests": {
-        "tests/integration/search/test_find.py::test_an_answer_outlives_the_request": "46832dff218fc5d8"
+        "tests/integration/search/test_find.py::test_an_answer_outlives_the_request": "422413b16ba12d7d"
       },
       "text": "1ffe614b1a21f771"
+    },
+    "CHT-021.b": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_coming_back_mid_answer": "900e33c03117220c"
+      },
+      "text": "8cec333199b7215b"
+    },
+    "CHT-022.a": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_steps_in_the_order_they_happen": "936779562ceec5e2"
+      },
+      "text": "d195b5099ff765ab"
+    },
+    "CHT-022.b": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_steps_in_the_order_they_happen": "936779562ceec5e2"
+      },
+      "text": "a66049a6a663856d"
+    },
+    "CHT-022.c": {
+      "tests": {
+        "tests/e2e/test_find_browser.py::test_the_steps_show_live": "a660406784b1a71f"
+      },
+      "text": "75cbc4f2061478cf"
+    },
+    "CHT-023.a": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_thinking_is_shown_but_not_kept": "59e47d3a62e10f8e"
+      },
+      "text": "ae37342389e38502"
+    },
+    "CHT-023.b": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_thinking_is_shown_but_not_kept": "59e47d3a62e10f8e"
+      },
+      "text": "278199f1e04492ef"
+    },
+    "CHT-024.a": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_stopped_after_a_step": "7c9a2f3ba7a0c4a3"
+      },
+      "text": "d2c6f36f5e2bbb06"
+    },
+    "CHT-024.b": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_not_someone_elses_answer": "8d4669e8538b7519"
+      },
+      "text": "9b00054027e8768f"
+    },
+    "CHT-024.c": {
+      "tests": {
+        "tests/e2e/test_find_browser.py::test_stop_in_find": "451d9703b783c7ea"
+      },
+      "text": "5f97c3d94586e6c4"
+    },
+    "CHT-025.a": {
+      "tests": {
+        "tests/integration/search/test_find.py::test_a_follow_up_carries_the_earlier_turns": "f14a8dfe9829f60e"
+      },
+      "text": "b80a438977297007"
+    },
+    "CHT-025.b": {
+      "tests": {
+        "tests/e2e/test_find_browser.py::test_asking_on_in_find": "6c6c0768ea4737f8"
+      },
+      "text": "cb2341d1f3a36522"
     },
     "CON-001.a": {
       "tests": {
@@ -2864,7 +2966,7 @@
     },
     "INB-002.b": {
       "tests": {
-        "tests/integration/test_file_inbox.py::test_a_file_that_is_too_large_is_refused": "7a45d916e0dda6d6"
+        "tests/integration/test_file_inbox.py::test_a_file_that_is_too_large_is_refused": "743678a4182fc651"
       },
       "text": "4b2f1ce7817018d7"
     },
@@ -2882,7 +2984,7 @@
     },
     "INB-003.b": {
       "tests": {
-        "tests/integration/test_file_inbox.py::test_known_files_and_the_archive_are_not_taken_again": "f77128efb7c37336"
+        "tests/integration/test_file_inbox.py::test_known_files_and_the_archive_are_not_taken_again": "d3959f337fe05cef"
       },
       "text": "6698a7f6677e359a"
     },
@@ -2894,19 +2996,19 @@
     },
     "INB-003.d": {
       "tests": {
-        "tests/integration/test_file_inbox.py::test_no_sweep_without_a_default_scope": "d566d3f80354ae37"
+        "tests/integration/test_file_inbox.py::test_no_sweep_without_a_default_scope": "19d58bccfd590c71"
       },
       "text": "9eb7e07d29329b62"
     },
     "INB-003.e": {
       "tests": {
-        "tests/integration/test_paper_copy.py::test_the_inbox_folder_on_this_computer": "cabaedfb94c9d4b1"
+        "tests/integration/test_paper_copy.py::test_the_inbox_folder_on_this_computer": "9921e657439dbbbd"
       },
       "text": "f1c389b69051d5c3"
     },
     "INB-003.f": {
       "tests": {
-        "tests/integration/test_file_inbox.py::test_no_folder_while_papers_stay_in_autodo": "7c4d7669eaca9cf6"
+        "tests/integration/test_file_inbox.py::test_no_folder_while_papers_stay_in_autodo": "716c2a8d5ff9f8d6"
       },
       "text": "5c7bf0f9aca0da60"
     },
@@ -2960,7 +3062,7 @@
     },
     "INB-007.b": {
       "tests": {
-        "tests/integration/test_file_inbox.py::test_undo_moves_the_file_back": "9c9edd72445ff31e"
+        "tests/integration/test_file_inbox.py::test_undo_moves_the_file_back": "9a6fc3cd44007aa7"
       },
       "text": "cceda9918419de73"
     },
@@ -3831,6 +3933,24 @@
         "tests/integration/llm/test_gateway.py::test_searching_by_meaning_is_off": "ef16d4b26e7b6126"
       },
       "text": "e63754858377e399"
+    },
+    "LLM-022.a": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_thinking_from_an_openai_compatible_server": "d5b45e75f233353b"
+      },
+      "text": "a7c120b3a559f4c4"
+    },
+    "LLM-022.b": {
+      "tests": {
+        "tests/contract/test_llm_providers.py::test_thinking_from_anthropic": "64a36c2199cf6e73"
+      },
+      "text": "9ab6ea92b95341b9"
+    },
+    "LLM-022.c": {
+      "tests": {
+        "tests/integration/llm/test_gateway.py::test_names_are_put_back_in_thinking": "c028cc5f78438c25"
+      },
+      "text": "0db5e790fc8b5087"
     },
     "LNG-001.a": {
       "tests": {
@@ -4828,6 +4948,18 @@
       },
       "text": "95077567f74a201d"
     },
+    "MTR-028.a": {
+      "tests": {
+        "tests/integration/test_move_area.py::test_mailbox_proposals_follow_the_area": "618b9fb13a0c06e5"
+      },
+      "text": "b4790dc3aa24ea65"
+    },
+    "MTR-029.a": {
+      "tests": {
+        "tests/e2e/whole/test_daily.py::test_a_mail_moved_to_another_area": "46d56efc64ad7e61"
+      },
+      "text": "334358b734066a6f"
+    },
     "NW-001.a": {
       "tests": {
         "tests/integration/test_net_worth.py::test_a_holding_needs_a_name_a_kind_and_a_currency": "493e75161532d531",
@@ -5308,6 +5440,12 @@
         "tests/integration/test_upgrade_script.py::test_an_upgrade_opens_old_state_and_the_old_image_refuses_it": "940aa668cc737cfd"
       },
       "text": "11fb4256fa55053f"
+    },
+    "REL-006.d": {
+      "tests": {
+        "tests/devtools/test_release_workflow.py::test_no_upgrade_test_from_a_release_candidate_before_1_0_0": "651362760bf71389"
+      },
+      "text": "ff459017b89dc02e"
     },
     "REL-007.a": {
       "tests": {
@@ -5879,6 +6017,18 @@
         "tests/integration/scopes/test_scope_context.py::test_the_preview_reports_what_was_left_out": "961fcd6b6a2e70a5"
       },
       "text": "1ea4b6068b20f250"
+    },
+    "SCP-016.a": {
+      "tests": {
+        "tests/integration/test_move_area.py::test_its_todo_and_papers_go_along": "3e754ab43edd41bb"
+      },
+      "text": "3b5d49f513e5e466"
+    },
+    "SCP-016.b": {
+      "tests": {
+        "tests/integration/test_move_area.py::test_undo_brings_it_all_back": "cc9615e423535d76"
+      },
+      "text": "8c38a435d9f441c5"
     },
     "SET-001.a": {
       "tests": {
@@ -7459,7 +7609,8 @@
     },
     "USR-004.d": {
       "tests": {
-        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d"
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_logs_in_after_a_restart": "723dd5690629e87d",
+        "tests/integration/web_api/test_passkeys.py::test_adding_a_passkey_through_a_proxy": "f612b0ce7ec24cfd"
       },
       "text": "e808d34d5a73eef9"
     },
@@ -7522,7 +7673,9 @@
     },
     "USR-010.a": {
       "tests": {
-        "tests/integration/web_api/test_passkeys.py::test_adding_a_passkey": "b2330e14fe5e4350"
+        "tests/integration/web_api/test_passkeys.py::test_a_passkey_signed_for_another_page_is_refused": "0078c2e7d8f8e9c0",
+        "tests/integration/web_api/test_passkeys.py::test_adding_a_passkey": "b2330e14fe5e4350",
+        "tests/integration/web_api/test_passkeys.py::test_adding_a_passkey_through_a_proxy": "f612b0ce7ec24cfd"
       },
       "text": "ee5c27f097559bed"
     },

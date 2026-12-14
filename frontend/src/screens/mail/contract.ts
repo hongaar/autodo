@@ -69,6 +69,18 @@ export interface MailRow {
   on_today: boolean;
 }
 
+/** Move a mail to another area, with its open todos and papers (MTR-028, SCP-016). */
+export interface MoveArea {
+  area: number;
+  /** Undo a move: no correction is recorded. */
+  back?: boolean;
+}
+
+export interface MovedArea {
+  /** The area it was in, to move it back with ``back``. */
+  came_from_area: number;
+}
+
 /** Words, or a link's own words with its address. */
 export interface Run {
   text: string;
@@ -117,6 +129,12 @@ export interface Endpoints {
     body: undefined;
     answer: Done;
   };
+  "mail.move": {
+    params: { mail: string | number };
+    query: undefined;
+    body: MoveArea;
+    answer: MovedArea;
+  };
 }
 
 export const endpoints = {
@@ -124,4 +142,5 @@ export const endpoints = {
   "mail.get": { method: "GET", path: "/mail/{mail}" },
   "mail.put_away": { method: "POST", path: "/mail/{mail}/put-away" },
   "mail.undo": { method: "POST", path: "/mail/{mail}/undo" },
+  "mail.move": { method: "PUT", path: "/mail/{mail}/area" },
 } as const;

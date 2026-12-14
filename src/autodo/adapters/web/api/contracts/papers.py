@@ -36,10 +36,28 @@ class PaperRow(Model):
     """One fact, already written: the amount, or else the date it is about (ARC-019)."""
 
 
+class InboxLook(Model):
+    """A file from the Inbox folder that needs a look (ARC-026)."""
+
+    id: str
+    """The inbox file."""
+    name: str
+    area: int | None
+    kind: Literal["not_added", "check", "waiting"]
+    statement: bool
+    """For ``not_added``: whether it is a bank statement, so it could not go to Money."""
+    paper: str | None
+    """For ``check``: the paper it became."""
+    folder: str | None
+    """For ``check``: that paper's folder, ``Letters / Municipality``."""
+
+
 class PapersHome(Model):
     years: list[str]
     folders: list[FolderTile]
     just_in: list[PaperRow]
+    inbox: list[InboxLook]
+    """Files from the Inbox folder of the last 7 days that need a look, newest first."""
 
 
 class FolderParent(Model):
@@ -63,8 +81,9 @@ ReadKey = Literal["type", "who", "amount", "date", "end_date", "title"]
 
 
 class FolderChoice(Model):
-    """A folder of the paper's area it can be moved to (ARC-025), listed depth first."""
+    """A folder it can be moved to, area by area, each listed depth first (ARC-025, ARC-027)."""
 
+    area: int
     path: str
     """``Bills / Energy``."""
     name: str
@@ -88,12 +107,15 @@ class PaperDetail(Model):
     keep_until: date | None
     """For a business record still kept, until when: it can't be removed before (ARC-012)."""
     folders: list[FolderChoice]
-    """Where it can be moved (ARC-025)."""
+    """Where it can be moved, in every area (ARC-025, ARC-027)."""
 
 
 class Move(Model):
-    folder: str
-    """``Bills / Energy``: an existing folder of its area, or one new folder inside one."""
+    folder: str | None = None
+    """``Bills / Energy``: an existing folder of the area, or one new folder inside one. None
+    keeps its folder path, made in the other area where missing (ARC-027)."""
+    area: int | None = None
+    """Another area to move it to (ARC-027); none keeps its own."""
     back: bool = False
     """Undo a move: the folder is made again if the move tidied it away (ARC-023)."""
 
@@ -101,7 +123,22 @@ class Move(Model):
 class Moved(Model):
     came_from: str
     """The folder it was in, ``Bills / Energy``, to move it back with ``back``."""
+    came_from_area: int
+    """The area it was in, to move it back with ``back``."""
     paper: PaperDetail
+
+
+class CheckArea(Model):
+    area: int
+    """The area it is for: its own keeps it there, another moves it with its papers (ARC-026)."""
+    undo: str | None = None
+    """To undo an answer: the ``mark`` it returned; ``area`` is then the area it came from."""
+
+
+class Checked(Model):
+    came_from: int
+    """The area it was in, to undo with ``undo``."""
+    mark: str
 
 
 class Removed(Model):
@@ -143,5 +180,6 @@ ENDPOINTS = [
     Endpoint("papers.remove", "DELETE", "/papers/{paper}", Removed),
     Endpoint("papers.undo_remove", "POST", "/papers/removed/{action}/undo", Done),
     Endpoint("papers.add", "POST", "/papers", Added, query=AddQuery),
+    Endpoint("papers.inbox_area", "PUT", "/papers/inbox/{file}/area", Checked, body=CheckArea),
     Endpoint("papers.added", "GET", "/papers/added/{paper}", Added),
 ]

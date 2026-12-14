@@ -3,7 +3,8 @@ moving, removing and adding."""
 
 from __future__ import annotations
 
-from typing import Annotated
+from datetime import timedelta
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from fastapi.responses import Response
@@ -15,9 +16,12 @@ from autodo.adapters.web.api.contracts import Done
 from autodo.adapters.web.api.contracts.papers import (
     FOLDER_MAX,
     Added,
+    CheckArea,
+    Checked,
     Correction,
     FolderTile,
     FolderView,
+    InboxLook,
     Move,
     Moved,
     PaperDetail,
@@ -28,15 +32,18 @@ from autodo.adapters.web.api.contracts.papers import (
 from autodo.adapters.web.security import FRAMED_BY_SELF
 from autodo.archive import ActionRefused
 from autodo.core.archive import papers as rules
-from autodo.inbox import MAX_SIZE
+from autodo.inbox import MAX_SIZE, InboxRefused
 from autodo.instance import Instance
 from autodo.papers import READ_KEYS, READ_KEYS_MORE, PapersService, where
 from autodo.papers import Added as Got
 from autodo.ports.archive import Document
+from autodo.ports.inbox import InboxFile, InboxState
 
 router = APIRouter()
 Inst = Annotated[Instance, Depends(_deps.instance)]
 READ_ORDER = ("type", "who", "amount", "date", "end_date")
+LOOK_DAYS = timedelta(days=7)
+"""How long an Inbox folder file that needs a look stays on Papers (ARC-026)."""
 
 
 def service(instance: Inst) -> PapersService:
@@ -89,6 +96,47 @@ def home(
         years=rules.years(today),
         folders=[_tile(t) for t in rules.tiles(shelves, [], chosen, today)],
         just_in=[_row(papers, d) for d in fresh],
+        inbox=_looks(papers, area),
+    )
+
+
+def _looks(papers: PapersService, area: _deps.Areas) -> list[InboxLook]:
+    """The Inbox folder files of the last 7 days that need a look, in the areas in view."""
+    inbox = papers.instance.inbox
+    since = papers.instance.clock() - LOOK_DAYS
+    found: list[InboxLook] = []
+    for row in inbox.looks(since):
+        if not area.keeps(row.scope_id):
+            continue
+        docs = papers.instance.archive.documents_from(row.item_id)
+        if row.state is InboxState.FAILED:
+            found.append(_look(row, area, "not_added", statement=inbox.is_statement(row)))
+        elif row.state is InboxState.WAITING:
+            found.append(_look(row, area, "waiting"))
+        elif docs:
+            doc = docs[0]
+            paper, folder = str(doc.item_id), papers.folder_path(doc)
+            found.append(_look(row, area, "check", paper=paper, folder=folder))
+    return found
+
+
+def _look(
+    row: InboxFile,
+    area: _deps.Areas,
+    kind: Literal["not_added", "check", "waiting"],
+    *,
+    statement: bool = False,
+    paper: str | None = None,
+    folder: str | None = None,
+) -> InboxLook:
+    return InboxLook(
+        id=str(row.item_id),
+        name=row.name,
+        area=area.area_of(row.scope_id),
+        kind=kind,
+        statement=statement,
+        paper=paper,
+        folder=folder,
     )
 
 
@@ -174,7 +222,13 @@ def _detail(papers: PapersService, item_id: int) -> PaperDetail:
             },
             "keep_until": opened.keep_until,
             "folders": [
-                {"path": c.path, "name": c.name, "parent": c.parent, "roomy": c.roomy}
+                {
+                    "area": c.area,
+                    "path": c.path,
+                    "name": c.name,
+                    "parent": c.parent,
+                    "roomy": c.roomy,
+                }
                 for c in opened.folders
             ],
         }
@@ -227,13 +281,29 @@ def correct(
 
 @router.put("/papers/{paper}/folder", response_model=Moved)
 def move(paper: str, body: Move, user: _deps.User, papers: Papers) -> Moved:
-    """Move a paper within its area (ARC-025); ``back`` undoes a move."""
+    """Move a paper to a folder of its area or another (ARC-025, ARC-027); ``back`` undoes it."""
     item_id = _paper(papers, paper)
+    if body.area is not None and papers.area_of(body.area) is None:
+        raise ApiError(422, "invalid", {"area": "unknown"})
     try:
-        came_from = papers.move(user, item_id, body.folder, body.back)
+        came_from, area = papers.move(user, item_id, body.folder, body.area, body.back)
     except ActionRefused:
         raise ApiError(422, "invalid", {"folder": "invalid"}) from None
-    return Moved(came_from=came_from, paper=_detail(papers, item_id))
+    return Moved(came_from=came_from, came_from_area=area, paper=_detail(papers, item_id))
+
+
+@router.put("/papers/inbox/{file}/area", response_model=Checked)
+def inbox_area(file: str, body: CheckArea, user: _deps.User, papers: Papers) -> Checked:
+    """Answer which area an Inbox folder file is for; ``undo`` takes the answer back (ARC-026)."""
+    if not file.isdigit():
+        raise ApiError(404, "not_found")
+    if papers.area_of(body.area) is None:
+        raise ApiError(422, "invalid", {"area": "unknown"})
+    try:
+        done = papers.instance.inbox.check(user, int(file), body.area, body.undo)
+    except InboxRefused:
+        raise ApiError(409, "conflict") from None
+    return Checked(came_from=done.came_from, mark=done.mark or "")
 
 
 @router.delete("/papers/{paper}", response_model=Removed)

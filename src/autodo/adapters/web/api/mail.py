@@ -24,6 +24,8 @@ from autodo.adapters.web.api.contracts.mail import (
     MailDetail,
     MailList,
     MailRow,
+    MoveArea,
+    MovedArea,
     Run,
     Webmail,
 )
@@ -154,6 +156,19 @@ def put_away(mail: str, user: _deps.User, instance: Inst) -> Done:
     except ShelfRefused as exc:
         raise ApiError(409, exc.code) from None
     return Done()
+
+
+@router.put("/mail/{mail}/area", response_model=MovedArea)
+def move(mail: str, body: MoveArea, user: _deps.User, instance: Inst) -> MovedArea:
+    """Move a mail to another area with its todos and papers (MTR-028); ``back`` undoes it."""
+    found = _shelved(instance, mail)
+    if body.area not in {a.id for a in instance.scopes.areas()}:
+        raise ApiError(422, "invalid", {"area": "unknown"})
+    try:
+        came_from = instance.mail.move_area(user, found.mail.item_id, body.area, back=body.back)
+    except ActionRefused as exc:
+        raise ApiError(409, "refused", {"area": str(exc)}) from None
+    return MovedArea(came_from_area=came_from)
 
 
 @router.post("/mail/{mail}/undo", response_model=Done)

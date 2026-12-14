@@ -14,6 +14,7 @@ import { Opened } from "../Opened";
 import { FilterRow, Tag } from "../Pill";
 import { Card, Sheet } from "../Sheet";
 import { Stamp, type StampWord } from "../Stamp";
+import { Steps } from "../Steps";
 import { Swatch } from "../Swatch";
 import { Headline, Label, Prose, Title } from "../Type";
 import { type Forced, forcedCss } from "./force";
@@ -34,6 +35,9 @@ const STAMPS: StampWord[] = [
   "changed",
   "moved",
   "put_together",
+  "not_added",
+  "check",
+  "waiting",
 ];
 const STOCKS = ["pink", "mint", "sky", "butter", "lilac"] as const;
 const ROWS = [
@@ -212,6 +216,15 @@ function Pieces({ theme }: { theme: string }) {
 
       <Label>Find or ask</Label>
       <FindField place="mail" />
+
+      <Label>The steps of an answer, with the model's thinking folded</Label>
+      <Steps
+        lines={[
+          { key: "a", text: "Searched for “energy bill 2026”: 11 found" },
+          { key: "b", text: "Searched for “Eneco”: 11 found" },
+        ]}
+        thinking="The question is about this year, so only bills dated 2026 count."
+      />
     </div>
   );
 }

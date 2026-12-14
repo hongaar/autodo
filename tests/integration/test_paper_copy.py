@@ -18,7 +18,7 @@ from tests.fixtures.cloud import FakeProton, drivers
 from tests.fixtures.fake_drive import FakeGoogle
 from tests.fixtures.folders import make_folders
 from tests.fixtures.followups import events
-from tests.fixtures.inbox import Inboxed
+from tests.fixtures.inbox import Inboxed, inbox_files
 from tests.fixtures.llm import make_rig
 from tests.fixtures.synthetic.pdf import pdf
 
@@ -274,7 +274,7 @@ def test_the_inbox_folder_on_this_computer(c: C) -> None:
     scan.write_bytes(pdf("Example Municipality", "Parking permit"))
     status, message = c.i.sweep()
     assert status is JobStatus.SUCCEEDED, message
-    (taken,) = instance.inbox.files()
+    (taken,) = inbox_files(instance)
     assert (taken.origin, taken.path) == ("cloud folder", "Scan.pdf")
     assert (c.papers / "Inbox" / "archive" / "Scan.pdf").is_file()
     assert not scan.exists()

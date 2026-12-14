@@ -19,11 +19,13 @@ with warnings.catch_warnings():
 from autodo.adapters.web.app import create_web_app
 from autodo.archive import FileSource
 from autodo.core.assistant.links import CONFIRMED
+from autodo.core.jobs import JobStatus
 from autodo.core.reconciliation import PAYS
 from autodo.ports.scopes import Outcome
 from tests.fixtures.folders import folder_id
 from tests.fixtures.inbox import Inboxed, inboxed
 from tests.fixtures.site import ORIGIN, make_site
+from tests.fixtures.synthetic.camt import Entry, Statement, camt053, fake_iban
 from tests.fixtures.synthetic.pdf import pdf
 
 PDF = "application/pdf"
@@ -331,6 +333,35 @@ def test_the_api_moves_a_paper_into_a_new_folder_and_back(p: P) -> None:
     assert back.json()["paper"]["row"]["folder"] == "Bills / Energy"
 
 
+def test_the_api_moves_a_paper_to_another_area_and_back(p: P) -> None:
+    """ARC-027: without a folder it keeps its path; picking one puts it there; undo returns it."""
+    p.folder(p.i.household, "Bills/Health")
+    p.folder(p.i.bv, "Receipts/Costs")
+    paper = p.paper(p.i.household, "Linde, bill 2026-1187", "Bills/Health", "2026-11-12")
+    areas = {f["area"] for f in p.get(f"/papers/{paper}")["folders"]}
+    assert areas == {p.i.household, p.i.bv}
+    url = f"/api/papers/{paper}/folder"
+    moved = p.client.put(url, json={"area": p.i.bv}, headers=H)
+    assert moved.status_code == 200, moved.text
+    assert (moved.json()["came_from"], moved.json()["came_from_area"]) == (
+        "Bills / Health",
+        p.i.household,
+    )
+    row = moved.json()["paper"]["row"]
+    assert (row["area"], row["folder"]) == (p.i.bv, "Bills / Health")
+    again = p.client.put(url, json={"area": p.i.bv, "folder": "Receipts / Costs"}, headers=H)
+    assert again.json()["paper"]["row"]["folder"] == "Receipts / Costs"
+    assert p.instance.archive.tree(p.i.bv).find("Bills") is None
+    back = p.client.put(
+        url, json={"area": p.i.household, "folder": "Bills / Health", "back": True}, headers=H
+    )
+    row = back.json()["paper"]["row"]
+    assert (row["area"], row["folder"]) == (p.i.household, "Bills / Health")
+    unknown = p.client.put(url, json={"area": 9999}, headers=H)
+    assert unknown.status_code == 422
+    assert unknown.json()["error"]["fields"] == {"area": "unknown"}
+
+
 @pytest.mark.spec("ARC-025.b")
 def test_the_api_removes_a_letter_and_undoes_it(p: P) -> None:
     paper = p.paper(p.i.household, "Road works", "Letters", "2026-12-01", type="letter")
@@ -359,3 +390,112 @@ def test_the_api_refuses_a_move_to_no_possible_place(p: P) -> None:
     wrong = p.client.put(f"/api/papers/{paper}/folder", json={"folder": "Pets / Dogs"}, headers=H)
     assert wrong.status_code == 422
     assert p.get(f"/papers/{paper}")["row"]["folder"] == "Bills"
+
+
+# ── ARC-026, ARC-028 Inbox folder files that need a look ──────────────────────────
+def broken_statement() -> bytes:
+    entries = [Entry("-12.00", "2026-12-03", "Example Grocer", description="Groceries")]
+    return camt053(Statement(iban=fake_iban(), entries=entries, closing="9999.99"))
+
+
+def at_hour(p: P, day: str, hour: int) -> None:
+    p.i.rig.claimed.clock.now = datetime.fromisoformat(f"{day}T{hour:02}:00:00").replace(tzinfo=UTC)
+
+
+def inbox_world(p: P) -> dict[str, int]:
+    """ARC-026.a's Inbox folder files, all into Household; today is 2026-12-09."""
+    i = p.i
+    i.connect_proton()
+    p.folder(i.household, "Letters")
+    at_hour(p, "2026-12-01", 9)
+    i.drop("Old statement.xml", broken_statement())
+    assert i.sweep()[0] is JobStatus.SUCCEEDED
+    at_hour(p, "2026-12-07", 9)
+    i.drop("Statement Q4.xml", broken_statement())
+    fine = pdf("Example Supplier", "Fine")
+    i.drop("fine.pdf", fine)
+    assert i.sweep()[0] is JobStatus.SUCCEEDED
+    i.drop("fine again.pdf", fine)
+    at_hour(p, "2026-12-08", 10)
+    i.places["Scan 10 Dec.pdf"] = (i.bv, 0.3)
+    i.fields["Scan 10 Dec.pdf"] = {"type": "letter", "title": "Parking permit", "folder": "Letters"}
+    i.drop("Scan 10 Dec.pdf", pdf("Example Municipality", "Parking permit"))
+    assert i.sweep()[0] is JobStatus.SUCCEEDED
+    at_hour(p, "2026-12-08", 12)
+    chosen = i.rig.pause()
+    i.drop("quote.pdf", pdf("Example Builder", "Quote"))
+    assert i.sweep()[0] is JobStatus.SUCCEEDED
+    i.rig.resume(chosen)
+    i.upload(("upload.xml", "application/xml", broken_statement()), scope=i.household)
+    p.at("2026-12-09")
+    return {
+        name: i.row(name).item_id for name in ("Statement Q4.xml", "Scan 10 Dec.pdf", "quote.pdf")
+    }
+
+
+def looks(p: P, area: int | None = None) -> list[tuple[str, str]]:
+    return [(x["name"], x["kind"]) for x in p.get("/papers", area=area)["inbox"]]
+
+
+@pytest.mark.spec("ARC-026.a")
+def test_what_needs_a_look(p: P) -> None:
+    ids = inbox_world(p)
+    home = p.get("/papers")["inbox"]
+    assert [(x["name"], x["kind"]) for x in home] == [
+        ("quote.pdf", "waiting"),
+        ("Scan 10 Dec.pdf", "check"),
+        ("Statement Q4.xml", "not_added"),
+    ]
+    waiting, check, statement = home
+    assert (waiting["id"], waiting["area"], waiting["paper"]) == (
+        str(ids["quote.pdf"]),
+        p.i.household,
+        None,
+    )
+    (doc,) = p.instance.archive.documents_from(ids["Scan 10 Dec.pdf"])
+    assert (check["paper"], check["folder"]) == (str(doc.item_id), "Letters")
+    assert (statement["statement"], check["statement"]) == (True, False)
+    assert looks(p, p.i.bv) == []
+
+
+def answer(p: P, file: int, area: int, undo: str | None = None) -> Any:
+    got = p.client.put(
+        f"/api/papers/inbox/{file}/area", json={"area": area, "undo": undo}, headers=H
+    )
+    assert got.status_code == 200, got.text
+    return got.json()
+
+
+@pytest.mark.spec("ARC-028.a")
+def test_yes_keeps_it_where_it_is(p: P) -> None:
+    scan = inbox_world(p)["Scan 10 Dec.pdf"]
+    (doc,) = p.instance.archive.documents_from(scan)
+    done = answer(p, scan, p.i.household)
+    assert done["came_from"] == p.i.household
+    scopes = p.instance.scopes
+    assert (scopes.item(scan).scope_id, scopes.item(doc.item_id).scope_id) == (p.i.household,) * 2
+    assert ("Scan 10 Dec.pdf", "check") not in looks(p)
+    again = p.client.put(f"/api/papers/inbox/{scan}/area", json={"area": p.i.household}, headers=H)
+    assert again.status_code == 409
+    answer(p, scan, done["came_from"], undo=done["mark"])
+    assert ("Scan 10 Dec.pdf", "check") in looks(p)
+
+
+@pytest.mark.spec("ARC-028.b")
+def test_another_area_moves_it_with_its_paper(p: P) -> None:
+    scan = inbox_world(p)["Scan 10 Dec.pdf"]
+    (doc,) = p.instance.archive.documents_from(scan)
+    archive, scopes = p.instance.archive, p.instance.scopes
+    assert archive.tree(p.i.bv).find("Letters") is None
+    done = answer(p, scan, p.i.bv)
+    assert (scopes.item(scan).scope_id, scopes.item(doc.item_id).scope_id) == (p.i.bv,) * 2
+    moved = archive.document(doc.item_id)
+    assert archive.tree(p.i.bv).path(moved.folder_id) == "Letters"
+    assert ("Scan 10 Dec.pdf", "check") not in looks(p)
+    answer(p, scan, done["came_from"], undo=done["mark"])
+    back = archive.document(doc.item_id)
+    assert (scopes.item(scan).scope_id, back.scope_id) == (p.i.household,) * 2
+    assert archive.tree(p.i.household).path(back.folder_id) == "Letters"
+    assert ("Scan 10 Dec.pdf", "check") in looks(p)
+    unknown = p.client.put(f"/api/papers/inbox/{scan}/area", json={"area": 9999}, headers=H)
+    assert unknown.status_code == 422

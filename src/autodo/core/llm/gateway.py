@@ -174,6 +174,9 @@ class GatewayError(Exception):
 Progress = Callable[[str], None]
 """Told ``hiding names`` before the name finder runs, then the model's name (LLM-014)."""
 
+Thoughts = Callable[[str], None]
+"""Told the model's thinking text, names put back, when it returned some (LLM-022)."""
+
 
 @dataclass(frozen=True, slots=True)
 class Answered:
@@ -237,6 +240,7 @@ class _Tried:
     body: bytes | None = None
     output: dict[str, Any] | None = None
     error: str = ""
+    thinking: str = ""
 
 
 @dataclass
@@ -253,6 +257,7 @@ class _Call:
     names_hidden: bool | None = None
     tried: _Tried | None = None
     progress: Progress | None = None
+    thoughts: Thoughts | None = None
     language: str = "en"
     """The language the answer's texts for people are written in (LNG-003)."""
 
@@ -332,12 +337,14 @@ class Gateway:
         *,
         known: Sequence[KnownValue] = (),
         progress: Progress | None = None,
+        thoughts: Thoughts | None = None,
         language: str | None = None,
     ) -> Outcome:
         """Send one call to the chosen model (LLM-001, LLM-006, LLM-020, RED-005).
 
         ``known`` lists values to hide for an online model. ``progress`` is told ``hiding names``
-        and the model's name (LLM-014). ``language`` overrides the instance language (an eval
+        and the model's name (LLM-014); ``thoughts`` the model's thinking (LLM-022).
+        ``language`` overrides the instance language (an eval
         case's own language, LNG-011).
         """
         workload = self.registry.get(workload_name)
@@ -354,6 +361,7 @@ class Gateway:
             settings,
             known=checked,
             progress=progress,
+            thoughts=thoughts,
             language=language or self.language(),
         )
         try:
@@ -393,6 +401,14 @@ class Gateway:
             call.progress(target.model.name)
         tried = self._attempt(target, self._request(call, target), call.workload.output_schema)
         call.tried = tried
+        if tried.thinking and call.thoughts is not None:
+            # Shown on this computer only, never stored (LLM-022); names put back (RED-002).
+            online = not target.is_local and call.redactor is not None
+            call.thoughts(
+                call.redactor.restore_text(tried.thinking)
+                if online and call.redactor
+                else tried.thinking
+            )
         if tried.outcome == UNREACHABLE:
             return self._wait(call, NO_MODEL)
         if tried.output is None:
@@ -473,6 +489,7 @@ class Gateway:
             tokens_in=answer.tokens_in,
             tokens_out=answer.tokens_out,
             body=answer.body,
+            thinking=answer.thinking,
         )
         output, reason = _check(answer, schema)
         if output is None:

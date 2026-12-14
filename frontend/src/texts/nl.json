@@ -64,6 +64,9 @@
   "stamp.removed": "Weggehaald",
   "stamp.changed": "Gewijzigd",
   "stamp.moved": "Verplaatst",
+  "stamp.not_added": "Niet toegevoegd",
+  "stamp.check": "Controleer",
+  "stamp.waiting": "Wacht",
   "stamp.put_together": "Samengevoegd",
   "later.tomorrow": "Morgen terug: {title}.",
   "later.next_week": "Volgende week terug: {title}.",
@@ -105,7 +108,6 @@
   "fact.paper": "Papier",
   "fact.none_yet": "Nog geen",
   "error.load": "Ik kon dit deel niet openen, en er is niets veranderd.",
-
   "kind.file_paper": "papieren opbergen",
   "kind.file_inbox": "opbergen uit de inboxmap",
   "kind.mail_move": "mail opbergen",
@@ -180,5 +182,7 @@
   "autonomy.trust.when_sure": "doen als ik het zeker weet",
   "autonomy.trust.whenever_can": "doen wanneer ik kan",
   "autonomy.kind_level.ask": "eerst vragen",
-  "autonomy.kind_level.do": "doen, daarna vertellen"
+  "autonomy.kind_level.do": "doen, daarna vertellen",
+  "steps.thinking.show": "Laat zien wat ik dacht",
+  "steps.thinking.hide": "Verberg wat ik dacht"
 }

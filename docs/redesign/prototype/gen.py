@@ -589,6 +589,20 @@ def maillist(px, receipt):
       </div>
     </div>"""
 OUTS=OUT.replace('width="16" height="16"','width="13" height="13"')
+STAMP="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{stamp}}; border: 2px solid {{stamp}}; border-radius: 6px; padding: 2px 6px"
+def areaswitch(lst, label):
+    """The areas as radio chips: where a paper or a mail goes (#322)."""
+    return f"""<div role="radiogroup" aria-label="{label}" style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <sc-for list="{{{{{lst}}}}}" as="a" hint-placeholder-count="2">
+                    <button role="radio" aria-checked="{{{{a.on}}}}" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{a.bg}}}}; color: {{{{a.fg}}}}; border: 2px solid {{{{ink}}}}; border-radius: 999px; padding: 8px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{a.strong}}}}"></span>{{{{a.label}}}}</button>
+                  </sc-for>
+                </div>"""
+def doneline(word, text, undo):
+    return f"""<div style="display: flex; align-items: center; gap: 10px; padding: 4px 0">
+            <span class="a-thump" style="flex: none; {STAMP}">{word}</span>
+            <span style="font-size: 15px; line-height: 1.35; flex-grow: 1; min-width: 0">{{{{{text}}}}}</span>
+            <button onClick="{{{{{undo}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
+          </div>"""
 def mailbody(panel, today):
     return f"""<div style="display: flex; flex-direction: column; gap: 6px">
         <div style="{M}">{{{{openFrom}}}} · {{{{openDate}}}} · {{{{openArea}}}}</div>
@@ -630,8 +644,27 @@ def mailbody(panel, today):
         <div style="display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px">
           <sc-if value="{{{{hasWebmail}}}}" hint-placeholder-val="{{{{true}}}}"><a href="#" style="padding: 10px 0; display: inline-flex; gap: 4px; align-items: center">{{{{openWebmail}}}}{OUT}</a></sc-if>
           <a href="#" style="padding: 10px 0; display: inline-flex; gap: 4px; align-items: center">Answer in your mail app{OUT}</a>
-          <a href="#" style="padding: 10px 0">Put it somewhere else</a>
         </div>
+        <sc-if value="{{{{hasMailMoved}}}}" hint-placeholder-val="{{{{false}}}}">
+          {doneline("Moved", "mailMovedNote", "undoMailMove")}
+        </sc-if>
+        <sc-if value="{{{{mailNotMoving}}}}" hint-placeholder-val="{{{{true}}}}">
+          <button class="h-ink" onClick="{{{{startMailMove}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 10px 16px; margin-top: 6px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">Move to another area</button>
+        </sc-if>
+        <sc-if value="{{{{mailMoving}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div class="fold a-unfold"><div>
+            <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 14px 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 10px">
+              <div style="{M}">Move it to</div>
+              <p style="margin: 0; font-size: 14px; line-height: 1.42; opacity: .85">{{{{mailCarry}}}}</p>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 2px">
+                <sc-for list="{{{{mailAreas}}}}" as="a" hint-placeholder-count="1">
+                  <button class="h-ink" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{a.strong}}}}"></span>{{{{a.label}}}}</button>
+                </sc-for>
+                <button onClick="{{{{cancelMailMove}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+              </div>
+            </div>
+          </div></div>
+        </sc-if>
       </div>"""
 def mailbar():
     return f"""<sc-if value="{{{{openCanAway}}}}" hint-placeholder-val="{{{{false}}}}">
@@ -704,14 +737,14 @@ mwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
 </div>"""
 MPROPS=RPROPS+',"webmail":{"editor":"enum","options":["Proton Mail","Gmail","None"],"default":"Proton Mail"}'
 MAIL = [("Needs you", {}), ("For reading", {"tab": "For reading"}), ("Put away", {"tab": "Put away"}),
-        ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with a card on Today", {"open": "beer"})]
+        ("A mail opened", {"open": "regenboog", "tab": "For reading"}), ("A mail with a card on Today", {"open": "beer"}),
+        ("Moving a mail to another area", {"open": "ns", "tab": "For reading", "mailMoving": True})]
 board("Mail", "Mail", "Mail", mphone, 390, 844, mailjs, MPROPS, MAIL)
 board("MailWide", "Mail, wide", "Mail", mwide, 1280, 860, mailjs, MPROPS, MAIL)
 
 # ---------------------------------------------------------------- papers
 papersjs=open("papers.js").read()
 PLUS='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>'
-STAMP="rotate: -4deg; font-family: 'DM Mono', monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: {{stamp}}; border: 2px solid {{stamp}}; border-radius: 6px; padding: 2px 6px"
 def paperrows(lst, px):
     return f"""<sc-for list="{{{{{lst}}}}}" as="row" hint-placeholder-count="3">
           <button class="h-row" onClick="{{{{row.open}}}}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; box-sizing: border-box; text-align: left; background: {{{{sheet}}}}; color: {{{{ink}}}}; border: 0; border-left: 6px solid {{{{row.strip}}}}; outline: 2px solid {{{{row.ring}}}}; outline-offset: -2px; border-radius: 18px; padding: 12px 14px; transition: background-color .4s, outline-color .2s">
@@ -756,6 +789,48 @@ def papershome(px, cols):
               </div>
             </sc-if>
         </div>
+        <sc-if value="{{{{hasInbox}}}}" hint-placeholder-val="{{{{false}}}}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <div style="{M}; padding: 0 4px">From your Inbox folder</div>
+            <sc-if value="{{{{hasInboxNote}}}}" hint-placeholder-val="{{{{false}}}}">
+              {doneline("Done", "inboxNote", "undoInbox")}
+            </sc-if>
+            <sc-for list="{{{{inboxRows}}}}" as="row" hint-placeholder-count="3">
+              <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px">
+                <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+                  <span style="font-weight: 600; font-size: {px+1}px; line-height: 1.25; min-width: 0; overflow-wrap: anywhere">{{{{row.name}}}}</span>
+                  <span style="flex: none; {STAMP}">{{{{row.stamp}}}}</span>
+                </span>
+                <span style="font-size: {px-1}px; line-height: 1.38">{{{{row.text}}}}</span>
+                <sc-if value="{{{{row.notAsking}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <span style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px">
+                    <button onClick="{{{{row.yes}}}}" style="background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">{{{{row.yesLabel}}}}</button>
+                    <button class="h-ink" onClick="{{{{row.startAsk}}}}" style="background: transparent; color: {{{{ink}}}}; border: 2px solid {{{{ink}}}}; border-radius: 12px; padding: 8px 14px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px">Move to another area</button>
+                  </span>
+                </sc-if>
+                <sc-if value="{{{{row.isAsking}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div class="fold a-unfold"><div>
+                    <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 14px; padding: 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 8px">
+                      <div style="{M}">Move it to</div>
+                      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+                        <sc-for list="{{{{row.areas}}}}" as="a" hint-placeholder-count="1">
+                          <button class="h-ink" onClick="{{{{a.pick}}}}" style="display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-family: inherit; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 4px; background: {{{{a.strong}}}}"></span>{{{{a.label}}}}</button>
+                        </sc-for>
+                        <button onClick="{{{{row.cancelAsk}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 10px 8px; min-height: 44px; font-family: inherit; font-size: 15px; text-decoration: underline">Cancel</button>
+                      </div>
+                    </div>
+                  </div></div>
+                </sc-if>
+                <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+                  <span style="{M}; font-size: 11px; padding-top: 2px">{{{{row.meta}}}}</span>
+                  <sc-if value="{{{{row.hasOpen}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <button onClick="{{{{row.open}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Open it</button>
+                  </sc-if>
+                </span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
         <sc-if value="{{{{isEmpty}}}}" hint-placeholder-val="{{{{false}}}}">
           <div style="background: {{{{sheet}}}}; border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
             <p style="margin: 0; font-size: {px+2}px; line-height: 1.35; font-weight: 500">Nothing is filed yet.</p>
@@ -819,12 +894,6 @@ def papershome(px, cols):
         </sc-if>
       </div>
     </sc-if>"""
-def doneline(word, text, undo):
-    return f"""<div style="display: flex; align-items: center; gap: 10px; padding: 4px 0">
-            <span class="a-thump" style="flex: none; {STAMP}">{word}</span>
-            <span style="font-size: 15px; line-height: 1.35; flex-grow: 1; min-width: 0">{{{{{text}}}}}</span>
-            <button onClick="{{{{{undo}}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 8px 0; min-height: 40px; font-family: inherit; font-size: 15px; text-decoration: underline">Undo</button>
-          </div>"""
 def paperbody(panel, today):
     mail=today.replace("Today","Mail")
     return f"""<div style="display: flex; flex-direction: column; gap: 6px">
@@ -882,8 +951,12 @@ def paperbody(panel, today):
         <sc-if value="{{{{isMoving}}}}" hint-placeholder-val="{{{{false}}}}">
           <div class="fold a-unfold"><div>
             <div role="group" aria-label="Move it to" style="border: 2px solid {{{{ink}}}}; border-radius: 18px; padding: 14px 14px 12px; margin-top: 6px; display: flex; flex-direction: column; gap: 10px">
+              <sc-if value="{{{{hasAreas}}}}" hint-placeholder-val="{{{{true}}}}">
+                <div style="{M}">Area</div>
+                {areaswitch("moveAreas", "Area")}
+              </sc-if>
               <sc-if value="{{{{atTop}}}}" hint-placeholder-val="{{{{true}}}}">
-                <div style="{M}">Move it to</div>
+                <div style="{M}">{{{{moveHead}}}}</div>
                 <div style="display: flex; flex-direction: column">
                   <sc-for list="{{{{moveTops}}}}" as="f" hint-placeholder-count="5">
                     <button class="h-row" onClick="{{{{f.open}}}}" style="display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; background: transparent; color: {{{{ink}}}}; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding: 10px 4px; min-height: 52px; font-family: inherit">
@@ -980,7 +1053,9 @@ pwide=f"""<div style="min-height: 100vh; box-sizing: border-box; background: {{{
   </sc-if>
 </div>"""
 PAPERS = [("The folders", {}), ("A folder opened", {"folder": "Bills"}), ("A paper opened", {"open": "eneco"}), ("Moving a paper", {"open": "eneco", "moving": True, "moveTo": "Bills", "moveSub": "Telecom"}),
+          ("Moving a paper to another area", {"open": "linde", "moving": True, "moveArea": "Business"}),
           ("A paper you can remove", {"open": "trip"}), ("A paper added", {"added": 2}),
+          ("Inbox folder files that need a look", {"problems": True}),
           ("Nothing filed yet", {"empty": True})]
 board("Papers", "Papers", "Papers", pphone, 390, 844, papersjs, RPROPS, PAPERS)
 board("PapersWide", "Papers, wide", "Papers", pwide, 1280, 860, papersjs, RPROPS, PAPERS)
@@ -1229,25 +1304,61 @@ def findbody(px):
       </div>
     </sc-if>
     <sc-if value="{{{{isAsked}}}}" hint-placeholder-val="{{{{false}}}}">
-      <div style="display: flex; flex-direction: column; gap: 18px">
-        <sc-if value="{{{{isThinking}}}}" hint-placeholder-val="{{{{false}}}}">
-          <p class="a-blink" style="margin: 0; padding: 0 4px; font-size: 17px">Looking through your mail, papers and money…</p>
-        </sc-if>
-        <sc-if value="{{{{hasAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
-          <div class="a-in" style="display: flex; flex-direction: column; gap: 18px">
-            <p style="margin: 0; padding: 0 4px; font-size: {px+4}px; line-height: 1.4"><span style="font-weight: 600; font-size: {px+10}px; letter-spacing: -0.01em; background: #FFF04D; color: {{{{hlText}}}}; padding: 0 6px; border-radius: 4px">{{{{figure}}}}</span> {{{{answer}}}}</p>
-            <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
-              <div style="{M}">Where I got this</div>
-              <sc-for list="{{{{sources}}}}" as="src" hint-placeholder-count="2">
-                <a href="{{{{src.href}}}}" style="font-size: 16px; padding: 6px 0">{{{{src.label}}}}</a>
-              </sc-for>
-              <a href="#" style="font-size: 15px; padding: 10px 0">Not right? Tell me</a>
-            </div>
+      <div data-conversation style="display: flex; flex-direction: column; gap: 26px">
+        <sc-for list="{{{{turns}}}}" as="t" hint-placeholder-count="1">
+          <div data-turn style="display: flex; flex-direction: column; gap: 14px">
+            <p style="margin: 0; align-self: flex-end; max-width: 85%; background: {{{{sheet}}}}; border-radius: 18px 18px 4px 18px; padding: 10px 14px; font-size: {px}px; line-height: 1.35; font-weight: 600; transition: background-color .4s">{{{{t.q}}}}</p>
+            <sc-if value="{{{{t.hasAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
+              <button onClick="{{{{t.toggleHow}}}}" aria-expanded="{{{{t.showSteps}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px; min-height: 36px; font-size: 14px; text-decoration: underline">{{{{t.howLabel}}}}</button>
+            </sc-if>
+            <sc-if value="{{{{t.showSteps}}}}" hint-placeholder-val="{{{{false}}}}">
+              <div data-steps role="status" aria-live="polite" class="a-in" style="display: flex; flex-direction: column; gap: 6px; padding: 0 4px; border-left: 2px solid {{{{ink}}}}; margin-left: 4px; padding-left: 12px">
+                <sc-for list="{{{{t.steps}}}}" as="st" hint-placeholder-count="2">
+                  <div class="a-in" style="font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.45">{{{{st.line}}}}</div>
+                </sc-for>
+                <sc-if value="{{{{t.isWorking}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div class="a-blink" style="font-family: 'DM Mono', monospace; font-size: 13px; line-height: 1.45">{{{{t.now}}}}</div>
+                </sc-if>
+                <sc-if value="{{{{t.hasThinking}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <button onClick="{{{{t.toggleThink}}}}" aria-expanded="{{{{t.isThink}}}}" style="align-self: flex-start; background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; min-height: 36px; font-size: 14px; text-decoration: underline">{{{{t.thinkLabel}}}}</button>
+                  <sc-if value="{{{{t.isThink}}}}" hint-placeholder-val="{{{{false}}}}">
+                    <div class="fold a-unfold"><div><p style="margin: 0; font-size: 15px; line-height: 1.45; font-style: italic; opacity: .85">{{{{t.thinking}}}}</p></div></div>
+                  </sc-if>
+                </sc-if>
+                <sc-if value="{{{{t.isStopped}}}}" hint-placeholder-val="{{{{false}}}}">
+                  <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 4px">
+                    <span style="font-size: 15px; font-weight: 600">Stopped.</span>
+                    <button onClick="{{{{t.again}}}}" style="background: transparent; color: {{{{ink}}}}; border: 0; padding: 4px 0; min-height: 36px; font-size: 15px; text-decoration: underline">Ask again</button>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+            <sc-if value="{{{{t.hasAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
+              <div class="a-in" style="display: flex; flex-direction: column; gap: 18px">
+                <p style="margin: 0; padding: 0 4px; font-size: {px+4}px; line-height: 1.4"><span style="font-weight: 600; font-size: {px+10}px; letter-spacing: -0.01em; background: #FFF04D; color: {{{{hlText}}}}; padding: 0 6px; border-radius: 4px">{{{{t.figure}}}}</span> {{{{t.answer}}}}</p>
+                <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+                  <div style="{M}">Where I got this</div>
+                  <sc-for list="{{{{t.sources}}}}" as="src" hint-placeholder-count="2">
+                    <a href="{{{{src.href}}}}" style="font-size: 16px; padding: 6px 0">{{{{src.label}}}}</a>
+                  </sc-for>
+                  <a href="#" style="font-size: 15px; padding: 10px 0">Not right? Tell me</a>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{{{t.noAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
+              <p class="a-in" style="margin: 0; padding: 0 4px; font-size: {px+2}px; line-height: 1.42">I looked, and I can't answer that from what I have. I'd rather say so than guess.</p>
+            </sc-if>
           </div>
-        </sc-if>
-        <sc-if value="{{{{noAnswer}}}}" hint-placeholder-val="{{{{false}}}}">
-          <p class="a-in" style="margin: 0; padding: 0 4px; font-size: {px+2}px; line-height: 1.42">I looked, and I can't answer that from what I have. I'd rather say so than guess.</p>
-        </sc-if>
+        </sc-for>
+        <div data-ask-on style="display: flex; align-items: center; gap: 8px; background: {{{{sheet}}}}; border-radius: 18px; padding: 6px 6px 6px 14px; transition: background-color .4s">
+          <input type="text" aria-label="Ask on" value="{{{{next}}}}" onChange="{{{{typeNext}}}}" onKeyDown="{{{{keyNext}}}}" disabled="{{{{isWorking}}}}" placeholder="Ask on about this" style="border: 0; outline: 0; background: transparent; font-family: Fraunces, Georgia, serif; font-size: {px}px; color: inherit; flex-grow: 1; min-width: 0; min-height: 40px">
+          <sc-if value="{{{{isIdle}}}}" hint-placeholder-val="{{{{true}}}}">
+            <button onClick="{{{{askOn}}}}" style="flex: none; background: #FFF04D; color: {{{{hlText}}}}; border: 0; border-radius: 12px; padding: 10px 18px; min-height: 44px; font-weight: 600; font-size: 15px">Ask</button>
+          </sc-if>
+          <sc-if value="{{{{isWorking}}}}" hint-placeholder-val="{{{{false}}}}">
+            <button onClick="{{{{stop}}}}" style="flex: none; display: flex; align-items: center; gap: 8px; background: {{{{ink}}}}; color: {{{{paper}}}}; border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; font-weight: 600; font-size: 15px"><span aria-hidden="true" style="width: 10px; height: 10px; background: currentColor; border-radius: 2px"></span>Stop</button>
+          </sc-if>
+        </div>
       </div>
     </sc-if>"""
 def itembody(panel):
@@ -1309,7 +1420,14 @@ i=fwide.index('      <div style="padding: 0 6px 6px"><details style="position: r
 fwide=fwide[:i]+fwide[j:]
 fjs, fjsw = findjs.replace("__WIDE__", "no"), findjs.replace("__WIDE__", "yes")
 ASK = "How much did I spend on energy this year?"
-FIND = [("Before typing", {}), ("Matches while typing", {"q": "eneco"}), ("An answer", {"q": ASK, "asked": ASK}),
+ON = "And last year?"
+def turn(q, phase="done", shown=4, how=False, think=False):
+    return {"q": q, "phase": phase, "shown": shown, "how": how, "think": think}
+FIND = [("Before typing", {}), ("Matches while typing", {"q": "eneco"}),
+        ("Working on an answer", {"q": ASK, "asked": ASK, "turns": [turn(ASK, "working", 4, think=True)]}),
+        ("An answer", {"q": ASK, "asked": ASK, "turns": [turn(ASK)]}),
+        ("Stopped", {"q": ASK, "asked": ASK, "turns": [turn(ASK, "stopped", 2)]}),
+        ("A follow-up", {"q": ASK, "asked": ASK, "turns": [turn(ASK), turn(ON, shown=3, how=True)]}),
         ("A match opened", {"q": "eneco", "open": "MailEneco: Your bill for November"})]
 board("Find", "Find or ask", "Find or ask", fphone, 390, 844, fjs, RPROPS, FIND)
 board("FindWide", "Find or ask, wide", "Find or ask", fwide, 1280, 860, fjsw, RPROPS, FIND)

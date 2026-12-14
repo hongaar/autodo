@@ -185,6 +185,69 @@ def test_a_bill_says_until_when_it_is_kept(world: World) -> None:
     expect(opened.get_by_role("button", name="Remove")).to_have_count(0)
 
 
+@pytest.mark.spec("ARC-027.b")
+def test_a_paper_moved_to_another_area(world: World) -> None:
+    page = world.open("/papers/folders/bills/health")
+    page.get_by_role("button", name="Tandartspraktijk Linde, bill 2026-1187").click()
+    opened = page.get_by_role("region", name="Tandartspraktijk Linde, bill 2026-1187")
+    opened.get_by_role("button", name="Move", exact=True).click()
+    picker = opened.get_by_role("group", name="Move it to")
+    picker.get_by_role("radio", name="Business").click()
+    expect(picker).to_contain_text("In Business, put it in")
+    expect(picker.get_by_role("button", name="Move to Business, Bills, Health")).to_be_visible()
+    picker.locator('[data-move-folder="Receipts"]').click()
+    picker.get_by_role("radio", name="Costs").click()
+    picker.get_by_role("button", name="Move to Business, Receipts, Costs").click()
+    expect(opened.get_by_role("status")).to_contain_text("Moved to Business, Receipts, Costs.")
+    expect(opened).to_contain_text("Business, Receipts, Costs.")
+    opened.get_by_role("button", name="Undo").click()
+    expect(opened).to_contain_text("Household, Bills, Health.")
+
+
+@pytest.mark.spec("ARC-029.a")
+def test_an_inbox_folder_file_answered_on_papers(world: World) -> None:
+    page = world.open("/papers")
+    summary = page.locator("[data-summary]")
+    expect(summary).to_contain_text("3 files from your Inbox folder need a look.")
+    looks = page.get_by_role("region", name="From your Inbox folder")
+    row = looks.locator("[data-look]").filter(has_text="Scan assessment 2024.pdf")
+    expect(row).to_contain_text("Is it for Household?")
+    expect(row.get_by_role("button", name="Yes, Household")).to_be_visible()
+    expect(looks.locator("[data-look]").filter(has_text="Statement Q4.xml")).to_contain_text(
+        "I couldn't add it to Money."
+    )
+    row.get_by_role("button", name="Move to another area").click()
+    row.get_by_role("group", name="Move it to").get_by_role("button", name="Business").click()
+    line = looks.get_by_role("status").filter(has_text="Moved Scan assessment 2024.pdf to Business")
+    expect(line).to_be_visible()
+    expect(summary).to_contain_text("2 files from your Inbox folder need a look.")
+    line.get_by_role("button", name="Undo").click()
+    expect(summary).to_contain_text("3 files from your Inbox folder need a look.")
+
+
+@pytest.mark.spec("MTR-029.a")
+def test_a_mail_moved_to_another_area(world: World) -> None:
+    page = world.open("/mail")
+    page.get_by_role("radio", name=re.compile("^Put away")).click()
+    page.get_by_role("link", name=re.compile("^Eneco")).click()
+    opened = page.get_by_role("region", name="Your bill for November")
+    opened.get_by_role("button", name="Move to another area").click()
+    group = opened.get_by_role("group", name="Move it to")
+    expect(group).to_contain_text("With it: its paper, to the same folder.")
+    group.get_by_role("button", name="Business").click()
+    line = opened.get_by_role("status").filter(has_text="Moved to Business, with its paper.")
+    expect(line).to_be_visible()
+    expect(opened).to_contain_text("Business")
+    paper = opened.get_by_role("link", name="Eneco-2026-11.pdf, in Papers")
+    line.get_by_role("button", name="Undo").click()
+    expect(opened.get_by_role("status")).to_have_count(0)
+    expect(opened.locator("p").filter(has_text="Household")).not_to_have_count(0)
+    paper.click()
+    expect(page.get_by_role("region", name="Eneco, bill for November")).to_contain_text(
+        "Household, Bills, Energy."
+    )
+
+
 # ── Money ────────────────────────────────────────────────────────────────────────
 @pytest.mark.spec("LED-016.a", "LED-021.a")
 def test_household_money(world: World) -> None:

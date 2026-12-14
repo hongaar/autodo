@@ -1,8 +1,7 @@
-"""Chat: conversations, the tool loop, waiting, onboarding, questions and votes.
+"""Chat: conversations, the tool loop, waiting, questions and the events of an answer.
 
-CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-006.a/b. The chat service's
-events, stop, progress, onboarding and per-conversation models have no screen in the app; they are
-tested here untagged.
+CHT-001.a/b, CHT-002.b, CHT-003.a/b/c, CHT-006.a/b. Find's live steps, thinking, Stop and follow-ups
+(CHT-021 to CHT-025) are tested through its API in tests/integration/search/test_find.py.
 """
 
 from __future__ import annotations
@@ -14,10 +13,9 @@ import pytest
 
 from autodo.chat import ChatService, Event
 from autodo.core.assistant.chat import STOPPED
-from autodo.core.scopes.workloads import INTERVIEW
 from autodo.ports.assistant import State
 from autodo.ports.scopes import Outcome
-from tests.fixtures.assistant import actions, item, level, scope, svc
+from tests.fixtures.assistant import actions, item, level, scope
 from tests.fixtures.llm import Rig
 
 
@@ -174,26 +172,6 @@ def test_the_waiting_reason_explains_itself(rig: Rig) -> None:
     assert waiting.waiting_reason == "names could not be hidden"
 
 
-def test_onboarding_in_chat(rig: Rig) -> None:
-    bv = scope(rig, "Example BV")
-    rig.model("local-a", {"charter": "A one-person BV for consulting.", "confidence": 0.9})
-    rig.add("local-a", "local")
-    conversation = chat(rig).start_onboarding("alex", bv.id)
-    asked = [chat(rig).view(conversation).messages[-1].text]
-    for answer_text in ("Consulting", "A Dutch BV", "Alex, director", "Example Accountants"):
-        events = list(
-            chat(rig).respond("alex", chat(rig).send("alex", None, conversation, answer_text))
-        )
-        asked.append(events[0].data["text"])
-    assert asked[:4] == [q for _key, q in INTERVIEW]
-    assert "A one-person BV for consulting." in asked[4]
-    [proposal] = actions(rig, tool="scope.set_charter", states=[State.PROPOSED])
-    assert proposal.action.inputs["text"] == "A one-person BV for consulting."
-    assert rig.instance.scopes.charter(bv.id) == ""
-    svc(rig).approve("alex", proposal.action.id)
-    assert rig.instance.scopes.charter(bv.id) == "A one-person BV for consulting."
-
-
 @pytest.mark.spec("CHT-006.a")
 def test_answering_a_question(rig: Rig) -> None:
     bv = scope(rig, "Example BV")
@@ -218,7 +196,7 @@ def test_dismissing_a_question(rig: Rig) -> None:
     assert latest.outcome is Outcome.IGNORED and f"question {question}" in latest.what
 
 
-# ── chat-side-panel ────────────────────────────────────────────────────────
+# ── the events of an answer ─────────────────────────────────────────────────
 def test_stop_ends_the_answer_after_the_current_step(rig: Rig) -> None:
     household = scope(rig)
     local = rig.model("local-a", answer("Still looking", SEARCH))
@@ -234,7 +212,7 @@ def test_stop_ends_the_answer_after_the_current_step(rig: Rig) -> None:
     chat(rig).work("alex", conversation, emit)
     assert len(local.received) in (1, 2)
     reply = next(e for e in events if e.kind == "reply")
-    assert reply.data["text"].endswith("Stopped by you.")
+    assert (reply.data["text"], reply.data["stopped"]) == ("Stopped.", True)
 
 
 def test_events_name_the_working_model(rig: Rig) -> None:

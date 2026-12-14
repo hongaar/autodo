@@ -87,6 +87,9 @@ Replaces the Mail page and the mail parts of each area.
 - An opened mail shows: a panel with "In short" (only when autodo wrote a summary) and the link to its card if
   any ("Go to todo", which opens that card on Today), "The mail", attachments (they link to Papers), "Where I put it, and why", "Open in Proton Mail" (or
   Gmail, when the mailbox names its web mail) and "Answer in your mail app", both with the outbound arrow.
+- With more than one area, an opened mail has "Move to another area": a box that says what goes along (its
+  papers, to the same folder, and its todo) and holds one button per other area. Pressing one moves the mail
+  at once and leaves a "Moved" line with Undo.
 - The mail itself is autodo's own reading view, never the sender's HTML: headings, paragraphs, lists, and
   labels with their values, in a thin ink frame and the device's own sans, so the sender's words read apart
   from autodo's. A link shows its own words with a small outbound arrow and names its site on hover;
@@ -103,6 +106,14 @@ Replaces Documents and the archive browser.
 
 - "Add a paper" on top; the result ("Reading it…", then a "Filed" stamp and where it went) shows right under
   the button.
+- Under it, only when something needs a look: "From your Inbox folder", the files dropped in the Inbox folder in
+  the last 7 days that I could not finish, each with a stamp. "Not added": a statement I couldn't add to Money
+  (download it again and put it in the Inbox folder) or a file I couldn't file. "Waiting": I read it once
+  the AI answers again. "Check": "Is it for Household? I wasn't sure, so I put it there, in Letters."
+  with a yellow "Yes, Household" and an outlined "Move to another area", which opens "Move it to" with a button
+  per other area, each with its colour square, as on an opened mail; one press moves it, keeping its folder.
+  Either answer leaves a line with Undo. The summary then counts them ("3 files from your Inbox folder need a
+  look.") instead of "Everything is filed."
 - Then the folders as tiles with counts, then "Just in".
 - A year switch (2026, 2025, Older) on the home and inside a folder. Pressing the chosen year again shows all
   years.
@@ -111,7 +122,9 @@ Replaces Documents and the archive browser.
   from mail land here by themselves and that I make the folders; no folders or year switch.
 - An opened paper shows the page, "What I read in it" (amount, dates, who; correctable), "Linked to" (mail,
   payment) and "Where I put it, and why".
-- Under "Where I put it, and why": "Move" and "Remove". "Move it to" lists the area's folders, each with its
+- Under "Where I put it, and why": "Move" and "Remove". With more than one area, "Move" starts with the areas
+  as small tinted pills, the paper's own chosen; picking another says "In Business, put it in" and can move it
+  at once, keeping its folder ("Move to Business, Bills, Health"). "Move it to" lists the area's folders, each with its
   subfolders on a second line and "Now here" where the paper sits; pressing one steps into it: "‹ All folders",
   its name, "Straight in Bills", its subfolders to pick, and "+ New folder in Bills". "Move to Bills, Water"
   moves it and leaves a "Filed" line with Undo. "Remove" closes the paper and leaves a "Removed" line with Undo
@@ -143,8 +156,16 @@ Replaces Search, quick jump, the chat panel, Conversations and the Assistant pag
 - Matches come in four groups, three each: People and things, Mail, Papers, Money.
 - People and things are found only here. A row unfolds "What I know" in place.
 - A Mail, Papers or Money result opens in place with the short version and "Open in Mail / Papers / Money →".
-- An answer is prose, with "Where I got this" as links. When autodo does not know, it says so.
-- Empty: a few things to try and "Asked before".
+- Asking opens the answer as a conversation: the question on the right as a bubble, then the steps as they
+  happen, one mono line each under a thin ink rule ("Searched for “eneco”: 2 found"), the running one
+  blinking. When the AI model thinks first, "Show what I was thinking" unfolds its thinking under the steps; it is
+  never kept.
+- An answer is prose, with "Where I got this" as links. When autodo does not know, it says so. Its steps fold
+  under "How I found this (n steps)".
+- Under the answer, "Ask on about this" with a yellow Ask asks a follow-up in the same conversation. While an
+  answer runs, the box rests and an ink Stop with a square takes Ask's place. A stopped answer keeps its
+  steps, says "Stopped." and offers "Ask again". Leaving and coming back picks up the answer where it is.
+- Empty: a few things to try and "Asked before", one row per conversation.
 
 ## 8. Back office
 ![Back office on a phone](screens/backoffice-phone.png)

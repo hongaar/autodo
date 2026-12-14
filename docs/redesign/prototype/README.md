@@ -13,8 +13,8 @@ kit (the component page at `/gallery`) is a board too.
 - `mail.js`: the same for Mail (folders, a mail opened, read it and put it away, undo).
 - `papers.js`: the same for Papers (folders, years, a paper opened, adding one).
 - `money.js`: the same for Money (the sentences, accounts, in and out, a payment opened).
-- `find.js`: the same for Find or ask (matches while typing, a result opened in place, three canned answers,
-  asked before). On every
+- `find.js`: the same for Find or ask (matches while typing, a result opened in place, canned answers that
+  play their steps and thinking, Stop, asking on, asked before). On every
   other board the find field is a link to this board; `page()` in `gen.py` makes that swap.
 - `office.js`: the same for the Back office (the sections, the trust setting, the level per kind of action).
 - `settings.js`: the same for Settings (one list of settings behind the short list, the table and the text).
