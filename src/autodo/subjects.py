@@ -46,7 +46,7 @@ from autodo.ports.store import Attribution
 from autodo.scopes import FACT, ActionRefused, title_of
 
 if TYPE_CHECKING:
-    from autodo.assistant import AssistantService
+    from autodo.assistant import AssistantService, Requested
     from autodo.instance import Instance
 
 RECENT = timedelta(days=7)
@@ -400,20 +400,63 @@ class SubjectService:
         for item_id, scope_id in result.get("moved", []):
             session.set_item_scope(int(item_id), int(scope_id))
 
-    def merge(self, by: str, subject_id: int, into: int) -> None:
+    def merge(self, by: str, subject_id: int, into: int) -> int:
+        """A user puts two subjects together (SBJ-006); the action's id, for its undo."""
         scope = self.subject(subject_id).scope_id
-        self.assistant.request(
-            "subject.merge", scope, {"subject_id": subject_id, "into": into}, actor=f"user:{by}"
+        return self._acted(
+            self.assistant.request(
+                "subject.merge", scope, {"subject_id": subject_id, "into": into}, actor=f"user:{by}"
+            )
         )
 
-    def move(self, by: str, subject_id: int, scope_id: int) -> None:
+    def move(self, by: str, subject_id: int, scope_id: int) -> int:
+        """A user moves a subject and its facts to another area; the action's id."""
         scope = self.subject(subject_id).scope_id
-        self.assistant.request(
-            "subject.move_scope",
-            scope,
-            {"subject_id": subject_id, "scope_id": scope_id},
-            actor=f"user:{by}",
+        return self._acted(
+            self.assistant.request(
+                "subject.move_scope",
+                scope,
+                {"subject_id": subject_id, "scope_id": scope_id},
+                actor=f"user:{by}",
+            )
         )
+
+    @staticmethod
+    def _acted(found: Requested) -> int:
+        if found.error is not None:
+            raise ActionRefused(found.error)
+        if found.action_id is None:
+            raise ActionRefused("nothing was done")
+        return found.action_id
+
+    def not_same(self, by: str, subject_id: int) -> int | None:
+        """The subject is not the same as the one it was flagged a possible duplicate of: the
+        flag is cleared and audited, and the other subject's id returned for an undo (SBJ-011)."""
+        subject = self.subject(subject_id)
+        other = subject.possible_duplicate_of
+        if other is None:
+            return None
+        self._flag(by, subject, other, None, "subject.not_same")
+        return other
+
+    def same_again(self, by: str, subject_id: int, other: int) -> None:
+        """Undo of Not the same: the flag is back (SBJ-011)."""
+        subject = self.subject(subject_id)
+        if subject.possible_duplicate_of == other:
+            return
+        self._flag(by, subject, other, other, "subject.not_same_undone")
+
+    def _flag(self, by: str, subject: Subject, other: int, flag: int | None, kind: str) -> None:
+        at = self._at(f"user:{by}")
+        with self._session() as session:
+            session.set_possible_duplicate(subject.item_id, flag)
+            session.add_event(
+                at,
+                "subject",
+                kind,
+                {"name": subject.name, "other": self.instance.scopes.title(other)},
+                str(subject.item_id),
+            )
 
     # ── links (LNK-001 to LNK-003) ──────────────────────────────────────────
     def _end(self, session: SqliteSession, item_id: int) -> Item:
@@ -614,7 +657,7 @@ class SubjectService:
             subject.item_id,
             subject.name,
             subject.kind,
-            tuple(Entry(f.item_id, f.text, f.pinned, f.created_at, f.confidence_pm) for f in facts),
+            tuple(Entry(f.item_id, f.text, f.created_at, f.confidence_pm) for f in facts),
             tuple(related),
         )
 

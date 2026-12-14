@@ -1,9 +1,9 @@
-"""Tuning how a sorting workload decides, per area (TUN, change ``tuning``).
+"""Tuning how a sorting or extracting workload decides (TUN).
 
 A workload opts in by declaring a :class:`Tunable`: a sort, which picks one value of a field, or
 an extraction, which returns a list (TUN-001, TUN-019). This module holds what does not need a
-store: the stops and their bars (TUN-003), the fixed sentence of each stop and choice option
-(TUN-012, TUN-018), settling an answer against its bar, and choosing the examples a request
+store: the declared stops and their bars (TUN-003), the fixed sentence of each stop and choice
+option (TUN-012, TUN-018), settling an answer against its bar, and choosing the examples a request
 carries (TUN-005). No workload name is special-cased here.
 """
 
@@ -25,13 +25,10 @@ class Stop(StrEnum):
     STRICT = "strict"
 
 
-STOPS: tuple[Stop, ...] = (Stop.EAGER, Stop.BALANCED, Stop.STRICT)
 BARS_PM: Mapping[Stop, int] = {Stop.EAGER: 0, Stop.BALANCED: 800, Stop.STRICT: 900}
 """The bar of each stop in per mille; never lower than the workload's threshold (TUN-003)."""
 MAX_EXAMPLES = 8
 EXAMPLE_DAYS = 180
-LABEL_LIST = 20
-PREVIEW_SIZES: tuple[int, ...] = (20, 50)
 
 SENTENCES: Mapping[Stop, tuple[str, str]] = {
     Stop.EAGER: (
@@ -51,11 +48,12 @@ SENTENCES: Mapping[Stop, tuple[str, str]] = {
 
 
 @dataclass(frozen=True, slots=True)
-class Slider:
-    """A value with a strictness slider: its default stop and what it falls back to."""
+class Bar:
+    """A value with a confidence bar: the stop its workload declares and what it falls back to
+    (TUN-003)."""
 
     value: str
-    default: Stop
+    stop: Stop
     fallback: str
 
 
@@ -97,7 +95,7 @@ class Tunable:
     """The output field it sorts."""
     names: Mapping[str, str]
     """A plain name for each value, in the order they are shown."""
-    sliders: tuple[Slider, ...]
+    bars: tuple[Bar, ...]
     example_fields: tuple[str, ...]
     """Input paths an example carries, like ``mail.from``; the last part names the field."""
     sender_field: str | None = None
@@ -106,8 +104,8 @@ class Tunable:
     """``sort`` or ``extraction``; for an extraction, ``names`` names the field only."""
     choices: tuple[Choice, ...] = ()
 
-    def slider(self, value: str) -> Slider | None:
-        return next((s for s in self.sliders if s.value == value), None)
+    def bar(self, value: str) -> Bar | None:
+        return next((b for b in self.bars if b.value == value), None)
 
     def choice(self, key: str) -> Choice | None:
         return next((c for c in self.choices if c.key == key), None)
@@ -130,18 +128,14 @@ def bar_pm(stop: Stop, threshold_pm: int) -> int:
 
 
 def sentences(
-    tunable: Tunable,
-    stops: Mapping[str, Stop],
-    language: str,
-    options: Mapping[str, str] | None = None,
+    tunable: Tunable, language: str, options: Mapping[str, str] | None = None
 ) -> list[str]:
-    """The fixed sentence of each slider's stop and each chosen option that has one, in the
+    """The fixed sentence of each bar's stop and each chosen option that has one, in the
     instance language (TUN-012, TUN-018)."""
     index = 1 if language == "nl" else 0
     found: list[str] = []
-    for s in tunable.sliders:
-        stop = stops.get(s.value, s.default)
-        found.append(SENTENCES[stop][index].format(value=s.value, fallback=s.fallback))
+    for b in tunable.bars:
+        found.append(SENTENCES[b.stop][index].format(value=b.value, fallback=b.fallback))
     for key, value in tunable.options(options or {}).items():
         choice = tunable.choice(key)
         option = choice.option(value) if choice is not None else None
@@ -168,16 +162,14 @@ def not_sure(value: str) -> str:
     return f"Not sure enough for {value}"
 
 
-def settle(
-    tunable: Tunable, stops: Mapping[str, Stop], value: str, confidence_pm: int, threshold_pm: int
-) -> Settled:
+def settle(tunable: Tunable, value: str, confidence_pm: int, threshold_pm: int) -> Settled:
     """An answer at or above the workload's threshold, checked against its value's bar."""
-    slider = tunable.slider(value)
-    if slider is None:
+    bar = tunable.bar(value)
+    if bar is None:
         return Settled(value)
-    if confidence_pm >= bar_pm(stops.get(value, slider.default), threshold_pm):
+    if confidence_pm >= bar_pm(bar.stop, threshold_pm):
         return Settled(value)
-    return Settled(slider.fallback, not_sure(value), value)
+    return Settled(bar.fallback, not_sure(value), value)
 
 
 # ── examples (TUN-004, TUN-005) ──────────────────────────────────────────────
@@ -283,14 +275,6 @@ def examples_before(
         )
     found = choose(earlier, sender_of(tunable, sequence[index][0]), now)
     return [e.line(tunable.field) for e in found]
-
-
-def counts(values: Iterable[str | None]) -> dict[str, int]:
-    found: dict[str, int] = {}
-    for v in values:
-        if v is not None:
-            found[v] = found.get(v, 0) + 1
-    return found
 
 
 TUNING_INPUT: dict[str, Any] = {

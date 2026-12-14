@@ -1,4 +1,4 @@
-"""Tuning settings and examples in the working database (TUN-017, TUN-004, TUN-006)."""
+"""Tuning choices and examples in the working database (TUN-020, TUN-004, TUN-006)."""
 
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ from autodo.ports.store import Attribution
 
 
 class TuningSession(Protocol):
-    def tuning_stops(self, workload: str) -> dict[tuple[int, str], str]:
-        """``(scope id, value) -> stop`` of every scope's own setting for ``workload``."""
+    def tuning_options(self, workload: str) -> dict[tuple[int, str], str]:
+        """``(scope id, choice key) -> option`` of every scope's own setting for ``workload``."""
         ...
 
-    def set_tuning_stop(
-        self, scope_id: int, workload: str, value: str, stop: str | None, by: Attribution
+    def set_tuning_option(
+        self, scope_id: int, workload: str, key: str, option: str | None, by: Attribution
     ) -> None: ...
 
     def remember_example(
@@ -36,6 +36,10 @@ class TuningSession(Protocol):
         """The examples not forgotten, newest first."""
         ...
 
-    def get_example(self, example_id: int) -> Example | None: ...
+    def get_example(self, example_id: int, forgotten: bool = False) -> Example | None:
+        """The example, if it is forgotten (``forgotten``) or not."""
+        ...
 
     def forget_example(self, example_id: int, by: Attribution) -> None: ...
+
+    def bring_back_example(self, example_id: int) -> None: ...

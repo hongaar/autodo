@@ -24,12 +24,10 @@ def test_only_the_areas_own_context(rig: Rig) -> None:
 
 
 def weak_and_strong(rig: Rig) -> tuple[int, list[int], list[int]]:
-    """``Household`` of SCP-015.b: a charter, a pinned fact, two facts at 0.5 and two at 0.9."""
+    """``Household`` of SCP-015.b: a charter, two facts at 0.5 and two at 0.9."""
     s = svc(rig)
     household = s.default_area().id
     s.set_charter("alex", household, "Family of four")
-    pinned = s.add_fact("alex", household, "The house number is 4")
-    s.set_pinned("alex", pinned, True)
     weak = [s.add_fact("alex", household, t) for t in ("Bin day is Tuesday", "Plot 12 is ours")]
     strong = [
         s.add_fact("alex", household, t)
@@ -56,7 +54,7 @@ def test_over_budget_the_weakest_facts_go_first(rig: Rig) -> None:
     built = s.context(household, tokens(expected_text))
     assert built.text == expected_text
     assert {e.item_id for e in built.left_out} == set(weak)
-    assert "The house number is 4" in built.text and "Family of four" in built.text
+    assert "Family of four" in built.text
     assert set(strong) <= {e.item_id for e in built.scopes[0].facts}
     assert not built.over_budget
 

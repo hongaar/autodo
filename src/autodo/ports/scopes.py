@@ -97,7 +97,6 @@ class Fact:
     source: str
     confidence_pm: int
     sensitive: bool
-    pinned: bool
     fact_key: str | None
     proposal_id: int | None
     created_at: datetime
@@ -115,7 +114,6 @@ class Rule:
     scope_id: int
     text: str
     source: str
-    pinned: bool
     proposal_id: int | None
     created_at: datetime
     updated_at: datetime
@@ -209,7 +207,6 @@ class ScopeSession(Protocol):
         *,
         text: str | None = None,
         sensitive: bool | None = None,
-        pinned: bool | None = None,
         source: str | None = None,
         confidence_pm: int | None = None,
         proposal_id: int | None = None,
@@ -240,7 +237,6 @@ class ScopeSession(Protocol):
         by: Attribution,
         *,
         text: str | None = None,
-        pinned: bool | None = None,
         source: str | None = None,
         proposal_id: int | None = None,
     ) -> None: ...

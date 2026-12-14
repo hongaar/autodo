@@ -1,6 +1,6 @@
 """Facts, rules, sensitivity, ``memory.update`` and its proposals.
 
-MEM-008.a, MEM-002.a, MEM-004.b, MEM-005.a/b, MEM-013.b/c, MEM-007.a/b/c.
+MEM-008.a, MEM-002.a, MEM-004.b, MEM-005.a/b, MEM-014.b/c, MEM-007.a/b/c.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ def test_a_user_adds_a_fact(rig: Rig) -> None:
     assert (fact.scope_id, fact.anchor_kind, fact.anchor_id) == (bv.id, "scope", bv.id)
     assert fact.source == Source.USER
     assert fact.confidence_pm == 1000
-    assert not fact.sensitive and not fact.pinned
+    assert not fact.sensitive
     latest = events(rig)[0]
     assert latest.actor == "user:alex"
     assert line(latest) == "fact.added area=Example BV fact=Accountant is Example Accountants"
@@ -58,9 +58,6 @@ def test_identifiers_make_a_fact_sensitive(rig: Rig) -> None:
     )
     fact = s.memory(household.id).facts[0]
     assert fact.item_id == item_id and fact.sensitive
-    with pytest.raises(ActionRefused, match="contains an identifier"):
-        s.set_sensitive("alex", item_id, False)
-    assert s.memory(household.id).facts[0].sensitive
     assert "savings account" not in s.context(household.id).text
     assert line(events(rig)[0]) == "fact.added_sensitive_area area=Household"
 
@@ -181,7 +178,7 @@ def test_stale_proposals_cannot_be_accepted(rig: Rig) -> None:
     assert s.memory(bv.id).proposals == []
 
 
-@pytest.mark.spec("MEM-013.b")
+@pytest.mark.spec("MEM-014.b")
 def test_correcting_the_assistants_memory(rig: Rig) -> None:
     bv, local = _with_proposal(rig)
     local.answers[:] = [
@@ -208,16 +205,13 @@ def test_correcting_the_assistants_memory(rig: Rig) -> None:
     assert s.memory(bv).episodes[0].outcome is Outcome.CORRECTED
 
 
-@pytest.mark.spec("MEM-013.c")
-def test_pin_and_delete(rig: Rig) -> None:
+@pytest.mark.spec("MEM-014.c")
+def test_delete(rig: Rig) -> None:
     s = svc(rig)
     household = s.default_area()
-    s.set_charter("alex", household.id, "Family of four")
     keep = s.add_fact("alex", household.id, "The house number is 4")
     gone = s.add_fact("alex", household.id, "Bin day is Tuesday")
-    s.set_pinned("alex", keep, True)
     s.delete("alex", gone)
-    built = s.context(household.id, budget=1)
-    assert "The house number is 4" in built.text
+    assert "The house number is 4" in s.context(household.id).text
     assert [f.item_id for f in s.memory(household.id).facts] == [keep]
     assert "Bin day is Tuesday" not in s.context(household.id).text

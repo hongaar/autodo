@@ -1,4 +1,4 @@
-"""Tuning settings and examples on SQLCipher (TUN-017, TUN-004, TUN-006)."""
+"""Tuning choices and examples on SQLCipher (TUN-020, TUN-004, TUN-006)."""
 
 from __future__ import annotations
 
@@ -18,27 +18,27 @@ from autodo.ports.store import Attribution
 class TuningStoreMixin:
     c: Connection
 
-    def tuning_stops(self, workload: str) -> dict[tuple[int, str], str]:
+    def tuning_options(self, workload: str) -> dict[tuple[int, str], str]:
         s = t.tuning_setting
         rows = self.c.execute(
-            select(s.c.scope_id, s.c.value, s.c.stop).where(s.c.workload == workload)
+            select(s.c.scope_id, s.c.key, s.c.option).where(s.c.workload == workload)
         )
         return {(int(r[0]), str(r[1])): str(r[2]) for r in rows}
 
-    def set_tuning_stop(
-        self, scope_id: int, workload: str, value: str, stop: str | None, by: Attribution
+    def set_tuning_option(
+        self, scope_id: int, workload: str, key: str, option: str | None, by: Attribution
     ) -> None:
         s = t.tuning_setting
         self.c.execute(
-            delete(s).where(s.c.scope_id == scope_id, s.c.workload == workload, s.c.value == value)
+            delete(s).where(s.c.scope_id == scope_id, s.c.workload == workload, s.c.key == key)
         )
-        if stop is not None:
+        if option is not None:
             self.c.execute(
                 s.insert().values(
                     scope_id=scope_id,
                     workload=workload,
-                    value=value,
-                    stop=stop,
+                    key=key,
+                    option=option,
                     updated_at=by.at.isoformat(),
                     updated_by=by.actor,
                     instance_id=by.instance_id,
@@ -78,11 +78,13 @@ class TuningStoreMixin:
         ).scalar_one()
         return int(found)
 
-    def _examples(self, *where: Any) -> list[Example]:
+    def _examples(self, *where: Any, forgotten: bool = False) -> list[Example]:
         e = t.tuning_example
         rows = self.c.execute(
             select(e)
-            .where(e.c.forgotten_at.is_(None), *where)
+            .where(
+                e.c.forgotten_at.is_not(None) if forgotten else e.c.forgotten_at.is_(None), *where
+            )
             .order_by(e.c.created_at.desc(), e.c.id.desc())
         )
         return [
@@ -108,8 +110,9 @@ class TuningStoreMixin:
             where.append(e.c.workload == workload)
         return self._examples(*where)
 
-    def get_example(self, example_id: int) -> Example | None:
-        found = self._examples(t.tuning_example.c.id == example_id)
+    def get_example(self, example_id: int, forgotten: bool = False) -> Example | None:
+        e = t.tuning_example
+        found = self._examples(e.c.id == example_id, forgotten=forgotten)
         return found[0] if found else None
 
     def forget_example(self, example_id: int, by: Attribution) -> None:
@@ -118,4 +121,10 @@ class TuningStoreMixin:
             update(e)
             .where(e.c.id == example_id)
             .values(forgotten_at=by.at.isoformat(), forgotten_by=by.actor)
+        )
+
+    def bring_back_example(self, example_id: int) -> None:
+        e = t.tuning_example
+        self.c.execute(
+            update(e).where(e.c.id == example_id).values(forgotten_at=None, forgotten_by=None)
         )

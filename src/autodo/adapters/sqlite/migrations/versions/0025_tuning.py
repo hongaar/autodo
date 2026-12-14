@@ -1,6 +1,6 @@
 """Tuning how sorting workloads decide, per area (change ``tuning``, TUN, MEM-002, MTR-015).
 
-``tuning_setting`` holds a scope's own stop per workload and value, ``tuning_example`` the
+``tuning_setting`` holds a scope's own option per workload and choice, ``tuning_example`` the
 examples learned from corrections, one per item and workload. Rules may be for one workload, and
 a triaged mail keeps the answer its fallback replaced.
 
@@ -25,12 +25,12 @@ def upgrade() -> None:
         "tuning_setting",
         sa.Column("scope_id", sa.Integer(), sa.ForeignKey("scope.id"), nullable=False),
         sa.Column("workload", sa.Text(), nullable=False),
-        sa.Column("value", sa.Text(), nullable=False),
-        sa.Column("stop", sa.Text(), nullable=False),
+        sa.Column("key", sa.Text(), nullable=False),
+        sa.Column("option", sa.Text(), nullable=False),
         sa.Column("updated_at", sa.Text(), nullable=False),
         sa.Column("updated_by", sa.Text(), nullable=False),
         sa.Column("instance_id", sa.Text(), nullable=False),
-        sa.PrimaryKeyConstraint("scope_id", "workload", "value"),
+        sa.PrimaryKeyConstraint("scope_id", "workload", "key"),
         sqlite_strict=True,
     )
     op.create_table(

@@ -1,15 +1,15 @@
 """Test workloads that opt in to tuning, and their sorters (TUN tests).
 
-``example.sort`` sorts: values ``urgent``, ``normal`` and ``junk``; ``urgent`` and ``junk`` have
-sliders and fall back to ``normal``. ``example.extract`` extracts a list of entries, with the
-choice ``Entries`` (``Few`` or ``Many``). Items are synthetic: a subject and an example.com
-sender. The fake model answers each subject as a test scripts it.
+``example.sort`` sorts: values ``urgent``, ``normal`` and ``junk``; ``urgent`` (at ``Strict``) and
+``junk`` (at ``Balanced``) have bars and fall back to ``normal``. ``example.extract`` extracts a
+list of entries, with the choice ``Entries`` (``Few`` or ``Many``). Items are synthetic: a subject
+and an example.com sender. The fake model answers each subject as a test scripts it.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,9 +20,9 @@ from autodo.core.llm.workloads import PER_MILLE, Workload, confidence_schema
 from autodo.core.tuning import (
     EXTRACTION,
     NONE,
+    Bar,
     Choice,
     Option,
-    Slider,
     Stop,
     Tunable,
     tunable_schema,
@@ -63,7 +63,7 @@ EXAMPLE_SORT = Workload(
     tuning=Tunable(
         field="kind",
         names={URGENT: "Urgent", NORMAL: "Normal", JUNK: "Junk"},
-        sliders=(Slider(URGENT, Stop.BALANCED, NORMAL), Slider(JUNK, Stop.BALANCED, NORMAL)),
+        bars=(Bar(URGENT, Stop.STRICT, NORMAL), Bar(JUNK, Stop.BALANCED, NORMAL)),
         example_fields=("item.from", "item.subject"),
         sender_field="item.from",
     ),
@@ -87,7 +87,7 @@ EXAMPLE_EXTRACT = Workload(
     tuning=Tunable(
         field=ENTRIES,
         names={ENTRIES: "Entries"},
-        sliders=(),
+        bars=(),
         example_fields=("item.from", "item.subject"),
         sender_field="item.from",
         kind=EXTRACTION,
@@ -174,7 +174,7 @@ class Sorting:
         return {"item": {"from": thing.sender, "subject": thing.subject}, "scope_context": context}
 
     def sort(self, item_id: int) -> Thing:
-        """Sort one item as a module would: examples and stops in, the bar applied after."""
+        """Sort one item as a module would: examples and sentences in, the bar applied after."""
         tuning = self.instance.tuning
         scope_id = self.instance.scopes.item(item_id).scope_id
         payload = tuning.request(SORT, scope_id, self.data(item_id))
@@ -189,29 +189,20 @@ class Sorting:
         if confidence < threshold:
             thing.value, thing.review, thing.reason = None, "needs review", "low confidence"
             return thing
-        settled = tuning.settle(SORT, scope_id, value, confidence, threshold)
+        settled = tuning.settle(SORT, value, confidence, threshold)
         thing.value, thing.reason, thing.answered = settled.value, settled.reason, settled.replaced
         return thing
 
     def sort_new(self, subject: str, sender: str = "news@shop.example", scope: int = 0) -> Thing:
         return self.sort(self.add(subject, sender, scope))
 
-    # ── the sorter the tuning page uses ─────────────────────────────────────
+    # ── the sorter tuning reads items with ───────────────────────────────────
     def _sorted(self, thing: Thing) -> Sorted:
         return Sorted(thing.item_id, thing.subject, thing.value, thing.reason, thing.answered)
 
     def sorted(self, item_id: int) -> Sorted | None:
         thing = self.things.get(item_id)
         return None if thing is None else self._sorted(thing)
-
-    def recent(self, scope_id: int, limit: int) -> list[Sorted]:
-        scopes = self.instance.scopes
-        found = [
-            t
-            for t in self.things.values()
-            if t.value is not None and scopes.item(t.item_id).scope_id == scope_id
-        ]
-        return [self._sorted(t) for t in sorted(found, key=lambda t: -t.item_id)[:limit]]
 
     def request(self, item_id: int) -> tuple[int, dict[str, Any]] | None:
         if item_id not in self.things:
@@ -274,13 +265,6 @@ class Extracting:
         value = "; ".join(standing) if standing else NONE
         return Sorted(item_id, found.subject, value, None, entries=tuple(found.entries))
 
-    def recent(self, scope_id: int, limit: int) -> list[Sorted]:
-        scopes = self.s.instance.scopes
-        ids = sorted(
-            (i for i in self.s.listed if scopes.item(i).scope_id == scope_id), reverse=True
-        )
-        return [s for s in (self.sorted(i) for i in ids[:limit]) if s is not None]
-
     def request(self, item_id: int) -> tuple[int, dict[str, Any]] | None:
         found = self.s.listed.get(item_id)
         if found is None:
@@ -295,14 +279,6 @@ class Extracting:
         found = self.s.listed[item_id]
         found.entries = [Entry(e.title, "dismissed", False) for e in found.entries]
         self.s.instance.tuning.relearn(f"user:{by}", EXTRACT, item_id)
-
-    def asks(self, options: Mapping[str, str]) -> bool:
-        del options
-        return True
-
-    def kept(self, output: Mapping[str, Any], options: Mapping[str, str]) -> list[str]:
-        del options
-        return [str(e) for e in output.get("entries", [])]
 
 
 @contextmanager

@@ -66,10 +66,10 @@ def test_no_todo_needed(t: Triaged) -> None:
 
 @pytest.mark.spec("MTR-015.a")
 def test_mail_triage_is_tunable(t: Triaged) -> None:
-    stops = t.instance.tuning.settings(t.household, "mail.triage")
-    assert {(s.value, s.stop.value, s.origin) for s in stops} == {
-        ("action", "balanced", "default"),
-        ("noise", "strict", "default"),
+    _, tunable = t.instance.tuning.workload("mail.triage")
+    assert {(b.value, b.stop.value, b.fallback) for b in tunable.bars} == {
+        ("action", "balanced", "fyi"),
+        ("noise", "strict", "fyi"),
     }
 
 

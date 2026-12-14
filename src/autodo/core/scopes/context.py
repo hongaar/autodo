@@ -23,7 +23,6 @@ class Entry:
 
     item_id: int
     text: str
-    pinned: bool
     created_at: datetime
     confidence_pm: int = 1000
 
@@ -74,16 +73,14 @@ def _drop_order(scopes: tuple[ContextScope, ...]) -> list[tuple[int, Entry]]:
     """Droppable entries, first to go first: low confidence, then old (SCP-015.b)."""
     order: list[tuple[int, Entry]] = []
     for index, s in enumerate(scopes):
-        facts = sorted(
-            (f for f in s.facts if not f.pinned), key=lambda f: (f.confidence_pm, f.created_at)
-        )
-        rules = sorted((r for r in s.rules if not r.pinned), key=lambda r: r.created_at)
+        facts = sorted(s.facts, key=lambda f: (f.confidence_pm, f.created_at))
+        rules = sorted(s.rules, key=lambda r: r.created_at)
         order.extend((index, e) for e in [*facts, *rules])
     return order
 
 
 def build(found: list[ContextScope], budget: int) -> EffectiveContext:
-    """Fit ``found`` into ``budget`` tokens; charters and pinned items stay (SCP-015)."""
+    """Fit ``found`` into ``budget`` tokens; charters stay (SCP-015)."""
     scopes = tuple(found)
     left: list[Entry] = []
     for index, entry in _drop_order(scopes):
@@ -196,8 +193,8 @@ def build_item(
 ) -> ItemContext:
     """The scope context, then the subjects; names one hop away go first, then subject facts.
 
-    Subject facts go lowest confidence first, then oldest; pinned ones stay. What is left of the
-    budget then goes to the scope context, which keeps charters and pinned items (SBJ-008).
+    Subject facts go lowest confidence first, then oldest. What is left of the budget then goes
+    to the scope context, which keeps charters (SBJ-008).
     """
     scope_full = render(tuple(found))
     chosen = tuple(subjects)
@@ -213,7 +210,7 @@ def build_item(
             left.append(s.related[-1].name)
             chosen = (*chosen[:index], replace(s, related=s.related[:-1]), *chosen[index + 1 :])
     droppable = sorted(
-        ((i, f) for i, s in enumerate(chosen) for f in s.facts if not f.pinned),
+        ((i, f) for i, s in enumerate(chosen) for f in s.facts),
         key=lambda pair: (pair[1].confidence_pm, pair[1].created_at),
     )
     for index, entry in droppable:

@@ -21,10 +21,8 @@ from autodo.core.llm.gateway import Answered, GatewayError
 from autodo.core.llm.workloads import PER_MILLE, Workload
 from autodo.core.memory import update as mu
 from autodo.core.memory.items import (
-    CONTAINS_IDENTIFIER,
     MemoryRejected,
     check_text,
-    has_identifier,
     sensitivity,
 )
 from autodo.core.scopes import names, stocks
@@ -110,7 +108,7 @@ class SubjectFacts:
 @dataclass(frozen=True, slots=True)
 class MemoryView:
     scopes: list[Scope]
-    """The areas the view includes, by name (MEM-013.d)."""
+    """The areas the view includes, by name (MEM-014.d)."""
     facts: list[Fact]
     """The facts anchored to the scopes themselves."""
     rules: list[Rule]
@@ -118,7 +116,7 @@ class MemoryView:
     episodes: list[Episode]
     episode_total: int
     subjects: list[SubjectFacts] = dataclasses.field(default_factory=list[SubjectFacts])
-    """Facts about subjects of the scopes, grouped by subject (MEM-013.e)."""
+    """Facts about subjects of the scopes, grouped by subject (MEM-014.e)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -371,12 +369,12 @@ class ScopeService:
                     found.name,
                     versions[0].text if versions else "",
                     tuple(
-                        Entry(r.item_id, r.text, r.pinned, r.created_at)
+                        Entry(r.item_id, r.text, r.created_at)
                         for r in rules
                         if r.scope_id == scope_id
                     ),
                     tuple(
-                        Entry(f.item_id, f.text, f.pinned, f.created_at, f.confidence_pm)
+                        Entry(f.item_id, f.text, f.created_at, f.confidence_pm)
                         for f in facts
                         if f.scope_id == scope_id
                     ),
@@ -435,7 +433,7 @@ class ScopeService:
             return session.add_item(scope_id, kind, title, source, actor, self._at(actor))
 
     def move_item(self, by: str, item_id: int, scope_id: int) -> None:
-        """A user moves an item; correcting the assistant is an episode (SCP-006.b, MEM-013)."""
+        """A user moves an item; correcting the assistant is an episode (SCP-006.b, MEM-014)."""
         found = self.item(item_id)
         target = self.scope(scope_id)
         if found.scope_id == scope_id:
@@ -511,7 +509,7 @@ class ScopeService:
                 session.set_item_call(item_id, call_id)
         return Placement(target, review, waiting)
 
-    # ── facts and rules (MEM-002, MEM-004, MEM-008, MEM-013) ────────────────
+    # ── facts and rules (MEM-002, MEM-004, MEM-008, MEM-014) ────────────────
     def add_fact(
         self,
         by: str,
@@ -608,39 +606,6 @@ class ScopeService:
                 session.add_event(at, "memory", f"{found.kind}.changed", facts, str(item_id))
             self._correction(session, found, f"changed {found.kind} {item_id}", by, at)
 
-    def set_pinned(self, by: str, item_id: int, pinned: bool) -> None:
-        found, detail = self._memory_item(item_id)
-        if detail.pinned == pinned:
-            return
-        at = self._at(f"user:{by}")
-        with self._session() as session:
-            if isinstance(detail, Fact):
-                session.update_fact(item_id, at, pinned=pinned)
-            else:
-                session.update_rule(item_id, at, pinned=pinned)
-            how = "pinned" if pinned else "unpinned"
-            session.add_event(
-                at, "memory", f"{found.kind}.{how}", {"text": detail.text}, str(item_id)
-            )
-
-    def set_sensitive(self, by: str, item_id: int, sensitive: bool) -> None:
-        found, detail = self._memory_item(item_id)
-        if not isinstance(detail, Fact):
-            raise ActionRefused("only facts can be sensitive")
-        if detail.sensitive == sensitive:
-            return
-        if not sensitive and has_identifier(detail.text):
-            raise ActionRefused(CONTAINS_IDENTIFIER)
-        key = self.instance.assistant.keys.get(detail.fact_key or "")
-        if not sensitive and key is not None and key.always_sensitive:
-            raise ActionRefused("this fact holds an identifier, so it stays sensitive")
-        at = self._at(f"user:{by}")
-        with self._session() as session:
-            session.update_fact(item_id, at, sensitive=sensitive)
-            how = "marked" if sensitive else "unmarked"
-            session.add_event(at, "memory", f"fact.{how}_sensitive", subject=str(item_id))
-            self._correction(session, found, f"{how} fact {item_id} as sensitive", by, at)
-
     def delete(self, by: str, item_id: int) -> None:
         found, _detail = self._memory_item(item_id)
         at = self._at(f"user:{by}")
@@ -671,9 +636,9 @@ class ScopeService:
             found = {i: session.get_proposal(i) for i in proposal_ids}
         return {i: None if p is None else p.action_id for i, p in found.items()}
 
-    # ── the memory page (MEM-003, MEM-007, MEM-013) ─────────────────────────
+    # ── the memory page (MEM-003, MEM-007, MEM-014) ─────────────────────────
     def memory(self, scope_id: int | None, page: int = 0) -> MemoryView:
-        """One area's memory, or with ``None`` that of all areas, naming them (MEM-013.d)."""
+        """One area's memory, or with ``None`` that of all areas, naming them (MEM-014.d)."""
         scopes = self.scopes()
         if scope_id is not None:
             self.scope(scope_id)
@@ -692,9 +657,14 @@ class ScopeService:
         for f in every:
             if f.anchor_kind != SCOPE_ANCHOR and f.anchor_id in subjects:
                 grouped.setdefault(f.anchor_id, []).append(f)
+        listed = [
+            s
+            for s in subjects.values()
+            if s.merged_into is None and (s.scope_id in ids or s.item_id in grouped)
+        ]
         by_subject = [
-            SubjectFacts(subjects[i], grouped[i])
-            for i in sorted(grouped, key=lambda i: subjects[i].name.casefold())
+            SubjectFacts(s, grouped.get(s.item_id, []))
+            for s in sorted(listed, key=lambda s: s.name.casefold())
         ]
         changed: dict[int, datetime] = {f.item_id: f.updated_at for f in every}
         changed.update({r.item_id: r.updated_at for r in rules})

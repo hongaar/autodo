@@ -2,27 +2,26 @@
 
 ## Purpose
 
-How workloads that sort or extract items are tuned per area (issue #112): a workload opts in;
-each tunable value has three strictness stops that set a confidence bar and a fixed guidance sentence, and
-choice settings pick among named options; corrections and approvals become examples that the next requests
-carry; guidance lines are rules for one workload; and a preview shows the effect before saving, changing
-nothing. Shown on each area's `How it
-sorts` page.
+How workloads that sort or extract items are tuned (issue #112): a workload opts in; each tunable value has a
+bar at the strictness stop the workload declares, with a fixed guidance sentence, and choice settings pick
+among named options per area; corrections and approvals become examples that the next requests carry, listed
+in What I know with Forget this; and guidance lines are rules for one workload. A todo from a mail changes its
+choices on its card ("Change how this works").
 
 ## Requirements
 
 ### Requirement: TUN-001 Workloads opt in to tuning
 A workload that sorts or extracts items MAY declare that it can be tuned. The declaration SHALL name:
 - the output field it tunes: one value (a sort) or a list (an extraction, TUN-019)
-- for a sort, a name per value, and the values with a slider, each with a default stop and a fallback
+- for a sort, a name per value, and the values with a bar, each with its fixed stop (TUN-003) and a fallback
 - its choice settings (TUN-018), the input fields an example carries, and its sender field, if any
 
 Only these workloads SHALL be tunable or carry examples.
 
 #### Scenario: TUN-001.a Only opted-in workloads are tunable
-- **GIVEN** the test workload `example.sort`, which declares tuning for the field `kind` with sliders on `urgent` and `junk`, and the workload `scope.assign`, which declares none
+- **GIVEN** the test workload `example.sort`, which declares tuning for the field `kind` with bars on `urgent` and `junk`, and the workload `scope.assign`, which declares none
 - **WHEN** the tuning of `Household` is read
-- **THEN** it SHALL hold `example.sort`, with one slider for `urgent` and one for `junk` at their default stops, and SHALL NOT hold `scope.assign`
+- **THEN** it SHALL hold `example.sort`, with `urgent` and `junk` at their declared stops, and SHALL NOT hold `scope.assign`
 
 ### Requirement: TUN-003 Strictness stops and bars
 A tunable value SHALL have three stops, each setting a bar on the answer's confidence for that value: `Eager`
@@ -78,40 +77,19 @@ Examples SHALL be sent as part of the request, so the workload's policy, redacti
 - **THEN** the IBAN SHALL be redacted in the request that leaves the machine, and the egress log SHALL record the call's example fields
 
 ### Requirement: TUN-006 Examples are visible and can be forgotten
-An area's examples SHALL be listed per workload, newest first, each with its sender, subject or other declared
-fields, value, author, date and its item. A user SHALL be able to forget an example. A forgotten example SHALL
-no longer be listed, and SHALL NOT be sent in any later
-request. Forgetting SHALL be audited, and SHALL NOT change the item, its episodes or its personal eval case.
+An area's examples SHALL be listed with its rules (CFG-035), newest first, each with its declared fields, value,
+date and item. A user SHALL be able to forget an example and bring it back. A forgotten example SHALL NOT be sent
+in any later request. Both SHALL be audited, and SHALL NOT change the item, its episodes or its eval case.
 
 #### Scenario: TUN-006.a Forgetting an example
 - **GIVEN** an example from `news@shop.example` in `Household`
 - **WHEN** `alex` forgets it, and a new item from `news@shop.example` is sorted
 - **THEN** the example SHALL no longer be listed, the new item's request SHALL NOT carry it, the audit log SHALL record that `alex` forgot it, and the item it came from SHALL keep its value
 
-### Requirement: TUN-008 Preview
-A user SHALL be able to preview a tuning before it is saved, over the area's last 20 sorted
-items, or 50 if chosen, as a background run that can be cancelled. It SHALL show each value's count before and
-after (for example `Urgent 9 → 4`), using what each item holds now, and list the items whose value changes.
-Before it starts, it SHALL say how many calls it makes and whether they may go to a cloud model, and run only when confirmed.
-
-#### Scenario: TUN-008.a Before and after
-- **GIVEN** 20 items in `Household`, 9 of them `urgent`, and a fake model that, with `urgent` at `Strict`, answers `urgent` with confidence `0.95` for 4 of those 9 and `0.85` for the other 5
-- **WHEN** a user previews `urgent` at `Strict`, without saving
-- **THEN** the preview SHALL show `Urgent 9 → 4`, and list the 5 items that change from `urgent` to `normal`
-
-#### Scenario: TUN-008.b The page says what it will send
-- **GIVEN** `example.sort` with a policy that allows a cloud model
-- **WHEN** a user asks for the preview over 50 items
-- **THEN** before anything runs, its plan SHALL say that it will make 50 calls and that they may go to a cloud model, and nothing SHALL be sent until the preview is started
-
-### Requirement: TUN-009 Saving applies to new items
-Saving the tuning SHALL apply to items sorted from then on. It SHALL NOT sort items again that were already
-sorted. Each changed setting SHALL be audited with its old and new stop.
-
-#### Scenario: TUN-009.a Saving applies to new items
-- **GIVEN** an item sorted `urgent` with confidence `0.85` while `urgent` was at `Balanced`
-- **WHEN** a user saves `urgent` at `Strict`, and a new item gets the same answer
-- **THEN** the first item SHALL stay `urgent`, the new item SHALL be `normal`, and the audit log SHALL record `Balanced` → `Strict`
+#### Scenario: TUN-006.b Bringing an example back
+- **GIVEN** that forgotten example
+- **WHEN** `alex` undoes forgetting it, and another item from `news@shop.example` is sorted
+- **THEN** the example SHALL be listed again unchanged, that item's request SHALL carry it, and the audit log SHALL record that `alex` brought it back
 
 ### Requirement: TUN-010 Guidance lines
 A user SHALL be able to add, edit and remove plain guidance lines for a tunable workload, for example `Parcel updates
@@ -130,40 +108,10 @@ workload's request. A stop SHALL NOT change the model's sampling temperature.
 - **WHEN** an item in `Household` is sorted, and another item in `Household` is placed with `scope.assign`
 - **THEN** the `example.sort` request SHALL carry the `Strict` sentence for `urgent`, and the `scope.assign` request SHALL NOT
 
-### Requirement: TUN-013 A preview changes nothing
-A preview SHALL NOT change any item, propose or apply any action, or record any
-episode or example. Its calls SHALL be measured (MSC-010) and logged (LLM-009) as `preview`.
-
-#### Scenario: TUN-013.a A preview changes nothing
-- **GIVEN** that preview has finished
-- **WHEN** the items, the action log, the episodes and the examples are read
-- **THEN** none of them SHALL have changed, and the egress and call logs SHALL hold the 20 calls marked `preview`
-
-### Requirement: TUN-016 Previewing an extraction
-The preview (TUN-008) of an extraction SHALL count entries before and after, list the items whose entries
-change, and say how many entries a user dismissed, and how many a user completed, belong to items that would
-now get none.
-
-#### Scenario: TUN-016.a Before and after for an extraction
-- **GIVEN** 5 items in `Household` handled by `example.extract`, each with one entry, of which a user dismissed 3 and completed 1, and a fake model that, with `Entries` at `Few`, returns one entry only for the item whose entry was completed
-- **WHEN** a user previews `Entries` at `Few`, without saving, over the 5 items
-- **THEN** the preview SHALL show `Entries 5 → 1`, `3 of 3 dismissed would no longer be made` and `0 of 1 done would no longer be made`, and list the 4 items that would get none
-
-### Requirement: TUN-017 Tuning per area
-Each area SHALL use its own tuning setting for a workload's slider, else the workload's default. Each setting SHALL come with its origin:
-`default` or `set here`. A user SHALL be able to set or clear a setting.
-Changes SHALL be audited.
-
-#### Scenario: TUN-017.a An area sets and clears its own tuning
-- **GIVEN** the areas `Household` and `Garden`, and `urgent` of `example.sort` with no setting
-- **WHEN** a user sets `urgent` to `Strict` in `Household`, the tuning of `Garden` is read, and then the setting of `Household` is cleared
-- **THEN** `Household` SHALL have `Strict` set here, `Garden` the default, `Household` then the default again, and the audit log SHALL record both changes
-
 ### Requirement: TUN-018 Choice settings
 A tunable workload MAY declare choice settings: each with a plain name, two or more named options and a
-default. An option MAY add one fixed guidance sentence to that workload's requests only. A choice SHALL be
-set, given with its origin and audited as a slider is (TUN-017), and previewed and saved as the sliders are
-(TUN-008, TUN-009).
+default. An option MAY add one fixed guidance sentence to that workload's requests only. A choice SHALL be set
+per area (TUN-020).
 
 #### Scenario: TUN-018.a A choice reaches its workload
 - **GIVEN** the test workload `example.extract` with the choice `Entries` of `Few`, the default, and `Many`, whose option `Many` adds the sentence `List every entry you find.`, and `Household` with `Entries` set to `Many`
@@ -178,3 +126,19 @@ correction, in order, or `None` when the user dismissed them all.
 - **GIVEN** an item in `Household` that `example.extract` gave the entries `Call back` and `Pay`
 - **WHEN** `alex` dismisses both entries
 - **THEN** `Household` SHALL have one example of that item with `None`, by `alex`
+
+### Requirement: TUN-020 Choices per area
+Each area SHALL use its own setting for a workload's choice, else the choice's default. Each setting SHALL come
+with its origin: `default` or `set here`. A user SHALL be able to set or clear a setting, and each change SHALL
+be audited with its old and new option. A changed choice SHALL apply to items handled from then on, and SHALL
+NOT handle earlier items again.
+
+#### Scenario: TUN-020.a An area sets and clears a choice
+- **GIVEN** the areas `Household` and `Garden`, and `Entries` of `example.extract` with no setting
+- **WHEN** a user sets `Entries` to `Many` in `Household`, the tuning of `Garden` is read, and then the setting of `Household` is cleared
+- **THEN** `Household` SHALL have `Many` set here, `Garden` the default, `Household` then the default again, and the audit log SHALL record both changes
+
+#### Scenario: TUN-020.b A choice applies from then on
+- **GIVEN** an item in `Household` handled by `example.extract` while `Entries` was `Few`
+- **WHEN** a user sets `Entries` to `Many`, and a new item in `Household` is handled
+- **THEN** the first item SHALL keep its entries, and only the new item's request SHALL carry `List every entry you find.`

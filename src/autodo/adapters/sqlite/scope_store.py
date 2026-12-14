@@ -350,7 +350,6 @@ class ScopeStoreMixin:
                 anchor_id=anchor,
                 confidence_pm=confidence_pm,
                 sensitive=int(sensitive),
-                pinned=0,
                 fact_key=fact_key,
                 value=value,
                 proposal_id=proposal_id,
@@ -407,7 +406,6 @@ class ScopeStoreMixin:
         *,
         text: str | None = None,
         sensitive: bool | None = None,
-        pinned: bool | None = None,
         source: str | None = None,
         confidence_pm: int | None = None,
         proposal_id: int | None = None,
@@ -416,7 +414,6 @@ class ScopeStoreMixin:
         for key, value in (
             ("text", text),
             ("sensitive", None if sensitive is None else int(sensitive)),
-            ("pinned", None if pinned is None else int(pinned)),
             ("confidence_pm", confidence_pm),
             ("proposal_id", proposal_id),
         ):
@@ -445,7 +442,6 @@ class ScopeStoreMixin:
                 str(m["source"]),
                 int(m["confidence_pm"]),
                 bool(m["sensitive"]),
-                bool(m["pinned"]),
                 m["fact_key"],
                 m["proposal_id"],
                 _dt(m["created_at"]),
@@ -508,7 +504,6 @@ class ScopeStoreMixin:
                 item_id=item_id,
                 text=text,
                 workload=workload,
-                pinned=0,
                 proposal_id=proposal_id,
                 updated_at=_ts(by.at),
                 updated_by=by.actor,
@@ -521,14 +516,12 @@ class ScopeStoreMixin:
         by: Attribution,
         *,
         text: str | None = None,
-        pinned: bool | None = None,
         source: str | None = None,
         proposal_id: int | None = None,
     ) -> None:
         values: dict[str, object] = {"updated_at": _ts(by.at), "updated_by": by.actor}
         for key, value in (
             ("text", text),
-            ("pinned", None if pinned is None else int(pinned)),
             ("proposal_id", proposal_id),
         ):
             if value is not None:
@@ -552,7 +545,6 @@ class ScopeStoreMixin:
                 int(m["scope_id"]),
                 str(m["text"]),
                 str(m["source"]),
-                bool(m["pinned"]),
                 m["proposal_id"],
                 _dt(m["created_at"]),
                 _dt(m["updated_at"]),

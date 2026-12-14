@@ -1,7 +1,7 @@
 """Links, subjects, well-known keys, subject facts, item context and known subjects.
 
 LNK-001.a, LNK-002.a/b/c, LNK-003.a/b, SBJ-001.a/b, SBJ-002.b/c, SBJ-003.a, SBJ-004.a, SBJ-005.a/b,
-SBJ-006.a/b/c, SBJ-008.a/b, SBJ-009.a/b/c, MEM-008.b/c, MEM-007.d.
+SBJ-006.a/b/c, SBJ-011.a, SBJ-008.a/b, SBJ-009.a/b/c, MEM-008.b/c, MEM-007.d.
 """
 
 from __future__ import annotations
@@ -180,9 +180,7 @@ def test_identifiers_are_always_sensitive(rig: Rig) -> None:
     )
     household = scope(rig)
     jan = subject(rig, household.id, "Jan Jansen", "person")
-    fact = subjects(rig).add_fact("alex", jan, "", "ids.number", "NUMBER-1")
-    with pytest.raises(ActionRefused, match="identifier"):
-        rig.instance.scopes.set_sensitive("alex", fact, False)
+    subjects(rig).add_fact("alex", jan, "", "ids.number", "NUMBER-1")
     assert subjects(rig).subject_page(jan).facts[0].sensitive
 
 
@@ -241,6 +239,28 @@ def test_a_name_match_is_only_flagged(rig: Rig) -> None:
         "Jan Jansen",
         True,
     )
+
+
+@pytest.mark.spec("SBJ-011.a")
+def test_not_the_same_and_back(rig: Rig) -> None:
+    household = scope(rig)
+    jan = subject(rig, household.id, "Jan Jansen", "person")
+    subjects(rig).add_fact("alex", jan, "Prefers mail in Dutch")
+    level(rig, household.id, "subject.create", "act")
+    twin = subjects(rig).create(ASSISTANT, household.id, "jan jansen", "person", [], "Named.")
+    assert twin is not None
+    subjects(rig).add_fact("alex", twin, "Plays tennis")
+    other = subjects(rig).not_same("alex", twin)
+    assert other == jan
+    assert subjects(rig).subject(twin).possible_duplicate_of is None
+    assert [f.text for f in subjects(rig).subject_page(twin).facts] == ["Plays tennis"]
+    assert [f.text for f in subjects(rig).subject_page(jan).facts] == ["Prefers mail in Dutch"]
+    latest = events(rig)[0]
+    assert latest.actor == "user:alex"
+    assert line(latest) == "subject.not_same name=jan jansen other=Jan Jansen"
+    subjects(rig).same_again("alex", twin, jan)
+    assert subjects(rig).subject(twin).possible_duplicate_of == jan
+    assert line(events(rig)[0]) == "subject.not_same_undone name=jan jansen other=Jan Jansen"
 
 
 def _two_jans(rig: Rig) -> tuple[int, int, int, int]:

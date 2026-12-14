@@ -15,6 +15,7 @@ import type {
   PasskeyView,
   ServiceModels,
   Sharing,
+  Subject,
 } from "./contract";
 
 /**
@@ -344,6 +345,11 @@ export function resetOfficeMock(): void {
   state.bringingIn.clear();
   remembered.length = 0;
   forgotten.clear();
+  const start = structuredClone(knowStart);
+  rules.splice(0, rules.length, ...start.rules);
+  facts.splice(0, facts.length, ...start.facts);
+  subjects.splice(0, subjects.length, ...start.subjects);
+  subjectActions.clear();
 }
 
 /** Alex has no passkey yet, for the offer of CFG-031.a. */
@@ -439,6 +445,8 @@ const rules: KnownItem[] = [
     text: "Mail from Eneco with a bill goes to Bills, Energy.",
     source: source("you", "2026-11-03"),
     forgotten: false,
+    kind: "rule",
+    example: null,
   },
   {
     id: "k5",
@@ -446,6 +454,8 @@ const rules: KnownItem[] = [
     text: "Mail from the school gets a card on Today when it asks for a reply.",
     source: source("learned", "2026-11-20", "a12"),
     forgotten: false,
+    kind: "rule",
+    example: null,
   },
   {
     id: "k6",
@@ -453,6 +463,8 @@ const rules: KnownItem[] = [
     text: "Payments from Studio Vos are Business.",
     source: source("you", "2026-10-12"),
     forgotten: false,
+    kind: "rule",
+    example: null,
   },
   {
     id: "k7",
@@ -460,6 +472,22 @@ const rules: KnownItem[] = [
     text: "Newsletters you have not opened in three months are put away unread.",
     source: source("came_like_this", "2026-09-01"),
     forgotten: false,
+    kind: "rule",
+    example: null,
+  },
+  {
+    id: "example:1",
+    area: 1,
+    text: "Sale ends tonight",
+    source: source("did", "2026-12-03", "m7"),
+    forgotten: false,
+    kind: "example",
+    example: {
+      workload: "mail.extract_actions",
+      sender: "news@shop.example",
+      subject: "Sale ends tonight",
+      value: "None",
+    },
   },
 ];
 const facts: KnownItem[] = [
@@ -469,6 +497,8 @@ const facts: KnownItem[] = [
     text: "The energy contract ends on 31 December 2026.",
     source: source("paper", "2026-11-02", "eneco-contract", "Eneco, contract 2026"),
     forgotten: false,
+    kind: "fact",
+    example: null,
   },
   {
     id: "k9",
@@ -476,6 +506,8 @@ const facts: KnownItem[] = [
     text: "VAT is due at the end of January, April, July and October.",
     source: source("you", "2026-10-12"),
     forgotten: false,
+    kind: "fact",
+    example: null,
   },
   {
     id: "k10",
@@ -483,8 +515,56 @@ const facts: KnownItem[] = [
     text: "The parking permit has to be renewed every December.",
     source: source("paper", "2026-12-07", "permit", "Parking permit"),
     forgotten: false,
+    kind: "fact",
+    example: null,
+  },
+  {
+    id: "k13",
+    area: 1,
+    text: "The spare key is with the neighbours.",
+    source: source("you", "2026-11-02"),
+    forgotten: false,
+    kind: "fact",
+    example: null,
   },
 ];
+const subjects: Subject[] = [
+  {
+    id: "eneco",
+    area: 1,
+    name: "Eneco",
+    kind: "organisation",
+    facts: ["Sends a bill around the 1st of each month."],
+    maybe_same: null,
+  },
+  {
+    id: "noor",
+    area: 1,
+    name: "Noor",
+    kind: "person",
+    facts: ["Goes to De Regenboog, group 6."],
+    maybe_same: null,
+  },
+  {
+    id: "noor-2",
+    area: 1,
+    name: "Noor",
+    kind: "person",
+    facts: ["Named in a mail from the swimming club."],
+    maybe_same: { id: "noor", name: "Noor" },
+  },
+  {
+    id: "vos",
+    area: 2,
+    name: "Studio Vos",
+    kind: "organisation",
+    facts: ["Pays invoices within about 20 days."],
+    maybe_same: null,
+  },
+];
+/** Same as and moves done in the mock, by their action id, for Undo. */
+const subjectActions = new Map<string, () => void>();
+const knowStart = structuredClone({ rules, facts, subjects });
 
 const ok = { ok: true } as const;
 
@@ -572,26 +652,61 @@ export const mock: Mocks<Endpoints> = {
   "office.know": ({ query }) => {
     const keep = (x: KnownItem) => !forgotten.has(x.id) && (query?.area == null || x.area === query.area);
     return {
-      subjects: [
-        {
-          id: "eneco",
-          area: 1,
-          name: "Eneco",
-          kind: "organisation",
-          facts: ["Sends a bill around the 1st of each month."],
-        },
-        { id: "noor", area: 1, name: "Noor", kind: "person", facts: ["Goes to De Regenboog, group 6."] },
-        {
-          id: "vos",
-          area: 2,
-          name: "Studio Vos",
-          kind: "organisation",
-          facts: ["Pays invoices within about 20 days."],
-        },
-      ].filter((s) => query?.area == null || s.area === query.area),
+      subjects: subjects.filter((s) => query?.area == null || s.area === query.area),
       rules: rules.filter(keep),
       facts: [...remembered, ...facts].filter(keep),
     };
+  },
+  "office.change_known": ({ params, body }) => {
+    const found = [...remembered, ...facts, ...rules].find((x) => x.id === params.item);
+    if (!found || found.kind === "example") throw new ApiError(404, "not_found");
+    found.text = body.text.trim();
+    found.area = body.area;
+    return found;
+  },
+  "office.same_as": ({ params, body }) => {
+    const at = subjects.findIndex((x) => x.id === params.subject);
+    const into = subjects.find((x) => x.id === body.into);
+    if (at < 0 || !into) throw new ApiError(422, "invalid");
+    const [gone] = subjects.splice(at, 1);
+    if (!gone) throw new ApiError(422, "invalid");
+    const had = into.facts;
+    into.facts = [...had, ...gone.facts];
+    const action = `a${subjectActions.size + 1}`;
+    subjectActions.set(action, () => {
+      into.facts = had;
+      subjects.splice(at, 0, gone);
+    });
+    return { action };
+  },
+  "office.move_subject": ({ params, body }) => {
+    const found = subjects.find((x) => x.id === params.subject);
+    if (!found) throw new ApiError(422, "invalid");
+    const was = found.area;
+    found.area = body.area;
+    const action = `a${subjectActions.size + 1}`;
+    subjectActions.set(action, () => {
+      found.area = was;
+    });
+    return { action };
+  },
+  "office.undo_subject_change": ({ params }) => {
+    subjectActions.get(String(params.action))?.();
+    subjectActions.delete(String(params.action));
+    return ok;
+  },
+  "office.not_same": ({ params }) => {
+    const found = subjects.find((x) => x.id === params.subject);
+    if (!found?.maybe_same) throw new ApiError(422, "invalid");
+    const other = found.maybe_same.id;
+    found.maybe_same = null;
+    return { other };
+  },
+  "office.same_again": ({ params, body }) => {
+    const found = subjects.find((x) => x.id === params.subject);
+    const other = subjects.find((x) => x.id === body.into);
+    if (found && other) found.maybe_same = { id: other.id, name: other.name };
+    return ok;
   },
   "office.remember": ({ body }) => {
     const made: KnownItem = {
@@ -600,6 +715,8 @@ export const mock: Mocks<Endpoints> = {
       text: body.text.trim(),
       source: source("you", today),
       forgotten: false,
+      kind: "fact",
+      example: null,
     };
     remembered.unshift(made);
     return made;

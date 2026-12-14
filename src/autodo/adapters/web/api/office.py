@@ -34,6 +34,7 @@ from autodo.adapters.web.api.contracts.office import (
     Certificate,
     CertificateTrust,
     Change,
+    ChangeKnown,
     Changes,
     CharterView,
     Checked,
@@ -50,6 +51,7 @@ from autodo.adapters.web.api.contracts.office import (
     DidQuery,
     DidState,
     Editable,
+    Example,
     FolderName,
     Health,
     Home,
@@ -68,6 +70,7 @@ from autodo.adapters.web.api.contracts.office import (
     ModelChoice,
     ModelMark,
     ModelPrice,
+    MoveTo,
     Name,
     Network,
     NewArea,
@@ -75,6 +78,7 @@ from autodo.adapters.web.api.contracts.office import (
     NewMailbox,
     NewPasskey,
     NewService,
+    NotSame,
     OfferAnswer,
     Older,
     OlderAsk,
@@ -99,6 +103,7 @@ from autodo.adapters.web.api.contracts.office import (
     Remember,
     Replacement,
     Said,
+    SameAs,
     SearchPick,
     Sent,
     ServiceHow,
@@ -112,11 +117,13 @@ from autodo.adapters.web.api.contracts.office import (
     State,
     Storage,
     Subject,
+    SubjectRef,
     Switch,
     TakeOver,
     TidyChange,
     Tidying,
     TrustChoice,
+    Undoable,
     Version,
     VersionPick,
 )
@@ -132,6 +139,7 @@ from autodo.core.hostservices import find_host
 from autodo.core.llm.costs import MICRO
 from autodo.core.llm.gateway import split_key
 from autodo.core.scopes.stocks import STOCKS, next_stock
+from autodo.core.tuning import Example as TuningExample
 from autodo.instance import ActionRefused, Instance
 from autodo.llm import ActionRefused as ModelRefused
 from autodo.llm import KeyRefused
@@ -466,6 +474,34 @@ def source_of(
     return Source(kind="you", ref=None, title=None, at=item.created_at)
 
 
+def known_item(
+    instance: Instance, areas: _deps.AreaFilter, x: Fact | Rule, learned: dict[int, int | None]
+) -> KnownItem:
+    return KnownItem(
+        id=str(x.item_id),
+        kind="rule" if hasattr(x, "workload") else "fact",
+        area=areas.area_of(x.scope_id),
+        text=x.text,
+        source=source_of(instance, x, x.source, learned),
+        forgotten=False,
+    )
+
+
+def example_item(areas: _deps.AreaFilter, e: TuningExample) -> KnownItem:
+    """A learned example among the rules: what a user did with an item (TUN-006, CFG-035)."""
+    sender = e.fields.get("from") or e.sender
+    subject = e.fields.get("subject", "")
+    return KnownItem(
+        id=f"{EXAMPLE}{e.id}",
+        kind="example",
+        area=areas.area_of(e.scope_id),
+        text=subject,
+        source=Source(kind="did", ref=str(e.item_id), title=None, at=e.created_at),
+        forgotten=False,
+        example=Example(workload=e.workload, sender=sender, subject=subject, value=e.value),
+    )
+
+
 @router.get("/know", response_model=Know)
 def know(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Know:
     scopes = instance.scopes
@@ -475,17 +511,16 @@ def know(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Know:
     learned = scopes.learned_from(
         sorted({x.proposal_id for x in every if x.proposal_id is not None})
     )
-
-    def known(x: Fact | Rule) -> KnownItem:
-        return KnownItem(
-            id=str(x.item_id),
-            area=areas.area_of(x.scope_id),
-            text=x.text,
-            source=source_of(instance, x, x.source, learned),
-            forgotten=False,
-        )
-
     newest: Callable[[Any], Any] = lambda x: (x.created_at, x.item_id)  # noqa: E731
+    rows = {r.subject.item_id: r for r in instance.subjects.subject_rows()}
+
+    def maybe(subject_id: int) -> SubjectRef | None:
+        row = rows.get(subject_id)
+        other = row.subject.possible_duplicate_of if row is not None else None
+        if other is None or row is None or row.duplicate_of is None:
+            return None
+        return SubjectRef(id=str(other), name=row.duplicate_of)
+
     subjects = [
         Subject(
             id=str(s.subject.item_id),
@@ -493,14 +528,27 @@ def know(_user: _deps.User, instance: Inst, areas: _deps.AreaFilter) -> Know:
             name=s.subject.name,
             kind=s.subject.kind,
             facts=[f.text for f in s.facts],
+            maybe_same=maybe(s.subject.item_id),
         )
         for v in views
         for s in v.subjects
     ]
+    rules = [
+        (r.created_at, known_item(instance, areas, r, learned)) for v in views for r in v.rules
+    ]
+    examples = [
+        (e.created_at, example_item(areas, e))
+        for a in chosen
+        for e in instance.tuning.examples(a.id)
+    ]
     return Know(
         subjects=subjects,
-        rules=[known(r) for v in views for r in sorted(v.rules, key=newest, reverse=True)],
-        facts=[known(f) for v in views for f in sorted(v.facts, key=newest, reverse=True)],
+        rules=[k for _, k in sorted([*rules, *examples], key=lambda x: x[0], reverse=True)],
+        facts=[
+            known_item(instance, areas, f, learned)
+            for v in views
+            for f in sorted(v.facts, key=newest, reverse=True)
+        ],
     )
 
 
@@ -525,6 +573,7 @@ def remember(
     item = instance.scopes.item(item_id)
     return KnownItem(
         id=str(item_id),
+        kind="fact",
         area=area,
         text=" ".join(body.text.split()),
         source=Source(kind="you", ref=None, title=None, at=item.created_at),
@@ -532,18 +581,24 @@ def remember(
     )
 
 
+EXAMPLE = "example:"
+
+
 def memory_item(line: str) -> int:
     try:
-        return int(line)
+        return int(line.removeprefix(EXAMPLE))
     except ValueError:
         raise ApiError(404, "not_found") from None
 
 
 @router.post("/know/{item}/forget", response_model=Done)
 def forget(item: str, user: _deps.User, instance: Inst) -> Done:
-    """Forget this: out of every prompt at once, back with Undo (CFG-010.b, MEM-013)."""
+    """Forget this: out of every prompt at once, back with Undo (CFG-010.b, MEM-014, TUN-006)."""
     try:
-        instance.scopes.delete(user, memory_item(item))
+        if item.startswith(EXAMPLE):
+            instance.tuning.forget(user, memory_item(item))
+        else:
+            instance.scopes.delete(user, memory_item(item))
     except ActionRefused:
         raise ApiError(404, "not_found") from None
     return Done()
@@ -552,9 +607,103 @@ def forget(item: str, user: _deps.User, instance: Inst) -> Done:
 @router.post("/know/{item}/undo", response_model=Done)
 def unforget(item: str, user: _deps.User, instance: Inst) -> Done:
     try:
-        instance.scopes.restore(user, memory_item(item))
+        if item.startswith(EXAMPLE):
+            instance.tuning.bring_back(user, memory_item(item))
+        else:
+            instance.scopes.restore(user, memory_item(item))
     except ActionRefused:
         raise ApiError(404, "not_found") from None
+    return Done()
+
+
+@router.post("/know/{item}", response_model=KnownItem)
+def change_known(
+    item: str, body: ChangeKnown, user: _deps.User, instance: Inst, areas: _deps.AreaFilter
+) -> KnownItem:
+    """Change a fact or rule: its text and its area, saved together and audited (CFG-035,
+    MEM-014)."""
+    if item.startswith(EXAMPLE):
+        raise ApiError(404, "not_found")
+    item_id = memory_item(item)
+    scopes = instance.scopes
+    if body.area not in {a.id for a in scopes.areas()}:
+        raise ApiError(422, "invalid", {"area": "unknown"})
+    try:
+        scopes.item(item_id)
+    except ActionRefused:
+        raise ApiError(404, "not_found") from None
+    try:
+        scopes.edit_text(user, item_id, body.text)
+    except ActionRefused:
+        raise ApiError(422, "invalid", {"text": "invalid"}) from None
+    scopes.move_item(user, item_id, body.area)
+    view = scopes.memory(body.area)
+    found = next(x for x in [*view.facts, *view.rules] if x.item_id == item_id)
+    learned = scopes.learned_from([found.proposal_id] if found.proposal_id is not None else [])
+    return known_item(instance, areas, found, learned)
+
+
+def subject_id(line: str) -> int:
+    try:
+        return int(line)
+    except ValueError:
+        raise ApiError(404, "not_found") from None
+
+
+def _subject_refused(exc: ActionRefused) -> ApiError:
+    return ApiError(422, "invalid", {"subject": str(exc)})
+
+
+@router.post("/know/subjects/{subject}/same", response_model=Undoable)
+def same_as(subject: str, body: SameAs, user: _deps.User, instance: Inst) -> Undoable:
+    """Same as …: put two people or things together (SBJ-006, CFG-036)."""
+    try:
+        action = instance.subjects.merge(user, subject_id(subject), subject_id(body.into))
+    except ActionRefused as exc:
+        raise _subject_refused(exc) from None
+    return Undoable(action=str(action))
+
+
+@router.post("/know/subjects/{subject}/move", response_model=Undoable)
+def move_subject(subject: str, body: MoveTo, user: _deps.User, instance: Inst) -> Undoable:
+    """Move a person or thing, with its facts, to another area (CFG-036)."""
+    if body.area not in {a.id for a in instance.scopes.areas()}:
+        raise ApiError(422, "invalid", {"area": "unknown"})
+    try:
+        action = instance.subjects.move(user, subject_id(subject), body.area)
+    except ActionRefused as exc:
+        raise _subject_refused(exc) from None
+    return Undoable(action=str(action))
+
+
+@router.post("/know/actions/{action}/undo", response_model=Done)
+def undo_subject_change(action: str, user: _deps.User, instance: Inst) -> Done:
+    """Undo of Same as or a move (CFG-036)."""
+    try:
+        instance.assistant.undo(user, subject_id(action))
+    except ActionRefused as exc:
+        raise ApiError(422, "invalid", {"action": str(exc)}) from None
+    return Done()
+
+
+@router.post("/know/subjects/{subject}/not-same", response_model=NotSame)
+def not_same(subject: str, user: _deps.User, instance: Inst) -> NotSame:
+    """Not the same: the possible-duplicate flag is cleared (SBJ-011, CFG-036)."""
+    try:
+        other = instance.subjects.not_same(user, subject_id(subject))
+    except ActionRefused as exc:
+        raise _subject_refused(exc) from None
+    if other is None:
+        raise ApiError(422, "invalid", {"subject": "not flagged"})
+    return NotSame(other=str(other))
+
+
+@router.post("/know/subjects/{subject}/not-same/undo", response_model=Done)
+def same_again(subject: str, body: SameAs, user: _deps.User, instance: Inst) -> Done:
+    try:
+        instance.subjects.same_again(user, subject_id(subject), subject_id(body.into))
+    except ActionRefused as exc:
+        raise _subject_refused(exc) from None
     return Done()
 
 

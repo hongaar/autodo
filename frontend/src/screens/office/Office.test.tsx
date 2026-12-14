@@ -187,6 +187,82 @@ spec(["CFG-010.c"], "telling autodo something with Household chosen", async () =
   expect([stored?.text, stored?.area, stored?.source.kind]).toEqual(["The bins go out on Tuesday", 1, "you"]);
 });
 
+spec(["CFG-035.a"], "changing a fact: its text and its area, saved together", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  await user.click(await screen.findByRole("radio", { name: /Facts/ }));
+  await screen.findByText(/spare key/);
+  await user.click(within(row("k13")).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Change this fact" });
+  const field = within(sheet).getByLabelText("What I know");
+  await user.clear(field);
+  await user.type(field, "The spare key is with the neighbours at number 12");
+  await user.click(within(sheet).getByRole("button", { name: "Move to Business" }));
+  expect(within(row("know-area-2")).getByText("Here")).toBeInTheDocument();
+  await user.click(within(sheet).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(row("k13")).toHaveTextContent("at number 12"));
+  expect(row("k13")).toHaveTextContent("Business");
+  expect(within(row("k13")).getByText("Changed")).toBeInTheDocument();
+  const stored = (await api.call("office.know", { query: { area: 2 } })).facts.find((x) => x.id === "k13");
+  expect(stored?.text).toBe("The spare key is with the neighbours at number 12");
+});
+
+spec(["CFG-035.b"], "learned examples among the rules, with Forget this and no Change", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  await user.click(await screen.findByRole("radio", { name: /Rules/ }));
+  const example = await findRow("example:1");
+  expect(example).toHaveTextContent("No todo for mail like “Sale ends tonight” from news@shop.example.");
+  expect(example).toHaveTextContent(/Learned from what you did on/);
+  expect(within(example).getByRole("button", { name: "Forget this" })).toBeInTheDocument();
+  expect(within(example).queryByRole("button", { name: "Change" })).not.toBeInTheDocument();
+  expect(within(row("k4")).getByRole("button", { name: "Change" })).toBeInTheDocument();
+});
+
+spec(["CFG-036.a"], "Same as, and undo on the struck-through row", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  await user.click(within(await findRow("noor-2")).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Change Noor" });
+  expect(within(sheet).queryByText("Eneco")).not.toBeInTheDocument();
+  await user.click(within(sheet).getByRole("button", { name: "Same as Noor" }));
+  await waitFor(() => expect(row("noor-2")).toHaveAttribute("data-struck"));
+  expect(row("noor-2")).toHaveTextContent("Now one with Noor.");
+  expect((await api.call("office.know", { query: { area: null } })).subjects.map((x) => x.id)).not.toContain(
+    "noor-2",
+  );
+  await user.click(within(row("noor-2")).getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(row("noor-2")).not.toHaveAttribute("data-struck"));
+  expect((await api.call("office.know", { query: { area: null } })).subjects.map((x) => x.id)).toContain(
+    "noor-2",
+  );
+});
+
+spec(["CFG-036.b"], "moving a person or thing to another area", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  await user.click(within(await findRow("eneco")).getByRole("button", { name: "Change" }));
+  const sheet = await screen.findByRole("region", { name: "Change Eneco" });
+  await user.click(within(sheet).getByRole("button", { name: "Move to Business" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Change Eneco" })).not.toBeInTheDocument());
+  await waitFor(() => expect(row("eneco")).toHaveTextContent("Business"));
+  expect(within(row("eneco")).getByText("Moved")).toBeInTheDocument();
+});
+
+spec(["CFG-036.c"], "maybe the same, and not the same", async () => {
+  const user = userEvent.setup();
+  render(<TestApp at="/office/know" />);
+  const maybe = await findRow("noor-2");
+  expect(within(maybe).getByText("Maybe the same as Noor")).toBeInTheDocument();
+  expect(within(maybe).getByRole("button", { name: "Same as Noor" })).toBeInTheDocument();
+  await user.click(within(maybe).getByRole("button", { name: "Not the same" }));
+  await waitFor(() =>
+    expect(within(row("noor-2")).queryByText("Maybe the same as Noor")).not.toBeInTheDocument(),
+  );
+  expect(within(row("noor-2")).queryByRole("button", { name: "Same as Noor" })).not.toBeInTheDocument();
+  expect(row("noor")).toBeInTheDocument();
+});
+
 spec(["CFG-011.a", "CFG-011.b"], "a mailbox that needs you, and adding from a button", async () => {
   const user = userEvent.setup();
   render(<TestApp at="/office/connections" />);

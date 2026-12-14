@@ -1126,7 +1126,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "0b57edb4d027675e",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "b517323329adae11",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1653,6 +1653,41 @@
         "tests/integration/web_api/test_connections.py::test_bringing_in_older_mail": "c79c7e0025033d8d"
       },
       "text": "d23515cd24bce7fb"
+    },
+    "CFG-035.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::changing a fact: its text and its area, saved together": "dea2b25b7c21beb6",
+        "tests/integration/web_api/test_office.py::test_changing_a_fact": "5d5ce621b935765e"
+      },
+      "text": "d215fb28edc03925"
+    },
+    "CFG-035.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::learned examples among the rules, with Forget this and no Change": "dfc27a87a6f9c9e6",
+        "tests/integration/web_api/test_office.py::test_learned_examples_among_the_rules": "2ff3c1e9b7bf5f7c"
+      },
+      "text": "1f919a72b44eed0c"
+    },
+    "CFG-036.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::Same as, and undo on the struck-through row": "a5fb90e7a86d18e0",
+        "tests/integration/web_api/test_office.py::test_same_as_and_undo": "d35d0910200d7f28"
+      },
+      "text": "382a7250199e102a"
+    },
+    "CFG-036.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::moving a person or thing to another area": "5f6f2877380f639e",
+        "tests/integration/web_api/test_office.py::test_moving_a_person_or_thing": "b99497e82d9d3692"
+      },
+      "text": "0b537eb3b38a1f28"
+    },
+    "CFG-036.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::maybe the same, and not the same": "52d546ff5abccd12",
+        "tests/integration/web_api/test_office.py::test_maybe_the_same": "00af972e6dbebdbc"
+      },
+      "text": "6150bb366bc9e908"
     },
     "CHT-001.a": {
       "tests": {
@@ -4111,9 +4146,9 @@
     },
     "MEM-004.b": {
       "tests": {
-        "tests/integration/scopes/test_memory.py::test_identifiers_make_a_fact_sensitive": "c1b9718ac06af19f"
+        "tests/integration/scopes/test_memory.py::test_identifiers_make_a_fact_sensitive": "fd6d12b011339819"
       },
-      "text": "25396cca37364c69"
+      "text": "e6b546f035d10dba"
     },
     "MEM-005.a": {
       "tests": {
@@ -4154,9 +4189,9 @@
     },
     "MEM-008.a": {
       "tests": {
-        "tests/integration/scopes/test_memory.py::test_a_user_adds_a_fact": "14728674d19097d1"
+        "tests/integration/scopes/test_memory.py::test_a_user_adds_a_fact": "4dd01cd22a282bd2"
       },
-      "text": "ef36a94cf8cac93e"
+      "text": "ac99317ecb6abd0d"
     },
     "MEM-008.b": {
       "tests": {
@@ -4190,9 +4225,9 @@
     },
     "MEM-011.a": {
       "tests": {
-        "tests/integration/assistant/test_chat_subjects.py::test_removing_a_fact_from_chat_and_undoing_it": "de58ca09dcf7df4b"
+        "tests/integration/assistant/test_chat_subjects.py::test_removing_a_fact_from_chat_and_undoing_it": "ed7b0c6de0d8988e"
       },
-      "text": "844763879c6eca7f"
+      "text": "8eddfd7b9008eae5"
     },
     "MEM-011.b": {
       "tests": {
@@ -4212,35 +4247,35 @@
       },
       "text": "922eeef74538306d"
     },
-    "MEM-013.a": {
+    "MEM-014.a": {
       "tests": {
         "tests/integration/web_api/test_office.py::test_where_it_comes_from": "c2e84da518997d71"
       },
-      "text": "33aca03eef846821"
+      "text": "c4169f1fb205640f"
     },
-    "MEM-013.b": {
+    "MEM-014.b": {
       "tests": {
         "tests/integration/scopes/test_memory.py::test_correcting_the_assistants_memory": "1df8197c799361fb"
       },
-      "text": "f67b563a1e14af82"
+      "text": "e621ce94e10fb542"
     },
-    "MEM-013.c": {
+    "MEM-014.c": {
       "tests": {
-        "tests/integration/scopes/test_memory.py::test_pin_and_delete": "a83f1a9f4bbf9c98"
+        "tests/integration/scopes/test_memory.py::test_delete": "f9ce91c465fe80c2"
       },
-      "text": "433b0f9b62e49001"
+      "text": "d3a3429166f36e62"
     },
-    "MEM-013.d": {
+    "MEM-014.d": {
       "tests": {
         "tests/integration/web_api/test_office.py::test_all_areas_name_their_areas": "1afffa362f464af6"
       },
-      "text": "1b0efba91f0f1b95"
+      "text": "31f6e87aa7a09282"
     },
-    "MEM-013.e": {
+    "MEM-014.e": {
       "tests": {
         "tests/integration/web_api/test_office.py::test_facts_grouped_by_subject": "804c9dce07ec91a0"
       },
-      "text": "22c2f9096bf1c282"
+      "text": "002996bdbffe8762"
     },
     "MIN-001.a": {
       "tests": {
@@ -4656,15 +4691,15 @@
     },
     "MTR-015.a": {
       "tests": {
-        "tests/integration/test_mail_todos.py::test_mail_triage_is_tunable": "ad5c06cb922829f5"
+        "tests/integration/test_mail_todos.py::test_mail_triage_is_tunable": "74a69674e3ac3880"
       },
-      "text": "b8f9076e97cde2a5"
+      "text": "ef5903074cbc2a0d"
     },
     "MTR-015.b": {
       "tests": {
         "tests/integration/test_mail_triage.py::test_a_strict_noise_bar": "41c1c4c6abc1bff8"
       },
-      "text": "7e0ced02d4101447"
+      "text": "f2a95ad9713cf147"
     },
     "MTR-016.a": {
       "tests": {
@@ -5558,9 +5593,9 @@
     },
     "SBJ-002.c": {
       "tests": {
-        "tests/integration/assistant/test_subjects.py::test_identifiers_are_always_sensitive": "e36de8fa3c11ff79"
+        "tests/integration/assistant/test_subjects.py::test_identifiers_are_always_sensitive": "e22cfd706f8d2fdc"
       },
-      "text": "1b498865f0464bf4"
+      "text": "8baa9dee006db8b4"
     },
     "SBJ-003.a": {
       "tests": {
@@ -5651,6 +5686,12 @@
         "tests/integration/assistant/test_chat_subjects.py::test_subjects_in_other_scopes_are_found_too": "1cb7b98b8b241cb8"
       },
       "text": "39824e3bb50f8e13"
+    },
+    "SBJ-011.a": {
+      "tests": {
+        "tests/integration/assistant/test_subjects.py::test_not_the_same_and_back": "18802ac0d1ed8ef6"
+      },
+      "text": "0085f177dd693561"
     },
     "SCM-001.a": {
       "tests": {
@@ -5829,9 +5870,9 @@
     },
     "SCP-015.b": {
       "tests": {
-        "tests/integration/scopes/test_scope_context.py::test_over_budget_the_weakest_facts_go_first": "a861192846dccb8f"
+        "tests/integration/scopes/test_scope_context.py::test_over_budget_the_weakest_facts_go_first": "a12b6502f40e4433"
       },
-      "text": "047a4b798a9dea6c"
+      "text": "7880ee1809c53967"
     },
     "SCP-015.c": {
       "tests": {
@@ -7115,69 +7156,57 @@
     },
     "TUN-001.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_only_opted_in_workloads_are_tunable": "3115f8dc64b94acf"
+        "tests/integration/test_tuning.py::test_only_opted_in_workloads_are_tunable": "5d61198fceabc3a1"
       },
-      "text": "78360ee1298ed73b"
+      "text": "2988693a5838271c"
     },
     "TUN-003.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_below_the_bar_the_fallback": "2f42b6716282aaf4"
+        "tests/integration/test_tuning.py::test_below_the_bar_the_fallback": "b68ac10fdd66fbfc"
       },
       "text": "a475f59c9d3cbdd3"
     },
     "TUN-003.b": {
       "tests": {
-        "tests/integration/test_tuning.py::test_below_the_threshold_needs_review_as_before": "5dd23f3459c64b9b"
+        "tests/integration/test_tuning.py::test_below_the_threshold_needs_review_as_before": "35c90385f34a304b"
       },
       "text": "b20c3f3ede957e87"
     },
     "TUN-004.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_a_correction_becomes_an_example": "dab344ed87078ee0"
+        "tests/integration/test_tuning.py::test_a_correction_becomes_an_example": "6043a50f08a3532e"
       },
       "text": "768d989ee5c03fb6"
     },
     "TUN-004.b": {
       "tests": {
-        "tests/integration/test_tuning.py::test_the_same_item_is_one_example": "9ab8d74a393ebc75"
+        "tests/integration/test_tuning.py::test_the_same_item_is_one_example": "a803019c278c3d11"
       },
       "text": "39872bbfc6c522c2"
     },
     "TUN-005.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_which_examples_a_request_carries": "f7c29a472b937f19"
+        "tests/integration/test_tuning.py::test_which_examples_a_request_carries": "dcec7d8bd6f5aa34"
       },
       "text": "0cbd7d6da15ce9a8"
     },
     "TUN-005.b": {
       "tests": {
-        "tests/integration/test_tuning.py::test_examples_are_sent_like_the_item_itself": "d370d70436352b01"
+        "tests/integration/test_tuning.py::test_examples_are_sent_like_the_item_itself": "00f4608e639c9a1b"
       },
       "text": "e8accd98cc73f1e4"
     },
     "TUN-006.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_forgetting_an_example": "9561ff25aa9f5f06"
+        "tests/integration/test_tuning.py::test_forgetting_an_example": "cd7d679aed3d4925"
       },
       "text": "dd886ec922e8d849"
     },
-    "TUN-008.a": {
+    "TUN-006.b": {
       "tests": {
-        "tests/integration/test_tuning.py::test_before_and_after": "75b090d358db0df8"
+        "tests/integration/test_tuning.py::test_bringing_an_example_back": "f366a506b3c192aa"
       },
-      "text": "e27bb6c5cc7a7610"
-    },
-    "TUN-008.b": {
-      "tests": {
-        "tests/integration/test_tuning.py::test_the_preview_says_what_it_will_send": "2fee508e1ee1d5d5"
-      },
-      "text": "ccff22b5318957d6"
-    },
-    "TUN-009.a": {
-      "tests": {
-        "tests/integration/test_tuning.py::test_saving_applies_to_new_items": "13196dedabc21c6b"
-      },
-      "text": "3b03f43e2e2e56d0"
+      "text": "9258ee9243189e29"
     },
     "TUN-010.a": {
       "tests": {
@@ -7187,39 +7216,33 @@
     },
     "TUN-012.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_the_stops_sentence_goes_to_its_workload_only": "519424a882e9affa"
+        "tests/integration/test_tuning.py::test_the_stops_sentence_goes_to_its_workload_only": "b12cdd683d332085"
       },
       "text": "c19ad7c9fa2df39c"
     },
-    "TUN-013.a": {
-      "tests": {
-        "tests/integration/test_tuning.py::test_a_preview_changes_nothing": "9df61fca9e551a3a"
-      },
-      "text": "979c5109a0e93dd4"
-    },
-    "TUN-016.a": {
-      "tests": {
-        "tests/integration/test_tuning.py::test_before_and_after_for_an_extraction": "94f50d4e959df7c1"
-      },
-      "text": "708b7f0d1e29f008"
-    },
-    "TUN-017.a": {
-      "tests": {
-        "tests/integration/test_tuning.py::test_an_area_sets_and_clears_its_own_tuning": "97a62f5ba218f231"
-      },
-      "text": "d0651eedc3a7560f"
-    },
     "TUN-018.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_a_choice_reaches_its_workload": "05a4b00c6c027d8f"
+        "tests/integration/test_tuning.py::test_a_choice_reaches_its_workload": "88949bf863ba24c8"
       },
       "text": "7328b6a78b69980a"
     },
     "TUN-019.a": {
       "tests": {
-        "tests/integration/test_tuning.py::test_none_needed_becomes_an_example": "c3680f5f08c89aee"
+        "tests/integration/test_tuning.py::test_dismissed_entries_become_an_example": "ebcfbb315ea6dc8b"
       },
       "text": "77696ea0df94807c"
+    },
+    "TUN-020.a": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_an_area_sets_and_clears_a_choice": "76249e14be279377"
+      },
+      "text": "ad1489c6b097423b"
+    },
+    "TUN-020.b": {
+      "tests": {
+        "tests/integration/test_tuning.py::test_a_choice_applies_from_then_on": "543eeb04a47b3095"
+      },
+      "text": "a6c65b9c1555bc82"
     },
     "UIX-006.a": {
       "tests": {

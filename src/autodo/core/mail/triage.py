@@ -17,7 +17,7 @@ from autodo.core.llm.workloads import (
     confidence_schema,
 )
 from autodo.core.todos.rules import WRITTEN_DETAILS_SCHEMA
-from autodo.core.tuning import EXTRACTION, Choice, Option, Slider, Stop, Tunable, tunable_schema
+from autodo.core.tuning import EXTRACTION, Bar, Choice, Option, Stop, Tunable, tunable_schema
 
 NOISE, FYI, ACTION, DOCUMENT = "noise", "fyi", "action", "document"
 CATEGORIES: tuple[str, ...] = (NOISE, FYI, ACTION, DOCUMENT)
@@ -100,7 +100,7 @@ MAIL_TRIAGE = Workload(
     tuning=Tunable(
         field="category",
         names={NOISE: "Noise", FYI: "FYI", ACTION: "Action", DOCUMENT: "Document"},
-        sliders=(Slider(ACTION, Stop.BALANCED, FYI), Slider(NOISE, Stop.STRICT, FYI)),
+        bars=(Bar(ACTION, Stop.BALANCED, FYI), Bar(NOISE, Stop.STRICT, FYI)),
         example_fields=("mail.from", "mail.subject"),
         sender_field="mail.from",
     ),
@@ -198,7 +198,7 @@ MAIL_EXTRACT_ACTIONS = Workload(
     tuning=Tunable(
         field="todos",
         names={"todos": "Todos"},
-        sliders=(),
+        bars=(),
         example_fields=("mail.from", "mail.subject"),
         sender_field="mail.from",
         kind=EXTRACTION,
