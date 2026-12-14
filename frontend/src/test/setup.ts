@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { useMocks } from "../app/api";
-import { resetShellMock } from "../app/mock";
+import { mockMotion, resetShellMock } from "../app/mock";
 
 useMocks(true);
 
@@ -25,6 +25,7 @@ window.matchMedia = (query: string) =>
 
 /** Component tests keep the page still, so waits for motion are instant (ui/motion.ts). */
 document.documentElement.dataset.motion = "off";
+mockMotion(false);
 
 afterEach(() => {
   cleanup();

@@ -25,6 +25,10 @@ export interface Shell {
   language: "en" | "nl";
   /** ``None`` follows the device (UIX-006). */
   theme: "light" | "dark" | null;
+  /** The user's ``look.text_size`` (UIX-030). */
+  text_size: "normal" | "large";
+  /** The user's ``look.motion``: ``False`` keeps the page still (UIX-030). */
+  motion: boolean;
   /** The areas in the order of the scope tree. */
   areas: Area[];
   /** The area in view, ``None`` for All areas. */

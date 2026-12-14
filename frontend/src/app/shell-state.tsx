@@ -46,6 +46,14 @@ export function applyLook(key: Look, value: unknown): void {
   if (key === "look.motion") set("motion", value === false ? "off" : undefined);
 }
 
+/** Put the user's stored look on `<html>`, also when the entry page did not carry it (UIX-030.c). */
+function applyShellLook(shell: Shell): void {
+  const night = Object.keys(NIGHT).find((key) => NIGHT[key] === shell.theme) ?? "follow_device";
+  applyLook("look.night_shift", night);
+  applyLook("look.text_size", shell.text_size);
+  applyLook("look.motion", shell.motion);
+}
+
 const Context = createContext<ShellState>({
   shell: undefined,
   area: null,
@@ -64,6 +72,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   const load = useCallback((first: boolean) => {
     api.call("shell.get").then((found) => {
+      applyShellLook(found);
       setShell(found);
       setVersion((v) => v + 1);
       if (first) setArea(found.area);

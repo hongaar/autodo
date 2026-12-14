@@ -212,9 +212,9 @@
     },
     "API-006.a": {
       "tests": {
-        "tests/integration/web_api/test_web_api.py::test_the_shell_knows_alex": "0ca27a53c9b1db4e"
+        "tests/integration/web_api/test_web_api.py::test_the_shell_knows_alex": "a4cf841a49bc90ff"
       },
-      "text": "76e949f1b1f5f10f"
+      "text": "ff54198e05e9928f"
     },
     "API-007.a": {
       "tests": {
@@ -2764,7 +2764,7 @@
     },
     "GRD-007.b": {
       "tests": {
-        "tests/unit/test_import_contract.py::test_repository_honours_contract": "05669ddb19cef271"
+        "tests/unit/test_import_contract.py::test_repository_honours_contract": "f067a9fad1b481f7"
       },
       "text": "ee4553e736750bb0"
     },
@@ -7495,7 +7495,7 @@
     },
     "UIX-022.b": {
       "tests": {
-        "tests/devtools/test_app_image.py::test_the_image_holds_the_built_app_and_no_node": "5e8469c0947a44da"
+        "tests/devtools/test_app_image.py::test_the_image_holds_the_built_app_and_no_node": "cdcf06713ba82236"
       },
       "text": "6bd867d42677248f"
     },
@@ -7620,6 +7620,12 @@
         "tests/integration/web_api/test_web_api.py::test_the_look_is_on_the_entry_page": "d5d07f981a74242e"
       },
       "text": "b25665bbaf01bb99"
+    },
+    "UIX-030.c": {
+      "tests": {
+        "tests/e2e/whole/test_office.py::test_the_look_stays_after_a_reload": "58788fb29911e3ef"
+      },
+      "text": "0e07a49c6fee3425"
     },
     "UIX-031.a": {
       "tests": {

@@ -27,6 +27,8 @@ def shell(user: _deps.User, instance: Inst) -> Shell:
             "picture": instance.profile.has_picture(user),
             "language": instance.language(),
             "theme": instance.theme(user),
+            "text_size": instance.setting_store.get(user, "look.text_size"),
+            "motion": instance.setting_store.get(user, "look.motion"),
             "areas": [
                 {"id": a.id, "name": a.name, "stock": a.stock or STOCKS[0]}
                 for a in instance.scopes.areas()
