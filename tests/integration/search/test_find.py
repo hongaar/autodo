@@ -1,4 +1,5 @@
-"""Find or ask: SRH-013 to SRH-016 and CHT-017 to CHT-025, through the Find service and its API. Synthetic data only (constitution P2)."""
+"""Find or ask: SRH-013 to SRH-016 and CHT-017 to CHT-025, through the Find service and its API.
+Synthetic data only (constitution P2)."""
 
 from __future__ import annotations
 

@@ -101,7 +101,7 @@ class Component extends DCLogic {
         steps, showSteps: run || stopped || t.how, hasSteps: steps.length > 0,
         now: t.shown < (a ? a.steps.length : 2) ? 'Working…' : 'Thinking…',
         hasThinking: !!thinking && (t.shown >= (a ? a.steps.length : 2) || !run), thinking, isThink: t.think,
-        thinkLabel: t.think ? 'Hide my thinking' : 'Show my thinking', toggleThink: () => this.turnSet(i, { think: !t.think }),
+        thinkLabel: t.think ? 'Hide what I was thinking' : 'Show what I was thinking', toggleThink: () => this.turnSet(i, { think: !t.think }),
         howLabel: t.how ? 'Hide how I found this' : 'How I found this (' + steps.length + ' steps)', toggleHow: () => this.turnSet(i, { how: !t.how }),
         again: () => { this.turnSet(i, { phase: 'working', shown: 0 }); this.play(i); },
         figure: a ? a.figure : '', answer: a ? a.text : '', sources: a ? a.sources.map(([label, g]) => ({ label, href: href(g) })) : []

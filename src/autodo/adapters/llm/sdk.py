@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 import anthropic
 import httpx2 as httpx
@@ -93,9 +93,9 @@ def _refused(exc: ProviderError, sent: bool) -> bool:
 def _reasoning(message: Any) -> str:
     """Thinking text of a chat completion: ``reasoning_content`` (LM Studio, vLLM, DeepSeek) or
     ``reasoning`` (Ollama, OpenRouter), whichever the server sent (LLM-022)."""
-    extra = getattr(message, "model_extra", None) or {}
+    extra = cast("dict[str, Any]", getattr(message, "model_extra", None) or {})
     for key in ("reasoning_content", "reasoning"):
-        value = getattr(message, key, None) or extra.get(key)
+        value: object = getattr(message, key, None) or extra.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip()
     return ""
