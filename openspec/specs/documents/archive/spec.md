@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Documents filed from mail, per scope, in folders the users and the assistant shape (with subjects as folders):
+Documents filed from mail, per scope, in folders that filing shapes (with subjects as folders):
 the encrypted file and, for scans and photos, a local OCR copy; its type and fields read by a model; what it
 supersedes; contracts' end dates as deadlines; and business records kept for seven years (P13). Amounts are exact
 minor units; filing moves no money (P3).
@@ -34,7 +34,7 @@ The `archive` module SHALL declare the tool `archive.file` with effect class `in
 - **THEN** the folder `Insurance / Travel` SHALL no longer exist, and `Insurance` SHALL remain
 
 ### Requirement: ARC-003 The document.extract_fields workload
-The `archive` module SHALL declare `document.extract_fields` (LLM-001) returning type, title, date, counterparty, amount and currency, end date, folder (ARC-008) and superseded document (ARC-011), with a confidence. Its input SHALL be the source's summary, the file's text up to 4000 characters, and the scope's effective context. Amounts SHALL be parsed as money (LED-009). It SHALL ship a synthetic eval set with at least 2 cases per type.
+The `archive` module SHALL declare `document.extract_fields` (LLM-001) returning type, title, date, counterparty, amount and currency, end date, folder (ARC-008) and superseded document (ARC-024), with a confidence. Its input SHALL be the source's summary, the file's text up to 4000 characters, and the scope's effective context. Amounts SHALL be parsed as money (LED-009). It SHALL ship a synthetic eval set with at least 2 cases per type.
 
 #### Scenario: ARC-003.a Fields from the answer
 - **GIVEN** a fake model that answers type `invoice`, amount `123.45` `EUR` and confidence `0.9`
@@ -80,18 +80,6 @@ The archive SHALL list a scope's documents by folder, newest first, filterable b
 - **GIVEN** an invoice whose amount was extracted as `12345` `EUR`
 - **WHEN** `alex` sets the amount to `123.40`
 - **THEN** it SHALL hold `12340` `EUR`, and its scope SHALL get an episode `corrected`
-
-### Requirement: ARC-006 Folders
-Each scope SHALL have a tree of folders, at most 3 deep, with names of 1 to 80 characters unique among siblings ignoring case. Every document SHALL sit in one folder of its own scope, or in the scope's root, shown as `Unsorted`. The archive SHALL let users create, rename, move and remove folders. A folder that holds documents or folders SHALL NOT be removed.
-
-#### Scenario: ARC-006.a Users manage folders
-- **WHEN** `alex` creates the folder `Insurance` in `Household`, then `Car` inside it, and renames `Car` to `Vehicles`
-- **THEN** the folders of `Household` SHALL be `Insurance / Vehicles`, and the audit log SHALL record each change by `alex`
-
-#### Scenario: ARC-006.b A folder that holds anything is not removed
-- **GIVEN** the folder `Insurance` holding one document
-- **WHEN** `alex` removes `Insurance`
-- **THEN** it SHALL be refused saying it holds 1 document, and `Insurance` SHALL remain
 
 ### Requirement: ARC-007 Taxonomy bootstrap
 When a document is filed in a scope without folders, the `archive` module SHALL ask the workload `archive.taxonomy` (profile `identifiers_and_entities`) for 3 to 12 top-level folder names from the scope's context, and request the tool `archive.folders` (effect `internal`, default `act_with_undo`) to create them before the document is filed. A scope with folders SHALL NOT be bootstrapped. An unsure answer SHALL create nothing.
@@ -155,24 +143,6 @@ A PDF without a text layer, and a JPEG or PNG, SHALL be read by the local OCR en
 - **WHEN** an image-only PDF is filed
 - **THEN** it SHALL be filed without text and without an OCRed object
 
-### Requirement: ARC-011 Supersedes
-`document.extract_fields` SHALL see the title, type and date of the 10 newest documents of the scope with the same counterparty, and MAY answer which one the new document supersedes. `archive.file` SHALL then link the new one `supersedes` the old one. When both are contracts, the old `contract.end_date` fact SHALL be replaced by the new one (TSK-005). A superseded document SHALL name its successor and be left out of the archive's lists unless asked. A user SHALL be able to set or clear the link.
-
-#### Scenario: ARC-011.a A renewed contract supersedes the old one
-- **GIVEN** the contract `Energy contract 2026` with an open todo `Decide on renewal: Energy contract 2026`, and a fake model that answers it is superseded
-- **WHEN** the contract `Energy contract 2027` of the same counterparty is filed
-- **THEN** it SHALL be linked `supersedes` the old one, the old one SHALL name its successor, and the old renewal todo SHALL be done
-
-#### Scenario: ARC-011.c Superseded documents are hidden
-- **GIVEN** a contract superseded by a newer one
-- **WHEN** the archive lists the documents, and then lists them with superseded documents
-- **THEN** the old contract SHALL first be hidden and then listed as superseded
-
-#### Scenario: ARC-011.b A user clears a supersedes link
-- **GIVEN** a document that supersedes another
-- **WHEN** `alex` clears the link
-- **THEN** neither document SHALL name the other, and the older one SHALL be listed again by default
-
 ### Requirement: ARC-012 Retention of business records
 Invoices, receipts and statements SHALL be business records, kept until 31 December of the seventh year after their date, or after the filing date when they have none (P13). Each document SHALL carry its keep-until date. The tool `archive.remove` (effect `internal`, default `act_with_undo`) SHALL remove a document and be undoable; it SHALL refuse a business record before its keep-until date. No document's file object SHALL be deleted.
 
@@ -208,7 +178,7 @@ For an invoice or receipt, `document.extract_fields` SHALL also return its direc
 - **THEN** the first extraction SHALL hold net `1100` and VAT `110`, and the second SHALL hold no VAT lines but a reason naming the VAT amount
 
 ### Requirement: ARC-017 Folders across areas
-The Papers API SHALL return the top-level folders (ARC-006) of the areas in view as tiles with the number of papers in them and below them, for the year chosen. With more than one area in view, folders with the same name at the same place in different areas SHALL be one tile, with the counts added up. A folder SHALL return its subfolders the same way, and the name of its parent.
+The Papers API SHALL return the top-level folders (ARC-023) of the areas in view as tiles with the number of papers in them and below them, for the year chosen. With more than one area in view, folders with the same name at the same place in different areas SHALL be one tile, with the counts added up. A folder SHALL return its subfolders the same way, and the name of its parent.
 
 #### Scenario: ARC-017.a Bills in two areas are one tile
 - **GIVEN** the folder `Bills` with 3 papers of 2026 in `Household` and the folder `bills` with 2 papers of 2026 in `Business`
@@ -301,3 +271,52 @@ Setting `papers.copy_to` to a place SHALL first say that the copy there is not e
 - **GIVEN** a copy in `/papers` that autodo wrote, and `notes.txt` put there by a test
 - **WHEN** a user sets `papers.copy_to` to `nowhere` and chooses to remove the copies
 - **THEN** every file autodo wrote SHALL be gone, `notes.txt` SHALL remain, and the audit log SHALL record the change
+
+### Requirement: ARC-023 Folders
+Each scope SHALL have a tree of folders made by filing (ARC-007 to ARC-009), at most 3 deep, with names of 1 to 80 characters unique among siblings ignoring case. Every document SHALL sit in one folder of its own scope, or in its root, shown as `Unsorted`. A folder, other than a subject's, that a move or removal of a document leaves empty SHALL be removed, and so SHALL its emptied parents; undoing brings them back.
+
+#### Scenario: ARC-023.a A move empties a folder
+- **GIVEN** the folder `Insurance / Travel` holding one document, and `Insurance` holding nothing else
+- **WHEN** `alex` moves the document to `Housing`
+- **THEN** neither `Insurance / Travel` nor `Insurance` SHALL exist, and after `alex` undoes the move both SHALL exist again with the document in `Insurance / Travel`
+
+#### Scenario: ARC-023.b A folder that still holds something stays
+- **GIVEN** the folder `Insurance` holding two documents
+- **WHEN** `alex` removes one of them
+- **THEN** `Insurance` SHALL remain with the other document
+
+### Requirement: ARC-024 Supersedes
+`document.extract_fields` SHALL see the title, type and date of the 10 newest documents of the scope with the same counterparty, and MAY answer which one the new document supersedes. `archive.file` SHALL then link the new one `supersedes` the old one. When both are contracts, the old `contract.end_date` fact SHALL be replaced by the new one (TSK-005). A superseded document SHALL name its successor and be left out of the archive's lists unless asked.
+
+#### Scenario: ARC-024.a A renewed contract supersedes the old one
+- **GIVEN** the contract `Energy contract 2026` with an open todo `Decide on renewal: Energy contract 2026`, and a fake model that answers it is superseded
+- **WHEN** the contract `Energy contract 2027` of the same counterparty is filed
+- **THEN** it SHALL be linked `supersedes` the old one, the old one SHALL name its successor, and the old renewal todo SHALL be done
+
+#### Scenario: ARC-024.b Superseded documents are hidden
+- **GIVEN** a contract superseded by a newer one
+- **WHEN** the archive lists the documents, and then lists them with superseded documents
+- **THEN** the old contract SHALL first be hidden and then listed as superseded
+
+### Requirement: ARC-025 Moving and removing a paper
+The Papers API SHALL move a paper within its area, to an existing folder or one new folder as filing may (ARC-008), as a correction (ARC-008.c), and remove it through `archive.remove` (ARC-012) with undo. An opened paper SHALL offer `Move` (a folder, a subfolder or a new folder) and `Remove`, or, for a business record before its keep-until date, say until when it is kept. A move and a removal SHALL each leave a done line with `Undo`.
+
+#### Scenario: ARC-025.a Moving into a new folder
+- **GIVEN** the paper `Eneco, bill for November` in `Household` under `Bills / Energy`
+- **WHEN** `alex` opens it, presses `Move`, picks `Bills`, types the new folder `Water` and moves it
+- **THEN** it SHALL sit in `Bills / Water`, the screen SHALL show `Moved to Bills, Water.` with `Undo`, and its scope SHALL get an episode `corrected`
+
+#### Scenario: ARC-025.b Removing a paper, and undoing it
+- **GIVEN** a letter in `Household`
+- **WHEN** `alex` opens it, presses `Remove`, and then presses `Undo`
+- **THEN** it SHALL first no longer be listed, with a done line naming it, and then be listed again in its folder
+
+#### Scenario: ARC-025.c A business record says until when it is kept
+- **GIVEN** today is `2026-12-09` and an invoice dated `2026-12-01`
+- **WHEN** `alex` opens it
+- **THEN** the screen SHALL say it is kept until `31 Dec 2033` and offer no `Remove`, and removing it through the API SHALL be refused naming that date
+
+#### Scenario: ARC-025.d A move to no possible place is refused
+- **GIVEN** a paper in `Household` under `Housing`, and the folder `Insurance / Travel / Europe`
+- **WHEN** the Papers API is asked to move it to `Insurance / Travel / Europe / Spain`, or to `Pets / Dogs` where there is no `Pets`
+- **THEN** it SHALL be refused and the paper SHALL stay where it was
