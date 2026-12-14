@@ -20,7 +20,7 @@ JOBS = (
     "paper-copy",
 )
 
-RETIRED_JOBS = frozenset({"drill", "restore-drill"})
+RETIRED_JOBS = frozenset({"backup", "backup-check", "drill", "restore-drill"})
 """Jobs autodo no longer runs. Their old runs stay recorded but raise no warning (JOB-004.c)."""
 
 

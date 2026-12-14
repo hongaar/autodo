@@ -17,7 +17,7 @@ from autodo.core.generations import (
     next_generation,
     warnings,
 )
-from autodo.ports.jobs import JobHistory, JobRun, JobStatus
+from autodo.ports.jobs import RETIRED_JOBS, JobHistory, JobRun, JobStatus
 
 NOW = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 SHA = "a" * 64
@@ -159,9 +159,10 @@ def test_sync_too_old_or_missing() -> None:
 
 
 @pytest.mark.spec("JOB-004.c")
-def test_a_removed_jobs_old_failure_is_not_warned() -> None:
-    failed = _run("drill", JobStatus.FAILED, timedelta(days=1), "object missing")
-    assert warnings({**_fresh(), "drill": JobHistory(failed, None)}, NOW, connected=True) == []
+@pytest.mark.parametrize("job", sorted(RETIRED_JOBS))
+def test_a_removed_jobs_old_failure_is_not_warned(job: str) -> None:
+    failed = _run(job, JobStatus.FAILED, timedelta(days=1), "object missing")
+    assert warnings({**_fresh(), job: JobHistory(failed, None)}, NOW, connected=True) == []
 
 
 def test_everything_fresh_means_no_warnings() -> None:
