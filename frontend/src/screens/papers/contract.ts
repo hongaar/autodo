@@ -38,8 +38,9 @@ export interface Fact {
   day: string | null;
 }
 
-/** A folder of the paper's area it can be moved to (ARC-025), listed depth first. */
+/** A folder it can be moved to, area by area, each listed depth first (ARC-025, ARC-027). */
 export interface FolderChoice {
+  area: number;
   /** ``Bills / Energy``. */
   path: string;
   name: string;
@@ -82,8 +83,10 @@ export interface Link {
 }
 
 export interface Move {
-  /** ``Bills / Energy``: an existing folder of its area, or one new folder inside one. */
-  folder: string;
+  /** ``Bills / Energy``: an existing folder of the area, or one new folder inside one. None keeps its folder path, made in the other area where missing (ARC-027). */
+  folder?: string | null;
+  /** Another area to move it to (ARC-027); none keeps its own. */
+  area?: number | null;
   /** Undo a move: the folder is made again if the move tidied it away (ARC-023). */
   back?: boolean;
 }
@@ -91,6 +94,8 @@ export interface Move {
 export interface Moved {
   /** The folder it was in, ``Bills / Energy``, to move it back with ``back``. */
   came_from: string;
+  /** The area it was in, to move it back with ``back``. */
+  came_from_area: number;
   paper: PaperDetail;
 }
 
@@ -107,7 +112,7 @@ export interface PaperDetail {
   where: WhereAndWhy;
   /** For a business record still kept, until when: it can't be removed before (ARC-012). */
   keep_until: string | null;
-  /** Where it can be moved (ARC-025). */
+  /** Where it can be moved, in every area (ARC-025, ARC-027). */
   folders: FolderChoice[];
 }
 

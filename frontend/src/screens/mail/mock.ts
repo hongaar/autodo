@@ -1,15 +1,22 @@
 import type { Mocks } from "../../app/mocks";
 import { world } from "../../world";
-import { areaId, inArea } from "../../world/answers";
+import { areaId } from "../../world/answers";
 import type { Endpoints, MailRow } from "./contract";
 
 type WorldMail = (typeof world.mail)[number];
 
 /** Mail put away in this session, as the instance keeps it (MTR-023). */
 const away = new Set<string>();
+/** Mail moved to another area in this session, by id (MTR-028). */
+const areas: Record<string, number> = {};
 
 export function resetMailMock(): void {
   away.clear();
+  for (const id of Object.keys(areas)) delete areas[id];
+}
+
+function areaOf(m: WorldMail): number | null {
+  return areas[m.id] ?? areaId(m.area);
 }
 
 function folderOf(m: WorldMail): WorldMail["folder"] {
@@ -19,7 +26,7 @@ function folderOf(m: WorldMail): WorldMail["folder"] {
 function row(m: WorldMail): MailRow {
   return {
     id: m.id,
-    area: areaId(m.area),
+    area: areaOf(m),
     sender: m.from,
     at: m.at,
     summary: m.short,
@@ -35,7 +42,9 @@ function find(id: string | number): WorldMail {
 
 export const mock: Mocks<Endpoints> = {
   "mail.list": ({ query }) => {
-    const mail = world.mail.filter((m) => inArea(m.area, query?.area));
+    const mail = world.mail.filter(
+      (m) => query?.area === null || query?.area === undefined || areaOf(m) === query.area,
+    );
     const folder = query?.folder ?? "needs_you";
     const count = (f: string) => mail.filter((m) => folderOf(m) === f).length;
     return {
@@ -69,6 +78,12 @@ export const mock: Mocks<Endpoints> = {
   "mail.put_away": ({ params }) => {
     away.add(String(params.mail));
     return { ok: true };
+  },
+  "mail.move": ({ params, body }) => {
+    const m = find(params.mail);
+    const from = areaOf(m) ?? body.area;
+    areas[m.id] = body.area;
+    return { came_from_area: from };
   },
   "mail.undo": ({ params }) => {
     away.delete(String(params.mail));

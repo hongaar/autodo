@@ -109,7 +109,7 @@ def test_a_move_empties_a_folder(s: ArchiveSite) -> None:
     policy = {"type": "policy", "title": "Travel insurance", "folder": "Insurance / Travel"}
     found = s.file("Policy", "policy.pdf", pdf("Travel insurance"), policy)
     archive = s.t.instance.archive
-    came_from = archive.move("alex", found.item_id, "Housing")
+    came_from, _ = archive.move("alex", found.item_id, "Housing")
     assert path_of(s, found) == "Housing"
     assert paths(s) == ["Housing"]
     archive.move("alex", found.item_id, came_from, back=True)

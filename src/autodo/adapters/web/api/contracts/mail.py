@@ -91,9 +91,23 @@ class MailDetail(Model):
     """``False`` while the mail has a card: that happens on the card."""
 
 
+class MoveArea(Model):
+    """Move a mail to another area, with its open todos and papers (MTR-028, SCP-016)."""
+
+    area: int
+    back: bool = False
+    """Undo a move: no correction is recorded."""
+
+
+class MovedArea(Model):
+    came_from_area: int
+    """The area it was in, to move it back with ``back``."""
+
+
 ENDPOINTS = [
     Endpoint("mail.list", "GET", "/mail", MailList, query=MailQuery),
     Endpoint("mail.get", "GET", "/mail/{mail}", MailDetail),
     Endpoint("mail.put_away", "POST", "/mail/{mail}/put-away", Done),
     Endpoint("mail.undo", "POST", "/mail/{mail}/undo", Done),
+    Endpoint("mail.move", "PUT", "/mail/{mail}/area", MovedArea, body=MoveArea),
 ]
