@@ -10,12 +10,9 @@ import type { Endpoints, Problem, Setting } from "./contract";
 type Value = Setting["value"];
 type Def = Omit<Setting, "value" | "changed"> & { value?: Value };
 
-const papers = ["mint", "sky", "butter", "lilac"];
-
 function def(d: Partial<Def> & Pick<Def, "key" | "group" | "kind" | "name" | "help" | "default">): Def {
   return {
     scope: "instance",
-    area: null,
     restart: false,
     options: [],
     low: null,
@@ -48,20 +45,6 @@ function definitions(): Def[] {
       default: "en",
       options: ["en", "nl"],
     }),
-    ...world.areas.map((a) =>
-      def({
-        key: `areas.${a.key}.paper`,
-        group: "Areas",
-        kind: "choice",
-        scope: "area",
-        area: a.name,
-        name: `Paper for ${a.name}`,
-        help: `The colour of the page when you look at ${a.name}.`,
-        default: "mint",
-        value: a.stock,
-        options: papers,
-      }),
-    ),
     def({
       key: "trust.level",
       group: "Trust",
@@ -133,6 +116,7 @@ function definitions(): Def[] {
       name: "Folder for newsletters",
       help: "Where mail that asks nothing of you goes.",
       default: "Newsletters",
+      value: "Reading",
     }),
     def({
       key: "papers.inbox_area",
@@ -369,7 +353,6 @@ function writeText(): string {
   const lines = [
     "# autodo settings. One setting on a line: key = value",
     "# A line you leave out keeps the value it has.",
-    "# The areas.<area> keys follow the area's name, so they change when an area is renamed.",
   ];
   let group = "";
   for (const d of state.defs) {

@@ -12,6 +12,7 @@ SECTIONS = [
     "What I may do",
     "What I know",
     "Connections",
+    "Areas",
     "Privacy",
     "This installation",
     "Your profile",

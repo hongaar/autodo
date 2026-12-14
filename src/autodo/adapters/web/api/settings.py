@@ -47,7 +47,6 @@ def _setting(current: Current) -> Setting:
         group=d.group,
         kind=d.kind.value,
         scope=d.scope.value,
-        area=None if current.area is None else current.area.name,
         name=d.name,
         help=d.help,
         value=_json(current.value),

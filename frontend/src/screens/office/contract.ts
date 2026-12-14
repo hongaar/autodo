@@ -42,9 +42,41 @@ export interface AiState {
   hide_names: boolean;
 }
 
+export interface AreaChange {
+  name: string;
+  charter: string;
+}
+
 /** The query of every list: narrowed to one area or not (API-005). */
 export interface AreaQuery {
   area?: number | null;
+}
+
+export interface AreaView {
+  id: number;
+  name: string;
+  stock: "mint" | "sky" | "butter" | "lilac";
+  default: boolean;
+  /** What the area is about now, empty when nothing was written. */
+  charter: string;
+  /** How many things it holds; one that holds any cannot be removed (SCP-002). */
+  items: number;
+  /** Earlier versions of the charter, newest first (SCP-003.b). */
+  earlier: CharterView[];
+}
+
+export interface Areas {
+  /** In name order. */
+  areas: AreaView[];
+  /** The paper a new area gets (SCP-010). */
+  next_stock: "mint" | "sky" | "butter" | "lilac";
+}
+
+export interface AreasState {
+  /** Every area's name, in name order. */
+  names: string[];
+  /** The default area's name (SCP-011). */
+  default: string;
 }
 
 /** Where the backup goes: a connected service's id, or ``None`` for no backup (STO-018.d). */
@@ -78,6 +110,13 @@ export interface Change {
 
 export interface Changes {
   changes: Change[];
+}
+
+export interface CharterView {
+  text: string;
+  /** What autodo calls whoever wrote it, or the actor when that was not a user. */
+  by: string;
+  at: string;
 }
 
 export interface Checked {
@@ -224,6 +263,7 @@ export interface Home {
   privacy: PrivacyState;
   installation: InstallationState;
   profile: ProfileState;
+  areas: AreasState;
 }
 
 export interface Installation {
@@ -354,6 +394,11 @@ export interface Network {
   hostnames: string[];
 }
 
+export interface NewArea {
+  name: string;
+  charter: string;
+}
+
 export interface NewLogin {
   name: string;
   password: string;
@@ -397,6 +442,10 @@ export interface OfferAnswer {
 export interface Override {
   area: number;
   level: "off" | "ask" | "do";
+}
+
+export interface PaperChoice {
+  stock: "mint" | "sky" | "butter" | "lilac";
 }
 
 /** Where papers are kept (ARC-014, STO-021). */
@@ -920,6 +969,42 @@ export interface Endpoints {
     body: undefined;
     answer: undefined;
   };
+  "office.areas": {
+    params: undefined;
+    query: undefined;
+    body: undefined;
+    answer: Areas;
+  };
+  "office.add_area": {
+    params: undefined;
+    query: undefined;
+    body: NewArea;
+    answer: AreaView;
+  };
+  "office.change_area": {
+    params: { area: string | number };
+    query: undefined;
+    body: AreaChange;
+    answer: Done;
+  };
+  "office.area_paper": {
+    params: { area: string | number };
+    query: undefined;
+    body: PaperChoice;
+    answer: Done;
+  };
+  "office.default_area": {
+    params: { area: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
+  "office.remove_area": {
+    params: { area: string | number };
+    query: undefined;
+    body: undefined;
+    answer: Done;
+  };
   "office.profile": {
     params: undefined;
     query: undefined;
@@ -1024,6 +1109,12 @@ export const endpoints = {
   "office.password": { method: "PUT", path: "/office/installation/logins/{name}" },
   "office.remove_login": { method: "DELETE", path: "/office/installation/logins/{name}" },
   "office.picture_of": { method: "GET", path: "/office/installation/logins/{name}/picture" },
+  "office.areas": { method: "GET", path: "/office/areas" },
+  "office.add_area": { method: "POST", path: "/office/areas" },
+  "office.change_area": { method: "PUT", path: "/office/areas/{area}" },
+  "office.area_paper": { method: "PUT", path: "/office/areas/{area}/paper" },
+  "office.default_area": { method: "PUT", path: "/office/areas/{area}/default" },
+  "office.remove_area": { method: "DELETE", path: "/office/areas/{area}" },
   "office.profile": { method: "GET", path: "/office/profile" },
   "office.call_me": { method: "PUT", path: "/office/profile/name" },
   "office.own_password": { method: "PUT", path: "/office/profile/password" },

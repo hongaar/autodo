@@ -16,7 +16,6 @@ from autodo.core.settings import Code, Definition, Refused, Value, parse, show
 HEADER = (
     "# autodo settings. One setting on a line: key = value",
     "# A line you leave out keeps the value it has.",
-    "# The areas.<area> keys follow the area's name, so they change when an area is renamed.",
 )
 """The app shows these lines, and the group comments, in the page's language: it finds them by
 their English words (``commentsIn`` in ``frontend/src/screens/settings/model.ts``)."""

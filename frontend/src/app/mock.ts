@@ -2,12 +2,44 @@ import { world } from "../world";
 import type { Endpoints } from "./contract";
 import type { Mocks } from "./mocks";
 
+/** One area as the mocks keep it: the shell, the Back office's Areas and every screen read the same list. */
+export interface MockArea {
+  id: number;
+  name: string;
+  stock: "mint" | "sky" | "butter" | "lilac";
+  default: boolean;
+  charter: string;
+  earlier: { text: string; by: string; at: string }[];
+}
+
+const startAreas = (): MockArea[] =>
+  world.areas.map((a) => ({
+    id: a.id,
+    name: a.name,
+    stock: a.stock,
+    default: a.key === "household",
+    charter:
+      a.key === "household"
+        ? "Our family in Voorbeeld: Alex, Sam, Noor and Daan. Bills, school, the house and the car."
+        : "Studio Vos Design, a one-person design studio. Invoices, costs and VAT every quarter.",
+    earlier:
+      a.key === "household"
+        ? [
+            {
+              text: "Our family in Voorbeeld. Bills, school and the house.",
+              by: "Alex",
+              at: "2026-12-02T14:05:00Z",
+            },
+          ]
+        : [],
+  }));
+
 /** The shell's mock answers: Alex with Household and Business, as the seed makes them. */
-const state = { area: null as number | null, stocks: new Map<number, string>(), onlyHousehold: false };
+const state = { area: null as number | null, areas: startAreas(), onlyHousehold: false };
 
 export function resetShellMock(): void {
   state.area = null;
-  state.stocks.clear();
+  state.areas = startAreas();
   state.onlyHousehold = false;
 }
 
@@ -16,24 +48,29 @@ export function answerWithOneArea(): void {
   state.onlyHousehold = true;
 }
 
+/** The areas, in name order, as the mocks share them. */
+export function mockAreas(): MockArea[] {
+  return state.areas
+    .filter((a) => !state.onlyHousehold || a.name === "Household")
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Change the shared list of areas (the Back office's Areas mock). */
+export function setMockAreas(next: MockArea[]): void {
+  state.areas = next;
+}
+
 export const mock: Mocks<Endpoints> = {
   "shell.get": () => ({
     user: world.user.login,
     name: world.user.name,
     language: "en",
     theme: null,
-    areas: world.areas
-      .filter((a) => !state.onlyHousehold || a.name === "Household")
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((a) => ({ id: a.id, name: a.name, stock: (state.stocks.get(a.id) ?? a.stock) as typeof a.stock })),
+    areas: mockAreas().map((a) => ({ id: a.id, name: a.name, stock: a.stock })),
     area: state.area,
   }),
   "shell.area": ({ body }) => {
     state.area = body.area;
-    return { ok: true };
-  },
-  "shell.stock": ({ params, body }) => {
-    state.stocks.set(Number(params.area), body.stock);
     return { ok: true };
   },
   "shell.logout": () => ({ ok: true }),

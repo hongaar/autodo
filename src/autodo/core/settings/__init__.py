@@ -18,7 +18,6 @@ KEY = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$")
 
 GROUPS = (
     "You",
-    "Areas",
     "Trust",
     "Today",
     "Mail",
@@ -50,8 +49,6 @@ class Scope(StrEnum):
     """One value for everyone on this instance."""
     USER = "user"
     """One value per user; each user sees only their own."""
-    AREA = "area"
-    """One value per area, keyed ``areas.<area>.<name>``."""
 
 
 class Code(StrEnum):
@@ -238,7 +235,8 @@ def show(definition: Definition, value: Value) -> str:
 
 
 def area_key(name: str, taken: Sequence[str] = ()) -> str:
-    """An area's key in ``areas.<area>.<name>``: its name in lowercase with dashes, made unique."""
+    """An area's key, where a setting names an area (the file inbox's area): its name in
+    lowercase with underscores, made unique."""
     words = re.findall(r"[a-z0-9]+", name.lower())
     base = "_".join(words) or "area"
     if base[0].isdigit():

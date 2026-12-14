@@ -805,3 +805,116 @@ def test_secrets_never_in_an_answer(site: Site, app: TestClient) -> None:
         for answer in answers:
             assert not any(p in answer for p in pieces), (secret[:3], answer[:200])
     assert re.search(r"sk-test", " ".join(answers)) is None
+
+
+# ── CFG-033 Areas ────────────────────────────────────────────────────────────────
+def audit(site: Site) -> list[str]:
+    with site.instance.store.session() as session:
+        return [line(e) for e in session.list_events(0, 500)]
+
+
+def area_named(app: TestClient, name: str) -> dict[str, Any]:
+    return next(a for a in app.get("/api/office/areas").json()["areas"] if a["name"] == name)
+
+
+@pytest.mark.spec("CFG-033.a", "CFG-007.a")
+def test_the_list_of_areas(site: Site, app: TestClient) -> None:
+    scopes = site.instance.scopes
+    home = household(site)
+    scopes.set_charter("alex", home, "Family of four")
+    for text in ("Bin day is Tuesday", "The car is blue", "School starts at 8"):
+        scopes.add_fact("alex", home, text)
+    business = scopes.add_scope("alex", "Business")
+    answer = app.get("/api/office/areas").json()
+    assert [a["name"] for a in answer["areas"]] == ["Business", "Household"]
+    assert answer["areas"][0] | {"id": 0} == {
+        "id": 0,
+        "name": "Business",
+        "stock": "sky",
+        "default": False,
+        "charter": "",
+        "items": 0,
+        "earlier": [],
+    }
+    assert answer["areas"][0]["id"] == business.id
+    house = answer["areas"][1]
+    assert (house["stock"], house["charter"], house["items"], house["default"]) == (
+        "mint",
+        "Family of four",
+        3,
+        True,
+    )
+    assert answer["next_stock"] == "butter"
+    state = app.get("/api/office").json()["areas"]
+    assert state == {"names": ["Business", "Household"], "default": "Household"}
+
+
+@pytest.mark.spec("CFG-033.b")
+def test_adding_an_area_and_changing_what_it_is_about(site: Site, app: TestClient) -> None:
+    household(site)
+    site.instance.scopes.add_scope("alex", "Business")
+    made = post(app, "/api/office/areas", {"name": "Garden", "charter": "Allotment"}).json()
+    assert (made["name"], made["stock"], made["charter"]) == ("Garden", "butter", "Allotment")
+    changed = put(
+        app,
+        f"/api/office/areas/{made['id']}",
+        {"name": "Allotment garden", "charter": "Allotment, plot 12"},
+    )
+    assert changed.json() == {"ok": True}
+    garden = area_named(app, "Allotment garden")
+    assert (garden["stock"], garden["charter"]) == ("butter", "Allotment, plot 12")
+    assert [(e["text"], e["by"]) for e in garden["earlier"]] == [("Allotment", "alex")]
+    assert garden["earlier"][0]["at"].startswith("2026-12-09T09:00")
+    said = audit(site)
+    assert "area.created area=Garden" in said
+    assert "area.renamed area=Allotment garden old=Garden" in said
+    assert sum(s.startswith("charter.saved area=") for s in said) == 2
+    taken = post(app, "/api/office/areas", {"name": "household", "charter": ""})
+    assert taken.status_code == 422
+    assert taken.json() == {"error": {"code": "invalid", "fields": {"name": "taken"}}}
+    long = put(app, f"/api/office/areas/{made['id']}", {"name": "Garden", "charter": "x" * 8001})
+    assert long.json() == {"error": {"code": "invalid", "fields": {"charter": "too_long"}}}
+    assert area_named(app, "Allotment garden")["charter"] == "Allotment, plot 12"
+
+
+@pytest.mark.spec("CFG-033.c")
+def test_the_default_area_and_removing_one(site: Site, app: TestClient) -> None:
+    scopes = site.instance.scopes
+    home = household(site)
+    for text in ("Bin day is Tuesday", "The car is blue", "School starts at 8"):
+        scopes.add_fact("alex", home, text)
+    business = scopes.add_scope("alex", "Business").id
+    garden = scopes.add_scope("alex", "Garden").id
+    first = app.delete(f"/api/office/areas/{home}", headers={"Origin": ORIGIN})
+    assert first.json() == {"error": {"code": "default"}}
+    assert put(app, f"/api/office/areas/{business}/default", {}).json() == {"ok": True}
+    assert app.delete(f"/api/office/areas/{business}", headers={"Origin": ORIGIN}).json() == {
+        "error": {"code": "default"}
+    }
+    assert app.delete(f"/api/office/areas/{home}", headers={"Origin": ORIGIN}).json() == {
+        "error": {"code": "not_empty"}
+    }
+    assert app.delete(f"/api/office/areas/{garden}", headers={"Origin": ORIGIN}).json() == {
+        "ok": True
+    }
+    answer = app.get("/api/office/areas").json()["areas"]
+    assert [(a["name"], a["default"]) for a in answer] == [
+        ("Business", True),
+        ("Household", False),
+    ]
+    assert app.delete(f"/api/office/areas/{garden}", headers={"Origin": ORIGIN}).status_code == 404
+    assert "area.removed area=Garden" in audit(site)
+
+
+@pytest.mark.spec("CFG-033.d")
+def test_picking_a_paper(site: Site, app: TestClient) -> None:
+    household(site)
+    business = site.instance.scopes.add_scope("alex", "Business").id
+    assert put(app, f"/api/office/areas/{business}/paper", {"stock": "lilac"}).json() == {
+        "ok": True
+    }
+    assert area_named(app, "Business")["stock"] == "lilac"
+    shell = app.get("/api/shell").json()["areas"]
+    assert {"id": business, "name": "Business", "stock": "lilac"} in shell
+    pink = put(app, f"/api/office/areas/{business}/paper", {"stock": "pink"})
+    assert pink.status_code == 422

@@ -240,11 +240,3 @@ def test_the_shell_knows_alex(site: Site, built: Path, app: Any) -> None:
     assert second.get("/api/shell").json()["area"] == ids["Business"]
     assert put(app, "/api/shell/area", {"area": None}).status_code == 200
     assert second.get("/api/shell").json()["area"] is None
-
-
-def test_an_areas_paper_can_change(site: Site, app: Any) -> None:
-    ids = areas(site)
-    assert put(app, f"/api/shell/areas/{ids['Business']}", {"stock": "butter"}).status_code == 200
-    assert app.get("/api/shell").json()["areas"][0]["stock"] == "butter"
-    refused = put(app, f"/api/shell/areas/{ids['Business']}", {"stock": "pink"})
-    assert refused.json() == {"error": {"code": "invalid", "fields": {"stock": "unknown"}}}
