@@ -20,7 +20,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
-from autodo.ports.jobs import RETIRED_JOBS, JobHistory, JobRun, JobStatus
+from autodo.ports.jobs import JOBS, JobHistory, JobRun, JobStatus
 
 MANIFEST_VERSION = 3
 """Version 3 adds ``descends_from`` (change `cloud-sharing-lease`, design D2)."""
@@ -280,7 +280,7 @@ def _failed(histories: Mapping[str, JobHistory]) -> list[tuple[str, JobRun]]:
     found = [
         (job, run)
         for job, history in sorted(histories.items())
-        if job not in RETIRED_JOBS
+        if job in JOBS
         and (run := history.latest) is not None
         and run.status is JobStatus.FAILED
     ]

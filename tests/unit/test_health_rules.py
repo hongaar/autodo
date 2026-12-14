@@ -9,7 +9,7 @@ import pytest
 
 from autodo.core import health
 from autodo.core.health import HealthReport, SpaceReading, Status, StorageObservation
-from autodo.ports.jobs import RETIRED_JOBS, JobHistory, JobRun, JobStatus
+from autodo.ports.jobs import JobHistory, JobRun, JobStatus
 from autodo.ports.lease import Standing
 
 SINGLE = Standing("single")
@@ -58,7 +58,7 @@ def test_not_connected_or_stale_fails() -> None:
 
 
 @pytest.mark.spec("JOB-004.c")
-@pytest.mark.parametrize("job", sorted(RETIRED_JOBS))
+@pytest.mark.parametrize("job", ["backup", "drill", "ingest"])
 def test_a_removed_jobs_old_failure_does_not_warn(job: str) -> None:
     histories = {
         **_fresh(),
