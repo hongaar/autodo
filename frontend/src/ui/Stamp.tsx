@@ -15,7 +15,10 @@ export type StampWord =
   | "forgotten"
   | "remembered"
   | "up_to_date"
-  | "made";
+  | "made"
+  | "changed"
+  | "moved"
+  | "put_together";
 
 /** The reward: a rotated, outlined, uppercase word in stamp red when something is finished. */
 export function Stamp({

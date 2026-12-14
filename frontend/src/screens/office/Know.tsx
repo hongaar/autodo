@@ -1,16 +1,24 @@
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useT } from "../../app/i18n";
 import { useShell } from "../../app/shell-state";
 import { useAnswer } from "../../app/useAnswer";
 import { Button } from "../../ui/Button";
+import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
-import type { KnownItem } from "./contract";
+import type { StampWord } from "../../ui/Stamp";
+import type { KnownItem, Subject } from "./contract";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
 type List = "subjects" | "rules" | "facts";
+type Sheet = { item: KnownItem } | { subject: Subject };
+/** A person or thing put together with another one here, until Undo (CFG-035). */
+type Merged = { into: string; action: string };
 
-/** What I know (CFG-010): three lists, where each item comes from, Forget this with Undo. */
+/**
+ * What I know (CFG-010, CFG-034, CFG-035): people and things, rules with the examples I learned, and facts. Each
+ * says where it comes from; facts and rules can be changed or forgotten, people and things put together or moved.
+ */
 export function Know({ onChange }: { onChange: () => void }) {
   const t = useT();
   const f = useFormat();
@@ -19,7 +27,22 @@ export function Know({ onChange }: { onChange: () => void }) {
   const [text, setText] = useState("");
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [fresh, setFresh] = useState<KnownItem[]>([]);
+  const [stamps, setStamps] = useState<Record<string, StampWord>>({});
+  const [merged, setMerged] = useState<Record<string, Merged>>({});
+  const [apart, setApart] = useState<Record<string, string>>({});
+  const [sheet, setSheet] = useState<Sheet>();
   const answer = useAnswer(() => api.call("office.know", { query: { area: shell.area } }), [shell.area]);
+
+  const stamp = (id: string, word: StampWord) => setStamps((s) => ({ ...s, [id]: word }));
+  const unstamp = (id: string) =>
+    setStamps((s) => {
+      const { [id]: _, ...rest } = s;
+      return rest;
+    });
+  const reload = () => {
+    answer.reload();
+    onChange();
+  };
 
   // With All areas chosen, the API puts it in the default area.
   const remember = async () => {
@@ -43,20 +66,63 @@ export function Know({ onChange }: { onChange: () => void }) {
       return next;
     });
   };
+  const sameAs = async (subject: Subject, into: Subject) => {
+    const done = await api.call("office.same_as", {
+      params: { subject: subject.id },
+      body: { into: into.id },
+    });
+    setSheet(undefined);
+    setMerged((m) => ({ ...m, [subject.id]: { into: into.name, action: done.action } }));
+    stamp(subject.id, "put_together");
+    onChange();
+  };
+  const unmerge = async (subject: Subject) => {
+    const was = merged[subject.id];
+    if (!was) return;
+    await api.call("office.undo_subject_change", { params: { action: was.action } });
+    setMerged(({ [subject.id]: _, ...rest }) => rest);
+    unstamp(subject.id);
+    reload();
+  };
+  const notSame = async (subject: Subject) => {
+    const done = await api.call("office.not_same", { params: { subject: subject.id } });
+    setApart((a) => ({ ...a, [subject.id]: done.other }));
+    onChange();
+  };
+  const sameAgain = async (subject: Subject) => {
+    const other = apart[subject.id];
+    if (!other) return;
+    await api.call("office.same_again", { params: { subject: subject.id }, body: { into: other } });
+    setApart(({ [subject.id]: _, ...rest }) => rest);
+    reload();
+  };
+
+  const area = (id: number | null | undefined) => shell.areaById(id)?.name;
+  const withArea = (said: string, id: number | null | undefined) =>
+    shell.several && area(id) ? `${said} · ${area(id)}` : said;
   const source = (item: KnownItem) => {
     const s = item.source;
     if (fresh.some((x) => x.id === item.id)) return t("know.source.just_now");
     if (s.kind === "paper") return `${t("know.source.paper")} “${s.title ?? ""}”`;
     if (s.kind === "learned") return t("know.source.learned");
     if (s.kind === "came_like_this") return t("know.source.came_like_this");
+    if (s.kind === "did") return t("know.source.did", { day: f.day(s.at) });
     return t("know.source.you", { day: f.day(s.at) });
+  };
+  // A learned example says what I learned from it: the mail it was and what I do with mail like it (TUN-006).
+  const title = (item: KnownItem) => {
+    const e = item.example;
+    if (!e) return item.text;
+    const said = { subject: e.subject, sender: e.sender, value: e.value };
+    return e.value === "None" ? t("know.example.none", said) : t("know.example.value", said);
   };
 
   const data = answer.data;
   const freshIds = new Set(fresh.map((x) => x.id));
   const facts = data ? [...fresh, ...data.facts.filter((x) => !freshIds.has(x.id))] : fresh;
+  const subjects = data?.subjects ?? [];
   const counts = {
-    subjects: data?.subjects.length ?? 0,
+    subjects: subjects.length,
     rules: data?.rules.length ?? 0,
     facts: facts.length,
   };
@@ -65,6 +131,78 @@ export function Know({ onChange }: { onChange: () => void }) {
     picked ?? (["subjects", "rules", "facts"] as const).find((v) => counts[v] > 0) ?? "subjects";
   const items = list === "rules" ? (data?.rules ?? []) : facts;
   const empty = data && (list === "subjects" ? counts.subjects === 0 : items.length === 0);
+  const byId = new Map(subjects.map((s) => [s.id, s]));
+
+  const subjectRow = (s: Subject) => {
+    const was = merged[s.id];
+    if (was)
+      return (
+        <Row
+          key={s.id}
+          testId={s.id}
+          title={s.name}
+          line={t("know.now_one", { name: was.into })}
+          struck
+          stamp="put_together"
+          links={<TextButton onClick={() => void unmerge(s)}>{t("action.undo")}</TextButton>}
+        />
+      );
+    const maybe = s.maybe_same && !apart[s.id] && !merged[s.maybe_same.id] ? s.maybe_same : undefined;
+    const other = maybe ? byId.get(maybe.id) : undefined;
+    return (
+      <Row
+        key={s.id}
+        testId={s.id}
+        title={s.name}
+        line={s.facts.join(" · ")}
+        meta={withArea(s.kind, s.area)}
+        stateText={maybe ? t("know.maybe_same", { name: maybe.name }) : undefined}
+        stamp={stamps[s.id]}
+        act={
+          maybe &&
+          other && (
+            <Button kind="act" onClick={() => void sameAs(s, other)}>
+              {t("know.same_as", { name: maybe.name })}
+            </Button>
+          )
+        }
+        links={
+          <>
+            <TextButton onClick={() => setSheet({ subject: s })}>{t("know.change")}</TextButton>
+            {maybe && <TextButton onClick={() => void notSame(s)}>{t("know.not_same")}</TextButton>}
+            {apart[s.id] && <TextButton onClick={() => void sameAgain(s)}>{t("action.undo")}</TextButton>}
+          </>
+        }
+      />
+    );
+  };
+
+  const knownRow = (item: KnownItem) => {
+    const isGone = gone.has(item.id);
+    return (
+      <Row
+        key={item.id}
+        testId={item.id}
+        title={title(item)}
+        meta={withArea(source(item), item.area)}
+        struck={isGone}
+        stamp={isGone ? "forgotten" : (stamps[item.id] ?? (freshIds.has(item.id) ? "remembered" : undefined))}
+        links={
+          isGone ? (
+            <TextButton onClick={() => undo(item)}>{t("action.undo")}</TextButton>
+          ) : (
+            <>
+              {item.kind !== "example" && (
+                <TextButton onClick={() => setSheet({ item })}>{t("know.change")}</TextButton>
+              )}
+              <TextButton onClick={() => forget(item)}>{t("know.forget")}</TextButton>
+            </>
+          )
+        }
+      />
+    );
+  };
+
   return (
     <>
       <SectionHead title={t("office.section.know")} intro={t("know.intro")} load={answer} />
@@ -102,32 +240,170 @@ export function Know({ onChange }: { onChange: () => void }) {
         />
       </div>
       {empty && <p className={styles.intro}>{t(`know.none.${list}`)}</p>}
-      <Group>
-        {list === "subjects"
-          ? (data?.subjects ?? []).map((s) => (
-              <Row key={s.id} testId={s.id} title={s.name} line={s.facts.join(" · ")} />
-            ))
-          : items.map((item) => {
-              const isGone = gone.has(item.id);
-              return (
-                <Row
-                  key={item.id}
-                  testId={item.id}
-                  title={item.text}
-                  meta={source(item)}
-                  struck={isGone}
-                  stamp={isGone ? "forgotten" : freshIds.has(item.id) ? "remembered" : undefined}
-                  links={
-                    isGone ? (
-                      <TextButton onClick={() => undo(item)}>{t("action.undo")}</TextButton>
-                    ) : (
-                      <TextButton onClick={() => forget(item)}>{t("know.forget")}</TextButton>
-                    )
-                  }
-                />
-              );
-            })}
-      </Group>
+      <Group>{list === "subjects" ? subjects.map(subjectRow) : items.map(knownRow)}</Group>
+      {sheet && "item" in sheet && (
+        <ItemSheet
+          item={sheet.item}
+          onClose={() => setSheet(undefined)}
+          onDone={(saved) => {
+            setSheet(undefined);
+            setFresh((x) => x.map((y) => (y.id === saved.id ? saved : y)));
+            stamp(saved.id, "changed");
+            reload();
+          }}
+        />
+      )}
+      {sheet && "subject" in sheet && (
+        <SubjectSheet
+          subject={sheet.subject}
+          others={subjects.filter(
+            (o) =>
+              o.id !== sheet.subject.id &&
+              o.kind === sheet.subject.kind &&
+              o.area === sheet.subject.area &&
+              !merged[o.id],
+          )}
+          onClose={() => setSheet(undefined)}
+          onSame={(into) => void sameAs(sheet.subject, into)}
+          onMoved={() => {
+            setSheet(undefined);
+            stamp(sheet.subject.id, "moved");
+            reload();
+          }}
+        />
+      )}
     </>
+  );
+}
+
+/** The areas to choose from in a sheet, with the one in use marked Here (CFG-034, CFG-035). */
+function AreaChoice({ current, onPick }: { current: number | null; onPick: (area: number) => void }) {
+  const t = useT();
+  const shell = useShell();
+  if (!shell.several) return null;
+  return (
+    <Group name={t("know.area")}>
+      {(shell.shell?.areas ?? []).map((a) => (
+        <Row
+          key={a.id}
+          testId={`know-area-${a.id}`}
+          title={a.name}
+          stateText={a.id === current ? t("know.here") : undefined}
+          act={
+            a.id !== current && (
+              <Button
+                kind="act"
+                aria-label={t("know.move_here_name", { area: a.name })}
+                onClick={() => onPick(a.id)}
+              >
+                {t("know.move_here")}
+              </Button>
+            )
+          }
+        />
+      ))}
+    </Group>
+  );
+}
+
+/** Change a fact or rule: its text and its area, saved together (CFG-034). */
+function ItemSheet({
+  item,
+  onClose,
+  onDone,
+}: {
+  item: KnownItem;
+  onClose: () => void;
+  onDone: (saved: KnownItem) => void;
+}) {
+  const t = useT();
+  const [text, setText] = useState(item.text);
+  const [area, setArea] = useState(item.area);
+  const [refused, setRefused] = useState(false);
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (area === null) return;
+    try {
+      onDone(await api.call("office.change_known", { params: { item: item.id }, body: { text, area } }));
+    } catch {
+      setRefused(true);
+    }
+  };
+  const fact = item.kind === "fact";
+  return (
+    <Opened title={t(fact ? "know.change.fact" : "know.change.rule")} onClose={onClose}>
+      <form className={styles.form} onSubmit={(e) => void save(e)} data-know-sheet={item.id}>
+        <label>
+          {t(fact ? "know.field.fact" : "know.field.rule")}
+          <textarea
+            className={styles.area}
+            name="text"
+            rows={3}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </label>
+        <AreaChoice current={area} onPick={setArea} />
+        {refused && <p role="alert">{t("know.refused")}</p>}
+        <div className={styles.links}>
+          <Button type="submit" kind="act" disabled={!text.trim()}>
+            {t("know.save")}
+          </Button>
+          <TextButton onClick={onClose}>{t("know.cancel")}</TextButton>
+        </div>
+      </form>
+    </Opened>
+  );
+}
+
+/** Change a person or thing: the same as another one here, or another area (CFG-035). */
+function SubjectSheet({
+  subject,
+  others,
+  onClose,
+  onSame,
+  onMoved,
+}: {
+  subject: Subject;
+  others: Subject[];
+  onClose: () => void;
+  onSame: (into: Subject) => void;
+  onMoved: () => void;
+}) {
+  const t = useT();
+  const [refused, setRefused] = useState(false);
+  const move = async (area: number) => {
+    try {
+      await api.call("office.move_subject", { params: { subject: subject.id }, body: { area } });
+      onMoved();
+    } catch {
+      setRefused(true);
+    }
+  };
+  return (
+    <Opened title={t("know.change.subject", { name: subject.name })} onClose={onClose}>
+      <div className={styles.form} data-know-sheet={subject.id}>
+        <p>{t("know.same_line")}</p>
+        <Group name={t("know.the_same_as")}>
+          {others.length === 0 && <Row title={t("know.none_same")} />}
+          {others.map((o) => (
+            <Row
+              key={o.id}
+              testId={`same-${o.id}`}
+              title={o.name}
+              line={o.kind}
+              act={
+                <Button kind="act" onClick={() => onSame(o)}>
+                  {t("know.same_as", { name: o.name })}
+                </Button>
+              }
+            />
+          ))}
+        </Group>
+        <AreaChoice current={subject.area} onPick={(a) => void move(a)} />
+        {refused && <p role="alert">{t("know.refused")}</p>}
+        <p className={styles.meta}>{t("know.move_foot", { name: subject.name })}</p>
+      </div>
+    </Opened>
   );
 }

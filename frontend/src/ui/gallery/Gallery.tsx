@@ -30,6 +30,9 @@ const STAMPS: StampWord[] = [
   "fixed",
   "connected",
   "saved",
+  "changed",
+  "moved",
+  "put_together",
 ];
 const STOCKS = ["pink", "mint", "sky", "butter", "lilac"] as const;
 const ROWS = [
