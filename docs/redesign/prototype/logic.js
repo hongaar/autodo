@@ -130,6 +130,7 @@ class Component extends DCLogic {
         pressEnd: () => clearTimeout(this._t),
         noMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); },
         tomorrowClick: () => { if (this._long) { this._long = false; return; } this.remove(c.id, 'Later', 'Back tomorrow: ' + lower(c.title) + '.'); },
+        threeDays: () => this.remove(c.id, 'Later', 'Back in three days: ' + lower(c.title) + '.'),
         nextWeek: () => this.remove(c.id, 'Later', 'Back next week: ' + lower(c.title) + '.'),
         answers: (c.answers || []).map((label) => ({ label, pick: () => this.remove(c.id, 'Noted', label + ". I'll remember that for Bakker Dakwerken.") }))
       };
@@ -157,6 +158,7 @@ class Component extends DCLogic {
       openPressEnd: () => clearTimeout(this._t),
       openNoMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); },
       openTomorrowClick: () => { if (this._long) { this._long = false; return; } if (open) this.remove(open.id, 'Later', 'Back tomorrow: ' + lower(open.title) + '.'); },
+      openThreeDays: () => open && this.remove(open.id, 'Later', 'Back in three days: ' + lower(open.title) + '.'),
       openNextWeek: () => open && this.remove(open.id, 'Later', 'Back next week: ' + lower(open.title) + '.'),
       changeOpen: !!s.change, toggleChange: () => this.put({ change: !s.change }),
       line: night ? 'rgba(255, 221, 228, .22)' : 'rgba(31, 45, 186, .18)',
