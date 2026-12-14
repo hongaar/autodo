@@ -45,6 +45,8 @@ stages and the owner's decisions. The owner approved it on 2026-12-13.
   - **Android code** lives in this repository, in `android/`, on the same release train.
   - **Both setups are first-class:** one instance per household on an always-on machine (recommended), or one
     per person on a laptop.
+- **Search by meaning on the NAS** (owner, 2026-12-14): a small multilingual embedding model built into the
+  image, so vectors are made at home on the NAS's CPU (section 7).
 
 ## Findings
 
@@ -59,10 +61,11 @@ stages and the owner's decisions. The owner approved it on 2026-12-13.
   multi-arch, `sqlcipher3` 0.6.5 ships a `manylinux_2_28_aarch64` wheel for cp313, and the Proton Drive CLI
   publishes `linux-arm64` builds (0.9.0). The release pipeline would build both platforms and sign one
   multi-arch index. Proton Bridge is the catch (section 3): it has no official ARM Linux build.
-- **Resources.** Bridge alone may use up to 2 GB of RAM (Proton's own guidance), and local OCR is CPU-heavy. A
-  NAS with 2 GB is too small: the DS224+ needs its extra 4 GB module (6 GB in all) for autodo, Bridge and OCR
-  side by side. A local LLM on a NAS without a GPU is not realistic:
-  models stay cloud providers, or a local runtime on another machine on the LAN.
+- **Resources.** Bridge alone may use up to 2 GB of RAM (Proton's own guidance), the name finder about 600 MB
+  (ADR 0020), and local OCR is CPU-heavy. A NAS with 2 GB is too small: the DS224+ needs its extra 4 GB module
+  (6 GB in all) for autodo, Bridge, the name finder, an embedding model and OCR side by side. A language model on a
+  NAS without a GPU is not realistic: the one chosen model (ADR 0020) is an online service, or a local runtime on
+  another machine on the LAN.
 - **What needs checking** on a real DSM: the `/state` named volume keeps the image's owner (uid 10001) and mode
   `0700`; the `HEALTHCHECK` shows in Container Manager; the setup token is readable in the container log view.
 
@@ -211,6 +214,25 @@ Requirement: client only, full parity with the web frontend, published on Google
     unlock, notifications, share-to-autodo and camera scanning give it that, as for the Home Assistant app.
 - F-Droid as a second channel is cheap once the build is reproducible, and UnifiedPush fits it well.
 
+### 7. Search by meaning on the NAS
+Search already combines keyword matches (SQLite FTS5) with matches by meaning in one ranking, and falls back to
+keywords alone, saying why, when no vectors can be made (SRH-008). The `search-embed` job embeds only new and
+changed items, in batches, and keeps their vectors (SRH-009). What the NAS lacks is a place to make the vectors.
+
+- **Decided: a built-in embedding model.** A small multilingual model that covers Dutch and English, such as
+  `multilingual-e5-small` (about 120 MB as int8 ONNX), runs inside the container, CPU only, next to the name
+  finder. Texts never leave the NAS, and it is always there, unlike a model on a computer that may be off. It
+  becomes a model choice for `ai.embedding_model` (LLM-021), so a household can still pick another.
+- **Speed on the J4125.** Without AVX, expect a few texts a second (to be measured, as ADR 0020 did for the name
+  finder). That is fine for new mail; the first run over existing items takes hours and runs in the background
+  while search keeps working on keywords.
+- **Memory.** About 150 to 250 MB while it runs, which fits once the 4 GB module is in.
+- **Until it is built**, the existing choices work on the NAS: an online embedding model, which gets the text
+  after the name finder and the pattern rules have hidden names and identifiers (LLM-019), or an embedding model
+  in LM Studio or Ollama on another household computer, which is used only while that computer is on.
+- It is a full-lane change: a model built into the image, a runtime that joins the stack (an amendment to
+  ADR 0004), and a speed and memory measurement on a CPU without AVX.
+
 ## Stages
 Each stage ends with something the owner can use. Spikes come first because several answers above are from
 documentation, not a live check.
@@ -218,7 +240,7 @@ documentation, not a live check.
 | Stage | What | Lane | Delivers |
 |---|---|---|---|
 | **0. Spikes** (the owner runs them on the NAS from a step-by-step guide) | S1 Bridge in a container on DSM: login and 2FA through Container Manager's terminal, keychain, restart, update, RAM. S2 the autodo image in Container Manager: volume owner and mode, health, setup token, LAN access. S3 `tailscale serve` on DSM in front of autodo: client address, certificate, `Origin`. S4 Android WebView with a `ts.net` certificate and with the instance CA | spikes | Findings in this file and `docs/integrations.md` |
-| **1. autodo on the NAS, on the LAN** | A runbook `docs/runbooks/nas.md`; a Container Manager project file with autodo and Bridge; the signed `autodo-bridge` image; the Bridge preset finds the Bridge container | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs), after the `constitution:` change (P1, P14) is approved | The household uses autodo from the LAN |
+| **1. autodo on the NAS, on the LAN** | A runbook `docs/runbooks/nas.md`; a Container Manager project file with autodo and Bridge; the signed `autodo-bridge` image; the Bridge preset finds the Bridge container; the built-in embedding model (section 7) | tweak and quick spec (CON-013); full spec for the Bridge image (a new image the release signs), after the `constitution:` change (P1, P14) is approved; full spec for the embedding model | The household uses autodo from the LAN |
 | **2. From anywhere** | private networks under the `constitution:` change of P1; private networks as an opt-in next to LAN (WEB-002); certificate host names and `Origin` for the tailnet name; the `tailscale serve` recipe in the runbook | full spec | The phone's browser and any desktop browser use autodo from anywhere |
 | **3. Devices** | Device key slots, pairing by QR code, unlock by device, Back office → Devices, an unlock prompt after a restart | full spec (vault, secrets); new capability `platform/devices` | Ready for a native client; a restarted NAS is unlocked from the phone |
 | **4. Desktop app** | Web app manifest, service worker, install prompt | quick spec | autodo installed on desktops as its own window |
