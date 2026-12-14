@@ -60,6 +60,7 @@
   "stamp.remembered": "Onthouden",
   "stamp.up_to_date": "Bijgewerkt",
   "stamp.made": "Gemaakt",
+  "stamp.removed": "Weggehaald",
   "later.tomorrow": "Morgen terug: {title}.",
   "later.next_week": "Volgende week terug: {title}.",
   "undo.nothing": "Er is niets om terug te zetten.",

@@ -322,6 +322,9 @@ def test_the_api_moves_a_paper_into_a_new_folder_and_back(p: P) -> None:
     assert moved.json()["came_from"] == "Bills / Energy"
     assert moved.json()["paper"]["row"]["folder"] == "Bills / Water"
     assert p.instance.archive.tree(p.i.household).find("Bills / Energy") is None
+    with p.instance.store.session() as session:
+        episodes = session.episodes([p.i.household], 0, 50)
+    assert [e.outcome for e in episodes if e.item_id == paper] == [Outcome.CORRECTED]
     back = p.client.put(
         f"/api/papers/{paper}/folder", json={"folder": "Bills / Energy", "back": True}, headers=H
     )

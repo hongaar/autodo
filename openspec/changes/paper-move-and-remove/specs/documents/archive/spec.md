@@ -44,9 +44,9 @@ The Papers API SHALL move a paper within its area, to an existing folder or one 
 - **WHEN** `alex` opens it
 - **THEN** the screen SHALL say it is kept until `31 Dec 2033` and offer no `Remove`, and removing it through the API SHALL be refused naming that date
 
-#### Scenario: ARC-025.d A move outside the paper's area is refused
-- **GIVEN** a paper in `Household`, and the folder `Receipts` in `Business` only
-- **WHEN** the Papers API is asked to move it to `Receipts`, to a folder path four deep, or to a new folder inside a folder that does not exist
+#### Scenario: ARC-025.d A move to no possible place is refused
+- **GIVEN** a paper in `Household` under `Housing`, and the folder `Insurance / Travel / Europe`
+- **WHEN** the Papers API is asked to move it to `Insurance / Travel / Europe / Spain`, or to `Pets / Dogs` where there is no `Pets`
 - **THEN** it SHALL be refused and the paper SHALL stay where it was
 
 ## REMOVED Requirements

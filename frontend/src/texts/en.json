@@ -60,6 +60,7 @@
   "stamp.remembered": "Remembered",
   "stamp.up_to_date": "Up to date",
   "stamp.made": "Made",
+  "stamp.removed": "Removed",
   "later.tomorrow": "Back tomorrow: {title}.",
   "later.next_week": "Back next week: {title}.",
   "undo.nothing": "Nothing to put back.",
