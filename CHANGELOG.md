@@ -2,6 +2,32 @@
 
 What changed in each autodo release, written for the people who use it. Newest first.
 
+## 1.0.0-rc.8 (2026-12-14)
+
+### New
+- Cloud storage now has its own place in Connections: connect Proton Drive and Google Drive side by side, disconnect one, and choose which one the backup goes to. Signing in no longer leaves the page waiting while the connection is set up.
+- Pick one AI model for all my work, on this computer or online, in Connections. Connect OpenRouter by signing in, Anthropic or OpenAI with a guided key, or LM Studio and Ollama found here. Names are now hidden on this computer before anything goes online, without a local AI.
+- A mailbox's "Change" in Connections opens its details: change the sign-in, trust a self-signed certificate such as Proton Bridge's, turn on "Tidy this mailbox" and set how it tidies, and bring in older mail after counting it. The web mail link follows the mailbox's preset and is no longer a setting.
+- The Back office has an Areas section: add an area, rename it, say what it is about (earlier versions are kept), pick its paper from colour swatches, make it the default, and remove an area that holds nothing. An area's paper is no longer in Settings.
+- An opened paper can now be moved to another folder, a subfolder or a new folder, and removed, each with Undo. Bills, receipts and statements say until when they are kept instead. Folders are made by filing, and one left empty goes away by itself.
+- Choose where your papers are kept as ordinary files: in any connected cloud storage, in a folder on your computer, or only in autodo, and rename the cloud folder. The Inbox folder now lives with your papers, not inside the locked backup.
+- Log in with a passkey: your fingerprint, your face or the screen lock is enough, with no name and no password to type. autodo offers to add one when you set it up and after a password login, and your password stays as the backup. The Back office has a new section, Your profile, for your name, your picture, your password and your passkeys; "This computer" is now called "This installation".
+- Connections says who makes the changes once another computer uses the same data. From there you can ask to take over, hand over, take over from a computer that went quiet, and choose one of two versions. A cloud service's sheet can also put other autodo data from that account on this computer.
+
+### Better
+- Todo cards on Today open first, with "It's done" next to them, and an opened todo always shows how to do it, read from the mail and what autodo knows. "Change how this works" on a todo from a mail offers its choices right on the card, each with Undo. An opened mail's "Go to todo" opens that card on Today.
+- In Connections you can now change a mailbox or AI model, keep a copy in the cloud when your data is only on this computer, and try again when the last copy failed. An empty Bank group says how statements come in.
+- Night shift, text size, motion and language change the page as soon as you pick them, and "Text is large" and "Things move when they change: off" now take effect. Cards fold away with their stamp when you finish them, and buttons, links and rows show when you can press them.
+- An opened mail is now easy to read: links show their own words instead of long addresses, "In short" only shows when autodo wrote a summary, and a mail from Proton Mail or Gmail has a link that opens it there. On a wide screen, mail and papers open in a wider sheet.
+- In What I know you can change a fact or rule, put two people or things together with Undo, move them to another area, or say "Not the same". Rules also list the examples autodo learned from what you did. The per-area sliders, pins and marking facts sensitive by hand are gone.
+
+### Fixed
+- The changes on This computer and the questions about what I could do on Today are now in your language.
+- A problem on Today now says what stopped and what to do next, in your language. Check again shows that it is checking, and This computer opens at once while its checks run.
+- An opened paper shows the paper itself again, and amounts and dates in English read the usual way, such as "€2,420.00" and "December 8, 2026".
+- Adding a passkey, or logging in with one, no longer fails with "refused" when autodo is opened through a proxy, such as the frontend's dev server, at a different port or over plain HTTP on localhost.
+- A Dutch autodo now speaks Dutch in the places it still spoke English: the checks on This computer, two kinds of question on Today, the VAT period and renewal dates in the outlook, a paper's kind, where a mail was put, and the notes in Settings as text.
+
 ## 1.0.0-rc.7 (2026-12-10)
 
 ### Heads-up
