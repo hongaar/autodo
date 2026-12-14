@@ -1085,7 +1085,7 @@
     },
     "CFG-009.b": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "8e4d3ffa55fca6e2",
+        "frontend/src/screens/office/Office.test.tsx::locked kinds show a lock and offer no choice": "0b57edb4d027675e",
         "tests/e2e/whole/test_office.py::test_what_i_may_do": "e52b0e5b73713d3e"
       },
       "text": "4e91e5a32f19464e"
@@ -1157,15 +1157,15 @@
     },
     "CFG-011.e": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "ac8d788dc3a7db9c",
-        "tests/e2e/whole/test_office.py::test_changing_a_mailbox": "354da2a6c604aff4",
+        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "8dd61d588efaedbd",
+        "tests/e2e/whole/test_office.py::test_changing_a_mailbox": "888dabee4a6f7c11",
         "tests/integration/web_api/test_office.py::test_changing_a_mailbox": "b382cd97f9b5eebf"
       },
-      "text": "fab817983455ba5f"
+      "text": "c1458e12bcfc001b"
     },
     "CFG-011.f": {
       "tests": {
-        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "ac8d788dc3a7db9c",
+        "frontend/src/screens/office/Office.test.tsx::changing a mailbox in its sheet, and a key": "8dd61d588efaedbd",
         "tests/integration/web_api/test_office.py::test_a_refused_key_keeps_the_old_one": "cd05c69a59eb1bd8",
         "tests/integration/web_api/test_office.py::test_changing_an_ai_key": "f55fd2157efab710"
       },
@@ -1592,6 +1592,27 @@
       },
       "text": "ad2c2a976a07b2bf"
     },
+    "CFG-034.a": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::trusting a mailbox's certificate": "689a80269b7c3361",
+        "tests/integration/web_api/test_connections.py::test_a_certificate_to_trust": "4b2fe8fc092e6fe0"
+      },
+      "text": "485210e179660a22"
+    },
+    "CFG-034.b": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::tidying refused until the folder for done mail is named": "40e7c2cc93dd6d8b",
+        "tests/integration/web_api/test_connections.py::test_tidying_a_mailbox": "4940819a4237bccf"
+      },
+      "text": "84c17b98b85bd217"
+    },
+    "CFG-034.c": {
+      "tests": {
+        "frontend/src/screens/office/Office.test.tsx::counting older mail before bringing it in": "e2d3ee527c5b8cb8",
+        "tests/integration/web_api/test_connections.py::test_bringing_in_older_mail": "c79c7e0025033d8d"
+      },
+      "text": "d23515cd24bce7fb"
+    },
     "CHT-001.a": {
       "tests": {
         "tests/integration/assistant/test_chat.py::test_the_conversation_follows_the_scope": "f538743b880cdbd1"
@@ -1933,18 +1954,6 @@
       },
       "text": "e043fe5d527b6962"
     },
-    "CON-016.a": {
-      "tests": {
-        "tests/integration/web_api/test_connections.py::test_presets_fill_in_the_web_mail": "a7646c49d1e8061b"
-      },
-      "text": "1f83ae8bc7e8ac46"
-    },
-    "CON-016.b": {
-      "tests": {
-        "tests/integration/web_api/test_connections.py::test_changing_the_web_mail": "7712c7a517ff692d"
-      },
-      "text": "9909930e7c524ac9"
-    },
     "CON-017.a": {
       "tests": {
         "tests/integration/web_api/test_connections.py::test_signing_in": "e5e1a3c2fa9085bd"
@@ -2046,6 +2055,18 @@
         "tests/integration/web_api/test_connections.py::test_a_refused_list": "3e5445c1e28cfb22"
       },
       "text": "0b70cbff5f406265"
+    },
+    "CON-022.a": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_presets_fill_in_the_web_mail": "a7646c49d1e8061b"
+      },
+      "text": "f92f748d1fc27660"
+    },
+    "CON-022.b": {
+      "tests": {
+        "tests/integration/web_api/test_connections.py::test_changing_a_mailbox_keeps_its_web_mail": "eaf9d2ecc4d83ff3"
+      },
+      "text": "89dbd9bda2ba8836"
     },
     "CTR-002.a": {
       "tests": {

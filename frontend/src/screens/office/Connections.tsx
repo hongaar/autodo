@@ -7,13 +7,14 @@ import { Button } from "../../ui/Button";
 import { Opened } from "../../ui/Opened";
 import { FilterRow } from "../../ui/Pill";
 import { AiGroups, type AiSheet, AiSheetView } from "./Ai";
-import type { ConnectionChange, Editable, NewMailbox, Preset } from "./contract";
+import type { Added, NewMailbox, Preset } from "./contract";
+import { MailboxSheet, type MailboxView } from "./Mailbox";
 import styles from "./Office.module.css";
 import { api, Group, Row, SectionHead, TextButton, useFormat } from "./parts";
 
-/** The sheet that is open: adding or changing a mailbox, keeping a copy in the cloud, or one of the AI
+/** The sheet that is open: adding a mailbox or its details, keeping a copy in the cloud, or one of the AI
  * sheets. */
-type Sheet = { add: "mailbox" } | { change: string } | { cloud: true } | AiSheet | null;
+type Sheet = { add: "mailbox" } | { change: string; view?: MailboxView } | { cloud: true } | AiSheet | null;
 
 /** Connections (CFG-011): each row a state word and at most one act button; adding opens from a button,
  * changing from the row, in the same sheet. */
@@ -69,6 +70,15 @@ export function Connections({ onChange }: { onChange: () => void }) {
     },
     [answer.reload, onChange],
   );
+  // A new mailbox whose server shows a certificate to trust goes on to it (CFG-034.a).
+  const mailboxAdded = useCallback(
+    (made: Added) => {
+      setSheet(made.state === "needs_you" ? { change: made.id, view: "certificate" } : null);
+      answer.reload();
+      onChange();
+    },
+    [answer.reload, onChange],
+  );
   const c = answer.data;
   const stateWord = (state: "fine" | "needs_you") => t(`connections.${state}`);
   return (
@@ -91,7 +101,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
                 state={m.state}
                 stateText={busy.has(m.id) ? t("connections.working") : stateWord(m.state)}
                 act={
-                  m.action === "sign_in" && (
+                  m.action === "sign_in" ? (
                     <Button
                       kind="act"
                       busy={busy.has(m.id)}
@@ -101,6 +111,12 @@ export function Connections({ onChange }: { onChange: () => void }) {
                     >
                       {t("connections.sign_in")}
                     </Button>
+                  ) : (
+                    m.action === "check_certificate" && (
+                      <Button kind="act" onClick={() => setSheet({ change: m.id, view: "certificate" })}>
+                        {t("mailbox.certificate.check")}
+                      </Button>
+                    )
                   )
                 }
                 links={
@@ -198,7 +214,7 @@ export function Connections({ onChange }: { onChange: () => void }) {
           <p className={styles.foot}>{t("connections.foot")}</p>
         </>
       )}
-      {sheet && "add" in sheet && <Add onClose={close} onAdded={done} />}
+      {sheet && "add" in sheet && <Add onClose={close} onAdded={mailboxAdded} />}
       {sheet && "ai" in sheet && c && (
         <AiSheetView
           sheet={sheet}
@@ -210,13 +226,21 @@ export function Connections({ onChange }: { onChange: () => void }) {
           onAdded={added}
         />
       )}
-      {sheet && "change" in sheet && <Change connection={sheet.change} onClose={close} onChanged={done} />}
+      {sheet && "change" in sheet && (
+        <MailboxSheet
+          key={`${sheet.change}:${sheet.view ?? "details"}`}
+          connection={sheet.change}
+          start={sheet.view}
+          onClose={close}
+          onChanged={reload}
+        />
+      )}
       {sheet && "cloud" in sheet && <Cloud onClose={close} onConnected={done} />}
     </>
   );
 }
 
-function Add({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+function Add({ onClose, onAdded }: { onClose: () => void; onAdded: (made: Added) => void }) {
   const t = useT();
   const presets = useAnswer(() => api.call("office.presets"), []);
   const [preset, setPreset] = useState<Preset | null>(null);
@@ -258,8 +282,7 @@ function Add({ onClose, onAdded }: { onClose: () => void; onAdded: () => void })
         password: values.password ?? "",
         preset: preset.id === "proton-bridge" || preset.id === "gmail" ? preset.id : "other",
       };
-      await api.call("office.add_mailbox", { body });
-      onAdded();
+      onAdded(await api.call("office.add_mailbox", { body }));
     } catch (error) {
       if (error instanceof ApiError) setRefused(true);
       else throw error;
@@ -294,82 +317,6 @@ function Add({ onClose, onAdded }: { onClose: () => void; onAdded: () => void })
           </Button>
         )}
       </form>
-    </Opened>
-  );
-}
-
-/** Change a mailbox (CFG-011.e): the add form, filled in. The stored password is never sent here; an
- * empty field keeps it. */
-function Change({
-  connection,
-  onClose,
-  onChanged,
-}: {
-  connection: string;
-  onClose: () => void;
-  onChanged: () => void;
-}) {
-  const t = useT();
-  const found = useAnswer(() => api.call("office.connection", { params: { connection } }), [connection]);
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [refused, setRefused] = useState(false);
-  const was: Editable | undefined = found.data;
-  useEffect(() => {
-    if (!was) return;
-    setValues({
-      host: was.host,
-      port: String(was.port),
-      username: was.username,
-    });
-  }, [was]);
-  const field = (name: string, label: string, type = "text", hint?: string) => (
-    <label>
-      {label}
-      <input
-        className={styles.field}
-        name={name}
-        type={type}
-        placeholder={hint}
-        autoComplete={type === "password" ? "new-password" : "off"}
-        value={values[name] ?? ""}
-        onChange={(e) => setValues((v) => ({ ...v, [name]: e.target.value }))}
-      />
-    </label>
-  );
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!was) return;
-    const username = values.username ?? "";
-    const body: ConnectionChange = {
-      // A mailbox named after its address follows a new address.
-      name: was.name === was.username ? username : was.name,
-      host: values.host ?? "",
-      port: Number(values.port || was.port || 993),
-      username,
-      password: values.password ?? "",
-    };
-    try {
-      await api.call("office.change", { params: { connection }, body });
-      onChanged();
-    } catch (error) {
-      if (error instanceof ApiError) setRefused(true);
-      else throw error;
-    }
-  };
-  return (
-    <Opened title={t("change.title", { name: was?.name ?? "" })} onClose={onClose}>
-      {was && (
-        <form className={styles.form} onSubmit={save} data-change="mailbox">
-          {field("username", t("add.username"))}
-          {field("password", t("add.password"), "password", t("change.keep"))}
-          {field("host", t("add.host"))}
-          {field("port", t("add.port"))}
-          {refused && <p role="alert">{t("change.refused")}</p>}
-          <Button type="submit" kind="act">
-            {t("change.save")}
-          </Button>
-        </form>
-      )}
     </Opened>
   );
 }
