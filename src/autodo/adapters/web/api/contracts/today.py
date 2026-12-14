@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from autodo.adapters.web.api.contracts import AreaQuery, Endpoint, Model, Money
-from autodo.adapters.web.api.contracts._common import Fact, Link, Place, StampCode
+from autodo.adapters.web.api.contracts._common import Fact, FromMail, Link, Place, StampCode
 
 Weather = Literal["clear", "mostly_clear", "cloudy", "rain", "fog"]
 
@@ -148,6 +148,9 @@ class CardDetail(Model):
     copy_values: list[Copyable]
     draft: Draft | None
     sources: list[Link]
+    """The items it came from, under ``Related``; not the mail it shows (BRF-019)."""
+    mail: FromMail | None
+    """The mail it follows up, shown inside it (BRF-019)."""
     writes_how: bool
     """``True``: a todo without steps, which ``today.how`` writes (TDO-012)."""
     choices: Choices | None
@@ -210,7 +213,7 @@ class AnswerChoice(Model):
 
 
 class Later(Model):
-    until: Literal["tomorrow", "next_week"]
+    until: Literal["tomorrow", "three_days", "next_week"]
 
 
 ENDPOINTS = [

@@ -101,3 +101,41 @@ class Line(Model):
 class Day(Model):
     day: date
     lines: list[Line]
+
+
+class Run(Model):
+    """Words, or a link's own words with its address."""
+
+    text: str
+    href: str | None = None
+
+
+class Block(Model):
+    """One block of a mail for reading (MIN-014): shown as text, never as HTML."""
+
+    kind: Literal["heading", "paragraph", "item", "quote", "pair"]
+    runs: list[Run]
+    label: str = ""
+    """The label of a ``pair``; its runs are the value."""
+
+
+class Webmail(Model):
+    """Where the mail opens on the web (MTR-026)."""
+
+    name: Literal["Proton Mail", "Gmail"]
+    url: str
+
+
+class FromMail(Model):
+    """The mail a todo follows up, shown inside the todo (BRF-019)."""
+
+    id: str
+    sender: str
+    """The sender's name, or the site of the address."""
+    address: str
+    """The reply address: ``Answer in your mail app`` starts a new message to it (``mailto:``)."""
+    at: datetime
+    subject: str
+    body: list[Block]
+    """The mail for reading, never HTML (MIN-014)."""
+    webmail: Webmail | None

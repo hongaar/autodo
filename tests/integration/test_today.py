@@ -117,6 +117,18 @@ def test_only_open_todos_are_put_off(rig: Rig) -> None:
     assert rig.instance.todos.put_off_until(found) is None
 
 
+@pytest.mark.spec("TDO-010.d")
+def test_put_off_for_three_days(rig: Rig) -> None:
+    found = todo(rig, "Pick up the bike")
+    card = f"todo:{found}"
+    back = rig.instance.today.later("alex", card, "three_days")
+    assert back == datetime(2026, 12, 12, 8, 0, tzinfo=UTC)
+    rig.claimed.clock.now = datetime(2026, 12, 12, 7, 59, tzinfo=UTC)
+    assert card not in ids(rig)
+    rig.claimed.clock.now = datetime(2026, 12, 12, 8, 0, tzinfo=UTC)
+    assert card in ids(rig)
+
+
 # ── TDO-011 card details on a todo ──────────────────────────────────────────
 @pytest.mark.spec("TDO-011.a")
 def test_details_are_kept(rig: Rig) -> None:
