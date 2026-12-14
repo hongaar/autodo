@@ -117,7 +117,7 @@ A user dismissing a todo SHALL be able to give a reason: `Not something to do`, 
 - **THEN** it SHALL keep `Already handled`, its scope SHALL get an episode `rejected` naming `Already handled`, and no example SHALL be stored (MTR-025)
 
 ### Requirement: TDO-010 Putting a todo off
-A user SHALL be able to put an open todo off until tomorrow or until next week. A todo put off SHALL NOT be a card (BRF-008) until 08:00 on the next day, or on the same weekday a week later, and SHALL keep its due date. Putting off SHALL be recorded with the user as actor and SHALL be undoable. A todo that is done or dismissed SHALL NOT be put off.
+A user SHALL be able to put an open todo off until tomorrow, for three days or until next week. A todo put off SHALL NOT be a card (BRF-008) until 08:00 on the next day, three days later, or on the same weekday a week later, and SHALL keep its due date. Putting off SHALL be recorded with the user as actor and SHALL be undoable. A todo that is done or dismissed SHALL NOT be put off.
 
 #### Scenario: TDO-010.a Tomorrow
 - **GIVEN** it is `2026-12-09 15:00` and the open todo `Sign the daycare renewal` due `2026-12-11`
@@ -132,6 +132,11 @@ A user SHALL be able to put an open todo off until tomorrow or until next week. 
 #### Scenario: TDO-010.c Only open todos
 - **WHEN** a user puts off a todo that is `done`
 - **THEN** the request SHALL be refused, and nothing SHALL change
+
+#### Scenario: TDO-010.d In three days
+- **GIVEN** it is `2026-12-09 15:00` and an open todo
+- **WHEN** `alex` puts it off for three days
+- **THEN** it SHALL NOT be a card until `2026-12-12 08:00`
 
 ### Requirement: TDO-011 Card details on a todo
 A todo SHALL be able to carry, besides its title: a why line of at most 120 characters, an explanation, up to 5 steps, one `http` or `https` link with a label, up to 5 copyable details (label and value), a drafted message with an optional recipient address, and the words of its done and open buttons. `todo.create` SHALL accept them, checked against its schema. A todo without them SHALL still be a card, with plain words for its buttons.

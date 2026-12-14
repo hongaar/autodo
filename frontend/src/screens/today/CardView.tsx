@@ -121,7 +121,7 @@ export function CardView({
   } else {
     step = (
       <Button kind="open" onClick={() => presses.open(card)}>
-        {card.open_label ?? t("today.open")}
+        {card.open_label ?? t("reply.show_me_how")}
       </Button>
     );
   }

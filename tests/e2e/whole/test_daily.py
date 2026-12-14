@@ -50,7 +50,9 @@ def test_a_mail_opened_with_its_card_and_its_paper(world: World) -> None:
     paper = opened.get_by_role("link", name=re.compile("^Renewal-2027.pdf"))
     expect(paper).to_have_attribute("href", re.compile(r"/papers\?paper=\d+$"))
     expect(opened).to_contain_text("Household. It is from De Kleine Beer")
-    expect(opened.get_by_role("link", name=re.compile("Answer in your mail app"))).to_have_attribute(
+    expect(
+        opened.get_by_role("link", name=re.compile("Answer in your mail app"))
+    ).to_have_attribute(
         "href", re.compile(r"^mailto:info@dekleinebeer\.example\?subject=Re%3A%20Renewal%202027")
     )
     expect(opened.get_by_role("button", name="Read it, put it away")).to_have_count(0)
