@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from autodo.adapters.web.api.contracts import AreaQuery, Done, Endpoint, Model, Money
+from autodo.adapters.web.api.contracts import AreaQuery, Done, Endpoint, Model, Money, Stock
 from autodo.adapters.web.api.contracts._common import Place
 
 Trust = Literal["ask_first", "when_sure", "whenever_can"]
@@ -58,6 +58,13 @@ class ProfileState(Model):
     passkeys: int
 
 
+class AreasState(Model):
+    names: list[str]
+    """Every area's name, in name order."""
+    default: str
+    """The default area's name (SCP-011)."""
+
+
 class Home(Model):
     """The state lines worked out by the instance. What I may do takes its line from
     ``office.may`` and Settings from ``settings.list``, the answers those sections already give."""
@@ -68,6 +75,7 @@ class Home(Model):
     privacy: PrivacyState
     installation: InstallationState
     profile: ProfileState
+    areas: AreasState
 
 
 # ── What I did (CFG-008) ─────────────────────────────────────────────────────────
@@ -670,6 +678,48 @@ class Password(Model):
     password2: str
 
 
+# ── Areas (CFG-033, SCP-002, SCP-003, SCP-010, SCP-011, SCP-013) ───────────────────────
+class CharterView(Model):
+    text: str
+    by: str
+    """What autodo calls whoever wrote it, or the actor when that was not a user."""
+    at: datetime
+
+
+class AreaView(Model):
+    id: int
+    name: str
+    stock: Stock
+    default: bool
+    charter: str
+    """What the area is about now, empty when nothing was written."""
+    items: int
+    """How many things it holds; one that holds any cannot be removed (SCP-002)."""
+    earlier: list[CharterView]
+    """Earlier versions of the charter, newest first (SCP-003.b)."""
+
+
+class Areas(Model):
+    areas: list[AreaView]
+    """In name order."""
+    next_stock: Stock
+    """The paper a new area gets (SCP-010)."""
+
+
+class NewArea(Model):
+    name: str
+    charter: str
+
+
+class AreaChange(Model):
+    name: str
+    charter: str
+
+
+class PaperChoice(Model):
+    stock: Stock
+
+
 # ── Your profile (CFG-032, USR-010, USR-011) ──────────────────────────────────────────
 class PasskeyView(Model):
     id: str
@@ -816,6 +866,12 @@ ENDPOINTS = [
     Endpoint("office.password", "PUT", "/office/installation/logins/{name}", Done, body=Password),
     Endpoint("office.remove_login", "DELETE", "/office/installation/logins/{name}", Done),
     Endpoint("office.picture_of", "GET", "/office/installation/logins/{name}/picture", None),
+    Endpoint("office.areas", "GET", "/office/areas", Areas),
+    Endpoint("office.add_area", "POST", "/office/areas", AreaView, body=NewArea),
+    Endpoint("office.change_area", "PUT", "/office/areas/{area}", Done, body=AreaChange),
+    Endpoint("office.area_paper", "PUT", "/office/areas/{area}/paper", Done, body=PaperChoice),
+    Endpoint("office.default_area", "PUT", "/office/areas/{area}/default", Done),
+    Endpoint("office.remove_area", "DELETE", "/office/areas/{area}", Done),
     Endpoint("office.profile", "GET", "/office/profile", Profile),
     Endpoint("office.call_me", "PUT", "/office/profile/name", Done, body=Name),
     Endpoint("office.own_password", "PUT", "/office/profile/password", Done, body=Password),

@@ -32,13 +32,8 @@ class AreaChoice(Model):
     area: int | None
 
 
-class StockChoice(Model):
-    stock: Stock
-
-
 ENDPOINTS = [
     Endpoint("shell.get", "GET", "/shell", Shell),
     Endpoint("shell.area", "PUT", "/shell/area", Done, body=AreaChoice),
-    Endpoint("shell.stock", "PUT", "/shell/areas/{area}", Done, body=StockChoice),
     Endpoint("shell.logout", "POST", "/shell/logout", Done),
 ]

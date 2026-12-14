@@ -5,6 +5,7 @@ import { useT } from "../../app/i18n";
 import { useAnswer } from "../../app/useAnswer";
 import { useWide } from "../../ui/useWide";
 import { type Endpoints as SettingsEndpoints, endpoints as settingsEndpoints } from "../settings/contract";
+import { Areas } from "./Areas";
 import { Connections } from "./Connections";
 import type { Home } from "./contract";
 import { Did } from "./Did";
@@ -23,6 +24,7 @@ export const SECTIONS = [
   "may",
   "know",
   "connections",
+  "areas",
   "privacy",
   "installation",
   "profile",
@@ -42,7 +44,7 @@ function stateLines(
 ) {
   const lines: Partial<Record<Section, string>> = {};
   if (home) {
-    const { did, know, connections: c, privacy, installation } = home;
+    const { did, know, connections: c, privacy, installation, areas } = home;
     lines.did = t("office.state.did", {
       count: did.since_yesterday,
       back: did.put_back
@@ -65,6 +67,10 @@ function stateLines(
     ]
       .filter(Boolean)
       .join(" ");
+    lines.areas = t("office.state.areas", {
+      names: new Intl.ListFormat(f.locale, { type: "conjunction" }).format(areas.names),
+      default: areas.default,
+    });
     lines.privacy = t(privacy.hide_names ? "office.state.privacy.on" : "office.state.privacy.off", {
       spent: f.money(privacy.spent),
     });
@@ -132,6 +138,8 @@ function Body({ section, changed }: { section: Section; changed: () => void }): 
       return <Know onChange={changed} />;
     case "connections":
       return <Connections onChange={changed} />;
+    case "areas":
+      return <Areas onChange={changed} />;
     case "privacy":
       return <Privacy />;
     case "installation":

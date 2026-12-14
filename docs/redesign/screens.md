@@ -145,7 +145,7 @@ Replaces Search, quick jump, the chat panel, Conversations and the Assistant pag
 Replaces the Assistant page and its sub-pages, Settings home, and System status. Plain off-white, thin ink
 rules, no coloured paper, no rail: you can see you left the daily app. "Back to Today" top right.
 
-On a phone the home is a list of seven sections, each with one sentence of state. On a wide screen the
+On a phone the home is a list of nine sections, each with one sentence of state. On a wide screen the
 sections are a plain menu on the left.
 
 **What I did** ![](screens/backoffice-did-wide.png)
@@ -199,6 +199,13 @@ sections are a plain menu on the left.
 - A group with nothing in it says so in one line. An empty Bank says a statement file put in Papers is read, and
   that connecting a bank directly comes later.
 
+**Areas**
+- One row per area: its paper swatch, name, what it is about, its paper and how many things it holds, and
+  "Default" on the default area. "Add an area" sits below the rows.
+- Opening an area shows its name and "What this area is about" (earlier versions listed under it), its paper
+  as rows with a swatch each, "Make this the default" and "Remove this area". Removing is refused, with the
+  reason, for the default area and for an area that still holds things.
+
 **Privacy** ![](screens/backoffice-privacy-wide.png)
 - The AI cost this month against the limit, as a sentence.
 - The model in use and whether it runs here or online, and whether names and numbers are hidden first; both
@@ -218,8 +225,8 @@ sections are a plain menu on the left.
 Replaces the Settings pages, the area settings tabs and "Advanced". One store of settings, three views of it;
 a change in one shows in the others.
 
-- **The short list.** About a dozen sentences with the control inside the sentence, under You, Areas, Trust,
-  Today, Look and Cost. A choice shows all its options as pills. A wrong value is refused in a red line under
+- **The short list.** About a dozen sentences with the control inside the sentence, under You, Trust, Today,
+  Look and Cost. An area's paper is set in Back office, Areas, not here. A choice shows all its options as pills. A wrong value is refused in a red line under
   the sentence, which says what was kept ("This has to be from 2 to 30. I kept 7.").
 - **All settings.** Every setting in one table, grouped, each with its name, one line of help and its key.
   Search covers all three. A changed row is marked "Changed · reset"; "Changed only (n)" filters to those.

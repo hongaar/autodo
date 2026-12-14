@@ -130,6 +130,7 @@ export function useFormat() {
   const locale = language === "nl" ? "nl-NL" : "en-GB";
   return {
     locale,
+    count: (n: number) => n.toLocaleString(locale),
     time: (iso: string) =>
       new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }),
     day: (iso: string) =>
