@@ -280,9 +280,7 @@ def _failed(histories: Mapping[str, JobHistory]) -> list[tuple[str, JobRun]]:
     found = [
         (job, run)
         for job, history in sorted(histories.items())
-        if job in JOBS
-        and (run := history.latest) is not None
-        and run.status is JobStatus.FAILED
+        if job in JOBS and (run := history.latest) is not None and run.status is JobStatus.FAILED
     ]
     return sorted(found, key=lambda pair: pair[0] != "sync")
 

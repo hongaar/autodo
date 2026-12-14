@@ -210,8 +210,8 @@ def mail(mailboxes: Sequence[Mailbox], now: datetime) -> CheckResult:
 
 
 def jobs(histories: Mapping[str, JobHistory]) -> CheckResult:
-    """A warning naming each job whose latest run failed, among the jobs autodo runs (JOB-004). The time
-    and message are shown once, with the job in the jobs list (HLT-013)."""
+    """A warning naming each job autodo runs whose latest run failed (JOB-004). The time and
+    message are shown once, with the job in the jobs list (HLT-013)."""
     name = "jobs"
     failed = [
         job

@@ -20,6 +20,7 @@ JOBS = (  # only these can be a problem; old runs of any other job raise no warn
     "paper-copy",
 )
 
+
 class JobStatus(StrEnum):
     RUNNING = "running"
     SUCCEEDED = "succeeded"
